@@ -5,10 +5,7 @@ import {
   AnswerActions,
   type AnswerSource,
 } from "@/components/streaming-answer";
-import type {
-  AiScreenContext,
-  ChatAnswerVersion,
-} from "@/lib/ai/client-types";
+import type { AiScreenContext, ChatAnswerVersion } from "@/lib/ai/client-types";
 import {
   parseTaskSuggestions,
   type TaskSuggestion,
@@ -163,7 +160,9 @@ function AssistantTurn({
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
             {[
-              suggestion.dueDate ? `Due ${shortDate(suggestion.dueDate)}` : null,
+              suggestion.dueDate
+                ? `Due ${shortDate(suggestion.dueDate)}`
+                : null,
               suggestion.priority !== "normal"
                 ? `${suggestion.priority} priority`
                 : null,
@@ -250,9 +249,7 @@ function AssistantTurn({
           <ResponseVersions
             count={versionCount}
             index={versionIndex}
-            onIndexChange={(index) =>
-              ai.chat.selectVersion(message.id, index)
-            }
+            onIndexChange={(index) => ai.chat.selectVersion(message.id, index)}
           >
             {answerBody}
           </ResponseVersions>
@@ -276,13 +273,8 @@ function AssistantTurn({
 
       {hasAnswer ? (
         <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <Icon
-            name="shield"
-            size={12}
-            tone="primary"
-            aria-hidden="true"
-          />
-          AI can be wrong
+          <Icon name="shield" size={12} tone="primary" aria-hidden="true" />
+          AI can be wrong. Changes need your approval
         </p>
       ) : null}
 

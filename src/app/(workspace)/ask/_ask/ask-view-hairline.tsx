@@ -8,7 +8,6 @@ import {
   PromptComposer,
   type ComposerStatus,
 } from "@/components/prompt-composer";
-import { ThinkingIndicator } from "@/components/thinking-indicator";
 import { ChatScroll } from "@/components/chat-scroll";
 import { ChatNotice } from "@/components/chat-notice";
 import { ChatHistory } from "@/components/chat-history";
@@ -149,16 +148,6 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
   const streaming = ai.chat.streaming;
   const usage = ai.aiStatus?.usage;
   const personalKey = ai.aiStatus?.source === "user";
-
-  // Show the ThinkingIndicator at the top only when a turn is starting and no
-  // assistant text or reasoning has begun streaming into the thread yet.
-  const isThinkingAtStart =
-    ai.chat.phase === "connecting" ||
-    (streaming &&
-      (!lastMessage ||
-        lastMessage.role === "user" ||
-        (lastMessage.content.trim().length === 0 &&
-          !lastMessage.reasoning?.trim())));
 
   const lastMessageAt = lastMessage?.at;
   const waitingSince = !streaming
@@ -460,7 +449,6 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
         {usagePanel}
       </Popover>
       {ringSheetTrigger}
-
     </div>
   );
 
@@ -544,23 +532,6 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
           aria-label="Conversation"
           className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
         >
-          {/* ── thinking indicator at the top of chat on start ── */}
-          {isThinkingAtStart ? (
-            <div
-              role="status"
-              aria-live="polite"
-              className="z-10 shrink-0 border-b border-border/40 bg-background/90 px-4 py-2 backdrop-blur-sm sm:px-6"
-            >
-              <div className="mx-auto w-full max-w-[46rem]">
-                <ThinkingIndicator
-                  variant="orbit"
-                  label="Reading the workspace"
-                  startedAt={waitingSince}
-                />
-              </div>
-            </div>
-          ) : null}
-
           {/* ── the conversation stream ── */}
           {!mounted ? null : messages.length === 0 ? (
             <ScrollArea
@@ -620,12 +591,7 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
                     onRetry={() => ai.chat.retryLast()}
                     onReviewTask={reviewTask}
                     screenContext={screen}
-                    phase={
-                      !isActiveTurn ||
-                      (isThinkingAtStart && ai.chat.phase === "connecting")
-                        ? "idle"
-                        : ai.chat.phase
-                    }
+                    phase={!isActiveTurn ? "idle" : ai.chat.phase}
                     waitingSince={isActiveTurn ? waitingSince : undefined}
                   />
                 );
@@ -720,9 +686,6 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
                 maxLength={4000}
                 className="w-full"
               />
-              <p className="pl-1 text-left text-[11px] text-muted-foreground">
-                Changes need your approval
-              </p>
             </div>
           </div>
         </section>
