@@ -31,6 +31,7 @@ import type { PatternSection } from "@/lib/domain";
 import { istTimeLabel, mockTypeLabel, shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AttemptCard, AttemptCardSkeleton } from "@/components/attempt-card";
+import { MasonryGrid } from "@/components/shared/masonry-grid";
 
 /**
  * Compare — a slot tray, a card picker, and a read-out.
@@ -309,7 +310,7 @@ export const CompareView = memo(function CompareView({
           <>
             {firstLoad ? (
               <div
-                className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17.5rem),1fr))] gap-3 px-4 pb-4 sm:px-5"
+                className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3 px-4 pb-4 sm:px-5"
                 role="status"
                 aria-label="Loading mocks"
               >
@@ -324,18 +325,20 @@ export const CompareView = memo(function CompareView({
                 className="lg:max-h-152"
                 viewportClassName="lg:max-h-[38rem]"
               >
-                <ul
-                  aria-label="Saved mock results"
+                {/* The masonry <ul> positions cards against its padding box,
+                so the horizontal padding lives on this wrapper. */}
+                <div
                   className={cn(
-                    "grid grid-cols-[repeat(auto-fill,minmax(min(100%,17.5rem),1fr))] gap-3 px-4 pb-4 pt-1 transition-opacity duration-150 motion-reduce:transition-none sm:px-5",
+                    "px-4 pb-4 pt-1 transition-opacity duration-150 motion-reduce:transition-none sm:px-5",
                     refreshing && "opacity-60",
                   )}
                 >
-                  {attempts.map((attempt) => {
-                    const isSelected = selected.includes(attempt.id);
-                    return (
-                      <li key={attempt.id} className="flex min-w-0">
+                  <MasonryGrid ariaLabel="Saved mock results">
+                    {attempts.map((attempt) => {
+                      const isSelected = selected.includes(attempt.id);
+                      return (
                         <AttemptCard
+                          key={attempt.id}
                           attempt={attempt}
                           mode="select"
                           selected={isSelected}
@@ -344,10 +347,10 @@ export const CompareView = memo(function CompareView({
                           onOpen={onOpen}
                           className="w-full"
                         />
-                      </li>
-                    );
-                  })}
-                </ul>
+                      );
+                    })}
+                  </MasonryGrid>
+                </div>
               </ScrollArea>
             ) : (
               <div className="px-5 pb-8 pt-4 text-center">

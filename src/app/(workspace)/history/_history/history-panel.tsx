@@ -14,6 +14,7 @@ import {
 } from "@/components/data-table";
 import { AttemptPagination } from "@/components/attempt-pagination";
 import { AttemptCard, AttemptCardSkeleton } from "@/components/attempt-card";
+import { MasonryGrid } from "@/components/shared/masonry-grid";
 import { MetricBand, MetricCell } from "@/components/metric-strip";
 import {
   accuracyTone,
@@ -420,21 +421,17 @@ export const HistoryPanel = memo(function HistoryPanel({
               )}
             >
               {view === "cards" ? (
-                <ul
-                  aria-label="Saved mock results"
-                  className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3"
-                >
+                <MasonryGrid ariaLabel="Saved mock results">
                   {items.map((attempt) => (
-                    <li key={attempt.id} className="flex min-w-0">
-                      <AttemptCard
-                        attempt={attempt}
-                        onOpen={onOpen}
-                        onCompare={onCompare}
-                        className="w-full"
-                      />
-                    </li>
+                    <AttemptCard
+                      key={attempt.id}
+                      attempt={attempt}
+                      onOpen={onOpen}
+                      onCompare={onCompare}
+                      className="w-full"
+                    />
                   ))}
-                </ul>
+                </MasonryGrid>
               ) : (
                 <DataTable
                   columns={columns}
