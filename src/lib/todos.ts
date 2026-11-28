@@ -13,6 +13,10 @@ import {
   todoCalendarRange,
   todoCalendarWhere,
   calendarCounts,
+  calendarUnits,
+  shiftIsoDate,
+  foldDayCounts,
+  boardStatsFromDays,
 } from "./todos-core";
 import { istTodayIso } from "./plan/view-model";
 type Tx = Prisma.TransactionClient;
@@ -30,14 +34,25 @@ async function groupCheck(
 }
 export async function createTodo(tx: Tx, userId: string, input: unknown) {
   const d = todoCreateSchema.parse(input);
-  const { completed, ...fields } = d;
+  const { completed, status, ...fields } = d;
   await groupCheck(tx, userId, d.groupId);
+  // Same precedence as mutateTodo: an explicit status wins over the completed
+  // flag, and "in_progress" is a working state that keeps subtask progress
+  // exactly as drafted; "completed" cascades to every subtask.
+  const state =
+    status === "in_progress"
+      ? { subtasks: d.subtasks, status }
+      : completionState(
+          d.subtasks,
+          "todo",
+          status !== undefined ? status === "completed" : completed,
+        );
   return tx.personalTask.create({
     data: {
       ...fields,
       userId,
       category: "other",
-      ...completionState(d.subtasks, "todo", completed),
+      ...state,
     },
   });
 }
@@ -179,7 +194,7 @@ export async function listTodos(userId: string, params: URLSearchParams) {
     ),
     db.todoGroup.findMany({
       where: { userId, deletedAt: null },
-      orderBy: { createdAt: "asc" },
+      orderBy: [{ orderIndex: "asc" }, { createdAt: "asc" }],
     }),
     Promise.all([
       db.personalTask.count({ where: { ...active, dueDate: today } }),
@@ -265,12 +280,98 @@ export async function personalCalendar(
     from: params.get("from"),
     to: params.get("to"),
   });
+  const [rows, unitRows] = await Promise.all([
+    database().personalTask.groupBy({
+      by: ["dueDate", "status"],
+      where: todoCalendarWhere(userId, range),
+      _count: { _all: true },
+    }),
+    // Weighted units need each day's subtask payloads, so this reads the rows
+    // in range (dates + status + subtasks only — never titles or notes).
+    database().personalTask.findMany({
+      where: todoCalendarWhere(userId, range),
+      select: { dueDate: true, status: true, subtasks: true },
+    }),
+  ]);
+  return {
+    ...range,
+    days: calendarCounts(rows),
+    units: calendarUnits(unitRows),
+  };
+}
+
+/**
+ * Aggregate, privacy-safe board stats for read-only consumers (the AI todo
+ * context): status rollup, completion streak, and 7-day completion rate.
+ * Counts only — no ids, titles, or notes. The streak counts consecutive IST
+ * days with at least one completion, walking back from yesterday, and today
+ * joins it once it has its own completion.
+ */
+export async function todoBoardStats(userId: string, today: string) {
+  const db = database();
+  const windowStart = shiftIsoDate(today, -59);
+  const [statusRows, overdue, undated, windowRows] = await Promise.all([
+    db.personalTask.groupBy({
+      by: ["status"],
+      where: { userId, deletedAt: null },
+      _count: { _all: true },
+    }),
+    db.personalTask.count({
+      where: {
+        userId,
+        deletedAt: null,
+        dueDate: { lt: today },
+        status: { not: "completed" },
+      },
+    }),
+    db.personalTask.count({
+      where: { userId, deletedAt: null, dueDate: null },
+    }),
+    db.personalTask.groupBy({
+      by: ["dueDate", "status"],
+      where: {
+        userId,
+        deletedAt: null,
+        dueDate: { gte: windowStart, lte: today },
+      },
+      _count: { _all: true },
+    }),
+  ]);
+  const byDay = foldDayCounts(windowRows);
+  const statusOf = (name: string) =>
+    statusRows.find((row) => row.status === name)?._count._all ?? 0;
+  return {
+    rollup: {
+      todo: statusOf("todo"),
+      inProgress: statusOf("in_progress"),
+      completed: statusOf("completed"),
+      overdue,
+      undated,
+    },
+    ...boardStatsFromDays(byDay, today),
+  };
+}
+
+/** Per-day scheduled/done task counts over a bounded interval — the calendar
+ * load the AI sees when spreading work across days. Counts only, capped at
+ * 42 days to match the calendar endpoint. */
+export async function todoDayLoad(
+  userId: string,
+  from: string,
+  to: string,
+): Promise<Record<string, { total: number; done: number }>> {
+  const span = Math.floor((Date.parse(to) - Date.parse(from)) / 86400000);
+  const end = span >= 41 ? shiftIsoDate(from, 41) : to;
   const rows = await database().personalTask.groupBy({
     by: ["dueDate", "status"],
-    where: todoCalendarWhere(userId, range),
+    where: {
+      userId,
+      deletedAt: null,
+      dueDate: { gte: from, lte: end },
+    },
     _count: { _all: true },
   });
-  return { ...range, days: calendarCounts(rows) };
+  return Object.fromEntries(foldDayCounts(rows));
 }
 export async function applyTodos(userId: string, input: unknown) {
   const parsed = todoApplySchema.parse(input);

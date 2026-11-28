@@ -9,6 +9,10 @@ import {
   todoCalendarRange,
   todoCalendarWhere,
   calendarCounts,
+  calendarUnits,
+  todoGroupPatchSchema,
+  shiftIsoDate,
+  boardStatsFromDays,
 } from "../src/lib/todos-core";
 
 test("calendar ranges are real dates, inclusive, and bounded to six weeks", () => {
@@ -216,5 +220,118 @@ test("status patches accept the three-state values and never inject a default", 
   assert.deepEqual(
     todoPatchSchema.parse({ version: 2, completed: false, status: "todo" }),
     { version: 2, completed: false, status: "todo" },
+  );
+});
+
+test("create proposals accept the three-state statuses without injecting a default", () => {
+  for (const status of ["todo", "in_progress", "completed"]) {
+    assert.equal(
+      todoCreateSchema.safeParse({ title: "Work", dueDate: "2027-06-10", status })
+        .success,
+      true,
+    );
+  }
+  assert.equal(
+    todoCreateSchema.safeParse({
+      title: "Work",
+      dueDate: "2027-06-10",
+      status: "done",
+    }).success,
+    false,
+  );
+  // Omitting status parses exactly as before (older callers unaffected).
+  const bare = todoCreateSchema.parse({
+    title: "Work",
+    dueDate: "2027-06-10",
+  });
+  assert.equal(bare.status, undefined);
+});
+
+test("calendar units weigh a parent by its subtasks and a lone task by one", () => {
+  assert.deepEqual(
+    calendarUnits([
+      {
+        dueDate: "2027-01-01",
+        status: "in_progress",
+        subtasks: [
+          { id: "a", title: "A", completed: true },
+          { id: "b", title: "B", completed: true },
+          { id: "c", title: "C", completed: false },
+        ],
+      },
+      {
+        dueDate: "2027-01-01",
+        status: "completed",
+        subtasks: [{ id: "d", title: "D", completed: false }],
+      },
+      { dueDate: "2027-01-01", status: "completed", subtasks: "[]" },
+      { dueDate: "2027-01-02", status: "todo", subtasks: "[]" },
+      { dueDate: null, status: "completed", subtasks: "[]" },
+    ]),
+    {
+      // 2027-01-01: 3-subtask in_progress (2 ticks) + 1-subtask completed
+      // parent (counts all) + one lone completed task = 4/5 units. Completed
+      // parents count every unit even if stored ticks lag.
+      "2027-01-01": { done: 4, total: 5 },
+      "2027-01-02": { done: 0, total: 1 },
+    },
+  );
+  assert.deepEqual(calendarUnits([]), {});
+});
+
+test("group patches accept a rename, a reorder, or both — never neither", () => {
+  assert.deepEqual(todoGroupPatchSchema.parse({ name: "Revision" }), {
+    name: "Revision",
+  });
+  assert.deepEqual(todoGroupPatchSchema.parse({ orderIndex: 3 }), {
+    orderIndex: 3,
+  });
+  assert.deepEqual(
+    todoGroupPatchSchema.parse({ name: "Revision", orderIndex: 1 }),
+    { name: "Revision", orderIndex: 1 },
+  );
+  assert.equal(todoGroupPatchSchema.safeParse({}).success, false);
+  assert.equal(todoGroupPatchSchema.safeParse({ name: "" }).success, false);
+  assert.equal(
+    todoGroupPatchSchema.safeParse({ orderIndex: -1 }).success,
+    false,
+  );
+});
+
+test("date keys shift without crossing a day boundary", () => {
+  assert.equal(shiftIsoDate("2027-01-01", -1), "2026-12-31");
+  assert.equal(shiftIsoDate("2028-03-01", -1), "2028-02-29");
+  assert.equal(shiftIsoDate("2027-06-10", 0), "2027-06-10");
+});
+
+test("streak walks back from yesterday and today joins once it completes", () => {
+  // boardStatsFromDays takes the folded per-day map directly, so the test
+  // states exactly what the grouped rows produce.
+  const withDone = (entries: [string, { total: number; done: number }][]) =>
+    boardStatsFromDays(new Map(entries), "2027-01-10");
+  // Two completions before today, nothing today: streak 2, today uncounted.
+  assert.deepEqual(
+    withDone([
+      ["2027-01-08", { total: 3, done: 1 }],
+      ["2027-01-09", { total: 2, done: 2 }],
+      ["2027-01-10", { total: 4, done: 0 }],
+    ]),
+    { streak: 2, rate7: { done: 3, total: 9 } },
+  );
+  // A completion today extends the streak to 3 and enters the rate window.
+  assert.deepEqual(
+    withDone([
+      ["2027-01-08", { total: 3, done: 1 }],
+      ["2027-01-09", { total: 2, done: 2 }],
+      ["2027-01-10", { total: 4, done: 1 }],
+    ]),
+    { streak: 3, rate7: { done: 4, total: 9 } },
+  );
+  // An empty board has no streak and no rate.
+  assert.deepEqual(withDone([]), { streak: 0, rate7: { done: 0, total: 0 } });
+  // Days outside the 7-day window never leak into the rate.
+  assert.deepEqual(
+    withDone([["2026-12-20", { total: 5, done: 5 }]]),
+    { streak: 0, rate7: { done: 0, total: 0 } },
   );
 });

@@ -45,6 +45,97 @@ export function calendarCounts(
 }
 
 /**
+ * Subtask-weighted progress per day: the unit a parent contributes is one
+ * per subtask when it has any (the parent checkbox cascades, so a completed
+ * parent means every unit is done), and exactly one otherwise. This is the
+ * number the /my-tasks ring calendar draws — "done ÷ total" per date — while
+ * calendarCounts stays the raw per-task tally for the dashboard dots.
+ */
+export function calendarUnits(
+  rows: { dueDate: string | null; status: string; subtasks: unknown }[],
+): Record<string, { done: number; total: number }> {
+  const days: Record<string, { done: number; total: number }> = {};
+  for (const row of rows) {
+    if (!row.dueDate) continue;
+    const subtasks = normalizeSubtasks(row.subtasks);
+    const day = (days[row.dueDate] ??= { done: 0, total: 0 });
+    if (subtasks.length) {
+      day.total += subtasks.length;
+      // "in_progress" is the only state that can carry partial subtask
+      // progress; "completed" is authoritative over stored ticks.
+      day.done +=
+        row.status === "completed"
+          ? subtasks.length
+          : subtasks.filter((s) => s.completed).length;
+    } else {
+      day.total += 1;
+      if (row.status === "completed") day.done += 1;
+    }
+  }
+  return days;
+}
+
+/** Group manager patches: a rename, a reorder, or both — never neither. */
+export const todoGroupPatchSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80).optional(),
+    orderIndex: z.number().int().min(0).max(10000).optional(),
+  })
+  .refine((value) => value.name !== undefined || value.orderIndex !== undefined, {
+    message: "Nothing to change.",
+  });
+
+/** Pure date-key math: "YYYY-MM-DD" in, N days later "YYYY-MM-DD" out.
+ * Date.parse anchors ISO dates to UTC midnight, so the arithmetic never
+ * shifts a key across a day boundary. */
+export function shiftIsoDate(iso: string, days: number) {
+  return new Date(Date.parse(iso) + days * 86400000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** Fold grouped (dueDate, status) rows into per-day scheduled/done counts. */
+export function foldDayCounts(
+  rows: { dueDate: string | null; status: string; _count: { _all: number } }[],
+): Map<string, { total: number; done: number }> {
+  const byDay = new Map<string, { total: number; done: number }>();
+  for (const row of rows) {
+    if (!row.dueDate) continue;
+    const day = byDay.get(row.dueDate) ?? { total: 0, done: 0 };
+    day.total += row._count._all;
+    if (row.status === "completed") day.done += row._count._all;
+    byDay.set(row.dueDate, day);
+  }
+  return byDay;
+}
+
+/** Completion streak and 7-day completion rate from per-day counts.
+ * The streak counts consecutive IST days with at least one completion,
+ * walking back from yesterday; today joins it once it has its own
+ * completion. The rate window is today plus the prior six days. */
+export function boardStatsFromDays(
+  byDay: Map<string, { total: number; done: number }>,
+  today: string,
+): { streak: number; rate7: { done: number; total: number } } {
+  let streak = 0;
+  let cursor = (byDay.get(today)?.done ?? 0) > 0
+    ? today
+    : shiftIsoDate(today, -1);
+  while ((byDay.get(cursor)?.done ?? 0) > 0) {
+    streak += 1;
+    cursor = shiftIsoDate(cursor, -1);
+  }
+  const rate7 = { done: 0, total: 0 };
+  for (let offset = 0; offset < 7; offset += 1) {
+    const day = byDay.get(shiftIsoDate(today, -offset));
+    if (!day) continue;
+    rate7.done += day.done;
+    rate7.total += day.total;
+  }
+  return { streak, rate7 };
+}
+
+/**
  * Strict external-link policy for personal todos, shared by the API
  * validation and the AI proposal schemas: only http(s) URLs are stored, so a
  * todo link can always render as a plain anchor that opens a new tab.
@@ -83,6 +174,10 @@ export const todoCreateSchema = z.object({
   priority: z.enum(["high", "normal", "low"]).default("normal"),
   groupId: z.string().nullable().optional(),
   completed: z.boolean().optional(),
+  /** Board-aware creation: drafts (and quick-adds) may land straight into a
+   * working state. Same precedence as patches — explicit status wins over the
+   * completed flag; "in_progress" keeps subtask progress exactly as drafted. */
+  status: z.enum(["todo", "in_progress", "completed"]).optional(),
   subtasks: z
     .array(subtaskSchema)
     .max(100)
