@@ -1,20 +1,25 @@
 import { z } from "zod";
-import { apiError, ok, readBody } from "@/lib/api";import { aiNotConfigured, AiError, aiProviderError } from "@/lib/ai/errors";
+import { apiError, ok, readBody } from "@/lib/api";
+import { aiNotConfigured, AiError, aiProviderError } from "@/lib/ai/errors";
 import {
   CONTEXT_TOKEN_ESTIMATE,
   chargedForAiFailure,
   reservationTokens,
 } from "@/lib/ai/quota";
-import { coachMessages } from "@/lib/ai/prompts";
+import { coachMessages, findingMessages } from "@/lib/ai/prompts";
 import { createAiProvider } from "@/lib/ai/provider";
 import { resolveAiConfig } from "@/lib/ai/resolve";
 import { outputReserveForSource } from "@/lib/ai/resolve-core";
 import {
   coachInsightSchema,
   coerceCoachInsight,
+  coerceFindingInsight,
+  findingInsightSchema,
   parseModelJson,
   structuredFormatFor,
+  type FindingInsight,
 } from "@/lib/ai/schemas";
+import { escapeJsonAngleBrackets, stripUnsafeChars } from "@/lib/ai/sanitize-core";
 import { aiLimits, loadAiBundle } from "@/lib/ai/server";
 import {
   releaseSafely,
@@ -24,11 +29,24 @@ import {
 import { requireUser } from "@/lib/auth/require-user";
 import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
 import { aiRateLimited } from "@/lib/ai/errors";
+import { loadExamContext } from "@/lib/exam-settings";
+import { loadAnalytics, parseScope } from "@/lib/services/analytics";
+import { findings } from "@/lib/performance-metrics";
+import { filtersSchema } from "@/lib/domain";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const COACH_FORMAT = structuredFormatFor(coachInsightSchema, "coach_insight");
+const FINDING_FORMAT = structuredFormatFor(findingInsightSchema, "finding_insight");
+
+/** The focused mode's body: an id plus the view's scope and filters. Figures
+ * are never accepted — the scoped analytics are recomputed below. */
+const focusSchema = z.object({
+  findingId: z.string().trim().min(1).max(64).optional(),
+  scope: z.string().trim().max(20).optional(),
+  filters: z.unknown().optional(),
+});
 
 export async function POST(request: Request) {
   try {
@@ -43,8 +61,16 @@ export async function POST(request: Request) {
     const hasPersonalKey = resolved.source === "user";
     const limit = await consumeRateLimit("ai", requestIdentity(userId, request), hasPersonalKey);
     if (limit.outcome === "denied") throw aiRateLimited(limit.retryAfter);
-    // The body is intentionally unused: context and ownership are server-side.
-    await readBody(request, 8 * 1024);
+
+    // The full insight ignores the body on purpose: context and ownership are
+    // server-side. The focused mode reads only a finding id plus the view's
+    // scope and filters — never a figure — and recomputes the same scoped
+    // analytics the page renders, so the AI's numbers are the page's numbers.
+    const body = (await readBody(request, 16 * 1024)) as unknown;
+    const focus = focusSchema.safeParse(body ?? {});
+    const focusData = focus.success ? focus.data : undefined;
+    const filters = filtersSchema.safeParse(focusData?.filters ?? {});
+    const viewFilters = filters.success ? filters.data : {};
 
     const limits = aiLimits(config);
     const reservation = await reserveAiUsage(userId, {
@@ -69,18 +95,73 @@ export async function POST(request: Request) {
       throw error;
     }
 
+    // Focused mode: anchor on the view's own measured finding. An id that is
+    // not part of this view is a definitive pre-generation failure — it
+    // settles at zero, never charges the ledger for an answer we refused.
+    let anchor: { id: string; figures: Record<string, unknown> } | null = null;
+    let viewBlock = "";
+    if (focusData?.findingId) {
+      const scope = parseScope(focusData.scope);
+      const ctx = await loadExamContext(userId);
+      const analytics = await loadAnalytics(userId, scope, viewFilters, ctx);
+      const measured = findings(analytics).find((f) => f.id === focusData.findingId);
+      if (!measured) {
+        const refused = new AiError(
+          "AI_INVALID_OUTPUT",
+          "That observation is not part of the current view.",
+          400,
+          undefined,
+          "none",
+        );
+        await settleSafely({
+          id: reservation.id,
+          userId,
+          status: "error",
+          inputTokens: 0,
+          outputTokens: 0,
+          tokensCharged: chargedForAiFailure(refused, reservation.reservedTokens),
+          providerCalls: 0,
+          errorCode: "AI_INVALID_OUTPUT",
+          contextVersion: bundle.context.contextVersion,
+        });
+        throw refused;
+      }
+      anchor = { id: measured.id, figures: measured };
+      viewBlock = `<view_context>\n${escapeJsonAngleBrackets(
+        JSON.stringify({
+          scope,
+          filters: {
+            platform: viewFilters.platform ?? "all",
+            from: viewFilters.from || null,
+            to: viewFilters.to || null,
+          },
+          finding: measured,
+          summary: analytics.summary,
+        }),
+      )}\n</view_context>`;
+    }
+
     let result;
     try {
       result = await createAiProvider(config).completeJson({
-        messages: coachMessages(bundle.context, bundle.shape, bundle.examName),
+        messages: anchor
+          ? findingMessages(bundle.context, bundle.shape, anchor, viewBlock, bundle.examName)
+          : coachMessages(bundle.context, bundle.shape, bundle.examName),
         // No maxOutputTokens cap — provider's own default applies
         signal: request.signal,
-        format: COACH_FORMAT,
+        format: anchor ? FINDING_FORMAT : COACH_FORMAT,
         parse: (raw) =>
-          // Pull near-miss output (an extra focus area, a long headline)
-          // back inside the contract first; only genuinely broken answers
-          // throw and trigger the provider's repair call.
-          coachInsightSchema.parse(coerceCoachInsight(parseModelJson(raw, z.unknown()))),
+          // Pull near-miss output (an extra focus area, a long headline, a
+          // renamed text field) back inside the contract first; only
+          // genuinely broken answers throw and trigger the provider's
+          // repair call.
+          anchor
+            ? findingInsightSchema.parse(
+                coerceFindingInsight(parseModelJson(raw, z.unknown())),
+              )
+            : coachInsightSchema.parse(
+                coerceCoachInsight(parseModelJson(raw, z.unknown())),
+              ),
       });
     } catch (error) {
       const code = error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
@@ -117,7 +198,16 @@ export async function POST(request: Request) {
     });
 
     return ok({
-      insight: result.value,
+      ...(anchor
+        ? {
+            finding: {
+              // The focused parse returned the one-field contract; the union
+              // with the full insight shape isn't narrowed past completeJson.
+              id: anchor.id,
+              text: stripUnsafeChars((result.value as FindingInsight).text),
+            },
+          }
+        : { insight: result.value }),
       meta: {
         contextVersion: bundle.context.contextVersion,
         dataAsOf: bundle.context.dataAsOf,

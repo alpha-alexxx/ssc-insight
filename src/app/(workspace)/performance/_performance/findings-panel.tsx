@@ -1,6 +1,10 @@
 "use client";
+import * as React from "react";
 import { Panel } from "./panel";
 import { PlainIcon } from "@/components/icon";
+import { useAiWorkspace } from "@/components/use-ai-workspace";
+import { api, ApiError } from "@/lib/api-client";
+import type { DashboardScope, Filters } from "@/lib/domain";
 import type { Finding } from "@/lib/performance-metrics";
 
 /**
@@ -11,8 +15,12 @@ import type { Finding } from "@/lib/performance-metrics";
  * sentence interpolates a figure the charts beside it also use — a claim that
  * cannot be traced to a number never reaches the page.
  *
- * A finding is labelled "Observation": these are measured, not advice, and not
- * AI output. The AI coach lives in its own panel and says so.
+ * A finding is labelled "Observation": these are measured, not advice, and —
+ * until asked — not AI output. Each row carries an opt-in Insight action that
+ * asks the optional AI coach to expand that one measurement. The AI's text is
+ * its own labelled block, never spliced into the measured sentence, and the
+ * measured rows stay untouched when the coach is off or fails: AI fails
+ * closed without breaking the tracker.
  */
 
 const TONE_TEXT: Record<Finding["tone"], string> = {
@@ -46,13 +54,77 @@ function sentence(finding: Finding): string {
   }
 }
 
+type RowInsight =
+  | { status: "loading" }
+  | { status: "ready"; text: string }
+  | { status: "error"; message: string };
+
 export function FindingsPanel({
   findings,
+  scope,
+  filters,
   className,
 }: {
   findings: Finding[];
+  /** The view the figures were projected for — echoed to the coach so the
+   * insight expands the exact numbers on screen. */
+  scope: DashboardScope;
+  filters: Filters;
   className?: string;
 }) {
+  const ai = useAiWorkspace();
+  const aiReady = Boolean(ai.aiStatus?.enabled);
+  const [rows, setRows] = React.useState<Record<string, RowInsight>>({});
+
+  // A scope or filter change recomputes the findings' figures; an insight
+  // written for the old numbers must not survive them.
+  const signature = JSON.stringify(findings);
+  React.useEffect(() => {
+    setRows({});
+  }, [signature]);
+
+  const expand = React.useCallback(
+    async (finding: Finding) => {
+      setRows((prev) => ({ ...prev, [finding.id]: { status: "loading" } }));
+      try {
+        const data = await api<{ finding: { id: string; text: string } }>(
+          "/api/ai/coach",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              findingId: finding.id,
+              scope,
+              filters: {
+                platform: filters.platform ?? "all",
+                subject: filters.subject,
+                tier: filters.tier,
+                from: filters.from ?? "",
+                to: filters.to ?? "",
+                search: filters.search,
+              },
+            }),
+          },
+        );
+        setRows((prev) => ({
+          ...prev,
+          [finding.id]: { status: "ready", text: data.finding.text },
+        }));
+      } catch (error) {
+        setRows((prev) => ({
+          ...prev,
+          [finding.id]: {
+            status: "error",
+            message:
+              error instanceof ApiError
+                ? error.message
+                : "The coach didn't answer. Try again.",
+          },
+        }));
+      }
+    },
+    [scope, filters],
+  );
+
   if (!findings.length) return null;
   return (
     <Panel
@@ -62,24 +134,72 @@ export function FindingsPanel({
       className={className}
     >
       <ul className="-mx-4 divide-y divide-border border-t border-border sm:-mx-5">
-        {findings.map((finding) => (
-          <li
-            key={finding.id}
-            className="flex items-start gap-2.5 px-4 py-2.5 sm:px-5"
-          >
-            <PlainIcon
-              name={TONE_ICON[finding.tone]}
-              size={13}
-              className={`mt-[3px] shrink-0 ${TONE_TEXT[finding.tone]}`}
-            />
-            <p className="min-w-0 flex-1 text-xs leading-relaxed text-foreground">
-              {sentence(finding)}
-            </p>
-            <span className="shrink-0 text-[0.625rem] uppercase tracking-[0.1em] text-muted-foreground">
-              Observation
-            </span>
-          </li>
-        ))}
+        {findings.map((finding) => {
+          const insight = rows[finding.id];
+          return (
+            <li
+              key={finding.id}
+              aria-busy={insight?.status === "loading"}
+              className="flex items-start gap-2.5 px-4 py-2.5 sm:px-5"
+            >
+              <PlainIcon
+                name={TONE_ICON[finding.tone]}
+                size={13}
+                className={`mt-[3px] shrink-0 ${TONE_TEXT[finding.tone]}`}
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs leading-relaxed text-foreground">
+                  {sentence(finding)}
+                </p>
+                {insight?.status === "ready" ? (
+                  <div className="mt-2 rounded-xl bg-accent/50 px-3 py-2.5 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_18%,transparent)]">
+                    <p className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-primary">
+                      <PlainIcon name="sparkles" size={11} />
+                      AI insight
+                    </p>
+                    <p className="text-[12.5px] leading-relaxed text-foreground">
+                      {insight.text}
+                    </p>
+                  </div>
+                ) : null}
+                {insight?.status === "error" ? (
+                  <p className="mt-1.5 text-[11.5px] text-destructive">
+                    {insight.message}{" "}
+                    <button
+                      type="button"
+                      onClick={() => void expand(finding)}
+                      className="cursor-pointer font-medium underline decoration-border underline-offset-2 hover:decoration-foreground"
+                    >
+                      Retry
+                    </button>
+                  </p>
+                ) : null}
+              </div>
+              {aiReady ? (
+                <button
+                  type="button"
+                  onClick={() => void expand(finding)}
+                  aria-expanded={insight?.status === "ready"}
+                  className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 self-center rounded-full px-2 text-[10.5px] font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 motion-reduce:transition-none"
+                >
+                  <PlainIcon
+                    name="sparkles"
+                    size={11}
+                    className={
+                      insight?.status === "loading"
+                        ? "animate-pulse motion-reduce:animate-none"
+                        : ""
+                    }
+                  />
+                  Insight
+                </button>
+              ) : null}
+              <span className="shrink-0 text-[0.625rem] uppercase tracking-[0.1em] text-muted-foreground">
+                Observation
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </Panel>
   );

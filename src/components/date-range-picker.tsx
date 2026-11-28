@@ -64,6 +64,8 @@ export interface DateRangePickerProps extends Omit<React.HTMLAttributes<HTMLDivE
   disabled?: boolean;
   /** Portal into a native modal when the trigger lives in a scrolling body. */
   portal?: boolean;
+  /** Renders a Clear action (while a range is set) that hands the filter back to "no range"; the caller owns what null means. */
+  onClear?: () => void;
 }
 
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
@@ -164,6 +166,7 @@ export function DateRangePicker({
   onOpenChange,
   disabled = false,
   portal = false,
+  onClear,
   className = "",
   ...props
 }: DateRangePickerProps) {
@@ -685,6 +688,18 @@ export function DateRangePicker({
               </p>
             </div>
             <div className="flex shrink-0 gap-1">
+              {onClear && committed ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClear();
+                    request(false);
+                  }}
+                  className={`cursor-pointer h-8 rounded-full px-3 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${FOCUS}`}
+                >
+                  Clear
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={() => request(false)}
