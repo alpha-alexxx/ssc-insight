@@ -5,6 +5,7 @@ import { PlainIcon } from "@/components/icon";
 import { useTodoCalendar } from "@/components/use-todos-data";
 import { addIsoDays, istTodayIso } from "@/lib/plan/view-model";
 import { monthDate, longDate } from "@/lib/format";
+import { bandColor } from "@/lib/band-color";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
@@ -33,6 +34,7 @@ export function PersonalCalendar({
   const { from, to } = personalMonthRange(month);
   const { data, error, loading, refresh } = useTodoCalendar<{
     days: Record<string, { pending: number; completed: number }>;
+    units: Record<string, { done: number; total: number }>;
   }>({ from, to });
   const today = istTodayIso();
   const shift = (direction: number) => {
@@ -94,6 +96,13 @@ export function PersonalCalendar({
         {Array.from({ length: 42 }, (_, index) => {
           const date = addIsoDays(from, index);
           const count = data?.days[date];
+          // Light sync with the /my-tasks ring calendar: one ring per day,
+          // arc = subtask-weighted completion, color = the band scale.
+          const units = data?.units[date];
+          const progress =
+            units && units.total > 0
+              ? Math.min(1, Math.max(0, units.done / units.total))
+              : null;
           return (
             <button
               key={date}
@@ -113,24 +122,15 @@ export function PersonalCalendar({
               )}
             >
               <span>{Number(date.slice(-2))}</span>
-              <span className="flex h-1 gap-1" aria-hidden="true">
-                {!!count?.pending && (
-                  <span
-                    className={cn(
-                      "size-1 rounded-full",
-                      selected === date ? "bg-background" : "bg-primary",
-                    )}
-                  />
-                )}
-                {!!count?.completed && (
-                  <span
-                    className={cn(
-                      "size-1 rounded-full",
-                      selected === date ? "bg-background" : "bg-success",
-                    )}
-                  />
-                )}
-              </span>
+              {progress !== null && units ? (
+                <MiniRing
+                  progress={progress}
+                  inverted={selected === date}
+                  label={`${units.done} of ${units.total} done`}
+                />
+              ) : (
+                <span className="h-1" aria-hidden="true" />
+              )}
             </button>
           );
         })}
@@ -144,7 +144,7 @@ export function PersonalCalendar({
         </p>
       )}
       <p className="mt-3 text-xs text-muted-foreground">
-        Pending · Completed · Personal tasks only
+        Ring = the day&apos;s completion · Personal tasks only
       </p>
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
         <span className="text-xs">{longDate(selected)}</span>
@@ -153,5 +153,53 @@ export function PersonalCalendar({
         </Button>
       </div>
     </section>
+  );
+}
+
+/** The mini progress ring for one day cell: band-colored arc on a faint
+ * track, inverted to paper on the selected day. */
+function MiniRing({
+  progress,
+  inverted,
+  label,
+}: {
+  progress: number;
+  inverted: boolean;
+  label: string;
+}) {
+  const size = 12;
+  const r = 4.5;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      role="img"
+      aria-label={label}
+      className="shrink-0"
+    >
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        strokeWidth={2}
+        className={inverted ? "stroke-background/40" : "stroke-border"}
+      />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeDasharray={`${(c * progress).toFixed(2)} ${c.toFixed(2)}`}
+        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        stroke={
+          inverted ? "var(--background)" : bandColor(progress)
+        }
+      />
+    </svg>
   );
 }

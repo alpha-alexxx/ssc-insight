@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 import type { PersonalTaskView } from "@/lib/plan/view-model";
 
@@ -28,6 +28,8 @@ export const todoKeys = {
   calendar: (range: CalendarRange) =>
     [...todoKeys.all, "calendar", range] as const,
   groups: () => [...todoKeys.all, "groups"] as const,
+  /** GET /api/todos/stats — the aggregate KPI figures (rollup/streak/rate). */
+  stats: () => [...todoKeys.all, "stats"] as const,
 };
 
 function serialize(params: TodoListParams): string {
@@ -67,6 +69,60 @@ export function todoCalendarQueryOptions<T = unknown>(range: CalendarRange) {
         `/api/todos/calendar?from=${range.from}&to=${range.to}`,
         { signal },
       ),
+  });
+}
+
+export type TodoStats = {
+  today: string;
+  rollup: {
+    todo: number;
+    inProgress: number;
+    completed: number;
+    overdue: number;
+    undated: number;
+  };
+  streak: number;
+  rate7: { done: number; total: number };
+  todayUnits: { done: number; total: number };
+};
+
+/** GET /api/todos/stats — the aggregate KPI figures, computed server-side. */
+export const todoStatsQueryOptions = queryOptions({
+  queryKey: todoKeys.stats(),
+  staleTime: 30_000,
+  queryFn: ({ signal }) => api<TodoStats>("/api/todos/stats", { signal }),
+});
+
+/** One page of the all-work board (GET /api/todos?view=all). */
+export const TODO_BOARD_PAGE_SIZE = 100;
+
+export type TodoListPage = {
+  items: unknown[];
+  total: number;
+  page: number;
+  limit: number;
+};
+
+/**
+ * The board's infinite pages: view=all in 100-row pages appended on scroll.
+ * Lives under the "list" scope so the whole-family invalidation (todoKeys.all)
+ * refetches it like every other todos read.
+ */
+export function todoBoardQueryOptions<T extends TodoListPage>(
+  params: TodoListParams,
+) {
+  return infiniteQueryOptions({
+    queryKey: [...todoKeys.lists(), "board", params] as const,
+    initialPageParam: 1,
+    queryFn: ({ signal, pageParam }) =>
+      api<T>(
+        `/api/todos?${serialize({ ...params, view: "all", limit: TODO_BOARD_PAGE_SIZE, page: pageParam as number })}`,
+        { signal },
+      ),
+    getNextPageParam: (last, all) => {
+      const loaded = all.reduce((sum, page) => sum + page.items.length, 0);
+      return last.total > loaded ? all.length + 1 : undefined;
+    },
   });
 }
 

@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Add01Icon } from "@/components/animate-ui/icons/hugeicons/add-01";
 import { Button } from "@/components/button";
 import { Dialog } from "@/components/dialog";
-import { Input } from "@/components/input";
+import { DatePicker } from "@/components/date-picker";
 import { PageHeader } from "@/components/page-header";
 import { PlainIcon } from "@/components/icon";
+import { Sheet } from "@/components/sheet";
 import { Skeleton } from "@/components/skeleton";
 import { toast } from "@/components/toast-stack";
 import { useUiStore } from "@/stores/ui-store";
@@ -14,43 +16,35 @@ import {
   useInvalidateTodos,
   useTodoList,
   useTodoMutations,
+  useTodoTasks,
 } from "@/components/use-todos-data";
+import {
+  todoBoardQueryOptions,
+  todoGroupsQueryOptions,
+  todoStatsQueryOptions,
+} from "@/lib/queries/todos";
+import { groupColor } from "@/components/shared/tasks/group-color";
 import { addIsoDays, istTodayIso } from "@/lib/plan/view-model";
 import { longDate, weekdayDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import { PersonalCalendar } from "@/components/shared/tasks/personal-calendar";
-import { usePlanData } from "@/components/use-plan-data";
-import { OverviewStrip } from "./overview-strip";
+import type { Task, TaskDraft, TaskListResponse } from "@/components/shared/tasks/types";
+import { KpiStrip } from "./kpi-strip";
 import { QuickAddBar } from "./quick-add-bar";
-import { TaskToolbar, filterCount } from "./task-toolbar";
-import { TaskRow } from "@/components/shared/tasks/task-row";
-import { BoardView } from "./board-view";
+import { TaskToolbar } from "./task-toolbar";
+import { BoardKanban } from "./board-kanban";
+import { DayList } from "./day-list";
+import { CalendarRail, type GroupStat } from "./calendar-rail";
 import { BulkBar } from "./bulk-bar";
 import { TaskEditor } from "@/components/shared/tasks/task-editor";
 import { GroupsManagerDialog } from "@/components/shared/tasks/groups-manager";
-import { AiPlanSheet } from "./ai-plan-sheet";
+import { AiTaskDialog } from "./ai-dialog";
 import { TasksEmptyState } from "./tasks-empty-state";
-import { PlanRail } from "./plan-rail";
 import {
   activeFilterEntries,
+  filterCount,
   useTasksViewState,
   type TaskFilters,
-  type TaskLayout,
-  type TaskViewTab,
 } from "./use-tasks-view-state";
-import type { Task, TaskDraft, TaskListResponse } from "@/components/shared/tasks/types";
-
-const TAB_ITEMS: { id: TaskViewTab; label: string }[] = [
-  { id: "myday", label: "My Day" },
-  { id: "upcoming", label: "Upcoming" },
-  { id: "all", label: "All" },
-  { id: "completed", label: "Completed" },
-];
-
-/** Unfiltered listing that keeps the rail (groups + counts) and the overview
- * strip fed; inactive list queries alias this cache entry for free. */
-const RAIL_QUERY = "view=all&limit=100&sort=date";
-const LIST_LIMIT = 50;
+import { useAiWorkspace } from "@/components/use-ai-workspace";
 
 type ApplyOp = {
   type: "update" | "delete" | "restore";
@@ -70,28 +64,20 @@ type RescheduleState =
   | { mode: "bulk" }
   | null;
 
-export function MyTasksView({
-  planApi,
-}: {
-  /** The shell mounts the plan once; this surface only reads it, so plan
-   * work stays on the plan surfaces. */
-  planApi: ReturnType<typeof usePlanData>;
-}) {
+export function MyTasksView() {
   const today = istTodayIso();
   const {
-    tab,
-    layout,
+    view,
+    selectedDate,
     filters,
-    setTab,
-    setLayout,
+    setView,
+    setSelectedDate,
     patchFilters,
     clearFilters,
-  } = useTasksViewState();
+  } = useTasksViewState(today);
 
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [dayDetail, setDayDetail] = useState<string | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [creating, setCreating] = useState(false);
@@ -100,6 +86,7 @@ export function MyTasksView({
   const [rescheduling, setRescheduling] = useState<RescheduleState>(null);
   const [newDate, setNewDate] = useState("");
   const [aiOpen, setAiOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [groupsOpen, setGroupsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   /** Optimistic overlay: id → patch applied to rows until fresher data
@@ -122,45 +109,34 @@ export function MyTasksView({
   // ---- queries ----------------------------------------------------------
   const { mutateTodoRequest } = useTodoMutations();
   const invalidateTodos = useInvalidateTodos();
+  const ai = useAiWorkspace();
+  const aiEnabled = Boolean(ai.aiStatus?.enabled);
+
   const filterSuffix = useMemo(() => {
     const params = new URLSearchParams();
     if (filters.priority !== "all") params.set("priority", filters.priority);
     if (filters.group !== "all") params.set("group", filters.group);
-    if (filters.sort !== "priority") params.set("sort", filters.sort);
     if (search) params.set("search", search);
     return params.toString() ? `&${params.toString()}` : "";
-  }, [filters.priority, filters.group, filters.sort, search]);
+  }, [filters.priority, filters.group, search]);
 
-  const boardMode = layout === "board";
-  const myDayMode = tab === "myday" && !boardMode;
-  const dayMode = myDayMode && dayDetail !== null && dayDetail !== today;
-  const statusSuffix =
-    tab === "all" && filters.status !== "all"
-      ? `&completion=${filters.status}`
-      : "";
-
-  const rail = useTodoList<TaskListResponse>(RAIL_QUERY);
-  const overdueQuery = useTodoList<TaskListResponse>(
-    myDayMode && !dayMode
-      ? `view=overdue&limit=${LIST_LIMIT}${filterSuffix}`
-      : RAIL_QUERY,
+  const boardParams = useMemo<Record<string, string>>(
+    () => ({
+      ...(filters.priority !== "all" ? { priority: filters.priority } : {}),
+      ...(filters.group !== "all" ? { group: filters.group } : {}),
+      ...(search ? { search } : {}),
+    }),
+    [filters.priority, filters.group, search],
   );
-  const todayQuery = useTodoList<TaskListResponse>(
-    myDayMode && !dayMode
-      ? `view=today&limit=${LIST_LIMIT}${filterSuffix}`
-      : RAIL_QUERY,
+  const board = useInfiniteQuery(
+    todoBoardQueryOptions<TaskListResponse>(boardParams),
   );
-  const mainQuery = boardMode
-    ? `view=all&limit=100${filterSuffix}${statusSuffix}`
-    : dayMode
-      ? `view=day&date=${dayDetail}&limit=${LIST_LIMIT}${filterSuffix}`
-      : tab === "myday"
-        ? RAIL_QUERY
-        : `view=${tab}&limit=${LIST_LIMIT}&page=${page}${filterSuffix}${statusSuffix}`;
-  const main = useTodoList<TaskListResponse>(mainQuery);
-
-  const counts = rail.data?.counts;
-  const groups = useMemo(() => rail.data?.groups ?? [], [rail.data]);
+  const dayQuery = useTodoList<TaskListResponse>(
+    `view=day&date=${selectedDate}&limit=100&sort=${filters.sort}${filterSuffix}`,
+  );
+  const stats = useQuery(todoStatsQueryOptions);
+  const groupsQuery = useQuery(todoGroupsQueryOptions);
+  const pool = useTodoTasks();
 
   // ---- derived data -----------------------------------------------------
   /** Apply the optimistic patch, dropping the entry once the refetched row
@@ -176,25 +152,22 @@ export function MyTasksView({
     return { ...task, ...entry.patch };
   }, []);
 
-  /** Every loaded task, overlay applied — the pool for bulk version lookups. */
-  const allLoaded = useMemo(() => {
-    const pool = new Map<string, Task>();
-    for (const source of [
-      rail.data,
-      overdueQuery.data,
-      todayQuery.data,
-      main.data,
-    ]) {
-      for (const task of source?.items ?? []) {
-        if (!pool.has(task.id)) pool.set(task.id, withOverlay(task));
-      }
-    }
-    return pool;
-  }, [rail.data, overdueQuery.data, todayQuery.data, main.data, withOverlay]);
+  const boardTasks = useMemo(
+    () =>
+      (board.data?.pages ?? []).flatMap((page) =>
+        page.items.map((task) => withOverlay(task)),
+      ),
+    [board.data, withOverlay],
+  );
+  const boardTotal = board.data?.pages[0]?.total ?? 0;
+  const dayTasks = useMemo(
+    () => (dayQuery.data?.items ?? []).map(withOverlay),
+    [dayQuery.data, withOverlay],
+  );
 
-  const taskById = useCallback(
-    (id: string) => allLoaded.get(id),
-    [allLoaded],
+  const groups = useMemo(
+    () => (groupsQuery.data ?? []).map((g) => ({ id: g.id, name: g.name })),
+    [groupsQuery.data],
   );
 
   const groupName = useCallback(
@@ -203,96 +176,71 @@ export function MyTasksView({
     [groups],
   );
 
-  const groupCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const task of rail.data?.items ?? []) {
-      if (task.groupId)
-        map.set(task.groupId, (map.get(task.groupId) ?? 0) + 1);
+  /** Per-group open/done counts from the full task pool — the manager's
+   * figures and the rail's breakdown read the same source. */
+  const groupStats = useMemo<GroupStat[]>(() => {
+    const map = new Map<string, { open: number; done: number }>();
+    for (const row of pool.data ?? []) {
+      if (!row.groupId) continue;
+      const entry = map.get(row.groupId) ?? { open: 0, done: 0 };
+      if (row.status === "completed") entry.done += 1;
+      else entry.open += 1;
+      map.set(row.groupId, entry);
     }
-    return map;
-  }, [rail.data]);
-  const groupsWithCounts = useMemo(
+    return groups
+      .map((group) => ({
+        id: group.id,
+        name: group.name,
+        color: groupColor(group.name),
+        ...(map.get(group.id) ?? { open: 0, done: 0 }),
+      }))
+      .filter((stat) => stat.open > 0 || stat.done > 0);
+  }, [groups, pool.data]);
+
+  const managerGroups = useMemo(
     () =>
-      groups
-        .map((group) => ({
+      groups.map((group) => {
+        const stat = groupStats.find((s) => s.id === group.id);
+        return {
           ...group,
-          count: groupCounts.get(group.id) ?? 0,
-        }))
-        .sort(
-          (a, b) => b.count - a.count || a.name.localeCompare(b.name),
-        ),
-    [groups, groupCounts],
+          count: (stat?.open ?? 0) + (stat?.done ?? 0),
+          open: stat?.open ?? 0,
+          done: stat?.done ?? 0,
+        };
+      }),
+    [groups, groupStats],
   );
 
-  // Active list rows (per mode)
-  const overdueItems = useMemo(
-    () => (overdueQuery.data?.items ?? []).map(withOverlay),
-    [overdueQuery.data, withOverlay],
-  );
-  const todayItems = useMemo(
-    () => (todayQuery.data?.items ?? []).map(withOverlay),
-    [todayQuery.data, withOverlay],
-  );
-  const mainItems = useMemo(
-    () => (main.data?.items ?? []).map(withOverlay),
-    [main.data, withOverlay],
-  );
+  const visibleTasks = view === "board" ? boardTasks : dayTasks;
   const pageIds = useMemo(
-    () =>
-      new Set(
-        (boardMode || !myDayMode || dayMode
-          ? mainItems
-          : [...overdueItems, ...todayItems]
-        ).map((task) => task.id),
-      ),
-    [boardMode, myDayMode, dayMode, mainItems, overdueItems, todayItems],
+    () => new Set(visibleTasks.map((task) => task.id)),
+    [visibleTasks],
   );
   const selectedOnPage = [...selectedIds].filter((id) => pageIds.has(id));
 
-  const loadError =
-    boardMode || !myDayMode || dayMode
-      ? main.error || rail.error
-      : overdueQuery.error || todayQuery.error || rail.error;
-  const loading = boardMode
-    ? main.loading
-    : dayMode
-      ? main.loading
-      : myDayMode
-        ? overdueQuery.loading || todayQuery.loading
-        : main.loading;
-  const activeDataLoaded = boardMode
-    ? Boolean(main.data)
-    : dayMode
-      ? Boolean(main.data)
-      : myDayMode
-        ? Boolean(overdueQuery.data || todayQuery.data)
-        : Boolean(main.data);
-
+  const loadError = view === "board" ? board.error?.message || "" : dayQuery.error;
+  const loading =
+    view === "board" ? board.isPending : dayQuery.loading && !dayQuery.data;
   const firstRun =
-    !!counts && counts.all === 0 && !search && filterCount(filters) === 0;
+    boardTotal === 0 && !search && filterCount(filters) === 0 && !loading;
   const hasFilters = filterCount(filters) > 0 || Boolean(search);
 
   // ---- navigation handlers ---------------------------------------------
-  function openTab(next: TaskViewTab) {
-    setTab(next);
-    setPage(1);
-    setDayDetail(null);
-    setSelecting(false);
-    setSelectedIds(new Set());
-  }
   function openDate(date: string) {
-    if (date === today) {
-      setDayDetail(null);
-    } else {
-      setDayDetail(date);
-    }
-    setTab("myday");
-    setPage(1);
+    setSelectedDate(date);
+    setView("list");
     setSelecting(false);
     setSelectedIds(new Set());
   }
-  function resetPage() {
-    setPage(1);
+  function openToday() {
+    setSelectedDate(today);
+    setView("list");
+    setSelecting(false);
+    setSelectedIds(new Set());
+  }
+  function openBoard() {
+    setView("board");
+    setSelecting(false);
     setSelectedIds(new Set());
   }
 
@@ -336,6 +284,9 @@ export function MyTasksView({
     } catch (cause) {
       const message =
         cause instanceof Error ? cause.message : "Could not save. Try again.";
+      // Undo the optimistic patch — the refetch after invalidation holds the
+      // authoritative row.
+      overlayRef.current.delete(id);
       if (message.includes("changed")) {
         void invalidateTodos();
         toast.info("Task was updated elsewhere", {
@@ -431,7 +382,7 @@ export function MyTasksView({
   async function bulkStatus(next: "completed" | "in_progress") {
     const ops: ApplyOp[] = [];
     for (const id of selectedOnPage) {
-      const task = taskById(id);
+      const task = visibleTasks.find((t) => t.id === id);
       if (task && !task.deletedAt)
         ops.push({ type: "update", id, version: task.version, data: { status: next } });
     }
@@ -447,7 +398,7 @@ export function MyTasksView({
     if (!rescheduling || rescheduling.mode !== "bulk" || !newDate) return;
     const ops: ApplyOp[] = [];
     for (const id of selectedOnPage) {
-      const task = taskById(id);
+      const task = visibleTasks.find((t) => t.id === id);
       if (task && !task.deletedAt)
         ops.push({ type: "update", id, version: task.version, data: { dueDate: newDate } });
     }
@@ -469,25 +420,19 @@ export function MyTasksView({
       );
   }
   async function scopeTrash() {
-    const view = boardMode ? "all" : tab;
-    if (!view || !confirm || confirm.kind !== "scope") return;
+    if (!confirm || confirm.kind !== "scope") return;
     setBusy(true);
     try {
-      const query = new URLSearchParams({ view, limit: String(LIST_LIMIT) });
-      if (filters.priority !== "all") query.set("priority", filters.priority);
-      if (filters.group !== "all") query.set("group", filters.group);
-      if (filters.sort !== "priority") query.set("sort", filters.sort);
-      if (search) query.set("search", search);
-      if (tab === "all" && filters.status !== "all")
-        query.set("completion", filters.status);
-      await mutateTodoRequest(`/api/todos?${query.toString()}`, "DELETE", {
-        scope: true,
-      });
+      await mutateTodoRequest(
+        `/api/todos?view=all${filterSuffix}`,
+        "DELETE",
+        { scope: true },
+      );
       toast.success(
         `${confirm.count} ${confirm.count === 1 ? "task" : "tasks"} moved to Trash`,
         {
           description:
-            "Everything matching the current view and filters. Restore from Trash within 15 days.",
+            "Everything matching the current search and filters. Restore from Trash within 15 days.",
         },
       );
     } catch (cause) {
@@ -517,34 +462,42 @@ export function MyTasksView({
     setSelecting(on);
     clearSelection();
   }
-  function handleLayout(next: TaskLayout) {
-    setLayout(next);
+  function handleView(next: "board" | "list") {
+    setView(next);
     setSelecting(false);
-    clearSelection();
+    setSelectedIds(new Set());
   }
 
-  /** One row with every action wired. Shared by every list section. */
-  const renderRow = (task: Task) => (
-    <TaskRow
-      key={task.id}
-      task={task}
-      today={today}
-      groupName={groupName(task.groupId)}
-      selecting={selecting}
-      selected={selectedIds.has(task.id)}
-      pending={pendingIds.has(task.id)}
-      onToggleSelected={() => toggleSelected(task.id)}
-      onCycleStatus={(next) => cycleStatus(task, next)}
-      onEdit={() => setEditing(task)}
-      onReschedule={() => {
-        setNewDate(task.dueDate ?? today);
-        setRescheduling({ mode: "single", task });
-      }}
-      onPostpone={() => postpone(task)}
-      onDuplicate={() => void duplicate(task)}
-      onTrash={() => setConfirm({ kind: "task", task })}
-    />
-  );
+  /** Persisted group reorder: swap with the neighbor and write both new
+   * positions; the roster query refetches and every surface follows. */
+  async function moveGroup(id: string, dir: 1 | -1): Promise<boolean> {
+    const roster = [...(groupsQuery.data ?? [])];
+    const index = roster.findIndex((g) => g.id === id);
+    const target = index + dir;
+    if (index < 0 || target < 0 || target >= roster.length) return false;
+    const a = roster[index];
+    const b = roster[target];
+    setBusy(true);
+    try {
+      await Promise.all([
+        mutateTodoRequest(`/api/todos/groups/${a.id}`, "PATCH", {
+          orderIndex: target + 1,
+        }),
+        mutateTodoRequest(`/api/todos/groups/${b.id}`, "PATCH", {
+          orderIndex: index + 1,
+        }),
+      ]);
+      toast.success("Group order saved");
+      return true;
+    } catch (cause) {
+      toast.error("Could not reorder groups", {
+        description: cause instanceof Error ? cause.message : "Try again.",
+      });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
 
   // ---- keyboard shortcuts ----------------------------------------------
   useEffect(() => {
@@ -570,7 +523,7 @@ export function MyTasksView({
     return () => {
       window.removeEventListener("keydown", onKey);
     };
-  }, [tab]);
+  }, [view]);
 
   // The shell's `n` shortcut and the palette's "New task" ask for the
   // quick-add bar through the UI store. Consumption is tracked in the store
@@ -587,27 +540,8 @@ export function MyTasksView({
 
   // ---- render -----------------------------------------------------------
   const activeEntries = activeFilterEntries(filters);
-  const stripCounts = {
-    overdue: counts?.overdue ?? 0,
-    today: counts?.today ?? 0,
-    upcoming: counts?.upcoming ?? 0,
-    completed: counts?.completed ?? 0,
-    all: counts?.all ?? 0,
-  };
-  const tabCount = (id: TaskViewTab) => {
-    if (!counts) return undefined;
-    if (id === "myday") return counts.today + counts.overdue;
-    if (id === "upcoming") return counts.upcoming;
-    if (id === "all") return counts.all;
-    return counts.completed;
-  };
 
-  const showQuickAdd = !boardMode;
-  const showSelectToggle = !boardMode && (tabCount(tab) ?? 0) > 0;
-  const scopeAllowed = !myDayMode && !!main.data?.total;
-  const editingTask = editing;
-
-  const listBody = (() => {
+  const body = (() => {
     if (loadError) {
       return (
         <div
@@ -626,7 +560,7 @@ export function MyTasksView({
         </div>
       );
     }
-    if (loading && !activeDataLoaded) {
+    if (loading) {
       return (
         <div
           className="space-y-2 py-2"
@@ -649,175 +583,85 @@ export function MyTasksView({
           <Button size="sm" onClick={() => quickAddRef.current?.focus()}>
             <PlainIcon name="plus" size={14} /> Add your first task
           </Button>
-          <Button size="sm" variant="outline" onClick={() => setAiOpen(true)}>
-            <PlainIcon name="sparkles" size={14} /> Plan with AI
-          </Button>
-        </TasksEmptyState>
-      );
-    }
-    if (boardMode) {
-      return mainItems.length === 0 ? (
-        <TasksEmptyState
-          scene={hasFilters ? "search" : "inbox"}
-          title={hasFilters ? "Nothing on the board" : "No tasks yet"}
-          detail={
-            hasFilters
-              ? "No tasks match the current search and filters. Clear them to see the full board."
-              : "Add a task to get started, or switch back to the list view."
-          }
-        >
-          {hasFilters && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                clearFilters();
-                setSearchInput("");
-              }}
-            >
-              Clear search &amp; filters
-            </Button>
-          )}
-        </TasksEmptyState>
-      ) : (
-        <div className="space-y-3">
-          {main.data && main.data.total > main.data.limit && (
-            <p className="text-xs text-muted-foreground">
-              Showing the first {main.data.limit} of {main.data.total} tasks —
-              narrow with search or filters to reach the rest.
-            </p>
-          )}
-          <BoardView
-            tasks={mainItems}
-            today={today}
-            groupNameOf={(task) => groupName(task.groupId)}
-            pendingIds={pendingIds}
-            onCycleStatus={cycleStatus}
-            onEdit={setEditing}
-          />
-        </div>
-      );
-    }
-    // List mode
-    if (dayMode) {
-      return mainItems.length === 0 ? (
-        <TasksEmptyState
-          title={`Nothing scheduled for ${longDate(dayDetail ?? today)}`}
-          detail="Add a task below and it will be due on this day."
-        />
-      ) : (
-        <TaskSection label={`Tasks for ${longDate(dayDetail ?? today)}`} count={mainItems.length}>
-          {mainItems.map(renderRow)}
-        </TaskSection>
-      );
-    }
-    if (myDayMode) {
-      if (overdueItems.length === 0 && todayItems.length === 0) {
-        return hasFilters ? (
-          <TasksEmptyState
-            scene="search"
-            title="Nothing due today matches"
-            detail="Your overdue and today lists are clear under the current search and filters."
-          >
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                clearFilters();
-                setSearchInput("");
-              }}
-            >
-              Clear search &amp; filters
-            </Button>
-          </TasksEmptyState>
-        ) : (
-          <TasksEmptyState
-            title="Nothing due today"
-            detail="Overdue and today are clear. Plan ahead in Upcoming, or ask AI to prepare the next few days."
-          >
-            <Button size="sm" variant="outline" onClick={() => openTab("upcoming")}>
-              See upcoming
-            </Button>
+          {aiEnabled && (
             <Button size="sm" variant="outline" onClick={() => setAiOpen(true)}>
               <PlainIcon name="sparkles" size={14} /> Plan with AI
             </Button>
+          )}
+        </TasksEmptyState>
+      );
+    }
+    if (view === "board") {
+      if (boardTasks.length === 0) {
+        return (
+          <TasksEmptyState
+            scene={hasFilters ? "search" : "inbox"}
+            title={hasFilters ? "Nothing on the board" : "No tasks yet"}
+            detail={
+              hasFilters
+                ? "No tasks match the current search and filters. Clear them to see the full board."
+                : "Add a task to get started, or switch to the day list."
+            }
+          >
+            {hasFilters && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  clearFilters();
+                  setSearchInput("");
+                }}
+              >
+                Clear search &amp; filters
+              </Button>
+            )}
           </TasksEmptyState>
         );
       }
       return (
-        <div className="space-y-5">
-          {overdueItems.length > 0 && (
-            <TaskSection label="Overdue" count={overdueItems.length} danger>
-              {overdueItems.map(renderRow)}
-            </TaskSection>
-          )}
-          {todayItems.length > 0 && (
-            <TaskSection label="Today" count={todayItems.length}>
-              {todayItems.map(renderRow)}
-            </TaskSection>
-          )}
-        </div>
+        <BoardKanban
+          tasks={boardTasks}
+          today={today}
+          groups={groups}
+          pendingIds={pendingIds}
+          hasMore={board.hasNextPage}
+          total={boardTotal}
+          loaded={boardTasks.length}
+          loadingMore={board.isFetchingNextPage}
+          onLoadMore={() => void board.fetchNextPage()}
+          onStatus={cycleStatus}
+          onEdit={setEditing}
+          onReschedule={(task) => {
+            setNewDate(task.dueDate ?? today);
+            setRescheduling({ mode: "single", task });
+          }}
+          onTrash={(task) => setConfirm({ kind: "task", task })}
+        />
       );
     }
-    // Upcoming / All / Completed
-    if (mainItems.length === 0) {
-      return (
-        <TasksEmptyState
-          scene={
-            hasFilters ? "search" : tab === "completed" ? "done" : "inbox"
-          }
-          title={
-            hasFilters
-              ? "No tasks match"
-              : tab === "completed"
-                ? "Nothing completed yet"
-                : tab === "upcoming"
-                  ? "Nothing scheduled ahead"
-                  : "No tasks"
-          }
-          detail={
-            hasFilters
-              ? "Try a different search, or clear the filters to see everything."
-              : tab === "completed"
-                ? "Finish a task — by checking it off or cycling its status — and it lands here."
-                : tab === "upcoming"
-                  ? "Schedule a task for a future date and it will wait here until it's due."
-                  : "Add a task below to get started."
-          }
-        >
-          {hasFilters ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                clearFilters();
-                setSearchInput("");
-              }}
-            >
-              Clear search &amp; filters
-            </Button>
-          ) : null}
-        </TasksEmptyState>
-      );
-    }
-    const sectionLabel =
-      tab === "upcoming"
-        ? "Upcoming"
-        : tab === "all"
-          ? "All tasks"
-          : "Completed";
+    // Day list
     return (
-      <TaskSection
-        label={sectionLabel}
-        count={mainItems.length}
-        total={main.data?.total}
-      >
-        {mainItems.map(renderRow)}
-      </TaskSection>
+      <DayList
+        date={selectedDate}
+        today={today}
+        tasks={dayTasks}
+        groups={groups}
+        selecting={selecting}
+        selectedIds={selectedIds}
+        pendingIds={pendingIds}
+        onToggleSelected={toggleSelected}
+        onStatus={cycleStatus}
+        onEdit={setEditing}
+        onReschedule={(task) => {
+          setNewDate(task.dueDate ?? today);
+          setRescheduling({ mode: "single", task });
+        }}
+        onPostpone={postpone}
+        onDuplicate={(task) => void duplicate(task)}
+        onTrash={(task) => setConfirm({ kind: "task", task })}
+      />
     );
   })();
-
-  const quickAddDate = dayMode ? dayDetail ?? today : today;
 
   return (
     <section aria-label="My tasks" className="personal-workspace min-w-0 @container/mt-page">
@@ -831,13 +675,26 @@ export function MyTasksView({
           </span>
         }
         title="My tasks"
-        description="Your own checklist — capture work, decide what's next, and finish it. Separate from the study plan."
+        description="Capture work, decide what's next, and finish it — the board, the day, and the month in one place. Separate from the study plan."
         meta={<span>{weekdayDate(today)}</span>}
         actions={
           <>
-            <Button type="button" variant="outline" onClick={() => setAiOpen(true)}>
-              <PlainIcon name="sparkles" size={14} /> Plan with AI
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setGroupsOpen(true)}
+            >
+              <PlainIcon name="folder" size={14} /> Groups
             </Button>
+            {aiEnabled && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setAiOpen(true)}
+              >
+                <PlainIcon name="sparkles" size={14} /> AI
+              </Button>
+            )}
             <Button type="button" onClick={() => setCreating(true)}>
               <Add01Icon size={14} /> Add task
             </Button>
@@ -845,265 +702,153 @@ export function MyTasksView({
         }
       />
 
-      <OverviewStrip counts={stripCounts} onOpen={openTab} />
+      <div className="mt-4">
+        <KpiStrip
+          stats={stats.data}
+          loading={stats.isPending}
+          onOpenToday={openToday}
+          onOpenOverdue={openBoard}
+        />
+      </div>
 
       <div className="mt-5 grid min-w-0 items-start gap-5 @5xl/mt-page:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
         <main className="flex min-w-0 flex-col gap-3 @5xl/mt-page:col-start-1 @5xl/mt-page:row-start-1">
-          {/* Tabs */}
-          <div
-            role="tablist"
-            aria-label="Task views"
-            className="-mx-3 flex gap-1 overflow-x-auto border-b border-border px-3"
-          >
-            {TAB_ITEMS.map((item) => {
-              const count = tabCount(item.id);
-              return (
+          <TaskToolbar
+            view={view}
+            filters={filters}
+            groups={groups}
+            search={searchInput}
+            onSearch={(value) => setSearchInput(value)}
+            onPatchFilters={patchFilters}
+            onClearFilters={() => {
+              clearFilters();
+              setSearchInput("");
+            }}
+            onView={handleView}
+            selecting={selecting}
+            hasItems={visibleTasks.length > 0}
+            onToggleSelect={() => toggleSelectMode()}
+            onOpenCalendar={() => setCalendarOpen(true)}
+            searchRef={searchRef}
+          />
+
+          <QuickAddBar
+            date={selectedDate}
+            disabled={busy}
+            inputRef={quickAddRef}
+            onAdd={(title) =>
+              createTask({
+                title,
+                dueDate: selectedDate,
+                priority: "normal",
+                groupId:
+                  filters.group !== "all" && filters.group !== "ungrouped"
+                    ? filters.group
+                    : null,
+                subtasks: [],
+              })
+            }
+            onDetails={() => setCreating(true)}
+          />
+
+          {activeEntries.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {activeEntries.map((entry) => (
                 <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === item.id}
-                  aria-controls={`tasks-panel-${item.id}`}
-                  onClick={() => openTab(item.id)}
-                  className={cn(
-                    "min-h-11 whitespace-nowrap border-b-2 px-3 text-[13px] font-medium transition-colors",
-                    tab === item.id
-                      ? "border-primary text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {item.label}
-                  {count !== undefined && count > 0 && (
-                    <span className="ml-1.5 tabular-nums">{count}</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          <div id={`tasks-panel-${tab}`} role="tabpanel" aria-label={`${tab} tasks`} className="flex min-w-0 flex-col gap-3">
-            {showQuickAdd && (
-              <QuickAddBar
-                date={quickAddDate}
-                disabled={busy}
-                inputRef={quickAddRef}
-                onAdd={(title) =>
-                  createTask({
-                    title,
-                    dueDate: quickAddDate,
-                    priority: "normal",
-                    groupId:
-                      filters.group !== "all" && filters.group !== "ungrouped"
-                        ? filters.group
-                        : null,
-                    subtasks: [],
-                  })
-                }
-                onDetails={() => setCreating(true)}
-              />
-            )}
-
-            {dayMode && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary/5 px-3 py-2 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_30%,transparent)]">
-                <p className="text-xs text-foreground">
-                  Working on <span className="font-medium">{longDate(dayDetail ?? today)}</span>
-                </p>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setDayDetail(null)}
-                >
-                  Back to today
-                </Button>
-              </div>
-            )}
-
-            <TaskToolbar
-              tab={tab}
-              layout={layout}
-              filters={filters}
-              groups={groups}
-              search={searchInput}
-              onSearch={(value) => {
-                setSearchInput(value);
-                resetPage();
-              }}
-              onPatchFilters={(patch) => {
-                patchFilters(patch);
-                resetPage();
-              }}
-              onClearFilters={() => {
-                clearFilters();
-                resetPage();
-              }}
-              onLayout={handleLayout}
-              selecting={selecting}
-              hasItems={showSelectToggle}
-              onToggleSelect={() => toggleSelectMode()}
-              searchRef={searchRef}
-            />
-
-            {activeEntries.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {activeEntries.map((entry) => (
-                  <button
-                    key={entry.key}
-                    type="button"
-                    onClick={() => {
-                      patchFilters({ [entry.key]: "all" } as Partial<TaskFilters>);
-                      resetPage();
-                    }}
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_35%,transparent)] transition-colors hover:bg-primary/15"
-                    aria-label={`Remove ${entry.key} filter`}
-                  >
-                    {entry.key === "group" && entry.value !== "ungrouped"
-                      ? groupName(entry.value) ?? "Group"
-                      : entry.label}
-                    <span aria-hidden="true">×</span>
-                  </button>
-                ))}
-                <button
+                  key={entry.key}
                   type="button"
                   onClick={() => {
-                    clearFilters();
-                    resetPage();
+                    patchFilters({ [entry.key]: "all" } as Partial<TaskFilters>);
                   }}
-                  className="inline-flex min-h-8 items-center text-[11px] font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_35%,transparent)] transition-colors hover:bg-primary/15"
+                  aria-label={`Remove ${entry.key} filter`}
                 >
-                  Clear all
+                  {entry.key === "group" && entry.value !== "ungrouped"
+                    ? groupName(entry.value) ?? "Group"
+                    : entry.label}
+                  <span aria-hidden="true">×</span>
                 </button>
-              </div>
-            )}
-
-            {selecting && (
-              <BulkBar
-                selectedCount={selectedOnPage.length}
-                pageTotal={pageIds.size}
-                busy={busy}
-                scopeTotal={scopeAllowed ? main.data?.total ?? 0 : 0}
-                onSelectAll={() => setSelectedIds(new Set(pageIds))}
-                onClear={clearSelection}
-                onComplete={() => void bulkStatus("completed")}
-                onInProgress={() => void bulkStatus("in_progress")}
-                onReschedule={() => {
-                  setNewDate(quickAddDate);
-                  setRescheduling({ mode: "bulk" });
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  clearFilters();
+                  setSearchInput("");
                 }}
-                onTrash={() =>
-                  setConfirm({ kind: "selected", count: selectedOnPage.length })
-                }
-                onScopeTrash={
-                  scopeAllowed
-                    ? () =>
-                        setConfirm({
-                          kind: "scope",
-                          count: main.data?.total ?? 0,
-                        })
-                    : undefined
-                }
-              />
-            )}
+                className="inline-flex min-h-8 items-center text-[11px] font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
 
-            {listBody}
+          {selecting && (
+            <BulkBar
+              selectedCount={selectedOnPage.length}
+              pageTotal={pageIds.size}
+              busy={busy}
+              scopeTotal={view === "board" ? boardTotal : 0}
+              onSelectAll={() => setSelectedIds(new Set(pageIds))}
+              onClear={clearSelection}
+              onComplete={() => void bulkStatus("completed")}
+              onInProgress={() => void bulkStatus("in_progress")}
+              onReschedule={() => {
+                setNewDate(selectedDate);
+                setRescheduling({ mode: "bulk" });
+              }}
+              onTrash={() =>
+                setConfirm({ kind: "selected", count: selectedOnPage.length })
+              }
+              onScopeTrash={
+                view === "board" && boardTotal > 0
+                  ? () => setConfirm({ kind: "scope", count: boardTotal })
+                  : undefined
+              }
+            />
+          )}
 
-            {!boardMode &&
-              !myDayMode &&
-              main.data &&
-              main.data.total > main.data.limit && (
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-[12px] text-muted-foreground">
-                  <span>
-                    {main.data.total} {main.data.total === 1 ? "task" : "tasks"} ·
-                    Page {main.data.page} of{" "}
-                    {Math.ceil(main.data.total / main.data.limit)}
-                  </span>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={page === 1}
-                      onClick={() => {
-                        setPage(page - 1);
-                        clearSelection();
-                      }}
-                    >
-                      Previous
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={page * main.data.limit >= main.data.total}
-                      onClick={() => {
-                        setPage(page + 1);
-                        clearSelection();
-                      }}
-                    >
-                      Next
-                    </Button>
-                  </div>
-                </div>
-              )}
-          </div>
+          {body}
         </main>
 
-        <aside className="flex min-w-0 flex-col gap-4 @5xl/mt-page:col-start-2 @5xl/mt-page:row-start-1">
-          <PlanRail plan={planApi.plan} today={today} />
-          <section className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]" aria-label="Task calendar">
-            <PersonalCalendar
-              selected={dayDetail ?? today}
+        <aside
+          className="hidden min-w-0 flex-col gap-4 @5xl/mt-page:col-start-2 @5xl/mt-page:row-start-1 @5xl/mt-page:flex @5xl/mt-page:sticky @5xl/mt-page:top-4"
+        >
+          <section
+            className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]"
+            aria-label="Task calendar"
+          >
+            <CalendarRail
+              selected={selectedDate}
               onSelect={openDate}
-              onAdd={() => setCreating(true)}
+              variant="rail"
+              groupStats={groupStats}
             />
-          </section>
-          <section className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]" aria-label="Groups">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-semibold text-foreground">Groups</h3>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setGroupsOpen(true)}
-              >
-                Manage
-              </Button>
-            </div>
-            <p className="mt-1 text-[12px] text-muted-foreground">
-              Group tasks by subject or project. Click one to filter All tasks.
-            </p>
-            <ul className="mt-3 space-y-1">
-              {groupsWithCounts.length === 0 && (
-                <li className="rounded-lg border border-dashed border-border px-3 py-3 text-center text-[11px] text-muted-foreground">
-                  No groups yet — create one from any task&apos;s editor, or
-                  open Manage.
-                </li>
-              )}
-              {groupsWithCounts.map((group) => (
-                <li key={group.id}>
-                  <button
-                    type="button"
-                    aria-pressed={filters.group === group.id && tab === "all"}
-                    onClick={() => {
-                      patchFilters({ group: group.id });
-                      openTab("all");
-                    }}
-                    className={cn(
-                      "flex min-h-9 w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12px] transition-colors",
-                      filters.group === group.id
-                        ? "bg-primary/10 font-medium text-primary"
-                        : "text-foreground hover:bg-accent",
-                    )}
-                  >
-                    <span className="min-w-0 truncate">{group.name}</span>
-                    <span className="shrink-0 tabular-nums text-muted-foreground">
-                      {group.count}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
           </section>
         </aside>
       </div>
+
+      {/* Phone: the calendar opens as a bottom sheet. */}
+      <Sheet
+        open={calendarOpen}
+        onOpenChange={setCalendarOpen}
+        side="bottom"
+        title="Task calendar"
+        description="Pick a day — the list follows."
+      >
+        <CalendarRail
+          selected={selectedDate}
+          onSelect={(date) => {
+            openDate(date);
+            setCalendarOpen(false);
+          }}
+          onAdd={(date) => {
+            setSelectedDate(date);
+            setCalendarOpen(false);
+            setCreating(true);
+          }}
+          variant="sheet"
+        />
+      </Sheet>
 
       {/* ---- overlays ---- */}
       {creating && (
@@ -1112,7 +857,7 @@ export function MyTasksView({
           todo={{
             id: "",
             title: "",
-            dueDate: quickAddDate,
+            dueDate: selectedDate,
             notes: null,
             priority: "normal",
             status: "todo",
@@ -1142,14 +887,14 @@ export function MyTasksView({
           onClose={() => setCreating(false)}
         />
       )}
-      {editingTask && (
+      {editing && (
         <TaskEditor
-          key={editingTask.id}
-          todo={editingTask}
+          key={editing.id}
+          todo={editing}
           groups={groups}
           busy={busy}
           onSave={async (draft) => {
-            const ok = await patchTask(editingTask, draft);
+            const ok = await patchTask(editing, draft);
             if (ok) setEditing(null);
             return ok;
           }}
@@ -1212,7 +957,7 @@ export function MyTasksView({
           description={
             confirm.kind === "selected"
               ? "Selected tasks and their subtasks can be restored from Trash."
-              : "Applies to everything matching the current view, search, and filters — not just this page. You can restore them from Trash."
+              : "Applies to everything matching the current board, search, and filters — not just the loaded pages. You can restore them from Trash."
           }
           footer={
             <>
@@ -1269,12 +1014,10 @@ export function MyTasksView({
               }
             }}
           >
-            <Input
+            <DatePicker
               label="New date"
-              type="date"
-              required
-              value={newDate}
-              onChange={(e) => setNewDate(e.target.value)}
+              value={newDate || null}
+              onValueChange={(value) => setNewDate(value ?? "")}
             />
             <div className="flex justify-end gap-2">
               <Button
@@ -1285,7 +1028,7 @@ export function MyTasksView({
               >
                 Cancel
               </Button>
-              <Button disabled={busy}>Reschedule</Button>
+              <Button disabled={busy || !newDate}>Reschedule</Button>
             </div>
           </form>
         </Dialog>
@@ -1293,7 +1036,7 @@ export function MyTasksView({
       <GroupsManagerDialog
         open={groupsOpen}
         onOpenChange={setGroupsOpen}
-        groups={groupsWithCounts}
+        groups={managerGroups}
         busy={busy}
         onCreate={async (name) => {
           try {
@@ -1313,6 +1056,7 @@ export function MyTasksView({
             return false;
           }
         }}
+        onMove={moveGroup}
         onDelete={async (id) => {
           try {
             await mutateTodoRequest(`/api/todos/groups/${id}`, "DELETE");
@@ -1326,42 +1070,7 @@ export function MyTasksView({
           }
         }}
       />
-      <AiPlanSheet open={aiOpen} onOpenChange={setAiOpen} />
-    </section>
-  );
-}
-
-/** One grouped section of rows with a serif header. */
-function TaskSection({
-  label,
-  count,
-  danger = false,
-  total,
-  children,
-}: {
-  label: string;
-  count: number;
-  danger?: boolean;
-  total?: number;
-  children: React.ReactNode;
-}) {
-  return (
-    <section aria-label={`${label}: ${count} tasks`}>
-      <div className="flex items-baseline justify-between gap-2 border-b border-border bg-muted/30 px-3 py-2">
-        <h3
-          className={cn(
-            "font-serif text-[15px] text-foreground",
-            danger && "text-destructive",
-          )}
-        >
-          {label}
-        </h3>
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {count}
-          {total !== undefined && total > count ? ` of ${total}` : ""}
-        </span>
-      </div>
-      <ul>{children}</ul>
+      <AiTaskDialog open={aiOpen} onOpenChange={setAiOpen} />
     </section>
   );
 }

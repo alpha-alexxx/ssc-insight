@@ -2,35 +2,47 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { getQueryClient } from "@/lib/query-client";
 import { prefetchInto } from "@/lib/rsc/prefetch";
 import { requireUser } from "@/lib/auth/require-user";
-import { getPlanPayload, listPersonalTasks } from "@/lib/plan/progress";
+import { listTodoGroups, personalCalendar, todoStats } from "@/lib/todos";
 import { istTodayIso } from "@/lib/plan/view-model";
-import { planKeys } from "@/lib/queries/plan";
-import { todoTasksQueryOptions } from "@/lib/queries/todos";
+import { personalMonthRange } from "@/components/shared/tasks/personal-calendar";
+import {
+  todoCalendarQueryOptions,
+  todoGroupsQueryOptions,
+  todoStatsQueryOptions,
+} from "@/lib/queries/todos";
 import { MyTasksRoute } from "./_tasks/my-tasks-route";
 
 export const dynamic = "force-dynamic";
 
 /**
- * `/my-tasks` — the personal task workspace.
+ * `/my-tasks` — the personal task workspace: board, day list, ring calendar.
  *
- * Personal tasks and the plan are separate stores, so both are prefetched: the
- * board renders the tasks, and the plan rail shows what the schedule expects.
+ * The page seeds the three reads the workspace mounts first — the aggregate
+ * KPI stats, the group roster, and the visible month's calendar units — so
+ * the first paint carries real figures. The board's paged list fetches on
+ * the client (its key depends on search/filters).
  */
 export default async function MyTasksPage() {
   const { id: userId } = await requireUser();
   const queryClient = getQueryClient();
+  const month = personalMonthRange(istTodayIso());
 
   await prefetchInto(queryClient, [
     {
-      key: todoTasksQueryOptions.queryKey,
-      load: () => listPersonalTasks(userId),
+      key: todoStatsQueryOptions.queryKey,
+      load: () => todoStats(userId),
     },
     {
-      key: planKeys.current(),
-      load: async () => ({
-        ...(await getPlanPayload(userId)),
-        today: istTodayIso(),
-      }),
+      key: todoGroupsQueryOptions.queryKey,
+      load: () => listTodoGroups(userId),
+    },
+    {
+      key: todoCalendarQueryOptions(month).queryKey,
+      load: () =>
+        personalCalendar(
+          userId,
+          new URLSearchParams({ from: month.from, to: month.to }),
+        ),
     },
   ]);
 

@@ -3,7 +3,7 @@
 import { useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/button";
 import { PlainIcon } from "@/components/icon";
-import { shortDate } from "@/lib/format";
+import { longDate, shortDate } from "@/lib/format";
 
 /**
  * The always-visible capture bar: type a title, press Enter, and the task is
@@ -69,6 +69,15 @@ export function QuickAddBar({
         onChange={(e) => setTitle(e.target.value)}
         className="min-w-0 flex-1 border-0 bg-transparent px-1.5 text-[13px] text-foreground outline-none placeholder:text-muted-foreground/70"
       />
+      {/* The visible date chip: quick-adds always land on the calendar's
+       * selected date (today by default) — never a surprise. */}
+      <span
+        className="hidden shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium tabular-nums text-muted-foreground sm:inline-flex"
+        title={`New tasks land on ${longDate(date)}`}
+      >
+        <PlainIcon name="calendar" size={12} aria-hidden="true" />
+        {shortDate(date)}
+      </span>
       <Button
         type="button"
         variant="ghost"
