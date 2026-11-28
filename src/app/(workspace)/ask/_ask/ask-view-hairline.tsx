@@ -22,7 +22,8 @@ import { PageHeader } from "@/components/page-header";
 import { Tooltip } from "@/components/tooltip";
 import { Dialog } from "@/components/dialog";
 import { Icon } from "@/components/icon";
-import { PillSelect } from "@/components/pill-select";
+import { ModeSwitcher } from "@/components/mode-switcher";
+import { ModelPicker } from "@/components/model-picker";
 import { Popover } from "@/components/popover";
 import { Sheet } from "@/components/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -121,6 +122,8 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
     () => false,
   );
   const [mode, setMode] = React.useState<ComposerMode>("chat");
+  /** The ModelPicker's menu grows above this wrapper, never over the prompt. */
+  const composerRef = React.useRef<HTMLDivElement>(null);
   const [historyOpen, setHistoryOpen] = React.useState(true);
   const [historySheet, setHistorySheet] = React.useState(false);
   const [contextOpen, setContextOpen] = React.useState(false);
@@ -393,46 +396,38 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
 
   const modeChips = (
     <div className="flex min-w-0 items-center gap-1.5">
-      <div
-        role="tablist"
-        aria-label="Assistant mode"
-        className="hidden min-w-0 items-center gap-1 lg:flex"
-      >
-        {MODES.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={mode === item.id}
-            onClick={() => openTool(item.id)}
-            className={cn(
-              "cursor-pointer rounded-full px-2.5 py-1 text-[12.5px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/40",
-              mode === item.id
-                ? "bg-primary/10 text-primary"
-                : "text-muted-foreground hover:bg-accent hover:text-foreground",
-            )}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      {/* From lg up the three modes are Hairline's ModeSwitcher: one pill
+          thrown to the chosen tool. Picking Todos or Mock opens its dialog;
+          closing it rests the switcher back on Chat. */}
+      <ModeSwitcher
+        label="Assistant mode"
+        value={mode}
+        onValueChange={(next) => openTool(next as ComposerMode)}
+        modes={MODES.map((item) => ({
+          value: item.id,
+          label: item.label,
+          description: item.description,
+        }))}
+        className="hidden lg:inline-flex"
+      />
 
-      {/* Below lg the three modes live in one select pill, so the composer's
-          action row stays single-line and relaxed on a phone. Picking a tool
-          opens its dialog; the pill always reads the resting Chat mode. */}
+      {/* Below lg the modes live in Hairline's ModelPicker pill; its menu
+          grows above the composer and never covers the prompt. The pill
+          always reads the resting Chat mode. */}
       <span className="inline-flex min-w-0 lg:hidden">
-        <PillSelect
-          options={MODES.map((item) => ({
-            value: item.id,
-            label: item.label,
+        <ModelPicker
+          label="Assistant mode"
+          value={mode}
+          onValueChange={(next) => openTool(next as ComposerMode)}
+          models={MODES.map((item) => ({
+            id: item.id,
+            name: item.label,
             description: item.description,
           }))}
-          value="chat"
-          onValueChange={(next) => openTool(next as ComposerMode)}
-          label="Assistant mode"
-          placeholder="Chat"
-          width={230}
-          size="md"
+          side="top"
+          align="start"
+          anchorRef={composerRef}
+          className="w-full"
         />
       </span>
 
@@ -669,23 +664,25 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
                 </div>
               ) : null}
 
-              <PromptComposer
-                status={status}
-                onSubmit={(text) => void send(text)}
-                onStop={ai.chat.stop}
-                placeholder="Ask about your mocks…"
-                disabled={!enabled || limitHit}
-                disabledReason={
-                  !enabled
-                    ? "Add a provider and key in Settings → AI provider."
-                    : limitHit
-                      ? "Today's limit is reached. It resets soon."
-                      : undefined
-                }
-                toolbar={modeChips}
-                maxLength={4000}
-                className="w-full"
-              />
+              <div ref={composerRef} className="relative">
+                <PromptComposer
+                  status={status}
+                  onSubmit={(text) => void send(text)}
+                  onStop={ai.chat.stop}
+                  placeholder="Ask about your mocks…"
+                  disabled={!enabled || limitHit}
+                  disabledReason={
+                    !enabled
+                      ? "Add a provider and key in Settings → AI provider."
+                      : limitHit
+                        ? "Today's limit is reached. It resets soon."
+                        : undefined
+                  }
+                  toolbar={modeChips}
+                  maxLength={4000}
+                  className="w-full"
+                />
+              </div>
             </div>
           </div>
         </section>

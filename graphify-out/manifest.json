@@ -3780,15 +3780,15 @@
     "semantic_hash": "1ba2a084f98c5677307ea5d378e073a9"
   },
   "AGENTS.md": {
-    "mtime": 1795881437.239403,
-    "seen": 1795881700.7475502,
-    "ast_hash": "7cf06fe4370a0b7d11859bca755cf0f7",
+    "mtime": 1795888852.937845,
+    "seen": 1795889018.24914,
+    "ast_hash": "97eebd7a9a821435b6631d434a9134c1",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1795881452.6548321,
-    "seen": 1795881700.747552,
-    "ast_hash": "bbda515a3e4d032ffd31744aefc0dbe0",
+    "mtime": 1795888853.0361958,
+    "seen": 1795889018.2491443,
+    "ast_hash": "2216e841b5013d49063d8b3840b37cc7",
     "semantic_hash": ""
   },
   "DESIGN.md": {
@@ -3936,9 +3936,9 @@
     "semantic_hash": ""
   },
   "src/app/(workspace)/ask/_ask/ask-view-hairline.tsx": {
-    "mtime": 1795872822.5773768,
-    "seen": 1795874426.794953,
-    "ast_hash": "5f72d46be85ad2b4b0fc209a4f2556eb",
+    "mtime": 1795888763.2342994,
+    "seen": 1795889018.2442734,
+    "ast_hash": "a84d7904dde86dae0f25f5c31dbe428d",
     "semantic_hash": ""
   },
   "src/app/(workspace)/settings/_settings/sections.ts": {
@@ -4080,9 +4080,9 @@
     "semantic_hash": ""
   },
   "src/components/date-range-picker.tsx": {
-    "mtime": 1795885934.6845503,
-    "seen": 1795886212.514812,
-    "ast_hash": "d67c39f8b334f38c5d8114a3b036d546",
+    "mtime": 1795886504.807606,
+    "seen": 1795889018.2465544,
+    "ast_hash": "0f1b57c53b35b8a1e0dcaf372513022b",
     "semantic_hash": ""
   },
   "src/components/hyperblur/auth-flow-otp-verify.tsx": {
@@ -4248,9 +4248,9 @@
     "semantic_hash": ""
   },
   "tests/ask-mobile-composer.test.ts": {
-    "mtime": 1795874096.7004168,
-    "seen": 1795874426.7959404,
-    "ast_hash": "4a91f363c2e20e17dda969d3e88b536e",
+    "mtime": 1795888789.7074623,
+    "seen": 1795889018.2487373,
+    "ast_hash": "09b0e89eac1e0bf93ce54f54090b2417",
     "semantic_hash": ""
   },
   "tests/ask-tool-flows.test.ts": {
@@ -4341,6 +4341,12 @@
     "mtime": 1795883782.5732548,
     "seen": 1795885157.8989244,
     "ast_hash": "da9f0d7226002ca94e311be6fd06ade6",
+    "semantic_hash": ""
+  },
+  "src/components/mode-switcher.tsx": {
+    "mtime": 1795888638.274936,
+    "seen": 1795889018.247249,
+    "ast_hash": "f8ad2a3c19311ddaefb7b98cdb66f5d1",
     "semantic_hash": ""
   },
   "package-lock.json": {
