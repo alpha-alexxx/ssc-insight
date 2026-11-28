@@ -145,6 +145,7 @@ export function CompareRoute() {
           setFilters={s.updateFilters}
           changeFilter={s.changeFilter}
           platforms={platforms}
+          onReset={s.clearFilters}
         />
       </div>
       <CompareView
