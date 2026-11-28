@@ -131,7 +131,9 @@ export async function POST(request: Request) {
         JSON.stringify({
           scope,
           filters: {
-            platform: viewFilters.platform ?? "all",
+            platform: viewFilters.platform?.length
+              ? [...viewFilters.platform].sort().join(", ")
+              : "all",
             from: viewFilters.from || null,
             to: viewFilters.to || null,
           },

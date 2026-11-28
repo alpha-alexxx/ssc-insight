@@ -45,7 +45,9 @@ export async function loadAnalytics(
     ...filters,
     examId: ctx.activeExamId,
     type: "all",
-    subject: "all",
+    // The scope projection ignores the subject filter by design (a
+    // subject-wise scope must project every subject); absent = unfiltered.
+    subject: undefined,
     // The combined "all" view leaves the tier open; a concrete active tier
     // scopes the projection (attemptWhere skips the literal "all").
     tier: filters.tier ?? ctx.activeTierId,

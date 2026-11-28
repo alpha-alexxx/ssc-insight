@@ -41,12 +41,14 @@ export function serializeAnalyticsParams(
 ): string {
   const params = new URLSearchParams();
   // Stable ordering: the serialized string IS the cache key, so two equal
-  // filter objects must produce byte-identical URLs.
-  const keys = ["platform", "tier", "from", "to"] as const;
-  for (const key of keys) {
-    const value = filters[key];
-    if (value && value !== "all") params.set(key, value);
-  }
+  // filter objects must produce byte-identical URLs. The multi-check
+  // platform list joins sorted; `subject`/`type`/`search` stay excluded —
+  // analytics ignores them by design (scope vs. filters).
+  if (filters.platform?.length)
+    params.set("platform", [...filters.platform].sort().join(","));
+  if (filters.tier && filters.tier !== "all") params.set("tier", filters.tier);
+  if (filters.from) params.set("from", filters.from);
+  if (filters.to) params.set("to", filters.to);
   params.set("view", scope);
   return params.toString();
 }

@@ -39,9 +39,16 @@ export const attemptKeys = {
 };
 
 export function serializeAttemptListParams(params: AttemptListParams): string {
-  const search = new URLSearchParams(
-    Object.entries(params.filters).filter(([, v]) => !!v),
-  );
+  const search = new URLSearchParams();
+  // Multi-check filters (platform/subject) join sorted, so the same
+  // selection always serializes identically; scalar filters pass through.
+  for (const [key, value] of Object.entries(params.filters)) {
+    if (Array.isArray(value)) {
+      if (value.length) search.set(key, [...value].sort().join(","));
+    } else if (value) {
+      search.set(key, String(value));
+    }
+  }
   search.set("page", String(params.page));
   search.set("pageSize", String(params.pageSize));
   search.set("sort", params.sort);

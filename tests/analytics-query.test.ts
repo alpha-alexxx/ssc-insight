@@ -26,11 +26,11 @@ test("the key is derived from the request string", () => {
 });
 
 test("filters the request ignores do not fragment the cache", () => {
-  const a: Filters = { platform: "Testbook" };
+  const a: Filters = { platform: ["Testbook"] };
   const b: Filters = {
-    platform: "Testbook",
+    platform: ["Testbook"],
     type: "full",
-    subject: "quant",
+    subject: ["quant"],
     search: "mock",
   };
   // type/subject/search belong to the paged lists, not to analytics.
@@ -43,13 +43,33 @@ test("filters the request ignores do not fragment the cache", () => {
 test("filters the request honours do fragment it", () => {
   const base = serializeAnalyticsParams("all", {});
   for (const patch of [
-    { platform: "Testbook" } as Filters,
+    { platform: ["Testbook"] } as Filters,
     { tier: "tier2" } as Filters,
     { from: "2026-10-01" } as Filters,
     { to: "2026-10-31" } as Filters,
   ]) {
     assert.notEqual(serializeAnalyticsParams("all", patch), base);
   }
+});
+
+test("the multi-check platform list joins sorted into the request", () => {
+  // The comma is percent-encoded in the request string the way
+  // URLSearchParams always encodes it; the server decodes it back before
+  // the schema splits it.
+  assert.equal(
+    serializeAnalyticsParams("all", { platform: ["RBE", "Testbook"] }),
+    "platform=RBE%2CTestbook&view=all",
+  );
+  // Tick order does not matter: same selection, same request, same cache key.
+  assert.equal(
+    serializeAnalyticsParams("all", { platform: ["Testbook", "RBE"] }),
+    serializeAnalyticsParams("all", { platform: ["RBE", "Testbook"] }),
+  );
+  // An empty list filters nothing and stays out of the request.
+  assert.equal(
+    serializeAnalyticsParams("all", { platform: [] }),
+    "view=all",
+  );
 });
 
 test("scope always distinguishes requests — one mock, four readings", () => {
@@ -62,8 +82,16 @@ test("scope always distinguishes requests — one mock, four readings", () => {
 });
 
 test("equal filters serialize byte-identically regardless of key order", () => {
-  const a: Filters = { platform: "RBE", from: "2026-10-01", tier: "tier2" };
-  const b: Filters = { tier: "tier2", from: "2026-10-01", platform: "RBE" };
+  const a: Filters = {
+    platform: ["RBE"],
+    from: "2026-10-01",
+    tier: "tier2",
+  };
+  const b: Filters = {
+    tier: "tier2",
+    from: "2026-10-01",
+    platform: ["RBE"],
+  };
   assert.equal(
     serializeAnalyticsParams("subject", a),
     serializeAnalyticsParams("subject", b),
@@ -74,7 +102,6 @@ test("an explicit all/exam-id never reaches the request", () => {
   // "all" is the absent value, and examId is server-derived — accepting it
   // from the client would be a scope-smuggling path.
   const params = serializeAnalyticsParams("all", {
-    platform: "all",
     tier: "all",
     examId: "chsl",
   });

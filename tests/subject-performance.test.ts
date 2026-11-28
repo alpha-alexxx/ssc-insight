@@ -338,7 +338,7 @@ test("where you stand is identical on every tab and only global filters change i
   const scoped = filterAttempts(all, {
     from: "2026-10-07",
     to: "2026-10-09",
-    platform: "Testbook",
+    platform: ["Testbook"],
   });
   const filtered = analyze(scoped, "full").whereYouStand;
   assert.equal(

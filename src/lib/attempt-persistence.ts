@@ -143,19 +143,20 @@ export function attemptWhere(filters: Filters): Prisma.MockAttemptWhereInput {
     ...(filters.type && filters.type !== "all"
       ? { type: filters.type as Attempt["type"] }
       : {}),
-    ...(filters.subject && filters.subject !== "all"
+    ...(filters.subject?.length
       ? {
+          // An attempt matches when ANY of its subject rows is one the
+          // reader checked — the multi-select is an OR within the filter.
           subjects: {
             some: {
-              subjectId:
-                filters.subject as Attempt["subjects"][number]["subjectId"],
+              subjectId: {
+                in: filters.subject as Attempt["subjects"][number]["subjectId"][],
+              },
             },
           },
         }
       : {}),
-    ...(filters.platform && filters.platform !== "all"
-      ? { platform: filters.platform }
-      : {}),
+    ...(filters.platform?.length ? { platform: { in: filters.platform } } : {}),
     ...(filters.from || filters.to
       ? {
           completedAt: {

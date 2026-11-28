@@ -284,8 +284,10 @@ export type Attempt = AttemptInput & {
 export type AnalyticsAttempt = Omit<Attempt, "notes">;
 export type Filters = {
   type?: string;
-  subject?: string;
-  platform?: string;
+  /** Checked subjects; empty/absent means all. Multi-check select. */
+  subject?: string[];
+  /** Checked platforms; empty/absent means all. Multi-check select. */
+  platform?: string[];
   from?: string;
   to?: string;
   search?: string;
@@ -297,13 +299,41 @@ export type Filters = {
  * Validation for the persisted-record filter params, shared by the analytics
  * API (strict parse → 400) and the workspace URL mirror (lenient parse →
  * malformed params drop individually). Keep in sync with filterAttempts().
+ *
+ * `subject` and `platform` are multi-check selects: one value ("Testbook"),
+ * a comma-joined URL value ("Testbook,RBE") and an array all parse to the
+ * same deduped list; a literal "all" (legacy single-select URLs) and an
+ * empty list both normalize to absent, i.e. unfiltered.
  */
+function multiFilter(item: z.ZodType<string>) {
+  return z.preprocess(
+    (input) => {
+      if (input == null || input === "") return undefined;
+      // Repeated keys arrive as an array of values, a joined deep link as
+      // one "A,B" string — and the two can mix ("?platform=A&platform=B,C").
+      // Every element splits on commas before validation.
+      const raw = (Array.isArray(input) ? input : [input]).flatMap((v) =>
+        String(v).split(","),
+      );
+      const cleaned = [
+        ...new Set(
+          raw
+            .map((v) => (typeof v === "string" ? v.trim() : ""))
+            .filter((v) => v.length > 0),
+        ),
+      ];
+      if (!cleaned.length || cleaned.includes("all")) return undefined;
+      return cleaned;
+    },
+    z.array(item).optional(),
+  );
+}
 export const filtersSchema = z.object({
   type: z.enum(["all", "full", "subject", "sectional"]).optional(),
-  subject: z
-    .enum(["all", "quant", "reasoning", "english", "ga", "computer"])
-    .optional(),
-  platform: z.string().max(80).optional(),
+  subject: multiFilter(
+    z.enum(["quant", "reasoning", "english", "ga", "computer"]),
+  ),
+  platform: multiFilter(z.string().min(1).max(80)),
   search: z.string().max(150).optional(),
   from: z.iso.date().or(z.literal("")).optional(),
   to: z.iso.date().or(z.literal("")).optional(),
