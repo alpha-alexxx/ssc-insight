@@ -3,7 +3,10 @@ import { useEffect, useMemo } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { MotionConfig } from "motion/react";
 import { AppFrame } from "./app-shell";
-import { WorkspaceCommandPalette, CommandPaletteTrigger } from "./workspace-command-palette";
+import {
+  WorkspaceCommandPalette,
+  CommandPaletteTrigger,
+} from "./workspace-command-palette";
 import { useAiWorkspace } from "./use-ai-workspace";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts";
 import { MockDetailDialog } from "./mock-detail-dialog";
@@ -162,7 +165,7 @@ export function WorkspaceChrome({
           searchSlot={commandPalette}
         >
           {/* px-* lives here once, so a route cannot forget it (one did). */}
-          <div className="workspace-content mx-auto w-full max-w-[1560px] px-3 py-4 sm:px-5 md:py-5">
+          <div className="workspace-content mx-auto w-full max-w-[1560px]">
             <ScopeGate pathname={pathname}>{children}</ScopeGate>
           </div>
         </AppFrame>
