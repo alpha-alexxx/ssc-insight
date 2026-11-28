@@ -134,14 +134,22 @@ export function safeWorkspaceReturnTo(value: string | null): string | null {
 
 export function parseWorkspaceState(search: string): WorkspaceUrlState {
   const params = new URLSearchParams(search);
-  const parsed = lenientFiltersSchema.parse(
-    Object.fromEntries(params.entries()),
-  );
+  // Multi-check filters arrive either comma-joined ("Testbook,RBE") or as
+  // repeated keys ("?platform=A&platform=B"); both parse to one list.
+  const parsed = lenientFiltersSchema.parse({
+    type: params.get("type") ?? undefined,
+    subject: params.getAll("subject").length ? params.getAll("subject") : undefined,
+    platform: params.getAll("platform").length ? params.getAll("platform") : undefined,
+    tier: params.get("tier") ?? undefined,
+    search: params.get("search") ?? undefined,
+    from: params.get("from") ?? undefined,
+    to: params.get("to") ?? undefined,
+  });
   const filters: Filters = {};
   if (parsed.type) filters.type = parsed.type;
-  if (parsed.subject) filters.subject = parsed.subject;
+  if (parsed.subject?.length) filters.subject = parsed.subject;
   if (parsed.tier) filters.tier = parsed.tier;
-  if (parsed.platform) filters.platform = parsed.platform;
+  if (parsed.platform?.length) filters.platform = parsed.platform;
   if (parsed.search) filters.search = parsed.search;
   if (parsed.from) filters.from = parsed.from;
   if (parsed.to) filters.to = parsed.to;
@@ -166,14 +174,26 @@ export function serializeWorkspaceState(
 ): string {
   const params = new URLSearchParams();
   if (filters.type && filters.type !== "all") params.set("type", filters.type);
-  if (filters.subject && filters.subject !== "all")
-    params.set("subject", filters.subject);
   if (filters.tier && filters.tier !== "all") params.set("tier", filters.tier);
-  if (filters.platform && filters.platform !== "all")
-    params.set("platform", filters.platform);
   if (filters.search) params.set("search", filters.search);
   if (filters.from) params.set("from", filters.from);
   if (filters.to) params.set("to", filters.to);
+  // Multi-check filters join into one comma value, sorted so the same
+  // selection always serializes identically. Subjects are a fixed
+  // safe-charset enum, so they are appended by hand for readable commas
+  // (the ?ids= precedent); platforms are user-entered text, so each value
+  // is percent-encoded before the raw comma join. A platform value that
+  // itself contains a comma is not representable (the parse re-splits it).
+  const rawParams: string[] = [];
+  if (filters.subject?.length)
+    rawParams.push(`subject=${[...filters.subject].sort().join(",")}`);
+  if (filters.platform?.length)
+    rawParams.push(
+      `platform=${[...filters.platform]
+        .map(encodeURIComponent)
+        .sort()
+        .join(",")}`,
+    );
   // Neither default is worth a query param: "full" is /performance's initial
   // scope and "all" is the dashboard's fixed one.
   if (scope !== DEFAULT_SCOPE) params.set("scope", scope);
@@ -188,6 +208,8 @@ export function serializeWorkspaceState(
     pathname === "/compare" && ids?.length
       ? `ids=${ids.slice(0, MAX_COMPARE_IDS).join(",")}`
       : null;
-  const query = [params.toString(), selection].filter(Boolean).join("&");
+  const query = [params.toString(), ...rawParams, selection]
+    .filter(Boolean)
+    .join("&");
   return query ? `${pathname}?${query}` : pathname;
 }

@@ -117,6 +117,6 @@ export async function loadScopedAttemptsOrNull(
     examId: ctx.activeExamId,
     tier: ctx.activeTierId,
     type: "all",
-    subject: "all",
+    subject: undefined,
   });
 }

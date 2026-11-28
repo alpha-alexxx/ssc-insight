@@ -115,8 +115,8 @@ test("subject array order is persisted independently from subject identifiers", 
 test("Postgres filters preserve IST inclusive dates, subject relation and literal search", () => {
   const where = attemptWhere({
     type: "sectional",
-    subject: "quant",
-    platform: "RBE",
+    subject: ["quant"],
+    platform: ["RBE"],
     from: "2026-10-24",
     to: "2026-10-24",
     search: "100%_test\\value",
@@ -125,8 +125,10 @@ test("Postgres filters preserve IST inclusive dates, subject relation and litera
     // The trash boundary is part of every attempt filter.
     deletedAt: null,
     type: "sectional",
-    subjects: { some: { subjectId: "quant" } },
-    platform: "RBE",
+    // Multi-check filters are OR lists: any checked subject row matches, any
+    // checked platform matches.
+    subjects: { some: { subjectId: { in: ["quant"] } } },
+    platform: { in: ["RBE"] },
     completedAt: {
       gte: new Date("2026-10-23T18:30:00.000Z"),
       lte: new Date("2026-10-24T18:29:59.999Z"),
@@ -138,7 +140,15 @@ test("Postgres filters preserve IST inclusive dates, subject relation and litera
     ],
   });
   assert.deepEqual(
-    attemptWhere({ type: "all", subject: "all", platform: "all" }),
+    attemptWhere({ type: "all", subject: ["quant", "ga"], platform: ["RBE", "Testbook"] }),
+    {
+      deletedAt: null,
+      subjects: { some: { subjectId: { in: ["quant", "ga"] } } },
+      platform: { in: ["RBE", "Testbook"] },
+    },
+  );
+  assert.deepEqual(
+    attemptWhere({ type: "all", subject: [], platform: undefined }),
     // Even with no filters, a trashed attempt is never in scope.
     { deletedAt: null },
   );

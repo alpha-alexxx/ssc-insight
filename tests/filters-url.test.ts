@@ -14,8 +14,8 @@ test("workspace url state round-trips through serialize and parse", () => {
   const state = {
     filters: {
       type: "full",
-      subject: "quant",
-      platform: "Testbook",
+      subject: ["quant"],
+      platform: ["Testbook"],
       search: "mock 12",
       from: "2026-01-01",
       to: "2026-02-01",
@@ -24,7 +24,7 @@ test("workspace url state round-trips through serialize and parse", () => {
     list: defaultListState,
   };
   const url = serializeWorkspaceState("/history", state);
-  assert.equal(url, "/history?type=full&subject=quant&platform=Testbook&search=mock+12&from=2026-01-01&to=2026-02-01&scope=sectional");
+  assert.equal(url, "/history?type=full&search=mock+12&from=2026-01-01&to=2026-02-01&scope=sectional&subject=quant&platform=Testbook");
   // A restored state always carries the (empty) compare selection.
   assert.deepEqual(parseWorkspaceState(url.slice(url.indexOf("?"))), {
     ...state,
@@ -32,9 +32,60 @@ test("workspace url state round-trips through serialize and parse", () => {
   });
 });
 
+test("multi-check filters serialize sorted, comma-joined, and round-trip", () => {
+  const url = serializeWorkspaceState("/history", {
+    filters: {
+      // Ticked out of order: the URL is canonical, not click-order.
+      platform: ["RBE", "Testbook"],
+      subject: ["reasoning", "quant"],
+    },
+    scope: DEFAULT_SCOPE,
+    list: defaultListState,
+  });
+  assert.equal(url, "/history?subject=quant,reasoning&platform=RBE,Testbook");
+  assert.deepEqual(parseWorkspaceState(url.slice(url.indexOf("?"))).filters, {
+    platform: ["RBE", "Testbook"],
+    subject: ["quant", "reasoning"],
+  });
+});
+
+test("repeated keys and comma-joined deep links parse to one list", () => {
+  const repeated = parseWorkspaceState("?platform=Testbook&platform=RBE");
+  assert.deepEqual(repeated.filters.platform, ["Testbook", "RBE"]);
+  const joined = parseWorkspaceState("?subject=quant,reasoning");
+  assert.deepEqual(joined.filters.subject, ["quant", "reasoning"]);
+});
+
+test("empty and all-normalized multi selections keep the URL bare", () => {
+  assert.equal(
+    serializeWorkspaceState("/history", {
+      filters: { platform: [], subject: undefined },
+      scope: DEFAULT_SCOPE,
+      list: defaultListState,
+    }),
+    "/history",
+  );
+  // Legacy single-select deep links used "all"; it still means unfiltered.
+  const legacy = parseWorkspaceState("?platform=all&subject=all");
+  assert.deepEqual(legacy.filters, {});
+});
+
+test("spaces in a platform value round-trip through the encoded join", () => {
+  const url = serializeWorkspaceState("/history", {
+    filters: { platform: ["Test Book", "RBE"] },
+    scope: DEFAULT_SCOPE,
+    list: defaultListState,
+  });
+  assert.equal(url, "/history?platform=RBE,Test%20Book");
+  assert.deepEqual(
+    parseWorkspaceState(url.slice(url.indexOf("?"))).filters.platform,
+    ["RBE", "Test Book"],
+  );
+});
+
 test("default values keep the URL bare", () => {
   const url = serializeWorkspaceState("/dashboard", {
-    filters: { type: "all", subject: "all", platform: "all", search: "" },
+    filters: { type: "all", search: "" },
     scope: DEFAULT_SCOPE,
     list: defaultListState,
   });
@@ -64,8 +115,17 @@ test("malformed deep-link params fall back to defaults per field", () => {
   const state = parseWorkspaceState("?type=bogus&scope=nope&from=not-a-date&platform=Testbook");
   assert.equal(state.filters.type, undefined);
   assert.equal(state.filters.from, undefined);
-  assert.equal(state.filters.platform, "Testbook");
+  assert.deepEqual(state.filters.platform, ["Testbook"]);
   assert.equal(state.scope, "all");
+});
+
+test("one bad value drops the whole multi filter, not the state", () => {
+  // Subject values are a closed enum; one bogus tick drops the filter whole.
+  const state = parseWorkspaceState("?subject=quant,bogus");
+  assert.equal(state.filters.subject, undefined);
+  // Platforms are free text, so only an over-length value drops them.
+  const long = parseWorkspaceState(`?platform=Testbook,${"x".repeat(81)}`);
+  assert.equal(long.filters.platform, undefined);
 });
 
 test("over-long platform and search values are dropped, not errors", () => {
@@ -152,4 +212,25 @@ test("shared strict schema (analytics API contract) rejects bad params, allows e
     from: "",
     search: "alpha",
   });
+});
+
+test("the strict schema normalizes multi-check values and rejects bogus ones", () => {
+  // Single value, comma list and array all parse to the same deduped list.
+  assert.deepEqual(filtersSchema.parse({ platform: "Testbook" }), {
+    platform: ["Testbook"],
+  });
+  assert.deepEqual(filtersSchema.parse({ platform: "RBE,Testbook,RBE" }), {
+    platform: ["RBE", "Testbook"],
+  });
+  assert.deepEqual(
+    filtersSchema.parse({ subject: ["ga", "quant", "ga"] }),
+    { subject: ["ga", "quant"] },
+  );
+  // A literal "all" (legacy URLs) and an empty list normalize to an absent
+  // (undefined) value, which every consumer reads as unfiltered.
+  assert.equal(filtersSchema.parse({ platform: "all" }).platform, undefined);
+  assert.equal(filtersSchema.parse({ subject: "" }).subject, undefined);
+  // A bogus value throws (strict API path → 400; the URL path catches).
+  assert.throws(() => filtersSchema.parse({ subject: ["quant", "bogus"] }));
+  assert.throws(() => filtersSchema.parse({ platform: ["x".repeat(81)] }));
 });

@@ -3,9 +3,17 @@ import { PlainIcon, type IconName } from "./icon";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { Select } from "./select";
+import { MultiSelect } from "./multi-select";
 import { DateRangeFilter } from "./date-range-filter";
+import { LiquidTabs } from "./liquid-tabs";
 import { useExamScope } from "./exam-context";
-import { SUBJECTS, subjectIds, type DashboardScope, type Filters } from "@/lib/domain";
+import {
+  SUBJECTS,
+  subjectIds,
+  type DashboardScope,
+  type Filters,
+  type SubjectId,
+} from "@/lib/domain";
 import { cn } from "@/lib/utils";
 
 /**
@@ -14,7 +22,7 @@ import { cn } from "@/lib/utils";
  * Two ways to read "which mocks am I looking at", and they must not be
  * confused:
  *
- *  - `mode="scope"` (`/performance`) — the four segments pick an ANALYTICAL
+ *  - `mode="scope"` (`/performance`) — the four tabs pick an ANALYTICAL
  *    SCOPE. One saved full mock yields one point, four subject points or two
  *    section points depending on the scope; it is never four mocks. Drives
  *    `setScope`.
@@ -62,118 +70,104 @@ export function ScopeFilters({
     : null;
   const tiers = activeExam?.tiers ?? [];
   const filterActive = !!(
-    (filters.platform && filters.platform !== "all") ||
+    filters.platform?.length ||
     (filters.from ?? "") ||
     (filters.to ?? "") ||
-    (mode === "type" && filters.subject && filters.subject !== "all") ||
+    (mode === "type" && filters.subject?.length) ||
     (mode === "type" && filters.tier && filters.tier !== "all")
   );
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-2">
       <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
-        {/* The four scope options share one row from sm up; on phones they
-            become a 2×2 pill grid so every option stays visible with no
-            scrolling and no ragged wrap point. */}
-        <div
-          role="group"
-          aria-label={
-            mode === "scope" ? "Analytical scope" : "Filter by mock type"
+        {/* The four options render as the house LiquidTabs strip (same family
+            as the sidebar drop and the Settings mobile rail): the liquid drop
+            carries the selection, and where four labels cannot fit — narrow
+            phones — the strip scrolls and auto-centres the active tab. */}
+        <LiquidTabs
+          label={mode === "scope" ? "Analytical scope" : "Filter by mock type"}
+          size="sm"
+          value={mode === "scope" ? scope : (filters.type ?? "all")}
+          onValueChange={(next) =>
+            mode === "scope"
+              ? setScope(next as DashboardScope)
+              : changeFilter("type", next)
           }
-          className="grid w-full grid-cols-2 gap-1 rounded-[14px] border border-border bg-background p-1 sm:flex sm:w-auto"
-        >
-          {SCOPES.map((option) => {
-            const active =
-              mode === "scope"
-                ? scope === option.id
-                : (filters.type ?? "all") === option.id;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                aria-pressed={active}
-                className={cn(
-                  "inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-2.5 text-[12px] font-medium transition-colors duration-200 cursor-pointer",
-                  active
-                    ? "bg-[color-mix(in_oklab,var(--foreground)_9%,var(--background))] font-semibold text-foreground"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground",
-                )}
-                onClick={() =>
-                  mode === "scope"
-                    ? setScope(option.id)
-                    : changeFilter("type", option.id)
-                }
-              >
-                <PlainIcon
-                  name={option.icon}
-                  size={14}
-                  className={active ? "" : "text-muted-foreground"}
-                />
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
-        {/* Filters close the control group: one full-width row per filter on
-            phones (stacked, so the label stays readable and the target full
-            width), right-aligned inline from sm up. */}
-        <div className="grid w-full grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:ml-auto sm:flex sm:w-auto sm:justify-end">
+          tabs={SCOPES.map((option) => ({
+            value: option.id,
+            label: option.label,
+            icon: <PlainIcon name={option.icon} size={14} />,
+          }))}
+        />
+        {/* Multi-check filters: several platforms / subjects OR together, an
+            empty selection means all, and the pill names up to two choices
+            before rolling a count. Writes go through the function-form writer
+            so a toggle also resets the paged lists' pages. */}
+        <MultiSelect
+          label="Filter by platform"
+          hideLabel
+          placeholder="All platforms"
+          disabled={!platforms.length}
+          className="w-full min-[420px]:w-auto sm:max-w-[11.5rem]"
+          options={platforms.map((platform) => ({
+            value: platform,
+            label: platform,
+          }))}
+          value={filters.platform ?? []}
+          onValueChange={(platform) =>
+            setFilters((f) => ({
+              ...f,
+              platform: platform.length ? platform : undefined,
+            }))
+          }
+        />
+        {mode === "type" && (
+          <MultiSelect
+            label="Filter by subject"
+            hideLabel
+            placeholder="All subjects"
+            className="w-full min-[420px]:w-auto sm:max-w-[11.5rem]"
+            options={subjectIds.map((id) => ({
+              value: id,
+              label: SUBJECTS[id].short,
+            }))}
+            value={filters.subject ?? []}
+            onValueChange={(subject) =>
+              setFilters((f) => ({
+                ...f,
+                subject: subject.length ? subject : undefined,
+              }))
+            }
+          />
+        )}
+        {tiers.length > 1 && mode === "type" && (
           <Select
-            label="Filter by platform"
+            label="Filter by tier"
             hideLabel
             className="w-full sm:w-auto sm:max-w-[11.5rem]"
-            value={filters.platform ?? "all"}
-            onValueChange={(value) => changeFilter("platform", value)}
+            value={filters.tier ?? "all"}
+            onValueChange={(value) => changeFilter("tier", value)}
             options={[
-              { value: "all", label: "All platforms" },
-              ...platforms.map((p) => ({ value: p, label: p })),
+              { value: "all", label: "All tiers" },
+              ...tiers.map((tier) => ({
+                value: tier.id,
+                label: tier.label,
+              })),
             ]}
           />
-          {mode === "type" && (
-            <Select
-              label="Filter by subject"
-              hideLabel
-              className="w-full sm:w-auto sm:max-w-[11.5rem]"
-              value={filters.subject ?? "all"}
-              onValueChange={(value) => changeFilter("subject", value)}
-              options={[
-                { value: "all", label: "All subjects" },
-                ...subjectIds.map((id) => ({
-                  value: id,
-                  label: SUBJECTS[id].short,
-                })),
-              ]}
-            />
+        )}
+        <div
+          className={cn(
+            "flex min-h-9 items-center",
+            "[&>*]:w-full sm:[&>*]:w-auto",
+            mode === "type" && "max-sm:col-span-2",
           )}
-          {tiers.length > 1 && mode === "type" && (
-            <Select
-              label="Filter by tier"
-              hideLabel
-              className="w-full sm:w-auto sm:max-w-[11.5rem]"
-              value={filters.tier ?? "all"}
-              onValueChange={(value) => changeFilter("tier", value)}
-              options={[
-                { value: "all", label: "All tiers" },
-                ...tiers.map((tier) => ({
-                  value: tier.id,
-                  label: tier.label,
-                })),
-              ]}
-            />
-          )}
-          <div
-            className={cn(
-              "flex min-h-9 items-center",
-              "[&>span]:w-full sm:[&>span]:w-auto",
-              mode === "type" && "max-sm:col-span-2",
-            )}
-          >
-            <DateRangeFilter
-              from={filters.from ?? ""}
-              to={filters.to ?? ""}
-              onChange={(patch) => setFilters((f) => ({ ...f, ...patch }))}
-            />
-          </div>
+        >
+          <DateRangeFilter
+            from={filters.from ?? ""}
+            to={filters.to ?? ""}
+            onChange={(patch) => setFilters((f) => ({ ...f, ...patch }))}
+          />
         </div>
       </div>
       {/* Active filters stay visible and reversible: a figure the user cannot
@@ -182,13 +176,13 @@ export function ScopeFilters({
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px] text-muted-foreground">
           <span>Filtered</span>
           {[
-            filters.platform && filters.platform !== "all"
-              ? filters.platform
-              : null,
+            filters.platform?.length ? filters.platform.join(", ") : null,
             filters.from ? `from ${filters.from}` : null,
             filters.to ? `to ${filters.to}` : null,
-            mode === "type" && filters.subject && filters.subject !== "all"
-              ? SUBJECTS[filters.subject as keyof typeof SUBJECTS]?.short ?? null
+            mode === "type" && filters.subject?.length
+              ? filters.subject
+                  .map((id) => SUBJECTS[id as SubjectId]?.short ?? id)
+                  .join(", ")
               : null,
             mode === "type" && filters.tier && filters.tier !== "all"
               ? filters.tier

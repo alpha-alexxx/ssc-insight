@@ -25,10 +25,11 @@ export function filterAttempts(attempts: AnalyticsAttempt[], f: Filters) {
   return attempts.filter(
     (a) =>
       (!f.type || f.type === "all" || a.type === f.type) &&
-      (!f.subject ||
-        f.subject === "all" ||
-        a.subjects.some((s) => s.subjectId === f.subject)) &&
-      (!f.platform || f.platform === "all" || a.platform === f.platform) &&
+      // Multi-check filters: an empty list filters nothing; a non-empty one
+      // matches when ANY checked value is present (same OR as attemptWhere).
+      (!f.subject?.length ||
+        a.subjects.some((s) => f.subject!.includes(s.subjectId))) &&
+      (!f.platform?.length || f.platform.includes(a.platform)) &&
       (!f.tier || f.tier === "all" || a.tierId === f.tier) &&
       (!f.from ||
         new Date(a.completedAt).getTime() >=
