@@ -2394,9 +2394,9 @@
     "semantic_hash": ""
   },
   "src/components/scope-filters.tsx": {
-    "mtime": 1795875130.5048275,
-    "seen": 1795875320.9329498,
-    "ast_hash": "08e86b7d9ea7f336002246ba82a0e8f5",
+    "mtime": 1795878651.5815446,
+    "seen": 1795879016.6654203,
+    "ast_hash": "f2aaf66e2ad6b42c19ebae85544387f8",
     "semantic_hash": ""
   },
   "src/components/search-input.tsx": {
@@ -2766,9 +2766,9 @@
     "semantic_hash": ""
   },
   "src/components/workspace-sidebar.tsx": {
-    "mtime": 1795878299.7051828,
-    "seen": 1795878442.3834538,
-    "ast_hash": "b2989179ba85f29e12b7508f8ab8975a",
+    "mtime": 1795878747.4694157,
+    "seen": 1795879016.6656427,
+    "ast_hash": "39f68534cd4a3305e0c1e02f06261378",
     "semantic_hash": ""
   },
   "src/data/study-plan.json": {
@@ -4311,6 +4311,12 @@
     "mtime": 1795877590.7075012,
     "seen": 1795878039.8156323,
     "ast_hash": "3311c5a5da6660a25d569d6e909ce233",
+    "semantic_hash": ""
+  },
+  "src/components/animate-ui/icons/chevron-up-down.tsx": {
+    "mtime": 1795878590.9154062,
+    "seen": 1795879016.6643357,
+    "ast_hash": "5bcb47ceb9a264fc7c91d5d11b1fb1e1",
     "semantic_hash": ""
   },
   "package-lock.json": {
