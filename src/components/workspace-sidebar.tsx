@@ -15,6 +15,8 @@ import { Tooltip } from "@/components/tooltip";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { PanelLeftIcon } from "@/components/animate-ui/icons/hugeicons/panel-left";
 import { PlusSignIcon } from "@/components/animate-ui/icons/hugeicons/plus-sign";
+import { ChevronUpDown } from "@/components/animate-ui/icons/chevron-up-down";
+import { useInteractionReducedMotion } from "./ui-interaction-motion";
 import { authClient } from "@/lib/auth/client";
 import { istTodayIso } from "@/lib/plan/view-model";
 import { analyticsKeys } from "@/lib/queries/analytics";
@@ -197,6 +199,7 @@ export function SidebarUserMenu({
   const [signingOut, setSigningOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [switching, setSwitching] = useState(false);
+  const reduced = useInteractionReducedMotion();
   const scope = useExamScope();
   const queryClient = useQueryClient();
 
@@ -246,16 +249,12 @@ export function SidebarUserMenu({
           : "mx-auto size-9 justify-center p-0",
       )}
     >
-      <span className="relative shrink-0">
-        <Avatar name={displayName} src={imageUrl || undefined} size="sm" />
-        <span
-          aria-hidden="true"
-          className={cn(
-            "absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-sidebar transition-colors",
-            switching ? "animate-pulse bg-amber-500" : "bg-emerald-500",
-          )}
-        />
-      </span>
+      <Avatar
+        name={displayName}
+        src={imageUrl || undefined}
+        size="sm"
+        status={switching ? "away" : "online"}
+      />
 
       {expanded && (
         <>
@@ -275,7 +274,10 @@ export function SidebarUserMenu({
             </span>
           </span>
           <span className="shrink-0 pr-0.5 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100">
-            <PlainIcon name="moreVertical" size={14} tone="current" />
+            <ChevronUpDown
+              size={14}
+              animate={!reduced && menuOpen ? "default" : false}
+            />
           </span>
         </>
       )}
@@ -377,20 +379,15 @@ export function SidebarUserMenu({
         )}
       >
         <div className="overflow-hidden rounded-xl border border-sidebar-border/80 bg-accent/40 shadow-2xs">
-          <div className="flex items-center gap-2.5 p-2.5">
-            <span className="relative shrink-0">
-              <Avatar
-                name={displayName}
-                src={imageUrl || undefined}
-                size="sm"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full bg-emerald-500 ring-2 ring-background"
-              />
-            </span>
+        <div className="flex items-center gap-2.5 p-2.5">
+          <Avatar
+            name={displayName}
+            src={imageUrl || undefined}
+            size="sm"
+            status="online"
+          />
 
-            <div className="grid min-w-0 flex-1 text-left">
+          <div className="grid min-w-0 flex-1 text-left">
               <span className="truncate text-[12px] font-semibold leading-tight text-foreground">
                 {displayName}
               </span>

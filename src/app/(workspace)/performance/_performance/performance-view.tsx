@@ -15,6 +15,7 @@ import { DistributionPanel } from "./distribution-panel";
 import { SubjectDeepDive } from "./subject-deep-dive";
 import { useExamScope } from "@/components/exam-context";
 import { Swap } from "@/components/motion-swap";
+import type { DashboardScope, Filters } from "@/lib/domain";
 import { findings, isSingleResult } from "@/lib/performance-metrics";
 import type { Analytics } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
@@ -65,12 +66,18 @@ export function PerformanceView({
   analytics,
   loading,
   controls,
+  scope,
+  filters,
   onAdd,
 }: {
   analytics: Analytics | null;
   loading: boolean;
   /** The scope + filter control row, owned by the shell's workspace state. */
   controls: ReactNode;
+  /** The view the analytics were projected for — echoed to the focused AI
+   * insight so the coach expands the exact numbers on screen. */
+  scope: DashboardScope;
+  filters: Filters;
   onAdd: () => void;
 }) {
   const examScope = useExamScope();
@@ -181,7 +188,11 @@ export function PerformanceView({
               {/* 1. KPI Band & Automated Findings */}
               <ScoreMetrics analytics={analytics} />
 
-              <FindingsPanel findings={findings(analytics)} />
+              <FindingsPanel
+                findings={findings(analytics)}
+                scope={scope}
+                filters={filters}
+              />
 
               {/* Single-result notice — explains why multi-mock curves need a 2nd data point */}
               {singleResult && (

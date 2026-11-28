@@ -1,16 +1,34 @@
 "use client";
-import { Popover } from "@/components/popover";
-import { DatePicker } from "@/components/date-picker";
-import { Button } from "@/components/button";
-import { PlainIcon } from "./icon";
-import { cn } from "@/lib/utils";
+import {
+  DateRangePicker,
+  type DateRange,
+} from "@/components/date-range-picker";
 import type { Filters } from "@/lib/domain";
 
+/** A "YYYY-MM-DD" key as local midnight; null when it isn't one. */
+function parseKey(key: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+}
+
+/** The local date as a "YYYY-MM-DD" key. Never `toISOString()`: a UTC string of a local-midnight Date lands on the previous day east of Greenwich, and the attempt date is an IST day key. */
+function keyOf(d: Date): string {
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
 /**
- * Date-range filter. A popover carrying two Hairline date pickers (typed or
- * picked, plain "YYYY-MM-DD" values) — same From/Through fields and a Clear
- * action as before, with outside-click dismissal, Escape handling and focus
- * return to the trigger owned by the popover.
+ * Date-range filter: the analytical row's window onto `DateRangePicker` —
+ * presets, the liquid-band month grid and the Apply step — committing the same
+ * plain "YYYY-MM-DD" keys the filters/URL layer has always carried. An unset
+ * range reads "All time"; Clear (while a range is applied) hands both keys
+ * back empty.
+ *
+ * The picker's range needs both ends, so a lone bound (only `from` set, which
+ * the old two-field popover allowed) stands in as that single day for display
+ * only — opening the panel never rewrites a stored one-sided filter until the
+ * next Apply commits both keys.
  */
 export function DateRangeFilter({
   from,
@@ -21,63 +39,27 @@ export function DateRangeFilter({
   to: string;
   onChange: (patch: Partial<Pick<Filters, "from" | "to">>) => void;
 }) {
-  const active = !!(from || to);
+  const start = from ? parseKey(from) : null;
+  const end = to ? parseKey(to) : null;
+  const value: DateRange | null =
+    start && end
+      ? { start, end }
+      : start
+        ? { start, end: start }
+        : end
+          ? { start: end, end }
+          : null;
+
   return (
-    <Popover
+    <DateRangePicker
+      value={value}
       align="end"
-      width={312}
-      label="Filter by date range"
-      trigger={
-        <Button
-          variant={active ? "secondary" : "outline"}
-          size="sm"
-          className={cn(
-            "w-full sm:w-auto",
-            active ? "" : "text-muted-foreground hover:text-foreground",
-          )}
-          aria-label="Filter by date range"
-          icon={<PlainIcon name="calendar" size={14} />}
-          trailingIcon={<PlainIcon name="chevronDown" size={12} tone="muted" />}
-        >
-          {active ? "Custom dates" : "All time"}
-        </Button>
+      placeholder="All time"
+      className="w-full sm:w-auto [&>button]:w-full sm:[&>button]:w-auto"
+      onValueChange={(range) =>
+        onChange({ from: keyOf(range.start), to: keyOf(range.end) })
       }
-    >
-      {({ close }) => (
-        <div>
-          <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-            Date range
-          </p>
-          <div className="flex flex-col gap-3">
-            <DatePicker
-              label="From"
-              placeholder="From"
-              value={from || null}
-              max={to || undefined}
-              onValueChange={(value) => onChange({ from: value ?? "" })}
-            />
-            <DatePicker
-              label="Through"
-              placeholder="Through"
-              value={to || null}
-              min={from || undefined}
-              onValueChange={(value) => onChange({ to: value ?? "" })}
-            />
-          </div>
-          <div className="mt-3 flex justify-end border-t border-border pt-3">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                onChange({ from: "", to: "" });
-                close();
-              }}
-            >
-              Clear dates
-            </Button>
-          </div>
-        </div>
-      )}
-    </Popover>
+      onClear={() => onChange({ from: "", to: "" })}
+    />
   );
 }

@@ -64,6 +64,36 @@ export function coerceCoachInsight(raw: unknown): unknown {
   };
 }
 
+/** The per-finding expansion: one grounded paragraph, nothing else. */
+export const findingInsightSchema = z.object({
+  text: z.string().trim().min(1).max(700),
+});
+
+export type FindingInsight = z.infer<typeof findingInsightSchema>;
+
+/** Keys a thinking model plausibly uses for the one text field. */
+const FINDING_TEXT_KEYS = [
+  "text",
+  "observation",
+  "reading",
+  "insight",
+  "detail",
+  "explanation",
+] as const;
+
+/** Pull near-miss focused output back to the one text field: a renamed key
+ * (`"observation": …`), or any string field carrying the paragraph. A
+ * genuinely broken answer falls through and triggers the repair call. */
+export function coerceFindingInsight(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const record = raw as Record<string, unknown>;
+  for (const key of FINDING_TEXT_KEYS) {
+    const item = coerceItem(record[key], 700);
+    if (item) return { text: item };
+  }
+  return raw;
+}
+
 /** Remove markdown fences and surrounding prose, then take one balanced object. */
 export function extractJsonText(raw: string): string | null {
   const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);

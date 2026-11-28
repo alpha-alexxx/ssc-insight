@@ -27,6 +27,8 @@ export function PerformanceRoute() {
       <PerformanceView
         analytics={analytics}
         loading={loading}
+        scope={filtersState.scope}
+        filters={filtersState.filters}
         controls={
           <ScopeFilters
             mode="scope"
