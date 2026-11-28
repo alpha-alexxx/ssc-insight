@@ -287,6 +287,9 @@ model TodoGroup {
  id String @id @default(uuid())
  userId String
  name String @db.VarChar(80)
+ // Persisted drag order for the group manager. 0 keeps pre-existing rows in
+ // their createdAt order, so old clients and app rollbacks behave unchanged.
+ orderIndex Int @default(0)
  // Soft delete: tasks keep their groupId so restoring the group restores
  // membership. The unique name stays taken while trashed, which is what makes
  // restore conflict-free.
