@@ -112,13 +112,18 @@ function weeksOf(month: Date, weekStartsOn: number) {
   return Array.from({ length: 6 }, (_, w) => Array.from({ length: 7 }, (_, d) => addDays(start, w * 7 + d)));
 }
 
-/** The dot on the range's first or last day; it glides when the day changes and pops in when it appears. */
+/**
+ * The panel's mount point. With `portal`, it renders into the closest native
+ * dialog when there is one (the AI composer's centered dialog), and into
+ * `document.body` otherwise — a fixed-position panel that escapes clipping
+ * ancestors like /performance's overflow-hidden filter card.
+ */
 function PickerPortal({ children, dialog }: { children: React.ReactNode; dialog: boolean }) {
   const [host, setHost] = React.useState<HTMLElement | null>(null);
   return (
     <>
       <span
-        ref={(node) => setHost(dialog ? node?.closest("dialog") ?? null : null)}
+        ref={(node) => setHost(dialog ? node?.closest("dialog") ?? document.body : null)}
         hidden
         aria-hidden="true"
       />
@@ -255,10 +260,15 @@ export function DateRangePicker({
     panel.style.maxWidth = `${max}px`;
     const p = panel.getBoundingClientRect();
     if (portal) {
-      setPosition({
-        top: Math.max(edge, t.top - p.height - 8),
-        left: Math.min(Math.max(edge, t.left), window.innerWidth - p.width - edge),
-      });
+      // Fixed to the viewport, so clipping ancestors cannot touch it: below
+      // the trigger when the panel fits, otherwise above it. Portal mode
+      // never touches frame.left/right, so the placing effect re-runs on
+      // every render while open — the functional update must bail on
+      // unchanged coordinates or this becomes an update-depth loop.
+      const below = t.bottom + p.height + 8 <= window.innerHeight - edge;
+      const top = below ? t.bottom + 8 : Math.max(edge, t.top - p.height - 8);
+      const left = Math.min(Math.max(edge, t.left), window.innerWidth - p.width - edge);
+      setPosition((prev) => (prev.top === top && prev.left === left ? prev : { top, left }));
       return;
     }
     // Use the trigger's actual edge, never the trigger's saved opening clip.
@@ -283,9 +293,14 @@ export function DateRangePicker({
     window.addEventListener("resize", place);
     const dialog = portal ? rootRef.current?.closest("dialog") : null;
     dialog?.addEventListener("scroll", place, true);
+    // A body portal floats on fixed viewport coordinates: any scroll moves
+    // the trigger out from under it, so follow every scroll while open.
+    const bodyPortal = portal && !dialog;
+    if (bodyPortal) window.addEventListener("scroll", place, true);
     return () => {
       window.removeEventListener("resize", place);
       dialog?.removeEventListener("scroll", place, true);
+      if (bodyPortal) window.removeEventListener("scroll", place, true);
     };
   }, [mounted, place, portal]);
 
