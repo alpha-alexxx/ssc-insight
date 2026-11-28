@@ -13,6 +13,9 @@ import {
   normalizeTheme,
   type ThemeId,
 } from "@/lib/theme-style";
+// Side effect: opts every client bundle into Zod `jitless` before any
+// schema parses — see src/lib/zod-config.ts for why.
+import "@/lib/zod-config";
 
 export { PALETTE_STORAGE_KEY, THEMES, THEME_PREFS_SCRIPT } from "@/lib/theme-style";
 export type { ThemeId } from "@/lib/theme-style";
