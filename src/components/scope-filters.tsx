@@ -14,6 +14,7 @@ import {
   type Filters,
   type SubjectId,
 } from "@/lib/domain";
+import { DEFAULT_SCOPE } from "@/lib/filters-url";
 import { cn } from "@/lib/utils";
 
 /**
@@ -69,13 +70,25 @@ export function ScopeFilters({
       )
     : null;
   const tiers = activeExam?.tiers ?? [];
+  // Every control in this row counts as "a filter the reader can undo" —
+  // including the type tab (mode="type") and, on /performance, the scope tab —
+  // so the Reset row never hides while a selection of any kind is active.
+  const scopeActive = mode === "scope" && scope !== DEFAULT_SCOPE;
+  const typeActive = mode === "type" && (filters.type ?? "all") !== "all";
   const filterActive = !!(
+    scopeActive ||
+    typeActive ||
     filters.platform?.length ||
     (filters.from ?? "") ||
     (filters.to ?? "") ||
     (mode === "type" && filters.subject?.length) ||
     (mode === "type" && filters.tier && filters.tier !== "all")
   );
+
+  const resetAll = () => {
+    onReset?.();
+    if (mode === "scope") setScope(DEFAULT_SCOPE);
+  };
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-2">
@@ -176,6 +189,18 @@ export function ScopeFilters({
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px] text-muted-foreground">
           <span>Filtered</span>
           {[
+            scopeActive
+              ? `scope: ${
+                  SCOPES.find((option) => option.id === scope)?.label ?? scope
+                }`
+              : null,
+            typeActive
+              ? `type: ${
+                  SCOPES.find(
+                    (option) => option.id === (filters.type ?? "all"),
+                  )?.label ?? filters.type
+                }`
+              : null,
             filters.platform?.length ? filters.platform.join(", ") : null,
             filters.from ? `from ${filters.from}` : null,
             filters.to ? `to ${filters.to}` : null,
@@ -195,7 +220,7 @@ export function ScopeFilters({
               </Badge>
             ))}
           {onReset && (
-            <Button variant="link" size="sm" onClick={onReset}>
+            <Button variant="link" size="sm" onClick={resetAll}>
               Reset
             </Button>
           )}
