@@ -352,6 +352,30 @@ export async function todoBoardStats(userId: string, today: string) {
   };
 }
 
+/** The aggregate KPI payload behind /api/todos/stats and the page prefetch:
+ * status rollup, streak, 7-day rate, and today's subtask-weighted units.
+ * Counts only — no titles, notes, or ids. */
+export async function todoStats(userId: string) {
+  const today = istTodayIso();
+  const [stats, todayRows] = await Promise.all([
+    todoBoardStats(userId, today),
+    database().personalTask.findMany({
+      where: { userId, deletedAt: null, dueDate: today },
+      select: { dueDate: true, status: true, subtasks: true },
+    }),
+  ]);
+  const units = calendarUnits(todayRows);
+  return { today, ...stats, todayUnits: units[today] ?? { done: 0, total: 0 } };
+}
+
+/** The live group roster in persisted order (manager, chips, breakdowns). */
+export async function listTodoGroups(userId: string) {
+  return database().todoGroup.findMany({
+    where: { userId, deletedAt: null },
+    orderBy: [{ orderIndex: "asc" }, { createdAt: "asc" }],
+  });
+}
+
 /** Per-day scheduled/done task counts over a bounded interval — the calendar
  * load the AI sees when spreading work across days. Counts only, capped at
  * 42 days to match the calendar endpoint. */
