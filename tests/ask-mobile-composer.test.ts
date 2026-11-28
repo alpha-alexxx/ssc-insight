@@ -21,7 +21,8 @@ import { test } from "node:test";
  *
  * Rebuilt on the shared PageHeader: one compact line, both header actions a
  * 44px phone target, the empty field at 44px (still 16px text), and a two-part
- * disclaimer. These assertions pin the replacement, not the old numbers.
+ * accuracy caveat by the answer and approval promise by the composer. These
+ * assertions pin the replacement, not the old numbers.
  */
 
 function source(path: string) {
@@ -38,6 +39,7 @@ function code(text: string) {
 
 const view = code(source("src/app/(workspace)/ask/_ask/ask-view-hairline.tsx"));
 const composer = code(source("src/components/prompt-composer.tsx"));
+const answer = code(source("src/app/(workspace)/ask/_ask/AskMessage.tsx"));
 const page = code(source("src/app/(workspace)/ask/page.tsx"));
 
 test("the root is sized by the real chrome, not a guessed header height", () => {
@@ -161,12 +163,21 @@ test("the composer field and send button clear the touch minimum on phones", () 
   );
 });
 
-test("the disclaimer states the honest promise in two parts", () => {
-  assert.match(view, /AI can be wrong/, "the caveat is stated plainly");
+test("the accuracy caveat sits beside answers and approval stays by the composer", () => {
+  assert.match(answer, /AI can be wrong/, "the caveat is stated plainly");
+  assert.match(
+    answer,
+    /\{hasAnswer \? \([\s\S]{0,500}?AI can be wrong[\s\S]{0,500}?\{hasAnswer && !live \?/,
+    "every visible answer carries its own always-visible caveat before actions",
+  );
   assert.match(
     view,
     /Changes need your approval/,
     "writing stays behind confirmation",
+  );
+  assert.ok(
+    !/AI can be wrong/.test(view),
+    "the input no longer carries an answer-accuracy warning",
   );
   assert.ok(
     !/Read-only/.test(view),
@@ -242,8 +253,8 @@ test("the tool footers read as sentences, not squeezed slivers", () => {
   );
   assert.match(
     todos,
-    /grid grid-cols-2 items-end gap-3/,
-    "the date inputs share a baseline even when one label wraps",
+    /<DateRangePicker[\s\S]{0,500}?aria-labelledby="ai-todo-dates-label"/,
+    "the single planning-range control keeps its own visible label",
   );
   // The mock footer's parser note must not truncate mid-word.
   const flow = code(source("src/components/shared/ai/log-mock-flow.tsx"));

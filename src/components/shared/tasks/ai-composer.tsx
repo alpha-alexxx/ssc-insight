@@ -5,6 +5,11 @@ import { Button } from "@/components/button";
 import { Checkbox } from "@/components/checkbox";
 import { Input } from "@/components/input";
 import { PlainIcon } from "@/components/icon";
+import {
+  DateRangePicker,
+  type DateRange,
+  type DateRangePreset,
+} from "@/components/date-range-picker";
 import { Select } from "@/components/select";
 import { Spinner } from "@/components/spinner";
 import { Textarea } from "@/components/textarea";
@@ -29,6 +34,32 @@ function weekdayDateLabel(iso: string): string {
 
 const fieldLabel =
   "text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground";
+
+/** Calendar dates stay independent of the browser's UTC offset. */
+function isoToCalendarDate(iso: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return null;
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+function calendarDateToIso(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function addCalendarDays(date: Date, days: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+const PLANNING_DATE_PRESETS: DateRangePreset[] = [
+  { label: "Today", range: (today) => ({ start: today, end: today }) },
+  ...[7, 14, 30].map((days) => ({
+    label: `Next ${days} days`,
+    range: (today: Date) => ({
+      start: today,
+      end: addCalendarDays(today, days - 1),
+    }),
+  })),
+];
 
 type Proposal = {
   type: "create" | "update" | "delete";
@@ -165,6 +196,14 @@ function TodoAiComposerInner({
   const [prompt, setPrompt] = useState(initialSuggestion?.title ?? "");
   const [date, setDate] = useState(initialSuggestion?.dueDate ?? "");
   const [endDate, setEndDate] = useState("");
+  const startCalendarDate = isoToCalendarDate(date);
+  const selectedRange =
+    startCalendarDate === null
+      ? null
+      : {
+          start: startCalendarDate,
+          end: isoToCalendarDate(endDate) ?? startCalendarDate,
+        };
   const [draft, setDraft] = useState<DraftResponse | null>(() =>
     initialSuggestion ? suggestionDraft(initialSuggestion) : null,
   );
@@ -190,6 +229,11 @@ function TodoAiComposerInner({
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
+
+  function selectDateRange(range: DateRange) {
+    setDate(calendarDateToIso(range.start));
+    setEndDate(calendarDateToIso(range.end));
+  }
 
   function reset() {
     setPrompt("");
@@ -821,21 +865,20 @@ function TodoAiComposerInner({
               disabled={busy}
             />
 
-            <div className="grid grid-cols-2 items-end gap-3">
-              <Input
-                label="Start date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
+            <div className="flex flex-col items-start gap-2">
+              <span id="ai-todo-dates-label" className={fieldLabel}>
+                Planning dates (optional)
+              </span>
+              <DateRangePicker
+                aria-labelledby="ai-todo-dates-label"
+                value={selectedRange}
+                onValueChange={selectDateRange}
+                presets={PLANNING_DATE_PRESETS}
+                locales="en-IN"
+                placeholder="Choose dates"
                 disabled={busy}
-              />
-              <Input
-                label="End date (optional)"
-                type="date"
-                min={date || undefined}
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                disabled={busy}
+                portal
+                className="max-w-full"
               />
             </div>
 
@@ -868,8 +911,10 @@ function TodoAiComposerInner({
                     disabled={busy}
                     onClick={() => {
                       const today = istTodayIso();
-                      setDate(today);
-                      setEndDate(addIsoDays(today, 6));
+                      selectDateRange({
+                        start: isoToCalendarDate(today)!,
+                        end: isoToCalendarDate(addIsoDays(today, 6))!,
+                      });
                       setPrompt(
                         "Plan my study todos for the next 7 days based on my progress and unfinished work.",
                       );
