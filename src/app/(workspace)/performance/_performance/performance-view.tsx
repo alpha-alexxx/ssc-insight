@@ -118,7 +118,6 @@ export function PerformanceView({
                 </span>
               </>
             )}
-            <span>All dates in India Standard Time</span>
           </span>
         }
         actions={
