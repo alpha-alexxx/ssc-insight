@@ -20,8 +20,8 @@ import { test } from "node:test";
  *   6. The four-part disclaimer wrapped to two lines on phones.
  *
  * Rebuilt on the shared PageHeader: one compact line, both header actions a
- * 44px phone target, the empty field at 44px (still 16px text), and a two-part
- * accuracy caveat by the answer and approval promise by the composer. These
+ * 44px phone target, the empty field at 44px (still 16px text), and the
+ * accuracy caveat with its approval promise beside every answer. These
  * assertions pin the replacement, not the old numbers.
  */
 
@@ -163,17 +163,21 @@ test("the composer field and send button clear the touch minimum on phones", () 
   );
 });
 
-test("the accuracy caveat sits beside answers and approval stays by the composer", () => {
+test("the accuracy caveat and the approval promise sit beside answers", () => {
   assert.match(answer, /AI can be wrong/, "the caveat is stated plainly");
+  assert.match(
+    answer,
+    /Changes need your approval/,
+    "the approval promise rides with the caveat it qualifies",
+  );
   assert.match(
     answer,
     /\{hasAnswer \? \([\s\S]{0,500}?AI can be wrong[\s\S]{0,500}?\{hasAnswer && !live \?/,
     "every visible answer carries its own always-visible caveat before actions",
   );
-  assert.match(
-    view,
-    /Changes need your approval/,
-    "writing stays behind confirmation",
+  assert.ok(
+    !/Changes need your approval/.test(view),
+    "the composer no longer carries the approval line",
   );
   assert.ok(
     !/AI can be wrong/.test(view),

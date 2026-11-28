@@ -35,6 +35,7 @@ function code(text: string) {
 
 const view = code(source("src/app/(workspace)/ask/_ask/ask-view-hairline.tsx"));
 const panel = code(source("src/components/usage-limits.tsx"));
+const answer = code(source("src/app/(workspace)/ask/_ask/AskMessage.tsx"));
 
 test("the panel is a Hairline Popover (desktop) and Sheet (below lg), not an absolute div", () => {
   assert.match(
@@ -129,12 +130,17 @@ test("scope and keyboard hints left the panel", () => {
     !/shift\+enter/i.test(view),
     "the keyboard hints are removed from the panel",
   );
-  // …but the promise is still made, at the composer: chat never writes, and
-  // anything that would is behind an explicit review.
+  // …and the approval promise left the composer entirely: it now ships beside
+  // every answer, in the reply footer where reviewed writes are actually
+  // offered.
   assert.match(
-    view,
+    answer,
     /Changes need your approval/,
-    "the composer disclaimer still states that writes need approval",
+    "the approval promise sits beside the answers it protects",
+  );
+  assert.ok(
+    !/Changes need your approval/.test(view),
+    "the composer no longer duplicates the approval line",
   );
 });
 
