@@ -2,58 +2,53 @@
 
 import { useCallback, useState } from "react";
 
-/** View state for the My Tasks workspace: the active tab, list/board layout,
- * and the filter set. Persisted in localStorage (ssc.* pattern, like
- * ssc.palette / ssc.style) so a refresh restores where the user was. Search
- * is deliberately transient — it is a query, not a place. */
+/** View state for the redesigned My Tasks workspace: the board/list view,
+ * the calendar-selected date, and the filter set. Persisted in localStorage
+ * (ssc.* pattern, like ssc.palette) so a refresh restores where the user was.
+ * Search is deliberately transient — it is a query, not a place. The old
+ * ssc.tasks.view key is ignored; this is a fresh v2 shape. */
 
-export type TaskViewTab = "myday" | "upcoming" | "all" | "completed";
-export type TaskLayout = "list" | "board";
-export type TaskStatusFilter = "all" | "todo" | "in_progress" | "completed";
-export type TaskSort = "priority" | "date" | "newest" | "title";
+export type TaskView = "board" | "list";
+export type TaskSort = "priority" | "newest" | "title";
 
 export type TaskFilters = {
-  /** Only offered on the All tab; the other tabs imply their status. */
-  status: TaskStatusFilter;
   priority: "all" | "high" | "normal" | "low";
   group: string;
+  /** Sort for the day list; the board keeps its fixed priority→due order. */
   sort: TaskSort;
 };
 
 export const DEFAULT_FILTERS: TaskFilters = {
-  status: "all",
   priority: "all",
   group: "all",
   sort: "priority",
 };
 
-const STORAGE_KEY = "ssc.tasks.view";
+const STORAGE_KEY = "ssc.tasks.v2";
 
 type StoredState = {
-  tab: TaskViewTab;
-  layout: TaskLayout;
+  view: TaskView;
+  /** The calendar-selected date (ISO); drives the day list and quick-add. */
+  selectedDate: string;
   filters: TaskFilters;
 };
 
-const TABS: TaskViewTab[] = ["myday", "upcoming", "all", "completed"];
-const LAYOUTS: TaskLayout[] = ["list", "board"];
-const STATUS_FILTERS: TaskStatusFilter[] = [
-  "all",
-  "todo",
-  "in_progress",
-  "completed",
-];
+const VIEWS: TaskView[] = ["board", "list"];
 const PRIORITIES = ["all", "high", "normal", "low"];
-const SORTS: TaskSort[] = ["priority", "date", "newest", "title"];
+const SORTS: TaskSort[] = ["priority", "newest", "title"];
 
 function asString<T extends string>(value: unknown, allowed: T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
 
-function loadStored(): StoredState {
+function isIsoDate(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+function loadStored(today: string): StoredState {
   const fallback: StoredState = {
-    tab: "myday",
-    layout: "list",
+    view: "board",
+    selectedDate: today,
     filters: DEFAULT_FILTERS,
   };
   try {
@@ -62,14 +57,11 @@ function loadStored(): StoredState {
     const parsed = JSON.parse(raw) as Partial<StoredState>;
     const rawFilters = (parsed.filters ?? {}) as Partial<TaskFilters>;
     return {
-      tab: asString(parsed.tab, TABS, fallback.tab),
-      layout: asString(parsed.layout, LAYOUTS, fallback.layout),
+      view: asString(parsed.view, VIEWS, fallback.view),
+      selectedDate: isIsoDate(parsed.selectedDate)
+        ? parsed.selectedDate
+        : fallback.selectedDate,
       filters: {
-        status: asString(
-          rawFilters.status,
-          STATUS_FILTERS,
-          DEFAULT_FILTERS.status,
-        ),
         priority: asString(
           rawFilters.priority,
           PRIORITIES,
@@ -87,11 +79,11 @@ function loadStored(): StoredState {
   }
 }
 
-export function useTasksViewState() {
+export function useTasksViewState(today: string) {
   const [state, setState] = useState<StoredState>(() =>
     typeof window === "undefined"
-      ? { tab: "myday", layout: "list", filters: DEFAULT_FILTERS }
-      : loadStored(),
+      ? { view: "board", selectedDate: today, filters: DEFAULT_FILTERS }
+      : loadStored(today),
   );
 
   const persist = useCallback((next: StoredState) => {
@@ -102,10 +94,10 @@ export function useTasksViewState() {
     }
   }, []);
 
-  const setTab = useCallback(
-    (tab: TaskViewTab) => {
+  const setView = useCallback(
+    (view: TaskView) => {
       setState((current) => {
-        const next = { ...current, tab };
+        const next = { ...current, view };
         persist(next);
         return next;
       });
@@ -113,10 +105,10 @@ export function useTasksViewState() {
     [persist],
   );
 
-  const setLayout = useCallback(
-    (layout: TaskLayout) => {
+  const setSelectedDate = useCallback(
+    (selectedDate: string) => {
       setState((current) => {
-        const next = { ...current, layout };
+        const next = { ...current, selectedDate };
         persist(next);
         return next;
       });
@@ -144,11 +136,11 @@ export function useTasksViewState() {
   }, [persist]);
 
   return {
-    tab: state.tab,
-    layout: state.layout,
+    view: state.view,
+    selectedDate: state.selectedDate,
     filters: state.filters,
-    setTab,
-    setLayout,
+    setView,
+    setSelectedDate,
     patchFilters,
     clearFilters,
   };
@@ -166,14 +158,6 @@ export function activeFilterEntries(filters: TaskFilters): {
     value: string;
     label: string;
   }[] = [];
-  if (filters.status !== "all") {
-    entries.push({
-      key: "status",
-      value: filters.status,
-      label:
-        filters.status === "in_progress" ? "In progress" : filters.status === "todo" ? "To do" : "Done",
-    });
-  }
   if (filters.priority !== "all") {
     entries.push({
       key: "priority",
@@ -189,4 +173,10 @@ export function activeFilterEntries(filters: TaskFilters): {
     });
   }
   return entries;
+}
+
+export function filterCount(filters: TaskFilters): number {
+  return (
+    (filters.priority !== "all" ? 1 : 0) + (filters.group !== "all" ? 1 : 0)
+  );
 }

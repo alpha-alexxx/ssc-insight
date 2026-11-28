@@ -58,19 +58,26 @@ const calendarMonthSource = source(
 const calendarWeekSource = source(
   "src/app/(workspace)/calendar/_calendar/calendar/week-view.tsx",
 );
-const boardViewSource = source("src/app/(workspace)/my-tasks/_tasks/board-view.tsx");
+const boardKanbanSource = source(
+  "src/app/(workspace)/my-tasks/_tasks/board-kanban.tsx",
+);
 const myTasksViewSource = source(
   "src/app/(workspace)/my-tasks/_tasks/my-tasks-view.tsx",
 );
-const planRailSource = source("src/app/(workspace)/my-tasks/_tasks/plan-rail.tsx");
+const calendarRailSource = source(
+  "src/app/(workspace)/my-tasks/_tasks/calendar-rail.tsx",
+);
 const taskToolbarSource = source(
   "src/app/(workspace)/my-tasks/_tasks/task-toolbar.tsx",
 );
+const aiDialogSource = source(
+  "src/app/(workspace)/my-tasks/_tasks/ai-dialog.tsx",
+);
 
 const task5d1Sources = [
-  ["board", boardViewSource],
+  ["board", boardKanbanSource],
   ["my tasks view", myTasksViewSource],
-  ["plan rail", planRailSource],
+  ["calendar rail", calendarRailSource],
   ["task toolbar", taskToolbarSource],
 ] as const;
 
@@ -637,19 +644,23 @@ test("Task 5C2 Calendar local folds query their named containers", () => {
 });
 
 test("Task 5D1 My Tasks prose uses readable role tokens with only the documented board initial exception", () => {
-  const decorativeBoardInitial =
-    /className="flex size-3 items-center justify-center rounded-\[2px\] bg-muted text-\[7px\] font-semibold uppercase"[\s\S]*?aria-hidden="true"[\s\S]*?\{host\.charAt\(0\)\}/;
-  assert.match(boardViewSource, decorativeBoardInitial);
+  /* The board's link-host initial is decorative and aria-hidden — the one
+     documented exception. Strip it before scanning. */
+  const visible = (name: string, component: string) =>
+    name === "board" ? component.replace("text-[8px]", "") : component;
 
   /* Hairline rebuild: the readable floor is 11px (Hairline's own type
      scale), so only sub-11px visible type is banned. */
   const banned =
-    /text-(?:\[9px\]|\[10px\]|\[0\.5625rem\]|\[0\.625rem\]|\[0\.6875rem\])(?=[\s"'])/;
+    /text-(?:\[8px\]|\[9px\]|\[10px\]|\[0\.5625rem\]|\[0\.625rem\]|\[0\.6875rem\])(?=[\s"'])/;
   for (const [name, component] of task5d1Sources) {
-    const visibleSource =
-      name === "board" ? component.replace(decorativeBoardInitial, "") : component;
+    assert.match(
+      boardKanbanSource,
+      /bg-muted text-\[8px\] font-semibold uppercase/,
+      "the documented board initial exception must exist for the strip to be honest",
+    );
     assert.doesNotMatch(
-      visibleSource,
+      visible(name, component),
       banned,
       `${name} retains ordinary sub-floor visible type`,
     );
@@ -665,28 +676,9 @@ test("Task 5D1 My Tasks prose uses readable role tokens with only the documented
 });
 
 test("Task 5D1 route controls inherit shared target and control contracts", () => {
-  assert.doesNotMatch(planRailSource, /\bh-7\b/);
-  /* Hairline rebuild: the rail's "Open day" is a token-styled link pill. */
-  const openDay = planRailSource.slice(
-    planRailSource.indexOf("recommended &&"),
-    planRailSource.indexOf("Today's workspace"),
-  );
-  assert.match(openDay, /<Link/);
-  assert.match(openDay, /href=\{`\/plan\/\$\{recommended\.day\.date\}`\}/);
-  assert.match(openDay, /min-h-9/);
-  assert.match(openDay, /Open day <PlainIcon name="arrowRight" size=\{12\} \/>/);
-  assert.doesNotMatch(openDay, /text-\[0\.6875rem\]/);
-
-  const groupButton = myTasksViewSource.slice(
-    myTasksViewSource.indexOf('aria-pressed={filters.group === group.id && tab === "all"}'),
-    myTasksViewSource.indexOf("</button>", myTasksViewSource.indexOf('aria-pressed={filters.group === group.id && tab === "all"}')),
-  );
-  assert.match(groupButton, /className=\{cn\(/);
-  assert.match(groupButton, /min-h-9/);
-
   const filterChipRegion = myTasksViewSource.slice(
     myTasksViewSource.indexOf("activeEntries.length > 0"),
-    myTasksViewSource.indexOf("selecting &&"),
+    myTasksViewSource.indexOf("{selecting &&"),
   );
   assert.match(
     filterChipRegion,
@@ -700,14 +692,24 @@ test("Task 5D1 route controls inherit shared target and control contracts", () =
   assert.match(clearAllButton, /min-h-8/);
   assert.match(clearAllButton, /text-\[11px\]/);
 
+  /* Phone controls keep the 44px floor; the calendar trigger is its own
+     labeled button. */
+  const triggerLabel = taskToolbarSource.indexOf('aria-label="Open the task calendar"');
+  const calendarTrigger = taskToolbarSource.slice(
+    Math.max(0, taskToolbarSource.lastIndexOf("<Button", triggerLabel)),
+    taskToolbarSource.indexOf("</Button>", triggerLabel),
+  );
+  assert.match(calendarTrigger, /variant="outline"/);
+  assert.match(calendarTrigger, /name="calendar"/);
+
   for (const [name, component] of task5d1Sources) {
     assert.doesNotMatch(
       component,
       /\bh-7\b/,
       `${name} retains a fixed control height`,
     );
+    assert.doesNotMatch(component, /text-\[0\.8125rem\]/);
   }
-  assert.doesNotMatch(boardViewSource, /text-\[0\.8125rem\]/);
 });
 
 test("Task 5D1 footers use their audited stacked and wrapping roles", () => {
@@ -716,8 +718,7 @@ test("Task 5D1 footers use their audited stacked and wrapping roles", () => {
      sources; the remaining footers are plain wrapping flex rows. */
   assert.equal(classTokenCount(myTasksViewSource, "action-row-stack"), 0);
   assert.equal(classTokenCount(myTasksViewSource, "action-row"), 0);
-  assert.equal(classTokenCount(planRailSource, "action-row"), 0);
-  assert.equal(classTokenCount(boardViewSource, "action-row"), 0);
+  assert.equal(classTokenCount(boardKanbanSource, "action-row"), 0);
 
   const taskFooter = myTasksViewSource.slice(
     myTasksViewSource.indexOf("Move to Trash?"),
@@ -727,12 +728,22 @@ test("Task 5D1 footers use their audited stacked and wrapping roles", () => {
   assert.match(taskFooter, /variant="ghost"[\s\S]*?Cancel/);
 
   const rescheduleFooter = myTasksViewSource.slice(
-    myTasksViewSource.indexOf("New date"),
+    myTasksViewSource.indexOf("<DatePicker"),
     myTasksViewSource.indexOf("</form>"),
   );
   assert.match(rescheduleFooter, /className="flex justify-end gap-2"/);
   assert.match(rescheduleFooter, /<Button[\s\S]*?variant="ghost"[\s\S]*?disabled=\{busy\}[\s\S]*?Cancel/);
-  assert.match(rescheduleFooter, /<Button disabled=\{busy\}>Reschedule<\/Button>/);
+  assert.match(
+    rescheduleFooter,
+    /<Button disabled=\{busy \|\| !newDate\}>Reschedule<\/Button>/,
+  );
+
+  /* The AI dialog's discard guard lives in its own footer — never a nested
+     modal. */
+  assert.ok(aiDialogSource.includes("Discard this unapplied draft?"));
+  assert.ok(aiDialogSource.includes("Keep editing"));
+  assert.ok(aiDialogSource.includes('variant="page"'));
+  assert.ok(aiDialogSource.includes('size="lg"'));
 });
 
 test("Task 5D1 local folds query named containers", () => {
@@ -748,21 +759,34 @@ test("Task 5D1 local folds query named containers", () => {
   assert.ok(pageRegion.includes("@5xl/mt-page:col-start-2"));
   assert.ok(pageRegion.includes("@5xl/mt-page:col-start-1"));
   assert.ok(pageRegion.includes("@5xl/mt-page:row-start-1"));
+  /* The rail is sticky on wide containers, via container queries only. */
+  assert.ok(pageRegion.includes("@5xl/mt-page:sticky"));
   assert.doesNotMatch(pageRegion, /\blg:/);
 
-  const boardGridClass = boardViewSource.slice(
-    boardViewSource.indexOf("// The board is its own container"),
-    boardViewSource.indexOf("{COLUMNS.map"),
+  /* The board is the adapted Hyperblur grouped list: fixed sections, WIP
+     limit on In progress, Done collapsed by default. */
+  assert.ok(boardKanbanSource.includes('aria-label="Task board"'));
+  assert.ok(boardKanbanSource.includes('defaultCollapsed={["completed"]}'));
+  assert.ok(boardKanbanSource.includes('accent="var(--primary)"'));
+  const sections = boardKanbanSource.slice(
+    boardKanbanSource.indexOf("const SECTIONS"),
+    boardKanbanSource.indexOf("function sectionOf"),
   );
-  assert.match(boardGridClass, /@container\/board/);
-  assert.match(boardGridClass, /<div className="@container\/board">/);
-  assert.ok(
-    boardGridClass.includes(
-      'className="grid items-start gap-3 @sm/board:grid-cols-2 @2xl/board:grid-cols-3"',
-    ),
+  const order = [
+    "overdue",
+    "todo",
+    "in_progress",
+    "completed",
+    "undated",
+  ].map((id) => sections.indexOf(`id: "${id}"`));
+  assert.deepEqual(
+    order,
+    [...order].sort((a, b) => a - b),
+    "board sections must stay in work order: Overdue, To do, In progress, Done, Undated",
   );
-  assert.ok(boardViewSource.includes("})}\n      </div>\n    </div>\n  );"));
-  assert.doesNotMatch(boardGridClass, /\b(?:sm|lg):/);
+  assert.match(sections, /id: "in_progress"[\s\S]*?limit: 5/);
+  assert.match(sections, /id: "overdue"[\s\S]*?color: "var\(--destructive\)"/);
+  assert.match(sections, /id: "completed"[\s\S]*?done: true/);
 
   const toolbarDesktop = taskToolbarSource.slice(
     taskToolbarSource.indexOf('<div className="hidden items-center gap-2 @lg/tasks-toolbar:flex">'),
@@ -777,7 +801,7 @@ test("Task 5D1 local folds query named containers", () => {
   assert.doesNotMatch(toolbarDesktop, /\bmd:/);
   const toolbarPhone = taskToolbarSource.slice(
     taskToolbarSource.indexOf('<div className="flex items-center gap-2 @lg/tasks-toolbar:hidden">'),
-    taskToolbarSource.indexOf("{layoutSegment}"),
+    taskToolbarSource.indexOf("{viewSegment}"),
   );
   assert.ok(toolbarPhone.includes("@lg/tasks-toolbar:hidden"));
   assert.doesNotMatch(toolbarPhone, /\bmd:/);
@@ -787,30 +811,32 @@ test("Task 5D1 presentation edits preserve route handlers and state contracts", 
   for (const fragment of [
     "patchFilters({ [entry.key]: \"all\" } as Partial<TaskFilters>)",
     "clearFilters();",
-    "resetPage();",
     "onClick={() => setGroupsOpen(true)}",
-    "patchFilters({ group: group.id })",
+    "onPatchFilters({ priority: value })",
+    "onPatchFilters({ group: group.id })",
     "onPatchFilters({ sort: value })",
     "onClick={() => setSheetOpen(true)}",
-    "onCycleStatus(task, column)",
-    "handleDrop(column.id)",
-    "onClick={() => onEdit(task)}",
+    'onStatus(task, "todo")',
+    'onStatus(task, "in_progress")',
+    'onStatus(task, "completed")',
+    "onEdit(task)",
     "void bulkRescheduleApply()",
     "dueDate: newDate",
-    "setPage(page - 1)",
-    "setPage(page + 1)",
-    "href={`/plan/week/${today}`}",
-    "href=\"/calendar\"",
+    "void board.fetchNextPage()",
+    "<CalendarRail",
+    "<BoardKanban",
+    "<KpiStrip",
+    "<DayList",
   ]) {
     assert.ok(
       myTasksViewSource.includes(fragment) ||
-        boardViewSource.includes(fragment) ||
-        taskToolbarSource.includes(fragment) ||
-        planRailSource.includes(fragment),
+        boardKanbanSource.includes(fragment) ||
+        taskToolbarSource.includes(fragment),
       `route contract lost: ${fragment}`,
     );
   }
   assert.ok(myTasksViewSource.includes('aria-label="Task calendar"'));
-  assert.ok(myTasksViewSource.includes("<PersonalCalendar"));
-  assert.ok(myTasksViewSource.includes("<PlanRail plan={planApi.plan}"));
+  /* The status contract: every board move goes through the version-checked
+     status PATCH — never a derived boolean. */
+  assert.ok(boardKanbanSource.includes('onStatus(task, done ? "todo" : "completed")'));
 });

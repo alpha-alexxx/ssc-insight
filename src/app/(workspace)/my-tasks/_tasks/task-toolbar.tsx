@@ -8,25 +8,14 @@ import { PlainIcon } from "@/components/icon";
 import { Select } from "@/components/select";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Sheet } from "@/components/sheet";
-import type {
-  TaskFilters,
-  TaskLayout,
-  TaskSort,
-  TaskStatusFilter,
-} from "./use-tasks-view-state";
+import type { TaskFilters, TaskSort, TaskView } from "./use-tasks-view-state";
+import { filterCount } from "./use-tasks-view-state";
 import type { TaskGroup } from "@/components/shared/tasks/types";
 
 const SORT_LABELS: Record<TaskSort, string> = {
   priority: "Priority",
-  date: "Due date",
   newest: "Newest first",
   title: "Title",
-};
-const STATUS_LABELS: Record<TaskStatusFilter, string> = {
-  all: "Any status",
-  todo: "To do",
-  in_progress: "In progress",
-  completed: "Done",
 };
 const PRIORITY_LABELS: Record<string, string> = {
   all: "Any priority",
@@ -34,14 +23,6 @@ const PRIORITY_LABELS: Record<string, string> = {
   normal: "Normal",
   low: "Low",
 };
-
-export function filterCount(filters: TaskFilters): number {
-  return (
-    (filters.status !== "all" ? 1 : 0) +
-    (filters.priority !== "all" ? 1 : 0) +
-    (filters.group !== "all" ? 1 : 0)
-  );
-}
 
 /** An option row that carries a drawn check when it is the active choice. */
 function menuOption(
@@ -60,61 +41,48 @@ function menuOption(
 }
 
 /**
- * Search, sort, filters, layout, and select mode in one control row.
- * Desktop uses labeled dropdowns; below md the filter controls collapse
- * into a single "Filters (n)" bottom sheet with the same options.
+ * Search, filters, sort, view switch, and select mode in one control row.
+ * The board has a fixed order (no sort menu); the day list offers
+ * priority/newest/title. Below md the controls collapse into a "Filters (n)"
+ * bottom sheet, joined by a calendar button that opens the ring calendar.
  *
  * Hairline rebuild: search is the Hairline Input (leading icon), the
- * dropdowns are the declarative DropdownMenu, the layout switch is the
- * SegmentedControl, and the mobile filter surface is the Hairline Sheet.
+ * dropdowns are the declarative DropdownMenu, the view switch is the
+ * SegmentedControl, and the phone surfaces are the Hairline Sheet.
  */
 export function TaskToolbar({
-  tab,
-  layout,
+  view,
   filters,
   groups,
   search,
   onSearch,
   onPatchFilters,
   onClearFilters,
-  onLayout,
+  onView,
   selecting,
   hasItems,
   onToggleSelect,
+  onOpenCalendar,
   searchRef,
 }: {
-  tab: string;
-  layout: TaskLayout;
+  view: TaskView;
   filters: TaskFilters;
   groups: TaskGroup[];
   search: string;
   onSearch: (value: string) => void;
   onPatchFilters: (patch: Partial<TaskFilters>) => void;
   onClearFilters: () => void;
-  onLayout: (layout: TaskLayout) => void;
+  onView: (view: TaskView) => void;
   selecting: boolean;
   hasItems: boolean;
   onToggleSelect: () => void;
+  onOpenCalendar: () => void;
   searchRef?: RefObject<HTMLInputElement | null>;
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const active = filterCount(filters);
 
   const filtersItems: MenuEntry[] = [
-    ...(tab === "all"
-      ? ([
-          { type: "label", label: "Status" } as MenuEntry,
-          ...(["all", "todo", "in_progress", "completed"] as TaskStatusFilter[]).map((value) =>
-            menuOption(
-              `status-${value}`,
-              STATUS_LABELS[value],
-              filters.status === value,
-              () => onPatchFilters({ status: value }),
-            ),
-          ),
-          { type: "separator" } as MenuEntry,
-        ])
-      : []),
     { type: "label", label: "Priority" } as MenuEntry,
     ...(["all", "high", "normal", "low"] as const).map((value) =>
       menuOption(
@@ -150,16 +118,16 @@ export function TaskToolbar({
       : []),
   ];
 
-  const layoutSegment = (
+  const viewSegment = (
     <SegmentedControl
-      label="Layout"
-      value={layout}
-      onValueChange={(value) => onLayout(value as TaskLayout)}
+      label="View"
+      value={view}
+      onValueChange={(value) => onView(value as TaskView)}
       size="sm"
       className="shrink-0"
       options={[
-        { value: "list", label: "List" },
         { value: "board", label: "Board" },
+        { value: "list", label: "Day list" },
       ]}
     />
   );
@@ -193,24 +161,26 @@ export function TaskToolbar({
           />
         </div>
         <div className="hidden items-center gap-2 @lg/tasks-toolbar:flex">
-          <DropdownMenu
-            trigger={
-              <Button type="button" variant="outline" size="sm">
-                Sort: {SORT_LABELS[filters.sort]}
-              </Button>
-            }
-            align="end"
-            label="Sort tasks"
-            items={(["priority", "date", "newest", "title"] as TaskSort[]).map(
-              (value) =>
-                menuOption(
-                  `sort-${value}`,
-                  SORT_LABELS[value],
-                  filters.sort === value,
-                  () => onPatchFilters({ sort: value }),
-                ),
-            )}
-          />
+          {view === "list" && (
+            <DropdownMenu
+              trigger={
+                <Button type="button" variant="outline" size="sm">
+                  Sort: {SORT_LABELS[filters.sort]}
+                </Button>
+              }
+              align="end"
+              label="Sort the day list"
+              items={(["priority", "newest", "title"] as TaskSort[]).map(
+                (value) =>
+                  menuOption(
+                    `sort-${value}`,
+                    SORT_LABELS[value],
+                    filters.sort === value,
+                    () => onPatchFilters({ sort: value }),
+                  ),
+              )}
+            />
+          )}
           <DropdownMenu
             trigger={
               <Button type="button" variant="outline" size="sm">
@@ -233,6 +203,15 @@ export function TaskToolbar({
             type="button"
             variant="outline"
             size="sm"
+            aria-label="Open the task calendar"
+            onClick={onOpenCalendar}
+          >
+            <PlainIcon name="calendar" size={14} />
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             onClick={() => setSheetOpen(true)}
           >
             Filters
@@ -244,14 +223,14 @@ export function TaskToolbar({
           </Button>
           {selectButton}
         </div>
-        {layoutSegment}
+        {viewSegment}
       </div>
       <Sheet
         open={sheetOpen}
         onOpenChange={setSheetOpen}
         side="bottom"
         title="Filters & sorting"
-        description="Applied to the current list immediately."
+        description="Applied to the current view immediately."
         footer={
           <div className="flex w-full justify-between gap-2">
             <Button
@@ -270,16 +249,14 @@ export function TaskToolbar({
         }
       >
         <div className="grid grid-cols-2 gap-3 pb-2">
-          {tab === "all" && (
+          {view === "list" && (
             <Select
               hideLabel
-              label="Status filter"
-              value={filters.status}
-              onValueChange={(value) =>
-                onPatchFilters({ status: value as TaskStatusFilter })
-              }
-              options={(["all", "todo", "in_progress", "completed"] as TaskStatusFilter[]).map(
-                (value) => ({ value, label: STATUS_LABELS[value] }),
+              label="Sort"
+              value={filters.sort}
+              onValueChange={(value) => onPatchFilters({ sort: value as TaskSort })}
+              options={(["priority", "newest", "title"] as TaskSort[]).map(
+                (value) => ({ value, label: SORT_LABELS[value] }),
               )}
             />
           )}
@@ -303,15 +280,6 @@ export function TaskToolbar({
               { value: "ungrouped", label: "Ungrouped" },
               ...groups.map((group) => ({ value: group.id, label: group.name })),
             ]}
-          />
-          <Select
-            hideLabel
-            label="Sort"
-            value={filters.sort}
-            onValueChange={(value) => onPatchFilters({ sort: value as TaskSort })}
-            options={(["priority", "date", "newest", "title"] as TaskSort[]).map(
-              (value) => ({ value, label: SORT_LABELS[value] }),
-            )}
           />
         </div>
       </Sheet>

@@ -4,10 +4,16 @@ import { useState } from "react";
 import { Button } from "@/components/button";
 import { Dialog } from "@/components/dialog";
 import { Input } from "@/components/input";
+import { PlainIcon } from "@/components/icon";
+import { groupColor } from "./group-color";
 import type { GroupWithCount } from "./types";
 
 /**
- * Create, rename, and remove groups in one dialog.
+ * Create, rename, reorder, and remove groups in one dialog. Each row carries
+ * its stable chip color and its live open/done counts.
+ *
+ * Reorder persists through TodoGroup.orderIndex (one PATCH per swapped pair),
+ * so the board, the day list, and the rail all follow the same order.
  *
  * Removing a group is a move to Trash, not a delete: the group holds its name
  * for 15 days (that is what makes restoring it conflict-free), its tasks keep
@@ -18,6 +24,8 @@ import type { GroupWithCount } from "./types";
  * Hairline rebuild: the overlay is the Hairline Dialog; fields are the
  * Hairline Input.
  */
+export type ManagedGroup = GroupWithCount & { open: number; done: number };
+
 export function GroupsManagerDialog({
   open,
   onOpenChange,
@@ -25,14 +33,18 @@ export function GroupsManagerDialog({
   busy,
   onCreate,
   onRename,
+  onMove,
   onDelete,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  groups: GroupWithCount[];
+  /** Persisted roster order — the display order here IS the stored order. */
+  groups: ManagedGroup[];
   busy: boolean;
   onCreate: (name: string) => Promise<boolean>;
   onRename: (id: string, name: string) => Promise<boolean>;
+  /** Swap the group one slot up (-1) or down (1) in the persisted order. */
+  onMove: (id: string, direction: 1 | -1) => Promise<boolean>;
   onDelete: (id: string) => Promise<boolean>;
 }) {
   const [name, setName] = useState("");
@@ -78,7 +90,7 @@ export function GroupsManagerDialog({
         }
       }}
       title="Groups"
-      description="Organize tasks by subject or project. Removing a group keeps its tasks under Ungrouped."
+      description="Organize tasks by subject or project. Reorder with the arrows; removing a group keeps its tasks under Ungrouped."
     >
       <form
         className="mt-2 flex gap-2"
@@ -112,7 +124,7 @@ export function GroupsManagerDialog({
             No groups yet. Create one above, or from any task&apos;s editor.
           </p>
         )}
-        {groups.map((group) =>
+        {groups.map((group, index) =>
           renaming === group.id ? (
             <div key={group.id} className="flex gap-2 py-1">
               <Input
@@ -150,12 +162,43 @@ export function GroupsManagerDialog({
               key={group.id}
               className="flex items-center gap-2 py-1.5"
             >
+              <span
+                aria-hidden="true"
+                className="size-2 shrink-0 rounded-full"
+                style={{ background: groupColor(group.name) }}
+              />
               <span className="min-w-0 flex-1 truncate text-sm text-foreground">
                 {group.name}
               </span>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                {group.count} {group.count === 1 ? "task" : "tasks"}
+                {group.open} open · {group.done} done
               </span>
+              <div className="flex shrink-0 items-center">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Move ${group.name} up`}
+                  disabled={busy || index === 0}
+                  onClick={() => void onMove(group.id, -1)}
+                >
+                  <PlainIcon
+                    name="chevronDown"
+                    size={14}
+                    className="rotate-180"
+                  />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Move ${group.name} down`}
+                  disabled={busy || index === groups.length - 1}
+                  onClick={() => void onMove(group.id, 1)}
+                >
+                  <PlainIcon name="chevronDown" size={14} />
+                </Button>
+              </div>
               {confirmingDelete === group.id ? (
                 <>
                   <Button
