@@ -29,7 +29,7 @@ export type TrendInterval = "hour" | "day" | "week" | "month";
 export type TrendKind = "count" | "percent" | "duration";
 
 export interface TrendChartProps {
-  /** Bucket starts (epoch ms), oldest first. */
+  /** Bucket starts (epoch ms), oldest first. A timestamp may repeat — two results logged on one day are two entries — so keys must carry the entry index, never the timestamp alone. */
   buckets: number[];
   /** One value per bucket. */
   values: number[];
@@ -638,7 +638,7 @@ export function TrendChart({
                   const shift = at < 22 ? "0%" : at > width - 22 ? "-100%" : "-50%";
                   return (
                     <span
-                      key={b}
+                      key={`${b}:${i}`}
                       className={`absolute top-0 whitespace-nowrap text-[11px] leading-none transition-colors duration-200 ${active === i && li === layers.length - 1 ? "text-foreground" : "text-muted-foreground"}`}
                       style={{ left: at, transform: `translateX(${shift})` }}
                     >
@@ -668,7 +668,7 @@ export function TrendChart({
           </thead>
           <tbody>
             {to.buckets.map((b, i) => (
-              <tr key={b}>
+              <tr key={`${b}:${i}`}>
                 <th scope="row">{words.title(b, to.interval)}</th>
                 <td>{fmt(to.values[i] ?? 0)}</td>
                 {to.previous && <td>{fmt(to.previous[i] ?? 0)}</td>}
