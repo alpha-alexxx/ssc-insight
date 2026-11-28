@@ -1,7 +1,7 @@
 # Graph Report - ssc-insight  (2026-11-28)
 
 ## Corpus Check
-- 712 files · ~567,555 words
+- 712 files · ~567,733 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 4, .css 2, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 116,500 input · 41,800 output
 
 ## Graph Freshness
-- Built from commit: `22ca8c0f`
+- Built from commit: `d119389c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -272,8 +272,8 @@
   UI_AUDIT.md → DESIGN.md
 - `build()` --calls--> `buildCalendarIndex()`  [EXTRACTED]
   tests/calendar-entries.test.ts → src/lib/plan/calendar-entries.ts
-- `contextWith()` --calls--> `buildAiContext()`  [EXTRACTED]
-  tests/ai-prompt-security.test.ts → src/lib/ai/context.ts
+- `parse()` --calls--> `parseTodoProposals()`  [EXTRACTED]
+  tests/ai-todos.test.ts → src/lib/ai/todos.ts
 
 ## Import Cycles
 - None detected.
@@ -972,13 +972,13 @@ Nodes (4): LogoMarquee(), LogoMarqueeProps, subscribeReduced(), useReducedMotion
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `react` to `view-model.ts`, `RequestError`, `loadExamContext`, `ai-composer.tsx`, `scope-scenes.tsx`, `mock-form.tsx`, `cn`, `coo-pigeon.tsx`, `NumberRoll`, `queries/exams.ts`, `AI Provider & Error Types`, `lib/trash.ts`, `section-data.ts`, `Input`, `lib/search.ts`, `repository.ts`, `api`, `useInteractionReducedMotion`, `cn`, `log-mock-flow.tsx`, `empty-state.tsx`, `PlainIcon`, `Skeleton`, `button.tsx`, `ask-view-hairline.tsx`, `Proxy`, `workspace-sidebar.tsx`, `faq-accordion.tsx`, `performance-metrics.ts`, `next`, `app-shell.tsx`, `Chameleon Hideengine`, `Input`, `Layout`, `masonry-grid.tsx`, `lucide-react`, `auth-shell.tsx`, `Email Client`, `diamond-grid.tsx`, `thinking-indicator.tsx`, `announcement-pill.tsx`, `AskMessage.tsx`, `domain.ts`, `require-user.ts`, `security-panel.tsx`, `Command Palette`, `utils.ts`, `workspace-command-palette.tsx`, `index.tsx`, `streaming-answer.tsx`, `route-skeleton.tsx`, `liquid-tabs.tsx`, `fluted-footer.tsx`, `trash-view.tsx`, `scope-filters.tsx`, `Stack Toast`, `formatNumber`, `theme-toggle.tsx`, `Report Md`, `Not Found`, `response-versions.tsx`, `formatNumber`, `citation.tsx`, `AskMessage.tsx`, `kbd.tsx`, `components/not-found.tsx`, `Resp Probe`, `Analytics Scopes`, `noise-field.tsx`, `arrow-down-01.tsx`, `app/layout.tsx`, `calendar.tsx`, `Morphing Nav`, `morphing-nav.tsx`, `next`, `chart-no-axes-column.tsx`, `message-square-plus.tsx`, `TextMorph`, `@animate-ui/react`, `use-ai-workspace.tsx`, `battery-medium-01.tsx`, `motion`, `send-horizontal.tsx`, `download-01.tsx`, `share-03.tsx`, `sparkline.tsx`, `menu-01.tsx`, `Checkmark Circle`, `password-input.tsx`, `logout-01.tsx`, `chat-notice.tsx`, `list.tsx`, `arrow-left-01.tsx`, `arrow-right-01.tsx`, `calendar-plus.tsx`, `bell-ring.tsx`, `Hugeicons List`, `mic.tsx`, `view.tsx`, `area-chart.tsx`, `Minus Sign`, `notification-01.tsx`, `motion-presets.tsx`, `mail-01.tsx`, `message-edit.tsx`, `masthead.tsx`, `Shield Check`, `attachment-chip.tsx`, `pencil-edit-02.tsx`, `pin.tsx`, `ledger-facts.tsx`, `Hugeicons Target`, `stepper-input.tsx`, `publicOrigin`, `Alert`, `next.config.ts`, `compass.tsx`, `activity-01.tsx`, `add-01.tsx`, `lock-keyhole.tsx`, `minus-sign.tsx`, `bookmark.tsx`, `Date Semantics`, `Postcss Config`, `calendar-check.tsx`, `cancel-01.tsx`, `chart-column.tsx`, `sliders-horizontal.tsx`, `target-01.tsx`, `send-horizontal.tsx`, `checkmark-circle-02.tsx`, `finger-print.tsx`, `upload-01.tsx`, `view.tsx`, `clipboard-list.tsx`, `filter-horizontal.tsx`, `20261028000000_ai_credential/migration.sql`, `flash.tsx`, `folder-open.tsx`, `key-01.tsx`, `20261120000000_ai_preferences/migration.sql`, `layout-dashboard.tsx`, `loading-03.tsx`, `sun-03.tsx`, `play.tsx`, `message-square-text.tsx`, `play.tsx`, `settings-02.tsx`, `useIsMobile`, `square-kanban.tsx`, `trophy.tsx`, `wand-sparkles.tsx`, `logo-marquee.tsx`?**
-  _High betweenness centrality (0.415) - this node is a cross-community bridge._
+  _High betweenness centrality (0.354) - this node is a cross-community bridge._
 - **What connects `npx`, `RFC-1918`, `Workspace Header` to the rest of the system?**
   _69 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `view-model.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.03673890608875129 - nodes in this community are weakly interconnected._
 - **Why does `next` connect `next` to `view-model.ts`, `loadExamContext`, `database`, `mock-form.tsx`, `next`, `cn`, `queries/exams.ts`, `requireUser`, `lib/trash.ts`, `lib/search.ts`, `Skeleton`, `button.tsx`, `ask-view-hairline.tsx`, `app-shell.tsx`, `Input`, `Layout`, `Email Client`, `masthead.tsx`, `Performance Test`, `utils.ts`, `workspace-command-palette.tsx`, `index.tsx`, `route-skeleton.tsx`, `trash-view.tsx`, `scope-filters.tsx`, `components/not-found.tsx`?**
-  _High betweenness centrality (0.034) - this node is a cross-community bridge._
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
 - **Should `RequestError` be split into smaller, more focused modules?**
   _Cohesion score 0.038923395445134575 - nodes in this community are weakly interconnected._
 
