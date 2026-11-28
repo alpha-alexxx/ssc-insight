@@ -140,7 +140,7 @@ Browser client components
 - **Central route wrapper:** `src/lib/api.ts` (`defineRoute`) centralizes `{ data }` / `{ error: { code, message } }`, `Cache-Control: private, no-store`, same-origin checks, JSON/body size limits, and Prisma error mapping. (Exception: `GET /api/backup` returns a raw downloadable file).
 - **Same-origin protection:** Pure `src/lib/origin-core.ts` (`isSameOrigin`) is imported by the edge proxy and by `defineRoute`, guarding **every** HTTP method. Any request carrying a cross-origin `Origin` header is refused with `403` before the handler runs; missing `Origin` (non-browser clients) passes. Every API response carries `Vary: Origin`, and no CORS Allow headers exist by design.
 - **404 parity:** Foreign and nonexistent record IDs intentionally return the exact same `404`.
-- **Client session guard:** `src/components/private-workspace.tsx` re-verifies the session and unmounts private UI on mismatch; session failures hide data immediately. Keep the authoritative server check (`requireUser()`) separate from client `useSession()` (which is only a UI fallback).
+- **Client session guard:** `src/components/private-workspace.tsx` re-verifies the session on focus, visibility, pageshow and every 60s — **silently**: the workspace stays mounted, visible and interactive while a re-check runs (a re-check proves nothing; the server's `requireUser()` still authorizes every API), and only a *failed* verification unmounts private UI and redirects. A network failure during a re-check changes nothing. Keep the authoritative server check (`requireUser()`) separate from client `useSession()` (which is only a UI fallback).
 
 ### Authentication Surfaces & Wire Layer
 

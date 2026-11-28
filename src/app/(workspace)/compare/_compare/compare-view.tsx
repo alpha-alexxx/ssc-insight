@@ -32,6 +32,7 @@ import { istTimeLabel, mockTypeLabel, shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AttemptCard, AttemptCardSkeleton } from "@/components/attempt-card";
 import { MasonryGrid } from "@/components/shared/masonry-grid";
+import { useSlowFlag } from "@/components/shared/use-slow-flag";
 
 /**
  * Compare — a slot tray, a card picker, and a read-out.
@@ -233,7 +234,9 @@ export const CompareView = memo(function CompareView({
 }) {
   const attempts = data?.items ?? [];
   const firstLoad = data === undefined && !error;
-  const refreshing = isFetching && !firstLoad;
+  // The dim and the "Updating…" pill wait for a genuinely slow fetch: a fast
+  // refetch must not flash the whole grid dim and back.
+  const refreshing = useSlowFlag(isFetching && !firstLoad);
   const [viewMode, setViewMode] = useState<CompareViewMode>("cards");
   const resultsRef = useRef<HTMLDivElement>(null);
   const comparison = useMemo(

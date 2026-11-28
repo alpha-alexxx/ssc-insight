@@ -22,8 +22,16 @@ export interface PrivateWorkspaceProps {
 
 /**
  * Session guard around the whole (workspace) route group. Renders its
- * children (the workspace shell) only while the signed-in session is
- * verified — re-checked on focus, visibility, pageshow and every 60s.
+ * children (the workspace shell) while the signed-in session is verified —
+ * re-checked on focus, visibility, pageshow and every 60s.
+ *
+ * A re-check runs **silently**: the previous verification is at most a
+ * minute old and every API is independently authorized by the server's
+ * requireUser(), so the workspace stays mounted, visible and interactive
+ * while a check is in flight. Only a *failed* verification (session error,
+ * no user, user-id mismatch) replaces the workspace with the guard screen.
+ * A network failure during a re-check is not a logout — the next
+ * interval/focus check retries, and no state changes.
  */
 export function PrivateWorkspace({ userId, devBypass = false, children }: PrivateWorkspaceProps) {
   // Dev bypass: skip the client session guard entirely. The server layout
@@ -67,7 +75,9 @@ function PrivateWorkspaceGuard({ userId, children }: { userId: string; children:
       setBlocked(false);
       refetch();
     } catch {
-      setBlocked(true);
+      // A dropped request is not a logout. The previous verification is
+      // seconds-to-a-minute old; blanking the workspace on a network hiccup
+      // was itself a flicker source. The next interval/focus check retries.
     } finally {
       inFlight.current = false;
       setChecking(false);
@@ -128,21 +138,11 @@ function PrivateWorkspaceGuard({ userId, children }: { userId: string; children:
     return <GuardNotice tone="checking" />;
   }
 
-  // `visibility: hidden` (rather than the `hidden` attribute) still removes
-  // content from the a11y tree and tab order — same guarantee — but keeps
-  // layout stable while the 60s re-verification runs, so the dashboard no
-  // longer reflows every minute.
-  return (
-    <>
-      <div
-        style={checking ? { visibility: "hidden" } : undefined}
-        aria-hidden={checking || undefined}
-      >
-        {children}
-      </div>
-      {checking && <ReverifyMark />}
-    </>
-  );
+  // The workspace stays mounted, visible and interactive while a re-check
+  // runs — hiding it (first a reflow, then `visibility: hidden`) blanked the
+  // whole page every 60 seconds and on every refocus. Only the failed paths
+  // above replace it.
+  return <>{children}</>;
 }
 
 // ---------------------------------------------------------------------------
@@ -284,25 +284,5 @@ function GuardLedgerRow({ row, index }: { row: GuardRow; index: number }) {
         {row.value}
       </span>
     </li>
-  );
-}
-
-/**
- * Quiet status chip that lands while the 60s re-verification runs. Sits
- * in the top-right corner of the screen, above the restored dashboard.
- */
-function ReverifyMark() {
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="pointer-events-none fixed right-4 top-4 z-50 inline-flex items-center gap-2 rounded-full bg-card/95 px-3 py-1.5 text-[11px] font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] backdrop-blur-sm"
-    >
-      <span aria-hidden className="relative flex size-1.5">
-        <span className="absolute inline-flex size-full rounded-full bg-primary opacity-40 motion-safe:animate-ping" />
-        <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
-      </span>
-      <span>Verifying…</span>
-    </div>
   );
 }

@@ -15,6 +15,7 @@ import {
 import { AttemptPagination } from "@/components/attempt-pagination";
 import { AttemptCard, AttemptCardSkeleton } from "@/components/attempt-card";
 import { MasonryGrid } from "@/components/shared/masonry-grid";
+import { useSlowFlag } from "@/components/shared/use-slow-flag";
 import { MetricBand, MetricCell } from "@/components/metric-strip";
 import {
   accuracyTone,
@@ -111,7 +112,9 @@ export const HistoryPanel = memo(function HistoryPanel({
   const firstLoad = data === undefined && !error;
   const stats = data?.stats;
   const [view, setView] = useState<HistoryView>("cards");
-  const refreshing = isFetching && !firstLoad;
+  // The dim and the "Updating…" pill wait for a genuinely slow fetch: a fast
+  // refetch must not flash the whole list dim and back.
+  const refreshing = useSlowFlag(isFetching && !firstLoad);
 
   const columns = useMemo<DataTableColumn<Attempt>[]>(
     () => [
