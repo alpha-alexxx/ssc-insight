@@ -12,6 +12,7 @@ import { DropdownMenu } from "@/components/dropdown-menu";
 import { EmptyState } from "@/components/empty-state";
 import { Pagination } from "@/components/pagination";
 import { Skeleton } from "@/components/skeleton";
+import { useSlowFlag } from "@/components/shared/use-slow-flag";
 import { PlainIcon } from "@/components/icon";
 import { toast } from "@/components/toast-stack";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -262,6 +263,10 @@ export function TrashView() {
     Math.ceil((data?.total ?? 0) / (data?.limit || 50)),
   );
   const busy = restoreMut.isPending || purgeMut.isPending || emptyMut.isPending;
+  // The table's dim waits for a genuinely slow fetch: a fast refetch must
+  // not flash the whole table dim and back. Hoisted here — the results scene
+  // is a conditional render, and hooks cannot live inside it.
+  const tableDim = useSlowFlag(list.isFetching && !list.isPlaceholderData);
 
   /** The live tasks that lose their grouping when the chosen groups go. */
   const ungroupedOf = (rows: TrashItem[]) =>
@@ -545,7 +550,7 @@ export function TrashView() {
           <div
             className={cn(
               "transition-opacity",
-              list.isFetching && !list.isPlaceholderData && "opacity-60",
+              tableDim && "opacity-60",
             )}
           >
             <DataTable
