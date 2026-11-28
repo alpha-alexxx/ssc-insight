@@ -62,42 +62,28 @@ test("the root is sized by the real chrome, not a guessed header height", () => 
   );
 });
 
-test("desktop modes are Hairline's ModeSwitcher; mobile modes are the ModelPicker pill", () => {
+test("the modes are Hairline's ModeSwitcher on every breakpoint", () => {
   assert.match(
     view,
     /import \{ ModeSwitcher \} from "@\/components\/mode-switcher"/,
-    "the desktop mode control is Hairline's mode-switcher",
+    "the mode control is Hairline's mode-switcher",
   );
   assert.match(
     view,
-    /import \{ ModelPicker \} from "@\/components\/model-picker"/,
-    "the mobile mode control is the vendored Hairline model-picker",
+    /<ModeSwitcher[\s\S]{0,400}?label="Assistant mode"/,
+    "the switcher is the labelled mode menu",
   );
-  const desktop = view.match(
-    /<ModeSwitcher[\s\S]{0,400}?className="([^"]*)"/,
-  );
-  assert.ok(desktop, "the desktop ModeSwitcher renders");
-  assert.match(
-    desktop[1],
-    /hidden/,
-    "the switcher is hidden on phones — one mode UI per breakpoint",
-  );
-  assert.match(
-    desktop[1],
-    /lg:inline-flex/,
-    "the switcher appears from lg up",
-  );
-  const mobile = view.match(/<ModelPicker[\s\S]{0,600}?anchorRef=\{composerRef\}/);
-  assert.ok(mobile, "the mobile picker opens clear of the composer");
-  // Both controls drive the same tool seam.
+  // The switcher serves phones too, so no select-menu picker and no
+  // breakpoint-hidden second UI.
+  assert.ok(!/ModelPicker/.test(view), "the select-menu picker is gone");
+  assert.ok(!/role="tablist"/.test(view), "the chip tablist is gone");
+  assert.ok(!/PillSelect/.test(view), "the house select pill is gone");
+  // Both tools drive the same seam.
   assert.match(
     view,
     /onValueChange=\{\(next\) => openTool\(next as ComposerMode\)\}/,
     "picking a mode opens the same tool dialog as before",
   );
-  // The old hand-rolled controls are gone.
-  assert.ok(!/role="tablist"/.test(view), "the chip tablist is gone");
-  assert.ok(!/PillSelect/.test(view), "the house select pill is gone");
   // The old toolbar wrapped; the rebuilt one must not.
   assert.ok(
     !/flex w-full min-w-0 flex-wrap/.test(view),
