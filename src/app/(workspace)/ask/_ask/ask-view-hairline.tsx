@@ -23,7 +23,6 @@ import { Tooltip } from "@/components/tooltip";
 import { Dialog } from "@/components/dialog";
 import { Icon } from "@/components/icon";
 import { ModeSwitcher } from "@/components/mode-switcher";
-import { ModelPicker } from "@/components/model-picker";
 import { Popover } from "@/components/popover";
 import { Sheet } from "@/components/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -122,8 +121,6 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
     () => false,
   );
   const [mode, setMode] = React.useState<ComposerMode>("chat");
-  /** The ModelPicker's menu grows above this wrapper, never over the prompt. */
-  const composerRef = React.useRef<HTMLDivElement>(null);
   const [historyOpen, setHistoryOpen] = React.useState(true);
   const [historySheet, setHistorySheet] = React.useState(false);
   const [contextOpen, setContextOpen] = React.useState(false);
@@ -396,9 +393,9 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
 
   const modeChips = (
     <div className="flex min-w-0 items-center gap-1.5">
-      {/* From lg up the three modes are Hairline's ModeSwitcher: one pill
-          thrown to the chosen tool. Picking Todos or Mock opens its dialog;
-          closing it rests the switcher back on Chat. */}
+      {/* The three modes are Hairline's ModeSwitcher on every breakpoint:
+          one pill thrown to the chosen tool. Picking Todos or Mock opens
+          its dialog; closing it rests the switcher back on Chat. */}
       <ModeSwitcher
         label="Assistant mode"
         value={mode}
@@ -408,28 +405,7 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
           label: item.label,
           description: item.description,
         }))}
-        className="hidden lg:inline-flex"
       />
-
-      {/* Below lg the modes live in Hairline's ModelPicker pill; its menu
-          grows above the composer and never covers the prompt. The pill
-          always reads the resting Chat mode. */}
-      <span className="inline-flex min-w-0 lg:hidden">
-        <ModelPicker
-          label="Assistant mode"
-          value={mode}
-          onValueChange={(next) => openTool(next as ComposerMode)}
-          models={MODES.map((item) => ({
-            id: item.id,
-            name: item.label,
-            description: item.description,
-          }))}
-          side="top"
-          align="start"
-          anchorRef={composerRef}
-          className="w-full"
-        />
-      </span>
 
       {/* Context Popover (lg+) and the ring that opens the Sheet below lg */}
       <Popover
@@ -664,25 +640,23 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
                 </div>
               ) : null}
 
-              <div ref={composerRef} className="relative">
-                <PromptComposer
-                  status={status}
-                  onSubmit={(text) => void send(text)}
-                  onStop={ai.chat.stop}
-                  placeholder="Ask about your mocks…"
-                  disabled={!enabled || limitHit}
-                  disabledReason={
-                    !enabled
-                      ? "Add a provider and key in Settings → AI provider."
-                      : limitHit
-                        ? "Today's limit is reached. It resets soon."
-                        : undefined
-                  }
-                  toolbar={modeChips}
-                  maxLength={4000}
-                  className="w-full"
-                />
-              </div>
+              <PromptComposer
+                status={status}
+                onSubmit={(text) => void send(text)}
+                onStop={ai.chat.stop}
+                placeholder="Ask about your mocks…"
+                disabled={!enabled || limitHit}
+                disabledReason={
+                  !enabled
+                    ? "Add a provider and key in Settings → AI provider."
+                    : limitHit
+                      ? "Today's limit is reached. It resets soon."
+                      : undefined
+                }
+                toolbar={modeChips}
+                maxLength={4000}
+                className="w-full"
+              />
             </div>
           </div>
         </section>
