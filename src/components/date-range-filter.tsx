@@ -55,6 +55,9 @@ export function DateRangeFilter({
       value={value}
       align="end"
       placeholder="All time"
+      // The analytical rows sit inside overflow-hidden cards (the /performance
+      // filter card clips an inline panel to nothing), so the calendar floats.
+      portal
       className="w-full sm:w-auto [&>button]:w-full sm:[&>button]:w-auto"
       onValueChange={(range) =>
         onChange({ from: keyOf(range.start), to: keyOf(range.end) })
