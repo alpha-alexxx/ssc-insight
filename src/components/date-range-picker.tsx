@@ -260,14 +260,15 @@ export function DateRangePicker({
     panel.style.maxWidth = `${max}px`;
     const p = panel.getBoundingClientRect();
     if (portal) {
-      // Fixed to the viewport, so clipping ancestors cannot touch it: below
-      // the trigger when the panel fits, otherwise above it. Portal mode
-      // never touches frame.left/right, so the placing effect re-runs on
-      // every render while open — the functional update must bail on
-      // unchanged coordinates or this becomes an update-depth loop.
+      // Fixed to the viewport, so clipping ancestors cannot touch it, and
+      // centred on the page (clamped to the window): below the trigger when
+      // the panel fits, otherwise above it. Portal mode never touches
+      // frame.left/right, so the placing effect re-runs on every render while
+      // open — the functional update must bail on unchanged coordinates or
+      // this becomes an update-depth loop.
       const below = t.bottom + p.height + 8 <= window.innerHeight - edge;
       const top = below ? t.bottom + 8 : Math.max(edge, t.top - p.height - 8);
-      const left = Math.min(Math.max(edge, t.left), window.innerWidth - p.width - edge);
+      const left = Math.max(edge, (window.innerWidth - p.width) / 2);
       setPosition((prev) => (prev.top === top && prev.left === left ? prev : { top, left }));
       return;
     }
