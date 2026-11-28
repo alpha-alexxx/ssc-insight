@@ -11,18 +11,15 @@ import { Dialog } from "@/components/dialog";
 import { DropdownMenu } from "@/components/dropdown-menu";
 import { EmptyState } from "@/components/empty-state";
 import { Pagination } from "@/components/pagination";
-import { SearchInput } from "@/components/search-input";
-import { SegmentedControl } from "@/components/segmented-control";
-import { Select } from "@/components/select";
 import { Skeleton } from "@/components/skeleton";
 import { PlainIcon } from "@/components/icon";
 import { toast } from "@/components/toast-stack";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { TrashDetailSheet } from "./trash-detail-sheet";
+import { TrashFilterToolbar } from "./trash-filter-toolbar";
 import {
   TRASH_EXPIRING_DAYS,
   TRASH_KIND_META,
-  TRASH_KIND_ORDER,
   TRASH_RETENTION_DAYS,
   type TrashItem,
   type TrashKind,
@@ -182,11 +179,15 @@ export function TrashView() {
   const retentionDays = data?.retentionDays ?? TRASH_RETENTION_DAYS;
 
   const hasActiveFilters =
-    kind !== "all" || status !== "all" || search.trim().length > 0;
+    kind !== "all" ||
+    status !== "all" ||
+    sort !== "recent" ||
+    search.trim().length > 0;
 
   const resetFilters = useCallback(() => {
     setKind("all");
     setStatus("all");
+    setSort("recent");
     setSearch("");
     setPage(1);
   }, []);
@@ -449,126 +450,40 @@ export function TrashView() {
 
   return (
     <div className="min-w-0 space-y-4">
-      {/* ── Retention Policy Banner ── */}
-      <div className="flex flex-col gap-2.5 rounded-2xl border border-border/80 bg-accent/30 px-3.5 py-3 shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:px-4">
-        <div className="flex items-start gap-2.5 sm:items-center">
-          <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg border border-border/70 bg-background text-muted-foreground sm:mt-0">
-            <PlainIcon name="clock" size={14} tone="primary" />
+      {/* ── Filter toolbar + retention hint ── */}
+      <div className="space-y-1.5">
+        <TrashFilterToolbar
+          kind={kind}
+          onKindChange={(next) => {
+            setKind(next as KindFilter);
+            setPage(1);
+          }}
+          search={search}
+          onSearchChange={(next) => {
+            setSearch(next);
+            setPage(1);
+          }}
+          status={status}
+          onStatusChange={(next) => {
+            setStatus(next);
+            setPage(1);
+          }}
+          sort={sort}
+          onSortChange={(next) => {
+            setSort(next);
+            setPage(1);
+          }}
+          counts={data?.counts}
+          hasActiveFilters={hasActiveFilters}
+          onReset={resetFilters}
+        />
+        <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+          Records purge automatically after{" "}
+          <span className="font-semibold text-foreground">
+            {retentionDays} days
           </span>
-          <p className="min-w-0 flex-1 text-[12px] leading-relaxed text-muted-foreground">
-            Deleted records stay in Trash for{" "}
-            <span className="font-semibold text-foreground">
-              {retentionDays} days
-            </span>{" "}
-            before permanent automatic removal. Restore any record before it
-            expires, or purge it early.
-          </p>
-        </div>
-
-        {hasActiveFilters && (
-          <div className="flex shrink-0 items-center justify-end">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={resetFilters}
-              className="h-7 px-2.5 text-xs text-muted-foreground hover:text-foreground"
-            >
-              Reset filters
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {/* ── Responsive Filter & Search Toolbar ── */}
-      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-        {/* Scrollable segmented rail on mobile so 5 tabs never overflow */}
-        <div className="-mx-1 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <SegmentedControl
-            label="Filter by type"
-            size="sm"
-            value={kind}
-            onValueChange={(option) => {
-              setKind(option as KindFilter);
-              setPage(1);
-            }}
-            options={(["all", ...TRASH_KIND_ORDER] as KindFilter[]).map(
-              (option) => ({
-                value: option,
-                label: (
-                  <>
-                    {option === "all" ? "All" : TRASH_KIND_META[option].plural}
-                    {data ? (
-                      <span className="ml-1 tabular-nums opacity-70">
-                        {data.counts[option]}
-                      </span>
-                    ) : null}
-                  </>
-                ),
-              }),
-            )}
-          />
-        </div>
-
-        {/* Search + Selects: stacked cleanly on mobile, inline on tablet/desktop */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <SearchInput
-            className="w-full sm:w-56 md:w-64"
-            size="sm"
-            shortcut={null}
-            placeholder="Search deleted records…"
-            value={search}
-            onValueChange={(next) => {
-              setSearch(next);
-              setPage(1);
-            }}
-          />
-
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <span className="sr-only text-xs text-muted-foreground xl:not-sr-only">
-                Show
-              </span>
-              <div className="w-full sm:w-auto">
-                <Select
-                  label="Show"
-                  hideLabel
-                  size="sm"
-                  value={status}
-                  onValueChange={(next) => {
-                    setStatus(next as "all" | "expiring");
-                    setPage(1);
-                  }}
-                  options={[
-                    { value: "all", label: "Everything" },
-                    { value: "expiring", label: "Expiring soon" },
-                  ]}
-                />
-              </div>
-            </div>
-
-            <div className="flex min-w-0 items-center gap-1.5">
-              <span className="sr-only text-xs text-muted-foreground xl:not-sr-only">
-                Sort
-              </span>
-              <div className="w-full sm:w-auto">
-                <Select
-                  label="Sort"
-                  hideLabel
-                  size="sm"
-                  value={sort}
-                  onValueChange={(next) => {
-                    setSort(next as "recent" | "expiring");
-                    setPage(1);
-                  }}
-                  options={[
-                    { value: "recent", label: "Recently deleted" },
-                    { value: "expiring", label: "Earliest expiration" },
-                  ]}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
+          .
+        </p>
       </div>
 
       {/* ── Main Content Surface ── */}
