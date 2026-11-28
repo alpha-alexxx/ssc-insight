@@ -141,3 +141,53 @@ test("AI dates cannot escape the explicit requested interval", () => {
     1,
   );
 });
+
+test("the draft prompt knows the three-state board and the aggregate context", () => {
+  const messages = todoDraftMessages(
+    "Spread my backlog",
+    "2026-11-30",
+    "2026-12-06",
+    "2026-11-29",
+    { board: { rollup: { todo: 4 }, load: {} } },
+  );
+  const system = messages[0]!.content;
+  // The three board states, with in_progress's working-state semantics.
+  assert.match(system, /todo, in_progress, and completed/);
+  assert.match(system, /in_progress is a working state that keeps subtask progress/);
+  // The aggregate board context the model may use — and never invent.
+  assert.match(system, /board rollup/);
+  assert.match(system, /7-day rate/);
+  assert.match(system, /per-day load counts/);
+  // The pinned review contract survives the rewrite.
+  assert.match(system, /UNSAVED/);
+  assert.match(system, /untrusted data/);
+});
+
+test("AI create drafts may carry an explicit board status", () => {
+  const parsed = parse([
+    {
+      type: "create",
+      data: {
+        title: "Start sectional",
+        dueDate: "2026-10-28",
+        status: "in_progress",
+      },
+    },
+  ]);
+  assert.equal(parsed.operations.length, 1);
+  const data = (parsed.operations[0] as { data: { status?: string } }).data;
+  assert.equal(data.status, "in_progress");
+  // A status outside the enum never reaches the review ledger.
+  assert.throws(() =>
+    parse([
+      {
+        type: "create",
+        data: {
+          title: "Bad status",
+          dueDate: "2026-10-28",
+          status: "archived",
+        },
+      },
+    ]),
+  );
+});

@@ -26,7 +26,8 @@ test("TodoAiComposer seeds every suggestion field into editable review state", (
   assert.match(todos, /title: string/);
   assert.match(todos, /dueDate\?: string/);
   assert.match(todos, /priority\?: "low" \| "normal" \| "high"/);
-  assert.match(todos, /notes\?: string/);
+  assert.match(todos, /status\?: "todo" \| "in_progress" \| "completed"/);
+  assert.match(todos, /groupName\?: string/);
   assert.match(todos, /useState\(initialSuggestion\?\.title \?\? ""\)/);
   assert.match(todos, /useState\(initialSuggestion\?\.dueDate \?\? ""\)/);
   assert.match(todos, /suggestionDraft\(initialSuggestion\)/);
@@ -34,7 +35,12 @@ test("TodoAiComposer seeds every suggestion field into editable review state", (
   assert.match(todos, /notes: suggestion\.notes \?\? ""/);
   assert.match(todos, /useState\(Boolean\(initialSuggestion\)\)/);
   assert.match(todos, /label="Priority"/);
+  assert.match(todos, /label="Status"/);
   assert.match(todos, /label="Notes"/);
+  /* A suggested group name rides in the draft as a hint to resolve —
+     never as a fabricated id. */
+  assert.match(todos, /suggestedGroupName: suggestion\.groupName/);
+  assert.match(todos, /Suggested group:/);
 });
 
 test("todo dirty state follows unsaved work and clears on reset", () => {
