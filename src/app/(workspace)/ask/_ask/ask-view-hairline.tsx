@@ -720,13 +720,8 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
                 maxLength={4000}
                 className="w-full"
               />
-              <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-[11px] text-muted-foreground">
-                <span className="inline-flex items-center gap-1">
-                  <Icon name="shield" size={11} tone="primary" />
-                  AI can be wrong
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>Changes need your approval</span>
+              <p className="pl-1 text-left text-[11px] text-muted-foreground">
+                Changes need your approval
               </p>
             </div>
           </div>

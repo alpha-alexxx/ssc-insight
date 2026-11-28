@@ -49,6 +49,23 @@ test("todo dirty state follows unsaved work and clears on reset", () => {
   assert.match(todos, /onClick=\{reset\}/, "Discard uses the clean reset");
 });
 
+test("AI todo planning uses a timezone-safe Hairline range without changing the API", () => {
+  assert.match(todos, /import \{[\s\S]{0,200}?DateRangePicker/);
+  assert.match(todos, /function isoToCalendarDate\(iso: string\)/);
+  assert.match(todos, /new Date\(Number\(match\[1\]\), Number\(match\[2\]\) - 1, Number\(match\[3\]\)\)/);
+  assert.match(todos, /function calendarDateToIso\(date: Date\)/);
+  assert.match(todos, /date\.getFullYear\(\)/);
+  assert.ok(!/new Date\(`\$\{iso\}T00:00:00Z`\)|toISOString\(\)/.test(todos));
+  assert.match(todos, /label: `Next \$\{days\} days`/);
+  assert.match(todos, /setDate\(calendarDateToIso\(range\.start\)\)/);
+  assert.match(todos, /setEndDate\(calendarDateToIso\(range\.end\)\)/);
+  assert.match(todos, /Planning dates \(optional\)/);
+  assert.match(todos, /disabled=\{busy\}/);
+  assert.match(todos, /portal/);
+  assert.match(todos, /date: date \|\| undefined/);
+  assert.match(todos, /endDate: endDate \|\| undefined/);
+});
+
 test("todo apply remains server-confirmed and retains stale-write protection", () => {
   const apply = todos.match(/async function apply\(\) \{([\s\S]*?)\n  \}/)?.[1];
   assert.ok(apply, "the tool owns Apply");

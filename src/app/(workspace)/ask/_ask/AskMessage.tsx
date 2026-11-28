@@ -17,6 +17,7 @@ import { ResponseVersions } from "@/components/response-versions";
 import { Button } from "@/components/button";
 import { ThinkingTrace } from "@/components/thinking-trace";
 import { ThinkingIndicator } from "@/components/thinking-indicator";
+import { Icon } from "@/components/icon";
 import { MessageEdit } from "@/components/message-edit";
 import { cn } from "@/lib/utils";
 import { shortDate } from "@/lib/format";
@@ -270,6 +271,18 @@ function AssistantTurn({
           >
             Try again
           </button>
+        </p>
+      ) : null}
+
+      {hasAnswer ? (
+        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <Icon
+            name="shield"
+            size={12}
+            tone="primary"
+            aria-hidden="true"
+          />
+          AI can be wrong
         </p>
       ) : null}
 
