@@ -166,6 +166,12 @@ function AssistantTurn({
               suggestion.priority !== "normal"
                 ? `${suggestion.priority} priority`
                 : null,
+              suggestion.status
+                ? suggestion.status === "in_progress"
+                  ? "starts in progress"
+                  : "starts as To do"
+                : null,
+              suggestion.groupName ? `Group: ${suggestion.groupName}` : null,
             ]
               .filter(Boolean)
               .join(" · ") || "Review the date and details before adding it."}

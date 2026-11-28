@@ -74,18 +74,30 @@ type DraftResponse = {
   operations: Proposal[];
   before?: Record<string, Task>;
   contextTruncated?: boolean;
+  /** Group name a chat suggestion echoed; resolved against the real roster. */
+  suggestedGroupName?: string;
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  todo: "To do",
+  in_progress: "In progress",
+  completed: "Done",
 };
 
 type InitialSuggestion = {
   title: string;
   dueDate?: string;
   priority?: "low" | "normal" | "high";
+  status?: "todo" | "in_progress" | "completed";
   notes?: string;
+  /** Group name echoed by the chat card; resolved against the real roster. */
+  groupName?: string;
 };
 
 function suggestionDraft(suggestion: InitialSuggestion): DraftResponse {
   return {
     needsDates: false,
+    suggestedGroupName: suggestion.groupName,
     operations: [
       {
         type: "create",
@@ -93,6 +105,7 @@ function suggestionDraft(suggestion: InitialSuggestion): DraftResponse {
           title: suggestion.title,
           dueDate: suggestion.dueDate ?? "",
           priority: suggestion.priority ?? "normal",
+          ...(suggestion.status ? { status: suggestion.status } : {}),
           notes: suggestion.notes ?? "",
         },
       },
@@ -319,6 +332,7 @@ function TodoAiComposerInner({
       title: op.data?.title ?? before?.title ?? "",
       dueDate: op.data?.dueDate ?? before?.dueDate ?? "",
       priority: op.data?.priority ?? before?.priority ?? "normal",
+      status: op.data?.status ?? before?.status ?? "todo",
       subtasks,
       completed,
     };
@@ -409,7 +423,7 @@ function TodoAiComposerInner({
           </div>
           <p className="mt-1 text-[11px] text-muted-foreground">
             Only checked rows are applied. Click Edit on any row to adjust its
-            title, date, priority, or subtasks.
+            title, date, priority, status, or subtasks.
           </p>
         </div>
 
@@ -503,11 +517,22 @@ function TodoAiComposerInner({
                           <span className="capitalize">
                             {after.priority} priority
                           </span>
+                          <span>
+                            {STATUS_LABELS[after.status] ?? after.status}
+                          </span>
                           {before &&
                             before.dueDate &&
                             before.dueDate !== after.dueDate && (
                               <span className="line-through">
                                 was {weekdayDateLabel(before.dueDate)}
+                              </span>
+                            )}
+                          {before &&
+                            op.data?.status &&
+                            before.status !== after.status && (
+                              <span className="line-through">
+                                was{" "}
+                                {STATUS_LABELS[before.status] ?? before.status}
                               </span>
                             )}
                           {after.subtasks.length > 0 && (
@@ -517,6 +542,18 @@ function TodoAiComposerInner({
                             </span>
                           )}
                         </p>
+
+                        {op.type === "create" &&
+                          !op.data?.groupId &&
+                          draft.suggestedGroupName && (
+                            <p className="mt-1.5 text-[11px] text-muted-foreground">
+                              Suggested group:{" "}
+                              <span className="font-medium text-foreground">
+                                {draft.suggestedGroupName}
+                              </span>{" "}
+                              — pick it in Edit if it matches one of yours.
+                            </p>
+                          )}
 
                         {duplicate && (
                           <p
@@ -573,6 +610,23 @@ function TodoAiComposerInner({
                                   { value: "high", label: "High" },
                                   { value: "normal", label: "Normal" },
                                   { value: "low", label: "Low" },
+                                ]}
+                              />
+                              <Select
+                                label="Status"
+                                value={
+                                  op.data?.status ?? before?.status ?? "todo"
+                                }
+                                onValueChange={(value) =>
+                                  changeOperation(index, {
+                                    status: value as TaskDraft["status"],
+                                  })
+                                }
+                                disabled={busy}
+                                options={[
+                                  { value: "todo", label: "To do" },
+                                  { value: "in_progress", label: "In progress" },
+                                  { value: "completed", label: "Done" },
                                 ]}
                               />
                             </div>

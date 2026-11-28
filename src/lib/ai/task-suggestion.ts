@@ -22,9 +22,16 @@ export type TaskSuggestion = {
   title: string;
   dueDate: string | null;
   priority: "low" | "normal" | "high";
+  /** Board state the model proposes; null means the default (To do).
+   * "completed" is deliberately not suggestable from chat. */
+  status: "todo" | "in_progress" | null;
   category: string;
   url: string | null;
   notes: string;
+  /** Group NAME the model echoed from the user's request — never an id,
+   * because the chat coach holds no group roster. The review flow resolves
+   * it against the real groups. */
+  groupName: string | null;
   /** Set when a provided URL failed http(s) validation and was dropped. */
   urlRemovedReason: string | null;
 };
@@ -37,6 +44,10 @@ export type ParsedChatContent = {
 };
 
 const PRIORITIES: TaskSuggestion["priority"][] = ["low", "normal", "high"];
+const SUGGESTABLE_STATUSES: NonNullable<TaskSuggestion["status"]>[] = [
+  "todo",
+  "in_progress",
+];
 const CATEGORIES = [
   "revision",
   "practice",
@@ -85,6 +96,16 @@ function parseSuggestionBody(body: string): TaskSuggestion | null {
       : "normal";
   const priority = PRIORITIES.includes(priorityRaw) ? priorityRaw : "normal";
 
+  const statusRaw =
+    typeof record.status === "string" ? record.status.trim().toLowerCase() : "";
+  const status = (SUGGESTABLE_STATUSES as readonly string[]).includes(statusRaw)
+    ? (statusRaw as NonNullable<TaskSuggestion["status"]>)
+    : null;
+
+  const groupNameRaw =
+    typeof record.groupName === "string" ? record.groupName.trim() : "";
+  const groupName = groupNameRaw ? groupNameRaw.slice(0, 80) : null;
+
   const categoryRaw =
     typeof record.category === "string" && record.category.trim().length
       ? record.category.trim().toLowerCase()
@@ -106,7 +127,17 @@ function parseSuggestionBody(body: string): TaskSuggestion | null {
   const notes =
     typeof record.notes === "string" ? record.notes.trim().slice(0, 2000) : "";
 
-  return { title, dueDate, priority, category, url, notes, urlRemovedReason };
+  return {
+    title,
+    dueDate,
+    priority,
+    status,
+    category,
+    url,
+    notes,
+    groupName,
+    urlRemovedReason,
+  };
 }
 
 /**

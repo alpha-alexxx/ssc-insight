@@ -164,3 +164,37 @@ test("parseTaskSuggestions returns plain text untouched", () => {
   assert.deepEqual(parsed.suggestions, []);
   assert.equal(parsed.text, content);
 });
+
+test("parseTaskSuggestions reads board status and group names, rejecting invented ones", () => {
+  const parsed = parseTaskSuggestions(
+    suggestionBlock(
+      '{"title":"Sectional mock","status":"in_progress","groupName":"Revision","notes":"timed"}',
+    ),
+  );
+  assert.equal(parsed.suggestions.length, 1);
+  const suggestion = parsed.suggestions[0]!;
+  assert.equal(suggestion.status, "in_progress");
+  assert.equal(suggestion.groupName, "Revision");
+  assert.equal(suggestion.priority, "normal");
+
+  // A status outside the suggestable set (including "completed") drops to
+  // null instead of guessing.
+  const rejected = parseTaskSuggestions(
+    suggestionBlock('{"title":"Done deal","status":"completed"}'),
+  );
+  assert.equal(rejected.suggestions[0]!.status, null);
+  const nonsense = parseTaskSuggestions(
+    suggestionBlock('{"title":"Odd","status":"archived"}'),
+  );
+  assert.equal(nonsense.suggestions[0]!.status, null);
+  assert.equal(nonsense.suggestions[0]!.groupName, null);
+
+  // Group names are echoed strings, never fabricated identifiers — long
+  // values are trimmed to the 80-char column.
+  const long = parseTaskSuggestions(
+    suggestionBlock(
+      `{"title":"Trim","groupName":"${"g".repeat(120)}"}`,
+    ),
+  );
+  assert.equal(long.suggestions[0]!.groupName?.length, 80);
+});
