@@ -182,6 +182,43 @@ function NavItem({
 /*  Footer identity + account dropdown                                 */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The active exam as its own quiet footer line — scope, not identity. It
+ * reads the same exam-scope context the account menu switches, so the label
+ * follows the tier switch immediately; switching itself stays in the account
+ * menu. Folded, the rail shows just the glyph with the name in a tooltip.
+ */
+function ActiveExamLine({ expanded }: { expanded: boolean }) {
+  const scope = useExamScope();
+  const entries = scope.exams ? switcherEntries(scope.exams) : [];
+  const activeKey = scope.exams
+    ? `${scope.exams.activeExamId}:${scope.exams.activeTierId}`
+    : "";
+  const active = entries.find((entry) => entry.key === activeKey);
+  const label = active?.label ?? "No exam selected";
+  if (!expanded) {
+    return (
+      <Tooltip content={label} side="right">
+        <span
+          aria-label={`Active exam: ${label}`}
+          className="grid size-9 place-items-center rounded-xl text-muted-foreground"
+        >
+          <PlainIcon name="target" size={15} tone="current" />
+        </span>
+      </Tooltip>
+    );
+  }
+  return (
+    <div
+      aria-label={`Active exam: ${label}`}
+      className="flex min-w-0 items-center gap-2 px-1.5 py-1 text-[11px] text-muted-foreground"
+    >
+      <PlainIcon name="target" size={13} tone="primary" className="shrink-0" />
+      <span className="min-w-0 truncate">{label}</span>
+    </div>
+  );
+}
+
 export function SidebarUserMenu({
   name,
   email,
@@ -259,15 +296,8 @@ export function SidebarUserMenu({
       {expanded && (
         <>
           <span className="grid min-w-0 flex-1">
-            <span className="flex items-center gap-1.5">
-              <span className="truncate text-[12px] font-semibold leading-tight text-foreground">
-                {displayName}
-              </span>
-              {activeEntry && (
-                <span className="max-w-19 shrink-0 truncate rounded bg-primary/10 px-1 py-px text-[9px] font-semibold tracking-tight text-primary">
-                  {activeEntry.label}
-                </span>
-              )}
+            <span className="truncate text-[12px] font-semibold leading-tight text-foreground">
+              {displayName}
             </span>
             <span className="mt-0.5 truncate text-[10px] leading-tight text-muted-foreground">
               {displayEmail}
@@ -758,6 +788,8 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
         )}
 
         <div className="h-px w-full bg-sidebar-border/60" aria-hidden="true" />
+
+        <ActiveExamLine expanded={expanded} />
 
         <SidebarUserMenu
           name={userName}
