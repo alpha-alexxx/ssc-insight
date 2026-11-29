@@ -3,18 +3,15 @@
 import { Button } from "@/components/button";
 import { PlainIcon } from "@/components/icon";
 import { useTodoCalendar } from "@/components/use-todos-data";
-import { addIsoDays, istTodayIso } from "@/lib/plan/view-model";
+import {
+  addIsoDays,
+  istTodayIso,
+  personalMonthRange,
+} from "@/lib/plan/view-model";
 import { monthDate, longDate } from "@/lib/format";
 import { bandColor } from "@/lib/band-color";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
-
-export function personalMonthRange(date: string) {
-  const first = date.slice(0, 7) + "-01";
-  const weekday = new Date(first + "T12:00:00Z").getUTCDay();
-  const from = addIsoDays(first, -(weekday + 6) % 7);
-  return { from, to: addIsoDays(from, 41) };
-}
 
 /**
  * The personal-task month calendar. Hairline rebuild: cells are token-

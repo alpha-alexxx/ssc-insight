@@ -5,10 +5,13 @@ import { TextMorph } from "@/components/text-morph";
 import { Button } from "@/components/button";
 import { PlainIcon } from "@/components/icon";
 import { StatusDot, statusOf } from "@/components/shared/plan/plan-shared";
-import { personalMonthRange } from "@/components/shared/tasks/personal-calendar";
 import { useTodoCalendar, useTodoList } from "@/components/use-todos-data";
 import type { Task, TaskListResponse } from "@/components/shared/tasks/types";
-import { addIsoDays, istTodayIso } from "@/lib/plan/view-model";
+import {
+  addIsoDays,
+  istTodayIso,
+  personalMonthRange,
+} from "@/lib/plan/view-model";
 import { longDate, monthDate, shortDate } from "@/lib/format";
 import { bandColor, progressFraction } from "@/lib/band-color";
 import { cn } from "@/lib/utils";
