@@ -762,9 +762,9 @@
     "semantic_hash": ""
   },
   "src/app/(workspace)/settings/_settings/settings-view.tsx": {
-    "mtime": 1795542127.5850124,
-    "seen": 1795874426.7951603,
-    "ast_hash": "357f1e0a66fd7b08354ab8a52a9a82d4",
+    "mtime": 1795955168.5418606,
+    "seen": 1795955331.0047638,
+    "ast_hash": "9ed511e45868aba8dd0e647c021ebb32",
     "semantic_hash": ""
   },
   "src/app/(workspace)/settings/_settings/targets-panel.tsx": {
@@ -1638,9 +1638,9 @@
     "semantic_hash": "51a0c88492db41e6841221d2579979d1"
   },
   "src/components/app-shell.tsx": {
-    "mtime": 1795935303.714736,
-    "seen": 1795942868.92635,
-    "ast_hash": "62c1c2737514bdf55a9e25d8f1120263",
+    "mtime": 1795953860.3620706,
+    "seen": 1795954628.5090191,
+    "ast_hash": "7983c5d45fba2ced854a3029cbcf056b",
     "semantic_hash": ""
   },
   "src/components/appearance-panel.tsx": {
@@ -1752,10 +1752,10 @@
     "semantic_hash": "99d489dd7d5b85e41a92620bf6a1414f"
   },
   "src/components/breadcrumb.tsx": {
-    "mtime": 1795508441.8849595,
-    "seen": 1795874426.7954414,
-    "ast_hash": "557e214ab4bceeebc46e2d04e5e6b346",
-    "semantic_hash": "557e214ab4bceeebc46e2d04e5e6b346"
+    "mtime": 1795953827.9261272,
+    "seen": 1795954628.5091105,
+    "ast_hash": "48765d9a5d61e11fe0625d5dbb2e4afe",
+    "semantic_hash": ""
   },
   "src/components/button-group.tsx": {
     "mtime": 1795508441.9352367,
@@ -2736,9 +2736,9 @@
     "semantic_hash": ""
   },
   "src/components/workspace-sidebar.tsx": {
-    "mtime": 1795935605.279528,
-    "seen": 1795942868.9269278,
-    "ast_hash": "d5195da324e557c1da89d4ca91cdbad2",
+    "mtime": 1795953875.9688723,
+    "seen": 1795954628.5099282,
+    "ast_hash": "d902ed3a15af0f52cae837f74734cc6c",
     "semantic_hash": ""
   },
   "src/data/study-plan.json": {
@@ -3750,15 +3750,15 @@
     "semantic_hash": "1ba2a084f98c5677307ea5d378e073a9"
   },
   "AGENTS.md": {
-    "mtime": 1795952619.4000053,
-    "seen": 1795952860.222076,
-    "ast_hash": "0921f3b3179a21aec2c501c190c5483a",
+    "mtime": 1795954152.301547,
+    "seen": 1795954628.5110807,
+    "ast_hash": "5f1c6ac7c4e4dcc4a94b885108b2d7fa",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1795952619.5015368,
-    "seen": 1795952860.2220867,
-    "ast_hash": "efdff5e97f95cdd4607423cab623fad1",
+    "mtime": 1795954201.4146245,
+    "seen": 1795954628.5110867,
+    "ast_hash": "dbc083e0e5a5f034a6fecaf2a0261754",
     "semantic_hash": ""
   },
   "DESIGN.md": {
@@ -3906,9 +3906,9 @@
     "semantic_hash": ""
   },
   "src/app/(workspace)/ask/_ask/ask-view-hairline.tsx": {
-    "mtime": 1795889496.1357348,
-    "seen": 1795892120.3486052,
-    "ast_hash": "138b624d3f70d70f1c72b4322171478c",
+    "mtime": 1795953889.9349852,
+    "seen": 1795954628.5081353,
+    "ast_hash": "516b3ef2a3f08fcc63562162c6ed910f",
     "semantic_hash": ""
   },
   "src/app/(workspace)/settings/_settings/sections.ts": {
@@ -4218,9 +4218,9 @@
     "semantic_hash": ""
   },
   "tests/ask-mobile-composer.test.ts": {
-    "mtime": 1795889509.6076303,
-    "seen": 1795892120.3500302,
-    "ast_hash": "6d04673564e92fb18ceb63b334bc31f9",
+    "mtime": 1795954511.1764357,
+    "seen": 1795954628.5106816,
+    "ast_hash": "ad77217327ade59e87418b476ec0e15e",
     "semantic_hash": ""
   },
   "tests/ask-tool-flows.test.ts": {
@@ -4260,9 +4260,9 @@
     "semantic_hash": ""
   },
   "tests/sidebar-shell-contract.test.ts": {
-    "mtime": 1795869840.7761867,
-    "seen": 1795874426.796003,
-    "ast_hash": "2f1972e767f2ea24589f5a948dc4eede",
+    "mtime": 1795954073.829436,
+    "seen": 1795954628.5109603,
+    "ast_hash": "c14a4740c43e5401075db4452eb94b28",
     "semantic_hash": ""
   },
   "tools/ask-mobile-probe.mjs": {
@@ -4431,6 +4431,12 @@
     "mtime": 1795946895.8294134,
     "seen": 1795948878.3965125,
     "ast_hash": "41fe5c9ff8082c3c39a1f540ac5399d4",
+    "semantic_hash": ""
+  },
+  "src/components/hyperblur/breadcrumbs.tsx": {
+    "mtime": 1795953748.648154,
+    "seen": 1795954628.509265,
+    "ast_hash": "266d0ffb42aa40c4489a57470d2d2423",
     "semantic_hash": ""
   },
   "package-lock.json": {
