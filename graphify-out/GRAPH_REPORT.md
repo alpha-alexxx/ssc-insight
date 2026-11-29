@@ -1,49 +1,49 @@
 # Graph Report - ssc-insight  (2026-11-29)
 
 ## Corpus Check
-- 724 files · ~576,659 words
+- 724 files · ~576,721 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 4, .css 2, .example 1)
 
 ## Summary
-- 5390 nodes · 15415 edges · 274 communities (189 shown, 85 thin omitted)
+- 5395 nodes · 15424 edges · 265 communities (182 shown, 83 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 236 edges (avg confidence: 0.85)
 - Token cost: 116,500 input · 41,800 output
 
 ## Graph Freshness
-- Built from commit: `0173232b`
+- Built from commit: `d3bc0c1d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- entry-rows.tsx
+- plan-day-view.tsx
 - backup.ts
 - repository.ts
 - lib/trash.ts
-- Button
+- ai-composer.tsx
 - target-settings.ts
 - ai-settings-form.tsx
 - react
 - extract/route.ts
 - redesigned-sections.tsx
 - mock-form.tsx
-- security-panel.tsx
+- performance-metrics.ts
 - coo-pigeon.tsx
 - provider.ts
 - view-model.ts
 - NumberRoll
-- require-user.ts
-- requireUser
+- ownership.test.ts
+- istTodayIso
 - prompts.ts
 - AI Provider & Error Types
 - lib/trash.ts
 - section-data.ts
 - date-picker.tsx
-- task-toolbar.tsx
+- my-tasks-view.tsx
 - repository.ts
 - Ink Trend Brush Illustration
 - filters-url.ts
-- api
+- calendar-rail.tsx
 - useInteractionReducedMotion
 - credentials.ts
 - cn
@@ -55,16 +55,16 @@
 - toast-stack.tsx
 - exam-settings.ts
 - Skeleton
-- ask-view-hairline.tsx
-- ai.test.ts
+- usage-limits.tsx
+- context.ts
 - Proxy
 - rate-limit.ts
 - workspace-sidebar.tsx
-- repository.ts
-- shortDate
+- database
+- performance-view.tsx
 - sign-in-form.tsx
-- fixtures.ts
-- subject-performance.test.ts
+- auth-shell.tsx
+- lib/analytics.ts
 - app-shell.tsx
 - devDependencies
 - Chameleon Hideengine
@@ -73,7 +73,7 @@
 - Layout
 - masonry-grid.tsx
 - lucide-react
-- diamond-grid.tsx
+- fluted-footer.tsx
 - workspace-sidebar.tsx
 - exam-settings.ts
 - Email Client
@@ -85,15 +85,15 @@
 - Claude Md
 - .tmp-hp-command-palette.tsx
 - scope-scenes.tsx
+- streaming-answer.tsx
 - AskMessage.tsx
-- domain.ts
 - require-user.ts
 - security-panel.tsx
 - settings-view.tsx
-- performance/page.tsx
+- queries/attempts.ts
 - Command Palette
 - model-picker.tsx
-- plan-day-view.tsx
+- conversations.ts
 - attachment-chip.tsx
 - attempt-match.ts
 - workspace-command-palette.tsx
@@ -104,25 +104,25 @@
 - route-skeleton.tsx
 - reminders-panel.tsx
 - liquid-tabs.tsx
-- chat-notice.tsx
+- email-schemas.ts
 - donut-chart.tsx
-- trash-view.tsx
+- empty-state-scenes.ts
 - motion-presets.tsx
 - queries/exams.ts
 - explain-search.ts
 - Stack Toast
 - Filters Url
-- message-edit.tsx
+- CooEngine
 - theme-toggle.tsx
-- exams-panel.tsx
-- ws
+- queries/exams.ts
+- date-picker.tsx
 - Report Md
 - Not Found
-- settings-schema.ts
-- formatNumber
+- exams-panel.tsx
+- PatternShape
 - Check Contrast
 - Hall Illustration
-- citation.tsx
+- lucide-react
 - AskMessage.tsx
 - kbd.tsx
 - Rate Limiting
@@ -133,7 +133,7 @@
 - TextMorph
 - Daynav Check
 - Theme System
-- projectPerformance
+- fixtures.ts
 - Resp Probe
 - fixtures.ts
 - password-input.tsx
@@ -146,17 +146,17 @@
 - Explain Search
 - noise-field.tsx
 - check-ui-tokens.ts
-- usage-meter.tsx
-- database
+- TextMorph
+- RequestError
 - useKeyboardShortcuts
 - shot.mjs
 - Feature Tabs
 - calendar.tsx
 - targets-panel.tsx
 - morphing-nav.tsx
-- @tanstack/react-query
+- backup.test.ts
 - proof-tilted-wall.tsx
-- image.ts
+- resp-probe.mjs
 - select.tsx
 - filter-horizontal.tsx
 - settings-view.tsx
@@ -169,18 +169,18 @@
 - checkmark-circle-02.tsx
 - copy-01.tsx
 - finger-print.tsx
-- notification-01.tsx
+- @animate-ui/react
 - send-horizontal.tsx
 - activity-01.tsx
 - shield-check.tsx
 - ask/page.tsx
-- next
+- next.config.ts
 - menu-01.tsx
 - Checkmark Circle
 - bot.tsx
 - useIsMobile
-- showcase-device-gallery.tsx
-- ui-interaction-motion.ts
+- fetch-dog.tsx
+- FetchEngine
 - flame.tsx
 - chat-notice.tsx
 - list.tsx
@@ -188,53 +188,53 @@
 - LruCache
 - moon-02.tsx
 - google-sign-in-button.tsx
-- @animate-ui/react
+- arrow-left-01.tsx
 - battery-medium-01.tsx
 - rate-limit-budget.ts
 - route-skeleton.tsx
 - approval-card.tsx
 - Hugeicons List
-- cdp-check.mjs
+- verify-backup-transfer.mjs
 - refresh.tsx
 - mic.tsx
-- format.ts
+- shortDate
 - area-chart.tsx
 - Minus Sign
 - rocket-01.tsx
 - motion-presets.tsx
 - bot-message-square.tsx
-- audit.ts
+- auth/[...path]/route.ts
 - message-edit.tsx
 - colocation.test.ts
-- sparkles.tsx
+- masthead.tsx
 - user-round.tsx
-- Badge
-- combo-chart.tsx
-- log-mock-flow.tsx
+- onboarding-checklist.tsx
+- parseBackup
+- ndjson.ts
 - pin.tsx
 - components/not-found.tsx
-- Hugeicons Target
-- stepper-input.tsx
-- motion.ts
+- use-backup-import.ts
+- ProviderStreamDecoder
+- ai.ts
 - verify-trash.mjs
-- publicOrigin
+- attachment-01.tsx
 - Alert
 - next.config.ts
 - delete-02.tsx
 - forgot-form.tsx
 - compass.tsx
-- settings-guard.tsx
+- plus-sign.tsx
 - download-01.tsx
-- verify-neon.mjs
-- add-01.tsx
+- ref_node_crypto
+- share-03.tsx
 - arrow-down-01.tsx
-- arrow-right-01.tsx
+- sliders-horizontal.tsx
 - minus-sign.tsx
-- bookmark.tsx
+- plan/[date]/not-found.tsx
 - calendar-check.tsx
 - Date Semantics
 - chart-no-axes-column.tsx
-- clock-01.tsx
+- week/[date]/not-found.tsx
 - cancel-01.tsx
 - chart-column.tsx
 - key-01.tsx
@@ -244,13 +244,11 @@
 - message-square-text.tsx
 - upload-01.tsx
 - view.tsx
-- clipboard-list.tsx
 - filter-horizontal.tsx
 - 20261028000000_ai_credential/migration.sql
 - more-vertical.tsx
 - flash.tsx
 - folder-open.tsx
-- search-01.tsx
 - 20261120000000_ai_preferences/migration.sql
 - layout-dashboard.tsx
 - loading-03.tsx
@@ -259,7 +257,6 @@
 - sun-03.tsx
 - pencil-edit-02.tsx
 - wand-sparkles.tsx
-- mail-01.tsx
 - refresh.tsx
 - square-kanban.tsx
 - sparkles.tsx
@@ -269,41 +266,35 @@
 - user-round.tsx
 - trending-up.tsx
 - play.tsx
-- menu-01.tsx
 - wand-sparkles.tsx
-- database
 - panel-left.tsx
 - pause.tsx
 - pencil-edit-02.tsx
 - settings-02.tsx
 - logo-marquee.tsx
-- trophy.tsx
 - shadcn
-- prisma
-- TokenBucketRateLimiter
-- overrides
 
 ## God Nodes (most connected - your core abstractions)
 1. `react` - 320 edges
-2. `cn()` - 183 edges
-3. `PlainIcon()` - 163 edges
-4. `Button()` - 161 edges
+2. `cn()` - 180 edges
+3. `Button()` - 161 edges
+4. `PlainIcon()` - 160 edges
 5. `motion` - 100 edges
-6. `shortDate()` - 92 edges
+6. `shortDate()` - 91 edges
 7. `useInteractionReducedMotion()` - 91 edges
-8. `NumberRoll()` - 88 edges
-9. `TextMorph()` - 87 edges
+8. `TextMorph()` - 87 edges
+9. `NumberRoll()` - 84 edges
 10. `@animate-ui/react` - 82 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Ink Trend Brush Illustration` --conceptually_related_to--> `Landing()`  [AMBIGUOUS]
-  public/landing/ink-trend.png → src/components/landing/index.tsx
 - `Score Progress Metaphor` --conceptually_related_to--> `MockTrend()`  [INFERRED]
   public/landing/ink-trend.png → src/components/landing/mockups/data-parts.tsx
+- `Ink Trend Brush Illustration` --conceptually_related_to--> `Landing()`  [AMBIGUOUS]
+  public/landing/ink-trend.png → src/components/landing/index.tsx
+- `config()` --calls--> `generationPathFor()`  [EXTRACTED]
+  tests/ai-provider-protocols.test.ts → src/lib/ai/protocols.ts
 - `Six palettes onto Hairline tokens (approved)` --semantically_similar_to--> `Six brand palettes (data-palette)`  [INFERRED] [semantically similar]
   UI_AUDIT.md → DESIGN.md
-- `parse()` --calls--> `parseTodoProposals()`  [EXTRACTED]
-  tests/ai-todos.test.ts → src/lib/ai/todos.ts
 - `build()` --calls--> `buildCalendarIndex()`  [EXTRACTED]
   tests/calendar-entries.test.ts → src/lib/plan/calendar-entries.ts
 
@@ -329,207 +320,207 @@
 - **Ink Hall Editorial Composition** — public_landing_ink_hall_illustration, public_landing_ink_hall_empty_exam_hall, public_landing_ink_hall_lone_candidate, public_landing_ink_hall_red_seal_stamp, public_landing_ink_hall_negative_space_composition, public_landing_ink_hall_ink_wash_aesthetic, public_landing_ink_hall_solo_aspirant_metaphor [INFERRED 0.85]
 - **Monochrome Wash with Single Warm Accent** — public_landing_ink_lantern_glowing_lantern, public_landing_ink_lantern_ink_wash_style, public_landing_ink_lantern_scholar_figure [INFERRED 0.85]
 
-## Communities (274 total, 85 thin omitted)
+## Communities (265 total, 83 thin omitted)
 
-### Community 0 - "entry-rows.tsx"
-Cohesion: 0.20
-Nodes (22): DaySections(), AttemptEntryRow(), entryPlanRow(), PersonalEntryRow(), PlanEntryRow(), RevisionEntryRow(), SectionHead(), StatusDot() (+14 more)
+### Community 0 - "plan-day-view.tsx"
+Cohesion: 0.08
+Nodes (50): DaySections(), AttemptEntryRow(), entryPlanRow(), PersonalEntryRow(), PlanEntryRow(), RevisionEntryRow(), SectionHead(), StatusDot() (+42 more)
 
 ### Community 1 - "backup.ts"
-Cohesion: 0.04
-Nodes (67): assertSummary(), attemptFingerprint(), attemptLabel(), backfillLegacyQualifying(), BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_MAX_ATTEMPTS, BACKUP_MAX_BYTES (+59 more)
+Cohesion: 0.05
+Nodes (43): attemptLabel(), BACKUP_INSERT_CHUNK_SIZE, BACKUP_REQUEST_MAX_BYTES, BACKUP_SAMPLE_LIMIT, backupAttemptSchema, backupAttemptsWithBounds, BackupPersonalTask, BackupPlanDayProgress (+35 more)
 
 ### Community 2 - "repository.ts"
-Cohesion: 0.09
-Nodes (44): GET, runtime, DELETE, PATCH, runtime, DELETE, GET, POST (+36 more)
+Cohesion: 0.11
+Nodes (37): GET, runtime, DELETE, GET, POST, runtime, GET, boardStatsFromDays() (+29 more)
 
 ### Community 3 - "lib/trash.ts"
 Cohesion: 0.07
-Nodes (52): GET, idSchema, kindSchema, runtime, runtime, runtime, GET, runtime (+44 more)
+Nodes (53): GET, idSchema, kindSchema, runtime, GET, runtime, loadTrashPage(), TrashQueryInput (+45 more)
 
-### Community 4 - "Button"
-Cohesion: 0.03
-Nodes (102): AskViewHairline(), blankTask(), PersonalTaskDrawer(), TaskEditorLoader(), AiTaskDialog(), DayList(), groupSections(), ApplyOp (+94 more)
+### Community 4 - "ai-composer.tsx"
+Cohesion: 0.06
+Nodes (52): blankTask(), PersonalTaskDrawer(), TaskEditorLoader(), calendarDateToIso(), DraftResponse, InitialSuggestion, isoToCalendarDate(), PLANNING_DATE_PRESETS (+44 more)
 
 ### Community 5 - "target-settings.ts"
 Cohesion: 0.07
-Nodes (57): AI_THINKING_LEVELS, AI_THINKING_VALUES, AiConfig, AiThinking, DEFAULT_AI_BASE_URL, Env, integerEnv(), normaliseBaseUrl() (+49 more)
+Nodes (62): maxDuration, POST, runtime, maxDuration, PROBE_MESSAGES, runtime, AI_THINKING_LEVELS, AI_THINKING_VALUES (+54 more)
 
 ### Community 6 - "ai-settings-form.tsx"
-Cohesion: 0.08
-Nodes (28): AiSettingsForm(), chooseProvider(), patchFields(), Catalog, credentialToValues(), EMPTY_CATALOG, EMPTY_FORM, Props (+20 more)
+Cohesion: 0.09
+Nodes (23): Catalog, credentialToValues(), EMPTY_CATALOG, EMPTY_FORM, Props, PROTOCOL_LABELS, THINKING_LABELS, THINKING_LEVELS (+15 more)
 
 ### Community 7 - "react"
-Cohesion: 0.05
-Nodes (57): Accordion(), AccordionItem, AccordionProps, Chevron(), Fold(), AlertProps, AlertTone, ICON_TONE (+49 more)
+Cohesion: 0.04
+Nodes (75): react, Accordion(), AccordionItem, AccordionProps, Chevron(), Fold(), AlertProps, AlertTone (+67 more)
 
 ### Community 8 - "extract/route.ts"
-Cohesion: 0.12
-Nodes (49): bodySchema, maxDuration, POST(), runtime, COACH_FORMAT, FINDING_FORMAT, focusSchema, maxDuration (+41 more)
+Cohesion: 0.08
+Nodes (72): bodySchema, maxDuration, POST(), runtime, COACH_FORMAT, FINDING_FORMAT, focusSchema, maxDuration (+64 more)
 
 ### Community 9 - "redesigned-sections.tsx"
-Cohesion: 0.14
-Nodes (29): BentoLiveWidgets(), BentoLiveWidgetsProps, BentoTile, ComparisonVersus(), FeaturesLiveTabs(), FeaturesOrbit(), AiPanel(), MockChip() (+21 more)
+Cohesion: 0.11
+Nodes (31): DiamondGrid(), DiamondGridProps, Point, random(), readCanvasColors(), Spark, BentoLiveWidgets(), BentoLiveWidgetsProps (+23 more)
 
 ### Community 10 - "mock-form.tsx"
-Cohesion: 0.10
-Nodes (50): DurationInput(), change(), formatParts(), blankSubject(), defaultTierId(), fullMockSectionHeading(), Labeled(), meritSubjectIds() (+42 more)
+Cohesion: 0.09
+Nodes (50): blankSubject(), defaultTierId(), meritSubjectIds(), blankSubject(), defaultTierId(), fullMockSectionHeading(), Labeled(), meritSubjectIds() (+42 more)
 
-### Community 11 - "security-panel.tsx"
-Cohesion: 0.19
-Nodes (15): BackupCodesGrid(), ChangePasswordDialog(), describeDevice(), DisableTwoFactorDialog(), ENROLL_STEPS, EnrollDialog(), EnrollStep, ErrorBanner() (+7 more)
+### Community 11 - "performance-metrics.ts"
+Cohesion: 0.09
+Nodes (24): points(), RowInsight, sentence(), TONE_ICON, TONE_TEXT, PerformancePoint, Distribution, DISTRIBUTION_MIN_POINTS (+16 more)
 
 ### Community 12 - "coo-pigeon.tsx"
-Cohesion: 0.05
-Nodes (34): playStrip(), preloadStrips(), StripPlay, COO_ART, COO_GEO, COO_FLY_ART, COO_FLY_FRAMES, BEAK (+26 more)
+Cohesion: 0.10
+Nodes (20): COO_ART, COO_GEO, COO_FLY_ART, COO_FLY_FRAMES, BEAK, BOX, clamp(), COO_ROUTE (+12 more)
 
 ### Community 13 - "provider.ts"
 Cohesion: 0.08
-Nodes (54): aiAborted(), AiBillability, aiEndpointError(), AiErrorCode, aiInvalidOutput(), aiModelError(), aiOutputIncomplete(), aiPersonalConfigInvalid() (+46 more)
+Nodes (47): AiThinking, aiAborted(), aiInvalidOutput(), aiOutputIncomplete(), aiRefused(), aiTimeout(), joinProviderUrl(), AiContentPart (+39 more)
 
 ### Community 14 - "view-model.ts"
 Cohesion: 0.04
-Nodes (118): AgendaGroups(), AgendaView(), EarlierRanges(), CalendarMetrics(), MetricCell(), CalendarSurface(), CalendarToolbar(), DayDrawer() (+110 more)
+Nodes (112): AgendaGroups(), AgendaView(), EarlierRanges(), CalendarSurface(), CalendarToolbar(), DayDrawer(), DayLedger(), DayLedgerProps (+104 more)
 
 ### Community 15 - "NumberRoll"
-Cohesion: 0.09
-Nodes (34): Column, columns(), Digit, NOTHING_NEW, NumberRoll(), NumberRollProps, Place(), STRIP (+26 more)
+Cohesion: 0.10
+Nodes (30): Column, columns(), Digit, NOTHING_NEW, NumberRoll(), NumberRollProps, Place(), STRIP (+22 more)
 
-### Community 16 - "require-user.ts"
-Cohesion: 0.12
-Nodes (21): dynamic, WorkspaceLayout(), GuardLedgerRow(), GuardNotice(), GuardNoticeProps, GuardRow, GuardTone, PrivateWorkspace() (+13 more)
+### Community 16 - "ownership.test.ts"
+Cohesion: 0.36
+Nodes (5): AccountUser, LookupResult, SessionError, verifiedUser(), attemptSchema
 
-### Community 17 - "requireUser"
-Cohesion: 0.16
-Nodes (37): GET, GET, AddPage(), dynamic, CalendarPage(), dynamic, ComparePage(), dynamic (+29 more)
+### Community 17 - "istTodayIso"
+Cohesion: 0.07
+Nodes (61): @tanstack/react-query, GET, runtime, AddRoute(), AddRouteInner(), AddPage(), dynamic, CalendarRoute() (+53 more)
 
 ### Community 18 - "prompts.ts"
-Cohesion: 0.06
-Nodes (51): MAX_TODO_PROMPT_CHARS, attachImages(), chatMessages(), coachMessages(), contextBlock(), extractionMessages(), FALLBACK_SHAPE, FINDING_TASKS (+43 more)
+Cohesion: 0.05
+Nodes (60): MAX_TODO_PROMPT_CHARS, buildAiContext(), parseExtraction(), attachImages(), chatMessages(), coachMessages(), contextBlock(), extractionMessages() (+52 more)
 
 ### Community 19 - "AI Provider & Error Types"
 Cohesion: 0.06
 Nodes (51): pad(), TimeBrush(), TimeBrushProps, addDays(), DAY, DAY_WORDS, DAYS, durationShort() (+43 more)
 
 ### Community 20 - "lib/trash.ts"
-Cohesion: 0.05
-Nodes (53): dependencies, @animate-ui/react@^2.4.6, @base-ui/react@^1.9.0, class-variance-authority@^0.7.1, clsx@^2.1.1, @fontsource-variable/source-serif-4@^5.3.1, @hugeicons/core-free-icons@^4.4.0, @hugeicons/react@^1.1.10 (+45 more)
+Cohesion: 0.04
+Nodes (62): dependencies, @animate-ui/react@^2.4.6, @base-ui/react@^1.9.0, class-variance-authority@^0.7.1, clsx@^2.1.1, @fontsource-variable/dm-sans@^5.3.0, @fontsource-variable/source-serif-4@^5.3.1, @hookform/resolvers@^5.9.2 (+54 more)
 
 ### Community 21 - "section-data.ts"
 Cohesion: 0.07
-Nodes (33): ComparisonVersusProps, VersusMetric, VersusSide, FeaturesLiveTabsItem, FeaturesLiveTabsProps, FeaturesOrbitProps, OrbitCaption, OrbitItem (+25 more)
+Nodes (34): ComparisonVersusProps, VersusMetric, VersusSide, FeaturesLiveTabsItem, FeaturesLiveTabsProps, FeaturesOrbitProps, OrbitCaption, OrbitItem (+26 more)
 
 ### Community 22 - "date-picker.tsx"
-Cohesion: 0.14
-Nodes (31): AdditionalResultsStep(), addDays(), addMonths(), Arrow(), DatePicker(), DatePickerProps, DAYS, fromISO() (+23 more)
+Cohesion: 0.22
+Nodes (18): AdditionalResultsStep(), Field(), FieldProps, FieldSize, fieldSurface(), Line(), setNativeValue(), useFieldIds() (+10 more)
 
-### Community 23 - "task-toolbar.tsx"
-Cohesion: 0.16
-Nodes (17): menuOption(), PRIORITY_LABELS, SORT_LABELS, TaskToolbar(), asString(), DEFAULT_FILTERS, filterCount(), isIsoDate() (+9 more)
+### Community 23 - "my-tasks-view.tsx"
+Cohesion: 0.05
+Nodes (53): BoardKanban(), cnPriority(), sectionOf(), SECTIONS, DayList(), groupSections(), ApplyOp, ConfirmState (+45 more)
 
 ### Community 24 - "repository.ts"
-Cohesion: 0.10
-Nodes (35): CodeBlock(), CodeBlockProps, COPY_LABELS, subscribeReduced(), tokenize(), TONE, useReducedMotion(), CodeInput() (+27 more)
+Cohesion: 0.08
+Nodes (37): ChatNotice(), ChatNoticeKind, ChatNoticeProps, Countdown(), Reveal(), subscribeReduced(), swap(), TWO_DIGITS (+29 more)
 
 ### Community 25 - "Ink Trend Brush Illustration"
 Cohesion: 0.17
 Nodes (13): Ink Compass Still-Life Illustration, Ink Lantern Plate Artwork, Aspirant's Journey Metaphor, Glowing Red Paper Lantern, Sumi-e Ink Wash Style, Scholar Figure with Lantern, Ascending Stone Staircase, Summit Flag (+5 more)
 
 ### Community 26 - "filters-url.ts"
-Cohesion: 0.15
-Nodes (20): FiltersState, useFiltersState(), ATTEMPT_SORT_KEYS, filtersSchema, PageSize, SortKey, DEFAULT_SCOPE, defaultListState (+12 more)
+Cohesion: 0.10
+Nodes (30): AddMockView(), LogMockPayload, FiltersState, useFiltersState(), ATTEMPT_SORT_KEYS, dashboardScopeSchema, filtersSchema, MAIN_SUBJECT_IDS (+22 more)
 
-### Community 27 - "api"
-Cohesion: 0.08
-Nodes (43): dynamic, MyTasksPage(), MyTasksRoute(), remove(), EMPTY_TASKS, patchDayInPlan(), patchTaskInPlan(), PersonalTaskInput (+35 more)
+### Community 27 - "calendar-rail.tsx"
+Cohesion: 0.11
+Nodes (28): CalendarRail(), CalendarUnits, GroupStat, ProgressRing(), MiniRing(), PersonalCalendar(), useTodoCalendar(), ANCHORS (+20 more)
 
 ### Community 28 - "useInteractionReducedMotion"
-Cohesion: 0.16
-Nodes (32): react-dom, BulkBar(), ContextMenu(), ContextMenuProps, DropdownMenu(), DropdownMenuProps, Align, enterStyle() (+24 more)
+Cohesion: 0.17
+Nodes (30): react-dom, ContextMenu(), ContextMenuProps, DropdownMenu(), DropdownMenuProps, Align, enterStyle(), findFloatingPortal() (+22 more)
 
 ### Community 29 - "credentials.ts"
-Cohesion: 0.14
-Nodes (24): RFC-1918, isAiThinking(), AiCredentialInput, AiCredentialSummary, encryptionKey(), getAiCredential(), saveAiCredential(), b64url() (+16 more)
+Cohesion: 0.12
+Nodes (31): RFC-1918, DELETE, GET, PUT, runtime, isAiThinking(), AiCredentialInput, AiCredentialSummary (+23 more)
 
 ### Community 30 - "cn"
-Cohesion: 0.09
-Nodes (55): AverageThreshold(), BAR_KEYS, buildBarData(), buildComparison(), buildSectionRows(), CardShell(), ChangeCell(), comparable() (+47 more)
+Cohesion: 0.08
+Nodes (60): AverageThreshold(), BAR_KEYS, buildBarData(), buildComparison(), buildSectionRows(), CardShell(), ChangeCell(), comparable() (+52 more)
 
 ### Community 31 - "log-mock-flow.tsx"
-Cohesion: 0.12
-Nodes (26): ExtractionReview(), update(), updateSubject(), FieldIssues(), NullableDuration(), optionalNumber(), blankExtractedSubject(), deriveCounts() (+18 more)
+Cohesion: 0.07
+Nodes (44): MaintenancePage(), metadata, AiSettingsForm(), chooseProvider(), patchFields(), remove(), Alert(), ExtractionReview() (+36 more)
 
 ### Community 32 - "view-model.ts"
 Cohesion: 0.07
 Nodes (36): MockAttempt_completedAt_idx, MockAttempt_platform_completedAt_idx, MockAttempt_type_completedAt_idx, "ssc_insight"."MockAttempt", "ssc_insight"."SubjectResult", "ssc_insight"."TrackerSettings", SubjectResult_attemptId_position_key, SubjectResult_subjectId_attemptId_idx (+28 more)
 
 ### Community 33 - "empty-state.tsx"
-Cohesion: 0.07
-Nodes (45): api(), cookies, created, input, original, raw(), drawIn(), drawOut() (+37 more)
+Cohesion: 0.13
+Nodes (23): drawIn(), drawOut(), EmptyState(), EmptyStateAction, EmptyStateProps, EmptyStateSecondaryAction, FILL, isAction() (+15 more)
 
 ### Community 34 - "PlainIcon"
-Cohesion: 0.12
-Nodes (34): CompareScreen(), delta(), duration(), DashboardScreen(), accuracyTone(), CHART, CHIP_TONES, ChipTone (+26 more)
+Cohesion: 0.10
+Nodes (42): CompareScreen(), delta(), duration(), DashboardScreen(), accuracyTone(), CHART, CHIP_TONES, ChipTone (+34 more)
 
 ### Community 35 - "cn"
-Cohesion: 0.08
-Nodes (54): AskEmptyState(), greeting(), SCOPE, STARTERS, DashboardPlanApi, PersonalTasksPanel(), PipelineProgressSection(), PipelineRevisionSection() (+46 more)
+Cohesion: 0.04
+Nodes (100): AskEmptyState(), greeting(), SCOPE, STARTERS, AskViewHairline(), ComposerMode, estimateTokens(), HIDE_CHAT_FEEDBACK_BUTTONS (+92 more)
 
 ### Community 36 - "toast-stack.tsx"
-Cohesion: 0.11
-Nodes (27): emit(), getNone(), getToasts(), Glyph(), GlyphSlot(), listeners, NO_TOASTS, POP (+19 more)
+Cohesion: 0.08
+Nodes (42): niceMax(), niceStep(), snap(), subscribeNothing(), subscribeReduced(), ThresholdLine(), ThresholdLineDatum, ThresholdLineProps (+34 more)
 
 ### Community 37 - "exam-settings.ts"
 Cohesion: 0.05
-Nodes (88): GET, GET, PATCH, preferencesSchema, PUT, runtime, scopePayload(), settingsSchema (+80 more)
+Nodes (82): GET, runtime, GET, dynamic, PerformancePage(), PatternSection, ALL_TIERS_ID, CATALOG_VERSION (+74 more)
 
 ### Community 38 - "Skeleton"
-Cohesion: 0.15
-Nodes (15): AuthPageLoading(), AuthPageLoading(), AuthPageLoading(), CalendarLoading(), DashboardLoading(), HistoryLoading(), MytasksLoading(), Panel() (+7 more)
+Cohesion: 0.09
+Nodes (33): AuthPageLoading(), AuthPageLoading(), AuthPageLoading(), CalendarLoading(), DashboardLoading(), HistoryLoading(), MytasksLoading(), Panel() (+25 more)
 
-### Community 39 - "ask-view-hairline.tsx"
-Cohesion: 0.07
-Nodes (39): lucide-react@^1.78.0, lucide-react, ComposerMode, estimateTokens(), HIDE_CHAT_FEEDBACK_BUTTONS, INVISIBLE_SCROLL, MODES, NORMALIZE_THINKING_SPACE (+31 more)
+### Community 39 - "usage-limits.tsx"
+Cohesion: 0.24
+Nodes (12): cnBase(), COLORS, compact(), ContextPart, percent(), PlanLimit, Resets(), subscribeReduced() (+4 more)
 
-### Community 40 - "ai.test.ts"
-Cohesion: 0.08
-Nodes (27): AiContext, average(), fullMockProfile(), payload(), recentFullMock(), sectionProfile(), subjectProfile(), aiBusy() (+19 more)
+### Community 40 - "context.ts"
+Cohesion: 0.33
+Nodes (7): AiContext, average(), fullMockProfile(), payload(), recentFullMock(), sectionProfile(), subjectProfile()
 
 ### Community 41 - "Proxy"
-Cohesion: 0.10
-Nodes (37): AlertIcon(), Box(), Check(), Chevron(), Combobox(), ComboboxBase, ComboboxMultipleProps, ComboboxOption (+29 more)
+Cohesion: 0.11
+Nodes (36): AlertIcon(), Box(), Check(), Chevron(), Combobox(), ComboboxBase, ComboboxMultipleProps, ComboboxProps (+28 more)
 
 ### Community 42 - "rate-limit.ts"
-Cohesion: 0.11
-Nodes (29): aiRateLimiterFree, aiRateLimiterPersonal, apiRateLimiter, Bucket, clientIp(), AI_L2_COST, AI_RATE_LIMIT, AI_WINDOW_SECONDS (+21 more)
+Cohesion: 0.10
+Nodes (30): aiRateLimiterFree, aiRateLimiterPersonal, apiRateLimiter, Bucket, clientIp(), AI_L2_COST, AI_RATE_LIMIT, AI_WINDOW_SECONDS (+22 more)
 
 ### Community 43 - "workspace-sidebar.tsx"
 Cohesion: 0.09
-Nodes (33): Box(), cellText(), cellValue(), compare(), Cursor, DataTable(), DataTableAction, DataTableColumn (+25 more)
+Nodes (31): Box(), cellText(), cellValue(), compare(), Cursor, DataTable(), DataTableAction, DataTableProps (+23 more)
 
-### Community 44 - "repository.ts"
-Cohesion: 0.08
-Nodes (40): GET, maxDuration, runtime, privateHeaders, attemptData(), attemptInclude, attemptWhere(), escapeLike() (+32 more)
+### Community 44 - "database"
+Cohesion: 0.06
+Nodes (63): GET, runtime, GET, dynamic, GET, HealthStatus, runtime, GET (+55 more)
 
-### Community 45 - "shortDate"
-Cohesion: 0.04
-Nodes (104): SelectionTray(), HistoryStats(), AttemptBreakdownPanel(), DistributionPanel(), PAD, FindingsPanel(), points(), RowInsight (+96 more)
+### Community 45 - "performance-view.tsx"
+Cohesion: 0.07
+Nodes (53): AttemptBreakdownPanel(), DistributionPanel(), PAD, FindingsPanel(), InsightCallout(), Panel(), SUBJECT_CHART, SUBJECT_INDEX (+45 more)
 
 ### Community 46 - "sign-in-form.tsx"
 Cohesion: 0.05
-Nodes (32): aiDialogSource, boardKanbanSource, calendarAgendaSource, calendarDayLedgerSource, calendarEntriesSource, calendarEventSource, calendarLayersSource, calendarMonthSource (+24 more)
+Nodes (39): aiDialogSource, boardKanbanSource, calendarAgendaSource, calendarDayLedgerSource, calendarEntriesSource, calendarEventSource, calendarLayersSource, calendarMetricsSource (+31 more)
 
-### Community 47 - "fixtures.ts"
-Cohesion: 0.07
-Nodes (34): AuthCard(), AuthShellTask, EYEBROW, LEDGER, PLAN, RECOVERY, SLIDES, BrandSlide (+26 more)
+### Community 47 - "auth-shell.tsx"
+Cohesion: 0.13
+Nodes (13): AuthCard(), AuthShellTask, EYEBROW, LEDGER, PLAN, RECOVERY, SLIDES, BrandPanel() (+5 more)
 
-### Community 48 - "subject-performance.test.ts"
-Cohesion: 0.08
-Nodes (23): targetMarks(), targetPercentage(), Marking, AttemptSeed, MARKING, T1, attemptSchema, computer (+15 more)
+### Community 48 - "lib/analytics.ts"
+Cohesion: 0.05
+Nodes (49): LANDING_SCOPE_PREVIEWS, analyze(), average(), buildWhereYouStand(), comparePoints(), deepDiveFor(), DeepDiveSubject, derivedSectionPoint() (+41 more)
 
 ### Community 49 - "app-shell.tsx"
 Cohesion: 0.14
-Nodes (24): App shell (sidebar-07 composition), AppFrame(), AppHeader(), ThemeToggleBridge(), EmptyScopeNotice(), ScopeGate(), Handlers, useKeyboardShortcuts() (+16 more)
+Nodes (24): App shell (sidebar-07 composition), AppFrame(), AppHeader(), ThemeToggleBridge(), Breadcrumb(), Slash(), ScopeGate(), Handlers (+16 more)
 
 ### Community 50 - "devDependencies"
 Cohesion: 0.07
@@ -537,19 +528,19 @@ Nodes (16): Conversions cheat-sheet (shadcn to Hairline), Hairline UI component 
 
 ### Community 51 - "Chameleon Hideengine"
 Cohesion: 0.08
-Nodes (27): AfterglowOrigin, AfterglowProps, clamp(), createEngine(), DEFAULT_COLORS, easeIn(), easeOut(), Engine (+19 more)
+Nodes (28): AfterglowHandle, AfterglowOrigin, AfterglowProps, clamp(), createEngine(), DEFAULT_COLORS, easeIn(), easeOut() (+20 more)
 
 ### Community 52 - "plan-facts.ts"
 Cohesion: 0.08
-Nodes (23): plan, buildLandingPlan(), category(), isMock(), LandingPlanDay, LandingPlanTask, RawDay, RawPhase (+15 more)
+Nodes (22): SignUpPlateArt(), LANDING_PLAN, plan, buildLandingPlan(), category(), isMock(), LandingPlanDay, LandingPlanTask (+14 more)
 
 ### Community 53 - "sign-in-form.tsx"
-Cohesion: 0.08
-Nodes (36): OtpChannel, OtpRail(), OtpRailProps, OtpRailResend, OtpStatus, forgotHref(), OrWithEmailSeparator(), OtpStep() (+28 more)
+Cohesion: 0.14
+Nodes (23): OtpChannel, OtpRail(), OtpRailProps, OtpRailResend, OtpStatus, forgotHref(), OrWithEmailSeparator(), OtpStep() (+15 more)
 
 ### Community 54 - "Layout"
-Cohesion: 0.12
-Nodes (18): react, ForgotPasswordError(), SignInError(), SignUpError(), AddError(), AskError(), CalendarError(), CompareError() (+10 more)
+Cohesion: 0.18
+Nodes (11): ForgotPasswordError(), SignInError(), SignUpError(), AddError(), AskError(), CompareError(), MyTasksError(), PerformanceError() (+3 more)
 
 ### Community 55 - "masonry-grid.tsx"
 Cohesion: 0.38
@@ -559,13 +550,13 @@ Nodes (9): MasonryGrid(), MasonryGridProps, pxPerRem(), computeMasonryLayout(), 
 Cohesion: 0.11
 Nodes (15): HIDE_BODY, HIDE_BRANCH, HIDE_GEO, clamp(), easeIn(), easeOut(), Flick, Hide() (+7 more)
 
-### Community 57 - "diamond-grid.tsx"
-Cohesion: 0.38
-Nodes (6): DiamondGrid(), DiamondGridProps, Point, random(), readCanvasColors(), Spark
+### Community 57 - "fluted-footer.tsx"
+Cohesion: 0.17
+Nodes (20): DefaultMark(), drawWordMask(), FlutedColumn, FlutedFooter(), FlutedFooterProps, FlutedLink, NO_COLUMNS, NO_LINKS (+12 more)
 
 ### Community 58 - "workspace-sidebar.tsx"
-Cohesion: 0.13
-Nodes (18): AboutPanel(), ChevronUpDown(), Avatar(), AvatarGroup(), AvatarGroupProps, AvatarProps, AvatarSize, AvatarStatus (+10 more)
+Cohesion: 0.08
+Nodes (31): UserTurn(), animations, ChevronUpDown(), ChevronUpDownProps, Avatar(), AvatarGroup(), AvatarGroupProps, AvatarProps (+23 more)
 
 ### Community 59 - "exam-settings.ts"
 Cohesion: 0.09
@@ -573,19 +564,19 @@ Nodes (16): graphify knowledge graph (graphify-out/), SSC Insight, SSC Insight (
 
 ### Community 60 - "Email Client"
 Cohesion: 0.06
-Nodes (31): devDependencies, eslint@^9.0.0, eslint-config-next@^16.0.0, prettier@^3.9.10, react-is@^19.3.1, shadcn@^4.23.1, tailwindcss@^4.0.0, @tailwindcss/postcss@^4.0.0 (+23 more)
+Nodes (31): devDependencies, eslint@^9.0.0, eslint-config-next@^16.0.0, prettier@^3.9.10, prisma@7.10.1, react-is@^19.3.1, shadcn@^4.23.1, tailwindcss@^4.0.0 (+23 more)
 
 ### Community 61 - "lib/search.ts"
 Cohesion: 0.11
-Nodes (36): collectCursors(), GET, runtime, getStudyPlan(), ATTEMPT_PHASES, attemptItem(), attemptPhaseWhere(), decodeSearchCursors() (+28 more)
+Nodes (37): collectCursors(), GET, runtime, escapeLike(), getStudyPlan(), ATTEMPT_PHASES, attemptItem(), attemptPhaseWhere() (+29 more)
 
 ### Community 62 - "email-client.ts"
-Cohesion: 0.16
-Nodes (26): readSecurityUser(), SecurityUser, useAuthSecurity(), AUTH_CALL_TIMEOUT_MS, AuthFailureReason, authGet(), authPost(), AuthSessionRow (+18 more)
+Cohesion: 0.17
+Nodes (25): readSecurityUser(), SecurityUser, useAuthSecurity(), authClient, AuthFailureReason, authGet(), authPost(), AuthSessionRow (+17 more)
 
 ### Community 63 - "Performance Test"
-Cohesion: 0.10
-Nodes (31): Context, devHandle(), handle(), privateNoStore, runtime, withServiceOrigin(), GET(), accessLog() (+23 more)
+Cohesion: 0.07
+Nodes (41): @tanstack/react-query-devtools@^5.105.0, @tanstack/react-query-devtools, GET(), dynamic, WorkspaceLayout(), GuardLedgerRow(), GuardNotice(), GuardNoticeProps (+33 more)
 
 ### Community 64 - "collapsible.tsx"
 Cohesion: 0.09
@@ -607,17 +598,17 @@ Nodes (18): percentiles (goal percentile per exam), Settings eight sections, set
 Cohesion: 0.19
 Nodes (17): enter(), HeroArt(), layer(), MockRing(), MockTrend(), subjectChartColor(), AllScene(), FullScene() (+9 more)
 
-### Community 69 - "AskMessage.tsx"
-Cohesion: 0.06
-Nodes (48): AskMarkdown, components, markdownColumnClass, plugins, AIChat, AskMessage(), AskMessageProps, AssistantTurn() (+40 more)
+### Community 69 - "streaming-answer.tsx"
+Cohesion: 0.13
+Nodes (20): AnswerActions(), AnswerActionsProps, AnswerCitation, AnswerFeedback, AnswerSegment, AnswerStatus, Caret(), CitationChip() (+12 more)
 
-### Community 70 - "domain.ts"
-Cohesion: 0.09
-Nodes (23): SCOPES, filterAttempts(), ASC_SORTERS, AttemptSortRow, buildAttemptStats(), monthSplit(), AttemptStats, duplicateKey() (+15 more)
+### Community 70 - "AskMessage.tsx"
+Cohesion: 0.15
+Nodes (18): AskMarkdown, components, markdownColumnClass, plugins, AIChat, AskMessageProps, clock(), AnswerSource (+10 more)
 
 ### Community 71 - "require-user.ts"
-Cohesion: 0.13
-Nodes (17): AppearancePanel(), PaletteChip(), ThemeToggleNextBridge(), initialTheme(), ThemePrefs, ThemePrefsContext, useThemePrefs(), DEFAULT_THEME (+9 more)
+Cohesion: 0.12
+Nodes (19): AppearancePanel(), PaletteChip(), ThemeToggleNextBridge(), initialTheme(), persist(), ThemePrefs, ThemePrefsContext, ThemeStyleProvider() (+11 more)
 
 ### Community 72 - "security-panel.tsx"
 Cohesion: 0.14
@@ -625,11 +616,11 @@ Nodes (22): Check(), CommandItem, CommandPalette(), CommandPaletteProps, Kbd(), 
 
 ### Community 73 - "settings-view.tsx"
 Cohesion: 0.16
-Nodes (22): dynamic, SettingsPage(), DEFAULT_SETTINGS_SECTION, isSettingsSection(), resolveSettingsSection(), SECTION_GROUPS, SETTINGS_SECTION_IDS, SETTINGS_SECTIONS (+14 more)
+Nodes (21): dynamic, SettingsPage(), DEFAULT_SETTINGS_SECTION, isSettingsSection(), resolveSettingsSection(), SECTION_GROUPS, SETTINGS_SECTION_IDS, SETTINGS_SECTIONS (+13 more)
 
-### Community 74 - "performance/page.tsx"
-Cohesion: 0.19
-Nodes (13): GET, runtime, dynamic, TargetReference, dashboardScopeSchema, Filters, analyticsKeys, analyticsQueryOptions() (+5 more)
+### Community 74 - "queries/attempts.ts"
+Cohesion: 0.25
+Nodes (8): EMPTY_ATTEMPTS, DashboardScope, Filters, analyticsKeys, analyticsQueryOptions(), serializeAnalyticsParams(), allAttemptsQueryOptions, AttemptListParams
 
 ### Community 75 - "Command Palette"
 Cohesion: 0.14
@@ -639,25 +630,25 @@ Nodes (23): Check(), CommandItem, CommandPalette(), CommandPaletteProps, Kbd(), 
 Cohesion: 0.26
 Nodes (11): EFFORTS, IconLayer(), Meter(), ModelIcon(), ModelOption, ModelPicker(), ModelPickerProps, Phase (+3 more)
 
-### Community 77 - "plan-day-view.tsx"
-Cohesion: 0.11
-Nodes (32): BoardKanban(), cnPriority(), sectionOf(), SECTIONS, DayNotes(), FlowSection(), HeroFigure(), PlanDayView() (+24 more)
+### Community 77 - "conversations.ts"
+Cohesion: 0.18
+Nodes (17): CONVERSATIONS_STORAGE_KEY, isRole(), loadConversations(), MAX_CONVERSATION_MESSAGES, MAX_CONVERSATIONS, newConversationId(), parseAnswerVersion(), parseConversation() (+9 more)
 
 ### Community 78 - "attachment-chip.tsx"
 Cohesion: 0.31
 Nodes (10): AttachmentChip(), AttachmentChipProps, AttachmentStatus, extension(), formatBytes(), Reveal(), subscribeReduced(), swap() (+2 more)
 
 ### Community 79 - "attempt-match.ts"
-Cohesion: 0.26
-Nodes (10): NumberField, ResultEditor(), fill(), fillFromAttempt(), isLoggableType(), matchAttemptForTask(), namesMatch(), normalizeName() (+2 more)
+Cohesion: 0.24
+Nodes (11): ResultEditor(), fill(), AttemptCardProps, Attempt, fillFromAttempt(), isLoggableType(), matchAttemptForTask(), namesMatch() (+3 more)
 
 ### Community 80 - "workspace-command-palette.tsx"
 Cohesion: 0.15
 Nodes (19): collectResultsByType(), normalizeForSearch(), searchHasMore(), SearchHit, searchIsReady(), SearchPage, useSearch(), UseSearchOptions (+11 more)
 
 ### Community 81 - "index.tsx"
-Cohesion: 0.06
-Nodes (52): dynamic, LandingPage(), metadata, FaqAccordion(), FaqAccordionProps, FaqItem, PlusMinus(), subscribeReduced() (+44 more)
+Cohesion: 0.08
+Nodes (35): dynamic, LandingPage(), metadata, FaqAccordion(), FaqAccordionProps, FaqItem, PlusMinus(), subscribeReduced() (+27 more)
 
 ### Community 82 - "forgot-password/page.tsx"
 Cohesion: 0.22
@@ -668,32 +659,32 @@ Cohesion: 0.29
 Nodes (10): DotMeter(), DotMeterItem, DotMeterProps, Field, FieldProps, mix(), subscribeNothing(), subscribeReduced() (+2 more)
 
 ### Community 84 - "copy-button.tsx"
-Cohesion: 0.19
-Nodes (14): Alert(), Check(), CopyButton(), CopyButtonProps, CopyState, SIZES, TONES, writeClipboard() (+6 more)
+Cohesion: 0.15
+Nodes (17): Alert(), Check(), CopyButton(), CopyButtonProps, CopyState, SIZES, TONES, writeClipboard() (+9 more)
 
 ### Community 85 - "route-skeleton.tsx"
-Cohesion: 0.11
-Nodes (15): @fontsource-variable/dm-sans@^5.3.0, next-themes@^0.4.6, @vercel/speed-insights@^2.0.0, @fontsource-variable/dm-sans, next-themes, @vercel/speed-insights, metadata, RootLayout() (+7 more)
+Cohesion: 0.18
+Nodes (7): metadata, RootLayout(), ErrorBoundary, ErrorFallback(), Props, State, ThemeProvider()
 
 ### Community 86 - "reminders-panel.tsx"
-Cohesion: 0.29
-Nodes (11): ExamsPanel(), maxOf(), Reveal(), RevealItem(), BouncingSwitch(), EMPTY_PREFERENCES, ReminderRow(), RemindersPanel() (+3 more)
+Cohesion: 0.19
+Nodes (17): AboutPanel(), ExamsPanel(), Reveal(), RevealItem(), PanelCard(), BouncingSwitch(), EMPTY_PREFERENCES, ReminderRow() (+9 more)
 
 ### Community 87 - "liquid-tabs.tsx"
-Cohesion: 0.10
-Nodes (24): clamp(), LiquidNav(), LiquidNavProps, liquidVerticalPath(), Mark, n1(), clamp(), colorOf() (+16 more)
+Cohesion: 0.09
+Nodes (23): clamp(), LiquidNav(), LiquidNavProps, liquidVerticalPath(), Mark, n1(), clamp(), colorOf() (+15 more)
 
-### Community 88 - "chat-notice.tsx"
-Cohesion: 0.31
-Nodes (10): ChatNotice(), ChatNoticeKind, ChatNoticeProps, Countdown(), Reveal(), subscribeReduced(), swap(), TWO_DIGITS (+2 more)
+### Community 88 - "email-schemas.ts"
+Cohesion: 0.13
+Nodes (18): isTwoFactorRedirect(), authEmailSchema, authNameSchema, authOtpSchema, authPasswordSchema, authTotpSchema, changePasswordSchema, ChangePasswordValues (+10 more)
 
 ### Community 89 - "donut-chart.tsx"
 Cohesion: 0.27
 Nodes (10): colorOf(), DonutChart(), DonutChartProps, DonutSlice, NONE, PALETTE, subscribeNothing(), subscribeReduced() (+2 more)
 
-### Community 90 - "trash-view.tsx"
-Cohesion: 0.15
-Nodes (20): dynamic, TrashPage(), TrashFilterToolbar(), KindFilter, kindIconName(), messageOf(), toItemRef(), TrashPanel() (+12 more)
+### Community 90 - "empty-state-scenes.ts"
+Cohesion: 0.20
+Nodes (18): box(), C, chart(), done(), facingCircle(), inbox(), line(), n() (+10 more)
 
 ### Community 91 - "motion-presets.tsx"
 Cohesion: 0.22
@@ -715,21 +706,17 @@ Nodes (18): Elapsed(), formatDuration(), Reveal(), RUNNING_LABEL, SOURCE_TONES, 
 Cohesion: 0.11
 Nodes (18): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+10 more)
 
-### Community 96 - "message-edit.tsx"
-Cohesion: 0.36
-Nodes (8): CopyGlyph(), Leaving(), MessageEdit(), MessageEditProps, Outgoing, subscribeReduced(), swap(), useReducedMotion()
-
 ### Community 97 - "theme-toggle.tsx"
 Cohesion: 0.27
 Nodes (11): OPTIONS, readSaved(), subscribeQuery(), subscribeSaved(), SunMoon(), SystemIcon(), Theme, ThemeToggle() (+3 more)
 
-### Community 98 - "exams-panel.tsx"
-Cohesion: 0.11
-Nodes (20): describeTier(), SourceSummary, StageSummary, SUBJECT_CHOICES, TierSummary, createCustomExamRequest(), CustomExamDto, CustomExamInput (+12 more)
+### Community 98 - "queries/exams.ts"
+Cohesion: 0.16
+Nodes (16): ExamScope, ExamScopeContext, ExamScopeProvider(), tierLabelFallback(), activeExamPattern(), CustomExamDto, CustomTierDto, EffectiveTargetDto (+8 more)
 
-### Community 99 - "ws"
-Cohesion: 0.25
-Nodes (5): ws@^8.22.0, ws, pending, target, ws
+### Community 99 - "date-picker.tsx"
+Cohesion: 0.28
+Nodes (15): addDays(), addMonths(), Arrow(), DatePicker(), DatePickerProps, DAYS, fromISO(), localToday() (+7 more)
 
 ### Community 100 - "Report Md"
 Cohesion: 0.22
@@ -739,13 +726,13 @@ Nodes (14): Arrive(), bucket(), ChatHistory(), ChatHistoryProps, chatMatchesQuer
 Cohesion: 0.15
 Nodes (15): AuthSplitBrand(), handleSubmit(), AuthSplitBrandLink, AuthSplitBrandProps, AuthSplitBrandProvider, AuthSplitBrandTestimonial, AuthSplitBrandValues, avatarHues (+7 more)
 
-### Community 102 - "settings-schema.ts"
-Cohesion: 0.22
-Nodes (8): aiSchema, AiValues, examsScopeSchema, ExamsScopeValues, remindersSchema, ReminderValues, TargetsValues, timeOfDay
+### Community 102 - "exams-panel.tsx"
+Cohesion: 0.11
+Nodes (21): CustomExamDialog(), describeTier(), ExamRow(), maxOf(), SourceSummary, StageSummary, SUBJECT_CHOICES, TierSummary (+13 more)
 
-### Community 103 - "formatNumber"
-Cohesion: 0.28
-Nodes (13): MiniStat(), scoreColor(), ScoreRing(), SideSummaryPanel(), SubjectMini(), SummaryBody(), ReviewBlock(), ReviewSaveStep() (+5 more)
+### Community 103 - "PatternShape"
+Cohesion: 0.11
+Nodes (30): DurationInput(), change(), formatParts(), fullMockSectionHeading(), Labeled(), MiniStat(), scoreColor(), ScoreRing() (+22 more)
 
 ### Community 104 - "Check Contrast"
 Cohesion: 0.23
@@ -755,9 +742,9 @@ Nodes (13): Dashboard Loading State Screenshot, Active Exam Note (SSC CGL · dat
 Cohesion: 0.12
 Nodes (15): jobs, validate, name, on, pull_request, push, permissions, contents (+7 more)
 
-### Community 106 - "citation.tsx"
-Cohesion: 0.43
-Nodes (6): Citation(), CitationProps, CitationSource, hostname(), subscribeReduced(), useReducedMotion()
+### Community 106 - "lucide-react"
+Cohesion: 0.17
+Nodes (15): lucide-react@^1.78.0, lucide-react, Citation(), CitationProps, CitationSource, hostname(), subscribeReduced(), useReducedMotion() (+7 more)
 
 ### Community 107 - "AskMessage.tsx"
 Cohesion: 0.14
@@ -799,21 +786,21 @@ Nodes (5): Proposed --chart-1..5 aliases (decision 3), graphite palette (only sh
 Cohesion: 0.22
 Nodes (8): Empty Examination Hall, Ink Hall Illustration, Lone Candidate Figure, Red Seal Stamp, Stack of Study Books, Ink Hero Student Illustration, Terracotta Sun Disc, Student Writing at Desk
 
-### Community 117 - "projectPerformance"
-Cohesion: 0.36
-Nodes (8): LANDING_SCOPE_PREVIEWS, comparePoints(), derivedSectionPoint(), explicitSectionPoint(), paceOf(), parentPoint(), projectPerformance(), subjectPoints()
+### Community 117 - "fixtures.ts"
+Cohesion: 0.17
+Nodes (13): AttemptInput, buildAttempt(), FULL_ROWS, LANDING_ATTEMPTS, LANDING_FULL_MOCKS, LANDING_LATEST, LANDING_SCOPES, OTHER_ROWS (+5 more)
 
 ### Community 118 - "Resp Probe"
 Cohesion: 0.19
 Nodes (10): defaultPrimary, defaultSecondary, defaultStats, delay(), format(), HeroBeams(), HeroBeamsAction, HeroBeamsProps (+2 more)
 
 ### Community 119 - "fixtures.ts"
-Cohesion: 0.14
-Nodes (16): AnnouncementPill(), AnnouncementPillProps, Arrow(), Phase, subscribeReduced(), useReducedMotion(), LINK_BUTTON, TypedLine() (+8 more)
+Cohesion: 0.17
+Nodes (14): AnnouncementPill(), AnnouncementPillProps, Arrow(), Phase, subscribeReduced(), useReducedMotion(), HeroBeamStage(), HeroBeamStageProps (+6 more)
 
 ### Community 120 - "password-input.tsx"
-Cohesion: 0.13
-Nodes (17): animateLayer(), BUTTON_SIZES, BUTTON_TONES, hidden(), IconMorph(), IconMorphButton(), IconMorphButtonProps, IconMorphMode (+9 more)
+Cohesion: 0.14
+Nodes (16): animateLayer(), BUTTON_SIZES, BUTTON_TONES, hidden(), IconMorph(), IconMorphButton(), IconMorphButtonProps, IconMorphMode (+8 more)
 
 ### Community 121 - "ref_node_assert"
 Cohesion: 0.06
@@ -851,13 +838,13 @@ Nodes (7): Arrow, color(), flow(), NoiseField(), NoiseFieldProps, seededPhase(),
 Cohesion: 0.22
 Nodes (6): ALLOW, files, PALETTE_CLASS, ROOT, violations, walk()
 
-### Community 130 - "usage-meter.tsx"
-Cohesion: 0.36
-Nodes (7): GROUPED, number, Reveal(), subscribeReduced(), UsageMeter(), UsageMeterProps, useReducedMotion()
+### Community 130 - "TextMorph"
+Cohesion: 0.09
+Nodes (31): ChatScroll(), ChatScrollProps, subscribeReduced(), useReducedMotion(), ComboChart(), ComboChartProps, ComboDay, monotone() (+23 more)
 
-### Community 131 - "database"
-Cohesion: 0.06
-Nodes (62): zod, maxDuration, POST, runtime, DELETE, GET, PUT, runtime (+54 more)
+### Community 131 - "RequestError"
+Cohesion: 0.04
+Nodes (109): zod, POST, maxDuration, POST, runtime, bearerToken(), GET, maxDuration (+101 more)
 
 ### Community 132 - "useKeyboardShortcuts"
 Cohesion: 0.18
@@ -872,24 +859,24 @@ Cohesion: 0.20
 Nodes (4): appearance-panel.tsx palette and style pickers, next-themes owns light/dark (.dark), Radius scale (mira vs sera zeros), zaj/shadcn-ui rebuild (shadcn + Hugeicons)
 
 ### Community 136 - "targets-panel.tsx"
-Cohesion: 0.38
-Nodes (9): DefaultRow(), describeSignature(), PercentileExplainer(), PercentileRow(), targetForSignature(), TargetsPanel(), tierLabel(), targetsSchema() (+1 more)
+Cohesion: 0.22
+Nodes (16): ActiveTargetCard(), DefaultRow(), describeSignature(), PercentileExplainer(), PercentileRow(), sourceLabel(), targetForSignature(), TargetsPanel() (+8 more)
 
 ### Community 137 - "morphing-nav.tsx"
 Cohesion: 0.36
 Nodes (7): MorphingNav(), MorphingNavProps, NavItem, Shown, Slide(), subscribeReduced(), useReducedMotion()
 
-### Community 138 - "@tanstack/react-query"
-Cohesion: 0.20
-Nodes (17): @tanstack/react-query, CompareRoute(), CompareReference, DashboardRoute(), NO_FILTERS, HistoryRoute(), PerformanceRoute(), platformsOf() (+9 more)
+### Community 138 - "backup.test.ts"
+Cohesion: 0.13
+Nodes (13): BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_MAX_ATTEMPTS, backup, english, full, ga, PLANNER (+5 more)
 
 ### Community 139 - "proof-tilted-wall.tsx"
 Cohesion: 0.43
 Nodes (6): initials(), ProofTiltedWall(), ProofTiltedWallProps, Quote(), Star(), TiltedWallReview
 
-### Community 140 - "image.ts"
-Cohesion: 0.20
-Nodes (9): args, evaluate(), pending, send(), target, url, wait, widths (+1 more)
+### Community 140 - "resp-probe.mjs"
+Cohesion: 0.08
+Nodes (18): ws@^8.22.0, ws, pending, target, ws, logs, pending, target (+10 more)
 
 ### Community 141 - "select.tsx"
 Cohesion: 0.20
@@ -908,24 +895,28 @@ Cohesion: 0.26
 Nodes (12): clamp01(), CompareBars(), CompareBarsDatum, CompareBarsProps, createPacer(), ease(), niceMax(), Pacer (+4 more)
 
 ### Community 146 - "motion"
-Cohesion: 0.10
-Nodes (10): motion, animations, Attachment01Props, animations, BellRingProps, animations, PlusSign(), PlusSignProps (+2 more)
+Cohesion: 0.06
+Nodes (14): motion, animations, ArrowRight01Props, animations, BellRingProps, animations, FlagProps, animations (+6 more)
 
 ### Community 148 - "use-ai-workspace.tsx"
-Cohesion: 0.07
-Nodes (49): api(), backup(), cookies, preview(), raw(), replace(), settings, AiWorkspace (+41 more)
+Cohesion: 0.16
+Nodes (20): AiWorkspace, AiWorkspaceContext, ChatHistoryApi, ChatPhase, INSIGHT_REQUEST_TEXT, insightToChatText(), newId(), trimChatHistory() (+12 more)
 
 ### Community 149 - "plus-sign.tsx"
 Cohesion: 0.39
 Nodes (7): Hairline Dashboard Screenshot (degraded/unavailable state), Latest Result Section, Next.js Dev Overlay Issues Badge (2 Issues), Personal Overdue Metric (Nothing overdue in My Tasks), Sidebar Navigation: Study Planner + Results Groups, Today's Plan Dashboard Section, Workspace Header: Breadcrumb, Search, Theme Toggle
 
+### Community 153 - "@animate-ui/react"
+Cohesion: 0.06
+Nodes (16): @animate-ui/react, Add01(), Add01Props, animations, animations, BookmarkProps, animations, ClipboardListProps (+8 more)
+
 ### Community 157 - "ask/page.tsx"
 Cohesion: 0.47
 Nodes (4): AskRoute(), AskPage(), dynamic, viewport
 
-### Community 158 - "next"
-Cohesion: 0.09
-Nodes (26): cspDev, cspProduction, nextConfig, productionHeaders, next, GET, AddMockView(), AddRoute() (+18 more)
+### Community 158 - "next.config.ts"
+Cohesion: 0.40
+Nodes (4): cspDev, cspProduction, nextConfig, productionHeaders
 
 ### Community 159 - "menu-01.tsx"
 Cohesion: 0.36
@@ -939,13 +930,9 @@ Nodes (20): DateRangeFilter(), keyOf(), parseKey(), addDays(), DATE_RANGE_PRESET
 Cohesion: 0.70
 Nodes (4): getServerSnapshot(), getSnapshot(), subscribe(), useIsMobile()
 
-### Community 163 - "showcase-device-gallery.tsx"
-Cohesion: 0.33
-Nodes (6): DeviceGalleryDevice, DeviceGalleryKind, DeviceIcon(), DIMENSIONS, ShowcaseDeviceGallery(), ShowcaseDeviceGalleryProps
-
-### Community 164 - "ui-interaction-motion.ts"
-Cohesion: 0.07
-Nodes (33): Mark, SegmentedControlProps, SegmentOption, SIZES, SwitchProps, Leaving, TabItem, TabsProps (+25 more)
+### Community 163 - "fetch-dog.tsx"
+Cohesion: 0.21
+Nodes (10): playStrip(), preloadStrips(), StripPlay, FETCH_ART, FETCH_FRAMES, clamp(), Clip, easeIn() (+2 more)
 
 ### Community 166 - "chat-notice.tsx"
 Cohesion: 0.33
@@ -956,12 +943,8 @@ Cohesion: 0.15
 Nodes (10): adapter, chrome, layout, nav, navItem, palette, sheet, shell (+2 more)
 
 ### Community 171 - "google-sign-in-button.tsx"
-Cohesion: 0.24
-Nodes (9): ButtonSize, ButtonVariant, GoogleGlyph(), GoogleSignInButton(), signIn(), GoogleSignInButtonProps, authClient, OAUTH_ERROR_PATH (+1 more)
-
-### Community 172 - "@animate-ui/react"
-Cohesion: 0.10
-Nodes (9): @animate-ui/react, animations, ChevronUpDownProps, animations, ArrowLeft01Props, animations, Share03Props, animations (+1 more)
+Cohesion: 0.27
+Nodes (8): ButtonSize, ButtonVariant, GoogleGlyph(), GoogleSignInButton(), signIn(), GoogleSignInButtonProps, OAUTH_ERROR_PATH, startGoogleSignIn()
 
 ### Community 174 - "rate-limit-budget.ts"
 Cohesion: 0.45
@@ -975,73 +958,69 @@ Nodes (12): AddLoading(), AskLoading(), CompareLoading(), PerformanceLoading(), 
 Cohesion: 0.29
 Nodes (9): ApprovalCard(), ApprovalCardProps, ApprovalDetail, ApprovalStatus, DrawnCheck(), LABELS, subscribeReduced(), swap() (+1 more)
 
-### Community 178 - "cdp-check.mjs"
-Cohesion: 0.33
-Nodes (4): logs, pending, target, ws
+### Community 178 - "verify-backup-transfer.mjs"
+Cohesion: 0.29
+Nodes (8): api(), backup(), cookies, preview(), raw(), replace(), settings, user()
 
-### Community 181 - "format.ts"
-Cohesion: 0.15
-Nodes (23): CalendarRail(), CalendarUnits, GroupStat, KpiStrip(), MetricCell(), ProgressRing(), MiniRing(), PersonalCalendar() (+15 more)
+### Community 181 - "shortDate"
+Cohesion: 0.09
+Nodes (45): next, CalendarMetrics(), DashboardPlanApi, PersonalTasksPanel(), PipelineProgressSection(), PipelineUpcomingSection(), PlanApi, PlanWithToday (+37 more)
 
 ### Community 182 - "area-chart.tsx"
 Cohesion: 0.24
 Nodes (11): AreaChart(), AreaChartProps, AreaLayout, AreaSeries, COLORS, LAYOUTS, monotone(), niceTop() (+3 more)
 
-### Community 187 - "audit.ts"
-Cohesion: 0.13
-Nodes (14): bearerToken(), GET, maxDuration, runtime, secretMatches(), dynamic, GET, HealthStatus (+6 more)
+### Community 187 - "auth/[...path]/route.ts"
+Cohesion: 0.31
+Nodes (8): Context, devHandle(), handle(), privateNoStore, runtime, withServiceOrigin(), devBypassUser(), devSessionPayload()
 
 ### Community 189 - "colocation.test.ts"
 Cohesion: 0.22
 Nodes (6): allSourceFiles(), APP, privateFiles(), ROOT, SRC, walkInto()
 
-### Community 190 - "sparkles.tsx"
-Cohesion: 0.40
-Nodes (3): animations, Sparkles(), SparklesProps
-
-### Community 192 - "Badge"
-Cohesion: 0.24
-Nodes (9): MaintenancePage(), metadata, Alert(), Badge(), BadgeProps, BadgeTone, DOT, FILL (+1 more)
-
-### Community 193 - "combo-chart.tsx"
-Cohesion: 0.39
-Nodes (7): ComboChart(), ComboChartProps, ComboDay, monotone(), niceTop(), subscribeReduced(), useReducedMotion()
-
-### Community 194 - "log-mock-flow.tsx"
+### Community 190 - "masthead.tsx"
 Cohesion: 0.14
-Nodes (19): ExamScope, ExamScopeContext, ExamScopeProvider(), tierLabelFallback(), useExamScope(), downscaleToDataUrl(), IMAGE_MAX_EDGE, IMAGE_QUALITY (+11 more)
+Nodes (11): next-themes@^0.4.6, next-themes, animations, Menu01(), Menu01Props, animations, Sparkles(), SparklesProps (+3 more)
+
+### Community 192 - "onboarding-checklist.tsx"
+Cohesion: 0.39
+Nodes (8): Check(), OnboardingChecklist(), OnboardingChecklistProps, OnboardingTask, Ring(), subscribeReduced(), swap(), useReducedMotion()
+
+### Community 193 - "parseBackup"
+Cohesion: 0.31
+Nodes (8): assertSummary(), backfillLegacyQualifying(), BackupError, computedSummary(), formatIssues(), isRecord(), parseBackup(), parseImportRequest()
+
+### Community 194 - "ndjson.ts"
+Cohesion: 0.32
+Nodes (4): AiChatEvent, ChatUsage, encoder, NdjsonDecoder
 
 ### Community 196 - "components/not-found.tsx"
-Cohesion: 0.20
-Nodes (12): NotFoundClient(), metadata, NotFound(), Fetch(), CARD, mix(), NotFound(), NotFoundProps (+4 more)
+Cohesion: 0.18
+Nodes (13): NotFoundClient(), metadata, NotFound(), Fetch(), FetchHandle, CARD, mix(), NotFound() (+5 more)
 
-### Community 198 - "stepper-input.tsx"
-Cohesion: 0.43
-Nodes (7): MinusIcon(), PlusIcon(), shake(), StepperInput(), StepperInputProps, subscribeReduced(), useReducedMotion()
+### Community 197 - "use-backup-import.ts"
+Cohesion: 0.33
+Nodes (5): useBackupImport(), BACKUP_MAX_BYTES, BackupPreview, ImportMode, ImportResult
 
-### Community 199 - "motion.ts"
-Cohesion: 0.25
-Nodes (6): pressTap, saveBarSpring, sheetSpring, staggerItem, switchBounce, tapSpring
+### Community 199 - "ai.ts"
+Cohesion: 0.33
+Nodes (5): AiActivityEntry, aiKeys, aiStatusQueryOptions, aiUsageQueryOptions, AiUsageResponse
 
 ### Community 200 - "verify-trash.mjs"
 Cohesion: 0.43
 Nodes (6): api(), cookies, created, input, raw(), visible()
 
 ### Community 205 - "forgot-form.tsx"
-Cohesion: 0.12
-Nodes (24): @hookform/resolvers@^5.9.2, react-hook-form@^7.92.0, @hookform/resolvers, react-hook-form, Afterglow(), AfterglowHandle, AfterglowColors, FALLBACK_AFTERGLOW_COLORS (+16 more)
+Cohesion: 0.13
+Nodes (22): @hookform/resolvers, react-hook-form, Afterglow(), AfterglowColors, FALLBACK_AFTERGLOW_COLORS, resolveAfterglowColors(), TOKENS, toRgbString() (+14 more)
 
-### Community 207 - "settings-guard.tsx"
-Cohesion: 0.33
-Nodes (6): NO_DRAFT, PanelDraft, SettingsGuard, SettingsGuardContext, useOptionalSettingsGuard(), usePanelDraft()
-
-### Community 209 - "verify-neon.mjs"
-Cohesion: 0.50
-Nodes (4): api(), full, ids, raw()
-
-### Community 210 - "add-01.tsx"
+### Community 207 - "plus-sign.tsx"
 Cohesion: 0.40
-Nodes (3): Add01(), Add01Props, animations
+Nodes (3): animations, PlusSign(), PlusSignProps
+
+### Community 209 - "ref_node_crypto"
+Cohesion: 0.18
+Nodes (10): api(), full, ids, raw(), api(), cookies, created, input (+2 more)
 
 ### Community 235 - "20261120000000_ai_preferences/migration.sql"
 Cohesion: 0.50
@@ -1063,18 +1042,6 @@ Nodes (3): AiUsage_userId_day_idx, AiUsage_userId_status_createdAt_idx, "ssc_ins
 Cohesion: 1.00
 Nodes (3): ERR_CONNECTION_REFUSED — 127.0.0.1 refused to connect (Chrome 'This site can't be reached' page), SSC Insight History Route (/history) — intended screenshot subject, not captured, History Reference Screenshot — Chrome ERR_CONNECTION_REFUSED error page
 
-### Community 260 - "menu-01.tsx"
-Cohesion: 0.40
-Nodes (3): animations, Menu01(), Menu01Props
-
-### Community 262 - "database"
-Cohesion: 0.09
-Nodes (35): GET, runtime, mutationSchema, POST, runtime, DELETE, idSchema, PUT (+27 more)
-
-### Community 263 - "panel-left.tsx"
-Cohesion: 0.40
-Nodes (3): animations, PanelLeft(), PanelLeftProps
-
 ### Community 266 - "settings-02.tsx"
 Cohesion: 0.40
 Nodes (3): animations, Settings02(), Settings02Props
@@ -1082,10 +1049,6 @@ Nodes (3): animations, Settings02(), Settings02Props
 ### Community 267 - "logo-marquee.tsx"
 Cohesion: 0.60
 Nodes (4): LogoMarquee(), LogoMarqueeProps, subscribeReduced(), useReducedMotion()
-
-### Community 272 - "overrides"
-Cohesion: 0.67
-Nodes (3): zod, overrides, @neondatabase/auth
 
 ## Ambiguous Edges - Review These
 - `Landing()` → `Ink Trend Brush Illustration`  [AMBIGUOUS]
@@ -1096,23 +1059,23 @@ Nodes (3): zod, overrides, @neondatabase/auth
   docs/ui-screenshots/history.png · relation: references
 
 ## Knowledge Gaps
-- **69 isolated node(s):** `RFC-1918`, `npx`, `Workspace Header`, `ui/icons.tsx barrel (79 wrappers)`, `LiquidButton on landing FinalCta` (+64 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1856 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **85 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **69 isolated node(s):** `npx`, `RFC-1918`, `Workspace Header`, `ui/icons.tsx barrel (79 wrappers)`, `LiquidButton on landing FinalCta` (+64 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1863 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **83 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `Layout` to `entry-rows.tsx`, `backup.ts`, `Button`, `ai-settings-form.tsx`, `react`, `redesigned-sections.tsx`, `mock-form.tsx`, `security-panel.tsx`, `coo-pigeon.tsx`, `view-model.ts`, `NumberRoll`, `require-user.ts`, `AI Provider & Error Types`, `lib/trash.ts`, `section-data.ts`, `date-picker.tsx`, `task-toolbar.tsx`, `repository.ts`, `filters-url.ts`, `api`, `useInteractionReducedMotion`, `cn`, `log-mock-flow.tsx`, `empty-state.tsx`, `PlainIcon`, `cn`, `toast-stack.tsx`, `Skeleton`, `ask-view-hairline.tsx`, `Proxy`, `workspace-sidebar.tsx`, `shortDate`, `app-shell.tsx`, `Chameleon Hideengine`, `sign-in-form.tsx`, `masonry-grid.tsx`, `lucide-react`, `diamond-grid.tsx`, `workspace-sidebar.tsx`, `email-client.ts`, `thinking-indicator.tsx`, `scope-scenes.tsx`, `AskMessage.tsx`, `require-user.ts`, `security-panel.tsx`, `settings-view.tsx`, `Command Palette`, `model-picker.tsx`, `plan-day-view.tsx`, `attachment-chip.tsx`, `attempt-match.ts`, `workspace-command-palette.tsx`, `index.tsx`, `forgot-password/page.tsx`, `dot-meter.tsx`, `copy-button.tsx`, `route-skeleton.tsx`, `reminders-panel.tsx`, `liquid-tabs.tsx`, `chat-notice.tsx`, `donut-chart.tsx`, `trash-view.tsx`, `motion-presets.tsx`, `Stack Toast`, `message-edit.tsx`, `theme-toggle.tsx`, `exams-panel.tsx`, `Report Md`, `Not Found`, `formatNumber`, `citation.tsx`, `AskMessage.tsx`, `kbd.tsx`, `clarifying-question.tsx`, `Resp Probe`, `fixtures.ts`, `password-input.tsx`, `noise-field.tsx`, `usage-meter.tsx`, `calendar.tsx`, `targets-panel.tsx`, `morphing-nav.tsx`, `@tanstack/react-query`, `proof-tilted-wall.tsx`, `message-square-plus.tsx`, `compare-bars.tsx`, `motion`, `calendar-plus.tsx`, `use-ai-workspace.tsx`, `checkmark-circle-02.tsx`, `copy-01.tsx`, `finger-print.tsx`, `notification-01.tsx`, `send-horizontal.tsx`, `activity-01.tsx`, `shield-check.tsx`, `next`, `menu-01.tsx`, `Checkmark Circle`, `bot.tsx`, `useIsMobile`, `showcase-device-gallery.tsx`, `ui-interaction-motion.ts`, `flame.tsx`, `chat-notice.tsx`, `list.tsx`, `moon-02.tsx`, `google-sign-in-button.tsx`, `@animate-ui/react`, `battery-medium-01.tsx`, `approval-card.tsx`, `Hugeicons List`, `refresh.tsx`, `mic.tsx`, `format.ts`, `area-chart.tsx`, `Minus Sign`, `rocket-01.tsx`, `motion-presets.tsx`, `bot-message-square.tsx`, `message-edit.tsx`, `sparkles.tsx`, `user-round.tsx`, `Badge`, `combo-chart.tsx`, `log-mock-flow.tsx`, `pin.tsx`, `components/not-found.tsx`, `Hugeicons Target`, `stepper-input.tsx`, `publicOrigin`, `Alert`, `next.config.ts`, `delete-02.tsx`, `forgot-form.tsx`, `compass.tsx`, `settings-guard.tsx`, `download-01.tsx`, `add-01.tsx`, `arrow-down-01.tsx`, `arrow-right-01.tsx`, `minus-sign.tsx`, `bookmark.tsx`, `calendar-check.tsx`, `Date Semantics`, `chart-no-axes-column.tsx`, `clock-01.tsx`, `cancel-01.tsx`, `chart-column.tsx`, `key-01.tsx`, `target-01.tsx`, `lock-keyhole.tsx`, `logout-01.tsx`, `message-square-text.tsx`, `upload-01.tsx`, `view.tsx`, `clipboard-list.tsx`, `filter-horizontal.tsx`, `20261028000000_ai_credential/migration.sql`, `more-vertical.tsx`, `flash.tsx`, `folder-open.tsx`, `search-01.tsx`, `20261120000000_ai_preferences/migration.sql`, `layout-dashboard.tsx`, `loading-03.tsx`, `sun-03.tsx`, `mail-01.tsx`, `square-kanban.tsx`, `trending-up.tsx`, `play.tsx`, `menu-01.tsx`, `wand-sparkles.tsx`, `panel-left.tsx`, `pause.tsx`, `pencil-edit-02.tsx`, `settings-02.tsx`, `logo-marquee.tsx`, `trophy.tsx`?**
-  _High betweenness centrality (0.385) - this node is a cross-community bridge._
-- **What connects `RFC-1918`, `npx`, `Workspace Header` to the rest of the system?**
+- **Why does `react` connect `react` to `plan-day-view.tsx`, `ai-composer.tsx`, `ai-settings-form.tsx`, `redesigned-sections.tsx`, `mock-form.tsx`, `performance-metrics.ts`, `coo-pigeon.tsx`, `view-model.ts`, `NumberRoll`, `istTodayIso`, `AI Provider & Error Types`, `lib/trash.ts`, `section-data.ts`, `date-picker.tsx`, `my-tasks-view.tsx`, `repository.ts`, `filters-url.ts`, `calendar-rail.tsx`, `useInteractionReducedMotion`, `cn`, `log-mock-flow.tsx`, `empty-state.tsx`, `PlainIcon`, `cn`, `toast-stack.tsx`, `Skeleton`, `usage-limits.tsx`, `Proxy`, `workspace-sidebar.tsx`, `performance-view.tsx`, `auth-shell.tsx`, `app-shell.tsx`, `Chameleon Hideengine`, `sign-in-form.tsx`, `Layout`, `masonry-grid.tsx`, `lucide-react`, `fluted-footer.tsx`, `workspace-sidebar.tsx`, `email-client.ts`, `Performance Test`, `thinking-indicator.tsx`, `scope-scenes.tsx`, `streaming-answer.tsx`, `AskMessage.tsx`, `require-user.ts`, `security-panel.tsx`, `settings-view.tsx`, `Command Palette`, `model-picker.tsx`, `attachment-chip.tsx`, `workspace-command-palette.tsx`, `index.tsx`, `forgot-password/page.tsx`, `dot-meter.tsx`, `copy-button.tsx`, `route-skeleton.tsx`, `reminders-panel.tsx`, `liquid-tabs.tsx`, `donut-chart.tsx`, `motion-presets.tsx`, `Stack Toast`, `theme-toggle.tsx`, `queries/exams.ts`, `date-picker.tsx`, `Report Md`, `Not Found`, `exams-panel.tsx`, `PatternShape`, `lucide-react`, `AskMessage.tsx`, `kbd.tsx`, `clarifying-question.tsx`, `Resp Probe`, `fixtures.ts`, `password-input.tsx`, `noise-field.tsx`, `TextMorph`, `calendar.tsx`, `targets-panel.tsx`, `morphing-nav.tsx`, `proof-tilted-wall.tsx`, `message-square-plus.tsx`, `compare-bars.tsx`, `motion`, `calendar-plus.tsx`, `use-ai-workspace.tsx`, `checkmark-circle-02.tsx`, `copy-01.tsx`, `finger-print.tsx`, `@animate-ui/react`, `send-horizontal.tsx`, `activity-01.tsx`, `shield-check.tsx`, `menu-01.tsx`, `Checkmark Circle`, `bot.tsx`, `useIsMobile`, `fetch-dog.tsx`, `flame.tsx`, `chat-notice.tsx`, `list.tsx`, `moon-02.tsx`, `google-sign-in-button.tsx`, `arrow-left-01.tsx`, `battery-medium-01.tsx`, `approval-card.tsx`, `Hugeicons List`, `refresh.tsx`, `mic.tsx`, `shortDate`, `area-chart.tsx`, `Minus Sign`, `rocket-01.tsx`, `motion-presets.tsx`, `bot-message-square.tsx`, `message-edit.tsx`, `masthead.tsx`, `user-round.tsx`, `onboarding-checklist.tsx`, `pin.tsx`, `components/not-found.tsx`, `use-backup-import.ts`, `attachment-01.tsx`, `Alert`, `next.config.ts`, `delete-02.tsx`, `forgot-form.tsx`, `compass.tsx`, `plus-sign.tsx`, `download-01.tsx`, `share-03.tsx`, `arrow-down-01.tsx`, `sliders-horizontal.tsx`, `minus-sign.tsx`, `calendar-check.tsx`, `Date Semantics`, `chart-no-axes-column.tsx`, `cancel-01.tsx`, `chart-column.tsx`, `key-01.tsx`, `target-01.tsx`, `lock-keyhole.tsx`, `logout-01.tsx`, `message-square-text.tsx`, `upload-01.tsx`, `view.tsx`, `filter-horizontal.tsx`, `20261028000000_ai_credential/migration.sql`, `more-vertical.tsx`, `flash.tsx`, `folder-open.tsx`, `20261120000000_ai_preferences/migration.sql`, `layout-dashboard.tsx`, `loading-03.tsx`, `sun-03.tsx`, `square-kanban.tsx`, `trending-up.tsx`, `play.tsx`, `wand-sparkles.tsx`, `panel-left.tsx`, `pause.tsx`, `pencil-edit-02.tsx`, `settings-02.tsx`, `logo-marquee.tsx`?**
+  _High betweenness centrality (0.441) - this node is a cross-community bridge._
+- **What connects `npx`, `RFC-1918`, `Workspace Header` to the rest of the system?**
   _69 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `plan-day-view.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.0773892773892774 - nodes in this community are weakly interconnected._
+- **Why does `cn()` connect `cn` to `plan-day-view.tsx`, `ai-composer.tsx`, `ai-settings-form.tsx`, `targets-panel.tsx`, `redesigned-sections.tsx`, `view-model.ts`, `my-tasks-view.tsx`, `filters-url.ts`, `calendar-rail.tsx`, `cn`, `log-mock-flow.tsx`, `PlainIcon`, `Skeleton`, `performance-view.tsx`, `auth-shell.tsx`, `route-skeleton.tsx`, `app-shell.tsx`, `plan-facts.ts`, `shortDate`, `sign-in-form.tsx`, `workspace-sidebar.tsx`, `masthead.tsx`, `scope-scenes.tsx`, `AskMessage.tsx`, `require-user.ts`, `settings-view.tsx`, `workspace-command-palette.tsx`, `index.tsx`, `reminders-panel.tsx`, `liquid-tabs.tsx`, `exams-panel.tsx`?**
+  _High betweenness centrality (0.030) - this node is a cross-community bridge._
 - **Should `backup.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.03873239436619718 - nodes in this community are weakly interconnected._
-- **Why does `next` connect `next` to `database`, `@tanstack/react-query`, `view-model.ts`, `require-user.ts`, `requireUser`, `lib/trash.ts`, `filters-url.ts`, `ask/page.tsx`, `cn`, `ask-view-hairline.tsx`, `shortDate`, `fixtures.ts`, `app-shell.tsx`, `sign-in-form.tsx`, `Layout`, `workspace-sidebar.tsx`, `Performance Test`, `Badge`, `log-mock-flow.tsx`, `components/not-found.tsx`, `settings-view.tsx`, `plan-day-view.tsx`, `forgot-form.tsx`, `workspace-command-palette.tsx`, `index.tsx`, `forgot-password/page.tsx`, `route-skeleton.tsx`, `trash-view.tsx`, `fixtures.ts`?**
-  _High betweenness centrality (0.046) - this node is a cross-community bridge._
-- **Should `repository.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.08780841799709724 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.045454545454545456 - nodes in this community are weakly interconnected._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._
