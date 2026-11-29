@@ -1,11 +1,9 @@
 "use client";
 import Link from "next/link";
-import type { ComponentProps } from "react";
 import { PlainIcon } from "@/components/icon";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ProgressRule } from "@/components/shared/plan/plan-shared";
-import { cn } from "@/lib/utils";
 import { longDate, shortDate } from "@/lib/format";
 import {
   dayTypeLabel,
@@ -16,16 +14,17 @@ import type { CalendarEntry, EntryCounts } from "@/lib/plan/calendar-entries";
 import { DaySections, type DayActions } from "./day-sections";
 
 /**
- * The day ledger — the calendar's most characteristic surface.
+ * The day ledger — the calendar's most characteristic surface, and since the
+ * redesign its **one** day detail: the panel that opens when any day is
+ * clicked, on every breakpoint (right-hand peek on desktop, bottom sheet on
+ * phones).
  *
- * A printed timetable has a **margin**: the date sits in a narrow gutter with a
- * vertical rule, and the day's work runs beside it as ruled rows. That is the
- * structure here, rather than a stack of cards. The margin carries what
+ * A printed timetable has a **margin**: the date sits in a narrow gutter with
+ * a vertical rule, and the day's work runs beside it as ruled rows. That is
+ * the structure here, rather than a stack of cards. The margin carries what
  * identifies the day (numeral, weekday, plan position); the body carries a
- * single load line and the four ruled sections.
- *
- * One implementation, three hosts: the Day surface body (`variant="surface"`),
- * the desktop rail (`"rail"`), and the phone drawer (`"drawer"`).
+ * single load line and the four ruled sections — completed work, today's
+ * outstanding work, and everything still ahead all read in one order.
  *
  * Hairline rebuild: the ledger is a token-composed card
  * (rounded-2xl bg-card + inset hairline border); the timetable margin is a
@@ -49,8 +48,6 @@ export type DayLedgerProps = {
   onMarkAllDone?: () => void;
   onGoToToday?: () => void;
   onGoToPlanStart?: () => void;
-  variant?: "surface" | "rail" | "drawer";
-  touchHandlers?: Pick<ComponentProps<"div">, "onTouchStart" | "onTouchEnd">;
 };
 
 export function DayLedger({
@@ -68,17 +65,16 @@ export function DayLedger({
   onMarkAllDone,
   onGoToToday,
   onGoToPlanStart,
-  variant = "surface",
-  touchHandlers,
 }: DayLedgerProps) {
   const inPlan = Boolean(day);
   const isToday = date === today;
-  const nothingAtAll = entries.length === 0;
-  const rail = variant === "rail";
 
-  const body = (
-    <>
-      <div className={cn("flex gap-4 border-b border-border px-4 py-4 sm:px-6", rail && "sm:px-5")}>
+  return (
+    <section
+      className="rounded-2xl bg-card text-card-foreground shadow-[inset_0_0_0_1px_var(--border)]"
+      aria-label={`Schedule for ${longDate(date)}`}
+    >
+      <div className="flex gap-4 border-b border-border px-4 py-4 sm:px-6">
         {/* ---- margin: the date as a ledger entry ---- */}
         <div className="hidden w-16 shrink-0 border-r border-border pr-3 text-center sm:block">
           <span className="block font-serif text-[1.375rem] tabular-nums leading-none text-foreground">
@@ -149,7 +145,7 @@ export function DayLedger({
         entries={entries}
         counts={counts}
         actions={actions}
-        attemptStyle={rail ? "card" : "stamp"}
+        attemptStyle="stamp"
         dense
         emptyHint={
           <EmptyActions
@@ -198,35 +194,6 @@ export function DayLedger({
           </span>
         )}
       </div>
-    </>
-  );
-
-  if (rail) {
-    return (
-      <section
-        className="rounded-2xl bg-card text-card-foreground shadow-[inset_0_0_0_1px_var(--border)]"
-        aria-label="Selected day"
-      >
-        <div className="px-4 pb-2 pt-3.5">
-          <h2 className="text-base font-semibold text-foreground">
-            Selected day
-          </h2>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">
-            Your schedule, tasks and results for this date.
-          </p>
-        </div>
-        <div {...touchHandlers}>{body}</div>
-      </section>
-    );
-  }
-
-  return (
-    <section
-      className="rounded-2xl bg-card text-card-foreground shadow-[inset_0_0_0_1px_var(--border)]"
-      aria-label={`Schedule for ${longDate(date)}`}
-    >
-      <div {...touchHandlers}>{body}</div>
-      {nothingAtAll && null}
     </section>
   );
 }

@@ -40,8 +40,11 @@ const calendarDayLedgerSource = source(
 const calendarSurfaceSource = source(
   "src/app/(workspace)/calendar/_calendar/calendar/calendar-surface.tsx",
 );
-const calendarAgendaSource = source(
-  "src/app/(workspace)/calendar/_calendar/calendar/agenda-view.tsx",
+const calendarHeatmapSource = source(
+  "src/app/(workspace)/calendar/_calendar/calendar/year-heatmap.tsx",
+);
+const calendarDayPanelSource = source(
+  "src/app/(workspace)/calendar/_calendar/calendar/day-drawer.tsx",
 );
 const calendarLayersSource = source(
   "src/app/(workspace)/calendar/_calendar/calendar/layer-toggles.tsx",
@@ -85,7 +88,8 @@ const task5c1Sources = [
   ["event dialog", calendarEventSource],
   ["day ledger", calendarDayLedgerSource],
   ["calendar surface", calendarSurfaceSource],
-  ["agenda", calendarAgendaSource],
+  ["year heatmap", calendarHeatmapSource],
+  ["day panel", calendarDayPanelSource],
   ["layer toggles", calendarLayersSource],
   ["entry rows", calendarEntriesSource],
   ["period navigation", calendarPeriodSource],
@@ -424,8 +428,10 @@ test("Task 5C1 Calendar prose uses readable role tokens with only the documented
   for (const [name, component] of task5c1Sources) {
     /* Hairline rebuild: period navigation's only own copy (the "Any date
        works…" hint) is owned by the Hairline DatePicker's Field, so its type
-       sizes live in that component rather than in this source. */
-    if (name === "period navigation") continue;
+       sizes live in that component rather than in this source. The day panel
+       likewise owns no copy of its own — its visible type is the ledger's and
+       the Sheet chrome's, and its only literal is sr-only. */
+    if (name === "period navigation" || name === "day panel") continue;
     assert.match(
       component,
       /text-\[(?:11|12|13)(?:\.\d+)?px\]/,
@@ -453,28 +459,29 @@ test("Task 5C1 Calendar controls consume shared target and field contracts", () 
     assert.ok(match[0].length > 0, "Hairline checkbox missing its accessible name");
   }
   assert.match(calendarDayLedgerSource, /onClick=\{onMarkAllDone\}/);
-  const agendaGroups = calendarAgendaSource.slice(
-    calendarAgendaSource.indexOf("function AgendaGroups"),
-    calendarAgendaSource.indexOf("function EarlierRanges"),
-  );
-  assert.match(
-    agendaGroups,
-    /onClick=\{\(\) => onGoToDate\(date\)\}[\s\S]*?className="inline-flex/,
-    "AgendaGroups Open is missing the shared target",
-  );
 
-  const earlierRanges = calendarAgendaSource.slice(
-    calendarAgendaSource.indexOf("function EarlierRanges"),
+  /* The redesign's two new surfaces carry the same contracts: the heatmap's
+     cells are real (focusable, selectable) controls, and the day panel is the
+     house Sheet with one edge per breakpoint. */
+  assert.match(
+    calendarHeatmapSource,
+    /tabIndex=\{d\.idx === tabIdx \? 0 : -1\}/,
+    "heatmap cells are not focusable controls",
   );
   assert.match(
-    earlierRanges,
-    /onClick=\{\(\) => setOpen\(\(value\) => !value\)\}[\s\S]*?className="inline-flex/,
-    "EarlierRanges disclosure is missing the shared target",
+    calendarHeatmapSource,
+    /onClick=\{\(\) => !future && onCellSelect\?\.\(dateIso\)\}/,
+    "heatmap cells are missing the shared activation target",
   );
   assert.match(
-    earlierRanges,
-    /onClick=\{\(\) => onGoToDate\(date\)\}[\s\S]*?className="flex w-full/,
-    "EarlierRanges date row is missing the shared target",
+    calendarDayPanelSource,
+    /side=\{isMobile \? "bottom" : "right"\}/,
+    "the day panel must peek from the right on desktop and sheet up on phones",
+  );
+  assert.match(
+    calendarDayPanelSource,
+    /<DayLedger \{\.\.\.ledger\} \/>/,
+    "the day panel body must be the one DayLedger",
   );
 
   for (const [name, component] of task5c1Sources) {
@@ -492,8 +499,10 @@ test("Task 5C1 Calendar action groups use their audited intrinsic and stacked ro
   /* Hairline rebuild: the overlays own their footers (Dialog/Sheet footer
      props), so the legacy action-row roles no longer appear in the calendar
      sources; the day ledger's actions are plain wrapping flex rows. */
-  assert.equal(classTokenCount(calendarAgendaSource, "action-row-stack"), 0);
-  assert.equal(classTokenCount(calendarAgendaSource, "action-row"), 0);
+  assert.equal(classTokenCount(calendarHeatmapSource, "action-row-stack"), 0);
+  assert.equal(classTokenCount(calendarHeatmapSource, "action-row"), 0);
+  assert.equal(classTokenCount(calendarDayPanelSource, "action-row-stack"), 0);
+  assert.equal(classTokenCount(calendarDayPanelSource, "action-row"), 0);
   assert.equal(classTokenCount(calendarEventSource, "action-row-stack"), 0);
   assert.equal(classTokenCount(calendarEventSource, "action-row"), 0);
   assert.equal(classTokenCount(calendarDayLedgerSource, "action-row"), 0);
@@ -520,18 +529,44 @@ test("Task 5C1 presentation edits preserve Calendar callbacks, labels, and selec
     assert.ok(calendarDayLedgerSource.includes(fragment), `ledger contract lost: ${fragment}`);
   }
   for (const fragment of [
-    "setWindowState({ start: selected, days: days + AGENDA_WINDOW })",
-    "onClick={() => onGoToDate(date)}",
-    "onClick={() => setOpen((value) => !value)}",
-    "onClick={() => onGoToDate(today)}",
+    "heatmapValues(index)",
+    "onCellSelect?.(dateIso)",
+    "tabIndex={d.idx === tabIdx ? 0 : -1}",
   ]) {
-    assert.ok(calendarAgendaSource.includes(fragment), `agenda contract lost: ${fragment}`);
+    assert.ok(calendarHeatmapSource.includes(fragment), `heatmap contract lost: ${fragment}`);
   }
   for (const [component, fragments] of [
     [calendarLayersSource, ["onClick={() => onToggle(layer, !active)}", "aria-pressed={active}"]],
     [calendarPeriodSource, ["onClick={() => onStep(-1)}", "onClick={() => onStep(1)}", "if (value) onSelect(value)"]],
-    [calendarMonthSource, ["aria-label={label}", "onClick={onSelect}", "tabIndex={isTabStop ? 0 : -1}"]],
-    [calendarWeekSource, ["aria-label={label}", "onClick={onSelect}", 'layout="column"', 'layout="row"']],
+    [
+      calendarMonthSource,
+      [
+        "aria-label={label}",
+        "onClick={onSelect}",
+        "tabIndex={isTabStop ? 0 : -1}",
+        "<ProgressRing progress={ring} size={12} />",
+        "const ring = progressFraction(units)",
+      ],
+    ],
+    [
+      calendarWeekSource,
+      [
+        "aria-label={label}",
+        "onClick={onSelect}",
+        "aria-pressed={isSelected}",
+        "const ring = progressFraction(units)",
+        "istTimeLabel(now)",
+      ],
+    ],
+    [calendarDayPanelSource, ["side={isMobile ? \"bottom\" : \"right\"}"]],
+    [
+      calendarViewSource,
+      [
+        'mode === "month"',
+        "onCellSelect={selectDay}",
+        "open={dayDrawerOpen}",
+      ],
+    ],
   ] as const) {
     for (const fragment of fragments) {
       assert.ok(component.includes(fragment), `Calendar contract lost: ${fragment}`);
@@ -544,25 +579,30 @@ test("Task 5C2 Calendar local folds query their named containers", () => {
     calendarViewSource,
     /className="[^"]*@container\/cal-page"/,
   );
-  const surfaceStart = calendarViewSource.indexOf(
-    '<div\n        className={\n          mode === "month"',
-  );
-  const surfaceEnd = calendarViewSource.indexOf("</aside>", surfaceStart);
-  assert.notEqual(surfaceStart, -1, "missing Calendar surface/rail region");
-  assert.notEqual(surfaceEnd, -1, "missing Calendar rail end");
-  const surfaceRail = calendarViewSource.slice(surfaceStart, surfaceEnd);
+  /* The KPI summary and year progress sit above the calendar on every
+     breakpoint: plain DOM order, no order utilities, no container-gated
+     flips. The surface region must stay free of viewport-order hacks. */
   for (const fragment of [
-    "@5xl/cal-page:grid-cols-[minmax(0,1.9fr)_minmax(340px,1fr)]",
-    "@3xl/cal-page:block",
-    "@5xl/cal-page:sticky",
-    "@5xl/cal-page:top-[4.25rem]",
-    "@5xl/cal-page:self-start",
+    'className="cal-strip"',
+    'className="cal-heatmap mt-4"',
+    'className="cal-toolbar-slot mt-4"',
+    'className="cal-surface mt-4 min-w-0"',
+    "cal-heatmap mt-4",
   ]) {
-    assert.ok(surfaceRail.includes(fragment), `Calendar fold missing: ${fragment}`);
+    assert.ok(calendarViewSource.includes(fragment), `Calendar section order missing: ${fragment}`);
   }
-  assert.doesNotMatch(surfaceRail, /\b(?:md|xl):/);
-  assert.ok(calendarViewSource.includes('open={isMobile && dayDrawerOpen}'));
-  assert.ok(calendarViewSource.includes('mode === "month" || mode === "week"'));
+  assert.doesNotMatch(calendarViewSource, /order-\d/);
+  const surfaceStart = calendarViewSource.indexOf(
+    '<div className="cal-surface mt-4',
+  );
+  const drawerStart = calendarViewSource.indexOf("<DayDrawer", surfaceStart);
+  assert.notEqual(surfaceStart, -1, "missing Calendar surface region");
+  assert.notEqual(drawerStart, -1, "missing day panel region");
+  const surfaceBody = calendarViewSource.slice(surfaceStart, drawerStart);
+  assert.doesNotMatch(surfaceBody, /\b(?:md|xl):/);
+  assert.ok(calendarViewSource.includes("open={dayDrawerOpen}"));
+  assert.ok(calendarViewSource.includes("onCellSelect={selectDay}"));
+  assert.ok(calendarViewSource.includes('mode === "month" ?'));
 
   assert.match(
     calendarToolbarSource,

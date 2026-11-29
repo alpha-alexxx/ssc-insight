@@ -7,8 +7,10 @@ import {
   countEntries,
   countOn,
   datesBetween,
+  dayUnits,
   DEFAULT_LAYERS,
   entriesFor,
+  heatmapValues,
   layersToMask,
   maskToLayers,
   outOfPlan,
@@ -451,4 +453,119 @@ test("score percentage is clamped and rounded from totals()", () => {
     .filter((entry) => entry.kind === "attempt")
     .map((entry) => (entry.kind === "attempt" ? entry.scorePct : null));
   assert.deepEqual(pcts, [100, 0]);
+});
+
+test("dayUnits weights the plan layer by task and revision, personal by subtasks", () => {
+  const index = build({
+    days: [
+      planDay({
+        day: 10,
+        date: "2026-11-04",
+        tasks: [
+          planTask({ key: "d10:0", date: "2026-11-04" }),
+          planTask({ key: "d10:1", date: "2026-11-04", completed: true }),
+        ],
+        revisionTasks: ["Rev-1: redo wrong questions"],
+        revisionDone: ["0"],
+      }),
+    ],
+    personalTasks: [
+      personal({
+        id: "t1",
+        dueDate: "2026-11-04",
+        status: "in_progress",
+        subtasks: [
+          { id: "s1", title: "one", completed: true },
+          { id: "s2", title: "two", completed: false },
+          { id: "s3", title: "three", completed: false },
+        ],
+      }),
+      personal({ id: "t2", dueDate: "2026-11-04", status: "todo" }),
+    ],
+    attempts: [attempt({ id: "a1", completedAt: "2026-11-04T08:30:00+05:30" })],
+  });
+
+  // plan: 1 of 2 · revision: 1 of 1 · personal: 1 of 3 + 0 of 1 · attempt: none
+  const units = dayUnits(entriesFor(index, "2026-11-04", DEFAULT_LAYERS));
+  assert.deepEqual(units, { done: 3, total: 7 });
+
+  // Attempts are evidence, never progress: no attempts, same units.
+  const noMocks = dayUnits(entriesFor(index, "2026-11-04", ["plan", "tasks"]));
+  assert.deepEqual(noMocks, { done: 3, total: 7 });
+});
+
+test("a completed personal parent cascades over all its subtask units", () => {
+  const index = build({
+    personalTasks: [
+      personal({
+        id: "t1",
+        dueDate: "2026-11-04",
+        status: "completed",
+        subtasks: [
+          { id: "s1", title: "one", completed: false },
+          { id: "s2", title: "two", completed: false },
+        ],
+      }),
+    ],
+  });
+  assert.deepEqual(dayUnits(entriesFor(index, "2026-11-04", DEFAULT_LAYERS)), {
+    done: 2,
+    total: 2,
+  });
+});
+
+test("an empty day has no units, so the ring renders nothing", () => {
+  const index = build({
+    personalTasks: [personal({ id: "t1" })], // undated — excluded from days
+  });
+  assert.deepEqual(dayUnits(entriesFor(index, "2026-11-04", DEFAULT_LAYERS)), {
+    done: 0,
+    total: 0,
+  });
+});
+
+test("heatmapValues counts completed work units plus logged mocks per IST day", () => {
+  const index = build({
+    days: [
+      planDay({
+        day: 10,
+        date: "2026-11-04",
+        tasks: [
+          planTask({ key: "d10:0", date: "2026-11-04", completed: true }),
+          planTask({ key: "d10:1", date: "2026-11-04" }), // untouched
+        ],
+        revisionTasks: ["Rev-1: redo wrong questions"],
+        revisionDone: ["0"],
+      }),
+    ],
+    personalTasks: [
+      personal({ id: "t1", dueDate: "2026-11-05", status: "completed" }),
+    ],
+    attempts: [
+      attempt({ id: "a1", completedAt: "2026-11-04T08:30:00+05:30" }),
+      attempt({ id: "a2", completedAt: "2026-11-03T20:00:00Z" }), // IST 11-04
+    ],
+  });
+
+  // 11-04: 1 plan + 1 revision + 2 mocks = 4 · 11-05: 1 todo = 1
+  assert.deepEqual(index && heatmapValues(index), {
+    "2026-11-04": 4,
+    "2026-11-05": 1,
+  });
+});
+
+test("a day of scheduled-but-untouched work is quiet on the heatmap", () => {
+  const index = build({
+    days: [
+      planDay({
+        day: 10,
+        date: "2026-11-04",
+        tasks: [
+          planTask({ key: "d10:0", date: "2026-11-04" }),
+          planTask({ key: "d10:1", date: "2026-11-04" }),
+        ],
+      }),
+    ],
+  });
+  assert.deepEqual(heatmapValues(index), {});
 });

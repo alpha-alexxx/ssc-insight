@@ -7,7 +7,7 @@ import { isMockType } from "@/lib/plan/view-model";
 
 /**
  * Calendar presentation helpers. Pure class/data functions with no JSX, so the
- * month, week, day and agenda surfaces agree on one grammar.
+ * month, week and day-panel surfaces agree on one grammar.
  *
  * The calendar uses **three kinds of ink** rather than three chip colors:
  * scheduled work is printed (a tinted row with a 2px category rule), personal
@@ -24,9 +24,6 @@ import { isMockType } from "@/lib/plan/view-model";
 /** The mode union lives with the URL mirror. */
 export type CalendarMode = CalendarViewMode;
 
-/** Days rendered per agenda window — one bounded fortnight. */
-export const AGENDA_WINDOW = 14;
-
 export const CALENDAR_MODES: {
   id: CalendarMode;
   label: string;
@@ -35,8 +32,6 @@ export const CALENDAR_MODES: {
 }[] = [
   { id: "month", label: "Month", short: "M", icon: "calendar" },
   { id: "week", label: "Week", short: "W", icon: "layers" },
-  { id: "day", label: "Day", short: "D", icon: "file" },
-  { id: "agenda", label: "Agenda", short: "A", icon: "check" },
 ];
 
 /* ---------- layer toggles and legend ---------- */

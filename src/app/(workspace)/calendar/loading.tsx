@@ -1,8 +1,8 @@
 import { Skeleton } from "@/components/skeleton";
 
 /** Loading skeleton for calendar — mirrors the route's real geometry:
- * a page header, the four-cell metric strip, the toolbar, then the month
- * surface (weekday head + six whole weeks of day cells). */
+ * a page header, the four-cell metric strip, the year-progress strip, the
+ * toolbar, then the month surface (weekday head + six whole weeks of cells). */
 export default function CalendarLoading() {
   return (
     <div
@@ -29,6 +29,11 @@ export default function CalendarLoading() {
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} shape="block" height={92} className="rounded-2xl" />
         ))}
+      </div>
+      {/* The year-progress strip */}
+      <div className="mb-4 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)] sm:p-6">
+        <Skeleton className="h-4 w-56" />
+        <Skeleton className="mt-3 h-20 w-full" />
       </div>
       {/* The toolbar: period title, then movement + mode + layers */}
       <div className="mb-4 border-b border-border pb-3">

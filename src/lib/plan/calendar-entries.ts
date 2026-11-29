@@ -1,5 +1,6 @@
 import { istDateKey } from "@/lib/format";
 import { totals, type Attempt } from "@/lib/domain";
+import type { CalendarUnits } from "@/lib/band-color";
 import {
   effectiveStatus,
   type PersonalTaskView,
@@ -415,4 +416,67 @@ export function outOfPlan(
   endDate: string,
 ): boolean {
   return date < startDate || date > endDate;
+}
+
+/**
+ * The completion units one date's ring draws: the same subtask-weighted math
+ * the /my-tasks rail uses (calendarUnits), extended to the plan layer. A plan
+ * task or revision is one unit; a personal task is one per subtask when it
+ * has any (a completed parent cascades over all of them), one otherwise.
+ * Attempts are evidence, never progress, so they join neither the total nor
+ * the done count. Covered by tests/calendar-entries.test.ts.
+ */
+export function dayUnits(entries: readonly CalendarEntry[]): CalendarUnits {
+  let done = 0;
+  let total = 0;
+  for (const entry of entries) {
+    switch (entry.kind) {
+      case "plan-task":
+        total += 1;
+        if (entry.task.completed) done += 1;
+        break;
+      case "revision":
+        total += 1;
+        if (entry.done) done += 1;
+        break;
+      case "personal": {
+        const subtasks = entry.task.subtasks;
+        if (subtasks.length) {
+          total += subtasks.length;
+          done +=
+            entry.status === "completed"
+              ? subtasks.length
+              : subtasks.filter((sub) => sub.completed).length;
+        } else {
+          total += 1;
+          if (entry.status === "completed") done += 1;
+        }
+        break;
+      }
+      case "attempt":
+        break;
+      default:
+        /* Exhaustiveness: a new entry kind must be weighed above. */
+        entry satisfies never;
+    }
+  }
+  return { done, total };
+}
+
+/**
+ * Per-date activity for the year heatmap: every completed work unit (plan
+ * tasks, revisions, subtask-weighted personal work) plus every mock logged
+ * that IST day. Days with no completed work stay at zero — a full day of
+ * scheduled-but-untouched work is honestly quiet.
+ */
+export function heatmapValues(
+  index: CalendarIndex,
+): Record<string, number> {
+  const values: Record<string, number> = {};
+  for (const [date, bucket] of index.byDate) {
+    const mocks = bucket.filter((entry) => entry.kind === "attempt").length;
+    const value = dayUnits(bucket).done + mocks;
+    if (value > 0) values[date] = value;
+  }
+  return values;
 }
