@@ -264,16 +264,10 @@
     "semantic_hash": "8e05e3dccb403feebea7a611251c4fba"
   },
   "src/app/(workspace)/calendar/_calendar/calendar-view.tsx": {
-    "mtime": 1795508425.8275423,
-    "seen": 1795874426.7950149,
-    "ast_hash": "6d56a9ec76056d1f7719de3bed5f9145",
-    "semantic_hash": "6d56a9ec76056d1f7719de3bed5f9145"
-  },
-  "src/app/(workspace)/calendar/_calendar/calendar/agenda-view.tsx": {
-    "mtime": 1795508425.936751,
-    "seen": 1795874426.795017,
-    "ast_hash": "8f53567d5b42c796c841d7a156c39ec5",
-    "semantic_hash": "8f53567d5b42c796c841d7a156c39ec5"
+    "mtime": 1795948392.4415472,
+    "seen": 1795948878.3956187,
+    "ast_hash": "4a8bbb4e9affb4e24fd475be57dc2312",
+    "semantic_hash": ""
   },
   "src/app/(workspace)/calendar/_calendar/calendar/calendar-metrics.tsx": {
     "mtime": 1795939797.826115,
@@ -294,16 +288,16 @@
     "semantic_hash": "3cbabb0832b68be69567024d63aa9aa8"
   },
   "src/app/(workspace)/calendar/_calendar/calendar/day-drawer.tsx": {
-    "mtime": 1795508426.17112,
-    "seen": 1795874426.795025,
-    "ast_hash": "8c840b38fc32ccede9108de2cfe075ab",
-    "semantic_hash": "8c840b38fc32ccede9108de2cfe075ab"
+    "mtime": 1795947472.3221672,
+    "seen": 1795948878.3956409,
+    "ast_hash": "73ba6d3e56f6fa99fdba1d4c03470837",
+    "semantic_hash": ""
   },
   "src/app/(workspace)/calendar/_calendar/calendar/day-ledger.tsx": {
-    "mtime": 1795508426.230113,
-    "seen": 1795874426.7950268,
-    "ast_hash": "d6cc77a85df8a5b6122c06802394cdfd",
-    "semantic_hash": "d6cc77a85df8a5b6122c06802394cdfd"
+    "mtime": 1795947462.1260436,
+    "seen": 1795948878.3956459,
+    "ast_hash": "6186209a53345d098772928918a1ac84",
+    "semantic_hash": ""
   },
   "src/app/(workspace)/calendar/_calendar/calendar/day-sections.tsx": {
     "mtime": 1795508426.2827766,
@@ -324,16 +318,16 @@
     "semantic_hash": "d09884e259844e02e66511e9d902fc58"
   },
   "src/app/(workspace)/calendar/_calendar/calendar/month-grid.tsx": {
-    "mtime": 1795508426.4306011,
-    "seen": 1795874426.795033,
-    "ast_hash": "c9da65db86a209fa0a942f5eb8300a50",
-    "semantic_hash": "c9da65db86a209fa0a942f5eb8300a50"
+    "mtime": 1795948392.5178277,
+    "seen": 1795948878.3956697,
+    "ast_hash": "15a73e7189b82f82e74a2136345bbb10",
+    "semantic_hash": ""
   },
   "src/app/(workspace)/calendar/_calendar/calendar/period-nav.tsx": {
-    "mtime": 1795508426.4786417,
-    "seen": 1795874426.7950346,
-    "ast_hash": "3a967b917ef93e08f6ead1c20c942534",
-    "semantic_hash": "3a967b917ef93e08f6ead1c20c942534"
+    "mtime": 1795947202.9847126,
+    "seen": 1795948878.3956745,
+    "ast_hash": "f47928a795dc5f2408d401cc1f212b63",
+    "semantic_hash": ""
   },
   "src/app/(workspace)/calendar/_calendar/calendar/personal-task-drawer.tsx": {
     "mtime": 1795508426.5284162,
@@ -342,16 +336,16 @@
     "semantic_hash": "62f333c8df90c0d5e970a0ffad43ad95"
   },
   "src/app/(workspace)/calendar/_calendar/calendar/visuals.ts": {
-    "mtime": 1795508426.5759003,
-    "seen": 1795874426.7950382,
-    "ast_hash": "29d8100ba8eaa2418aec27d1c6b1ee92",
-    "semantic_hash": "29d8100ba8eaa2418aec27d1c6b1ee92"
+    "mtime": 1795947197.3660893,
+    "seen": 1795948878.3956838,
+    "ast_hash": "0e8c6e0c7b41dfdc051716e87d049558",
+    "semantic_hash": ""
   },
   "src/app/(workspace)/calendar/_calendar/calendar/week-view.tsx": {
-    "mtime": 1795508426.6312172,
-    "seen": 1795874426.7950397,
-    "ast_hash": "ce78847eaff9b8529e5a88f526430df9",
-    "semantic_hash": "ce78847eaff9b8529e5a88f526430df9"
+    "mtime": 1795947790.954671,
+    "seen": 1795948878.3956883,
+    "ast_hash": "f27faa66d2c474406dd54731eae7b968",
+    "semantic_hash": ""
   },
   "src/app/(workspace)/calendar/_calendar/event-dialog.tsx": {
     "mtime": 1795508426.7011185,
@@ -366,10 +360,10 @@
     "semantic_hash": "24e7cd1b47f8987a8f9a819faef0cded"
   },
   "src/app/(workspace)/calendar/loading.tsx": {
-    "mtime": 1795508426.837921,
-    "seen": 1795874426.7950447,
-    "ast_hash": "e1bc713ae5eb71f0b5e16c5b1a67d4be",
-    "semantic_hash": "e1bc713ae5eb71f0b5e16c5b1a67d4be"
+    "mtime": 1795947696.9231393,
+    "seen": 1795948878.3957074,
+    "ast_hash": "b0f7a4a2972f9ad5581427105a91ef46",
+    "semantic_hash": ""
   },
   "src/app/(workspace)/calendar/page.tsx": {
     "mtime": 1795508426.9000063,
@@ -3066,10 +3060,10 @@
     "semantic_hash": "c484861004a65734ea4a21f69513ddaa"
   },
   "src/lib/calendar-url.ts": {
-    "mtime": 1795508455.733389,
-    "seen": 1795874426.79583,
-    "ast_hash": "6e9a7aeaa667fa1137b5d04f07200f33",
-    "semantic_hash": "6e9a7aeaa667fa1137b5d04f07200f33"
+    "mtime": 1795947188.5321956,
+    "seen": 1795948878.397025,
+    "ast_hash": "f4cc04752d279bf8711cf24763ef8436",
+    "semantic_hash": ""
   },
   "src/lib/db.ts": {
     "mtime": 1795508455.7803566,
@@ -3150,10 +3144,10 @@
     "semantic_hash": "6dced7ded4e9c4c91df8bee5b9af27fa"
   },
   "src/lib/plan/calendar-entries.ts": {
-    "mtime": 1795508456.7089279,
-    "seen": 1795874426.795853,
-    "ast_hash": "524f0bfbefe36147c411a5e81f0ac6dc",
-    "semantic_hash": "524f0bfbefe36147c411a5e81f0ac6dc"
+    "mtime": 1795947165.5361528,
+    "seen": 1795948878.3970597,
+    "ast_hash": "e2871d37b63a63f0dc14a2fe648914e9",
+    "semantic_hash": ""
   },
   "src/lib/plan/plan.ts": {
     "mtime": 1795508456.7666361,
@@ -3480,16 +3474,16 @@
     "semantic_hash": "42f349e7bde2c45fb7b68c5578ce9dc4"
   },
   "tests/calendar-entries.test.ts": {
-    "mtime": 1795464265.531245,
-    "seen": 1795874426.7959483,
-    "ast_hash": "708e20d238c0a6002d9b5538d9685d57",
-    "semantic_hash": "708e20d238c0a6002d9b5538d9685d57"
+    "mtime": 1795948018.0468047,
+    "seen": 1795948878.3972158,
+    "ast_hash": "e167ce6a25dd06fc9fcbefd422d374cc",
+    "semantic_hash": ""
   },
   "tests/calendar-url.test.ts": {
-    "mtime": 1795464265.5317528,
-    "seen": 1795874426.79595,
-    "ast_hash": "03c383e89ed56004149da60202145f8e",
-    "semantic_hash": "03c383e89ed56004149da60202145f8e"
+    "mtime": 1795947973.6166427,
+    "seen": 1795948878.3972178,
+    "ast_hash": "f0c56e21a24e4afb861c4670cb656c05",
+    "semantic_hash": ""
   },
   "tests/chat-history.test.ts": {
     "mtime": 1795464265.5317528,
@@ -3642,9 +3636,9 @@
     "semantic_hash": "5378348a872eb23b92fcb3a7ce03b133"
   },
   "tests/responsive-ui-contract.test.ts": {
-    "mtime": 1795942409.2495492,
-    "seen": 1795942868.9276328,
-    "ast_hash": "f1ab67971cb4004f01c2970d4336a8ef",
+    "mtime": 1795947959.2647128,
+    "seen": 1795948878.3972864,
+    "ast_hash": "27a12f283192ba629d72f730204dc7ef",
     "semantic_hash": ""
   },
   "tests/routes.test.ts": {
@@ -3756,15 +3750,15 @@
     "semantic_hash": "1ba2a084f98c5677307ea5d378e073a9"
   },
   "AGENTS.md": {
-    "mtime": 1795891039.2789824,
-    "seen": 1795892120.3502471,
-    "ast_hash": "f780390ca34b48e2472a3701e1962a59",
+    "mtime": 1795948614.1230607,
+    "seen": 1795948878.397339,
+    "ast_hash": "90dbaaca95d4e0636d455720cd42916b",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1795891039.3593564,
-    "seen": 1795892120.35025,
-    "ast_hash": "d7e09931a29143ac4bfc9a98b27c73da",
+    "mtime": 1795948649.402311,
+    "seen": 1795948878.3973413,
+    "ast_hash": "3b1c65ca8c53d53a861dccca6e206450",
     "semantic_hash": ""
   },
   "DESIGN.md": {
@@ -4413,6 +4407,30 @@
     "mtime": 1795939725.2258916,
     "seen": 1795942868.9267013,
     "ast_hash": "423c1933e6fffd2e79f47e37990ddd23",
+    "semantic_hash": ""
+  },
+  "src/app/(workspace)/calendar/_calendar/calendar/year-heatmap.tsx": {
+    "mtime": 1795947870.9993203,
+    "seen": 1795948878.3956933,
+    "ast_hash": "151b094bbbb69c25bffcaf1307b9c3d9",
+    "semantic_hash": ""
+  },
+  "src/components/hyperblur/app-calendar-month.tsx": {
+    "mtime": 1795946894.912899,
+    "seen": 1795948878.3964875,
+    "ast_hash": "618e8564d5edeb0db8ccc594c2b2dc8f",
+    "semantic_hash": ""
+  },
+  "src/components/hyperblur/app-calendar-week.tsx": {
+    "mtime": 1795946895.3373938,
+    "seen": 1795948878.3964903,
+    "ast_hash": "d54a306d4041a98f16e432c1c46d8685",
+    "semantic_hash": ""
+  },
+  "src/components/hyperblur/heatmap-calendar.tsx": {
+    "mtime": 1795946895.8294134,
+    "seen": 1795948878.3965125,
+    "ast_hash": "41fe5c9ff8082c3c39a1f540ac5399d4",
     "semantic_hash": ""
   },
   "package-lock.json": {

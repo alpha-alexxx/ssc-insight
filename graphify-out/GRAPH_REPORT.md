@@ -1,7 +1,7 @@
 # Graph Report - ssc-insight  (2026-11-29)
 
 ## Corpus Check
-- 727 files · ~586,337 words
+- 727 files · ~586,685 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 4, .css 2, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 116,500 input · 41,800 output
 
 ## Graph Freshness
-- Built from commit: `b5cf9ea5`
+- Built from commit: `e4e6ba04`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -291,10 +291,10 @@
 10. `@animate-ui/react` - 82 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Score Progress Metaphor` --conceptually_related_to--> `MockTrend()`  [INFERRED]
-  public/landing/ink-trend.png → src/components/landing/mockups/data-parts.tsx
 - `Ink Trend Brush Illustration` --conceptually_related_to--> `Landing()`  [AMBIGUOUS]
   public/landing/ink-trend.png → src/components/landing/index.tsx
+- `Score Progress Metaphor` --conceptually_related_to--> `MockTrend()`  [INFERRED]
+  public/landing/ink-trend.png → src/components/landing/mockups/data-parts.tsx
 - `parse()` --calls--> `parseTodoProposals()`  [EXTRACTED]
   tests/ai-todos.test.ts → src/lib/ai/todos.ts
 - `Six palettes onto Hairline tokens (approved)` --semantically_similar_to--> `Six brand palettes (data-palette)`  [INFERRED] [semantically similar]
@@ -1095,13 +1095,13 @@ Nodes (4): LogoMarquee(), LogoMarqueeProps, subscribeReduced(), useReducedMotion
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `react` to `entry-rows.tsx`, `backup.ts`, `my-tasks-view.tsx`, `ai-settings-form.tsx`, `redesigned-sections.tsx`, `mock-form.tsx`, `coo-pigeon.tsx`, `calendar-view.tsx`, `NumberRoll`, `view-model.ts`, `AI Provider & Error Types`, `lib/trash.ts`, `section-data.ts`, `date-picker.tsx`, `my-tasks-view.tsx`, `repository.ts`, `filters-url.ts`, `istTodayIso`, `useInteractionReducedMotion`, `compare-view.tsx`, `log-mock-flow.tsx`, `empty-state.tsx`, `PlainIcon`, `Button`, `toast-stack.tsx`, `trash-view.tsx`, `usage-limits.tsx`, `Proxy`, `workspace-sidebar.tsx`, `performance-view.tsx`, `auth-shell.tsx`, `app-shell.tsx`, `Chameleon Hideengine`, `sign-in-form.tsx`, `Layout`, `masonry-grid.tsx`, `lucide-react`, `ask-view-hairline.tsx`, `workspace-sidebar.tsx`, `Email Client`, `email-client.ts`, `thinking-indicator.tsx`, `Skeleton`, `streaming-answer.tsx`, `AskMessage.tsx`, `require-user.ts`, `security-panel.tsx`, `settings-view.tsx`, `@tanstack/react-query`, `Command Palette`, `format.ts`, `attachment-chip.tsx`, `attempt-match.ts`, `workspace-command-palette.tsx`, `index.tsx`, `mock-form-v2.tsx`, `copy-button.tsx`, `route-skeleton.tsx`, `reminders-panel.tsx`, `liquid-tabs.tsx`, `donut-chart.tsx`, `Badge`, `Stack Toast`, `app-calendar-month.tsx`, `theme-toggle.tsx`, `queries/exams.ts`, `Report Md`, `Not Found`, `app-calendar-week.tsx`, `formatNumber`, `citation.tsx`, `AskMessage.tsx`, `kbd.tsx`, `year-heatmap.tsx`, `fixtures.ts`, `Resp Probe`, `fixtures.ts`, `password-input.tsx`, `noise-field.tsx`, `TextMorph`, `calendar.tsx`, `targets-panel.tsx`, `morphing-nav.tsx`, `heatmap-calendar.tsx`, `proof-tilted-wall.tsx`, `message-square-plus.tsx`, `motion`, `calendar-plus.tsx`, `@animate-ui/react`, `copy-01.tsx`, `finger-print.tsx`, `add-01.tsx`, `send-horizontal.tsx`, `shield-check.tsx`, `prompt-composer.tsx`, `menu-01.tsx`, `Checkmark Circle`, `bot.tsx`, `useIsMobile`, `stepper-input.tsx`, `usage-meter.tsx`, `flame.tsx`, `chat-notice.tsx`, `list.tsx`, `moon-02.tsx`, `google-sign-in-button.tsx`, `arrow-left-01.tsx`, `battery-medium-01.tsx`, `Hugeicons List`, `refresh.tsx`, `mic.tsx`, `cn`, `area-chart.tsx`, `Minus Sign`, `add-route.tsx`, `motion-presets.tsx`, `bot-message-square.tsx`, `require-user.ts`, `message-edit.tsx`, `masthead.tsx`, `user-round.tsx`, `diamond-grid.tsx`, `sparkline.tsx`, `pin.tsx`, `components/not-found.tsx`, `use-ai-workspace.tsx`, `arrow-right-01.tsx`, `Alert`, `next.config.ts`, `bell-ring.tsx`, `forgot-form.tsx`, `compass.tsx`, `plus-sign.tsx`, `download-01.tsx`, `share-03.tsx`, `arrow-down-01.tsx`, `sliders-horizontal.tsx`, `minus-sign.tsx`, `bookmark.tsx`, `calendar-check.tsx`, `Date Semantics`, `chart-no-axes-column.tsx`, `clipboard-list.tsx`, `clock-01.tsx`, `chart-column.tsx`, `key-01.tsx`, `target-01.tsx`, `flag.tsx`, `gauge.tsx`, `message-square-text.tsx`, `mail-01.tsx`, `view.tsx`, `notification-01.tsx`, `filter-horizontal.tsx`, `20261028000000_ai_credential/migration.sql`, `more-vertical.tsx`, `flash.tsx`, `folder-open.tsx`, `trophy.tsx`, `20261120000000_ai_preferences/migration.sql`, `layout-dashboard.tsx`, `loading-03.tsx`, `sun-03.tsx`, `view.tsx`, `square-kanban.tsx`, `trending-up.tsx`, `play.tsx`, `stats-counters.tsx`, `wand-sparkles.tsx`, `panel-left.tsx`, `pause.tsx`, `pencil-edit-02.tsx`, `logo-marquee.tsx`?**
-  _High betweenness centrality (0.421) - this node is a cross-community bridge._
+  _High betweenness centrality (0.405) - this node is a cross-community bridge._
 - **What connects `npx`, `RFC-1918`, `Workspace Header` to the rest of the system?**
   _69 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `backup.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.03538812785388128 - nodes in this community are weakly interconnected._
 - **Why does `next` connect `next` to `RequestError`, `calendar-view.tsx`, `view-model.ts`, `requireUser`, `lib/trash.ts`, `filters-url.ts`, `trash-view.tsx`, `auth-shell.tsx`, `publicOrigin`, `app-shell.tsx`, `sign-in-form.tsx`, `cn`, `Layout`, `add-route.tsx`, `ask-view-hairline.tsx`, `workspace-sidebar.tsx`, `require-user.ts`, `Email Client`, `masthead.tsx`, `proxy.ts`, `components/not-found.tsx`, `@tanstack/react-query`, `format.ts`, `forgot-form.tsx`, `workspace-command-palette.tsx`, `index.tsx`, `mock-form-v2.tsx`, `route-skeleton.tsx`, `Badge`?**
-  _High betweenness centrality (0.033) - this node is a cross-community bridge._
+  _High betweenness centrality (0.034) - this node is a cross-community bridge._
 - **Should `repository.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.10241545893719807 - nodes in this community are weakly interconnected._
 
