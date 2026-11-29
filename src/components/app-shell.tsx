@@ -6,7 +6,6 @@ import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { PanelLeftIcon } from "@/components/animate-ui/icons/hugeicons/panel-left";
 import { Sheet } from "@/components/sheet";
-import { Tooltip } from "@/components/tooltip";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
   WorkspaceSidebarBody,
@@ -156,9 +155,7 @@ export function AppFrame({
       >
         <AppHeader
           onOpenSearch={onOpenSearch}
-          onToggleSidebar={toggleExpanded}
           onOpenMobileNav={() => setMobileOpen(true)}
-          sidebarExpanded={expanded}
           searchSlot={searchSlot}
         />
         {/* Where-you-are strip: under the app bar so the header row stays clean
@@ -200,25 +197,23 @@ export function AppFrame({
  */
 export function AppHeader({
   onOpenSearch,
-  onToggleSidebar,
   onOpenMobileNav,
-  sidebarExpanded,
   searchSlot,
 }: {
   onOpenSearch: () => void;
-  onToggleSidebar: () => void;
   onOpenMobileNav: () => void;
-  sidebarExpanded: boolean;
   searchSlot?: ReactNode;
 }) {
-  // Render-conditioned on the viewport, not CSS-hidden: the collapse toggle
-  // must not exist on phones at all (no paint, no focus, no tooltip), and the
-  // hook's 768px breakpoint matches the sidebar's own md: geometry exactly.
+  // Render-conditioned on the viewport, not CSS-hidden: the phone nav trigger
+  // must not exist on desktop at all (no paint, no focus), and the hook's
+  // 768px breakpoint matches the sidebar's own md: geometry exactly. The
+  // desktop fold lives in the sidebar's brand row — the header stays clean.
   const isMobile = useIsMobile();
 
   return (
     <header className="sticky inset-x-0 top-0 z-20 flex h-14 w-full shrink-0 items-center gap-1 border-b border-border bg-background/95 px-2 backdrop-blur-sm sm:gap-2 sm:px-4">
-      {/* Mobile: open the nav Sheet. Desktop: fold/unfold the sidebar rail. */}
+      {/* Phones only: open the nav Sheet. Desktop renders nothing here — the
+          sidebar's own brand-row button folds/unfolds the rail. */}
       {isMobile ? (
         <Button
           variant="ghost"
@@ -229,21 +224,7 @@ export function AppHeader({
         >
           <PanelLeftIcon size={16} animateOnHover animateOnTap />
         </Button>
-      ) : (
-        <Tooltip
-          content={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
-        >
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onToggleSidebar}
-            aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
-            className="size-8"
-          >
-            <PanelLeftIcon size={16} animateOnHover animateOnTap />
-          </Button>
-        </Tooltip>
-      )}
+      ) : null}
 
       {/* The pill claims the free width on phones; from `sm` it is the fixed pill
           it has always been, so the header's existing balance is untouched. */}
