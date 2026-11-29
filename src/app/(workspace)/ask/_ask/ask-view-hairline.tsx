@@ -424,14 +424,15 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
   );
 
   return (
-    // Real chrome above the page: the sticky 3.5rem header plus the wrappers'
-    // TOP padding (py-4, md:py-5) — SidebarInset's main and .workspace-content.
+    // Real chrome above the page: the sticky 3.5rem header, the universal
+    // breadcrumb strip (~2rem: its pt-3 + one 13px crumb line), and the
+    // wrappers' TOP padding (py-4, md:py-5) — main and .workspace-content.
     // The BOTTOM padding is given back with -mb-8/-mb-10 below, so the composer
     // dock sits at the screen edge; the height adds that bottom 2/2.5rem back
-    // to the column (5.5 = 3.5+2, 6 = 3.5+2.5). Anything short of the real
+    // to the column (7.5 = 3.5+2+2, 8 = 3.5+2.5+2). Anything short of the real
     // chrome leaves the root taller than the viewport, and the page — not the
     // conversation — scrolls under the keyboard on a phone.
-    <div className="-mb-8 flex h-[calc(100dvh-5.5rem)] min-h-0 min-w-0 flex-col gap-2 overflow-hidden md:-mb-10 md:h-[calc(100dvh-6rem)]">
+    <div className="-mb-8 flex h-[calc(100dvh-7.5rem)] min-h-0 min-w-0 flex-col gap-2 overflow-hidden md:-mb-10 md:h-[calc(100dvh-8rem)]">
       {/* ── header ───────────────────────────────────────── */}
       <PageHeader
         density="compact"

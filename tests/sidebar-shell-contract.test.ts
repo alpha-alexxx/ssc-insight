@@ -40,6 +40,7 @@ const adapter = code(source("src/components/workspace-command-palette.tsx"));
 const nav = code(source("src/components/liquid-nav.tsx"));
 const sheet = code(source("src/components/sheet.tsx"));
 const tabs = code(source("src/components/liquid-tabs.tsx"));
+const breadcrumb = code(source("src/components/breadcrumb.tsx"));
 
 /** Just `NavItem` — the footer's Settings/Trash pair is a different surface and keeps its own fill. */
 const navItem = sidebar.slice(
@@ -259,4 +260,29 @@ test("the chrome keeps the shell's route callbacks wired", () => {
   assert.match(shell, /onAddMock: \(\) => void;/, "the shell owns the Log-a-mock action");
   assert.doesNotMatch(shell, /onOpenSettings|onOpenTrash/, "Settings/Trash route through the shell's own go()");
   assert.match(sidebar, /onGoTo: \(next: "settings" \| "trash"\) => void;/, "the sidebar routes Settings/Trash");
+});
+
+test("the where-you-are strip is universal and two crumbs long", () => {
+  assert.match(shell, /aria-label="Breadcrumb"/, "the strip is the one shell-level breadcrumb nav");
+  assert.doesNotMatch(shell, /view !== "ask"/, "every view gets the strip — /ask included");
+  assert.match(
+    shell,
+    /\{ label: "Workspace", href: VIEW_HREF\.dashboard \}/,
+    "the root crumb links to the dashboard",
+  );
+  assert.match(
+    shell,
+    /\{ label: VIEW_META\[view\]\.label \}/,
+    "the last crumb is the page name, not a link",
+  );
+  assert.doesNotMatch(shell, /navGroupForView/, "the group crumb retired with the two-crumb trail");
+});
+
+test("the breadcrumb speaks the Hyperblur grammar in house tokens", () => {
+  assert.match(breadcrumb, /aria-current="page"/, "the last crumb is the page");
+  assert.match(breadcrumb, /brc-label/, "labels truncate through the width var");
+  assert.match(breadcrumb, /brc-link/, "links carry the hover underline sweep");
+  assert.match(breadcrumb, /m4\.5 2\.5 3\.5 3\.5-3\.5 3\.5/, "the separator is the Hyperblur chevron");
+  assert.match(breadcrumb, /@container \(max-width: 359px\)/, "labels shrink under a 359px container");
+  assert.doesNotMatch(breadcrumb, /#[0-9a-fA-F]{3,8}\b/, "no hardcoded hexes — tokens only");
 });

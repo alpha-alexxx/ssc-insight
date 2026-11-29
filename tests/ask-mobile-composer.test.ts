@@ -43,18 +43,20 @@ const answer = code(source("src/app/(workspace)/ask/_ask/AskMessage.tsx"));
 const page = code(source("src/app/(workspace)/ask/page.tsx"));
 
 test("the root is sized by the real chrome, not a guessed header height", () => {
-  // 56px sticky header + the TWO nested py-4 wrappers (SidebarInset's main and
-  // .workspace-content) = 7.5rem on phones; md:py-5 twice = 8.5rem from md.
-  // The first cut guessed one wrapper and left 32px of page scroll.
+  // 56px sticky header + the universal where-you-are strip (~2rem: its pt-3
+  // and one 13px crumb line) + the TWO nested py-4 wrappers (SidebarInset's
+  // main and .workspace-content) = 7.5rem on phones; md:py-5 twice = 8rem
+  // from md. The first cut guessed one wrapper and left 32px of page scroll;
+  // the strip joined the chrome when the breadcrumb went universal.
   assert.match(
     view,
-    /h-\[calc\(100dvh-5\.5rem\)\]/,
-    "mobile root height = 56px header + top wrapper padding; the bottom padding is returned via -mb-8",
+    /h-\[calc\(100dvh-7\.5rem\)\]/,
+    "mobile root height = 56px header + the where-you-are strip + top wrapper padding; the bottom padding is returned via -mb-8",
   );
   assert.match(
     view,
-    /md:h-\[calc\(100dvh-6rem\)\]/,
-    "md: the height adds the returned bottom padding back (3.5+2.5)",
+    /md:h-\[calc\(100dvh-8rem\)\]/,
+    "md: the height adds the returned bottom padding back (3.5+2.5+2)",
   );
   assert.ok(
     !/app-header-h/.test(view),
@@ -241,7 +243,7 @@ test("the composer dock reaches the screen edge", () => {
   assert.match(view, /md:-mb-10/, "and 2×20px from md");
   assert.match(
     view,
-    /h-\[calc\(100dvh-5\.5rem\)\]/,
+    /h-\[calc\(100dvh-7\.5rem\)\]/,
     "the column height adds the returned padding back",
   );
 });

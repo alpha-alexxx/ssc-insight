@@ -145,19 +145,10 @@ function SettingsBody({
   busy: boolean;
 }) {
   const reduce = useReducedMotion();
-  const guard = useSettingsGuard();
-  const isDirty = Boolean(guard.activeDraft?.isDirty);
 
   const activeMeta = useMemo(
     () =>
       SETTINGS_SECTIONS.find((s) => s.id === section) ?? SETTINGS_SECTIONS[0],
-    [section],
-  );
-
-  const activeGroupTitle = useMemo(
-    () =>
-      SECTION_GROUPS.find((g) => g.items.includes(section))?.title ??
-      "Settings",
     [section],
   );
 
@@ -179,55 +170,8 @@ function SettingsBody({
 
       {/* ── Content column ── */}
       <div className={cn("min-w-0 max-w-full space-y-4")}>
-        {/* Breadcrumb + status */}
-        <div
-          className={cn(
-            "flex flex-wrap items-center justify-between gap-2 rounded-xl",
-            "border border-border/60 bg-card/50 px-4 py-2.5 backdrop-blur-sm",
-          )}
-        >
-          <nav
-            aria-label="Breadcrumb"
-            className={cn("flex min-w-0 items-center gap-1.5 text-xs")}
-          >
-            <span className={cn("truncate font-medium text-muted-foreground")}>
-              {activeGroupTitle}
-            </span>
-            <Icon name="chevronRight" size={12} tone="muted" />
-            <span className={cn("truncate font-semibold text-foreground")}>
-              {activeMeta.label}
-            </span>
-          </nav>
-
-          <div className={cn("flex shrink-0 items-center gap-2")}>
-            {isDirty ? (
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full bg-amber-500/10",
-                  "px-2.5 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400",
-                )}
-              >
-                <span
-                  className={cn(
-                    "size-1.5 animate-pulse rounded-full bg-amber-500",
-                  )}
-                />
-                Unsaved edits
-              </span>
-            ) : (
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5 text-[11px] text-muted-foreground",
-                )}
-              >
-                <span
-                  className={cn("size-1.5 rounded-full bg-emerald-500/70")}
-                />
-                All changes saved
-              </span>
-            )}
-          </div>
-        </div>
+        {/* Where-you-are is the shell's universal breadcrumb strip; the
+            save bar below carries the dirty state, so no local pill. */}
 
         {/* Active panel */}
         <AnimatePresence mode="wait" initial={false}>
