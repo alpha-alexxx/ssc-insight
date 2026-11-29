@@ -35,7 +35,7 @@ export function PageHeader({
         className,
       )}
     >
-      <div className={cn("flex min-w-0 items-start", compact ? "gap-2" : "gap-3")}>
+      <div className={cn("flex min-w-0 flex-1 items-start", compact ? "gap-2" : "gap-3")}>
         {icon && <div className="shrink-0 pt-0.5">{icon}</div>}
         <div className="min-w-0">
           <h1
