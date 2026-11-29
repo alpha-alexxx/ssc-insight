@@ -1,5 +1,6 @@
 "use client";
 
+import { MetricBand, MetricCell } from "@/components/metric-strip";
 import type { Analytics } from "@/lib/analytics";
 import { headlineMetrics } from "@/lib/performance-metrics";
 import { formatNumber as n } from "@/lib/domain";
@@ -7,6 +8,7 @@ import { shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const dateLabel = shortDate;
+const ROLL_FORMAT = { maximumFractionDigits: 1 } as const;
 
 /**
  * The score band: the KPI strip that re-reads with every scope/filter change.
@@ -14,7 +16,9 @@ const dateLabel = shortDate;
  * This is the /performance rendering of the same `headlineMetrics()` figures
  * the shared score band draws — the derivation stays in one place in
  * `@/lib/performance-metrics` so a figure shown here and a figure shown on
- * the dashboard preview cannot diverge. Composed from tokens only.
+ * the dashboard preview cannot diverge. The band itself is the shared
+ * `metric-strip` family: the same serif rolling cells every other surface
+ * renders, with the explicit per-count column plans this page needs.
  */
 export function ScoreMetrics({ analytics }: { analytics: Analytics }) {
   const metrics = headlineMetrics(analytics);
@@ -24,88 +28,40 @@ export function ScoreMetrics({ analytics }: { analytics: Analytics }) {
   /* On the full-mock scope the paper's own unit is marks, so the headline
    * shows marks and puts the percentage in the hint. Everywhere else the
    * percentage is the only comparable figure. */
-  const figure = (percentage: number | null, score: number | null = null) =>
-    percentage == null
-      ? "—"
-      : isFull && score != null
-        ? n(score)
-        : `${n(percentage)}%`;
+  const figureValue = (
+    percentage: number | null,
+    score: number | null = null,
+  ): { value: string; roll: { value: number; suffix?: string } | null } => {
+    if (percentage == null) return { value: "—", roll: null };
+    if (isFull && score != null)
+      return {
+        value: `${n(score)}`,
+        roll: { value: score },
+      };
+    return { value: `${n(percentage)}%`, roll: { value: percentage, suffix: "%" } };
+  };
 
-  const deltaTone =
+  const deltaEntry =
     delta == null || Math.abs(delta) <= 0.05
-      ? "text-muted-foreground"
-      : delta > 0
-        ? "text-success"
-        : "text-destructive";
+      ? null
+      : {
+          tone: delta > 0 ? "is-up" : "is-down",
+          label: `${delta > 0 ? "+" : ""}${n(delta)} pts`,
+        };
 
-  const cells: {
-    key: string;
-    label: string;
-    value: string;
-    extra: React.ReactNode;
-    hint: string;
-    tone?: string;
-  }[] = [
-    {
-      key: "latest",
-      label: "Latest",
-      value: latest ? figure(latest.percentage, latest.score) : "—",
-      extra:
-        delta != null && Math.abs(delta) > 0.05 ? (
-          <span className={cn("text-xs font-medium", deltaTone)}>
-            {delta > 0 ? "+" : ""}
-            {n(delta)} pts
-          </span>
-        ) : null,
-      hint: latest
-        ? `${dateLabel(latest.date)} · ${n(latest.percentage)}%`
-        : "Log a mock to begin",
-    },
-    {
-      key: "average",
-      label: "Average",
-      value: figure(average.value, average.marks),
-      extra: null,
-      hint: average.value != null ? average.hint : "no results yet",
-    },
-    {
-      key: "best",
-      label: "Best",
-      value: figure(best.value, best.marks),
-      extra: null,
-      hint: best.hint,
-    },
-    {
-      key: "accuracy",
-      label: "Accuracy",
-      value: accuracy.value == null ? "—" : `${n(accuracy.value)}%`,
-      extra: null,
-      hint: accuracy.hint,
-    },
-    ...(targetGap.value != null
-      ? [
-          {
-            key: "target-gap",
-            label: "Target gap",
-            value: `${targetGap.value > 0 ? "+" : ""}${n(targetGap.value)} pts`,
-            extra: null,
-            hint: targetGap.hint,
-            tone: targetGap.value >= 0 ? "text-success" : "text-destructive",
-          },
-        ]
-      : []),
-  ];
+  const latestFigure = latest
+    ? figureValue(latest.percentage, latest.score)
+    : { value: "—", roll: null };
+  const averageFigure = figureValue(average.value, average.marks);
+  const bestFigure = figureValue(best.value, best.marks);
 
-  /* The band is a ruled grid: 1px gaps over a border-coloured ground, so
-   * every cell edge is a hairline however the cells wrap.
-   *
-   * Column plans are explicit per cell count so no row ever ends with an empty
-   * slot at the right (the old `sm:grid-cols-3` left two blank cells after a
-   * fifth KPI, and the lone odd cell on a phone left half a row blank):
+  /* Column plans are explicit per cell count so no row ever ends with an empty
+   * slot at the right (the lone odd cell on a phone would leave half a row
+   * blank):
    *   4 cells   2 cols  →  4 cols from lg
    *   5 cells   2 cols (last spans both)  →  6-col rhythm of 3 + 2 from sm
    *             (three cells of 2/6, two of 3/6)  →  5 cols from xl */
-  const count = cells.length;
+  const count = 4 + (targetGap.value != null ? 1 : 0);
   const plan =
     count === 5
       ? {
@@ -125,44 +81,83 @@ export function ScoreMetrics({ analytics }: { analytics: Analytics }) {
               : "",
         };
 
+  const cells = [
+    {
+      key: "latest",
+      label: "Latest",
+      icon: "history" as const,
+      ...latestFigure,
+      delta: deltaEntry,
+      hint: latest
+        ? `${dateLabel(latest.date)} · ${n(latest.percentage)}%`
+        : "Log a mock to begin",
+      tone: undefined,
+    },
+    {
+      key: "average",
+      label: "Average",
+      icon: "trend" as const,
+      ...averageFigure,
+      delta: null,
+      hint: average.value != null ? average.hint : "no results yet",
+      tone: undefined,
+    },
+    {
+      key: "best",
+      label: "Best",
+      icon: "award" as const,
+      ...bestFigure,
+      delta: null,
+      hint: best.hint,
+      tone: undefined,
+    },
+    {
+      key: "accuracy",
+      label: "Accuracy",
+      icon: "success" as const,
+      value: accuracy.value == null ? "—" : `${n(accuracy.value)}%`,
+      roll:
+        accuracy.value == null
+          ? null
+          : { value: accuracy.value, suffix: "%" },
+      delta: null,
+      hint: accuracy.hint,
+      tone: undefined,
+    },
+    ...(targetGap.value != null
+      ? [
+          {
+            key: "target-gap",
+            label: "Target gap",
+            icon: "flag" as const,
+            value: `${targetGap.value > 0 ? "+" : ""}${n(targetGap.value)} pts`,
+            roll: null,
+            delta: null,
+            hint: targetGap.hint,
+            tone: targetGap.value >= 0 ? ("success" as const) : ("danger" as const),
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <section
-      aria-label="Score summary"
-      className={cn(
-        "grid gap-px overflow-hidden rounded-2xl bg-border p-px text-card-foreground",
-        plan.grid,
-      )}
-    >
-      {cells.map((cell, i) => (
-        <div
-          key={cell.key}
-          className={cn(
-            "flex min-w-0 flex-col gap-1 bg-card px-4 py-4 sm:px-5",
-            plan.span(i),
-          )}
-        >
-          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-            {cell.label}
-          </p>
-          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span
-              className={cn(
-                "text-2xl font-semibold tracking-tight tabular-nums",
-                cell.tone ?? "text-foreground",
-              )}
-            >
-              {cell.value}
-            </span>
-            {cell.extra}
-          </p>
-          <p
-            className="truncate text-xs text-muted-foreground"
-            title={cell.hint}
-          >
-            {cell.hint}
-          </p>
-        </div>
-      ))}
+    <section aria-label="Score summary">
+      <MetricBand className={plan.grid}>
+        {cells.map((cell, i) => (
+          <MetricCell
+            key={cell.key}
+            label={cell.label}
+            icon={cell.icon}
+            value={cell.value}
+            roll={cell.roll ? { ...cell.roll, format: ROLL_FORMAT, locales: "en-IN" } : null}
+            hint={cell.hint}
+            pct={null}
+            delta={cell.delta}
+            tone={cell.tone}
+            className={plan.span(i)}
+          />
+        ))}
+      </MetricBand>
     </section>
   );
 }

@@ -11,6 +11,7 @@ import {
   type ThresholdLineDatum,
 } from "@/components/threshold-line";
 import { AttemptPagination } from "@/components/attempt-pagination";
+import { MetricBand, MetricCell } from "@/components/metric-strip";
 import { scoreBarTone } from "@/components/attempt-display";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -28,7 +29,7 @@ import {
 } from "@/lib/domain";
 import { sectionsForAttempt } from "@/lib/exams";
 import type { PatternSection } from "@/lib/domain";
-import { istTimeLabel, mockTypeLabel, shortDate } from "@/lib/format";
+import { mockTypeLabel, shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AttemptCard, AttemptCardSkeleton } from "@/components/attempt-card";
 import { MasonryGrid } from "@/components/shared/masonry-grid";
@@ -936,13 +937,16 @@ function ComparisonResults({
         }
       />
 
-      {/* One head card per mock */}
-      <ul
+      {/* One head cell per mock — the shared metric band */}
+      <MetricBand
         aria-label="Compared mocks"
-        className={cn(
-          "grid grid-cols-1 gap-3 min-[480px]:grid-cols-2",
-          HEAD_COLS[attempts.length] ?? "lg:grid-cols-4",
-        )}
+        className={
+          HEAD_COLS[attempts.length] === "lg:grid-cols-2"
+            ? "md:grid-cols-2"
+            : HEAD_COLS[attempts.length] === "lg:grid-cols-3"
+              ? "md:grid-cols-3"
+              : undefined
+        }
       >
         {attempts.map((attempt, i) => (
           <HeadCard
@@ -953,7 +957,7 @@ function ComparisonResults({
             baselinePct={comparable(comparison.totals[0]!)}
           />
         ))}
-      </ul>
+      </MetricBand>
 
       {(barData.length > 0 || hasThreshold) && (
         <div className={cn("grid grid-cols-1 items-start gap-4", chartCols)}>
@@ -1092,52 +1096,30 @@ function HeadCard({
   baselinePct: number;
 }) {
   const t = totals(attempt);
+  const diff = pct - baselinePct;
+  const delta =
+    index === 0
+      ? null
+      : {
+          tone:
+            diff > 0.05 ? "is-up" : diff < -0.05 ? "is-down" : "is-flat",
+          label: `${diff > 0 ? "+" : ""}${n(diff, 1)} pp`,
+        };
   return (
-    <li className="min-w-0">
-      <CardShell className="flex h-full flex-col p-4">
-        <div className="flex items-start gap-2.5">
-          <SlotBadge index={index} className="mt-0.5" />
-          <div className="min-w-0">
-            <h3 className="line-clamp-2 text-[13.5px] font-semibold leading-snug text-foreground">
-              {attempt.name}
-            </h3>
-            <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">
-              {attempt.platform} · {dateLabel(attempt.completedAt)} ·{" "}
-              {istTimeLabel(attempt.completedAt)}
-            </p>
-          </div>
-        </div>
-        <p className="mt-4 flex items-baseline gap-1.5 tabular-nums">
-          <span className="text-[30px] font-semibold leading-none tracking-[-0.02em] text-foreground">
-            {n(pct)}
-          </span>
-          <span className="text-[13px] font-medium text-muted-foreground">
-            %
-          </span>
-        </p>
-        <p className="mt-1 text-[12px] tabular-nums text-muted-foreground">
-          {n(t.score, 2)} / {n(t.maxScore, 0)} · {typeName(attempt.type)}
-        </p>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
-          <div
-            className={cn("h-full rounded-full", scoreBarTone(pct))}
-            style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
-          />
-        </div>
-        <div className="mt-auto flex items-center gap-2 pt-3.5">
-          {index === 0 ? (
-            <Badge tone="neutral" size="sm">
-              Baseline
-            </Badge>
-          ) : (
-            <>
-              <DeltaBadge value={pct - baselinePct} unit="pp" />
-              <span className="text-[11px] text-muted-foreground">vs A</span>
-            </>
-          )}
-        </div>
-      </CardShell>
-    </li>
+    <MetricCell
+      label={`${SLOT_LETTERS[index]} · ${attempt.name}`}
+      icon="file"
+      value={pct}
+      roll={{
+        value: pct,
+        suffix: "%",
+        format: { maximumFractionDigits: 1 },
+        locales: "en-IN",
+      }}
+      hint={`${index === 0 ? "Baseline · " : ""}${typeName(attempt.type)} · ${n(t.score, 2)} / ${n(t.maxScore, 0)}`}
+      pct={pct / 100}
+      delta={delta}
+    />
   );
 }
 

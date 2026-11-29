@@ -6,12 +6,12 @@ import { Button } from "./button";
 import { Skeleton } from "./skeleton";
 import { Sparkline } from "./sparkline";
 import { EmptyState } from "./empty-state";
-import { NumberRoll } from "./number-roll";
+import { MetricBand, MetricCell } from "./metric-strip";
 import { headlineMetrics, sparklinePoints } from "@/lib/performance-metrics";
 import { formatNumber as n } from "@/lib/domain";
 import { shortDate } from "@/lib/format";
 import type { Analytics } from "@/lib/analytics";
-import { cn } from "@/lib/utils";
+import type { IconName } from "./icon";
 
 /**
  * The dashboard's performance preview: awareness, not analysis.
@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 type BandCell = {
   key: string;
   label: string;
+  icon: IconName;
   figure: string;
   roll: number | null;
   suffix?: string;
@@ -105,13 +106,7 @@ export function PerformancePreview({
   );
 }
 
-const DELTA_TONE: Record<string, string> = {
-  "is-up": "text-success",
-  "is-down": "text-destructive",
-  "is-flat": "text-muted-foreground",
-};
-
-/** The four headline figures, laid out as a divided hairline band. */
+/** The four headline figures, laid out as the shared divided hairline band. */
 function PreviewBand({ analytics }: { analytics: Analytics }) {
   const metrics = headlineMetrics(analytics);
   const isFull = analytics.scope === "full";
@@ -124,7 +119,7 @@ function PreviewBand({ analytics }: { analytics: Analytics }) {
     percentage == null
       ? { text: "—", roll: null as number | null }
       : isFull && score != null
-        ? { text: n(score), roll: score }
+        ? { text: n(score), roll: score, suffix: undefined }
         : { text: `${n(percentage)}%`, roll: percentage, suffix: "%" };
 
   const latestFigure = latest
@@ -144,6 +139,7 @@ function PreviewBand({ analytics }: { analytics: Analytics }) {
     {
       key: "latest",
       label: "Latest",
+      icon: "history" as const,
       figure: latestFigure.text,
       roll: latestFigure.roll,
       suffix: latestFigure.suffix,
@@ -161,6 +157,7 @@ function PreviewBand({ analytics }: { analytics: Analytics }) {
     {
       key: "average",
       label: "Average",
+      icon: "trend" as const,
       figure: averageFigure.text,
       roll: averageFigure.roll,
       suffix: averageFigure.suffix,
@@ -169,6 +166,7 @@ function PreviewBand({ analytics }: { analytics: Analytics }) {
     {
       key: "accuracy",
       label: "Accuracy",
+      icon: "success" as const,
       figure:
         accuracy.value == null ? "—" : `${n(accuracy.value)}%`,
       roll: accuracy.value,
@@ -180,6 +178,7 @@ function PreviewBand({ analytics }: { analytics: Analytics }) {
     cells.push({
       key: "target-gap",
       label: "Target gap",
+      icon: "flag" as const,
       figure: `${targetGap.value > 0 ? "+" : ""}${n(targetGap.value)} pts`,
       roll: null,
       hint: targetGap.hint,
@@ -191,47 +190,36 @@ function PreviewBand({ analytics }: { analytics: Analytics }) {
 
   return (
     <div>
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border shadow-[inset_0_0_0_1px_var(--border)] md:grid-cols-4">
+      <MetricBand>
         {cells.map((cell) => (
-          <div key={cell.key} className="min-w-0 bg-card px-4 py-4 sm:px-5">
-            <p className="text-[12px] text-muted-foreground">{cell.label}</p>
-            <p className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span
-                className={cn(
-                  "font-serif text-2xl font-semibold leading-none tracking-[-0.02em] tabular-nums",
-                  cell.tone === "success" && "text-success",
-                  cell.tone === "destructive" && "text-destructive",
-                  !cell.tone && "text-foreground",
-                )}
-              >
-                {cell.roll != null ? (
-                  <NumberRoll
-                    value={cell.roll}
-                    locales="en-IN"
-                    format={{ maximumFractionDigits: 1 }}
-                    suffix={cell.suffix}
-                  />
-                ) : (
-                  cell.figure
-                )}
-              </span>
-              {cell.delta && (
-                <span
-                  className={cn(
-                    "text-[12px] font-medium tabular-nums",
-                    DELTA_TONE[cell.delta.tone] ?? "text-muted-foreground",
-                  )}
-                >
-                  {cell.delta.label}
-                </span>
-              )}
-            </p>
-            <p className="mt-1 truncate text-[12px] text-muted-foreground">
-              {cell.hint}
-            </p>
-          </div>
+          <MetricCell
+            key={cell.key}
+            label={cell.label}
+            icon={cell.icon}
+            value={cell.figure}
+            roll={
+              cell.roll != null
+                ? {
+                    value: cell.roll,
+                    locales: "en-IN",
+                    format: { maximumFractionDigits: 1 },
+                    suffix: cell.suffix,
+                  }
+                : null
+            }
+            hint={cell.hint}
+            pct={null}
+            delta={cell.delta ?? null}
+            tone={
+              cell.tone === "success"
+                ? "success"
+                : cell.tone === "destructive"
+                  ? "danger"
+                  : undefined
+            }
+          />
         ))}
-      </div>
+      </MetricBand>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <Sparkline
           data={points.map((point) => ({

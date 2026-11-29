@@ -1,6 +1,5 @@
 "use client";
-import { PlainIcon, type IconName } from "@/components/icon";
-import { ProgressRule } from "@/components/shared/plan/plan-shared";
+import { MetricBand, MetricCell } from "@/components/metric-strip";
 import { shortDate } from "@/lib/format";
 import {
   isMockType,
@@ -24,9 +23,8 @@ import {
  * is visible. Two cells are deliberately static: they have no surface to open,
  * and inventing one would be worse than the documented exception.
  *
- * Hairline rebuild: the strip's cells are token-composed cards (the shared
- * `metric-strip` atom carried the retired palette classes); the 2px rule is
- * the shared `ProgressRule`.
+ * The strip is the shared `metric-strip` family — the same band and cells the
+ * dashboard overview and the history KPIs render.
  */
 export function CalendarMetrics({
   index,
@@ -72,11 +70,7 @@ export function CalendarMetrics({
   const mocksDone = mocks.filter((task) => task.completed).length;
 
   return (
-    <div
-      className="grid grid-cols-2 gap-3 sm:grid-cols-4"
-      role="group"
-      aria-label="Calendar overview"
-    >
+    <MetricBand role="group" aria-label="Calendar overview">
       <MetricCell
         label="Next mock"
         icon="file"
@@ -95,6 +89,7 @@ export function CalendarMetrics({
         label="Plan completed"
         icon="target"
         value={`${planPct}%`}
+        roll={{ value: planPct, suffix: "%" }}
         hint={`${totals.plan.done} of ${totals.plan.total} scheduled`}
         pct={planPct / 100}
         onClick={
@@ -133,87 +128,6 @@ export function CalendarMetrics({
         hint="Scheduled mocks completed"
         pct={mocks.length > 0 ? mocksDone / mocks.length : null}
       />
-    </div>
-  );
-}
-
-/** One cell of the strip: a label, one serif figure, one quiet hint line, and
- * a 2px progress rule. A cell is a button or plain content depending on
- * whether it has a destination — static cells suppress the chevron and the
- * hover fill. */
-function MetricCell({
-  label,
-  icon,
-  value,
-  hint,
-  pct,
-  tone,
-  onClick,
-}: {
-  label: string;
-  icon: IconName;
-  value: string;
-  hint: string;
-  /** 0–1 progress for the rule; null renders a decorative empty rule. */
-  pct: number | null;
-  /** Semantic tone for the figure itself (danger when work is overdue). */
-  tone?: "danger";
-  onClick?: () => void;
-}) {
-  const inner = (
-    <>
-      <span className="flex items-center gap-1.5">
-        <PlainIcon name={icon} size={13} className="shrink-0 text-primary" />
-        <span className="truncate text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-          {label}
-        </span>
-        {onClick && (
-          <PlainIcon
-            name="chevronRight"
-            size={13}
-            className="ml-auto shrink-0 text-muted-foreground"
-          />
-        )}
-      </span>
-      <span className="mt-1 block font-serif text-xl tabular-nums leading-none text-foreground">
-        <span className={tone === "danger" ? "text-destructive" : undefined}>
-          {value}
-        </span>
-      </span>
-      <span className="mt-1 block truncate text-[12px] text-muted-foreground">
-        {hint}
-      </span>
-      <span className="mt-2 block" aria-hidden={pct == null ? true : undefined}>
-        {pct != null ? (
-          <ProgressRule
-            done={Math.round(pct * 100)}
-            total={100}
-            label={label}
-            className="w-full"
-          />
-        ) : (
-          <span className="block h-0.5 w-full overflow-hidden rounded-full bg-border">
-            <span style={{ width: 0 }} />
-          </span>
-        )}
-      </span>
-    </>
-  );
-  if (onClick) {
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        className="rounded-2xl bg-card p-3 text-left shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
-        aria-label={`${label}: ${value}. ${hint}`}
-      >
-        {inner}
-      </button>
-    );
-  }
-  return (
-    <div className="cursor-default rounded-2xl bg-card p-3 shadow-[inset_0_0_0_1px_var(--border)]">
-      {inner}
-    </div>
+    </MetricBand>
   );
 }
