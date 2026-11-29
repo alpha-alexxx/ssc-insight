@@ -3,8 +3,7 @@ import { getQueryClient } from "@/lib/query-client";
 import { prefetchInto } from "@/lib/rsc/prefetch";
 import { requireUser } from "@/lib/auth/require-user";
 import { listTodoGroups, personalCalendar, todoStats } from "@/lib/todos";
-import { istTodayIso } from "@/lib/plan/view-model";
-import { personalMonthRange } from "@/components/shared/tasks/personal-calendar";
+import { istTodayIso, personalMonthRange } from "@/lib/plan/view-model";
 import {
   todoCalendarQueryOptions,
   todoGroupsQueryOptions,

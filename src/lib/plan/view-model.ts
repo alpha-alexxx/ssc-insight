@@ -159,6 +159,19 @@ export function monthGridDays(iso: string): string[] {
 }
 
 /**
+ * The 42-cell Monday-led window a personal-task month calendar browses:
+ * from the Monday on or before the 1st through exactly 42 days. Pure date
+ * math, server-safe — the /my-tasks page prefetch uses the same window the
+ * rail renders, so the first paint reads a hydrated calendar cache.
+ */
+export function personalMonthRange(date: string) {
+  const first = date.slice(0, 7) + "-01";
+  const weekday = new Date(first + "T12:00:00Z").getUTCDay();
+  const from = addIsoDays(first, -(weekday + 6) % 7);
+  return { from, to: addIsoDays(from, 41) };
+}
+
+/**
  * Weekday names are computed once per weekday, not once per cell: a strip of
  * seven day cells would otherwise build fourteen `Intl.DateTimeFormat`
  * instances on every render. Dates are read at UTC noon so no round-trip
