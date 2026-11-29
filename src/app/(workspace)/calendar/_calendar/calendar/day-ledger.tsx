@@ -26,11 +26,13 @@ import { DaySections, type DayActions } from "./day-sections";
  * single load line and the four ruled sections — completed work, today's
  * outstanding work, and everything still ahead all read in one order.
  *
- * Hairline rebuild: the ledger is a token-composed card
- * (rounded-2xl bg-card + inset hairline border); the timetable margin is a
- * bordered gutter column, and an empty day (a rest day, or a date outside
- * the plan with nothing on it) is the Hairline EmptyState with the same two
- * actions the ledger footer offers.
+ * Hairline rebuild: the ledger is the drawer's body — the Sheet owns the
+ * surface (background, corners, ring), so the ledger paints no card of its
+ * own. Its margin header **is the drawer's header**: the Sheet runs
+ * headerless and floats the ✕ over this row, which reserves right padding
+ * for it. The ruled sections are the drawer's content, and an empty day (a
+ * rest day, or a date outside the plan with nothing on it) is the Hairline
+ * EmptyState with the same two actions the ledger footer offers.
  */
 
 export type DayLedgerProps = {
@@ -70,10 +72,7 @@ export function DayLedger({
   const isToday = date === today;
 
   return (
-    <section
-      className="rounded-2xl bg-card text-card-foreground shadow-[inset_0_0_0_1px_var(--border)]"
-      aria-label={`Schedule for ${longDate(date)}`}
-    >
+    <section aria-label={`Schedule for ${longDate(date)}`}>
       <div className="flex gap-4 border-b border-border px-4 py-4 sm:px-6">
         {/* ---- margin: the date as a ledger entry ---- */}
         <div className="hidden w-16 shrink-0 border-r border-border pr-3 text-center sm:block">
@@ -87,7 +86,9 @@ export function DayLedger({
 
         {/* ---- body ---- */}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          {/* pr-10 keeps the Today pill clear of the Sheet's floating ✕,
+              which hovers in this row's top-right band (headerless Sheet). */}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pr-10">
             <h2 className="font-serif text-[1.375rem] font-medium leading-tight tracking-[-0.02em] text-foreground">
               {isoWeekdayName(date)}, {longDate(date)}
             </h2>
