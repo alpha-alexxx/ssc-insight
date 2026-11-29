@@ -4,26 +4,31 @@ import { useReducedMotion } from "motion/react";
 import { bandColor } from "@/lib/band-color";
 
 /**
- * The task-progress ring: one small circle whose arc is the day's completion
- * and whose color is the continuous band scale (red → rust → orange →
- * green+gold → green). Null progress renders nothing at all — a day without
- * tasks carries no mark. Hitting 100% plays a one-shot pop (frozen under
- * reduced motion).
+ * The task-progress ring: one small circle whose arc is a completion fraction
+ * and whose color defaults to the continuous band scale (red → rust → orange
+ * → green+gold → green). `color` overrides the arc for gauges that carry
+ * different semantics (plan completion stays primary-accent, not alarming
+ * red-to-green). Null progress renders nothing at all — a day without tasks
+ * carries no mark. Hitting 100% plays a one-shot pop (frozen under reduced
+ * motion).
  */
 export function ProgressRing({
   progress,
   size = 14,
   label,
+  color,
 }: {
   /** 0–1 fraction; null renders nothing. */
   progress: number | null;
   size?: number;
   /** Accessible description; omit when the parent labels the control. */
   label?: string;
+  /** Explicit arc color; defaults to the band scale for the fraction. */
+  color?: string;
 }) {
   const reduce = useReducedMotion();
   if (progress === null) return null;
-  const color = bandColor(progress);
+  const arc = color ?? bandColor(progress);
   const stroke = Math.max(1.5, size / 7);
   const r = (size - stroke - 1) / 2;
   const c = 2 * Math.PI * r;
@@ -56,7 +61,7 @@ export function ProgressRing({
         cy={size / 2}
         r={r}
         fill="none"
-        stroke={color}
+        stroke={arc}
         strokeWidth={stroke}
         strokeLinecap="round"
         strokeDasharray={`${(c * progress).toFixed(2)} ${c.toFixed(2)}`}

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Panel } from "@/components/dashboard-panels";
 import { PlainIcon } from "@/components/icon";
 import { Button } from "@/components/button";
+import { MetricBand, MetricCell } from "@/components/metric-strip";
+import { ProgressRing } from "@/components/progress-ring";
 import { CategoryChip } from "@/components/shared/plan/plan-shared";
 import { longDate, shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -98,23 +100,50 @@ export function TodayFocusPanel({
       <div className="px-4 pb-3.5">
         {shownDay ? (
           <>
-            <div className="mb-3 flex items-center">
-              <div className="flex flex-1 items-center justify-center py-1">
-                <ProgressRing
-                  value={stats?.completed ?? 0}
-                  total={stats?.total ?? 0}
-                  caption="assignments done"
-                />
-              </div>
-              <div className="h-10 w-px bg-border" aria-hidden="true" />
-              <div className="flex flex-1 items-center justify-center py-1">
-                <ProgressRing
-                  value={checklistDone}
-                  total={shownDay.checklist.length}
-                  caption="checklist"
-                />
-              </div>
-            </div>
+            <MetricBand className="mb-3 md:grid-cols-2">
+              <MetricCell
+                label="Assignments"
+                icon="check"
+                value={stats?.completed ?? 0}
+                hint={
+                  stats ? `of ${stats.total} scheduled today` : "Nothing scheduled"
+                }
+                pct={stats && stats.total > 0 ? stats.completed / stats.total : null}
+                aria={`Assignments: ${stats?.completed ?? 0} of ${stats?.total ?? 0} done today.`}
+                ring={
+                  <ProgressRing
+                    progress={stats && stats.total > 0 ? stats.completed / stats.total : 0}
+                    size={30}
+                    color="var(--primary)"
+                    label={`${stats?.completed ?? 0} of ${stats?.total ?? 0} assignments done`}
+                  />
+                }
+              />
+              <MetricCell
+                label="Checklist"
+                icon="clipboard"
+                value={checklistDone}
+                hint={`of ${shownDay.checklist.length} habits today`}
+                pct={
+                  shownDay.checklist.length > 0
+                    ? checklistDone / shownDay.checklist.length
+                    : null
+                }
+                aria={`Checklist: ${checklistDone} of ${shownDay.checklist.length} habits done.`}
+                ring={
+                  <ProgressRing
+                    progress={
+                      shownDay.checklist.length > 0
+                        ? checklistDone / shownDay.checklist.length
+                        : 0
+                    }
+                    size={30}
+                    color="var(--primary)"
+                    label={`${checklistDone} of ${shownDay.checklist.length} habits done`}
+                  />
+                }
+              />
+            </MetricBand>
             {shownDay.tasks.length === 0 ? (
               <p className="py-2 text-xs text-muted-foreground">
                 Nothing is scheduled for this day.
@@ -218,56 +247,6 @@ export function TodayFocusPanel({
   );
 }
 
-function ProgressRing({
-  value,
-  total,
-  caption,
-}: {
-  value: number;
-  total: number;
-  caption: string;
-}) {
-  const ratio = total > 0 ? value / total : 0;
-  const radius = 15;
-  const circumference = 2 * Math.PI * radius;
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <svg
-        viewBox="0 0 40 40"
-        className="size-10 shrink-0 -rotate-90"
-        aria-hidden="true"
-      >
-        <circle
-          cx="20"
-          cy="20"
-          r={radius}
-          fill="none"
-          strokeWidth="4"
-          style={{ stroke: "color-mix(in oklab, var(--foreground) 10%, transparent)" }}
-        />
-        <circle
-          cx="20"
-          cy="20"
-          r={radius}
-          fill="none"
-          strokeWidth="4"
-          strokeLinecap="round"
-          style={{
-            stroke: "var(--primary)",
-            strokeDasharray: `${circumference * ratio} ${circumference}`,
-          }}
-        />
-      </svg>
-      <div className="min-w-0">
-        <p className="font-serif text-xl leading-none tabular-nums text-foreground">
-          {value}/{total}
-        </p>
-        <p className="mt-1 text-[11px] text-muted-foreground">{caption}</p>
-      </div>
-    </div>
-  );
-}
-
 /**
  * The three study panels merged into one dashboard card: plan progress,
  * upcoming tests, and the revision queue as labelled sections.
@@ -344,60 +323,36 @@ function PipelineProgressSection({
         </h3>
       </div>
       <div>
-        {/* Same square 2px progress rule as the metric band — the pill
-            progress bar was the one off-idiom gauge left on the dashboard. */}
-        <div
-          className="block h-0.5 w-full bg-muted"
-          role="progressbar"
-          aria-valuenow={stats.completionPct}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label="Plan completion"
-        >
-          <span
-            className="block h-full bg-primary transition-[width] duration-300"
-            style={{ width: `${stats.completionPct}%` }}
+        <MetricBand className="md:grid-cols-3">
+          <MetricCell
+            label="Done"
+            icon="success"
+            value={stats.completedAssignments}
+            hint={`${stats.completionPct}% of all scheduled assignments`}
+            pct={stats.completionPct / 100}
+            aria={`Done: ${stats.completedAssignments} assignments. ${stats.completionPct}% of the plan complete.`}
           />
-        </div>
-        <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
-          <span>{stats.completionPct}% complete</span>
-          <span>
-            {todayStats
-              ? `${todayStats.completed}/${todayStats.total} on day ${todayPlan?.day}`
-              : "—"}
-          </span>
-        </div>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {(
-            [
-              ["success", "Done", `${stats.completedAssignments}`],
-              [
-                "file",
-                "Left",
-                `${stats.totalAssignments - stats.completedAssignments}`,
-              ],
-              ["calendar", "Days", `${todayPlan?.day ?? "—"}/50`],
-            ] as const
-          ).map(([icon, label, value]) => (
-            <div key={label} className="flex min-w-0 items-center gap-2">
-              <PlainIcon
-                name={icon}
-                size={15}
-                tone="primary"
-                className="shrink-0"
-                aria-hidden="true"
-              />
-              <div className="min-w-0">
-                <p className="font-serif text-lg leading-none tabular-nums text-foreground">
-                  {value}
-                </p>
-                <p className="mt-0.5 text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
-                  {label}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
+          <MetricCell
+            label="Left"
+            icon="file"
+            value={stats.totalAssignments - stats.completedAssignments}
+            hint={
+              todayStats
+                ? `${todayStats.completed}/${todayStats.total} on day ${todayPlan?.day}`
+                : "Nothing scheduled today"
+            }
+            pct={null}
+            aria={`Left: ${stats.totalAssignments - stats.completedAssignments} assignments to go.`}
+          />
+          <MetricCell
+            label="Plan day"
+            icon="calendar"
+            value={`${todayPlan?.day ?? "—"}/50`}
+            hint="Of the 50-day schedule"
+            pct={todayPlan ? todayPlan.day / 50 : null}
+            aria={`Plan day: ${todayPlan?.day ?? "—"} of 50.`}
+          />
+        </MetricBand>
         {/* Mobile: stacked list — the chevron strip truncates to a few
             characters per phase at phone widths. */}
         <div className="mt-3 flex flex-col divide-y divide-border rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)] sm:hidden" aria-label="Plan phases">

@@ -840,3 +840,69 @@ test("Task 5D1 presentation edits preserve route handlers and state contracts", 
      status PATCH — never a derived boolean. */
   assert.ok(boardKanbanSource.includes('onStatus(task, done ? "todo" : "completed")'));
 });
+
+/* ---------------- Task 5E: the shared metric-strip family ---------------- */
+
+const metricStripSource = source("src/components/metric-strip.tsx");
+const kpiStripSource = source(
+  "src/app/(workspace)/my-tasks/_tasks/kpi-strip.tsx",
+);
+const calendarMetricsSource = source(
+  "src/app/(workspace)/calendar/_calendar/calendar/calendar-metrics.tsx",
+);
+const scoreMetricsSource = source(
+  "src/app/(workspace)/performance/_performance/score-metrics.tsx",
+);
+const previewBandSource = source("src/components/performance-preview.tsx");
+const planSectionsSource = source(
+  "src/app/(workspace)/dashboard/_dashboard/dashboard-plan-sections.tsx",
+);
+const compareViewSource = source(
+  "src/app/(workspace)/compare/_compare/compare-view.tsx",
+);
+
+test("Task 5E every KPI strip renders the shared metric band", () => {
+  // The shared cell carries the band grammar: rolling figures, the ring slot,
+  // the aria override, and custom column spans for the 5-cell plans.
+  assert.match(metricStripSource, /export function MetricCell/);
+  assert.match(metricStripSource, /export function MetricBand/);
+  assert.match(metricStripSource, /ring\?: ReactNode/);
+  assert.match(metricStripSource, /aria\?: string/);
+  assert.match(metricStripSource, /className\?: string/);
+  assert.match(metricStripSource, /NumberRoll/);
+
+  // No surface keeps a private MetricCell clone; every strip imports the
+  // shared family.
+  const consumers = [
+    ["my-tasks kpi strip", kpiStripSource],
+    ["calendar metrics", calendarMetricsSource],
+    ["performance score band", scoreMetricsSource],
+    ["dashboard preview band", previewBandSource],
+    ["today's plan sections", planSectionsSource],
+    ["compare head cards", compareViewSource],
+  ] as const;
+  for (const [name, component] of consumers) {
+    assert.match(
+      component,
+      /metric-strip"/,
+      `${name} must import the shared metric family`,
+    );
+    assert.doesNotMatch(
+      component,
+      /function MetricCell\(/,
+      `${name} must not keep a MetricCell clone`,
+    );
+  }
+
+  // The group labels survive the consolidation.
+  assert.match(kpiStripSource, /aria-label="Task overview"/);
+  assert.match(calendarMetricsSource, /aria-label="Calendar overview"/);
+  assert.match(scoreMetricsSource, /aria-label="Score summary"/);
+  assert.match(previewBandSource, /MetricBand/);
+  assert.match(planSectionsSource, /md:grid-cols-2/);
+  assert.match(planSectionsSource, /md:grid-cols-3/);
+
+  // The compare heads keep their slot letters and the baseline note.
+  assert.match(compareViewSource, /SLOT_LETTERS\[index\]/);
+  assert.match(compareViewSource, /Baseline · /);
+});

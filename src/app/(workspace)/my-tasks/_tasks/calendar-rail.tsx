@@ -6,7 +6,7 @@ import { Button } from "@/components/button";
 import { PlainIcon } from "@/components/icon";
 import { StatusDot, statusOf } from "@/components/shared/plan/plan-shared";
 import { useTodoCalendar, useTodoList } from "@/components/use-todos-data";
-import type { Task, TaskListResponse } from "@/components/shared/tasks/types";
+import type { TaskListResponse } from "@/components/shared/tasks/types";
 import {
   addIsoDays,
   istTodayIso,
@@ -15,7 +15,7 @@ import {
 import { longDate, monthDate, shortDate } from "@/lib/format";
 import { bandColor, progressFraction } from "@/lib/band-color";
 import { cn } from "@/lib/utils";
-import { ProgressRing } from "./progress-ring";
+import { ProgressRing } from "@/components/progress-ring";
 
 export type CalendarUnits = Record<string, { done: number; total: number }>;
 export type GroupStat = {
