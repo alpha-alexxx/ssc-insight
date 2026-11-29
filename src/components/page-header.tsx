@@ -3,6 +3,14 @@ import { cn } from "@/lib/utils";
 /**
  * Compact workspace page header. One title, one line of context, primary
  * actions — deliberately smaller than the landing-page display typography.
+ *
+ * The default density is a **one-column / two-column grid**: on phones
+ * everything stacks (title block, then the actions as a full-width row with
+ * its buttons sharing the line evenly), and from `md` the actions sit in
+ * their own right-hand column at the title's top edge. The old flex-wrap
+ * version let long titles and action clusters negotiate for one line, which
+ * wrapped arbitrarily mid-title on phones. The compact density (/ask) stays
+ * a single centered row.
  */
 export function PageHeader({
   title,
@@ -28,14 +36,14 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-wrap justify-between border-b border-border",
+        "border-b border-border",
         compact
-          ? "flex-nowrap items-center gap-2 pb-2"
-          : "mb-5 items-start gap-4 pb-4",
+          ? "flex flex-nowrap items-center gap-2 pb-2"
+          : "mb-5 grid grid-cols-1 gap-y-3 pb-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-x-4",
         className,
       )}
     >
-      <div className={cn("flex min-w-0 flex-1 items-start", compact ? "gap-2" : "gap-3")}>
+      <div className={cn("flex min-w-0 items-start", compact ? "gap-2" : "gap-3")}>
         {icon && <div className="shrink-0 pt-0.5">{icon}</div>}
         <div className="min-w-0">
           <h1
@@ -71,8 +79,9 @@ export function PageHeader({
       {actions && (
         <div
           className={cn(
-            "flex items-center sm:justify-end",
-            compact ? "shrink-0 gap-1" : "flex-wrap gap-2",
+            compact
+              ? "flex shrink-0 items-center gap-1"
+              : "flex items-center gap-2 [&>*]:flex-1 md:flex-wrap md:justify-end md:[&>*]:flex-none",
           )}
         >
           {actions}
