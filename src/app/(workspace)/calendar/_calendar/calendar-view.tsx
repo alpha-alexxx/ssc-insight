@@ -37,15 +37,13 @@ import { CalendarToolbar } from "./calendar/calendar-toolbar";
 import { CalendarMetrics } from "./calendar/calendar-metrics";
 import { CalendarLegend, MonthGrid } from "./calendar/month-grid";
 import { WeekView } from "./calendar/week-view";
-import { AgendaView } from "./calendar/agenda-view";
-import { DayLedger } from "./calendar/day-ledger";
+import { YearHeatmap } from "./calendar/year-heatmap";
 import { DayDrawer } from "./calendar/day-drawer";
 import { PersonalTaskDrawer } from "./calendar/personal-task-drawer";
 import type { DayActions } from "./calendar/day-sections";
 import { stepSize } from "./calendar/period-nav";
 import { CalendarSurface } from "./calendar/calendar-surface";
 import type { CalendarMode } from "./calendar/visuals";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { useHorizontalSwipe } from "@/hooks/use-horizontal-swipe";
 import { useTodoMutations } from "@/components/use-todos-data";
 
@@ -56,15 +54,17 @@ const MemoMonthGrid = memo(MonthGrid);
 const MemoWeekView = memo(WeekView);
 
 /**
- * The study calendar — a unified ledger over three layers: the plan's own
+ * The study calendar — one calendar over three layers: the plan's own
  * scheduled work, the user's personal dated tasks, and every logged mock.
  *
- * The plan carries no clock times, so no surface is an hour grid: each is an
- * ordered, ruled list. Three layers are three kinds of ink (see visuals.ts),
- * and the day ledger gives the selected date a printed timetable's margin.
+ * The surfaces: a year-progress heatmap strip, then the Hyperblur-adapted
+ * month grid or week schedule, and **one** day detail — the panel that opens
+ * wherever a day is clicked (right-hand peek on desktop, bottom sheet on
+ * phones). Registering progress happens in that panel: toggles, mark-all-done
+ * and add-task write straight through, and the rings update optimistically.
  *
- * View state (mode, date, layers) mirrors into the URL with replaceState, so a
- * refresh or shared link reopens the same view. `/plan/<date>` remains the
+ * View state (mode, date, layers) mirrors into the URL with replaceState, so
+ * a refresh or shared link reopens the same view. `/plan/<date>` remains the
  * deep link for a day's full workspace.
  */
 export function CalendarView({
@@ -93,7 +93,6 @@ export function CalendarView({
     updatePersonalTask,
   } = planApi;
   const router = useRouter();
-  const isMobile = useIsMobile();
   const today = planToday ?? istTodayIso();
   const { mutateTodoRequest } = useTodoMutations();
 
@@ -104,20 +103,20 @@ export function CalendarView({
       ? { mode: null, date: null, layers: null }
       : parseCalendarState(window.location.search),
   );
-  /* null = automatic: agenda on phones, month everywhere else. Derived, never
-     effect-set — an effect would paint the wrong surface first. The workspace
-     is client-rendered after auth (private-workspace.tsx), so there is no
-     server markup to disagree with. */
+  /* null = automatic: the month grid everywhere. Derived, never effect-set.
+     The workspace is client-rendered after auth (private-workspace.tsx), so
+     there is no server markup to disagree with. */
   const [explicitMode, setExplicitMode] = useState<CalendarViewMode | null>(
     urlState.mode,
   );
-  const mode: CalendarMode =
-    explicitMode ?? (isMobile ? "agenda" : "month");
+  const mode: CalendarMode = explicitMode ?? "month";
 
   const [requested, setRequested] = useState(() => urlState.date ?? today);
   const [layers, setLayers] = useState<CalendarLayer[]>(
     () => urlState.layers ?? [...DEFAULT_LAYERS],
   );
+  /** Travel direction of the last month change — the grid slides this way. */
+  const [slide, setSlide] = useState<0 | 1 | -1>(0);
 
   /** The open dialog is identified by task key + date; the live row is
    * resolved from the plan each render, so the dialog can never go stale. */
@@ -199,6 +198,7 @@ export function CalendarView({
 
   const step = useCallback(
     (direction: 1 | -1) => {
+      setSlide(direction);
       setRequested((current) =>
         mode === "month"
           ? shiftMonth(current, direction)
@@ -208,21 +208,30 @@ export function CalendarView({
     [mode],
   );
 
-  const goToday = useCallback(() => setRequested(today), [today]);
+  const goToday = useCallback(() => {
+    setSlide(today === requested ? 0 : today > requested ? 1 : -1);
+    setRequested(today);
+  }, [today, requested]);
 
   const swipeHandlers = useHorizontalSwipe(step);
 
-  const selectDate = useCallback((iso: string) => setRequested(iso), []);
+  const selectDate = useCallback(
+    (iso: string) => {
+      setSlide(iso === requested ? 0 : iso > requested ? 1 : -1);
+      setRequested(iso);
+    },
+    [requested],
+  );
 
-  /** Grid taps select the day and, on phones, present it in the bottom sheet
-   * — the inline panel only exists from md up. Period navigation never opens
-   * it. */
+  /** Every day click — grid, week column or heatmap cell — selects the day
+   * and presents it in the day panel. Period navigation never opens it. */
   const selectDay = useCallback(
     (iso: string) => {
+      setSlide(iso === requested ? 0 : iso > requested ? 1 : -1);
       setRequested(iso);
-      if (isMobile) setDayDrawerOpen(true);
+      setDayDrawerOpen(true);
     },
-    [isMobile],
+    [requested],
   );
 
   const openTask = useCallback((task: PlanTaskView, day: PlanDayView) => {
@@ -406,7 +415,10 @@ export function CalendarView({
     });
   };
 
-  const selectMode = (next: CalendarMode) => setExplicitMode(next);
+  const selectMode = (next: CalendarMode) => {
+    setSlide(0);
+    setExplicitMode(next);
+  };
 
   return (
     <div className="flex min-w-0 flex-col @container/cal-page">
@@ -455,10 +467,11 @@ export function CalendarView({
         }
       />
 
-      {/* On phones the summary sits below the calendar so the calendar owns the
-          first screen; from md it returns above, as DESIGN.md specifies. The
-          `order` utilities need a flex parent — this root supplies it. */}
-      <div className="cal-strip order-3 @5xl/cal-page:order-1">
+      {/* Plain DOM order on every breakpoint: the KPI summary and the year
+          progress sit above the calendar, the toolbar directly over the
+          surface. No `order` utilities — the old wide/phone flip relied on
+          container-query thresholds and silently reordered on mid widths. */}
+      <div className="cal-strip">
         <CalendarMetrics
           index={index}
           layers={layers}
@@ -468,11 +481,17 @@ export function CalendarView({
             setExplicitMode("week");
             setRequested(today);
           }}
-          onOpenDate={setRequested}
+          onOpenDate={selectDate}
         />
       </div>
 
-      <div className="cal-toolbar-slot order-2">
+      <div className="cal-heatmap mt-4">
+        <CalendarSurface meta="Year progress · every completed unit and logged mock">
+          <YearHeatmap index={index} today={today} onCellSelect={selectDay} />
+        </CalendarSurface>
+      </div>
+
+      <div className="cal-toolbar-slot mt-4">
         <CalendarToolbar
           title={periodTitle(mode, requested)}
           mode={mode}
@@ -488,94 +507,51 @@ export function CalendarView({
         />
       </div>
 
-      <div
-        className={
-          mode === "month" || mode === "week"
-            ? "cal-surface mt-4 grid items-start gap-4 @5xl/cal-page:grid-cols-[minmax(0,1.9fr)_minmax(340px,1fr)]"
-            : "cal-surface mt-4"
-        }
-      >
-        <div className="min-w-0">
-          <Swap swapKey={mode}>
-            {mode === "month" || mode === "week" ? (
-              <>
-                <CalendarSurface
-                  meta={
-                    mode === "month"
-                      ? monthMeta(requested, plan.startDate, plan.endDate)
-                      : `Week of ${shortDate(weekStart(requested))}`
-                  }
-                  touchHandlers={swipeHandlers}
-                >
-                  {mode === "month" ? (
-                    <MemoMonthGrid
-                      index={index}
-                      layers={layers}
-                      selected={requested}
-                      today={today}
-                      planStart={plan.startDate}
-                      planEnd={plan.endDate}
-                      onSelect={selectDay}
-                      onMonthStep={step}
-                    />
-                  ) : (
-                    <MemoWeekView
-                      index={index}
-                      layers={layers}
-                      selected={requested}
-                      today={today}
-                      onSelect={selectDay}
-                    />
-                  )}
-                </CalendarSurface>
-                <div className="px-1 pb-1">
-                  <CalendarLegend />
-                </div>
-              </>
-            ) : mode === "day" ? (
-              <div {...swipeHandlers}>
-                <DayLedger {...ledgerProps} variant="surface" />
-              </div>
-            ) : (
-              <AgendaView
+      <div className="cal-surface mt-4 min-w-0">
+        <Swap swapKey={mode}>
+          <CalendarSurface
+            meta={
+              mode === "month"
+                ? monthMeta(requested, plan.startDate, plan.endDate)
+                : `Week of ${shortDate(weekStart(requested))}`
+            }
+            touchHandlers={swipeHandlers}
+          >
+            {mode === "month" ? (
+              <MemoMonthGrid
                 index={index}
                 layers={layers}
                 selected={requested}
                 today={today}
                 planStart={plan.startDate}
                 planEnd={plan.endDate}
-                actions={actions}
-                onAddMock={(date) => onAddMock(date, undefined, currentPath())}
-                onAddPersonal={addPersonal}
-                onGoToDate={selectDate}
-                touchHandlers={swipeHandlers}
+                onSelect={selectDay}
+                onMonthStep={step}
+                slide={slide}
+              />
+            ) : (
+              <MemoWeekView
+                index={index}
+                layers={layers}
+                selected={requested}
+                today={today}
+                onSelect={selectDay}
               />
             )}
-          </Swap>
+          </CalendarSurface>
+        </Swap>
+        <div className="px-1 pb-1">
+          <CalendarLegend />
         </div>
-
-        {/* The desktop rail: month and week only; day/agenda carry the ledger
-            themselves. Below the wide cal-page threshold it stacks directly
-            under the surface rather than sitting below the fold of the whole
-            page. */}
-        {(mode === "month" || mode === "week") && (
-          <aside className="hidden min-w-0 @3xl/cal-page:block @5xl/cal-page:sticky @5xl/cal-page:top-[4.25rem] @5xl/cal-page:self-start">
-            <Swap swapKey={requested}>
-              <DayLedger {...ledgerProps} variant="rail" />
-            </Swap>
-          </aside>
-        )}
       </div>
 
-      {(mode === "month" || mode === "week") && (
-        <DayDrawer
-          open={isMobile && dayDrawerOpen}
-          onOpenChange={(open) => {
-            if (!open) setDayDrawerOpen(false);
-          }}
-          {...ledgerProps}
-        />
-      )}
+      <DayDrawer
+        open={dayDrawerOpen}
+        onOpenChange={(open) => {
+          if (!open) setDayDrawerOpen(false);
+        }}
+        {...ledgerProps}
+      />
 
       <PersonalTaskDrawer
         open={taskDrawer !== null}
@@ -649,12 +625,11 @@ function weekStart(iso: string): string {
 }
 
 function periodTitle(mode: CalendarMode, selected: string): string {
-  if (mode === "month") return monthDate(selected);
   if (mode === "week") {
     const from = weekStart(selected);
     return `${shortDate(from)} – ${shortDate(addIsoDays(from, 6))}`;
   }
-  return longDate(selected);
+  return monthDate(selected);
 }
 
 /**
@@ -674,7 +649,7 @@ function shiftMonth(iso: string, direction: 1 | -1): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Header, strip and surface placeholders in the real page's shape. */
+/** Header, strip, year and surface placeholders in the real page's shape. */
 function CalendarLoading() {
   return (
     <div
@@ -695,7 +670,19 @@ function CalendarLoading() {
           <Skeleton key={at} shape="block" height={92} className="rounded-2xl" />
         ))}
       </div>
-      <div className="mt-5 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)] sm:p-6">
+      <div className="mt-4 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)] sm:p-6">
+        <Skeleton className="h-4 w-56" />
+        <Skeleton className="mt-3 h-20 w-full" />
+      </div>
+      <div className="mt-4">
+        <Skeleton className="h-5 w-40" />
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Skeleton width={96} height={28} className="rounded-full" />
+          <Skeleton width={72} height={28} className="rounded-full" />
+          <Skeleton width={264} height={28} className="rounded-full" />
+        </div>
+      </div>
+      <div className="mt-4 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)] sm:p-6">
         <Skeleton className="h-5 w-40" />
         <div className="mt-4 grid grid-cols-7 gap-1.5">
           {Array.from({ length: 35 }).map((_, at) => (

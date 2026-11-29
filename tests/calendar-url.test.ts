@@ -39,15 +39,20 @@ test("an automatic view is never written to the address", () => {
 });
 
 test("an explicitly picked view is written and survives a round trip", () => {
-  const state = roundTrip({ mode: "day", date: TODAY, layers: DEFAULT_LAYERS });
-  assert.equal(state.mode, "day");
+  const state = roundTrip({ mode: "week", date: TODAY, layers: DEFAULT_LAYERS });
+  assert.equal(state.mode, "week");
   assert.equal(state.date, null);
   assert.equal(state.layers, null);
 });
 
-test("all four views parse", () => {
-  for (const mode of ["month", "week", "day", "agenda"] as const)
+test("both views parse", () => {
+  for (const mode of ["month", "week"] as const)
     assert.equal(parseCalendarState(`?view=${mode}`).mode, mode);
+});
+
+test("retired view names (day, agenda) degrade to the default", () => {
+  assert.equal(parseCalendarState("?view=day").mode, null);
+  assert.equal(parseCalendarState("?view=agenda").mode, null);
 });
 
 test("layers serialize in canonical order regardless of input order", () => {
@@ -91,20 +96,20 @@ test("a bad view or date drops only itself", () => {
 
 test("a date outside the plan window round-trips unchanged", () => {
   const url = serializeCalendarState(
-    { mode: "agenda", date: "2027-06-01", layers: DEFAULT_LAYERS },
+    { mode: "week", date: "2027-06-01", layers: DEFAULT_LAYERS },
     { date: TODAY },
   );
-  assert.equal(url, "/calendar?view=agenda&date=2027-06-01");
+  assert.equal(url, "/calendar?view=week&date=2027-06-01");
   assert.equal(parseCalendarState(url.split("?")[1]!).date, "2027-06-01");
 });
 
 test("parse(serialize(x)) is idempotent for every reachable state", () => {
   const cases: Parameters<typeof roundTrip>[0][] = [
     { mode: null, date: TODAY, layers: DEFAULT_LAYERS },
-    { mode: "agenda", date: TODAY, layers: DEFAULT_LAYERS },
+    { mode: "week", date: TODAY, layers: DEFAULT_LAYERS },
     { mode: "month", date: "2026-12-31", layers: ["plan"] },
     { mode: "week", date: "2027-01-15", layers: ["tasks", "mocks"] },
-    { mode: "day", date: "2026-10-01", layers: ["plan", "mocks"] },
+    { mode: "month", date: "2026-10-01", layers: ["plan", "mocks"] },
   ];
   for (const state of cases) {
     const first = roundTrip(state);

@@ -16,20 +16,16 @@ import {
  *
  * Only non-default values are serialized, so the default landing keeps a
  * clean /calendar address. The view is **absent** by default: the calendar
- * picks agenda on phones and month everywhere else, and that automatic choice
- * must never be written to the address — otherwise every phone landing would
- * rewrite itself to ?view=agenda and bake the default into shared links.
- * Only a view the user explicitly picked is serialized.
+ * opens on the month grid everywhere, and that automatic choice must never be
+ * written to the address — otherwise every landing would rewrite itself to
+ * ?view=month and bake the default into shared links. Only a view the user
+ * explicitly picked is serialized. Legacy values (day, agenda — surfaces the
+ * redesign retired) parse as absent and degrade to the default.
  */
 
-export type CalendarViewMode = "month" | "week" | "day" | "agenda";
+export type CalendarViewMode = "month" | "week";
 
-const VIEWS: ReadonlySet<string> = new Set([
-  "month",
-  "week",
-  "day",
-  "agenda",
-]);
+const VIEWS: ReadonlySet<string> = new Set(["month", "week"]);
 
 export type CalendarUrlState = {
   /** null = automatic (agenda under 768px, month above). */

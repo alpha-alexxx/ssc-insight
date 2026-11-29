@@ -1,6 +1,8 @@
 "use client";
 import { memo, useMemo, useRef, useState } from "react";
+import { useReducedMotion } from "motion/react";
 import { PlainIcon } from "@/components/icon";
+import { ProgressRing } from "@/components/progress-ring";
 import { cn } from "@/lib/utils";
 import { longDate, monthDate } from "@/lib/format";
 import {
@@ -11,12 +13,14 @@ import {
 } from "@/lib/plan/view-model";
 import {
   countEntries,
+  dayUnits,
   entriesFor,
   type CalendarEntry,
   type CalendarIndex,
   type CalendarLayer,
   type EntryCounts,
 } from "@/lib/plan/calendar-entries";
+import { progressFraction } from "@/lib/band-color";
 import { LAYER_META, TASK_LEGEND, planPillClass, planTickClass } from "./visuals";
 import { categoryLabel } from "./entry-rows";
 
@@ -24,25 +28,29 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MAX_ROWS = 3;
 
 /**
- * The month surface. Cells come from `monthGridDays`, so the grid is always
- * whole Monday-led weeks — never a ragged last row.
+ * The month surface — the app-calendar-month geometry (a continuous ruled
+ * table: a weekday strip, seven hairline columns, a day-number pill per cell,
+ * entry chips with a "+N more" overflow, today as an accent-filled pill, the
+ * selected cell washed in the accent) rebuilt from house tokens.
  *
- * Cells switch on **container width**, not viewport width: 768px with the
- * 15rem sidebar leaves ~488px of content while a 767px phone leaves ~735px,
- * and a viewport query cannot see that. Above 560px of container three ruled
- * entry rows are legible; below, the cell falls back to one square tick per
- * occupied layer plus a count, which keeps the 7-column grid usable at 320px.
+ * Differences from the registry original, all deliberate:
+ * - **One interactive element per cell.** The whole cell is a button with a
+ *   roving tabindex; chips are presentational ink, because a day's actions
+ *   live in the day panel, not in a per-chip popover.
+ * - **The completion ring.** Every cell whose scheduled work exists carries
+ *   the same ProgressRing the /my-tasks rail draws — arc = subtask-weighted
+ *   done/total over plan tasks, revisions and personal work (`dayUnits`),
+ *   colored by the band scale. No scheduled work, no ring.
+ * - **No built-in toolbar, agenda panel or event popover.** The toolbar owns
+ *   movement and layers; the day panel owns the day.
  *
- * Keyboard: a roving tabindex makes the grid one tab stop; arrows, Home/End
- * and PageUp/PageDown move focus without selecting. Enter or Space is the
- * native click, because every cell is a button.
+ * Cells switch on **container width**, not viewport width (768px with the
+ * 15rem sidebar leaves ~488px of content): above 560px of container the chips
+ * read as ruled rows; below, each entry collapses to a 6px hue bar plus a
+ * count, which keeps the 7-column grid usable at 320px.
  *
- * Hairline rebuild (the documented month-grid gap): the grid is composed from
- * tokens — day cells are `rounded-2xl bg-card` with an inset hairline border,
- * the selected day carries a `ring-2 ring-primary`, and the wide/narrow cell
- * switch is Tailwind v4 container queries on the grid itself. Plan entries are
- * token-tinted pills carrying the subject's global chart hue
- * (text-chart-1..5); the tick inside the pill is the same hue, solid.
+ * Month changes slide the grid in the travel direction (`slide`), frozen
+ * under reduced motion.
  */
 export const MonthGrid = memo(function MonthGrid({
   index,
@@ -53,6 +61,7 @@ export const MonthGrid = memo(function MonthGrid({
   planEnd,
   onSelect,
   onMonthStep,
+  slide = 0,
 }: {
   index: CalendarIndex;
   layers: readonly CalendarLayer[];
@@ -62,13 +71,16 @@ export const MonthGrid = memo(function MonthGrid({
   planEnd: string;
   onSelect: (iso: string) => void;
   onMonthStep: (direction: 1 | -1) => void;
+  /** Travel direction of the last month change: 1 = forward, -1 = back. */
+  slide?: 0 | 1 | -1;
 }) {
+  const reduce = useReducedMotion();
   const cells = useMemo(() => monthGridDays(selected), [selected]);
   const [focusIso, setFocusIso] = useState(selected);
   const refs = useRef(new Map<string, HTMLButtonElement>());
 
   /* Keep the roving stop on the selected day when it changes from outside
-     (a metric cell, the date input, "Today"). */
+     (a metric cell, the date input, "Today", a heatmap cell). */
   const activeFocus = cells.includes(focusIso) ? focusIso : selected;
 
   const focusCell = (iso: string) => {
@@ -115,6 +127,7 @@ export const MonthGrid = memo(function MonthGrid({
   for (let at = 0; at < cells.length; at += 7) {
     weeks.push(cells.slice(at, at + 7));
   }
+  const monthKey = selected.slice(0, 7);
 
   return (
     <div
@@ -123,42 +136,63 @@ export const MonthGrid = memo(function MonthGrid({
       aria-label={`${monthDate(selected)} schedule`}
       onKeyDown={onKeyDown}
     >
-      <div className="grid grid-cols-7 gap-1.5">
+      {!reduce && (
+        <style href="cal-month-slide" precedence="default">{`
+          @keyframes cal-month-in-r { from { opacity: 0; transform: translateX(24px); } }
+          @keyframes cal-month-in-l { from { opacity: 0; transform: translateX(-24px); } }
+          .cal-month-slide[data-dir="1"] { animation: cal-month-in-r .38s cubic-bezier(.2,.8,.2,1) both; }
+          .cal-month-slide[data-dir="-1"] { animation: cal-month-in-l .38s cubic-bezier(.2,.8,.2,1) both; }
+        `}</style>
+      )}
+      {/* The ruled weekday strip — app-calendar-month's header block. */}
+      <div
+        aria-hidden="true"
+        className="grid grid-cols-7 overflow-hidden rounded-t-xl border-b border-border/60 shadow-[inset_0_0_0_1px_var(--border)]"
+      >
         {WEEKDAYS.map((name) => (
           <div
             key={name}
-            aria-hidden="true"
-            className="px-1 pb-1 text-center text-[11px] font-medium text-muted-foreground"
+            className="bg-muted/40 px-1 py-1.5 text-center text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground"
           >
             <span className="@max-[559px]:hidden">{name}</span>
             <span className="hidden @max-[559px]:inline">{name[0]}</span>
           </div>
         ))}
       </div>
-      <div className="flex flex-col gap-1.5">
-        {weeks.map((week) => (
-          <div key={week[0]} className="grid grid-cols-7 gap-1.5">
-            {week.map((iso) => (
-              <MonthCell
-                key={iso}
-                iso={iso}
-                entries={entriesFor(index, iso, layers)}
-                counts={countEntries(entriesFor(index, iso, layers))}
-                inMonth={iso.slice(0, 7) === selected.slice(0, 7)}
-                inPlan={iso >= planStart && iso <= planEnd}
-                isToday={iso === today}
-                isSelected={iso === selected}
-                isTabStop={iso === activeFocus}
-                registerRef={(node) => {
-                  if (node) refs.current.set(iso, node);
-                  else refs.current.delete(iso);
-                }}
-                onFocus={() => setFocusIso(iso)}
-                onSelect={() => onSelect(iso)}
-              />
-            ))}
-          </div>
-        ))}
+      <div
+        className="cal-month-slide overflow-hidden rounded-b-xl shadow-[inset_0_-1px_0_0_var(--border),inset_1px_0_0_0_var(--border),inset_-1px_0_0_0_var(--border)]"
+        key={monthKey}
+        data-dir={slide}
+      >
+        <div className="flex flex-col">
+          {weeks.map((week) => (
+            <div
+              key={week[0]}
+              className="grid grid-cols-7 border-b border-border/60 last:border-b-0"
+            >
+              {week.map((iso, dayAt) => (
+                <MonthCell
+                  key={iso}
+                  iso={iso}
+                  entries={entriesFor(index, iso, layers)}
+                  counts={countEntries(entriesFor(index, iso, layers))}
+                  inMonth={iso.slice(0, 7) === selected.slice(0, 7)}
+                  inPlan={iso >= planStart && iso <= planEnd}
+                  isToday={iso === today}
+                  isSelected={iso === selected}
+                  isTabStop={iso === activeFocus}
+                  edged={dayAt < 6}
+                  registerRef={(node) => {
+                    if (node) refs.current.set(iso, node);
+                    else refs.current.delete(iso);
+                  }}
+                  onFocus={() => setFocusIso(iso)}
+                  onSelect={() => onSelect(iso)}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -173,6 +207,7 @@ function MonthCell({
   isToday,
   isSelected,
   isTabStop,
+  edged,
   registerRef,
   onFocus,
   onSelect,
@@ -185,17 +220,22 @@ function MonthCell({
   isToday: boolean;
   isSelected: boolean;
   isTabStop: boolean;
+  /** True unless the cell sits in the grid's last column. */
+  edged: boolean;
   registerRef: (node: HTMLButtonElement | null) => void;
   onFocus: () => void;
   onSelect: () => void;
 }) {
+  const units = dayUnits(entries);
+  const ring = progressFraction(units);
+
   const label = [
     `${isoWeekdayName(iso)} ${longDate(iso)}`,
-    counts.plan.total
-      ? `${counts.plan.done} of ${counts.plan.total} scheduled done`
+    units.total
+      ? `${units.done} of ${units.total} done`
       : null,
-    counts.tasks.total
-      ? `${counts.tasks.total} personal task${counts.tasks.total === 1 ? "" : "s"}${counts.tasks.overdue ? `, ${counts.tasks.overdue} overdue` : ""}`
+    counts.tasks.total && !units.total
+      ? `${counts.tasks.total} personal task${counts.tasks.total === 1 ? "" : "s"}`
       : null,
     counts.mocks ? `${counts.mocks} result${counts.mocks === 1 ? "" : "s"} logged` : null,
     !counts.plan.total && !counts.tasks.total && !counts.mocks
@@ -208,9 +248,6 @@ function MonthCell({
     .filter(Boolean)
     .join(" · ");
 
-  const done =
-    counts.plan.total > 0 && counts.plan.done === counts.plan.total;
-
   return (
     <button
       type="button"
@@ -222,39 +259,38 @@ function MonthCell({
       onFocus={onFocus}
       onClick={onSelect}
       className={cn(
-        "flex min-h-14 min-w-0 flex-col gap-1 rounded-2xl p-1.5 text-left transition-colors sm:min-h-20",
-        inPlan
-          ? "bg-card shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent"
-          : "border border-dashed border-border/60 bg-background text-muted-foreground",
-        !inMonth && "opacity-60",
-        isToday && !isSelected && "ring-2 ring-primary",
-        isSelected &&
-          "bg-primary/5 ring-2 ring-primary hover:bg-primary/5 opacity-100",
+        "flex min-h-16 min-w-0 flex-col gap-1 p-1.5 text-left transition-colors sm:min-h-[88px]",
+        edged && "border-r border-border/60",
+        !inMonth && "bg-muted/30 opacity-60",
+        !isSelected && "hover:bg-accent",
+        isSelected && "bg-primary/5",
       )}
     >
       <span className="flex items-center justify-between gap-1">
-        <span
-          className={cn(
-            "font-serif tabular-nums leading-none",
-            "text-[15px] sm:text-base",
-            isSelected
-              ? "font-semibold text-foreground"
-              : isToday
-                ? "font-semibold text-primary"
-                : inPlan
-                  ? "text-foreground"
-                  : "text-muted-foreground",
-          )}
-        >
-          {Number(iso.slice(8))}
-        </span>
-        {counts.plan.total > 0 && (
-          <span className="text-[11px] tabular-nums text-muted-foreground">
-            {done ? (
-              <PlainIcon name="check" size={10} className="text-success" />
-            ) : (
-              `${counts.plan.done}/${counts.plan.total}`
+        <span className="flex min-w-0 items-center gap-1">
+          {/* The day-number pill — today fills with the accent and glows. */}
+          <span
+            className={cn(
+              "inline-grid h-6 min-w-7 place-items-center rounded-full px-1.5 font-serif tabular-nums leading-none",
+              isToday
+                ? "bg-primary text-[13px] font-semibold text-primary-foreground shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_16%,transparent)]"
+                : cn(
+                    "text-[13px]",
+                    isSelected
+                      ? "font-semibold text-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_55%,transparent)]"
+                      : inMonth
+                        ? "text-foreground"
+                        : "text-muted-foreground",
+                  ),
             )}
+          >
+            {Number(iso.slice(8))}
+          </span>
+          <ProgressRing progress={ring} size={12} />
+        </span>
+        {counts.mocks > 0 && (
+          <span className="text-[11px] tabular-nums leading-none text-muted-foreground">
+            <PlainIcon name="report" size={11} aria-hidden="true" />
           </span>
         )}
       </span>
@@ -273,22 +309,16 @@ function MonthCell({
         </span>
       )}
 
-      {/* Narrow cell: one square tick per occupied layer plus a count. */}
+      {/* Narrow cell: each entry collapses to a 6px hue bar, plus a count. */}
       {entries.length > 0 && (
         <span className="mt-auto flex items-center gap-1 @min-[560px]:hidden">
-          {(["plan", "tasks", "mocks"] as const).map((layer) => {
-            const present =
-              layer === "mocks"
-                ? counts.mocks > 0
-                : counts[layer].total > 0;
-            return present ? (
-              <span
-                key={layer}
-                className={cn("h-1.5 w-1 rounded-[1px]", LAYER_META[layer].tick)}
-                aria-hidden="true"
-              />
-            ) : null;
-          })}
+          {entries.slice(0, 3).map((entry) => (
+            <span
+              key={entry.id}
+              className={cn("h-1.5 w-1.5 rounded-[1px]", entryTickClass(entry))}
+              aria-hidden="true"
+            />
+          ))}
           <span className="ml-auto text-[11px] tabular-nums leading-none text-muted-foreground">
             {entries.length}
           </span>
@@ -342,6 +372,23 @@ function CellRow({ entry }: { entry: CalendarEntry }) {
   );
 }
 
+/** The solid 6px bar standing in for one entry in a narrow cell. */
+function entryTickClass(entry: CalendarEntry): string {
+  switch (entry.kind) {
+    case "plan-task":
+      return planTickClass(entry.task);
+    case "revision":
+      return "bg-border";
+    case "personal":
+      return entry.status === "completed" ? "bg-success/60" : "bg-success";
+    case "attempt":
+      return "bg-foreground";
+    default:
+      entry satisfies never;
+      return "";
+  }
+}
+
 /**
  * The grid's key: the three layer forms, then the plan category tints, then
  * the two date states. Layer identity is form (tint / outline / stamp); the
@@ -364,7 +411,7 @@ export function CalendarLegend() {
       ))}
       <span className="inline-flex items-center gap-1.5">
         <span
-          className="inline-block size-2.5 rounded-[1px] border border-primary"
+          className="inline-block size-2.5 rounded-full border border-primary"
           aria-hidden="true"
         />
         Selected

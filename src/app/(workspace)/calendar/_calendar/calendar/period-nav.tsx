@@ -3,18 +3,15 @@ import { PlainIcon } from "@/components/icon";
 import { Button } from "@/components/button";
 import { DatePicker } from "@/components/date-picker";
 import { Tooltip } from "@/components/tooltip";
-import { AGENDA_WINDOW, type CalendarMode } from "./visuals";
+import type { CalendarMode } from "./visuals";
 
 const UNIT: Record<CalendarMode, string> = {
   month: "month",
   week: "week",
-  day: "day",
-  agenda: `${AGENDA_WINDOW / 7} weeks`,
 };
 
-/** Agenda steps its window at a time, like the week surface steps a week. */
+/** The week surface steps a week, the month grid a month. */
 export function stepSize(mode: CalendarMode): number {
-  if (mode === "agenda") return AGENDA_WINDOW;
   return mode === "week" ? 7 : 1;
 }
 
