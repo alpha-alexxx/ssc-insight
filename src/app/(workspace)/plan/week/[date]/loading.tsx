@@ -14,7 +14,7 @@ export default function PlanWeekLoading() {
         Loading…
       </span>
       {/* Page header with prev / this day / next pills */}
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
+      <div className="mb-5 grid grid-cols-1 gap-y-3 border-b border-border pb-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-x-4">
         <div className="min-w-0">
           <Skeleton width={128} height={28} />
           <Skeleton className="mt-2 max-w-full" width={224} height={12} />
