@@ -44,14 +44,6 @@ export function planHref(dateIso?: string): `/${string}` {
   return `/plan/${dateIso ?? istTodayIso()}`;
 }
 
-/** Sidebar group for each view — feeds the "Workspace / {group} / {view}" breadcrumb. */
-export function navGroupForView(view: AppView): string | null {
-  const group = NAV_GROUPS.find((g) =>
-    g.items.some((item) => item.view === view),
-  );
-  return group?.label ?? null;
-}
-
 export const VIEW_META: Record<
   AppView,
   { label: string; icon: Parameters<typeof PlainIcon>[0]["name"] }

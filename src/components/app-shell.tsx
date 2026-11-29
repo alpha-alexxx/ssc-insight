@@ -10,7 +10,6 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import {
   WorkspaceSidebarBody,
   VIEW_META,
-  navGroupForView,
 } from "@/components/workspace-sidebar";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { VIEW_HREF, type AppView } from "@/lib/routes";
@@ -158,26 +157,22 @@ export function AppFrame({
           onOpenMobileNav={() => setMobileOpen(true)}
           searchSlot={searchSlot}
         />
-        {/* Where-you-are strip: under the app bar so the header row stays clean
-            ("Workspace / group / view"), then the routed page starts. /ask is
-            excluded: it sizes itself to header + one padding and must not grow. */}
-        {view !== "ask" && (
-          <nav
-            aria-label="Breadcrumb"
-            className="mx-auto w-full max-w-[1560px] px-3 pt-3 sm:px-5"
-          >
-            <Breadcrumb
-              items={[
-                { label: "Workspace", href: VIEW_HREF.dashboard },
-                ...(navGroupForView(view)
-                  ? [{ label: navGroupForView(view) as string }]
-                  : []),
-                { label: VIEW_META[view].label },
-              ]}
-              className="min-w-0"
-            />
-          </nav>
-        )}
+        {/* Where-you-are strip: under the app bar so the header row stays
+            clean — two crumbs, "Workspace" (a link to the dashboard) then the
+            page (aria-current). Universal: /ask included; its height budget
+            accounts for the strip. */}
+        <nav
+          aria-label="Breadcrumb"
+          className="mx-auto w-full max-w-[1560px] px-3 pt-3 sm:px-5"
+        >
+          <Breadcrumb
+            items={[
+              { label: "Workspace", href: VIEW_HREF.dashboard },
+              { label: VIEW_META[view].label },
+            ]}
+            className="min-w-0"
+          />
+        </nav>
         <main
           id="main-content"
           tabIndex={-1}
