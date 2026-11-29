@@ -483,6 +483,29 @@ test("Task 5C1 Calendar controls consume shared target and field contracts", () 
     /<DayLedger \{\.\.\.ledger\} \/>/,
     "the day panel body must be the one DayLedger",
   );
+  /* The drawer's header IS the ledger's margin header: the Sheet runs
+     headerless (✕ floats over that row) and the ledger is a full-bleed body
+     — no nested card, no default Sheet gutter. */
+  assert.match(
+    calendarDayPanelSource,
+    /\bheaderless\b/,
+    "the day panel must not render the Sheet's built-in header row",
+  );
+  assert.match(
+    calendarDayPanelSource,
+    /contentClassName="min-h-0 flex-1 overflow-y-auto overscroll-contain/,
+    "the day panel content must be full-bleed (no Sheet gutter padding)",
+  );
+  assert.doesNotMatch(
+    calendarDayLedgerSource,
+    /rounded-2xl bg-card/,
+    "the ledger must be the drawer's full-bleed body, not a nested card",
+  );
+  assert.match(
+    calendarDayLedgerSource,
+    /gap-y-1 pr-10/,
+    "the ledger header must reserve room for the floating close button",
+  );
 
   for (const [name, component] of task5c1Sources) {
     /* Hairline rebuild: min-h-9 (36px) is the shared touch floor, so only the
