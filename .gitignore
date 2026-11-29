@@ -30,8 +30,6 @@ graphify-out/.graphify_*
 videos/*
 # agent scratch (worktrees are local checkouts) — the packed skill library IS committed
 .agents/*
-!.agents/skills/
-!.agents/skills/**
 # local Windows ACL-repair backups and reports
 .acl-recovery/
 
