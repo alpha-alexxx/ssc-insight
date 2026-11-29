@@ -444,6 +444,113 @@ export function linkHost(url: string): string | null {
   }
 }
 
+/* ---------- one day's work: the plan block + the personal block ---------- */
+
+/**
+ * The todo shape `/plan/[date]` renders. Deliberately structural: it is what
+ * `Task` (shared/tasks/types) already satisfies, so the route passes its list
+ * straight in without a mapping layer, and `view-model` stays free of the
+ * component registry.
+ */
+export type DayTodo = {
+  id: string;
+  title: string;
+  notes: string | null;
+  status: string;
+  dueDate: string | null;
+  url?: string | null;
+  subtasks: { id: string; title: string; completed: boolean }[];
+  version: number;
+};
+
+export type DayWorkStats = {
+  planDone: number;
+  planTotal: number;
+  todoDone: number;
+  todoTotal: number;
+  /** Nothing scheduled at all — the day renders its rest-day composition. */
+  empty: boolean;
+  /** Everything the day holds is ticked. */
+  allDone: boolean;
+};
+
+/**
+ * The daily workspace shows two record kinds side by side but never merges
+ * them: plan assignments keep the plan's served order, personal todos keep the
+ * order the todos API returned (its own priority/date ordering). Completing
+ * one kind never advances the other — they are separate stores.
+ */
+export function dayWorkItems(
+  day: PlanDayView | undefined,
+  todos: readonly DayTodo[],
+): { plan: PlanTaskView[]; todos: DayTodo[]; stats: DayWorkStats } {
+  const plan = day ? day.tasks : [];
+  const planDone = plan.filter((task) => task.completed).length;
+  // "completed" is authoritative over stored subtask ticks — a todo whose
+  // every subtask is ticked but whose status is still in_progress is not done.
+  const todoDone = todos.filter((todo) => todo.status === "completed").length;
+  return {
+    plan,
+    todos: [...todos],
+    stats: {
+      planDone,
+      planTotal: plan.length,
+      todoDone,
+      todoTotal: todos.length,
+      empty: plan.length === 0 && todos.length === 0,
+      allDone:
+        plan.length + todos.length > 0 &&
+        planDone === plan.length &&
+        todoDone === todos.length,
+    },
+  };
+}
+
+/** Subtask completion for the collapsed branch summary ("2/5"). */
+export function subtaskCounts(todo: Pick<DayTodo, "subtasks" | "status">): {
+  done: number;
+  total: number;
+} {
+  const total = todo.subtasks.length;
+  const done =
+    todo.status === "completed"
+      ? total
+      : todo.subtasks.filter((subtask) => subtask.completed).length;
+  return { done, total };
+}
+
+/**
+ * The exact body for `PATCH /api/todos/{id}` when one subtask is ticked.
+ *
+ * `status` must be sent explicitly. `completionState()` derives the stored
+ * status from the subtask array when `completed` is omitted, which would
+ * collapse a working todo back to "todo" on the first tick and lose the
+ * "in progress" state — the long-standing regression this guards against.
+ * So: partial progress is `in_progress`, every subtask ticked is `completed`,
+ * and unticking always returns the todo to `in_progress`.
+ */
+export function subtaskWrite(
+  todo: Pick<DayTodo, "version" | "subtasks">,
+  subtaskId: string,
+): {
+  version: number;
+  subtasks: { id: string; title: string; completed: boolean }[];
+  status: "in_progress" | "completed";
+} {
+  const subtasks = todo.subtasks.map((subtask) =>
+    subtask.id === subtaskId
+      ? { ...subtask, completed: !subtask.completed }
+      : subtask,
+  );
+  const allDone =
+    subtasks.length > 0 && subtasks.every((subtask) => subtask.completed);
+  return {
+    version: todo.version,
+    subtasks,
+    status: allDone ? "completed" : "in_progress",
+  };
+}
+
 /** Personal tasks grouped by their due date ("" bucket = no due date). */
 export function personalTasksByDate(
   tasks: PersonalTaskView[],

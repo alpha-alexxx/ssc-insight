@@ -8,12 +8,16 @@ import {
 import {
   addIsoDays,
   dayAssignmentStats,
+  dayWorkItems,
   monthGridDays,
   nextMockDay,
   nextRecommendedAction,
   planProgressStats,
   revisionQueue,
+  subtaskCounts,
+  subtaskWrite,
   weekRange,
+  type DayTodo,
   type PlanDayView,
   type PlanTaskView,
 } from "../src/lib/plan/view-model";
@@ -320,4 +324,115 @@ test("next mock reads the real plan without truncating", () => {
   assert.ok(found, "the plan schedules at least one mock");
   assert.equal(found.task.completed, false);
   assert.equal(found.day.date, "2026-10-26");
+});
+
+/* ---------- one day's work: plan block + personal block ---------- */
+
+function todo(overrides: Partial<DayTodo> & { id: string }): DayTodo {
+  return {
+    title: overrides.id,
+    notes: null,
+    status: "todo",
+    dueDate: "2026-11-29",
+    url: null,
+    subtasks: [],
+    version: 3,
+    ...overrides,
+  };
+}
+
+test("dayWorkItems keeps the two record kinds separate and counts each", () => {
+  const day = dayView({
+    day: 12,
+    date: "2026-11-06",
+    tasks: [
+      taskView({ key: "a", date: "2026-11-06" }),
+      taskView({ key: "b", date: "2026-11-06", completed: true }),
+    ],
+  });
+  const work = dayWorkItems(day, [
+    todo({ id: "t1", status: "completed" }),
+    todo({ id: "t2", status: "in_progress" }),
+  ]);
+  assert.deepEqual(work.plan.map((task) => task.key), ["a", "b"]);
+  assert.deepEqual(work.todos.map((item) => item.id), ["t1", "t2"]);
+  assert.equal(work.stats.planDone, 1);
+  assert.equal(work.stats.planTotal, 2);
+  assert.equal(work.stats.todoDone, 1);
+  assert.equal(work.stats.todoTotal, 2);
+  assert.equal(work.stats.empty, false);
+  assert.equal(work.stats.allDone, false);
+});
+
+test("dayWorkItems reports an empty day and a finished day", () => {
+  const empty = dayWorkItems(undefined, []);
+  assert.equal(empty.stats.empty, true);
+  assert.equal(empty.stats.allDone, false, "an empty day is not a finished day");
+  assert.deepEqual(empty.plan, []);
+  assert.deepEqual(empty.todos, []);
+
+  const done = dayWorkItems(
+    dayView({
+      day: 3,
+      date: "2026-10-28",
+      tasks: [taskView({ key: "a", date: "2026-10-28", completed: true })],
+    }),
+    [todo({ id: "t1", status: "completed" })],
+  );
+  assert.equal(done.stats.allDone, true);
+});
+
+test("subtaskCounts treats a completed todo as fully ticked", () => {
+  const partial = todo({
+    id: "t1",
+    status: "in_progress",
+    subtasks: [
+      { id: "s1", title: "one", completed: true },
+      { id: "s2", title: "two", completed: false },
+    ],
+  });
+  assert.deepEqual(subtaskCounts(partial), { done: 1, total: 2 });
+  // "completed" is authoritative over stored ticks.
+  assert.deepEqual(subtaskCounts({ ...partial, status: "completed" }), {
+    done: 2,
+    total: 2,
+  });
+  assert.deepEqual(subtaskCounts({ ...partial, subtasks: [] }), {
+    done: 0,
+    total: 0,
+  });
+});
+
+test("subtaskWrite sends status so partial progress survives the write", () => {
+  const base = todo({
+    id: "t1",
+    version: 7,
+    status: "in_progress",
+    subtasks: [
+      { id: "s1", title: "one", completed: false },
+      { id: "s2", title: "two", completed: false },
+    ],
+  });
+
+  const first = subtaskWrite(base, "s1");
+  assert.equal(first.version, 7, "the optimistic-concurrency token is passed through");
+  assert.equal(first.status, "in_progress", "a partial tick must not collapse the todo");
+  assert.deepEqual(
+    first.subtasks.map((subtask) => subtask.completed),
+    [true, false],
+  );
+  assert.equal(first.subtasks.length, 2, "the whole array is sent, not one subtask");
+
+  const last = subtaskWrite(
+    { ...base, subtasks: first.subtasks },
+    "s2",
+  );
+  assert.equal(last.status, "completed", "every subtask ticked completes the todo");
+
+  const reopened = subtaskWrite(last, "s1");
+  assert.equal(reopened.status, "in_progress", "unticking returns to in progress");
+  assert.deepEqual(
+    reopened.subtasks.map((subtask) => subtask.completed),
+    [false, true],
+  );
 });
