@@ -121,3 +121,36 @@ export function isIsoDate(value: string): boolean {
     date.getUTCDate() === day
   );
 }
+
+/**
+ * Time-of-day labels for planner rows, from "minutes after midnight".
+ *
+ * Plain arithmetic rather than a formatter: a plan item stores an IST minute
+ * offset (0–1439), so there is no Date to format and no zone to shift. Both
+ * shapes match the app's printed clock (`istTimeLabel` reads "08:40 PM").
+ * Invalid or missing values return "" so a surface can omit the gutter
+ * instead of inventing a time.
+ */
+const pad2 = (value: number) => String(value).padStart(2, "0");
+
+function clampMinute(minuteOfDay: number | null | undefined): number | null {
+  if (minuteOfDay == null || !Number.isFinite(minuteOfDay)) return null;
+  return Math.min(1_439, Math.max(0, Math.trunc(minuteOfDay)));
+}
+
+/** "06:30" — 24-hour, for a narrow week block. */
+export function timeOfDayShort(minuteOfDay: number | null | undefined): string {
+  const minute = clampMinute(minuteOfDay);
+  if (minute == null) return "";
+  return `${pad2(Math.floor(minute / 60))}:${pad2(minute % 60)}`;
+}
+
+/** "06:30 AM" — the day-ledger gutter. */
+export function timeOfDayLabel(minuteOfDay: number | null | undefined): string {
+  const minute = clampMinute(minuteOfDay);
+  if (minute == null) return "";
+  const hours = Math.floor(minute / 60);
+  const suffix = hours < 12 ? "AM" : "PM";
+  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
+  return `${pad2(hour12)}:${pad2(minute % 60)} ${suffix}`;
+}

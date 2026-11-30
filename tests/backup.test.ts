@@ -11,6 +11,7 @@ import {
   parseBackup,
   parseImportRequest,
   planImport,
+  type BackupPlanner,
 } from "../src/lib/backup";
 import { migrateLegacyExamTargets } from "../src/lib/target-settings";
 import { clampImportedDeletedAt, isTrashExpired } from "../src/lib/trash-core";
@@ -115,6 +116,8 @@ test("v2 backup includes complete records, target, and metadata but no ownership
     planDays: 0,
     personalTasks: 0,
     todoGroups: 0,
+    plans: 0,
+    planItems: 0,
   });
   assert.equal(backup.settings.targets.tierTargets["cgl:tier2"], 320);
   assert.deepEqual(backup.warnings, []);
@@ -130,7 +133,7 @@ test("v2 backup includes complete records, target, and metadata but no ownership
 
 test("v2 parse strips provenance identifiers and preserves user fields", () => {
   const parsed = parseBackup(JSON.parse(JSON.stringify(backup)));
-  assert.equal(parsed.version, 5);
+  assert.equal(parsed.version, 6);
   assert.equal(parsed.legacy, false);
   assert.equal(parsed.hasSettings, true);
   assert.equal(parsed.settings?.targets.tierTargets["cgl:tier2"], 320);
@@ -194,8 +197,8 @@ test("legacy v1 backups remain importable without settings", () => {
 
 test("unsupported, malformed, and invalid-record backups fail cleanly", () => {
   assert.throws(
-    () => parseBackup({ ...backup, formatVersion: 6 }),
-    /format version 6/,
+    () => parseBackup({ ...backup, formatVersion: 7 }),
+    /format version 7/,
   );
   assert.throws(
     () => parseBackup({ format: "other", formatVersion: 4 }),
@@ -344,7 +347,7 @@ test("parseImportRequest supports new and legacy requests", () => {
   assert.equal(legacy.options.preview, true);
   const topLevelV4 = parseImportRequest({ ...backup, preview: true });
   assert.equal(topLevelV4.options.legacyRequest, false);
-  assert.equal(topLevelV4.backup.version, 5);
+  assert.equal(topLevelV4.backup.version, 6);
   assert.throws(
     () =>
       parseImportRequest({
@@ -556,6 +559,7 @@ const PLANNER = {
     },
   ],
   todoGroups: [{ name: "Quant" }],
+  plans: [],
   personalTasks: [
     {
       title: "Revise profit & loss",
@@ -595,8 +599,8 @@ const v5 = buildBackup(
   PLANNER,
 );
 
-test("v5 carries planner work and target settings through a round trip", () => {
-  assert.equal(v5.formatVersion, 5);
+test("format 6 carries planner work, plans and target settings through a round trip", () => {
+  assert.equal(v5.formatVersion, 6);
   assert.deepEqual(v5.summary, {
     attempts: 2,
     subjectResults: 5,
@@ -606,10 +610,12 @@ test("v5 carries planner work and target settings through a round trip", () => {
     planDays: 1,
     personalTasks: 1,
     todoGroups: 1,
+    plans: 0,
+    planItems: 0,
   });
 
   const parsed = parseBackup(JSON.parse(JSON.stringify(v5)));
-  assert.equal(parsed.version, 5);
+  assert.equal(parsed.version, 6);
   assert.deepEqual(parsed.planner.planTasks[0], PLANNER.planTasks[0]);
   assert.deepEqual(parsed.planner.planDays[0], PLANNER.planDays[0]);
   assert.deepEqual(parsed.planner.personalTasks[0], PLANNER.personalTasks[0]);
@@ -680,7 +686,100 @@ test("a v4 file with the legacy target map migrates on read", () => {
 
 test("a backup from a newer format is refused, not guessed at", () => {
   assert.throws(
-    () => parseBackup({ ...v5, formatVersion: 6 }),
-    /format version 6/,
+    () => parseBackup({ ...v5, formatVersion: 7 }),
+    /format version 7/,
   );
+});
+
+/* ---------------- user plans (format 6) ---------------- */
+
+const PLANNED: BackupPlanner = {
+  ...PLANNER,
+  plans: [
+    {
+      title: "Institute schedule",
+      notes: "November batch",
+      source: "import",
+      sourceLabel: "institute-november.xlsx",
+      startDate: "2026-11-02",
+      endDate: "2026-11-04",
+      items: [
+        {
+          date: "2026-11-02",
+          startMinute: 540,
+          durationMinutes: 90,
+          title: "Quant sectional",
+          kind: "sectional",
+          subject: "quant",
+          url: "https://example.com/test",
+          notes: null,
+          completed: true,
+        },
+        {
+          date: "2026-11-04",
+          startMinute: null,
+          durationMinutes: null,
+          title: "Reasoning revision",
+          kind: "revision",
+          subject: "reasoning",
+          url: null,
+          notes: "Weak in puzzles",
+          completed: false,
+        },
+      ],
+    },
+  ],
+};
+
+test("format 6 carries a user plan and its rows through a round trip", () => {
+  const backup = buildBackup(
+    [full],
+    SETTINGS,
+    [],
+    new Date("2026-11-05T10:00:00.000Z"),
+    PLANNED,
+  );
+  assert.equal(backup.formatVersion, BACKUP_FORMAT_VERSION);
+  assert.equal(backup.summary.plans, 1);
+  assert.equal(backup.summary.planItems, 2);
+
+  const parsed = parseBackup(JSON.parse(JSON.stringify(backup)));
+  assert.equal(parsed.version, 6);
+  const [plan] = parsed.planner.plans;
+  assert.equal(plan?.title, "Institute schedule");
+  assert.equal(plan?.sourceLabel, "institute-november.xlsx");
+  // Times stay minute offsets: no zone, no date object, nothing to re-parse.
+  assert.equal(plan?.items[0]?.startMinute, 540);
+  assert.equal(plan?.items[0]?.durationMinutes, 90);
+  assert.equal(plan?.items[0]?.completed, true);
+  // A null stays a null: "no time" is not "midnight".
+  assert.equal(plan?.items[1]?.startMinute, null);
+});
+
+test("a format-5 file still imports, with no plans invented", () => {
+  const v5 = JSON.parse(
+    JSON.stringify(buildBackup([full], SETTINGS, [])),
+  ) as Record<string, unknown>;
+  v5.formatVersion = 5;
+  const planner = v5.planner as Record<string, unknown>;
+  delete planner.plans;
+
+  const parsed = parseBackup(v5);
+  assert.equal(parsed.version, 5);
+  assert.deepEqual(parsed.planner.plans, []);
+  // The rest of the planner block still arrives.
+  assert.deepEqual(parsed.planner.planTasks, []);
+});
+
+test("a plan row with an impossible time or duration is refused", () => {
+  const backup = JSON.parse(
+    JSON.stringify(buildBackup([full], SETTINGS, [], new Date(), PLANNED)),
+  ) as {
+    planner: { plans: { items: Record<string, unknown>[] }[] };
+  };
+  backup.planner.plans[0]!.items[0]!.startMinute = 1_440;
+  assert.throws(() => parseBackup(backup), BackupError);
+  backup.planner.plans[0]!.items[0]!.startMinute = 540;
+  backup.planner.plans[0]!.items[0]!.durationMinutes = 4;
+  assert.throws(() => parseBackup(backup), BackupError);
 });

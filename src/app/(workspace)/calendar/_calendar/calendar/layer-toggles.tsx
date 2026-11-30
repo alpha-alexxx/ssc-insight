@@ -9,7 +9,7 @@ import {
 import { LAYER_META } from "./visuals";
 
 /**
- * The three layer toggles.
+ * The four layer toggles.
  *
  * Deliberately **inline**, not a popover or dropdown: every overlay in this app
  * portals at z-50, so a popover opened beside a drawer would fight the drawer's
@@ -20,7 +20,9 @@ import { LAYER_META } from "./visuals";
  * first-time user would find.
  *
  * Hairline rebuild: the toggles are token-composed pill buttons that keep the
- * aria-pressed semantics (a multi-select, not a radiogroup).
+ * aria-pressed semantics (a multi-select, not a radiogroup). Four labels do not
+ * fit one 375px row, so they fold to a 2×2 block below 420px of toolbar width
+ * and become one inline row from `lg`.
  */
 export function LayerToggles({
   layers,
@@ -37,15 +39,17 @@ export function LayerToggles({
   const countFor = (layer: CalendarLayer): number =>
     layer === "plan"
       ? totals.plan.total
-      : layer === "tasks"
-        ? totals.tasks.total
-        : totals.mocks;
+      : layer === "plans"
+        ? totals.plans.total
+        : layer === "tasks"
+          ? totals.tasks.total
+          : totals.mocks;
 
   return (
     <div
       role="group"
       aria-label="Calendar layers"
-      className="grid w-full grid-cols-3 gap-1 @lg/cal-toolbar:inline-flex @lg/cal-toolbar:w-auto @lg/cal-toolbar:flex-none [&>button]:min-w-0 [&>button]:flex-1 @lg/cal-toolbar:[&>button]:flex-none"
+      className="grid w-full grid-cols-2 gap-1 @min-[420px]:grid-cols-4 @lg/cal-toolbar:inline-flex @lg/cal-toolbar:w-auto @lg/cal-toolbar:flex-none [&>button]:min-w-0 [&>button]:flex-1 @lg/cal-toolbar:[&>button]:flex-none"
     >
       {CALENDAR_LAYERS.map((layer) => {
         const active = on.has(layer);

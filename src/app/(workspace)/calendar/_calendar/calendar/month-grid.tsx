@@ -12,6 +12,7 @@ import {
   weekStartIso,
 } from "@/lib/plan/view-model";
 import {
+  CALENDAR_LAYERS,
   countEntries,
   dayUnits,
   entriesFor,
@@ -21,7 +22,16 @@ import {
   type EntryCounts,
 } from "@/lib/plan/calendar-entries";
 import { progressFraction } from "@/lib/band-color";
-import { LAYER_META, TASK_LEGEND, planPillClass, planTickClass } from "./visuals";
+import { planItemTime } from "@/lib/plans/model";
+import {
+  LAYER_META,
+  TASK_LEGEND,
+  planItemPillClass,
+  planItemRowClass,
+  planItemTickClass,
+  planPillClass,
+  planTickClass,
+} from "./visuals";
 import { categoryLabel } from "./entry-rows";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -346,6 +356,28 @@ function CellRow({ entry }: { entry: CalendarEntry }) {
         <span className="truncate">{categoryLabel(entry.task)}</span>
       </span>
     );
+  if (entry.kind === "plan-item")
+    return (
+      <span
+        className={cn(
+          "flex items-center gap-1 truncate rounded-[2px] border-l-2 border-dashed py-0.5 pl-1 pr-1 text-[11px] font-medium leading-tight",
+          planItemRowClass(entry.item),
+          planItemPillClass(entry.item),
+          entry.item.completed && "line-through",
+        )}
+      >
+        <span
+          className={cn("h-3 w-0.5 shrink-0 rounded-[1px]", planItemTickClass(entry.item))}
+          aria-hidden="true"
+        />
+        {entry.item.startMinute != null && (
+          <span className="shrink-0 tabular-nums text-muted-foreground">
+            {planItemTime(entry.item)}
+          </span>
+        )}
+        <span className="truncate">{entry.item.title}</span>
+      </span>
+    );
   if (entry.kind === "revision")
     return (
       <span className="flex items-center gap-1 truncate rounded-[2px] py-0.5 pl-1 pr-1 text-[11px] leading-tight text-muted-foreground">
@@ -377,6 +409,8 @@ function entryTickClass(entry: CalendarEntry): string {
   switch (entry.kind) {
     case "plan-task":
       return planTickClass(entry.task);
+    case "plan-item":
+      return planItemTickClass(entry.item);
     case "revision":
       return "bg-border";
     case "personal":
@@ -390,14 +424,14 @@ function entryTickClass(entry: CalendarEntry): string {
 }
 
 /**
- * The grid's key: the three layer forms, then the plan category tints, then
- * the two date states. Layer identity is form (tint / outline / stamp); the
- * hues belong to plan categories only.
+ * The grid's key: the four layer forms, then the plan category tints, then the
+ * two date states. Layer identity is form (tinted / dashed / outline / stamp);
+ * the hues belong to subject work only.
  */
 export function CalendarLegend() {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 pt-3 text-[11px] text-muted-foreground">
-      {(["plan", "tasks", "mocks"] as const).map((layer) => (
+      {CALENDAR_LAYERS.map((layer) => (
         <span key={layer} className="inline-flex items-center gap-1.5">
           <span
             className={cn(

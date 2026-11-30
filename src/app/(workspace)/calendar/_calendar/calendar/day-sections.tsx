@@ -6,31 +6,35 @@ import type {
   CalendarEntry,
   EntryCounts,
   PersonalEntry,
+  PlanItemEntry,
 } from "@/lib/plan/calendar-entries";
 import type { PlanDayView, PlanTaskView } from "@/lib/plan/view-model";
 import {
   AttemptEntryRow,
   PersonalEntryRow,
   PlanEntryRow,
+  PlanItemRow,
   RevisionEntryRow,
   SectionHead,
 } from "./entry-rows";
 
 /**
- * The one renderer for a day's contents. The Day surface, the agenda's day
- * blocks and the desktop rail all mount this, so a behavioural change (a new
- * action, a new empty rule) lands once instead of three times.
+ * The one renderer for a day's contents. The day panel, the week columns and
+ * every other surface mount this, so a behavioural change (a new action, a new
+ * empty rule) lands once instead of three times.
  *
- * Sections are fixed in the order the plan itself uses — scheduled work, then
- * revision, then personal work, then evidence — and empty sections are
- * omitted. The caller decides whether attempts use the full record card (a
- * wide ledger) or the compact stamp (an agenda group).
+ * Sections are fixed in the order the plan itself uses — the built-in plan's
+ * scheduled work, the user's own plans, revision, personal work, then evidence
+ * — and empty sections are omitted. The caller decides whether attempts use the
+ * full record card (a wide ledger) or the compact stamp (a week column).
  */
 
 export type DayActions = {
   onOpenPlanTask: (task: PlanTaskView, day: PlanDayView) => void;
   onTogglePlanTask: (task: PlanTaskView, next: boolean) => void;
   onLogAttemptForTask: (task: PlanTaskView) => void;
+  onOpenPlanItem: (entry: PlanItemEntry) => void;
+  onTogglePlanItem: (entry: PlanItemEntry, next: boolean) => void;
   onToggleRevision: (day: PlanDayView, index: number, next: boolean) => void;
   onOpenPersonal: (entry: PersonalEntry) => void;
   onTogglePersonal: (entry: PersonalEntry, next: boolean) => void;
@@ -57,6 +61,9 @@ export function DaySections({
   const plan = entries.filter(
     (entry): entry is Extract<CalendarEntry, { kind: "plan-task" }> =>
       entry.kind === "plan-task",
+  );
+  const planItems = entries.filter(
+    (entry): entry is PlanItemEntry => entry.kind === "plan-item",
   );
   const revisions = entries.filter(
     (entry): entry is Extract<CalendarEntry, { kind: "revision" }> =>
@@ -90,6 +97,26 @@ export function DaySections({
                 onOpen={() => actions.onOpenPlanTask(entry.task, entry.day)}
                 onToggle={(next) => actions.onTogglePlanTask(entry.task, next)}
                 onLogAttempt={() => actions.onLogAttemptForTask(entry.task)}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {planItems.length > 0 && (
+        <section aria-label="My plans">
+          <SectionHead
+            label="My plans"
+            count={`${counts.plans.done}/${counts.plans.total}`}
+          />
+          <ul className="border-t border-border">
+            {planItems.map((entry) => (
+              <PlanItemRow
+                key={entry.id}
+                entry={entry}
+                dense={dense}
+                onOpen={() => actions.onOpenPlanItem(entry)}
+                onToggle={(next) => actions.onTogglePlanItem(entry, next)}
               />
             ))}
           </ul>

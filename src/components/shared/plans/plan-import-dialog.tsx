@@ -1,0 +1,500 @@
+"use client";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Alert } from "@/components/alert";
+import { Button } from "@/components/button";
+import { DataTable, type DataTableColumn } from "@/components/data-table";
+import { DatePicker } from "@/components/date-picker";
+import { Dialog } from "@/components/dialog";
+import { DropZone } from "@/components/drop-zone";
+import { Input } from "@/components/input";
+import { Select } from "@/components/select";
+import { toast } from "@/components/toast-stack";
+import { api } from "@/lib/api-client";
+import {
+  draftCounts,
+  draftToItems,
+  type PlanDraft,
+  type PlanDraftItem,
+} from "@/lib/ai/plan-extraction";
+import type { AiStatus } from "@/lib/ai/client-types";
+import { timeOfDayShort } from "@/lib/format";
+import {
+  PLAN_KIND_META,
+  partitionNewItems,
+  type PlanView,
+} from "@/lib/plans/model";
+import type { PlanCreateRequest, PlanItemCreateInput } from "@/lib/queries/plans";
+
+/**
+ * Document → plan, in three honest steps.
+ *
+ * 1. **Choose** — a PDF, Word, Excel, CSV or text file, plus the date the plan
+ *    starts on (which is what turns a document's "Day 12" into a real date; the
+ *    model is never asked to do that arithmetic).
+ * 2. **Review** — the AI draft as an editable table. Rows with a blocker are
+ *    excluded, every row can be edited or dropped, and nothing has been written.
+ * 3. **Add** — one explicit commit into a new plan or an existing one.
+ *
+ * The dialog therefore never saves on its own: the same read-only guarantee the
+ * mock extractor holds. When AI is not configured the first step says so and
+ * links to the provider settings instead of pretending to parse.
+ */
+
+const ACCEPT = ".pdf,.docx,.xlsx,.csv,.txt";
+const MAX_BYTES = 3 * 1024 * 1024;
+
+type Step = "choose" | "review";
+
+type DraftRow = PlanDraftItem;
+
+export function PlanImportDialog({
+  open,
+  onOpenChange,
+  plans,
+  onCreatePlan,
+  onAppend,
+  onCommitted,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  plans: readonly PlanView[];
+  onCreatePlan: (input: PlanCreateRequest) => Promise<PlanView>;
+  onAppend: (planId: string, items: PlanItemCreateInput[]) => Promise<PlanView>;
+  /** Called with the plan the rows landed in, so the caller can navigate. */
+  onCommitted?: (plan: PlanView) => void;
+}) {
+  /* State initialises from the props and is reset by the caller's `key`, so
+     reopening starts at step one without an effect cascading a setState. The
+     one effect reads the AI status, and it only sets state from the promise
+     callback. */
+  const [step, setStep] = useState<Step>("choose");
+  const [ai, setAi] = useState<AiStatus | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [planStartDate, setPlanStartDate] = useState<string | null>(() =>
+    todayIso(),
+  );
+  const [reading, setReading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [title, setTitle] = useState("");
+  const [destination, setDestination] = useState<"new" | string>("new");
+  const [fileName, setFileName] = useState("");
+  const [rows, setRows] = useState<DraftRow[]>([]);
+  const [draft, setDraft] = useState<PlanDraft | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void api<AiStatus>("/api/ai/status")
+      .then((status) => {
+        if (!cancelled) setAi(status);
+      })
+      .catch(() => {
+        if (!cancelled) setAi(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  const aiReady = ai?.enabled ?? false;
+
+  const counts = useMemo(() => {
+    if (!draft) return { ready: 0, needsLook: 0, total: 0, included: 0 };
+    return draftCounts({ ...draft, items: rows });
+  }, [draft, rows]);
+
+  const selectedIds = useMemo(
+    () => rows.filter((row) => row.include).map((row) => row.id),
+    [rows],
+  );
+
+  const read = async () => {
+    if (!file) {
+      toast.error("Choose a file first");
+      return;
+    }
+    setReading(true);
+    try {
+      const data = await fileToBase64(file);
+      const response = await api<{ draft: PlanDraft }>("/api/ai/plan-import", {
+        method: "POST",
+        body: JSON.stringify({
+          fileName: file.name,
+          mime: file.type || "",
+          data,
+          ...(planStartDate ? { planStartDate } : {}),
+        }),
+      });
+      /* The route already returns a normalised draft (dates resolved against
+         the start date, times parsed to minutes, issues attached), so it is
+         used as-is: re-normalising it here would drop every startTime, because
+         a draft row carries minutes, not the model's time text. */
+      const next = response.draft;
+      setFileName(file.name);
+      setDraft(next);
+      setRows(next.items);
+      setTitle(next.title ?? stripExtension(file.name));
+      setStep("review");
+    } catch (cause) {
+      toast.error("Couldn't read that document", {
+        description: cause instanceof Error ? cause.message : undefined,
+      });
+    } finally {
+      setReading(false);
+    }
+  };
+
+  /**
+   * A hand edit re-decides that row: the issues the user just resolved are
+   * dropped, and the row joins the commit once it has a date and a title with
+   * no blocker left. Without this, fixing a row by hand left it excluded and
+   * the commit count stuck at zero.
+   */
+  const patchRow = useCallback((id: string, patch: Partial<DraftRow>) => {
+    setRows((current) =>
+      current.map((row) => {
+        if (row.id !== id) return row;
+        const merged = { ...row, ...patch };
+        const resolved = new Set<string>();
+        if (merged.date) resolved.add("MISSING_DATE");
+        if (merged.title.trim()) resolved.add("MISSING_TITLE");
+        if (patch.startMinute !== undefined) resolved.add("INVALID_TIME_TEXT");
+        const issues = merged.issues.filter(
+          (issue) => !resolved.has(issue.code),
+        );
+        const blocked = issues.some((issue) => issue.severity === "blocker");
+        return {
+          ...merged,
+          issues,
+          include: Boolean(merged.date) && !blocked,
+        };
+      }),
+    );
+  }, []);
+
+  const columns: DataTableColumn<DraftRow>[] = useMemo(
+    () => [
+      {
+        key: "date",
+        header: "Date",
+        width: "118px",
+        sortable: true,
+        editable: true,
+        value: (row) => row.date ?? "",
+        cell: (row) => (
+          <span className={row.date ? "tabular-nums" : "text-destructive"}>
+            {row.date ?? "No date"}
+          </span>
+        ),
+      },
+      {
+        key: "startMinute",
+        header: "Time",
+        width: "84px",
+        editable: true,
+        value: (row) => (row.startMinute == null ? "" : timeOfDayShort(row.startMinute)),
+        cell: (row) =>
+          row.startMinute == null ? (
+            <span className="text-muted-foreground">—</span>
+          ) : (
+            <span className="tabular-nums">{timeOfDayShort(row.startMinute)}</span>
+          ),
+      },
+      {
+        key: "title",
+        header: "Item",
+        sortable: true,
+        searchable: true,
+        editable: true,
+        card: "title",
+        cell: (row) => (
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate">{row.title || "Untitled"}</span>
+            {row.issues.some((issue) => issue.severity === "blocker") && (
+              <span className="shrink-0 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[11px] font-medium text-destructive">
+                Fix
+              </span>
+            )}
+          </span>
+        ),
+      },
+      {
+        key: "kind",
+        header: "Kind",
+        width: "104px",
+        card: "subtitle",
+        value: (row) => row.kind,
+        cell: (row) => <span>{PLAN_KIND_META[row.kind].label}</span>,
+      },
+    ],
+    [],
+  );
+
+  const commit = async () => {
+    if (!draft) return;
+    const items = draftToItems({ ...draft, items: rows });
+    if (!items.length) {
+      toast.error("Nothing to add yet", {
+        description: "Every row still needs a date and a title.",
+      });
+      return;
+    }
+    setSaving(true);
+    try {
+      if (destination === "new") {
+        const plan = await onCreatePlan({
+          title: title.trim() || stripExtension(fileName) || "Imported plan",
+          sourceLabel: fileName || null,
+          items,
+        });
+        onCommitted?.(plan);
+        toast.success("Plan added to your calendar", {
+          description: `${items.length} item${items.length === 1 ? "" : "s"} · ${plan.title}`,
+        });
+      } else {
+        const existing = plans.find((plan) => plan.id === destination);
+        const { fresh, duplicates } = existing
+          ? partitionNewItems(existing.items, items)
+          : { fresh: items.map((_, index) => index), duplicates: [] };
+        const toAdd = fresh.map((index) => items[index]!);
+        if (!toAdd.length) {
+          toast.info("Nothing new to add", {
+            description: "Those rows are already on that plan.",
+          });
+          return;
+        }
+        const plan = await onAppend(destination, toAdd);
+        onCommitted?.(plan);
+        toast.success(`Added to ${plan.title}`, {
+          description: duplicates.length
+            ? `${toAdd.length} added · ${duplicates.length} already there`
+            : `${toAdd.length} item${toAdd.length === 1 ? "" : "s"} added`,
+        });
+      }
+      onOpenChange(false);
+    } catch (cause) {
+      toast.error("Couldn't save the plan", {
+        description: cause instanceof Error ? cause.message : undefined,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const destinationOptions = useMemo(
+    () => [
+      { value: "new", label: "Start a new plan" },
+      ...plans.map((plan) => ({
+        value: plan.id,
+        label: `Add to ${plan.title}`,
+      })),
+    ],
+    [plans],
+  );
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Import a plan from a document"
+      description="PDF, Word, Excel, CSV or text — read by AI, reviewed by you, saved only when you say so."
+      size="lg"
+      dismissible={!reading && !saving}
+      footer={({ close }) =>
+        step === "choose" ? (
+          <div className="flex w-full items-center justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={close} disabled={reading}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              loading={reading}
+              disabled={!file || !aiReady}
+              onClick={() => void read()}
+            >
+              Read the document
+            </Button>
+          </div>
+        ) : (
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setStep("choose")}
+              disabled={saving}
+            >
+              Back
+            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={close} disabled={saving}>
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                loading={saving}
+                disabled={counts.included === 0}
+                onClick={() => void commit()}
+              >
+                {counts.included === 0
+                  ? "Add 0 items"
+                  : `Add ${counts.included} item${counts.included === 1 ? "" : "s"}`}
+              </Button>
+            </div>
+          </div>
+        )
+      }
+    >
+      {step === "choose" ? (
+        <div className="flex flex-col gap-4 py-1">
+          {ai && !aiReady && (
+            <Alert
+              tone="warning"
+              title="AI isn't configured"
+              action={
+                <Link
+                  href="/settings?tab=ai"
+                  className="text-xs font-medium text-primary hover:text-primary/80"
+                >
+                  Open settings
+                </Link>
+              }
+            >
+              Reading a document needs a model. Add a provider and key in
+              Settings → AI provider, or type the plan in by hand.
+            </Alert>
+          )}
+          <DropZone
+            accept={ACCEPT}
+            maxFiles={1}
+            multiple={false}
+            maxSize={MAX_BYTES}
+            title="Drop the planning document"
+            hint="PDF, DOCX, XLSX, CSV or TXT · up to 3 MB"
+            onFilesChange={(files) => setFile(files[0] ?? null)}
+          />
+          <DatePicker
+            label="The plan starts on"
+            value={planStartDate}
+            onValueChange={setPlanStartDate}
+            hint="Used to turn a document's “Day 12” into a real date"
+          />
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4 py-1">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              label="Plan title"
+              value={title}
+              onValueChange={setTitle}
+              placeholder="November institute schedule"
+            />
+            <Select
+              label="Put the rows in"
+              options={destinationOptions}
+              value={destination}
+              onValueChange={setDestination}
+            />
+          </div>
+
+          <p role="status" className="text-[12px] text-muted-foreground">
+            <span className="font-medium text-foreground tabular-nums">
+              {counts.included}
+            </span>{" "}
+            of {counts.total} rows will be added
+            {counts.needsLook > 0 && <> · {counts.needsLook} need a look</>}
+            {draft?.warnings.length ? <> · {draft.warnings.length} warnings</> : null}
+          </p>
+
+          {draft && draft.warnings.length > 0 && (
+            <Alert tone="warning" title="What the reader wasn't sure about">
+              <ul className="list-disc pl-4">
+                {draft.warnings.slice(0, 6).map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            </Alert>
+          )}
+
+          <DataTable
+            columns={columns}
+            rows={rows}
+            noun={["row", "rows"]}
+            label="Imported plan rows"
+            selectable
+            selected={selectedIds}
+            onSelectedChange={(ids) => {
+              const set = new Set(ids);
+              setRows((current) =>
+                current.map((row) => ({ ...row, include: set.has(row.id) })),
+              );
+            }}
+            pageSize={50}
+            onEdit={(row, key, value) => {
+              if (key === "date") {
+                const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : row.date;
+                patchRow(row.id, { date });
+                return;
+              }
+              if (key === "startMinute") {
+                const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+                const minute = match
+                  ? Number(match[1]) * 60 + Number(match[2])
+                  : null;
+                patchRow(row.id, { startMinute: minute });
+                return;
+              }
+              if (key === "title") patchRow(row.id, { title: value.slice(0, 200) });
+            }}
+            renderDetail={(row) => (
+              <div className="flex flex-col gap-1 py-2 text-[12px]">
+                {row.issues.length === 0 ? (
+                  <p className="text-muted-foreground">Nothing to check on this row.</p>
+                ) : (
+                  <ul className="flex flex-col gap-1">
+                    {row.issues.map((issue, index) => (
+                      <li
+                        key={`${issue.code}-${index}`}
+                        className={
+                          issue.severity === "blocker"
+                            ? "text-destructive"
+                            : "text-muted-foreground"
+                        }
+                      >
+                        {issue.message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          />
+        </div>
+      )}
+    </Dialog>
+  );
+}
+
+function todayIso(): string {
+  const now = new Date();
+  const ist = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+  return ist.toISOString().slice(0, 10);
+}
+
+function stripExtension(name: string): string {
+  return name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim();
+}
+
+/** FileReader, not `File.arrayBuffer()` alone: base64 is what the API takes. */
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read that file."));
+    reader.onload = () => {
+      const result = String(reader.result ?? "");
+      const comma = result.indexOf(",");
+      resolve(comma >= 0 ? result.slice(comma + 1) : result);
+    };
+    reader.readAsDataURL(file);
+  });
+}

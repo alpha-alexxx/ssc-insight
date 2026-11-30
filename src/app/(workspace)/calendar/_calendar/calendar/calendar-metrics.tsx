@@ -53,11 +53,13 @@ export function CalendarMetrics({
       return {
         planDone: acc.planDone + counts.plan.done,
         planTotal: acc.planTotal + counts.plan.total,
+        plansDone: acc.plansDone + counts.plans.done,
+        plansTotal: acc.plansTotal + counts.plans.total,
         tasks: acc.tasks + counts.tasks.total,
         mocks: acc.mocks + counts.mocks,
       };
     },
-    { planDone: 0, planTotal: 0, tasks: 0, mocks: 0 },
+    { planDone: 0, planTotal: 0, plansDone: 0, plansTotal: 0, tasks: 0, mocks: 0 },
   );
 
   const planPct =
@@ -105,18 +107,23 @@ export function CalendarMetrics({
         label="This week"
         icon="calendar"
         value={
-          weekCounts.planTotal > 0
-            ? `${weekCounts.planDone}/${weekCounts.planTotal}`
+          weekCounts.planTotal + weekCounts.plansTotal > 0
+            ? `${weekCounts.planDone + weekCounts.plansDone}/${
+                weekCounts.planTotal + weekCounts.plansTotal
+              }`
             : "—"
         }
         hint={
-          weekCounts.tasks || weekCounts.mocks
-            ? `${weekCounts.tasks} personal · ${weekCounts.mocks} logged`
-            : `${shortDate(week.from)} – ${shortDate(week.to)}`
+          weekCounts.plansTotal > 0
+            ? `${weekCounts.plansTotal} in my plans · ${weekCounts.tasks} personal`
+            : weekCounts.tasks || weekCounts.mocks
+              ? `${weekCounts.tasks} personal · ${weekCounts.mocks} logged`
+              : `${shortDate(week.from)} – ${shortDate(week.to)}`
         }
         pct={
-          weekCounts.planTotal > 0
-            ? weekCounts.planDone / weekCounts.planTotal
+          weekCounts.planTotal + weekCounts.plansTotal > 0
+            ? (weekCounts.planDone + weekCounts.plansDone) /
+              (weekCounts.planTotal + weekCounts.plansTotal)
             : null
         }
         onClick={onOpenWeek}

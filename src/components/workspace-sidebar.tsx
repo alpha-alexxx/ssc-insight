@@ -50,6 +50,7 @@ export const VIEW_META: Record<
 > = {
   dashboard: { label: "Dashboard", icon: "dashboard" },
   calendar: { label: "Study calendar", icon: "calendar" },
+  plans: { label: "Plans", icon: "book" },
   tasks: { label: "My tasks", icon: "list" },
   plan: { label: "Daily plan", icon: "layers" },
   history: { label: "Mock history", icon: "history" },
@@ -70,6 +71,7 @@ export const NAV_GROUPS: {
     items: [
       { view: "dashboard", label: "Dashboard", href: VIEW_HREF.dashboard },
       { view: "calendar", label: "Study calendar", href: VIEW_HREF.calendar },
+      { view: "plans", label: "Plans", href: VIEW_HREF.plans },
       { view: "plan", label: "Today's plan", href: planHref },
       { view: "tasks", label: "My tasks", href: VIEW_HREF.tasks },
     ],

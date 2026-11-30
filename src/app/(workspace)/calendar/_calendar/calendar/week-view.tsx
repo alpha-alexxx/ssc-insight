@@ -20,7 +20,13 @@ import {
   type EntryCounts,
 } from "@/lib/plan/calendar-entries";
 import { progressFraction } from "@/lib/band-color";
-import { planRowClass, planTickClass } from "./visuals";
+import { planItemTime } from "@/lib/plans/model";
+import {
+  planItemRowClass,
+  planItemTickClass,
+  planRowClass,
+  planTickClass,
+} from "./visuals";
 import { categoryLabel } from "./entry-rows";
 
 const MAX_BLOCKS = 3;
@@ -29,13 +35,16 @@ const MAX_BLOCKS = 3;
  * The week surface — the app-calendar-week visual language (a seven-column
  * schedule, day badges with today filled in the accent, a tinted gradient
  * down the today column, and blocks carrying a solid left color bar) adapted
- * to the house's three-ink grammar and rebuilt from tokens.
+ * to the house's four-ink grammar and rebuilt from tokens.
  *
- * The plan carries **no clock times**, so there is no time axis and nothing
- * is draggable: blocks are untimed entries stacked from the top of each
- * column, and the registry original's drag / resize / create-slot
- * interactions are dropped as meaningless here. The "now" accent survives as
- * an honest element — the real IST clock, ticking in today's header.
+ * The built-in plan carries **no clock times**, so there is no hour axis and
+ * nothing is draggable: blocks stack from the top of each column in the day's
+ * canonical order, and the registry original's drag / resize / create-slot
+ * interactions are dropped as meaningless here. A user-plan item that DOES
+ * carry a slot shows its time in the block's leading gutter — it orders and
+ * labels the block, it does not position it on a grid. The "now" accent
+ * survives as an honest element — the real IST clock, ticking in today's
+ * header.
  *
  * Each column is one button (head + blocks), so a tap anywhere in the day
  * opens the day panel. Below the 560px container the columns fold to a
@@ -325,6 +334,33 @@ function WeekBlock({ entry }: { entry: CalendarEntry }) {
         </span>
         <span className="block truncate text-muted-foreground">
           {entry.task.name}
+        </span>
+      </span>
+    );
+  if (entry.kind === "plan-item")
+    return (
+      <span
+        className={cn(
+          "block overflow-hidden rounded-[6px] border-l-2 border-dashed py-1 pl-1.5 pr-1 text-[11px] leading-tight",
+          planItemRowClass(entry.item),
+        )}
+      >
+        <span className="flex items-center gap-1 font-medium">
+          <span
+            className={cn("h-3 w-0.5 shrink-0 rounded-[1px]", planItemTickClass(entry.item))}
+            aria-hidden="true"
+          />
+          {entry.item.startMinute != null && (
+            <span className="shrink-0 tabular-nums text-muted-foreground">
+              {planItemTime(entry.item)}
+            </span>
+          )}
+          <span className={cn("truncate", entry.item.completed && "line-through")}>
+            {entry.item.title}
+          </span>
+        </span>
+        <span className="block truncate text-muted-foreground">
+          {entry.plan.title}
         </span>
       </span>
     );

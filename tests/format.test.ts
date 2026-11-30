@@ -5,6 +5,8 @@ import {
   istDateKey,
   longDate,
   shortDate,
+  timeOfDayLabel,
+  timeOfDayShort,
 } from "../src/lib/format";
 
 test("IST attempt date is stable across UTC midnight", () => {
@@ -26,4 +28,20 @@ test("ISO date validation rejects datetime strings and impossible dates", () => 
   assert.equal(isIsoDate("2026-02-30"), false);
   assert.equal(isIsoDate("2026-02-28"), true);
   assert.equal(isIsoDate("27-10-2026"), false);
+});
+test("time-of-day labels read a plan item's minute offset", () => {
+  assert.equal(timeOfDayShort(0), "00:00");
+  assert.equal(timeOfDayShort(570), "09:30");
+  assert.equal(timeOfDayShort(1_439), "23:59");
+  assert.equal(timeOfDayLabel(0), "12:00 AM");
+  assert.equal(timeOfDayLabel(570), "09:30 AM");
+  assert.equal(timeOfDayLabel(720), "12:00 PM");
+  assert.equal(timeOfDayLabel(1_439), "11:59 PM");
+  // Missing, non-finite and out-of-range values degrade to an empty label
+  // rather than inventing a time.
+  assert.equal(timeOfDayShort(null), "");
+  assert.equal(timeOfDayShort(undefined), "");
+  assert.equal(timeOfDayShort(Number.NaN), "");
+  assert.equal(timeOfDayLabel(-30), "12:00 AM");
+  assert.equal(timeOfDayLabel(5_000), "11:59 PM");
 });
