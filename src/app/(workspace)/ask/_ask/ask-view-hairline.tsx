@@ -171,6 +171,13 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
         usage.limits.tokens > 0 &&
         usage.tokens >= usage.limits.tokens));
   const resetAt = usage?.resetAt ? Date.parse(usage.resetAt) : undefined;
+  // A 429 from the app's burst limiter or the provider itself is not the daily
+  // allowance: it clears on its own, and the server forwarded the provider's
+  // Retry-After so the notice can count down to it instead of saying "soon".
+  const throttled =
+    !streaming &&
+    (ai.chat.errorCode === "AI_PROVIDER_RATE_LIMIT" ||
+      ai.chat.errorCode === "AI_RATE_LIMITED");
 
   const planLimits: PlanLimit[] = React.useMemo(() => {
     const rows: PlanLimit[] = [];
@@ -611,6 +618,21 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
                     personalKey
                       ? "You have reached today's safety ceiling for your key."
                       : "The shared key's daily allowance is used up. Add your own key in Settings for more."
+                  }
+                />
+              ) : throttled ? (
+                <ChatNotice
+                  kind="rate-limit"
+                  title={
+                    ai.chat.errorCode === "AI_PROVIDER_RATE_LIMIT"
+                      ? "The AI provider is rate limited"
+                      : "Too many AI requests at once"
+                  }
+                  resetAt={ai.chat.errorRetryAt}
+                  description={
+                    ai.chat.errorRetryAt
+                      ? undefined
+                      : "It should clear in a moment — try again shortly."
                   }
                 />
               ) : ai.chat.error && !streaming ? (

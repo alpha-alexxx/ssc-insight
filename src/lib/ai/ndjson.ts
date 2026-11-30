@@ -18,7 +18,12 @@ export type AiChatEvent =
   | { type: "reasoning"; text: string }
   | { type: "delta"; text: string }
   | { type: "done"; usage: ChatUsage; truncated?: boolean }
-  | { type: "error"; code: string; message: string };
+  /**
+   * `retryAfter` is the provider's own wait hint in seconds, forwarded from
+   * its `Retry-After` header. Without it a rate-limited answer could only say
+   * "wait a moment"; the UI turns it into a real countdown.
+   */
+  | { type: "error"; code: string; message: string; retryAfter?: number };
 
 const encoder = new TextEncoder();
 
@@ -79,6 +84,13 @@ export function parseChatEvent(line: string): AiChatEvent | null {
       type: "error",
       code: typeof event.code === "string" ? event.code : "AI_PROVIDER_ERROR",
       message: event.message,
+      // Transport data, so it must survive the round trip too — the route
+      // writes this field, and dropping it here is how the hint died.
+      ...(typeof event.retryAfter === "number" &&
+      Number.isFinite(event.retryAfter) &&
+      event.retryAfter > 0
+        ? { retryAfter: Math.ceil(event.retryAfter) }
+        : {}),
     };
   if (event.type === "done" && event.usage && typeof event.usage === "object") {
     const usage = event.usage as Record<string, unknown>;

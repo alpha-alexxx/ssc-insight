@@ -14,7 +14,7 @@ import { Select } from "@/components/select";
 import { Spinner } from "@/components/spinner";
 import { Textarea } from "@/components/textarea";
 import { AiSettingsForm } from "@/components/ai-settings-form";
-import { api } from "@/lib/api-client";
+import { api, ApiError } from "@/lib/api-client";
 import {
   MAX_TODO_PROMPT_CHARS,
   type AiCredentialSummary,
@@ -272,6 +272,10 @@ function TodoAiComposerInner({
     setBusy(true);
     setError("");
     setSuccess("");
+    // No client-side timer: the route owns its own deadline (inside maxDuration)
+    // and answers with a classified AI_TIMEOUT. A timer here could only fire
+    // after the platform had already killed the function, and it labelled its
+    // own abort as a timeout even when the connection dropped.
     try {
       const result = await api<DraftResponse>("/api/ai/todos", {
         method: "POST",
@@ -288,9 +292,16 @@ function TodoAiComposerInner({
       token.current = crypto.randomUUID();
       void loadTodoReference();
     } catch (cause) {
+      // The server's message already says what happened (deadline, provider
+      // rate limit, bad model); retryAfterSeconds is the one thing it cannot
+      // put in prose, so it is appended here.
+      const wait =
+        cause instanceof ApiError && cause.retryAfterSeconds
+          ? ` Try again in ${Math.max(1, Math.ceil(cause.retryAfterSeconds))}s.`
+          : "";
       setError(
         cause instanceof Error
-          ? cause.message
+          ? `${cause.message}${wait}`
           : "Could not prepare todos. Your existing todos are unchanged.",
       );
     } finally {

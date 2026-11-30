@@ -12,6 +12,7 @@ import {
   aiRefused,
   aiTimeout,
 } from "./errors";
+import { retryAfterFromHeaders } from "../retry-after";
 import {
   authModeFor,
   generationPathFor,
@@ -441,12 +442,9 @@ function hasStructuredRequest(body: Record<string, unknown>) {
 }
 
 function retryAfterSeconds(response: Response) {
-  const raw = response.headers.get("retry-after");
-  if (!raw) return undefined;
-  const seconds = Number(raw);
-  return Number.isFinite(seconds) && seconds > 0
-    ? Math.min(86_400, Math.ceil(seconds))
-    : undefined;
+  // Both wire forms, HTTP-date included: a provider that answers with a date
+  // must still tell the user how long to wait.
+  return retryAfterFromHeaders(response.headers);
 }
 
 function errorForStatus(status: number, errorText: string, response: Response) {

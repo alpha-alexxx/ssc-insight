@@ -150,7 +150,10 @@ export function aiRefused() {
 export function aiOutputIncomplete() {
   return new AiError(
     "AI_OUTPUT_INCOMPLETE",
-    "The AI response ended before it was complete. Increase the output limit or try again.",
+    // There is no reply ceiling app-side, so the ceiling hit was the model's
+    // own default. "Increase the output limit" would name a control that does
+    // not exist; asking for less is the action a user can actually take.
+    "The AI response ended before it was complete. Try again, or ask for a shorter answer.",
     502,
   );
 }

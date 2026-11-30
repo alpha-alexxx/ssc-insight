@@ -9,6 +9,11 @@ import { createAiProvider } from "@/lib/ai/provider";
 import { aiNotConfigured, AiError, aiProviderError } from "@/lib/ai/errors";
 import { aiLimits, loadAiContext } from "@/lib/ai/server";
 import { reservationTokens, chargedForAiFailure } from "@/lib/ai/quota";
+import {
+  ROUTE_AI_DEADLINE_MS,
+  classifyDeadlineError,
+  combinedSignal,
+} from "@/lib/ai/route-deadline";
 import { reserveAiUsage, settleSafely } from "@/lib/ai/usage";
 import { getPlanDays } from "@/lib/plan/plan";
 import { dayKey } from "@/lib/ai/tokens";
@@ -105,16 +110,18 @@ export const POST = defineRoute(
         providerCalls: 2,
       }),
     });
+    const deadline = AbortSignal.timeout(ROUTE_AI_DEADLINE_MS);
     let result;
     try {
       result = await createAiProvider(resolved.config).completeJson({
         messages,
         // No reply cap: the provider applies its own model default.
-        // No route-level deadline: the provider enforces config.timeoutMs
-        // (an extra hard abort here beat it and surfaced as a misleading
-        // "The AI request was cancelled" instead of a timeout). The request
-        // signal still propagates a client disconnect.
-        signal: request.signal,
+        // The deadline is this route's own wall clock, and it is classified
+        // below, not inside the provider: provider.ts labels every external
+        // abort "cancelled", so an unclassified deadline would report a busy
+        // model as a user cancellation. Without it, completeJson's repair call
+        // can outlive maxDuration and the client waits forever.
+        signal: combinedSignal(request.signal, deadline),
         parse: (raw) =>
           parseTodoProposals(
             raw,
@@ -123,7 +130,10 @@ export const POST = defineRoute(
             { start: input.date!, end },
           ),
       });
-    } catch (error) {
+    } catch (original) {
+      // Settle from the ORIGINAL failure (an aborted request is not billed)
+      // and answer with the classified one (a deadline is a timeout).
+      const error = classifyDeadlineError(deadline, request.signal, original);
       const code = error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
       await settleSafely({
         id: reservation.id,
@@ -131,7 +141,7 @@ export const POST = defineRoute(
         status: code === "AI_ABORTED" ? "aborted" : "error",
         inputTokens: 0,
         outputTokens: 0,
-        tokensCharged: chargedForAiFailure(error, reservation.reservedTokens),
+        tokensCharged: chargedForAiFailure(original, reservation.reservedTokens),
         providerCalls: 2,
         errorCode: code,
       });
