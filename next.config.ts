@@ -54,6 +54,10 @@ const productionHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Node-only document parsers used by a route handler. They ship pdf.js, a
+  // zip reader and native-ish streaming helpers that webpack cannot bundle for
+  // the server build, so Next loads them with `require` at runtime instead.
+  serverExternalPackages: ["unpdf", "mammoth", "read-excel-file"],
   experimental: {
     // Keep security-advisory upgrade reminders enabled for this app.
     agentUpgrade: "security",

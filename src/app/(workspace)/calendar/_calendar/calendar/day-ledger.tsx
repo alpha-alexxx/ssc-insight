@@ -47,6 +47,8 @@ export type DayLedgerProps = {
   actions: DayActions;
   onAddMock: (date: string) => void;
   onAddPersonal: (date: string) => void;
+  /** Present when the account owns at least one plan: add a row to it. */
+  onAddPlanItem?: (date: string) => void;
   onMarkAllDone?: () => void;
   onGoToToday?: () => void;
   onGoToPlanStart?: () => void;
@@ -64,6 +66,7 @@ export function DayLedger({
   actions,
   onAddMock,
   onAddPersonal,
+  onAddPlanItem,
   onMarkAllDone,
   onGoToToday,
   onGoToPlanStart,
@@ -162,6 +165,15 @@ export function DayLedger({
         <Button variant="outline" size="sm" onClick={() => onAddPersonal(date)}>
           <PlainIcon name="plus" size={13} /> Add task
         </Button>
+        {onAddPlanItem && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onAddPlanItem(date)}
+          >
+            <PlainIcon name="plus" size={13} /> Add plan item
+          </Button>
+        )}
         <Button variant="outline" size="sm" onClick={() => onAddMock(date)}>
           <PlainIcon name="plus" size={13} /> Log mock
         </Button>
@@ -202,6 +214,10 @@ export function DayLedger({
 /** The one quiet load line: what the day holds, in words. */
 function LoadLine({ counts }: { counts: EntryCounts }) {
   const parts: string[] = [];
+  if (counts.plans.total)
+    parts.push(
+      `${counts.plans.done}/${counts.plans.total} in my plans`,
+    );
   if (counts.rev.total) parts.push(`${counts.rev.done}/${counts.rev.total} revised`);
   if (counts.tasks.total)
     parts.push(

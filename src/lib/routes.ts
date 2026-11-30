@@ -18,6 +18,7 @@
 export const VIEW_PATH = {
   dashboard: "/dashboard",
   calendar: "/calendar",
+  plans: "/plans",
   tasks: "/my-tasks",
   plan: "/plan",
   history: "/history",

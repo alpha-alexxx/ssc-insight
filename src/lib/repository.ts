@@ -343,8 +343,16 @@ export {
 export async function exportBackup(userId: string) {
   return database().$transaction(
     async (tx) => {
-      const [rows, settings, customExamRows, planTasks, planDays, groups, tasks] =
-        await Promise.all([
+      const [
+        rows,
+        settings,
+        customExamRows,
+        planTasks,
+        planDays,
+        groups,
+        tasks,
+        plans,
+      ] = await Promise.all([
           tx.mockAttempt.findMany({
             where: { userId, deletedAt: null },
             include: attemptInclude,
@@ -375,6 +383,15 @@ export async function exportBackup(userId: string) {
           tx.personalTask.findMany({
             where: { userId, deletedAt: null },
             orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          }),
+          // A user plan is study record too: it is the schedule an imported
+          // document became. Trashed plans stay out, like trashed tasks.
+          tx.studyPlan.findMany({
+            where: { userId, deletedAt: null },
+            orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
+            include: {
+              items: { orderBy: [{ date: "asc" }, { position: "asc" }] },
+            },
           }),
         ]);
 
@@ -426,6 +443,25 @@ export async function exportBackup(userId: string) {
             subtasks: normalizeSubtasks(task.subtasks),
             deletedAt: task.deletedAt?.toISOString() ?? null,
             createdAt: task.createdAt.toISOString(),
+          })),
+          plans: plans.map((plan) => ({
+            title: plan.title,
+            notes: plan.notes,
+            source: plan.source,
+            sourceLabel: plan.sourceLabel,
+            startDate: plan.startDate,
+            endDate: plan.endDate,
+            items: plan.items.map((item) => ({
+              date: item.date,
+              startMinute: item.startMinute,
+              durationMinutes: item.durationMinutes,
+              title: item.title,
+              kind: item.kind,
+              subject: item.subject,
+              url: item.url,
+              notes: item.notes,
+              completed: item.completed,
+            })),
           })),
         },
       );
@@ -691,6 +727,10 @@ export async function importBackup(
  *    status, so a re-import never reopens or re-completes a task.
  *  - groups: created by NAME when missing, so restoring into another account
  *    re-creates the same grouping.
+ *  - user plans: matched on (title, startDate); rows matched on (date, title).
+ *    A row's completed flag never regresses, notes/link fill only when absent,
+ *    and a plan's date range is re-derived after any append. Nothing is
+ *    deleted — a restore into a second account merges schedules side by side.
  */
 async function importPlanner(
   tx: Prisma.TransactionClient,
@@ -702,11 +742,14 @@ async function importPlanner(
     planDays: 0,
     personalTasks: 0,
     todoGroups: 0,
+    plans: 0,
+    planItems: 0,
   };
   if (
     !planner.planTasks.length &&
     !planner.planDays.length &&
-    !planner.personalTasks.length
+    !planner.personalTasks.length &&
+    !planner.plans.length
   )
     return result;
 
@@ -875,6 +918,130 @@ async function importPlanner(
     });
     existingPersonalKeys.add(personalKey(incoming.title, incoming.dueDate));
     result.personalTasks += 1;
+  }
+
+  /* ---------------- user plans ---------------- */
+  if (planner.plans.length) {
+    const existingPlans = await tx.studyPlan.findMany({
+      where: { userId, deletedAt: null },
+      select: {
+        id: true,
+        title: true,
+        startDate: true,
+        items: {
+          select: { id: true, date: true, title: true, completed: true, notes: true, url: true },
+        },
+      },
+    });
+    const planKey = (title: string, startDate: string) =>
+      `${title}\u0000${startDate}`;
+    const itemKey = (date: string, title: string) => `${date}\u0000${title}`;
+    const byKey = new Map(
+      existingPlans.map((plan) => [planKey(plan.title, plan.startDate), plan]),
+    );
+
+    for (const incoming of planner.plans) {
+      const current = byKey.get(planKey(incoming.title, incoming.startDate));
+      if (!current) {
+        // A restore into a second account legitimately owns more plans than
+        // the UI's create cap allows; the cap is a guard on new plans, not an
+        // integrity rule, so an import is never silently truncated.
+        const created = await tx.studyPlan.create({
+          data: {
+            userId,
+            title: incoming.title,
+            notes: incoming.notes,
+            source: incoming.source === "import" ? "import" : "manual",
+            sourceLabel: incoming.sourceLabel,
+            startDate: incoming.startDate,
+            endDate: incoming.endDate,
+            items: {
+              create: incoming.items.map((item, index) => ({
+                userId,
+                date: item.date,
+                startMinute: item.startMinute,
+                durationMinutes: item.durationMinutes,
+                title: item.title,
+                kind: item.kind,
+                subject: item.subject,
+                url: item.url,
+                notes: item.notes,
+                completed: item.completed,
+                position: index,
+              })),
+            },
+          },
+          select: { id: true },
+        });
+        byKey.set(planKey(incoming.title, incoming.startDate), {
+          id: created.id,
+          title: incoming.title,
+          startDate: incoming.startDate,
+          items: [],
+        });
+        result.plans += 1;
+        result.planItems += incoming.items.length;
+        continue;
+      }
+
+      const rowsByKey = new Map(
+        current.items.map((item) => [itemKey(item.date, item.title), item]),
+      );
+      let appended = 0;
+      let top = current.items.length;
+      for (const item of incoming.items) {
+        const row = rowsByKey.get(itemKey(item.date, item.title));
+        if (!row) {
+          await tx.planItem.create({
+            data: {
+              userId,
+              planId: current.id,
+              date: item.date,
+              startMinute: item.startMinute,
+              durationMinutes: item.durationMinutes,
+              title: item.title,
+              kind: item.kind,
+              subject: item.subject,
+              url: item.url,
+              notes: item.notes,
+              completed: item.completed,
+              position: top,
+            },
+          });
+          top += 1;
+          appended += 1;
+          continue;
+        }
+        // A completed flag never regresses; absent details only ever fill in.
+        const merged = {
+          completed: row.completed || item.completed,
+          notes: row.notes ?? item.notes,
+          url: row.url ?? item.url,
+        };
+        if (
+          merged.completed !== row.completed ||
+          merged.notes !== row.notes ||
+          merged.url !== row.url
+        )
+          await tx.planItem.update({ where: { id: row.id }, data: merged });
+      }
+      if (appended) {
+        result.planItems += appended;
+        // Appending can widen the schedule; the range is derived, never stored
+        // from the file, so recompute it from what the plan now holds.
+        const bounds = await tx.planItem.aggregate({
+          where: { planId: current.id },
+          _min: { date: true },
+          _max: { date: true },
+        });
+        if (bounds._min.date && bounds._max.date)
+          await tx.studyPlan.update({
+            where: { id: current.id },
+            data: { startDate: bounds._min.date, endDate: bounds._max.date },
+          });
+      }
+      result.plans += 1;
+    }
   }
 
   return result;

@@ -4,18 +4,20 @@ import type { CalendarViewMode } from "@/lib/calendar-url";
 import type { PlanTaskType } from "@/lib/plan/schema";
 import type { CalendarLayer } from "@/lib/plan/calendar-entries";
 import { isMockType } from "@/lib/plan/view-model";
+import { planKindHue, type PlanItemView, type PlanKind } from "@/lib/plans/model";
 
 /**
  * Calendar presentation helpers. Pure class/data functions with no JSX, so the
  * month, week and day-panel surfaces agree on one grammar.
  *
- * The calendar uses **three kinds of ink** rather than three chip colors:
- * scheduled work is printed (a tinted row with a 2px category rule), personal
- * work is a margin note (an outlined row with a status dot), and logged work
- * is a stamp (a neutral row with a serif score). Form carries the layer, so
- * within the printed layer the **subject** carries the hue: the global chart
- * identity set (chart-1 quant, chart-2 reasoning, chart-3 english, chart-4
- * ga, chart-5 computer) that every chart in the app uses.
+ * The calendar uses **four kinds of ink** rather than four chip colors:
+ * scheduled work is printed (a tinted row with a 2px category rule), the
+ * user's own plans are written in pencil (a **dashed** 2px rule on the paper,
+ * no wash), personal work is a margin note (an outlined row with a status dot),
+ * and logged work is a stamp (a neutral row with a serif score). Form carries
+ * the layer, so within a work layer the **subject** carries the hue: the global
+ * chart identity set (chart-1 quant, chart-2 reasoning, chart-3 english,
+ * chart-4 ga, chart-5 computer) that every chart in the app uses.
  *
  * Hairline rebuild: every swatch/tint is a semantic token class
  * (--chart-N/--primary/--success/--warning/--border/--foreground washes).
@@ -41,11 +43,18 @@ export const LAYER_META: Record<
   { label: string; icon: IconName; swatch: string; tick: string }
 > = {
   plan: {
-    label: "Plan",
+    label: "Study plan",
     icon: "calendar",
     /* Printed: a tinted bar with a solid category rule. */
     swatch: "bg-primary/10 border-l-2 border-l-primary",
     tick: "bg-primary",
+  },
+  plans: {
+    label: "My plans",
+    icon: "book",
+    /* Written in pencil: a dashed rule on the paper surface, no wash. */
+    swatch: "bg-background border-l-2 border-dashed border-l-primary",
+    tick: "bg-primary/70",
   },
   tasks: {
     label: "Personal",
@@ -161,6 +170,79 @@ export function taskIconName(type: PlanTaskType): IconName {
   if (type.endsWith("_sectional")) return "book";
   if (type === "maths_topic") return "target";
   return "layers";
+}
+
+/* ---------- user plans: the pencil layer ---------- */
+
+/** The subject rule alone, so a plan item can carry a hue without a wash. */
+const SUBJECT_RULE: Record<PlanSubjectHue, string> = {
+  1: "border-l-chart-1",
+  2: "border-l-chart-2",
+  3: "border-l-chart-3",
+  4: "border-l-chart-4",
+  5: "border-l-chart-5",
+};
+
+/** Text hue for a plan item's chip, reusing the global subject identity. */
+const SUBJECT_ITEM_TEXT: Record<PlanSubjectHue, string> = {
+  1: "text-chart-1",
+  2: "text-chart-2",
+  3: "text-chart-3",
+  4: "text-chart-4",
+  5: "text-chart-5",
+};
+
+type PlanItemInk = Pick<PlanItemView, "kind" | "subject" | "completed">;
+
+/**
+ * The ledger/week row for a user-plan item: a **dashed** left rule on the paper
+ * surface. The dash is what separates "my plans" from the printed study plan at
+ * a glance, so a plan item never borrows the built-in plan's tinted body.
+ */
+export function planItemRowClass(item: PlanItemInk): string {
+  if (item.completed)
+    return "border-l-2 border-dashed border-l-success text-muted-foreground";
+  const hue = planKindHue(item);
+  if (hue) return `border-l-2 border-dashed ${SUBJECT_RULE[hue]} text-foreground`;
+  if (item.kind === "mock" || item.kind === "class")
+    return "border-l-2 border-dashed border-l-primary text-foreground";
+  return "border-l-2 border-dashed border-l-border text-foreground";
+}
+
+/** The solid bar drawn inside a month cell, matching the row's hue. */
+export function planItemTickClass(item: PlanItemInk): string {
+  if (item.completed) return "bg-success";
+  const hue = planKindHue(item);
+  if (hue) return SUBJECT_TICK[hue];
+  if (item.kind === "mock" || item.kind === "class") return "bg-primary/70";
+  return "bg-border";
+}
+
+/** The month-grid pill: paper with a dashed rule, not a tinted wash. */
+export function planItemPillClass(item: PlanItemInk): string {
+  if (item.completed) return "text-muted-foreground";
+  const hue = planKindHue(item);
+  if (hue) return SUBJECT_ITEM_TEXT[hue];
+  return "text-foreground";
+}
+
+/** Kind glyph for a plan item; the vocabulary lives with the domain model. */
+export function planItemIcon(kind: PlanKind): IconName {
+  switch (kind) {
+    case "mock":
+      return "report";
+    case "sectional":
+    case "class":
+      return "book";
+    case "topic":
+      return "target";
+    case "revision":
+      return "refresh";
+    case "practice":
+      return "layers";
+    default:
+      return "file";
+  }
 }
 
 /** Plan-category key: subject work carries its global chart hue; a full

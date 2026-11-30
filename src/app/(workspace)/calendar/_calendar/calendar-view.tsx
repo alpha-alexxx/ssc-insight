@@ -41,6 +41,11 @@ import { YearHeatmap } from "./calendar/year-heatmap";
 import { DayDrawer } from "./calendar/day-drawer";
 import { PersonalTaskDrawer } from "./calendar/personal-task-drawer";
 import type { DayActions } from "./calendar/day-sections";
+import { PlanItemEditor } from "@/components/shared/plans/plan-item-editor";
+import { usePlansData } from "@/components/use-plans-data";
+import type { PlanItemView } from "@/lib/plans/model";
+import type { PlanItemDraft } from "@/components/shared/plans/plan-item-editor";
+import type { PlanItemPatchInput } from "@/lib/queries/plans";
 import { stepSize } from "./calendar/period-nav";
 import { CalendarSurface } from "./calendar/calendar-surface";
 import type { CalendarMode } from "./calendar/visuals";
@@ -69,15 +74,20 @@ const MemoWeekView = memo(WeekView);
  */
 export function CalendarView({
   planApi,
+  plansApi,
   attempts,
   onAddMock,
   onOpenAttempt,
+  onOpenPlans,
   onSelectedDateChange,
 }: {
   planApi: ReturnType<typeof usePlanData>;
+  plansApi: ReturnType<typeof usePlansData>;
   attempts: Attempt[];
   onAddMock: (date: string, task?: PlanTaskView, returnTo?: string) => void;
   onOpenAttempt: (attempt: Attempt) => void;
+  /** Navigate to the plans workspace (create / import / manage). */
+  onOpenPlans: () => void;
   onSelectedDateChange?: (date: string) => void;
 }) {
   const {
@@ -92,6 +102,12 @@ export function CalendarView({
     createPersonalTask,
     updatePersonalTask,
   } = planApi;
+  const {
+    plans,
+    updateItem: updatePlanItem,
+    appendItems: appendPlanItems,
+    deleteItem: deletePlanItem,
+  } = plansApi;
   const router = useRouter();
   const today = planToday ?? istTodayIso();
   const { mutateTodoRequest } = useTodoMutations();
@@ -124,6 +140,10 @@ export function CalendarView({
     { key: string; date: string } | undefined
   >();
   const [dayDrawerOpen, setDayDrawerOpen] = useState(false);
+  /** The plan-item editor: a new row for a date, or an existing row. */
+  const [planEditor, setPlanEditor] = useState<
+    { mode: "create"; date: string } | { mode: "edit"; item: PlanItemView } | null
+  >(null);
   const [taskDrawer, setTaskDrawer] = useState<
     | { mode: "edit"; id: string; dueDate: string | null }
     | { mode: "create"; dueDate: string }
@@ -151,11 +171,12 @@ export function CalendarView({
     () =>
       buildCalendarIndex({
         days: plan?.days ?? [],
+        plans,
         personalTasks,
         attempts,
         todayIso: today,
       }),
-    [plan?.days, personalTasks, attempts, today],
+    [plan?.days, plans, personalTasks, attempts, today],
   );
 
   /* Per-date reads plus the window totals the layer toggles report. Both come
@@ -168,6 +189,10 @@ export function CalendarView({
         const counts = countsFor(date);
         return {
           plan: { total: acc.plan.total + counts.plan.total, done: acc.plan.done + counts.plan.done },
+          plans: {
+            total: acc.plans.total + counts.plans.total,
+            done: acc.plans.done + counts.plans.done,
+          },
           rev: { total: acc.rev.total + counts.rev.total, done: acc.rev.done + counts.rev.done },
           tasks: {
             total: acc.tasks.total + counts.tasks.total,
@@ -179,6 +204,7 @@ export function CalendarView({
       },
       {
         plan: { total: 0, done: 0 },
+        plans: { total: 0, done: 0 },
         rev: { total: 0, done: 0 },
         tasks: { total: 0, done: 0, overdue: 0 },
         mocks: 0,
@@ -194,6 +220,7 @@ export function CalendarView({
   const closeDrawers = useCallback(() => {
     setDayDrawerOpen(false);
     setTaskDrawer(null);
+    setPlanEditor(null);
   }, []);
 
   const step = useCallback(
@@ -250,6 +277,57 @@ export function CalendarView({
       void toggleDayRevision(day.day, indexAt, next);
     },
     [toggleDayRevision],
+  );
+
+  const openPlanItem = useCallback(
+    (item: PlanItemView) => {
+      closeDrawers();
+      setPlanEditor({ mode: "edit", item });
+    },
+    [closeDrawers],
+  );
+
+  const togglePlanItem = useCallback(
+    (item: PlanItemView, next: boolean) => {
+      void updatePlanItem(item.planId, item.id, { completed: next });
+    },
+    [updatePlanItem],
+  );
+
+  const addPlanItem = useCallback(
+    (date: string) => {
+      closeDrawers();
+      setPlanEditor({ mode: "create", date });
+    },
+    [closeDrawers],
+  );
+
+  const savePlanItem = useCallback(
+    async (targetPlanId: string, values: PlanItemDraft) => {
+      const editable = planEditor?.mode === "edit" ? planEditor.item : null;
+      if (editable) {
+        const ok = await updatePlanItem(
+          editable.planId,
+          editable.id,
+          values as PlanItemPatchInput,
+        );
+        if (ok) toast.success("Plan item updated", { description: values.title });
+        return ok;
+      }
+      /* Create mode has no plan-scoped endpoint of its own: the item is
+         appended to the chosen plan in one write. */
+      try {
+        await appendPlanItems(targetPlanId, [values]);
+        toast.success("Added to your plan", { description: values.title });
+        return true;
+      } catch (cause) {
+        toast.error("Couldn't add the item", {
+          description: cause instanceof Error ? cause.message : undefined,
+        });
+        return false;
+      }
+    },
+    [planEditor, updatePlanItem, appendPlanItems],
   );
 
   const openPersonal = useCallback(
@@ -378,6 +456,8 @@ export function CalendarView({
       onAddMock(task.date, task, currentPath());
     },
     onToggleRevision: toggleRevision,
+    onOpenPlanItem: (entry) => openPlanItem(entry.item),
+    onTogglePlanItem: (entry, next) => togglePlanItem(entry.item, next),
     onOpenPersonal: openPersonal,
     onTogglePersonal: togglePersonal,
     onOpenAttempt: (attempt) => {
@@ -398,6 +478,7 @@ export function CalendarView({
     actions,
     onAddMock: (date: string) => onAddMock(date, undefined, currentPath()),
     onAddPersonal: addPersonal,
+    onAddPlanItem: plans.length ? addPlanItem : undefined,
     onMarkAllDone: selectedDay
       ? () => markAllDone(selectedDay)
       : undefined,
@@ -462,6 +543,9 @@ export function CalendarView({
               onClick={() => addPersonal(requested)}
             >
               <PlainIcon name="plus" size={13} /> Add task
+            </Button>
+            <Button variant="outline" size="sm" onClick={onOpenPlans}>
+              <PlainIcon name="book" size={13} /> Plans
             </Button>
           </>
         }
@@ -570,6 +654,29 @@ export function CalendarView({
         }
         onSave={savePersonalTask}
         onCreateGroup={createGroup}
+      />
+
+      <PlanItemEditor
+        key={
+          planEditor
+            ? planEditor.mode === "edit"
+              ? planEditor.item.id
+              : `new:${planEditor.date}`
+            : "closed"
+        }
+        open={planEditor !== null}
+        onOpenChange={(open) => {
+          if (!open) setPlanEditor(null);
+        }}
+        plans={plans}
+        planId={null}
+        date={planEditor?.mode === "create" ? planEditor.date : requested}
+        item={planEditor?.mode === "edit" ? planEditor.item : null}
+        onSubmit={savePlanItem}
+        onDelete={async (planId, itemId) => {
+          await deletePlanItem(planId, itemId);
+          toast.success("Plan item removed");
+        }}
       />
 
       <EventDialog

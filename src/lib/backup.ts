@@ -14,11 +14,12 @@ import {
 } from "./target-settings";
 
 export const BACKUP_FORMAT = "ssc-insight-backup";
-/** 5 = planner data (plan progress, day progress, personal tasks, groups),
- * the versioned target envelope and in-app preferences. 4 = tier-level scope.
- * 3 = exam-level scope (attempts already carried exam/tier). 2 =
+/** 6 = user plans (a plan and its dated items) alongside the format-5 planner
+ * block. 5 = planner data (plan progress, day progress, personal tasks,
+ * groups), the versioned target envelope and in-app preferences. 4 = tier-level
+ * scope. 3 = exam-level scope (attempts already carried exam/tier). 2 =
  * pre-multi-exam (single CGL Tier 2). 1 = legacy attempts-only. */
-export const BACKUP_FORMAT_VERSION = 5;
+export const BACKUP_FORMAT_VERSION = 6;
 export const BACKUP_MAX_BYTES = 4 * 1024 * 1024;
 export const BACKUP_REQUEST_MAX_BYTES = BACKUP_MAX_BYTES + 256 * 1024;
 export const BACKUP_MAX_ATTEMPTS = 10_000;
@@ -87,11 +88,42 @@ export type BackupPersonalTask = {
   createdAt: string;
 };
 
+/* ---------------- user plans (format 6) ---------------- */
+
+/**
+ * One row of a user-owned plan. Deliberately carries no id and no version: the
+ * import matches plans on (title, startDate) and rows on (date, title), so a
+ * restore merges into an existing schedule instead of duplicating it.
+ */
+export type BackupPlanItem = {
+  date: string;
+  startMinute: number | null;
+  durationMinutes: number | null;
+  title: string;
+  kind: string;
+  subject: string | null;
+  url: string | null;
+  notes: string | null;
+  completed: boolean;
+};
+
+export type BackupStudyPlan = {
+  title: string;
+  notes: string | null;
+  source: string;
+  sourceLabel: string | null;
+  startDate: string;
+  endDate: string;
+  items: BackupPlanItem[];
+};
+
 export type BackupPlanner = {
   planTasks: BackupPlanTaskProgress[];
   planDays: BackupPlanDayProgress[];
   todoGroups: BackupTodoGroup[];
   personalTasks: BackupPersonalTask[];
+  /** The account's own plans. Absent in a version-5 file. */
+  plans: BackupStudyPlan[];
 };
 
 export const EMPTY_PLANNER: BackupPlanner = {
@@ -99,6 +131,7 @@ export const EMPTY_PLANNER: BackupPlanner = {
   planDays: [],
   todoGroups: [],
   personalTasks: [],
+  plans: [],
 };
 
 export type BackupSummary = {
@@ -111,6 +144,8 @@ export type BackupSummary = {
   planDays?: number;
   personalTasks?: number;
   todoGroups?: number;
+  plans?: number;
+  planItems?: number;
 };
 
 export type BackupV5 = {
@@ -131,7 +166,7 @@ export type BackupV4 = BackupV5;
 export type ParsedBackup = {
   /** 5 = current; 4 = tier-level scope; 3 = exam-level scope; 2 =
    * pre-multi-exam; 1 = legacy. */
-  version: 1 | 2 | 3 | 4 | 5;
+  version: 1 | 2 | 3 | 4 | 5 | 6;
   legacy: boolean;
   exportedAt: string | null;
   summary: BackupSummary | null;
@@ -166,7 +201,7 @@ export type SettingsPreview = {
 };
 export type BackupPreview = {
   mode: ImportMode;
-  formatVersion: 1 | 2 | 3 | 4 | 5;
+  formatVersion: 1 | 2 | 3 | 4 | 5 | 6;
   legacy: boolean;
   exportedAt: string | null;
   total: number;
@@ -183,6 +218,8 @@ export type BackupPreview = {
     planDays: number;
     personalTasks: number;
     todoGroups: number;
+    plans: number;
+    planItems: number;
     /** Existing planner rows in this account (replace keeps them). */
     existingPlanTasks: number;
     existingPlanDays: number;
@@ -207,6 +244,7 @@ export type ImportResult = {
     planDays: number;
     personalTasks: number;
     todoGroups: number;
+    plans: number;
   };
 };
 
@@ -226,6 +264,8 @@ const summarySchema = z.object({
   planDays: z.number().int().nonnegative().optional(),
   personalTasks: z.number().int().nonnegative().optional(),
   todoGroups: z.number().int().nonnegative().optional(),
+  plans: z.number().int().nonnegative().optional(),
+  planItems: z.number().int().nonnegative().optional(),
 });
 /** Legacy (v3/v4) per-exam marks map, kept only for reading old files. */
 const examTargetsSchema = z.record(
@@ -295,7 +335,38 @@ const personalTaskSchema = z.object({
   deletedAt: z.iso.datetime().nullable().default(null),
   createdAt: z.iso.datetime(),
 });
+const planItemSchema = z.object({
+  date: z.iso.date(),
+  startMinute: z.number().int().min(0).max(1439).nullable().default(null),
+  durationMinutes: z.number().int().min(5).max(720).nullable().default(null),
+  title: z.string().trim().min(1).max(200),
+  kind: z.string().max(20).default("other"),
+  subject: z.string().max(20).nullable().default(null),
+  url: z.string().max(2048).nullable().default(null),
+  notes: z.string().max(2000).nullable().default(null),
+  completed: z.boolean().default(false),
+});
+const studyPlanSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  notes: z.string().max(2000).nullable().default(null),
+  source: z.string().max(20).default("manual"),
+  sourceLabel: z.string().max(200).nullable().default(null),
+  startDate: z.iso.date(),
+  endDate: z.iso.date(),
+  items: z.array(planItemSchema).min(1).max(500),
+});
 const plannerSchema = z.object({
+  planTasks: z.array(planTaskProgressSchema).max(5000).default([]),
+  planDays: z.array(planDayProgressSchema).max(1000).default([]),
+  todoGroups: z
+    .array(z.object({ name: z.string().trim().min(1).max(80) }))
+    .max(200)
+    .default([]),
+  personalTasks: z.array(personalTaskSchema).max(5000).default([]),
+  plans: z.array(studyPlanSchema).max(10).default([]),
+});
+/** Format 5's planner block: identical minus the plans array. */
+const v5PlannerSchema = z.object({
   planTasks: z.array(planTaskProgressSchema).max(5000).default([]),
   planDays: z.array(planDayProgressSchema).max(1000).default([]),
   todoGroups: z
@@ -414,7 +485,7 @@ const backupAttemptsWithBounds = z
     });
   });
 
-const backupV5Schema = z.object({
+const backupV6Schema = z.object({
   format: z.literal(BACKUP_FORMAT),
   formatVersion: z.literal(BACKUP_FORMAT_VERSION),
   exportedAt: z.iso.datetime(),
@@ -422,6 +493,23 @@ const backupV5Schema = z.object({
   settings: backupSettingsSchema,
   customExams: z.array(customExamSchema).max(20).default([]),
   planner: plannerSchema.default(EMPTY_PLANNER),
+  attempts: backupAttemptsWithBounds,
+  warnings: z.array(z.string().max(500)).max(20).default([]),
+});
+/** Format 5 imports: the planner block without user plans. */
+const backupV5ImportSchema = z.object({
+  format: z.literal(BACKUP_FORMAT),
+  formatVersion: z.literal(5),
+  exportedAt: z.iso.datetime(),
+  summary: summarySchema,
+  settings: backupSettingsSchema,
+  customExams: z.array(customExamSchema).max(20).default([]),
+  planner: v5PlannerSchema.default({
+    planTasks: [],
+    planDays: [],
+    todoGroups: [],
+    personalTasks: [],
+  }),
   attempts: backupAttemptsWithBounds,
   warnings: z.array(z.string().max(500)).max(20).default([]),
 });
@@ -572,6 +660,8 @@ export function plannerCounts(planner: BackupPlanner) {
     planDays: planner.planDays.length,
     personalTasks: planner.personalTasks.length,
     todoGroups: planner.todoGroups.length,
+    plans: planner.plans.length,
+    planItems: planner.plans.reduce((total, plan) => total + plan.items.length, 0),
   };
 }
 
@@ -586,8 +676,24 @@ export function parseBackup(input: unknown): ParsedBackup {
         `This backup uses format version ${version}. Update the app before importing it.`,
       );
     try {
+      if (version === 6) {
+        const parsed = backupV6Schema.parse(input);
+        assertSummary(parsed.summary, parsed.attempts);
+        return {
+          version: 6,
+          legacy: false,
+          exportedAt: parsed.exportedAt,
+          summary: parsed.summary,
+          settings: parsed.settings,
+          customExams: parsed.customExams,
+          planner: parsed.planner,
+          hasSettings: true,
+          attempts: parsed.attempts,
+          warnings: parsed.warnings,
+        };
+      }
       if (version === 5) {
-        const parsed = backupV5Schema.parse(input);
+        const parsed = backupV5ImportSchema.parse(input);
         assertSummary(parsed.summary, parsed.attempts);
         return {
           version: 5,
@@ -596,7 +702,7 @@ export function parseBackup(input: unknown): ParsedBackup {
           summary: parsed.summary,
           settings: parsed.settings,
           customExams: parsed.customExams,
-          planner: parsed.planner,
+          planner: { ...parsed.planner, plans: [] },
           hasSettings: true,
           attempts: parsed.attempts,
           warnings: parsed.warnings,

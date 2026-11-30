@@ -5,14 +5,18 @@ import {
   serializeCalendarState,
   type CalendarUrlState,
 } from "../src/lib/calendar-url";
-import { DEFAULT_LAYERS } from "../src/lib/plan/calendar-entries";
+import {
+  CALENDAR_LAYERS,
+  DEFAULT_LAYERS,
+  type CalendarLayer,
+} from "../src/lib/plan/calendar-entries";
 
 const TODAY = "2026-11-04";
 
 function roundTrip(state: {
   mode: CalendarUrlState["mode"];
   date: string;
-  layers: readonly ("plan" | "tasks" | "mocks")[];
+  layers: readonly CalendarLayer[];
 }) {
   return parseCalendarState(
     serializeCalendarState(state, { date: TODAY }).split("?")[1] ?? "",
@@ -66,7 +70,7 @@ test("layers serialize in canonical order regardless of input order", () => {
 
 test("an all-layers list is the default and is not serialized", () => {
   const url = serializeCalendarState(
-    { mode: null, date: TODAY, layers: ["mocks", "plan", "tasks"] },
+    { mode: null, date: TODAY, layers: [...CALENDAR_LAYERS].reverse() },
     { date: TODAY },
   );
   assert.equal(url, "/calendar");
@@ -110,6 +114,8 @@ test("parse(serialize(x)) is idempotent for every reachable state", () => {
     { mode: "month", date: "2026-12-31", layers: ["plan"] },
     { mode: "week", date: "2027-01-15", layers: ["tasks", "mocks"] },
     { mode: "month", date: "2026-10-01", layers: ["plan", "mocks"] },
+    { mode: "week", date: TODAY, layers: ["plans"] },
+    { mode: "month", date: TODAY, layers: ["plan", "plans", "tasks"] },
   ];
   for (const state of cases) {
     const first = roundTrip(state);

@@ -39,6 +39,9 @@ enum AiFeature {
   coach
   chat
   extract
+  // Document → plan-draft extraction (/api/ai/plan-import). Read-only: the
+  // route returns a draft and never writes a plan or an item.
+  plan
   test
 
   @@schema("ssc_insight")
@@ -310,4 +313,69 @@ model TodoMutation {
  createdAt DateTime @default(now()) @db.Timestamptz(3)
  @@unique([userId,key])
  @@schema("ssc_insight")
+}
+
+// A user-authored or imported schedule — the calendar's fourth kind of record.
+//
+// Deliberately NOT the built-in 50-day plan (that is static source data in
+// src/data/study-plan.json, and its progress lives in PlanTaskProgress) and
+// NOT PersonalTask. A plan is a multi-day schedule document: it owns dated
+// items, and several plans coexist. `startDate`/`endDate` are derived from the
+// items on every write, never entered by the user.
+//
+// Soft delete: a non-null value hides the plan (and therefore its items) from
+// every read, from the calendar and from a backup. It is not a Trash surface.
+model StudyPlan {
+  id          String     @id @default(uuid())
+  userId      String
+  title       String     @db.VarChar(120)
+  notes       String?    @db.VarChar(2000)
+  // "manual" (built in the UI) or "import" (committed from an AI draft).
+  source      String     @default("manual") @db.VarChar(20)
+  // The original file name, shown so an imported plan says where it came from.
+  sourceLabel String?    @db.VarChar(200)
+  startDate   String     @db.VarChar(10)
+  endDate     String     @db.VarChar(10)
+  deletedAt   DateTime?  @db.Timestamptz(3)
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @db.Timestamptz(3)
+  items       PlanItem[]
+
+  @@index([userId, deletedAt])
+  @@schema("ssc_insight")
+}
+
+// One dated row of a StudyPlan.
+//
+// `date` is an IST calendar date string (identical convention to
+// PersonalTask.dueDate). `startMinute` is minutes after IST midnight (0–1439)
+// so ordering and comparison never build a Date in a component;
+// `durationMinutes` is optional. `userId` is duplicated from the plan so every
+// read can scope by owner without a join, exactly like the attempt/subject
+// pattern — ownership always cascades from the verified session, never from a
+// client-supplied id.
+model PlanItem {
+  id              String    @id @default(uuid())
+  userId          String
+  planId          String
+  plan            StudyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  date            String    @db.VarChar(10)
+  startMinute     Int?
+  durationMinutes Int?
+  title           String    @db.VarChar(200)
+  // mock | sectional | topic | revision | practice | class | other
+  kind            String    @db.VarChar(20)
+  // quant | reasoning | english | ga | computer (optional: a plan row is not
+  // always subject work). Carries the chart hue on every surface.
+  subject         String?   @db.VarChar(20)
+  url             String?   @db.VarChar(2048)
+  notes           String?   @db.VarChar(2000)
+  completed       Boolean   @default(false)
+  position        Int       @default(0)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, date])
+  @@index([planId, date])
+  @@schema("ssc_insight")
 }

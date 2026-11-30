@@ -1,0 +1,36 @@
+import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { getQueryClient } from "@/lib/query-client";
+import { prefetchInto, safely } from "@/lib/rsc/prefetch";
+import { requireUser } from "@/lib/auth/require-user";
+import { listPlans } from "@/lib/plans/store";
+import { planCollectionKeys } from "@/lib/queries/plans";
+import { PlansRoute } from "./_plans/plans-route";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * `/plans` — the plans workspace: every user-owned plan, its items, and the two
+ * ways to make one (write it by hand, or import a document).
+ *
+ * The page seeds the same query key the calendar and the import dialog read, so
+ * the first paint carries real plans and a commit on either surface is visible
+ * everywhere without a refetch. `safely` keeps a data outage a degraded page
+ * rather than a 500 — the client then shows its normal error banner.
+ */
+export default async function PlansPage() {
+  const { id: userId } = await requireUser();
+  const queryClient = getQueryClient();
+
+  await prefetchInto(queryClient, [
+    {
+      key: planCollectionKeys.current(),
+      load: async () => (await safely(() => listPlans(userId))) ?? undefined,
+    },
+  ]);
+
+  return (
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <PlansRoute />
+    </HydrationBoundary>
+  );
+}

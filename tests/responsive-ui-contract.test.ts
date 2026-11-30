@@ -674,14 +674,17 @@ test("Task 5C2 Calendar local folds query their named containers", () => {
   assert.ok(modeLayers.includes("max-[359px]:hidden"));
   assert.ok(modeLayers.includes('label="Calendar view"'));
 
+  /* Four layers do not fit one 375px row: the group folds to a 2x2 block on a
+     narrow toolbar and becomes one inline row from `lg`. */
   const layerGroupStart = calendarLayersSource.indexOf(
-    'className="grid w-full grid-cols-3',
+    'className="grid w-full grid-cols-2',
   );
   const layerGroupEnd = calendarLayersSource.indexOf('"\n    >', layerGroupStart);
   assert.notEqual(layerGroupStart, -1, "missing LayerToggles group class");
   assert.notEqual(layerGroupEnd, -1, "missing LayerToggles group class end");
   const layerGroupClass = calendarLayersSource.slice(layerGroupStart, layerGroupEnd);
   for (const fragment of [
+    "@min-[420px]:grid-cols-4",
     "@lg/cal-toolbar:inline-flex",
     "@lg/cal-toolbar:w-auto",
     "@lg/cal-toolbar:[&>button]:flex-none",

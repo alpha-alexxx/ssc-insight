@@ -11,6 +11,7 @@ import {
   DEFAULT_LAYERS,
   entriesFor,
   heatmapValues,
+  isEmptyCounts,
   layersToMask,
   maskToLayers,
   outOfPlan,
@@ -22,6 +23,7 @@ import type {
   PlanDayView,
   PlanTaskView,
 } from "../src/lib/plan/view-model";
+import type { PlanItemView, PlanView } from "../src/lib/plans/model";
 
 const TODAY = "2026-11-04";
 
@@ -112,13 +114,48 @@ function attempt(
   } as Attempt;
 }
 
+function planItem(
+  overrides: Partial<PlanItemView> & { id: string; date: string },
+): PlanItemView {
+  return {
+    planId: "plan-1",
+    startMinute: null,
+    durationMinutes: null,
+    title: overrides.id,
+    kind: "practice",
+    subject: null,
+    url: "",
+    notes: "",
+    completed: false,
+    position: 0,
+    ...overrides,
+  };
+}
+
+function userPlan(
+  overrides: Partial<PlanView> & { id: string; items: PlanItemView[] },
+): PlanView {
+  return {
+    title: overrides.id,
+    notes: "",
+    source: "manual",
+    sourceLabel: "",
+    startDate: overrides.items[0]?.date ?? "2026-11-04",
+    endDate: overrides.items[overrides.items.length - 1]?.date ?? "2026-11-04",
+    createdAt: "2026-11-01T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
 function build(overrides: {
   days?: PlanDayView[];
+  plans?: PlanView[];
   personalTasks?: PersonalTaskView[];
   attempts?: Attempt[];
 }) {
   return buildCalendarIndex({
     days: overrides.days ?? [],
+    plans: overrides.plans ?? [],
     personalTasks: overrides.personalTasks ?? [],
     attempts: overrides.attempts ?? [],
     todayIso: TODAY,
@@ -207,7 +244,7 @@ test("personal status is derived: past dates are overdue, completed never is", (
   );
 });
 
-test("in-day order is scheduled, then revision, then owed, then evidence", () => {
+test("in-day order is scheduled work, my plans, revision, owed work, then evidence", () => {
   const index = build({
     days: [
       planDay({
@@ -218,6 +255,17 @@ test("in-day order is scheduled, then revision, then owed, then evidence", () =>
           planTask({ key: "first", date: "2026-11-04" }),
         ],
         revisionTasks: ["Rev-1"],
+      }),
+    ],
+    plans: [
+      userPlan({
+        id: "p1",
+        title: "Institute schedule",
+        items: [
+          planItem({ id: "late", date: "2026-11-04", startMinute: 18 * 60 }),
+          planItem({ id: "early", date: "2026-11-04", startMinute: 6 * 60 + 30 }),
+          planItem({ id: "untimed", date: "2026-11-04" }),
+        ],
       }),
     ],
     personalTasks: [
@@ -233,6 +281,10 @@ test("in-day order is scheduled, then revision, then owed, then evidence", () =>
   assert.deepEqual(ids, [
     "plan:second", // plan array order is the plan's own sequence
     "plan:first",
+    // my plans: timed rows first (earliest start), untimed last
+    "planitem:early",
+    "planitem:late",
+    "planitem:untimed",
     "rev:2026-11-04:0",
     "todo:high",
     "todo:low",
@@ -288,18 +340,19 @@ test("layer filtering keeps the index identity and drops only hidden layers", ()
 });
 
 test("layer masks round-trip in canonical order", () => {
-  assert.equal(layersToMask(["mocks", "plan"]), "101");
+  assert.equal(layersToMask(["mocks", "plan"]), "1001");
   assert.deepEqual(maskToLayers(layersToMask(["mocks", "plan"])), [
     "plan",
     "mocks",
   ]);
-  assert.equal(layersToMask(DEFAULT_LAYERS), "111");
-  assert.deepEqual(sortLayers(["mocks", "tasks", "plan"]), [
+  assert.equal(layersToMask(DEFAULT_LAYERS), "1111");
+  assert.deepEqual(sortLayers(["mocks", "tasks", "plan", "plans"]), [
     "plan",
+    "plans",
     "tasks",
     "mocks",
   ]);
-  assert.deepEqual(maskToLayers("111"), [...CALENDAR_LAYERS]);
+  assert.deepEqual(maskToLayers("1111"), [...CALENDAR_LAYERS]);
 });
 
 test("counts distinguish plan work from revision work and from personal work", () => {
@@ -323,6 +376,7 @@ test("counts distinguish plan work from revision work and from personal work", (
   );
   assert.deepEqual(countEntries(entries), {
     plan: { total: 2, done: 1 },
+    plans: { total: 0, done: 0 },
     rev: { total: 1, done: 0 },
     tasks: { total: 1, done: 0, overdue: 0 },
     mocks: 0,
@@ -368,6 +422,7 @@ test("an empty calendar is a valid index, not a crash", () => {
     countEntries([]),
     {
       plan: { total: 0, done: 0 },
+      plans: { total: 0, done: 0 },
       rev: { total: 0, done: 0 },
       tasks: { total: 0, done: 0, overdue: 0 },
       mocks: 0,
@@ -568,4 +623,107 @@ test("a day of scheduled-but-untouched work is quiet on the heatmap", () => {
     ],
   });
   assert.deepEqual(heatmapValues(index), {});
+});
+
+/* ---------------- user plans: the fourth layer ---------------- */
+
+test("a plan item is its own layer, counted and completable on its own", () => {
+  const index = build({
+    plans: [
+      userPlan({
+        id: "p1",
+        items: [
+          planItem({ id: "done", date: "2026-11-04", completed: true }),
+          planItem({ id: "open", date: "2026-11-05" }),
+        ],
+      }),
+    ],
+  });
+  assert.deepEqual(index.totals.plans, { total: 2, done: 1 });
+  // Nothing leaks into the built-in plan's counters.
+  assert.deepEqual(index.totals.plan, { total: 0, done: 0 });
+  assert.equal(entriesFor(index, "2026-11-04", ["plans"]).length, 1);
+  assert.equal(entriesFor(index, "2026-11-04", ["plan"]).length, 0);
+  assert.equal(entriesFor(index, "2026-11-04", ["tasks", "mocks"]).length, 0);
+});
+
+test("a plan item is one completion unit and one heatmap step", () => {
+  const index = build({
+    plans: [
+      userPlan({
+        id: "p1",
+        items: [
+          planItem({ id: "a", date: "2026-11-04", completed: true }),
+          planItem({ id: "b", date: "2026-11-04" }),
+          planItem({ id: "c", date: "2026-11-04", completed: true }),
+        ],
+      }),
+    ],
+  });
+  const units = dayUnits(entriesFor(index, "2026-11-04", DEFAULT_LAYERS));
+  assert.deepEqual(units, { done: 2, total: 3 });
+  // heatmapValues adds logged mocks to completed units; there are none here.
+  assert.deepEqual(heatmapValues(index), { "2026-11-04": 2 });
+});
+
+test("two plans on one day stay ordered by time, then by plan title", () => {
+  const index = build({
+    plans: [
+      userPlan({
+        id: "p-b",
+        title: "Beta",
+        items: [planItem({ id: "b1", date: "2026-11-04", startMinute: 480 })],
+      }),
+      userPlan({
+        id: "p-a",
+        title: "Alpha",
+        items: [
+          planItem({ id: "a1", date: "2026-11-04", startMinute: 480 }),
+          planItem({ id: "a0", date: "2026-11-04", startMinute: 420 }),
+        ],
+      }),
+    ],
+  });
+  const ids = entriesFor(index, "2026-11-04", ["plans"]).map((entry) => entry.id);
+  assert.deepEqual(ids, ["planitem:a0", "planitem:a1", "planitem:b1"]);
+});
+
+test("a plan item's entry carries its owning plan", () => {
+  const index = build({
+    plans: [
+      userPlan({
+        id: "p1",
+        title: "Institute schedule",
+        items: [planItem({ id: "row", date: "2026-11-04" })],
+      }),
+    ],
+  });
+  const [entry] = entriesFor(index, "2026-11-04", ["plans"]);
+  assert.equal(entry?.kind, "plan-item");
+  assert.equal(
+    entry?.kind === "plan-item" ? entry.plan.title : "",
+    "Institute schedule",
+  );
+});
+
+test("an all-layers day counts every layer exactly once", () => {
+  const index = build({
+    days: [
+      planDay({
+        day: 10,
+        date: "2026-11-04",
+        tasks: [planTask({ key: "d10:0", date: "2026-11-04" })],
+      }),
+    ],
+    plans: [
+      userPlan({
+        id: "p1",
+        items: [planItem({ id: "row", date: "2026-11-04" })],
+      }),
+    ],
+    personalTasks: [personal({ id: "t1", dueDate: "2026-11-04" })],
+    attempts: [attempt({ id: "a1", completedAt: "2026-11-04T09:00:00+05:30" })],
+  });
+  assert.equal(entriesFor(index, "2026-11-04", DEFAULT_LAYERS).length, 4);
+  assert.equal(isEmptyCounts(index.totals), false);
 });

@@ -2,6 +2,11 @@ import { istDateKey } from "@/lib/format";
 import { totals, type Attempt } from "@/lib/domain";
 import type { CalendarUnits } from "@/lib/band-color";
 import {
+  comparePlanItems,
+  type PlanItemView,
+  type PlanView,
+} from "@/lib/plans/model";
+import {
   effectiveStatus,
   type PersonalTaskView,
   type PlanDayView,
@@ -11,26 +16,30 @@ import {
 import { matchAttemptForTask } from "./attempt-match";
 
 /**
- * The calendar's one derived model: plan assignments, personal tasks and
- * logged attempts flattened into date-keyed entries.
+ * The calendar's one derived model: the built-in plan's assignments, the
+ * user's own plans, personal tasks and logged attempts flattened into
+ * date-keyed entries.
  *
  * Pure and client-safe — no React, no JSX, no database. Every surface
- * (month, week, day, agenda, the metric strip, the layer toggles) reads this
+ * (month, week, day panel, the metric strip, the layer toggles) reads this
  * index instead of re-deriving per surface, so "what is on this day" has one
  * answer and one cost. Covered by tests/calendar-entries.test.ts.
  *
- * Two deliberate rules:
+ * Three deliberate rules:
  *
  * 1. **Revision is a kind inside the plan layer, not its own layer.** It is
- *    scheduled work, and a fourth toggle would put five controls in one phone
- *    row for 13 rows across the whole plan.
+ *    scheduled work, and a fourth toggle for it would put five controls in one
+ *    phone row for 13 rows across the whole plan.
  * 2. **Revision comes from the day's own `revisionTasks`, never
  *    `revisionQueue()`.** The queue is today-relative, so entries would move
  *    under the user as the clock rolls over and a shared `?date=` link would
  *    show different work tomorrow. The queue stays a dashboard concept.
+ * 3. **A user plan is its own layer.** The built-in plan is read-only source
+ *    data; a plan the user wrote or imported is their own document, and hiding
+ *    one must never hide the other.
  */
 
-export const CALENDAR_LAYERS = ["plan", "tasks", "mocks"] as const;
+export const CALENDAR_LAYERS = ["plan", "plans", "tasks", "mocks"] as const;
 export type CalendarLayer = (typeof CALENDAR_LAYERS)[number];
 export const DEFAULT_LAYERS: readonly CalendarLayer[] = CALENDAR_LAYERS;
 
@@ -73,6 +82,15 @@ export type RevisionEntry = EntryBase & {
   done: boolean;
 };
 
+/** One row of a user-owned plan (the calendar's fourth layer). */
+export type PlanItemEntry = EntryBase & {
+  kind: "plan-item";
+  layer: "plans";
+  /** The owning plan, so a row can name where it came from. */
+  plan: PlanView;
+  item: PlanItemView;
+};
+
 export type PersonalEntry = EntryBase & {
   kind: "personal";
   layer: "tasks";
@@ -93,12 +111,14 @@ export type AttemptEntry = EntryBase & {
 
 export type CalendarEntry =
   | PlanTaskEntry
+  | PlanItemEntry
   | RevisionEntry
   | PersonalEntry
   | AttemptEntry;
 
 export type EntryCounts = {
   plan: { total: number; done: number };
+  plans: { total: number; done: number };
   rev: { total: number; done: number };
   tasks: { total: number; done: number; overdue: number };
   mocks: number;
@@ -106,6 +126,7 @@ export type EntryCounts = {
 
 export const EMPTY_COUNTS: EntryCounts = {
   plan: { total: 0, done: 0 },
+  plans: { total: 0, done: 0 },
   rev: { total: 0, done: 0 },
   tasks: { total: 0, done: 0, overdue: 0 },
   mocks: 0,
@@ -141,18 +162,22 @@ function personalStatusRank(status: PlanTaskStatus | "overdue"): number {
   }
 }
 
-/** The documented in-day order: scheduled → owed → evidence. */
+/** The documented in-day order: scheduled → owed → evidence. A user plan's
+ * items are scheduled work too, so they sit directly after the built-in
+ * plan's assignments and before revision. */
 function compareEntries(a: CalendarEntry, b: CalendarEntry): number {
   const kindRank = (entry: CalendarEntry): number => {
     switch (entry.kind) {
       case "plan-task":
         return 0;
-      case "revision":
+      case "plan-item":
         return 1;
-      case "personal":
+      case "revision":
         return 2;
-      case "attempt":
+      case "personal":
         return 3;
+      case "attempt":
+        return 4;
     }
   };
   const rank = kindRank(a) - kindRank(b);
@@ -160,6 +185,12 @@ function compareEntries(a: CalendarEntry, b: CalendarEntry): number {
 
   if (a.kind === "plan-task" && b.kind === "plan-task")
     return a.day.day - b.day.day; // plan order, preserved
+
+  if (a.kind === "plan-item" && b.kind === "plan-item") {
+    const time = comparePlanItems(a.item, b.item);
+    if (time !== 0) return time;
+    return a.plan.title.localeCompare(b.plan.title);
+  }
 
   if (a.kind === "revision" && b.kind === "revision")
     return a.dayRevisionIndex - b.dayRevisionIndex;
@@ -196,11 +227,15 @@ function pushDate(map: Map<string, CalendarEntry[]>, date: string, entry: Calend
 
 export function buildCalendarIndex(input: {
   days: readonly PlanDayView[];
+  /** The user's own plans (each with its items). Optional so callers that only
+   * have the built-in plan keep compiling. */
+  plans?: readonly PlanView[];
   personalTasks: readonly PersonalTaskView[];
   attempts: readonly Attempt[];
   todayIso: string;
 }): CalendarIndex {
   const { days, personalTasks, attempts, todayIso } = input;
+  const plans = input.plans ?? [];
   const byDate = new Map<string, CalendarEntry[]>();
   const planDayByDate = new Map<string, PlanDayView>();
   const planTaskNamesByDate = new Map<string, PlanTaskView[]>();
@@ -236,6 +271,19 @@ export function buildCalendarIndex(input: {
         done: day.revisionDone.includes(String(dayRevisionIndex)),
       });
     });
+  }
+
+  for (const plan of plans) {
+    for (const item of plan.items) {
+      pushDate(byDate, item.date, {
+        kind: "plan-item",
+        layer: "plans",
+        id: `planitem:${item.id}`,
+        date: item.date,
+        plan,
+        item,
+      });
+    }
   }
 
   for (const task of personalTasks) {
@@ -302,6 +350,7 @@ export function buildCalendarIndex(input: {
 function emptyCounts(): EntryCounts {
   return {
     plan: { total: 0, done: 0 },
+    plans: { total: 0, done: 0 },
     rev: { total: 0, done: 0 },
     tasks: { total: 0, done: 0, overdue: 0 },
     mocks: 0,
@@ -323,6 +372,10 @@ function addToCounts(counts: EntryCounts, entries: readonly CalendarEntry[]) {
       case "plan-task":
         counts.plan.total += 1;
         if (entry.task.completed) counts.plan.done += 1;
+        break;
+      case "plan-item":
+        counts.plans.total += 1;
+        if (entry.item.completed) counts.plans.done += 1;
         break;
       case "revision":
         counts.rev.total += 1;
@@ -354,6 +407,7 @@ export { emptyCounts };
 export function isEmptyCounts(counts: EntryCounts): boolean {
   return (
     counts.plan.total === 0 &&
+    counts.plans.total === 0 &&
     counts.rev.total === 0 &&
     counts.tasks.total === 0 &&
     counts.mocks === 0
@@ -421,10 +475,10 @@ export function outOfPlan(
 /**
  * The completion units one date's ring draws: the same subtask-weighted math
  * the /my-tasks rail uses (calendarUnits), extended to the plan layer. A plan
- * task or revision is one unit; a personal task is one per subtask when it
- * has any (a completed parent cascades over all of them), one otherwise.
- * Attempts are evidence, never progress, so they join neither the total nor
- * the done count. Covered by tests/calendar-entries.test.ts.
+ * task, a user-plan item or a revision is one unit; a personal task is one per
+ * subtask when it has any (a completed parent cascades over all of them), one
+ * otherwise. Attempts are evidence, never progress, so they join neither the
+ * total nor the done count. Covered by tests/calendar-entries.test.ts.
  */
 export function dayUnits(entries: readonly CalendarEntry[]): CalendarUnits {
   let done = 0;
@@ -434,6 +488,10 @@ export function dayUnits(entries: readonly CalendarEntry[]): CalendarUnits {
       case "plan-task":
         total += 1;
         if (entry.task.completed) done += 1;
+        break;
+      case "plan-item":
+        total += 1;
+        if (entry.item.completed) done += 1;
         break;
       case "revision":
         total += 1;
