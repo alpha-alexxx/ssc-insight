@@ -391,6 +391,55 @@ lists or restores deleted work.
   revision. New code against an un-migrated database fails every attempt read; an app
   rollback after the migration makes trashed rows live again to the old code.
 
+## Error log
+
+`/error-log` is the diagnostics surface: a per-account ledger of server, API and client
+failures, grouped by signature. It is **all authenticated users, each sees only their own
+rows** — the log is scoped by the verified owner exactly like every other table, and there is
+no cross-account view (no admin role exists in this app). It sits in the sidebar's Results
+group and is exempt from the exam-scope gate, because diagnostics has nothing to do with which
+paper you are preparing for.
+
+- **Model**: `ErrorLog` (migration `20261130000000_error_log`, additive). The grouping identity
+  is `@@unique([userId, fingerprint])`: a repeated fault increments `occurrenceCount` and moves
+  `lastSeenAt` instead of inserting, so the list shows distinct faults rather than a firehose.
+  Types are `server | client | api`; severities are `error | warning | fatal`.
+- **Capture (server)**: `defineRoute`'s catch block fires `captureServerError` (fire-and-forget,
+  awaited by nobody) for any request that resolved a session. A same-origin rejection or a
+  session failure happens before `sessionUser` is set and is deliberately NOT logged — neither
+  is an app fault. `apiError()` still owns the response; capture never changes it.
+- **Capture (client)**: `src/lib/client-error-capture.ts` buffers `window.onerror`,
+  `unhandledrejection` and the `<ErrorBoundary>` (mounted inside `WorkspaceChrome`) into one
+  queue, flushed every 5s / at 10 items, and on `pagehide`/`visibilitychange` via
+  `sendBeacon`. `initClientErrorCapture()` is idempotent. Delivery is best-effort and must never
+  throw into the app.
+- **Fingerprint**: `src/lib/error-log-fingerprint.ts` is pure (node:crypto, NOT `server-only`,
+  so `tests/error-log.test.ts` can load it directly) and masks uuids, timestamps, IPs and long
+  numbers before hashing type + code + message + path. It must stay out of client bundles —
+  only `error-capture.ts` (server-only) imports it.
+- **Severity**: `severityForError` reads request-level 4xx codes (`VALIDATION_ERROR`,
+  `NOT_FOUND`, `CONFLICT`, `REQUEST_ERROR`) as `warning`, everything else that threw as `error`,
+  and an unfetched client failure as `fatal`. An explicit severity always wins.
+- **Reopen**: a fault that recurs after being resolved reopens (`resolved: false`,
+  `resolvedAt`/`resolvedBy` cleared) on the same row — resolving is not permanent silence.
+- **Retention**: `GET /api/cron/error-log-cleanup` (bearer `CRON_SECRET`, 503 when unset,
+  scheduled in `vercel.json`) purges **resolved** rows whose `resolvedAt` is older than 90 days.
+  Unresolved rows are kept indefinitely on purpose. The scheduler is storage reclamation only —
+  it is not a correctness rule, so a missed run never loses a live fault.
+- **Reads**: `src/lib/services/error-log.ts` is the one server read/write layer, shared by the
+  `/error-log` page's prefetch and the API route. `src/lib/error-log-core.ts` is the client-safe
+  vocabulary (types + the lenient `parseErrorLogQuery`, which never 400s a stale URL — an
+  unparseable number or unknown enum falls back to its default). `src/lib/queries/error-log.ts`
+  owns the cache keys; `serializeErrorLogParams` sorts multi-values so an equal selection is one
+  cache entry, matching the analytics/attempt key discipline.
+- **UI**: `(workspace)/error-log/` is a Server Component page + `loading.tsx` + `error.tsx`, with
+  its surfaces in `_error-log/`. The list polls every 30s (`refetchInterval`) and keeps the
+  previous page while the next loads. Filters, paging and sort mirror to the URL with
+  `history.replaceState`, never `router.push`. The detail dialog shows the full stack inside a
+  focused, named scroll region and offers copy buttons; a long trace never widens the panel.
+- **Never** let capture become a failure path: no capture call may throw into the request or the
+  boundary, and no capture path may block the response it is attached to.
+
 ## Documentation map
 
 Change behavior in this order: update the implementation, then the relevant of `PRODUCT.md` (behavior), `DESIGN.md` (visual/chart rules), `README.md` (setup/API/verification). Keep `CLAUDE.md` and `AGENTS.md` focused on architecture and invariants rather than duplicating every product rule, and update both together when an invariant changes.
