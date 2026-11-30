@@ -24,6 +24,7 @@ import {
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
+import { retryAfterFromHeaders } from "@/lib/retry-after";
 import { aiKeys, aiStatusQueryOptions } from "@/lib/queries/ai";
 import { NdjsonDecoder, parseChatEvent } from "@/lib/ai/ndjson";
 import { toast } from "@/components/toast-stack";
@@ -37,6 +38,28 @@ import type {
 } from "@/lib/ai/client-types";
 import type { CoachInsight } from "@/lib/ai/schemas";
 import { longDate } from "@/lib/format";
+
+/** One failed turn, as the ask surface needs it: a sentence to show, a code to
+ * classify it by, and — for a provider rate limit — when it may retry. */
+export type ChatFailure = {
+  code: string;
+  message: string;
+  /** ms epoch; only present when the server said how long to wait. */
+  retryAt?: number;
+};
+
+/** Thrown by the chat transport so the code and wait survive the `catch`,
+ * which a plain Error cannot carry. */
+class ChatRequestError extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+    readonly retryAt?: number,
+  ) {
+    super(message);
+    this.name = "ChatRequestError";
+  }
+}
 
 const AiWorkspaceContext = createContext<AiWorkspace | null>(null);
 
@@ -195,7 +218,11 @@ function useAiWorkspaceState() {
   const messagesRef = useRef<ChatMessage[]>(boot[0]?.messages ?? []);
   const [chatStreaming, setChatStreaming] = useState(false);
   const [chatPhase, setChatPhase] = useState<ChatPhase | null>(null);
-  const [chatError, setChatError] = useState("");
+  // A failure keeps the server's machine code and its wait hint, not just a
+  // sentence: the ask surface renders a provider rate limit as a countdown and
+  // everything else as a generic error, and it cannot do that from a string.
+  const [chatFailure, setChatFailure] = useState<ChatFailure | null>(null);
+  const clearChatFailure = useCallback(() => setChatFailure(null), []);
   const chatAbort = useRef<AbortController | null>(null);
   const activeRequestRef = useRef<ChatRequestIdentity | null>(null);
   const requestKindRef = useRef<"coach" | "chat" | null>(null);
@@ -310,7 +337,7 @@ function useAiWorkspaceState() {
 
   const generateCoach = useCallback(async (replay = false) => {
     if (chatAbort.current) return; // a stream is already in flight
-    setChatError("");
+    clearChatFailure();
     setChatStreaming(true);
     const requestId = newId();
     const assistantId = newId();
@@ -392,11 +419,17 @@ function useAiWorkspaceState() {
         void refreshAiStatus();
       }
     }
-  }, [applyMessages, beginRequest, persistTurn, refreshAiStatus]);
+  }, [
+    applyMessages,
+    beginRequest,
+    clearChatFailure,
+    persistTurn,
+    refreshAiStatus,
+  ]);
 
   const openChat = useCallback(() => {
-    setChatError("");
-  }, []);
+    clearChatFailure();
+  }, [clearChatFailure]);
 
   const stopChat = useCallback(() => {
     // A deliberate stop is honest feedback, not a failure: the question and
@@ -413,8 +446,8 @@ function useAiWorkspaceState() {
     activeIdRef.current = null;
     setActiveConversationId(null);
     clearVersionIndexes();
-    setChatError("");
-  }, [abortForNavigation, applyMessages, clearVersionIndexes]);
+    clearChatFailure();
+  }, [abortForNavigation, applyMessages, clearChatFailure, clearVersionIndexes]);
 
   /** Composer trash button: drop the current conversation from history and
    * open a clean one. */
@@ -451,9 +484,9 @@ function useAiWorkspaceState() {
       setActiveConversationId(id);
       applyMessages(() => conversation.messages);
       clearVersionIndexes();
-      setChatError("");
+      clearChatFailure();
     },
-    [abortForNavigation, applyMessages, clearVersionIndexes],
+    [abortForNavigation, applyMessages, clearChatFailure, clearVersionIndexes],
   );
 
   const removeConversation = useCallback(
@@ -562,7 +595,7 @@ function useAiWorkspaceState() {
       ]);
       setChatStreaming(true);
       setChatPhase("connecting");
-      setChatError("");
+      clearChatFailure();
       if (previousAssistantId) {
         const nextIndexes = { ...versionIndexesRef.current };
         delete nextIndexes[previousAssistantId];
@@ -591,8 +624,11 @@ function useAiWorkspaceState() {
             window.dispatchEvent(new Event("ssc:session-ended"));
           if (body?.error?.code === "AUTH_UNAVAILABLE")
             window.dispatchEvent(new Event("ssc:auth-unavailable"));
-          throw new Error(
+          const retryAfter = retryAfterFromHeaders(response.headers);
+          throw new ChatRequestError(
             body?.error?.message ?? "The coach could not answer. Try again.",
+            body?.error?.code ?? "REQUEST_ERROR",
+            retryAfter ? Date.now() + retryAfter * 1000 : undefined,
           );
         }
         if (!response.body)
@@ -652,7 +688,13 @@ function useAiWorkspaceState() {
               ),
             );
           } else if (event.type === "error") {
-            setChatError(event.message);
+            setChatFailure({
+              code: event.code,
+              message: event.message,
+              ...(event.retryAfter
+                ? { retryAt: Date.now() + event.retryAfter * 1000 }
+                : {}),
+            });
             finished = true;
           } else if (event.type === "done") {
             if (event.truncated) {
@@ -695,8 +737,14 @@ function useAiWorkspaceState() {
             ),
           );
         } else {
-          setChatError(
-            e instanceof Error ? e.message : "The coach could not answer.",
+          setChatFailure(
+            e instanceof ChatRequestError
+              ? { code: e.code, message: e.message, ...(e.retryAt ? { retryAt: e.retryAt } : {}) }
+              : {
+                  code: "REQUEST_ERROR",
+                  message:
+                    e instanceof Error ? e.message : "The coach could not answer.",
+                },
           );
         }
       } finally {
@@ -709,7 +757,14 @@ function useAiWorkspaceState() {
         }
       }
     },
-    [aiStatus, applyMessages, beginRequest, persistTurn, refreshAiStatus],
+    [
+      aiStatus,
+      applyMessages,
+      beginRequest,
+      clearChatFailure,
+      persistTurn,
+      refreshAiStatus,
+    ],
   );
 
   /** Edit a previously sent user message: everything after it is discarded
@@ -797,7 +852,9 @@ function useAiWorkspaceState() {
       selectVersion,
       streaming: chatStreaming,
       phase: chatPhase,
-      error: chatError,
+      error: chatFailure?.message ?? "",
+      errorCode: chatFailure?.code,
+      errorRetryAt: chatFailure?.retryAt,
       send: sendChat,
       stop: stopChat,
       clear: clearChat,

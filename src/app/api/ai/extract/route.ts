@@ -8,6 +8,11 @@ import {
   sanitizeReport,
 } from "@/lib/ai/prompts";
 import { reservationTokens, chargedForAiFailure } from "@/lib/ai/quota";
+import {
+  ROUTE_AI_DEADLINE_MS,
+  classifyDeadlineError,
+  combinedSignal,
+} from "@/lib/ai/route-deadline";
 import { createAiProvider, messageText } from "@/lib/ai/provider";
 import { resolveAiConfig } from "@/lib/ai/resolve";
 import { outputReserveForSource } from "@/lib/ai/resolve-core";
@@ -20,6 +25,8 @@ import {
 import { requireUser } from "@/lib/auth/require-user";
 import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
 import { aiRateLimited } from "@/lib/ai/errors";
+import { captureServerError } from "@/lib/error-capture";
+import type { AccountUser } from "@/lib/auth/session-policy";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -40,8 +47,10 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
+  let user: AccountUser | null = null;
   try {
-    const { id: userId } = await requireUser();
+    user = await requireUser();
+    const userId = user.id;
     // These streaming routes bypass defineRoute, so they carry their own limit.
     // AI is the most expensive request the app serves — it runs against the
     // dedicated AI limiter (10/min for free users, unlimited for personal keys);
@@ -107,15 +116,19 @@ export async function POST(request: Request) {
       }),
     });
 
+    const deadline = AbortSignal.timeout(ROUTE_AI_DEADLINE_MS);
     let result;
     try {
       result = await createAiProvider(config).completeJson({
         messages,
-        // No maxOutputTokens cap — provider's own default applies
-        signal: request.signal,
+        // No maxOutputTokens cap — provider's own default applies.
+        // The route's own deadline is classified below; provider.ts cannot
+        // tell a deadline from a caller cancel and calls both "cancelled".
+        signal: combinedSignal(request.signal, deadline),
         parse: (raw: string) => parseExtraction(shape, raw),
       });
-    } catch (error) {
+    } catch (original) {
+      const error = classifyDeadlineError(deadline, request.signal, original);
       const code = error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
       await settleSafely({
         id: reservation.id,
@@ -123,7 +136,7 @@ export async function POST(request: Request) {
         status: code === "AI_ABORTED" ? "aborted" : "error",
         inputTokens: 0,
         outputTokens: 0,
-        tokensCharged: chargedForAiFailure(error, reservation.reservedTokens),
+        tokensCharged: chargedForAiFailure(original, reservation.reservedTokens),
         providerCalls: 2,
         errorCode: code,
       });
@@ -152,6 +165,7 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
+    void captureServerError({ user, request, error });
     return apiError(error);
   }
 }

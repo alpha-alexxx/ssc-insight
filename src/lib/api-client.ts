@@ -11,6 +11,8 @@
  * and error surfaces key off those instead of parsing strings.
  */
 
+import { retryAfterFromHeaders } from "./retry-after";
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -52,12 +54,13 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   if (code === "AUTH_UNAVAILABLE")
     window.dispatchEvent(new Event("ssc:auth-unavailable"));
   if (!response.ok) {
-    const retryAfter = response.headers.get("Retry-After");
     throw new ApiError(
       result.error?.message ?? "Request failed. Please retry.",
       response.status,
       code,
-      retryAfter ? Number(retryAfter) || undefined : undefined,
+      // Delta-seconds or HTTP-date — providers and our own limiter both use
+      // this header, and only one form was ever read here.
+      retryAfterFromHeaders(response.headers),
     );
   }
   return result.data as T;
