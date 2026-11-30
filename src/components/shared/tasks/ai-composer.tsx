@@ -11,8 +11,10 @@ import {
   type DateRangePreset,
 } from "@/components/date-range-picker";
 import { Select } from "@/components/select";
-import { Spinner } from "@/components/spinner";
 import { Textarea } from "@/components/textarea";
+import { Plan } from "@/components/plan";
+import { TaskProgress } from "@/components/task-progress";
+import { ClarifyingQuestion } from "@/components/clarifying-question";
 import { AiSettingsForm } from "@/components/ai-settings-form";
 import { api, ApiError } from "@/lib/api-client";
 import {
@@ -61,6 +63,22 @@ const PLANNING_DATE_PRESETS: DateRangePreset[] = [
   })),
 ];
 
+/** The answers offered when the model has to ask which range to plan for. */
+const DATE_CHOICES = [
+  { id: "today", label: "Today", days: 1, description: "Just today's work" },
+  { id: "next-7", label: "Next 7 days", days: 7, description: "This week" },
+  { id: "next-14", label: "Next 14 days", days: 14, description: "A fortnight" },
+  { id: "next-30", label: "Next 30 days", days: 30, description: "A month" },
+] as const;
+
+/** The range behind one clarifying answer, from today. */
+function dateRangeForChoice(id: string | undefined, from = new Date()): DateRange | null {
+  const choice = DATE_CHOICES.find((item) => item.id === id);
+  if (!choice) return null;
+  const start = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+  return { start, end: addCalendarDays(start, choice.days - 1) };
+}
+
 type Proposal = {
   type: "create" | "update" | "delete";
   id?: string;
@@ -83,6 +101,14 @@ const STATUS_LABELS: Record<string, string> = {
   in_progress: "In progress",
   completed: "Done",
 };
+
+/** One line naming what a proposal does, e.g. "Add Revise geometry". */
+function operationLabel(op: Proposal, before?: Task | null): string {
+  const verb =
+    op.type === "delete" ? "Trash" : op.type === "create" ? "Add" : "Change";
+  const title = op.data?.title ?? before?.title ?? "untitled task";
+  return `${verb} ${title}`;
+}
 
 type InitialSuggestion = {
   title: string;
@@ -127,22 +153,24 @@ export function TodoAiComposer({
   onChanged?: () => void;
   compact?: boolean;
   /** "page" renders the slim prompt + the takeover ledger for the /ask
-   * composer; "compact" is the sheet/planner behavior. */
-  variant?: "compact" | "page";
+   * composer; "panel" is that same slim flow inside the composer's expanding
+   * tool panel; "compact" is the sheet/planner behavior. */
+  variant?: "compact" | "page" | "panel";
   /** Live AI status; when false in sheet/dialog mode, shows provider setup. */
   configured?: boolean;
   /** Notifies the host so AI status can be refetched after setup. */
   onAiConfigured?: (credential: AiCredentialSummary | null) => void;
   /** Fires whenever the takeover state flips (a parsed draft opens or closes). */
   onTakeoverChange?: (active: boolean) => void;
-  /** Fires after Apply succeeds with the number of applied changes. */
-  onApplied?: (count: number) => void;
+  /** Fires after Apply succeeds with the number of applied changes and a
+   * short label for each, so a host can show what actually landed. */
+  onApplied?: (count: number, labels: string[]) => void;
   /** A chat suggestion to seed into the normal editable review flow. */
   initialSuggestion?: InitialSuggestion;
   /** Reports whether the tool contains unapplied prompt or review work. */
   onDirtyChange?: (dirty: boolean) => void;
 }) {
-  const slim = compact || variant === "page";
+  const slim = compact || variant === "page" || variant === "panel";
 
   if (slim && configured === false) {
     return (
@@ -151,7 +179,7 @@ export function TodoAiComposer({
         aria-label="AI todo assistant"
       >
         <div>
-          {variant !== "page" && (
+          {variant === "compact" && (
             <h3 className="font-serif text-[1.375rem] font-medium leading-tight text-foreground">
               Plan your study todos
             </h3>
@@ -196,14 +224,15 @@ function TodoAiComposerInner({
 }: {
   onChanged?: () => void;
   compact?: boolean;
-  variant?: "compact" | "page";
+  variant?: "compact" | "page" | "panel";
   onTakeoverChange?: (active: boolean) => void;
-  onApplied?: (count: number) => void;
+  onApplied?: (count: number, labels: string[]) => void;
   initialSuggestion?: InitialSuggestion;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const page = variant === "page";
-  const slim = compact || page;
+  const panel = variant === "panel";
+  const slim = compact || page || panel;
 
   const [open, setOpen] = useState(slim);
   const [prompt, setPrompt] = useState(initialSuggestion?.title ?? "");
@@ -228,12 +257,46 @@ function TodoAiComposerInner({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
+  /** When the current generation started, so the progress card can time it. */
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  /** The generation failed, rather than the apply — they read differently. */
+  const [genFailed, setGenFailed] = useState(false);
+  /** The apply is in flight: the plan's rows tick from pending to running. */
+  const [applying, setApplying] = useState(false);
+  /** Panel defaults: every *new* todo the draft proposes starts with these. */
+  const [defaultPriority, setDefaultPriority] = useState("normal");
+  const [defaultStatus, setDefaultStatus] = useState("todo");
 
   const token = useRef(crypto.randomUUID());
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   const showLedger = Boolean(reviewing && draft && !draft.needsDates);
   const takeover = page && showLedger;
   const dirty = Boolean(prompt || date || endDate || draft);
+
+  /** The picked clarifying answer, so the card keeps showing what was chosen. */
+  const clarifyingAnswer = !date
+    ? null
+    : (() => {
+        const span = selectedRange
+          ? Math.round(
+              (selectedRange.end.getTime() - selectedRange.start.getTime()) /
+                86_400_000,
+            ) + 1
+          : 1;
+        const choice = DATE_CHOICES.find((item) => item.days === span);
+        if (choice) return { ids: [choice.id], labels: [choice.label] };
+        return {
+          ids: ["custom"],
+          labels: [
+            endDate && endDate !== date
+              ? `${shortDate(date)} – ${shortDate(endDate)}`
+              : shortDate(date),
+          ],
+        };
+      })();
 
   useLayoutEffect(() => {
     onTakeoverChange?.(takeover);
@@ -249,6 +312,7 @@ function TodoAiComposerInner({
   }
 
   function reset() {
+    abortRef.current?.abort();
     setPrompt("");
     setDate("");
     setEndDate("");
@@ -258,6 +322,8 @@ function TodoAiComposerInner({
     setExpanded({});
     setError("");
     setSuccess("");
+    setGenFailed(false);
+    setStartedAt(null);
   }
 
   const reference = useTodoList<TaskListResponse>("limit=100&view=all");
@@ -268,10 +334,19 @@ function TodoAiComposerInner({
     (reference.data?.total ?? 0) > existingTodos.length;
   const loadTodoReference = reference.refresh;
 
-  async function generate() {
+  async function generate(overrides?: { date?: string; endDate?: string }) {
+    // A clarifying answer sets the range and re-asks in the same tick, so the
+    // date travels with the call instead of being read from stale state.
+    const askDate = overrides?.date ?? date;
+    const askEndDate = overrides?.endDate ?? endDate;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setBusy(true);
     setError("");
     setSuccess("");
+    setGenFailed(false);
+    setStartedAt(Date.now());
     // No client-side timer: the route owns its own deadline (inside maxDuration)
     // and answers with a classified AI_TIMEOUT. A timer here could only fire
     // after the platform had already killed the function, and it labelled its
@@ -279,22 +354,46 @@ function TodoAiComposerInner({
     try {
       const result = await api<DraftResponse>("/api/ai/todos", {
         method: "POST",
+        signal: controller.signal,
         body: JSON.stringify({
           prompt,
-          date: date || undefined,
-          endDate: endDate || undefined,
+          date: askDate || undefined,
+          endDate: askEndDate || undefined,
         }),
       });
-      setDraft(result);
-      setSelected(result.operations.map((_, i) => i));
+      if (controller.signal.aborted) return;
+      // The panel's defaults are the user's, not the model's: a new todo the
+      // draft proposes lands with the chosen priority and status, and every
+      // row stays editable in the ledger below.
+      const proposed: DraftResponse = panel
+        ? {
+            ...result,
+            operations: result.operations.map((op) =>
+              op.type === "create"
+                ? {
+                    ...op,
+                    data: {
+                      ...op.data,
+                      priority: defaultPriority as TaskDraft["priority"],
+                      status: defaultStatus as TaskDraft["status"],
+                    },
+                  }
+                : op,
+            ),
+          }
+        : result;
+      setDraft(proposed);
+      setSelected(proposed.operations.map((_, i) => i));
       setExpanded({});
-      setReviewing(!result.needsDates);
+      setReviewing(!proposed.needsDates);
       token.current = crypto.randomUUID();
       void loadTodoReference();
     } catch (cause) {
+      if (controller.signal.aborted) return;
       // The server's message already says what happened (deadline, provider
       // rate limit, bad model); retryAfterSeconds is the one thing it cannot
       // put in prose, so it is appended here.
+      setGenFailed(true);
       const wait =
         cause instanceof ApiError && cause.retryAfterSeconds
           ? ` Try again in ${Math.max(1, Math.ceil(cause.retryAfterSeconds))}s.`
@@ -305,6 +404,7 @@ function TodoAiComposerInner({
           : "Could not prepare todos. Your existing todos are unchanged.",
       );
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
       setBusy(false);
     }
   }
@@ -376,19 +476,21 @@ function TodoAiComposerInner({
 
   async function apply() {
     if (!draft) return;
+    const picked = draft.operations.filter((_, i) => selected.includes(i));
     setBusy(true);
+    setApplying(true);
     setError("");
     try {
       await api("/api/todos/apply", {
         method: "POST",
         body: JSON.stringify({
           idempotencyKey: token.current,
-          operations: draft.operations.filter((_, i) => selected.includes(i)),
+          operations: picked,
         }),
       });
       await invalidateTodos();
       onChanged?.();
-      onApplied?.(selected.length);
+      onApplied?.(picked.length, picked.map((op) => operationLabel(op)));
       reset();
       setSuccess("Your selected changes were applied.");
     } catch (cause) {
@@ -398,6 +500,7 @@ function TodoAiComposerInner({
           : "Could not apply your changes. Your draft is still here.",
       );
     } finally {
+      setApplying(false);
       setBusy(false);
     }
   }
@@ -437,6 +540,35 @@ function TodoAiComposerInner({
             title, date, priority, status, or subtasks.
           </p>
         </div>
+
+        {/* The same operations as a checklist: what this run intends to do,
+            and — while Apply is in flight — what it is doing right now. */}
+        {draft.operations.length > 0 && (
+          <Plan
+            className="my-2"
+            title="Proposed changes"
+            collapseWhenDone={false}
+            tasks={draft.operations.map((op, index) => {
+              const before = op.id ? (draft.before?.[op.id] ?? null) : null;
+              const after = proposedValue(op, before);
+              return {
+                id: String(index),
+                label: operationLabel(op, before),
+                detail:
+                  op.type === "delete"
+                    ? "Removes this task"
+                    : after.dueDate
+                      ? weekdayDateLabel(after.dueDate)
+                      : "Needs a date",
+                status: !selected.includes(index)
+                  ? ("skipped" as const)
+                  : applying
+                    ? ("running" as const)
+                    : ("pending" as const),
+              };
+            })}
+          />
+        )}
 
         {/* Ledger Rows */}
         <div className="py-1">
@@ -947,18 +1079,72 @@ function TodoAiComposerInner({
               />
             </div>
 
-            {draft?.needsDates && (
-              <p
-                role="status"
-                className="border-l-2 border-l-warning pl-3 text-xs leading-relaxed text-warning"
-              >
-                {draft.question ??
-                  "Which date or date range should these todos use?"}{" "}
-                Choose the dates above, then prepare the draft again.
-              </p>
+            {panel && (
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Select
+                  label="Default priority"
+                  value={defaultPriority}
+                  onValueChange={setDefaultPriority}
+                  options={[
+                    { value: "low", label: "Low" },
+                    { value: "normal", label: "Normal" },
+                    { value: "high", label: "High" },
+                  ]}
+                  disabled={busy}
+                  block
+                />
+                <Select
+                  label="Default status"
+                  value={defaultStatus}
+                  onValueChange={setDefaultStatus}
+                  options={[
+                    { value: "todo", label: "To do" },
+                    { value: "in_progress", label: "In progress" },
+                  ]}
+                  disabled={busy}
+                  block
+                />
+              </div>
             )}
 
-            {slim && (
+            {draft?.needsDates && (
+              <ClarifyingQuestion
+                question={
+                  draft.question ??
+                  "Which date or date range should these todos use?"
+                }
+                detail="Pick a range and the draft is prepared again with it."
+                options={DATE_CHOICES.map((choice) => ({
+                  id: choice.id,
+                  label: choice.label,
+                  description: choice.description,
+                }))}
+                allowOther
+                otherLabel="Choose a range above"
+                answer={clarifyingAnswer}
+                onAnswer={(chosen) => {
+                  const range = dateRangeForChoice(chosen.ids[0]);
+                  if (range) selectDateRange(range);
+                  void generate({
+                    date: calendarDateToIso(range?.start ?? new Date()),
+                    endDate: calendarDateToIso(
+                      range?.end ?? (range?.start ?? new Date()),
+                    ),
+                  });
+                }}
+                onSkip={() => {
+                  // The route needs a date to draft against; "today" is the
+                  // honest default when the person declines to pick one.
+                  const today = istTodayIso();
+                  setDate(today);
+                  setEndDate(today);
+                  void generate({ date: today, endDate: today });
+                }}
+                skippedText="Using today"
+              />
+            )}
+
+            {slim && !panel && (
               <div className="border-t border-border pt-3">
                 <p className={cn("flex items-center gap-1.5", fieldLabel)}>
                   <PlainIcon
@@ -1057,23 +1243,29 @@ function TodoAiComposerInner({
           </form>
 
           {busy && (
-            <p
-              className="flex items-center gap-2.5 text-xs text-muted-foreground"
-              role="status"
-              aria-busy="true"
-            >
-              <Spinner variant="dots" size="xs" />
-              Reading your request and preparing a draft…
-            </p>
+            <TaskProgress
+              title={draft ? "Revising the draft" : "Preparing a draft"}
+              status="running"
+              phases={["Reading your request", "Drafting changes"]}
+              phase={0}
+              startedAt={startedAt ?? undefined}
+              message="Nothing is saved until you apply the draft."
+              onCancel={
+                busy ? () => abortRef.current?.abort() : undefined
+              }
+            />
           )}
 
-          {error && (
-            <p
-              role="alert"
-              className="border-l-2 border-l-destructive bg-destructive/10 px-3 py-2 text-xs leading-relaxed text-destructive"
-            >
-              {error}
-            </p>
+          {error && genFailed && (
+            <TaskProgress
+              title={draft ? "Revising the draft" : "Preparing a draft"}
+              status="error"
+              phases={["Reading your request", "Drafting changes"]}
+              phase={0}
+              startedAt={startedAt ?? undefined}
+              errorText={error}
+              onRetry={() => void generate()}
+            />
           )}
 
           {success && (

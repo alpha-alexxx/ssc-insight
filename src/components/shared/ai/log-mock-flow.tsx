@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
 import { Textarea } from "@/components/textarea";
+import { Select } from "@/components/select";
 import { Spinner } from "@/components/spinner";
+import { TaskProgress } from "@/components/task-progress";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api-client";
 import { AiSettingsForm } from "@/components/ai-settings-form";
@@ -385,19 +387,27 @@ export function LogMockFlow({
   onTakeoverChange,
   onHandoff,
   onDirtyChange,
+  initialImages,
+  onImagesChange,
 }: {
   configured: boolean;
   visionEnabled: boolean;
   onAiConfigured?: (credential: AiCredentialSummary | null) => void;
   onLogMock: (draft: LogMockPayload) => void;
-  /** "page" renders inside the dialog/page column; "compact" is the sheet behavior. */
-  variant?: "compact" | "page";
+  /** "page" renders inside the dialog/page column; "panel" is that same slim
+   * flow inside the /ask composer's expanding tool panel; "compact" is the
+   * sheet behavior. */
+  variant?: "compact" | "page" | "panel";
   /** Fires when the takeover state flips (parsed draft opens or closes). */
   onTakeoverChange?: (active: boolean) => void;
   /** Fires after a successful hand-off to the real form. */
   onHandoff?: () => void;
   /** Reports pasted, attached, or reviewed work that has not been handed off. */
   onDirtyChange?: (dirty: boolean) => void;
+  /** Screenshots prepared outside the flow (the /ask composer's paperclip). */
+  initialImages?: string[];
+  /** Reports the attached screenshots so a host can render its own chips. */
+  onImagesChange?: (images: string[]) => void;
 }) {
   const { activeShape } = useExamScope();
   const shape = activeShape ?? {
@@ -415,7 +425,9 @@ export function LogMockFlow({
   };
 
   const [paste, setPaste] = useState("");
-  const [images, setImages] = useState<string[]>([]);
+  const [images, setImages] = useState<string[]>(() =>
+    (initialImages ?? []).slice(0, 2),
+  );
   const [preparingImages, setPreparingImages] = useState(false);
   const [draft, setDraft] = useState<ExtractionDraft | null>(null);
   const [reviewing, setReviewing] = useState<false | "roster" | "details">(
@@ -425,8 +437,15 @@ export function LogMockFlow({
   const [error, setError] = useState("");
   const [statusChecked, setStatusChecked] = useState(false);
   const [aiEnabled, setAiEnabled] = useState(configured);
+  /** A real start time, so the progress card can time the extraction. */
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  /** The AI parse failed (as opposed to a standard-parse message). */
+  const [aiFailed, setAiFailed] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+  /** "ai" uses the model, "standard" the deterministic report parser. */
+  const [parser, setParser] = useState<"ai" | "standard">("ai");
 
-  const page = variant === "page";
+  const page = variant === "page" || variant === "panel";
   const takeover = page && reviewing !== false && draft != null;
   const dirty = Boolean(paste || images.length || draft);
 
@@ -438,12 +457,23 @@ export function LogMockFlow({
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
 
+  // The host renders the chips, so it is told whenever the set changes.
+  useEffect(() => {
+    onImagesChange?.(images);
+  }, [images, onImagesChange]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
   function reset() {
+    abortRef.current?.abort();
     setPaste("");
     setImages([]);
     setDraft(null);
     setReviewing(false);
     setError("");
+    setAiFailed(false);
+    setStartedAt(null);
+    onImagesChange?.([]);
   }
 
   // Verify AI availability on mount
@@ -467,33 +497,44 @@ export function LogMockFlow({
   const canParseStandard = paste.trim().length > 0 && !busy;
 
   const importWithAi = async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setBusy(true);
     setError("");
+    setAiFailed(false);
     setDraft(null);
+    setStartedAt(Date.now());
     try {
       const result = await api<{ draft?: ExtractionDraft }>("/api/ai/extract", {
         method: "POST",
+        signal: controller.signal,
         body: JSON.stringify({
           text: paste,
           ...(images.length ? { images } : {}),
         }),
       });
+      if (controller.signal.aborted) return;
       if (!result.draft) throw new Error("Could not arrange this report.");
       setDraft(result.draft);
       setReviewing("roster");
     } catch (cause) {
+      if (controller.signal.aborted) return;
+      setAiFailed(true);
       setError(
         cause instanceof Error
           ? cause.message
           : "Could not arrange this report.",
       );
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
       setBusy(false);
     }
   };
 
   const importStandard = () => {
     setError("");
+    setAiFailed(false);
     try {
       const parsed = parseReport(shape, paste);
       onLogMock({
@@ -593,6 +634,24 @@ export function LogMockFlow({
         {visionEnabled ? " or attach a screenshot" : ""}. You can verify and
         edit every subject’s numbers before sending them to the mock form.
       </p>
+
+      {page && (
+        <div className="mt-3 grid gap-2 sm:max-w-[16rem]">
+          <Select
+            label="Parser"
+            value={parser}
+            onValueChange={(next) =>
+              setParser(next === "standard" ? "standard" : "ai")
+            }
+            options={[
+              { value: "ai", label: "AI extraction" },
+              { value: "standard", label: "Standard parser" },
+            ]}
+            disabled={busy}
+            hint="AI reads messy scorecards and screenshots; the standard parser is instant and offline."
+          />
+        </div>
+      )}
 
       <Textarea
         id="ai-log-mock-paste"
@@ -695,8 +754,25 @@ export function LogMockFlow({
         </div>
       )}
 
+      {/* ── Extraction progress: the real phases, timed from the request ── */}
+      {(busy || aiFailed) && (
+        <TaskProgress
+          className="mt-3"
+          title="Reading your mock report"
+          status={busy ? "running" : "error"}
+          phases={["Reading the report", "Arranging the scores"]}
+          phase={0}
+          startedAt={startedAt ?? undefined}
+          errorText={aiFailed ? error : undefined}
+          onCancel={
+            busy ? () => abortRef.current?.abort() : undefined
+          }
+          onRetry={aiFailed ? () => void importWithAi() : undefined}
+        />
+      )}
+
       {/* ── Error Banner ── */}
-      {error && (
+      {error && !aiFailed && (
         <p
           role="alert"
           className="mt-3 rounded-xl border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-xs leading-relaxed text-warning"
@@ -726,20 +802,23 @@ export function LogMockFlow({
         </p>
 
         <div className="flex shrink-0 items-center gap-2">
-          {aiEnabled && paste.trim().length > 0 && images.length === 0 && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={importStandard}
-              disabled={!canParseStandard}
-              title="Instant rule-based parse without AI"
-            >
-              Quick parse
-            </Button>
-          )}
+          {!page &&
+            aiEnabled &&
+            paste.trim().length > 0 &&
+            images.length === 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={importStandard}
+                disabled={!canParseStandard}
+                title="Instant rule-based parse without AI"
+              >
+                Quick parse
+              </Button>
+            )}
 
-          {aiEnabled ? (
+          {aiEnabled && parser === "ai" ? (
             <Button
               type="button"
               size="sm"
@@ -760,7 +839,7 @@ export function LogMockFlow({
               type="button"
               size="sm"
               onClick={importStandard}
-              disabled={!canParseStandard}
+              disabled={!canParseStandard || busy}
               icon={<Icon name="paste" size={13} />}
             >
               Parse report

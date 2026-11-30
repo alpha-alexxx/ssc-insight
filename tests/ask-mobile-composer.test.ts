@@ -83,8 +83,8 @@ test("the modes are Hairline's ModeSwitcher on every breakpoint", () => {
   // Both tools drive the same seam.
   assert.match(
     view,
-    /onValueChange=\{\(next\) => openTool\(next as ComposerMode\)\}/,
-    "picking a mode opens the same tool dialog as before",
+    /onValueChange=\{\(next\) => requestModeChange\(next as ComposerMode\)\}/,
+    "picking a mode asks the seam before it switches",
   );
   // The old toolbar wrapped; the rebuilt one must not.
   assert.ok(
@@ -211,18 +211,31 @@ test("the conversation column contains its scroll on phones", () => {
   );
 });
 
-test("the mode-tool dialogs hug their content instead of stretching", () => {
-  // flex-1 on the dialog body (and on the flow roots inside it) let the body
-  // grow to fill the 85dvh panel, parking short content above ~260px of dead
-  // panel. The body must scroll; the flows must hug.
-  assert.ok(
-    !/bodyClassName=\{cn\(\s*"min-h-0 flex-1/.test(view),
-    "the ask dialog bodies no longer stretch with flex-1",
-  );
+test("the mode panels expand inside the composer instead of opening a dialog", () => {
+  // The tools used to open in a centered Dialog whose body scrolled. A phone
+  // has neither the height nor the focus budget for that: the panel now folds
+  // open in the composer itself, bounded, and the tool reflows inside it.
+  const panels = code(source("src/app/(workspace)/ask/_ask/ask-tool-panels.tsx"));
+  assert.ok(!/<Dialog/.test(view), "no mode tool opens in a dialog");
+  assert.ok(!/bodyClassName/.test(view), "the view builds no dialog body");
   assert.match(
     view,
+    /panel=\{panel\}/,
+    "the tool surface is the composer's own panel slot",
+  );
+  assert.match(
+    panels,
+    /max-h-\[min\(calc\(100dvh-24rem\),520px\)\]/,
+    "the phone panel is bounded by the height the dock actually has",
+  );
+  assert.ok(
+    !/flex min-h-0 flex-1 flex-col/.test(panels),
+    "the panel hugs its content instead of stretching inside the composer",
+  );
+  assert.match(
+    panels,
     /pb-\[max\(12px,env\(safe-area-inset-bottom\)\)\]/,
-    "the body respects the gesture-nav inset like ai-plan-sheet does",
+    "the panel respects the gesture-nav inset like ai-plan-sheet does",
   );
   const flow = code(
     source("src/components/shared/ai/log-mock-flow.tsx"),
@@ -231,7 +244,7 @@ test("the mode-tool dialogs hug their content instead of stretching", () => {
   assert.equal(
     stretchRoots.length,
     0,
-    "LogMockFlow step roots hug their content; the dialog body owns scrolling",
+    "LogMockFlow step roots hug their content; the panel body owns scrolling",
   );
 });
 

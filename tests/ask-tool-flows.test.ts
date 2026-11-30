@@ -17,6 +17,7 @@ function code(text: string) {
 const todos = code(source("src/components/shared/tasks/ai-composer.tsx"));
 const mock = code(source("src/components/shared/ai/log-mock-flow.tsx"));
 const dialog = code(source("src/components/dialog.tsx"));
+const panels = code(source("src/app/(workspace)/ask/_ask/ask-tool-panels.tsx"));
 const parent = code(
   source("src/app/(workspace)/ask/_ask/ask-view-hairline.tsx"),
 );
@@ -68,8 +69,10 @@ test("AI todo planning uses a timezone-safe Hairline range without changing the 
   assert.match(todos, /Planning dates \(optional\)/);
   assert.match(todos, /disabled=\{busy\}/);
   assert.match(todos, /portal/);
-  assert.match(todos, /date: date \|\| undefined/);
-  assert.match(todos, /endDate: endDate \|\| undefined/);
+  // A clarifying answer re-asks with the range it just picked, so the request
+  // body still carries exactly the two fields the route's schema accepts.
+  assert.match(todos, /date: askDate \|\| undefined/);
+  assert.match(todos, /endDate: askEndDate \|\| undefined/);
 });
 
 test("todo apply remains server-confirmed and retains stale-write protection", () => {
@@ -77,12 +80,13 @@ test("todo apply remains server-confirmed and retains stale-write protection", (
   assert.ok(apply, "the tool owns Apply");
   assert.match(apply, /api\("\/api\/todos\/apply"/);
   assert.match(apply, /idempotencyKey: token\.current/);
+  assert.match(apply, /operations: picked/, "only the checked rows are sent");
   assert.ok(
-    apply.indexOf("await invalidateTodos()") < apply.indexOf("onApplied?.(selected.length)"),
+    apply.indexOf("await invalidateTodos()") < apply.indexOf("onApplied?.("),
     "the callback fires only after server success and cache invalidation",
   );
   assert.ok(
-    apply.indexOf("onApplied?.(selected.length)") < apply.indexOf("reset()"),
+    apply.indexOf("onApplied?.(") < apply.indexOf("reset()"),
     "a failed request cannot clean the draft",
   );
   assert.match(todos, /version\?: number/);
@@ -105,14 +109,27 @@ test("LogMockFlow reports paste, images, and review edits until clean handoff or
   assert.ok((mock.match(/onHandoff\?\.\(\);\s*reset\(\)/g) ?? []).length >= 2);
 });
 
-test("the tool dialog body is the only vertical scroll owner", () => {
+test("the composer panel is the only vertical scroll owner", () => {
+  // The tools own no scroll region of their own: the panel host in
+  // _ask/ask-tool-panels.tsx bounds and scrolls the body, so the transcript
+  // above it (ChatScroll) stays the only other scroller on the page.
   for (const [name, flow] of [["todos", todos], ["mock", mock]] as const) {
     assert.ok(!/overflow-y-auto/.test(flow), `${name} has no inner vertical scroller`);
     assert.ok(!/flex min-h-0 flex-1 flex-col/.test(flow), `${name} roots do not stretch`);
     assert.ok(!/min-h-0 flex-1/.test(flow), `${name} has no competing flex scroll region`);
   }
-  assert.match(dialog, /bodyClassName \?\?\s*"min-h-0 flex-1 overflow-y-auto overscroll-contain/);
-  assert.match(parent, /bodyClassName=\{cn\(\s*"min-h-0 overflow-y-auto overscroll-contain/);
+  assert.match(panels, /overflow-y-auto overscroll-contain/, "the panel host scrolls");
+  // Bounded against the viewport, not its own content: measured, an unbounded
+  // panel pushed the mode switcher below the fold at 375x812 and 1024x768.
+  assert.match(
+    panels,
+    /max-h-\[min\(calc\(100dvh-24rem\),520px\)\]/,
+    "the panel is capped by the space the dock actually has",
+  );
+  assert.match(panels, /pb-\[max\(12px,env\(safe-area-inset-bottom\)\)\]/, "the panel respects the gesture-nav inset");
+  // The tools are hosted, not dialogs: no dialog body and no dialog footer.
+  assert.ok(!/bodyClassName/.test(parent), "the view no longer builds dialog bodies");
+  assert.ok(!/<Dialog/.test(parent), "the mode tools are not dialogs any more");
 });
 
 test("dialog visible title is opt-in and preserves the accessible title id", () => {
