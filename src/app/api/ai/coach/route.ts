@@ -19,6 +19,11 @@ import {
   structuredFormatFor,
   type FindingInsight,
 } from "@/lib/ai/schemas";
+import {
+  ROUTE_AI_DEADLINE_MS,
+  classifyDeadlineError,
+  combinedSignal,
+} from "@/lib/ai/route-deadline";
 import { escapeJsonAngleBrackets, stripUnsafeChars } from "@/lib/ai/sanitize-core";
 import { aiLimits, loadAiBundle } from "@/lib/ai/server";
 import {
@@ -33,6 +38,8 @@ import { loadExamContext } from "@/lib/exam-settings";
 import { loadAnalytics, parseScope } from "@/lib/services/analytics";
 import { findings } from "@/lib/performance-metrics";
 import { filtersSchema } from "@/lib/domain";
+import { captureServerError } from "@/lib/error-capture";
+import type { AccountUser } from "@/lib/auth/session-policy";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -49,8 +56,10 @@ const focusSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  let user: AccountUser | null = null;
   try {
-    const { id: userId } = await requireUser();
+    user = await requireUser();
+    const userId = user.id;
     // These streaming routes bypass defineRoute, so they carry their own limit.
     // AI is the most expensive request the app serves — it runs against the
     // dedicated AI limiter (10/min for free users, unlimited for personal keys);
@@ -143,14 +152,17 @@ export async function POST(request: Request) {
       )}\n</view_context>`;
     }
 
+    const deadline = AbortSignal.timeout(ROUTE_AI_DEADLINE_MS);
     let result;
     try {
       result = await createAiProvider(config).completeJson({
         messages: anchor
           ? findingMessages(bundle.context, bundle.shape, anchor, viewBlock, bundle.examName)
           : coachMessages(bundle.context, bundle.shape, bundle.examName),
-        // No maxOutputTokens cap — provider's own default applies
-        signal: request.signal,
+        // No maxOutputTokens cap — provider's own default applies.
+        // The route's own deadline is classified below; provider.ts cannot
+        // tell a deadline from a caller cancel and calls both "cancelled".
+        signal: combinedSignal(request.signal, deadline),
         format: anchor ? FINDING_FORMAT : COACH_FORMAT,
         parse: (raw) =>
           // Pull near-miss output (an extra focus area, a long headline, a
@@ -165,7 +177,8 @@ export async function POST(request: Request) {
                 coerceCoachInsight(parseModelJson(raw, z.unknown())),
               ),
       });
-    } catch (error) {
+    } catch (original) {
+      const error = classifyDeadlineError(deadline, request.signal, original);
       const code = error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
       await settleSafely({
         id: reservation.id,
@@ -174,7 +187,7 @@ export async function POST(request: Request) {
         inputTokens: 0,
         outputTokens: 0,
         tokensCharged: chargedForAiFailure(
-          error,
+          original,
           reservation.reservedTokens,
         ),
         providerCalls: 2,
@@ -221,6 +234,8 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
+    // Diagnostics only: capture never changes (or blocks) the response.
+    void captureServerError({ user, request, error });
     return apiError(error);
   }
 }

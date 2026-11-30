@@ -19,6 +19,8 @@ import {
   settleSafely,
 } from "@/lib/ai/usage";
 import { requireUser } from "@/lib/auth/require-user";
+import { captureServerError } from "@/lib/error-capture";
+import type { AccountUser } from "@/lib/auth/session-policy";
 import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
 import { aiRateLimited } from "@/lib/ai/errors";
 
@@ -64,8 +66,10 @@ const bodySchema = z
   });
 
 export async function POST(request: Request) {
+  let user: AccountUser | null = null;
   try {
-    const { id: userId } = await requireUser();
+    user = await requireUser();
+    const userId = user.id;
     // These streaming routes bypass defineRoute, so they carry their own limit.
     // AI is the most expensive request the app serves — it runs against the
     // dedicated AI limiter (10/min for free users, unlimited for personal keys);
@@ -224,6 +228,9 @@ export async function POST(request: Request) {
             console.error("AI chat failed", {
               name: error instanceof Error ? error.name : "UnknownError",
             });
+          // The stream swallowed the throw, so this is the only place the
+          // failure can reach /error-log. Capture never blocks the close.
+          void captureServerError({ user, request, error });
           try {
             send({
               type: "error",
@@ -232,6 +239,10 @@ export async function POST(request: Request) {
                 error instanceof AiError
                   ? error.message
                   : aiProviderError().message,
+              // Without this the client cannot tell the user how long to wait —
+              // a provider 429 arrives with a Retry-After worth showing.
+              retryAfter:
+                error instanceof AiError ? error.retryAfterSeconds : undefined,
             });
           } catch {
             // The client is already gone.
@@ -262,6 +273,7 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
+    void captureServerError({ user, request, error });
     return apiError(error);
   }
 }
