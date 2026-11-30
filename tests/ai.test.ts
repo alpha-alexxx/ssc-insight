@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { apiError } from "../src/lib/api";
-import { AiError } from "../src/lib/ai/errors";
+import { AiError, aiAborted, aiProviderRateLimit, aiTimeout } from "../src/lib/ai/errors";
 import { readAiConfig, type AiConfig } from "../src/lib/ai/config-core";
 import {
   CONTEXT_TOKEN_ESTIMATE,
@@ -39,6 +39,16 @@ import {
   encodeNdjson,
   parseChatEvent,
 } from "../src/lib/ai/ndjson";
+import {
+  parseRetryAfterSeconds,
+  retryAfterFromHeaders,
+} from "../src/lib/retry-after";
+import {
+  PLAN_IMPORT_AI_DEADLINE_MS,
+  ROUTE_AI_DEADLINE_MS,
+  classifyDeadlineError,
+  combinedSignal,
+} from "../src/lib/ai/route-deadline";
 import type { AnalyticsAttempt, SubjectResult } from "../src/lib/domain";
 import { aiExtractionFixtures } from "./fixtures/ai-extraction";
 import { T2 } from "./fixtures/exam";
@@ -1037,4 +1047,139 @@ test("chat prompt keeps the task-suggestion contract inside the read-only rules"
   // …and it stays client-confirmed: the model never claims a write.
   assert.match(system, /Never claim the task was saved/);
   assert.match(system, /You are read-only\. Never claim to save/);
+});
+
+test("Retry-After is read in both wire forms and never guessed", () => {
+  // Delta-seconds.
+  assert.equal(parseRetryAfterSeconds("12"), 12);
+  assert.equal(parseRetryAfterSeconds(" 12 "), 12);
+  // Zero and negative are not a wait; junk and absent are not a wait either.
+  assert.equal(parseRetryAfterSeconds("0"), undefined);
+  assert.equal(parseRetryAfterSeconds("-5"), undefined);
+  assert.equal(parseRetryAfterSeconds("1e9"), undefined);
+  assert.equal(parseRetryAfterSeconds("soon"), undefined);
+  assert.equal(parseRetryAfterSeconds(""), undefined);
+  assert.equal(parseRetryAfterSeconds(null), undefined);
+  assert.equal(parseRetryAfterSeconds(undefined), undefined);
+
+  const now = Date.parse("2026-11-30T10:00:00Z");
+  // HTTP-date, the form several providers send for long quota windows.
+  assert.equal(parseRetryAfterSeconds("Mon, 30 Nov 2026 10:00:30 GMT", now), 30);
+  // A date already in the past has no wait to report.
+  assert.equal(parseRetryAfterSeconds("Mon, 30 Nov 2026 09:59:00 GMT", now), undefined);
+  // A hint beyond a day is not actionable in a session, so it clamps.
+  assert.equal(parseRetryAfterSeconds("999999"), 86_400);
+  assert.equal(
+    parseRetryAfterSeconds("Wed, 30 Dec 2026 10:00:00 GMT", now),
+    86_400,
+  );
+});
+
+test("retryAfterFromHeaders reads a Response header and never throws", () => {
+  assert.equal(
+    retryAfterFromHeaders(new Headers({ "Retry-After": "7" })),
+    7,
+  );
+  assert.equal(retryAfterFromHeaders(new Headers()), undefined);
+  assert.equal(retryAfterFromHeaders(null), undefined);
+  assert.equal(
+    retryAfterFromHeaders({
+      get() {
+        throw new Error("boom");
+      },
+    }),
+    undefined,
+  );
+});
+
+test("a route deadline is classified as a timeout, never a cancellation", () => {
+  // Each case gets fresh controllers: aborting a signal is permanent, and a
+  // shared one would make every later case look like a client cancel.
+  const deadlineFired = () => {
+    const deadline = new AbortController();
+    deadline.abort();
+    return deadline.signal;
+  };
+
+  // The caller cancelled: keep whatever the provider said. The deadline may
+  // also have fired, but a real cancellation is not a timeout.
+  const request = new AbortController();
+  request.abort();
+  const aborted = aiAborted();
+  assert.equal(
+    classifyDeadlineError(deadlineFired(), request.signal, aborted),
+    aborted,
+  );
+
+  // The deadline did not fire: the original failure stands untouched.
+  const live = new AbortController();
+  const providerError = aiProviderRateLimit(30);
+  assert.equal(
+    classifyDeadlineError(live.signal, new AbortController().signal, providerError),
+    providerError,
+  );
+
+  const idle = () => new AbortController().signal;
+  // The deadline fired while the client was still connected — that is the
+  // "cancelled" report in disguise, and must become an honest timeout.
+  const timedOut = classifyDeadlineError(deadlineFired(), idle(), aiAborted());
+  assert.ok(timedOut instanceof AiError);
+  assert.equal(timedOut.code, "AI_TIMEOUT");
+  // A provider failure that raced the deadline keeps its own, better code.
+  const raced = aiProviderRateLimit(30);
+  assert.equal(classifyDeadlineError(deadlineFired(), idle(), raced), raced);
+  // A non-AI throw (a socket error, a parse bug) also becomes a timeout.
+  const raw = classifyDeadlineError(deadlineFired(), idle(), new TypeError("x"));
+  assert.ok(raw instanceof AiError);
+  assert.equal(raw.code, "AI_TIMEOUT");
+  // Already a timeout: the same error, not a fresh one.
+  const known = aiTimeout();
+  assert.equal(classifyDeadlineError(deadlineFired(), idle(), known), known);
+});
+
+test("the route deadline stays inside each route's platform ceiling", () => {
+  // maxDuration is 60s for todos/coach/extract and 120s for plan import; the
+  // provider's own timer (120s per call, up to two calls) does not fit either,
+  // which is why the deadline is route-owned.
+  assert.ok(ROUTE_AI_DEADLINE_MS < 60_000);
+  assert.ok(PLAN_IMPORT_AI_DEADLINE_MS < 120_000);
+  // Leaving room for setup, the conservative settle, and the response itself.
+  assert.ok(60_000 - ROUTE_AI_DEADLINE_MS >= 5_000);
+  assert.ok(120_000 - PLAN_IMPORT_AI_DEADLINE_MS >= 5_000);
+
+  const request = new AbortController();
+  const deadline = new AbortController();
+  const combined = combinedSignal(request.signal, deadline.signal);
+  assert.equal(combined.aborted, false);
+  deadline.abort();
+  assert.equal(combined.aborted, true);
+});
+
+test("the chat error event carries the provider's wait hint to the client", () => {
+  const line = encodeNdjson({
+    type: "error",
+    code: "AI_PROVIDER_RATE_LIMIT",
+    message: "The AI provider is rate limited.",
+    retryAfter: 30,
+  });
+  assert.deepEqual(parseChatEvent(new TextDecoder().decode(line).trim()), {
+    type: "error",
+    code: "AI_PROVIDER_RATE_LIMIT",
+    message: "The AI provider is rate limited.",
+    retryAfter: 30,
+  });
+  // An absent or unusable hint is dropped, not turned into a bogus countdown.
+  const plain = parseChatEvent(
+    JSON.stringify({ type: "error", code: "AI_TIMEOUT", message: "slow" }),
+  );
+  assert.equal(plain && plain.type === "error" ? plain.retryAfter : "x", undefined);
+  const junk = parseChatEvent(
+    JSON.stringify({
+      type: "error",
+      code: "AI_PROVIDER_RATE_LIMIT",
+      message: "wait",
+      retryAfter: "30",
+    }),
+  );
+  assert.equal(junk && junk.type === "error" ? junk.retryAfter : "x", undefined);
 });

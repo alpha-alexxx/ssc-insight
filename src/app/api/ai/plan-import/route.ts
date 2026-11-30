@@ -14,12 +14,19 @@ import {
   type SanitizedReport,
 } from "@/lib/ai/prompts";
 import { chargedForAiFailure, reservationTokens } from "@/lib/ai/quota";
+import {
+  PLAN_IMPORT_AI_DEADLINE_MS,
+  classifyDeadlineError,
+  combinedSignal,
+} from "@/lib/ai/route-deadline";
 import { createAiProvider, messageText } from "@/lib/ai/provider";
 import { resolveAiConfig } from "@/lib/ai/resolve";
 import { outputReserveForSource } from "@/lib/ai/resolve-core";
 import { aiLimits } from "@/lib/ai/server";
 import { reserveAiUsage, settleSafely } from "@/lib/ai/usage";
 import { requireUser } from "@/lib/auth/require-user";
+import { captureServerError } from "@/lib/error-capture";
+import type { AccountUser } from "@/lib/auth/session-policy";
 import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
 import {
   assertFileSize,
@@ -76,8 +83,10 @@ function suspiciousReport(text: string): boolean {
 }
 
 export async function POST(request: Request) {
+  let user: AccountUser | null = null;
   try {
-    const { id: userId } = await requireUser();
+    user = await requireUser();
+    const userId = user.id;
     // This route bypasses defineRoute, so it consumes the dedicated AI limiter
     // itself: 10/min on the deployment key, unlimited on a personal key.
     const resolved = await resolveAiConfig(userId);
@@ -141,15 +150,23 @@ export async function POST(request: Request) {
       }),
     });
 
+    const deadline = AbortSignal.timeout(PLAN_IMPORT_AI_DEADLINE_MS);
     let result;
     try {
       result = await createAiProvider(config).completeJson({
         messages,
         // No maxOutputTokens cap — the provider's own default applies.
-        signal: request.signal,
+        // Document parsing has already spent part of the 120s platform ceiling,
+        // and completeJson may make a repair call after the first answer. The
+        // deadline keeps both inside it, and is classified below because
+        // provider.ts reports every external abort as a cancellation.
+        signal: combinedSignal(request.signal, deadline),
         parse: (raw: string) => parsePlanDraft(raw, { planStartDate }),
       });
-    } catch (error) {
+    } catch (original) {
+      // Settle from the ORIGINAL failure (an aborted request is not billed)
+      // and answer with the classified one (a deadline is a timeout).
+      const error = classifyDeadlineError(deadline, request.signal, original);
       const code = error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
       await settleSafely({
         id: reservation.id,
@@ -157,7 +174,7 @@ export async function POST(request: Request) {
         status: code === "AI_ABORTED" ? "aborted" : "error",
         inputTokens: 0,
         outputTokens: 0,
-        tokensCharged: chargedForAiFailure(error, reservation.reservedTokens),
+        tokensCharged: chargedForAiFailure(original, reservation.reservedTokens),
         providerCalls: 2,
         errorCode: code,
       });
@@ -198,6 +215,7 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
+    void captureServerError({ user, request, error });
     return apiError(error);
   }
 }
