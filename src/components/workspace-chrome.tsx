@@ -10,6 +10,8 @@ import {
 import { useAiWorkspace } from "./use-ai-workspace";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts";
 import { MockDetailDialog } from "./mock-detail-dialog";
+import { ErrorBoundary } from "./error-boundary";
+import { initClientErrorCapture } from "@/lib/client-error-capture";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   attemptDetailQueryOptions,
@@ -117,6 +119,11 @@ export function WorkspaceChrome({
   const addMock = useMemo(() => () => router.push("/add"), [router]);
   const openSearch = useMemo(() => () => setSearchOpen(true), [setSearchOpen]);
 
+  // Initialize client error capture once
+  useMemo(() => {
+    initClientErrorCapture();
+  }, []);
+
   // One palette, mounted once: it draws the header's search pill AND the panel
   // that grows out of it. Splitting them would leave the pill unmeasurable and
   // the growth would start from an empty box. `trigger` hands the pill to the
@@ -153,36 +160,38 @@ export function WorkspaceChrome({
       {/* min-h-dvh, matching app-shell's own floor: the shell floors at the
           dynamic viewport, not the large one. */}
       <div className="min-h-dvh">
-        <AppFrame
-          defaultSidebarOpen={defaultSidebarOpen}
-          view={view}
-          userName={userName}
-          userEmail={userEmail}
-          userImage={userImage}
-          onRouteIntent={() => undefined}
-          onAddMock={addMock}
-          onOpenSearch={openSearch}
-          searchSlot={commandPalette}
-        >
-          {/* px-* lives here once, so a route cannot forget it (one did). */}
-          <div className="workspace-content mx-auto w-full max-w-[1560px]">
-            <ScopeGate pathname={pathname}>{children}</ScopeGate>
-          </div>
-        </AppFrame>
-        <MockDetailDialog
-          attempt={detail.data ?? null}
-          onClose={closeAttempt}
-          onEdit={(attempt) => {
-            closeAttempt();
-            router.push(`/add?id=${attempt.id}`);
-          }}
-          onCompare={(attempt) => {
-            closeAttempt();
-            router.push(`/compare?ids=${attempt.id}`);
-          }}
-          onDelete={() => void removeAttempt()}
-          busy={false}
-        />
+        <ErrorBoundary>
+          <AppFrame
+            defaultSidebarOpen={defaultSidebarOpen}
+            view={view}
+            userName={userName}
+            userEmail={userEmail}
+            userImage={userImage}
+            onRouteIntent={() => undefined}
+            onAddMock={addMock}
+            onOpenSearch={openSearch}
+            searchSlot={commandPalette}
+          >
+            {/* px-* lives here once, so a route cannot forget it (one did). */}
+            <div className="workspace-content mx-auto w-full max-w-[1560px]">
+              <ScopeGate pathname={pathname}>{children}</ScopeGate>
+            </div>
+          </AppFrame>
+          <MockDetailDialog
+            attempt={detail.data ?? null}
+            onClose={closeAttempt}
+            onEdit={(attempt) => {
+              closeAttempt();
+              router.push(`/add?id=${attempt.id}`);
+            }}
+            onCompare={(attempt) => {
+              closeAttempt();
+              router.push(`/compare?ids=${attempt.id}`);
+            }}
+            onDelete={() => void removeAttempt()}
+            busy={false}
+          />
+        </ErrorBoundary>
       </div>
     </MotionConfig>
   );

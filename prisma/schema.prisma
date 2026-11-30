@@ -218,6 +218,43 @@ model AiCredential {
   @@schema("ssc_insight")
 }
 
+// Error log — captures server and client errors for debugging and monitoring.
+// Retention: resolved errors older than 90 days are purged by a cron job.
+// Unresolved errors are kept indefinitely.
+model ErrorLog {
+  id              String   @id @default(uuid())
+  userId          String
+  // Error classification
+  type            String   @db.VarChar(40)  // "server" | "client" | "api"
+  severity        String   @db.VarChar(20)  // "error" | "warning" | "fatal"
+  code            String?  @db.VarChar(64)  // e.g., "DATABASE_UNAVAILABLE", "VALIDATION_ERROR"
+  message         String   @db.Text
+  // Context
+  stackTrace      String?  @db.Text
+  requestPath     String?  @db.VarChar(500)
+  requestMethod   String?  @db.VarChar(10)
+  userAgent       String?  @db.VarChar(500)
+  // Grouping (for deduplication)
+  fingerprint     String   @db.VarChar(64)  // SHA-256 of normalized error signature
+  occurrenceCount Int      @default(1)
+  firstSeenAt     DateTime @default(now()) @db.Timestamptz(3)
+  lastSeenAt      DateTime @updatedAt @db.Timestamptz(3)
+  // Resolution
+  resolved        Boolean  @default(false)
+  resolvedAt      DateTime? @db.Timestamptz(3)
+  resolvedBy      String?  @db.VarChar(40)
+
+  // One row per (owner, signature): an error seen again is an occurrence
+  // increment on the same row, never a new one. This is what makes the log a
+  // grouped list instead of a firehose.
+  @@unique([userId, fingerprint])
+  @@index([userId, lastSeenAt])
+  @@index([userId, type, severity])
+  @@index([userId, resolved, lastSeenAt])
+  @@index([resolved, resolvedAt])
+  @@schema("ssc_insight")
+}
+
 // Study-planner progress. The 50-day plan itself is static source data
 // (src/data/study-plan.json); these rows hold ONLY user progress, keyed by
 // deterministic plan identities (taskKey "d{day}:{taskIndex}", plan day
