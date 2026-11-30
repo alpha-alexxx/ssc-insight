@@ -11,11 +11,13 @@ import {
   type TaskSuggestion,
 } from "@/lib/ai/task-suggestion";
 import { ResponseVersions } from "@/components/response-versions";
+import { SelectionActions, type SelectionRequest } from "@/components/selection-actions";
 import { Button } from "@/components/button";
 import { ThinkingTrace } from "@/components/thinking-trace";
 import { ThinkingIndicator } from "@/components/thinking-indicator";
 import { Icon } from "@/components/icon";
 import { MessageEdit } from "@/components/message-edit";
+import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { shortDate } from "@/lib/format";
 import { AskMarkdown, markdownColumnClass } from "./ask-markdown";
@@ -26,6 +28,8 @@ interface AIChat {
   editResend: (id: string, text: string) => void;
   regenerateLast: () => void;
   retryLast: () => void;
+  /** Replace one finished answer's text (the selection toolbar's Keep). */
+  updateAnswer: (id: string, text: string) => void;
   versionIndexes: Record<string, number>;
   selectVersion: (messageId: string, index: number) => void;
   send: (
@@ -74,6 +78,23 @@ const clock = (iso?: string) => {
         hour12: false,
       });
 };
+
+/** Streams one passage's rewrite; a failed request makes the pill offer Try again. */
+async function* rewritePassage(
+  request: SelectionRequest,
+): AsyncIterable<string> {
+  const answer = await api<{ text: string }>("/api/ai/rewrite", {
+    method: "POST",
+    signal: request.signal,
+    body: JSON.stringify({
+      text: request.text,
+      ...(request.instruction ? { instruction: request.instruction } : {}),
+      ...(request.before ? { before: request.before.slice(-400) } : {}),
+      ...(request.after ? { after: request.after.slice(0, 400) } : {}),
+    }),
+  });
+  yield answer.text;
+}
 
 function UserTurn({
   text,
@@ -135,20 +156,47 @@ function AssistantTurn({
   const hasAnswer = plain.trim().length > 0;
   const time = clock(message.at);
   const parsed = parseTaskSuggestions(plain);
+  /**
+   * The selection toolbar renders the text itself, so it is only offered where
+   * the answer is one prose block. A Markdown answer (headings, tables, fenced
+   * code) keeps the real renderer — the pill reads its own text node and could
+   * not measure a highlight inside arbitrary markup.
+   */
+  const proseOnly = !/(^|\n)\s*(#{1,6}\s|```|\|)/.test(parsed.text);
   const versionCount = (message.versions?.length ?? 0) + 1;
   const versionIndex = ai.chat.versionIndexes[message.id] ?? versionCount - 1;
 
   const answerBody = (
     <>
-      <StreamingText
-        status={status}
-        density="compact"
-        onRetry={onRetry}
-        data-streaming={live}
-        className={cn("text-foreground", markdownColumnClass)}
-      >
-        <AskMarkdown content={parsed.text} />
-      </StreamingText>
+      {/* A settled prose answer is editable in place: select a sentence, pick an
+          action, and the rewrite streams into the selection. */}
+      {proseOnly && !live ? (
+        <SelectionActions
+          value={parsed.text}
+          onValueChange={(next) => ai.chat.updateAnswer(message.id, next)}
+          actions={[
+            { id: "improve", label: "Improve", pendingLabel: "Improving" },
+            { id: "shorten", label: "Shorten", pendingLabel: "Shortening" },
+          ]}
+          more={[
+            { id: "clarify", label: "Clarify", pendingLabel: "Clarifying" },
+            { id: "plain", label: "Plain English", pendingLabel: "Rewriting" },
+          ]}
+          onAction={rewritePassage}
+          placeholder="Describe an edit"
+          className={cn("text-[15px] leading-[1.6] text-foreground sm:text-[14px] sm:leading-[1.65]", markdownColumnClass)}
+        />
+      ) : (
+        <StreamingText
+          status={status}
+          density="compact"
+          onRetry={onRetry}
+          data-streaming={live}
+          className={cn("text-foreground", markdownColumnClass)}
+        >
+          <AskMarkdown content={parsed.text} />
+        </StreamingText>
+      )}
       {parsed.suggestions.map((suggestion, index) => (
         <section
           key={`${suggestion.title}-${index}`}

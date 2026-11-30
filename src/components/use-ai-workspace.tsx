@@ -295,6 +295,26 @@ function useAiWorkspaceState() {
     persistSnapshot(activeIdRef.current, messagesRef.current);
   }, [persistSnapshot]);
 
+  /**
+   * Edit a finished answer in place — the selection toolbar's Keep, once the
+   * person accepts a rewrite. It replaces the turn's text and re-persists the
+   * conversation, so the edit survives a reload; nothing is re-sent to the
+   * server, because a transcript edit is not a new question.
+   */
+  const updateAnswer = useCallback(
+    (messageId: string, text: string) => {
+      applyMessages((current) =>
+        current.map((message) =>
+          message.id === messageId && message.role === "assistant"
+            ? { ...message, content: text }
+            : message,
+        ),
+      );
+      persistSnapshot(activeIdRef.current, messagesRef.current);
+    },
+    [applyMessages, persistSnapshot],
+  );
+
   /** Preserve a partial turn before navigation. Abort is deliberately second:
    * its rejection must belong to the obsolete request, not the new thread. */
   const abortForNavigation = useCallback(() => {
@@ -861,6 +881,7 @@ function useAiWorkspaceState() {
       retryLast,
       regenerateLast,
       editResend: editAndResend,
+      updateAnswer,
       history,
     },
   };
