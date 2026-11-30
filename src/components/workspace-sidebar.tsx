@@ -58,6 +58,7 @@ export const VIEW_META: Record<
   performance: { label: "Performance", icon: "chart" },
   add: { label: "Log a mock", icon: "add" },
   ask: { label: "AI workspace", icon: "sparkles" },
+  errorLog: { label: "Error log", icon: "warning" },
   trash: { label: "Trash", icon: "trash" },
   settings: { label: "Settings", icon: "settings" },
 };
@@ -85,6 +86,11 @@ export const NAV_GROUPS: {
         view: "performance",
         label: "Performance",
         href: VIEW_HREF.performance,
+      },
+      {
+        view: "errorLog",
+        label: "Error log",
+        href: VIEW_HREF.errorLog,
       },
     ],
   },

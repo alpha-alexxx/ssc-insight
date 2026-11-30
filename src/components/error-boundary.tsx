@@ -1,90 +1,95 @@
 "use client";
-import { Component, type ErrorInfo, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
 
-type Props = { children: ReactNode; onReset?: () => void };
-type State = { error: Error | null };
+import { Component, ErrorInfo, ReactNode } from "react";
+import { captureClientError } from "@/lib/client-error-capture";
 
-/**
- * Catches render-time errors in the subtree, logs them to the server (when
- * wired), and shows a recoverable fallback instead of a white screen.
- *
- * Server-side structured logging is intentionally NOT enabled here to avoid
- * coupling the boundary to a server logger; production should hook this up
- * to /api/client-error or an APM SDK. For now we console.error for dev.
- */
-export class ErrorBoundary extends Component<Props, State> {
-  state: State = { error: null };
+interface Props {
+  children: ReactNode;
+  fallback?: ReactNode;
+  onError?: (error: Error, errorInfo: ErrorInfo) => void;
+}
 
-  static getDerivedStateFromError(error: Error): State {
-    return { error };
-  }
-
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error("[ErrorBoundary]", error, info.componentStack);
-    }
-  }
-
-  reset = () => {
-    this.setState({ error: null });
-    this.props.onReset?.();
-  };
-
-  render() {
-    if (this.state.error) {
-      return <ErrorFallback error={this.state.error} onRetry={this.reset} />;
-    }
-    return this.props.children;
-  }
+interface State {
+  hasError: boolean;
+  error: Error | null;
 }
 
 /**
- * The fallback is a separate function component because useRouter is a hook
- * and cannot be called on the class. "Reload view" re-runs the server
- * components and remounts the subtree — a full browser reload (the old
- * window.location.reload()) is never needed to recover a render error.
+ * Error Boundary for catching React component errors.
+ * Wraps the workspace chrome children to capture rendering errors.
+ * Errors are sent to the error-log API for monitoring.
  */
-function ErrorFallback({
-  error,
-  onRetry,
-}: {
-  error: Error;
-  onRetry: () => void;
-}) {
-  const router = useRouter();
-  return (
-    <main className="mx-auto max-w-lg px-5 py-20" role="alert">
-      <div className="rounded-2xl bg-card p-8 text-card-foreground shadow-[inset_0_0_0_1px_var(--border)]">
-        <h1 className="mb-3 font-serif text-2xl leading-tight text-foreground">Something went wrong</h1>
-        <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
-          The dashboard hit an unexpected error while rendering. Your data is
-          safe — try reloading the view, or refresh the page if the issue
-          persists.
-        </p>
-        <pre className="mb-6 max-h-48 overflow-auto rounded-xl bg-muted p-3 text-xs text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">
-          {error.message}
-        </pre>
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={onRetry}
-            className="inline-flex h-10 items-center justify-center rounded-full px-4 text-[13px] font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Try again
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onRetry();
-              router.refresh();
-            }}
-            className="inline-flex h-10 items-center justify-center rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Reload view
-          </button>
+export class ErrorBoundary extends Component<Props, State> {
+  state: State = { hasError: false, error: null };
+
+  static getDerivedStateFromError(error: Error): State {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
+    // Send to error logging API. The helper is fire-and-forget; wrap so a
+    // throw inside capture can never escape into the boundary itself.
+    try {
+      captureClientError({
+        type: "client",
+        severity: "fatal",
+        message: error.message,
+        stackTrace: error.stack ?? undefined,
+        componentStack: errorInfo.componentStack ?? undefined,
+      });
+    } catch {
+      // Diagnostics must never break the fallback render.
+    }
+
+    this.props.onError?.(error, errorInfo);
+    console.error("ErrorBoundary caught error:", error, errorInfo);
+  }
+
+  render(): ReactNode {
+    if (this.state.hasError) {
+      if (this.props.fallback) {
+        return this.props.fallback;
+      }
+
+      return (
+        <div
+          className="flex min-h-[300px] items-center justify-center gap-4 rounded-xl border border-destructive/20 bg-destructive/5 p-6 text-center"
+          role="alert"
+        >
+          <div className="grid max-w-md place-items-center gap-4 text-left">
+            <div className="rounded-full bg-destructive/10 p-3 text-destructive">
+              <svg
+                className="size-6"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold text-foreground">
+                Something went wrong
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                We&apos;ve captured this error and it will appear in the error log.
+              </p>
+              <details className="mt-4 text-xs text-muted-foreground">
+                <summary className="cursor-pointer select-none">Error details</summary>
+                <pre className="mt-2 overflow-x-auto rounded bg-background p-2 text-[10px]">
+                  {this.state.error?.message}
+                </pre>
+              </details>
+            </div>
+          </div>
         </div>
-      </div>
-    </main>
-  );
+      );
+    }
+
+    return this.props.children;
+  }
 }

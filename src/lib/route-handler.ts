@@ -12,6 +12,7 @@ import { describeDecision, type LimitDecision } from "@/lib/rate-limit-core";
 import { accessLog } from "@/lib/access-log";
 import { isSameOrigin, VARY_ORIGIN } from "@/lib/origin-core";
 import { newRequestId } from "@/lib/middleware-utils";
+import { captureServerError } from "@/lib/error-capture";
 
 /**
  * Unified API route handler — the single entry point every /api route goes
@@ -85,6 +86,10 @@ export function defineRoute<P = Record<string, never>>(
     const startedAt = Date.now();
     const pathname = request.nextUrl.pathname;
     let userId: string | undefined;
+    // Hoisted so the catch block can attribute the failure to a session. The
+    // session is resolved inside the try; a failure BEFORE it (same-origin
+    // rejection) leaves this null and is not logged as an error.
+    let sessionUser: AccountUser | null = null;
 
     const decorate = (response: Response, rl?: LimitDecision): Response => {
       response.headers.set("x-request-id", requestId);
@@ -138,6 +143,7 @@ export function defineRoute<P = Record<string, never>>(
       const user =
         options.auth === "public" ? null : await requireUser();
       userId = user?.id;
+      sessionUser = user as AccountUser | null;
 
       // 2. Rate limit per identity, across both layers (in-memory L1 + Upstash
       //    L2). Consumed exactly once; the decision decorates success AND
@@ -188,6 +194,18 @@ export function defineRoute<P = Record<string, never>>(
     } catch (error) {
       // 5. Everything thrown is normalized; handlers hook onError for audits.
       options.onError?.(error, userId, startedAt);
+
+      // Capture server error for monitoring (never blocks the response, never
+      // throws). A same-origin rejection and a session failure are not app
+      // faults, so they are deliberately not logged.
+      if (sessionUser) {
+        void captureServerError({
+          user: sessionUser,
+          request,
+          error,
+        });
+      }
+
       const response = apiError(error);
       log(response.status, "error");
       return decorate(response);

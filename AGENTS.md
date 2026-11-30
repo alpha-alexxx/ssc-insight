@@ -424,6 +424,53 @@ Deleting supported records is a **soft delete** (`deletedAt TIMESTAMPTZ(3)`). `s
 
 ---
 
+## Error Log (`/error-log`)
+
+A per-account diagnostics ledger of server, API and client failures, grouped by signature.
+**Every authenticated user sees only their own rows** — the log is owner-scoped like every other
+table and there is no cross-account view (this app has no admin role). It sits in the sidebar's
+Results group and is exempt from the exam-scope gate, because diagnostics is independent of
+which paper you are preparing for.
+
+- **Model:** `ErrorLog` (migration `20261130000000_error_log`, purely additive). Its grouping
+  identity is `@@unique([userId, fingerprint])` — a repeat increments `occurrenceCount` and moves
+  `lastSeenAt` instead of inserting, so the list is distinct faults, not a firehose. Types:
+  `server | client | api`; severities: `error | warning | fatal`.
+- **Server capture:** `defineRoute`'s catch block fires `captureServerError` (fire-and-forget,
+  never awaited by the response). Only requests that resolved a session are logged; a
+  same-origin rejection or a session failure happens before `sessionUser` is assigned and is
+  deliberately skipped — neither is an app fault. `apiError()` still owns the response.
+- **Client capture:** `src/lib/client-error-capture.ts` buffers `window.onerror`,
+  `unhandledrejection` and the `<ErrorBoundary>` mounted inside `WorkspaceChrome` into one queue,
+  flushed at 5 s / 10 items and on `pagehide`/`visibilitychange` via `sendBeacon`.
+  `initClientErrorCapture()` is idempotent; delivery is best-effort and must never throw.
+- **Fingerprint:** `src/lib/error-log-fingerprint.ts` is pure (node:crypto, deliberately **not**
+  `server-only`, so tests load it directly) and masks uuids, timestamps, IPs and long numbers
+  before hashing type + code + message + path. Only the server-only `error-capture.ts` imports it.
+- **Severity:** `severityForError` reads request-level 4xx codes (`VALIDATION_ERROR`, `NOT_FOUND`,
+  `CONFLICT`, `REQUEST_ERROR`) as `warning`, other thrown failures as `error`, and an unfetched
+  client failure as `fatal`. An explicit severity always wins.
+- **Reopen:** a fault that recurs after being resolved reopens the same row (`resolved: false`,
+  `resolvedAt`/`resolvedBy` cleared). Resolving is not permanent silence.
+- **Retention:** `GET /api/cron/error-log-cleanup` (bearer `CRON_SECRET`, `503` when unset,
+  scheduled in `vercel.json`) purges only **resolved** rows whose `resolvedAt` is older than 90
+  days. Unresolved rows are kept indefinitely on purpose. The scheduler reclaims storage; it is
+  not a correctness rule, so a missed run never loses a live fault.
+- **Reads:** `src/lib/services/error-log.ts` is the single server read/write layer shared by the
+  page prefetch and the API route. `src/lib/error-log-core.ts` is the client-safe vocabulary —
+  types plus the lenient `parseErrorLogQuery`, which never 400s a stale URL (an unparseable
+  number or unknown enum falls back to its default). `src/lib/queries/error-log.ts` owns the cache
+  keys; `serializeErrorLogParams` sorts multi-values so an equal selection is one cache entry.
+- **UI:** `(workspace)/error-log/` is a Server Component page + `loading.tsx` + `error.tsx`, with
+  its surfaces in `_error-log/`. The list polls every 30 s and keeps the previous page while the
+  next loads. Filters, paging and sort mirror to the URL with `history.replaceState`, never
+  `router.push`. The detail dialog shows the full stack in a focused, named scroll region with
+  copy buttons; a long trace never widens the panel.
+- **Never** let capture become a failure path: no capture call may throw into the request or the
+  boundary, and none may block the response it is attached to.
+
+---
+
 ## Environment, Migrations & Documentation Map
 
 ### Environment Variables (`.env.example`)
@@ -441,6 +488,8 @@ Deleting supported records is a **soft delete** (`deletedAt TIMESTAMPTZ(3)`). `s
   - `20261103000000_trash` — Soft-delete `deletedAt` across recoverable tables (load-bearing: un-migrated DBs will fail every attempt read).
   - `20261119000000_ai_protocols` — Multi-protocol fields on `AiCredential` & `AiUsage`.
   - `20261120000000_ai_preferences` — Per-user model behavior (`thinking`, `historyTurns`, `visionEnabled`) on `AiCredential`. **`maxOutputTokens` column still exists but is no longer read or written**; dropping it is a separate corrective migration, deliberately not bundled here so this change stays additive and rollback-readable.
+  - `20261129000000_group_order_index` — Persisted group order for the task-group manager.
+  - `20261130000000_error_log` — The `ErrorLog` diagnostics table (additive; nothing else is touched).
 
 ### Documentation Update Order
 

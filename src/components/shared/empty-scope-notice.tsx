@@ -45,8 +45,9 @@ export function EmptyScopeNotice() {
 
 /**
  * Renders its children only when the account has at least one enabled tier.
- * Settings and Trash stay reachable without a scope: one is how you fix it, the
- * other is account-level recovery.
+ * Settings, Trash and the error log stay reachable without a scope: one is how
+ * you fix it, one is account-level recovery, and the log is diagnostics that
+ * has nothing to do with which paper you are preparing for.
  */
 export function ScopeGate({
   pathname,
@@ -57,7 +58,11 @@ export function ScopeGate({
 }) {
   const scope = useExamScope();
   const noScope = scope.exams != null && scope.exams.enabledTiers.length === 0;
-  if (noScope && pathname !== "/settings" && pathname !== "/trash") {
+  const unscoped =
+    pathname === "/settings" ||
+    pathname === "/trash" ||
+    pathname === "/error-log";
+  if (noScope && !unscoped) {
     return <EmptyScopeNotice />;
   }
   return <>{children}</>;
