@@ -1638,9 +1638,9 @@
     "semantic_hash": "51a0c88492db41e6841221d2579979d1"
   },
   "src/components/app-shell.tsx": {
-    "mtime": 1796145686.8464596,
-    "seen": 1796145937.8476229,
-    "ast_hash": "d7dc38750ec39f10898195f7eacb03c8",
+    "mtime": 1796148901.9457495,
+    "seen": 1796149192.4514537,
+    "ast_hash": "04e5d8ab08993bdb76247d3fbf993034",
     "semantic_hash": ""
   },
   "src/components/appearance-panel.tsx": {
@@ -1752,9 +1752,9 @@
     "semantic_hash": "99d489dd7d5b85e41a92620bf6a1414f"
   },
   "src/components/breadcrumb.tsx": {
-    "mtime": 1796145623.9375076,
-    "seen": 1796145937.8636932,
-    "ast_hash": "d55dfb66a765d638d4b28cbe1b2f36b5",
+    "mtime": 1796148892.1016264,
+    "seen": 1796149192.4597633,
+    "ast_hash": "a92e251a47d0837bda0ee67eeea9510c",
     "semantic_hash": ""
   },
   "src/components/button-group.tsx": {
@@ -3750,15 +3750,15 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1796143734.3448846,
-    "seen": 1796144434.206572,
-    "ast_hash": "f31854e445b0329cfbaf366c90e72bf6",
+    "mtime": 1796149016.6392875,
+    "seen": 1796149192.5814724,
+    "ast_hash": "f6b5473ad39b0da892cd2391971d34e3",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1796143683.0458796,
-    "seen": 1796144434.2065907,
-    "ast_hash": "4c1dbd9778fac0dab888287c0889f633",
+    "mtime": 1796148997.5147023,
+    "seen": 1796149192.5817082,
+    "ast_hash": "419484ab42cf32a2f1754e71d85a377e",
     "semantic_hash": ""
   },
   "DESIGN.md": {
@@ -4248,9 +4248,9 @@
     "semantic_hash": ""
   },
   "tests/sidebar-shell-contract.test.ts": {
-    "mtime": 1796145715.8020904,
-    "seen": 1796145938.060045,
-    "ast_hash": "86b9f26670763449a28bd8ec7f658f8a",
+    "mtime": 1796148980.850247,
+    "seen": 1796149192.5756285,
+    "ast_hash": "6216729d98e784955b084d946ea00ca8",
     "semantic_hash": ""
   },
   "tools/ask-mobile-probe.mjs": {
@@ -4863,12 +4863,6 @@
     "mtime": 1796142470.90313,
     "seen": 1796144434.2065823,
     "ast_hash": "136c175295f21502a71107624fd59c1b",
-    "semantic_hash": ""
-  },
-  ".tmp-ask-probe.js": {
-    "mtime": 1796138445.0221183,
-    "seen": 1796144433.8617053,
-    "ast_hash": "ea76b3d1a29c73fa11599d9fca652ac2",
     "semantic_hash": ""
   },
   "src/components/animate-ui/icons/chevron-down.tsx": {

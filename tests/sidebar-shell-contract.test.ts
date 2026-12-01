@@ -13,7 +13,7 @@ import { test } from "node:test";
  * what the restored shell must keep:
  *   · one composition — the same body in the desktop aside and the phone Sheet
  *   · the app header carries the two-crumb trail, with no strip beneath it
- *   · the trail yields before the search pill's cluster does
+ *   · the trail yields before the search pill's cluster does, and never wraps
  *   · the active nav row is the liquid drop, not its own fill + ring
  *   · the phone nav Sheet is flush, not a rounded card on a gutter
  *   · the fold round-trips through the one `sidebar_state` cookie, both the
@@ -78,33 +78,49 @@ test("the shell has one sidebar composition, not a vendored panel", () => {
 });
 
 test("the header splits into trigger · trail · pill cluster", () => {
-  // The trail sits between the nav trigger and the pill's cluster, at intrinsic
-  // width and allowed to shrink (its labels ellipsize) so it — never the pill —
-  // gives way when the row is tight. The pill keeps the cluster, and that
-  // cluster keeps the definite width its `w-full` face needs on phones.
+  // The trail sits between the nav trigger and the pill's cluster and is allowed
+  // to shrink below its intrinsic width (`flex-1 min-w-0`), so a long page name
+  // ellipsizes in place instead of pushing the pill off the row. The controls
+  // keep their size, and the pill's own `w-full` face still has the definite
+  // width its palette wrapper needs.
   assert.match(
     shell,
-    /<Breadcrumb items=\{crumbs\} className="min-w-0" \/>/,
-    "the trail is intrinsic and shrinkable, not the row's filler",
+    /<Breadcrumb items=\{crumbs\} className="min-w-0 flex-1" \/>/,
+    "the trail must be able to shrink, or it shoves the pill out of the header",
   );
   assert.match(
     shell,
-    /ml-auto flex w-full min-w-0 flex-1 items-center justify-end gap-1 sm:w-auto sm:flex-none sm:shrink-0 sm:gap-2/,
-    "the pill cluster still claims the phone's spare width and stops filling from sm",
+    /ml-auto flex shrink-0 items-center justify-end gap-1 sm:gap-2/,
+    "the controls keep their intrinsic width — the trail gives way first",
   );
-  // The pill itself fills that cluster, then returns to its intrinsic width.
+  // The pill fills its palette wrapper and keeps its label on phones.
   assert.match(
     adapter,
     /inline-flex h-9 w-full min-w-0 items-center/,
-    "the pill must fill its cluster on phones",
+    "the pill must fill its wrapper on phones",
   );
   assert.match(adapter, /sm:w-auto sm:shrink-0/, "the pill must not grow from sm");
-  // The palette's wrapper has to grow too, or the button has nothing to fill.
   assert.match(
     palette,
     /inline-flex min-w-0 max-w-full flex-1 sm:flex-none/,
     "the palette wrapper must fill on phones",
   );
+});
+
+test("the trail never wraps to a second line", () => {
+  // The regression this pins: `container-type: inline-size` gives the nav
+  // inline-size containment, so as a flex item it shrank to 0px and the
+  // wrapping <ol> stacked one crumb per line (a 56px header row). One row,
+  // always — a tight header truncates a label instead of growing taller.
+  assert.match(breadcrumb, /flex-nowrap items-center/, "the crumb list is one row");
+  assert.doesNotMatch(
+    breadcrumb,
+    /flex-wrap items-center/,
+    "the crumb list must never wrap crumbs onto a second line",
+  );
+  // Truncation is only reachable if every level allows shrinking.
+  assert.match(breadcrumb, /\binline-flex min-w-0 items-center gap-1\b/, "a crumb can shrink");
+  assert.match(breadcrumb, /flex min-w-0 items-center/, "a crumb's li can shrink");
 });
 
 test("the pill keeps its label on phones and hides only the keyboard hint", () => {

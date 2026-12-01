@@ -1,7 +1,7 @@
 # Graph Report - ssc-insight  (2026-12-01)
 
 ## Corpus Check
-- 829 files · ~663,322 words
+- 829 files · ~663,352 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 4, .example 1, .toml 1)
 
@@ -324,10 +324,10 @@
 10. `useInteractionReducedMotion()` - 93 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Score Progress Metaphor` --conceptually_related_to--> `MockTrend()`  [INFERRED]
-  public/landing/ink-trend.png → src/components/landing/mockups/data-parts.tsx
 - ``src/components/app-shell.tsx`` --references--> `AppHeader()`  [INFERRED]
   .kilo/plans/1796126467723-sidebar-header-trigger.md → src/components/app-shell.tsx
+- `Score Progress Metaphor` --conceptually_related_to--> `MockTrend()`  [INFERRED]
+  public/landing/ink-trend.png → src/components/landing/mockups/data-parts.tsx
 - `Ink Trend Brush Illustration` --conceptually_related_to--> `Landing()`  [AMBIGUOUS]
   public/landing/ink-trend.png → src/components/landing/index.tsx
 - `Tests` --references--> `classifyDeadlineError()`  [INFERRED]
@@ -1482,7 +1482,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `lib/analytics.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.09102564102564102 - nodes in this community are weakly interconnected._
 - **Why does `next` connect `next` to `ask-view-hairline.tsx`, `work-blocks.tsx`, `my-tasks-view.tsx`, `config-core.ts`, `database`, `view-model.ts`, `requireUser`, `package.json`, `sign-in-form.tsx`, `Button`, `formatNumber`, `app/page.tsx`, `settings/page.tsx`, `extraction.ts`, `masthead.tsx`, `auth-shell.tsx`, `trash-view.tsx`, `Layout`, `filters-url.ts`, `@tanstack/react-query`, `require-user.ts`, `api`, `proxy.ts`, `require-user.ts`, `workspace-chrome.tsx`, `workspace-command-palette.tsx`, `index.tsx`, `forgot-password/page.tsx`, `plan-import-dialog.tsx`, `cn`?**
-  _High betweenness centrality (0.054) - this node is a cross-community bridge._
+  _High betweenness centrality (0.049) - this node is a cross-community bridge._
 - **Should `backup.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.03508771929824561 - nodes in this community are weakly interconnected._
 
