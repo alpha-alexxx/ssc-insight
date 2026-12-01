@@ -64,21 +64,25 @@ test("the root is sized by the real chrome, not a guessed header height", () => 
   );
 });
 
-test("the modes are Hairline's ModeSwitcher on every breakpoint", () => {
+test("the modes are one LiquidTabs strip on every breakpoint", () => {
   assert.match(
     view,
-    /import \{ ModeSwitcher \} from "@\/components\/mode-switcher"/,
-    "the mode control is Hairline's mode-switcher",
+    /import \{ LiquidTabs \} from "@\/components\/liquid-tabs"/,
+    "the mode control is the house LiquidTabs strip",
   );
   assert.match(
     view,
-    /<ModeSwitcher[\s\S]{0,400}?label="Assistant mode"/,
-    "the switcher is the labelled mode menu",
+    /<LiquidTabs[\s\S]{0,400}?label="Assistant mode"/,
+    "the strip is the labelled mode row",
   );
-  // The switcher serves phones too, so no select-menu picker and no
+  // Only the active tab carries its name, so the row stays narrow enough for a
+  // phone; the rest are icons with their own accessible names.
+  assert.match(view, /label: on \? item\.label : null/);
+  assert.match(view, /ariaLabel: item\.label/);
+  // The strip serves phones too, so no select-menu picker and no
   // breakpoint-hidden second UI.
   assert.ok(!/ModelPicker/.test(view), "the select-menu picker is gone");
-  assert.ok(!/role="tablist"/.test(view), "the chip tablist is gone");
+  assert.ok(!/ModeSwitcher/.test(view), "the pill-throw switcher is retired here");
   assert.ok(!/PillSelect/.test(view), "the house select pill is gone");
   // Both tools drive the same seam.
   assert.match(
@@ -148,8 +152,8 @@ test("the header's actions clear the touch minimum on phones", () => {
 test("the composer field and send button clear the touch minimum on phones", () => {
   assert.match(
     composer,
-    /min-h-11[\s\S]{0,400}?sm:min-h-8/,
-    "the empty field clears 44px on phones, desktop keeps its density",
+    /min-h-12[\s\S]{0,400}?sm:min-h-10/,
+    "the empty field clears 48px on phones and keeps 40px on desktop",
   );
   assert.match(
     composer,
@@ -164,8 +168,8 @@ test("the composer field and send button clear the touch minimum on phones", () 
   assert.match(send[1], /sm:size-8/, "desktop keeps the 32px send");
   assert.match(
     composer,
-    /flex min-h-11 items-center[\s\S]{0,80}?sm:min-h-9/,
-    "the action row is a 44px touch row on phones",
+    /flex min-h-11 items-center[\s\S]{0,80}?sm:min-h-10/,
+    "the action row is a 44px touch row on phones and 40px from desktop",
   );
 });
 
@@ -211,31 +215,27 @@ test("the conversation column contains its scroll on phones", () => {
   );
 });
 
-test("the mode panels expand inside the composer instead of opening a dialog", () => {
-  // The tools used to open in a centered Dialog whose body scrolled. A phone
-  // has neither the height nor the focus budget for that: the panel now folds
-  // open in the composer itself, bounded, and the tool reflows inside it.
+test("a tool's output rides the transcript, not a second scroller", () => {
+  // The tools used to open in a centered Dialog whose body scrolled, then in a
+  // panel that replaced the composer field. Now one field serves every mode and
+  // the run's output is one more item in the conversation column, so the page
+  // still has exactly one scroll region.
   const panels = code(source("src/app/(workspace)/ask/_ask/ask-tool-panels.tsx"));
   assert.ok(!/<Dialog/.test(view), "no mode tool opens in a dialog");
   assert.ok(!/bodyClassName/.test(view), "the view builds no dialog body");
+  assert.ok(!/panel=\{panel\}/.test(view), "no mode takes the composer's field");
   assert.match(
     view,
-    /panel=\{panel\}/,
-    "the tool surface is the composer's own panel slot",
-  );
-  assert.match(
-    panels,
-    /max-h-\[min\(calc\(100dvh-24rem\),520px\)\]/,
-    "the phone panel is bounded by the height the dock actually has",
+    /leading=\{todoWindowSlot\}/,
+    "a mode's own controls ride the composer's leading slot",
   );
   assert.ok(
-    !/flex min-h-0 flex-1 flex-col/.test(panels),
-    "the panel hugs its content instead of stretching inside the composer",
+    !/max-h-\[min\(calc\(100dvh-24rem\),520px\)\]/.test(panels),
+    "the panel is no longer capped against the dock's budget",
   );
-  assert.match(
-    panels,
-    /pb-\[max\(12px,env\(safe-area-inset-bottom\)\)\]/,
-    "the panel respects the gesture-nav inset like ai-plan-sheet does",
+  assert.ok(
+    !/overflow-y-auto/.test(panels),
+    "and it owns no scroll region: the transcript scrolls",
   );
   const flow = code(
     source("src/components/shared/ai/log-mock-flow.tsx"),
@@ -244,7 +244,7 @@ test("the mode panels expand inside the composer instead of opening a dialog", (
   assert.equal(
     stretchRoots.length,
     0,
-    "LogMockFlow step roots hug their content; the panel body owns scrolling",
+    "LogMockFlow step roots hug their content; the transcript owns scrolling",
   );
 });
 
@@ -281,7 +281,7 @@ test("the tool footers read as sentences, not squeezed slivers", () => {
   );
   // The mock footer's parser note must not truncate mid-word.
   const flow = code(source("src/components/shared/ai/log-mock-flow.tsx"));
-  const note = flow.match(/Cross-checked[^"']*\.["']/)?.[0] ?? "";
+  const note = flow.match(/Cross-checked against your exam pattern\./)?.[0] ?? "";
   assert.ok(note, "the parser note text is present");
   assert.ok(
     !/className="truncate"\s*>\s*\{aiEnabled/.test(flow),

@@ -1,22 +1,16 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
-import { Textarea } from "@/components/textarea";
-import { Select } from "@/components/select";
-import { Spinner } from "@/components/spinner";
 import { TaskProgress } from "@/components/task-progress";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api-client";
 import { AiSettingsForm } from "@/components/ai-settings-form";
 import { ExtractionReview } from "@/components/shared/add/extraction-review";
 import { useExamScope } from "@/components/exam-context";
-import { prepareImages } from "@/components/shared/ai/image";
-import { parseReport } from "@/lib/report-parser";
 import {
-  MAX_EXTRACT_CHARS,
   extractionToAttempt,
   validateExtractionDraft,
   type ExtractionDraft,
@@ -31,6 +25,18 @@ import type { AiCredentialSummary } from "@/lib/ai/client-types";
 export type LogMockPayload = {
   values: Partial<AttemptInput>;
   date: string;
+};
+
+/**
+ * A run the host's composer submitted: `id` changes per send (so the same
+ * text can run twice), `images` are the screenshots already attached in the
+ * composer, and `signal` is the host's Stop button.
+ */
+export type MockToolRun = {
+  id: string;
+  text: string;
+  images: string[];
+  signal?: AbortSignal;
 };
 
 /** The small uppercase field label grammar used across the flow. */
@@ -349,8 +355,9 @@ function SubjectRoster({
       {/* ── Roster Footer Actions ── */}
       <div className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
         <div className="flex items-center gap-1.5">
+          {/* There is no field to go back to: the composer keeps it. */}
           <Button type="button" variant="ghost" size="sm" onClick={onBack}>
-            Back
+            Discard
           </Button>
           <Button
             type="button"
@@ -376,38 +383,32 @@ function SubjectRoster({
   );
 }
 
-/** Paste → parse (AI or standard) → review → hand the reviewed draft to the
- * real form. This tab never saves; /add remains the sole save path. */
+/**
+ * Scorecard in → AI parse → review → hand the reviewed draft to the real form.
+ *
+ * The /ask composer owns the prompt and the Send, so this never renders a
+ * field, a paperclip or a parser choice: it takes a `run` (the composer's text
+ * plus the screenshots already attached there), extracts with the AI parser
+ * only, and renders the roster / details review. It never saves: `/add` is the
+ * sole save path, and `onLogMock` is the only way out of here.
+ */
 export function LogMockFlow({
   configured,
-  visionEnabled,
   onAiConfigured,
   onLogMock,
-  variant = "compact",
-  onTakeoverChange,
-  onHandoff,
   onDirtyChange,
-  initialImages,
-  onImagesChange,
+  run,
+  onBusyChange,
 }: {
   configured: boolean;
-  visionEnabled: boolean;
   onAiConfigured?: (credential: AiCredentialSummary | null) => void;
   onLogMock: (draft: LogMockPayload) => void;
-  /** "page" renders inside the dialog/page column; "panel" is that same slim
-   * flow inside the /ask composer's expanding tool panel; "compact" is the
-   * sheet behavior. */
-  variant?: "compact" | "page" | "panel";
-  /** Fires when the takeover state flips (parsed draft opens or closes). */
-  onTakeoverChange?: (active: boolean) => void;
-  /** Fires after a successful hand-off to the real form. */
-  onHandoff?: () => void;
-  /** Reports pasted, attached, or reviewed work that has not been handed off. */
+  /** Reports a parsed draft that has not been handed off. */
   onDirtyChange?: (dirty: boolean) => void;
-  /** Screenshots prepared outside the flow (the /ask composer's paperclip). */
-  initialImages?: string[];
-  /** Reports the attached screenshots so a host can render its own chips. */
-  onImagesChange?: (images: string[]) => void;
+  /** A run the composer submitted: its text and its attached screenshots. */
+  run?: MockToolRun | null;
+  /** Reports the extraction state so the host can own the send button. */
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const { activeShape } = useExamScope();
   const shape = activeShape ?? {
@@ -424,82 +425,59 @@ export function LogMockFlow({
     sections: [],
   };
 
-  const [paste, setPaste] = useState("");
-  const [images, setImages] = useState<string[]>(() =>
-    (initialImages ?? []).slice(0, 2),
-  );
-  const [preparingImages, setPreparingImages] = useState(false);
   const [draft, setDraft] = useState<ExtractionDraft | null>(null);
   const [reviewing, setReviewing] = useState<false | "roster" | "details">(
     false,
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [statusChecked, setStatusChecked] = useState(false);
-  const [aiEnabled, setAiEnabled] = useState(configured);
   /** A real start time, so the progress card can time the extraction. */
   const [startedAt, setStartedAt] = useState<number | null>(null);
-  /** The AI parse failed (as opposed to a standard-parse message). */
+  /** The AI parse failed (as opposed to a hand-off refusal). */
   const [aiFailed, setAiFailed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  /** "ai" uses the model, "standard" the deterministic report parser. */
-  const [parser, setParser] = useState<"ai" | "standard">("ai");
+  /** The last host run this flow started, so a repeat send starts a new one. */
+  const lastRun = useRef<string | null>(null);
+  /** The last payload, so Retry re-runs the same run instead of asking again. */
+  const lastPayload = useRef<MockToolRun | null>(null);
 
-  const page = variant === "page" || variant === "panel";
-  const takeover = page && reviewing !== false && draft != null;
-  const dirty = Boolean(paste || images.length || draft);
-
-  useLayoutEffect(() => {
-    onTakeoverChange?.(takeover);
-  }, [takeover, onTakeoverChange]);
+  const dirty = Boolean(draft);
 
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
 
-  // The host renders the chips, so it is told whenever the set changes.
   useEffect(() => {
-    onImagesChange?.(images);
-  }, [images, onImagesChange]);
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
   function reset() {
     abortRef.current?.abort();
-    setPaste("");
-    setImages([]);
     setDraft(null);
     setReviewing(false);
     setError("");
     setAiFailed(false);
     setStartedAt(null);
-    onImagesChange?.([]);
   }
 
-  // Verify AI availability on mount
-  useEffect(() => {
-    let cancelled = false;
-    void api<{ enabled: boolean }>("/api/ai/status")
-      .then((status) => {
-        if (!cancelled) setAiEnabled(Boolean(status.enabled));
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (!cancelled) setStatusChecked(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const canParseWithAi =
-    (paste.trim().length > 0 || images.length > 0) && !busy && !preparingImages;
-  const canParseStandard = paste.trim().length > 0 && !busy;
-
-  const importWithAi = async () => {
+  /**
+   * The one extraction path: the composer's text and the screenshots attached
+   * there, parsed by the AI extractor. No rule-based fallback — this panel is
+   * the AI panel, and the route stays the only thing that reads a scorecard.
+   */
+  const extract = async (next: MockToolRun) => {
+    if (next.signal?.aborted) return;
+    lastPayload.current = next;
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    // The host's Stop is one more way to abort, so the composer's send button
+    // and the progress card's Cancel land on the same fetch.
+    next.signal?.addEventListener("abort", () => controller.abort(), {
+      once: true,
+    });
     setBusy(true);
     setError("");
     setAiFailed(false);
@@ -510,8 +488,8 @@ export function LogMockFlow({
         method: "POST",
         signal: controller.signal,
         body: JSON.stringify({
-          text: paste,
-          ...(images.length ? { images } : {}),
+          text: next.text,
+          ...(next.images.length ? { images: next.images } : {}),
         }),
       });
       if (controller.signal.aborted) return;
@@ -522,9 +500,7 @@ export function LogMockFlow({
       if (controller.signal.aborted) return;
       setAiFailed(true);
       setError(
-        cause instanceof Error
-          ? cause.message
-          : "Could not arrange this report.",
+        cause instanceof Error ? cause.message : "Could not arrange this report.",
       );
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
@@ -532,30 +508,20 @@ export function LogMockFlow({
     }
   };
 
-  const importStandard = () => {
-    setError("");
-    setAiFailed(false);
-    try {
-      const parsed = parseReport(shape, paste);
-      onLogMock({
-        values: parsed.values,
-        date: "",
-      });
-      onHandoff?.();
-      reset();
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Could not read this report.",
-      );
-    }
-  };
+  // A send from the host's composer. The host owns the text, the screenshots
+  // and the abort; this only runs the extraction it asked for.
+  useEffect(() => {
+    if (!run || run.id === lastRun.current) return;
+    lastRun.current = run.id;
+    void extract(run);
+    // Keyed on the run object alone: extract reads the run it is handed.
+  }, [run]);
 
   const useReviewed = () => {
     if (!draft) return;
     try {
       const reviewed = extractionToAttempt(shape, draft, "");
       onLogMock(reviewed);
-      onHandoff?.();
       reset();
     } catch (cause) {
       setError(
@@ -611,259 +577,68 @@ export function LogMockFlow({
         shape={shape}
         onChange={setDraft}
         onOpenDetails={() => setReviewing("details")}
-        onBack={() => {
-          setReviewing(false);
-          setError("");
-        }}
+        onBack={reset}
         onContinue={useReviewed}
         error={error}
       />
     );
   }
 
-  // ── 3. Initial Scorecard Paste / Screenshot View ──
+  // ── 3. Run state ──
+  // The composer owns the prompt, the paperclip and the Send, so this section
+  // only reports what the run is doing. Idle means there is nothing to say.
+
+  if (!configured) {
+    return (
+      <div className="rounded-xl bg-muted/50 p-4 shadow-[inset_0_0_0_1px_var(--border)]">
+        <p className="mb-2.5 text-xs font-medium text-foreground">
+          Mock extraction runs on AI. Add a provider to read a scorecard or a
+          screenshot into the mock form.
+        </p>
+        <AiSettingsForm
+          variant="panel"
+          showHeading={false}
+          onChanged={(cred) => onAiConfigured?.(cred)}
+        />
+      </div>
+    );
+  }
+
+  if (!busy && !error) return null;
+
+  const retry = () => {
+    const last = lastPayload.current;
+    if (last) void extract(last);
+  };
+
   return (
-    <div className="flex flex-col py-1">
-      {!page && (
-        <h3 className="mb-1.5 font-serif text-[1.25rem] font-medium leading-tight text-foreground">
-          Log a mock test
-        </h3>
-      )}
-      <p className="text-[13px] leading-relaxed text-muted-foreground">
-        Paste your raw scorecard text
-        {visionEnabled ? " or attach a screenshot" : ""}. You can verify and
-        edit every subject’s numbers before sending them to the mock form.
-      </p>
-
-      {page && (
-        <div className="mt-3 grid gap-2 sm:max-w-[16rem]">
-          <Select
-            label="Parser"
-            value={parser}
-            onValueChange={(next) =>
-              setParser(next === "standard" ? "standard" : "ai")
-            }
-            options={[
-              { value: "ai", label: "AI extraction" },
-              { value: "standard", label: "Standard parser" },
-            ]}
-            disabled={busy}
-            hint="AI reads messy scorecards and screenshots; the standard parser is instant and offline."
-          />
-        </div>
-      )}
-
-      <Textarea
-        id="ai-log-mock-paste"
-        label="Scorecard text"
-        value={paste}
-        onValueChange={setPaste}
-        maxLength={MAX_EXTRACT_CHARS}
-        minRows={8}
-        maxRows={14}
-        placeholder="Paste the copied scorecard text here (platform, subject scores, correct/wrong counts)…"
-        className="mt-3.5"
-        footer={
-          <div className="flex w-full items-center justify-between gap-2">
-            {visionEnabled ? (
-              <label
-                className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10",
-                  (images.length >= 2 || preparingImages) &&
-                    "pointer-events-none opacity-50",
-                )}
-              >
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  multiple
-                  disabled={images.length >= 2 || preparingImages}
-                  className="sr-only"
-                  aria-label="Attach scorecard screenshots"
-                  onChange={(event) => {
-                    const files = event.target.files;
-                    if (files?.length) {
-                      setPreparingImages(true);
-                      void prepareImages(files, images.length)
-                        .then((next) => {
-                          if (next.length)
-                            setImages((current) =>
-                              [...current, ...next].slice(0, 2),
-                            );
-                        })
-                        .finally(() => setPreparingImages(false));
-                    }
-                    event.target.value = "";
-                  }}
-                />
-                <Icon name="sparkles" size={12} />
-                <span>
-                  {preparingImages
-                    ? "Preparing image…"
-                    : images.length > 0
-                      ? `Screenshots (${images.length}/2)`
-                      : "Attach screenshot"}
-                </span>
-              </label>
-            ) : (
-              <span />
-            )}
-
-            {paste.length > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setPaste("")}
-              >
-                Clear text
-              </Button>
-            )}
-          </div>
-        }
-      />
-
-      {/* ── Attached Image Thumbnails ── */}
-      {visionEnabled && images.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-2.5">
-          {images.map((image, index) => (
-            <div
-              key={index}
-              className="group relative overflow-hidden rounded-xl border border-border bg-muted/40"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- user-attached data URL, not a remote asset */}
-              <img
-                src={image}
-                alt={`Scorecard screenshot ${index + 1}`}
-                className="h-16 w-20 object-cover"
-              />
-              <button
-                type="button"
-                aria-label={`Remove screenshot ${index + 1}`}
-                className="absolute right-1 top-1 flex size-5 cursor-pointer items-center justify-center rounded-full bg-background/90 text-muted-foreground shadow-sm backdrop-blur-xs transition-colors hover:bg-destructive hover:text-destructive-foreground"
-                onClick={() =>
-                  setImages((current) =>
-                    current.filter((_, at) => at !== index),
-                  )
-                }
-              >
-                <Icon name="close" size={11} />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* ── Extraction progress: the real phases, timed from the request ── */}
+    <div className="flex flex-col gap-3">
       {(busy || aiFailed) && (
         <TaskProgress
-          className="mt-3"
           title="Reading your mock report"
           status={busy ? "running" : "error"}
           phases={["Reading the report", "Arranging the scores"]}
           phase={0}
           startedAt={startedAt ?? undefined}
           errorText={aiFailed ? error : undefined}
-          onCancel={
-            busy ? () => abortRef.current?.abort() : undefined
-          }
-          onRetry={aiFailed ? () => void importWithAi() : undefined}
+          onCancel={busy ? () => abortRef.current?.abort() : undefined}
+          onRetry={aiFailed ? retry : undefined}
         />
       )}
 
-      {/* ── Error Banner ── */}
       {error && !aiFailed && (
         <p
           role="alert"
-          className="mt-3 rounded-xl border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-xs leading-relaxed text-warning"
+          className="rounded-xl bg-warning/10 px-3.5 py-2.5 text-xs leading-relaxed text-warning shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--warning)_40%,transparent)]"
         >
           {error}
         </p>
       )}
 
-      {/* ── Primary Actions Bar ── */}
-      <div className="mt-4 flex flex-col gap-2.5 border-t border-border/60 pt-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
-        <p className="flex min-w-0 items-center gap-1.5 text-[11.5px] text-muted-foreground">
-          {!statusChecked ? (
-            <>
-              <Spinner size="xs" label="Checking AI availability…" />
-              <span>Checking AI status…</span>
-            </>
-          ) : (
-            <>
-              <Icon name="info" size={13} className="shrink-0" />
-              <span>
-                {aiEnabled
-                  ? "Cross-checked against your exam pattern."
-                  : "Standard rule-based parser active."}
-              </span>
-            </>
-          )}
-        </p>
-
-        <div className="flex shrink-0 items-center gap-2">
-          {!page &&
-            aiEnabled &&
-            paste.trim().length > 0 &&
-            images.length === 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={importStandard}
-                disabled={!canParseStandard}
-                title="Instant rule-based parse without AI"
-              >
-                Quick parse
-              </Button>
-            )}
-
-          {aiEnabled && parser === "ai" ? (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => void importWithAi()}
-              disabled={!canParseWithAi}
-              icon={
-                busy ? (
-                  <Spinner size="xs" label="Reading scorecard…" />
-                ) : (
-                  <Icon name="sparkles" size={13} />
-                )
-              }
-            >
-              {busy ? "Reading scorecard…" : "Parse with AI"}
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              size="sm"
-              onClick={importStandard}
-              disabled={!canParseStandard || busy}
-              icon={<Icon name="paste" size={13} />}
-            >
-              Parse report
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* ── Inline Provider Setup when AI is unconfigured ── */}
-      {statusChecked && !aiEnabled && !configured && (
-        <div className="mt-4 rounded-xl bg-muted/50 p-4 shadow-[inset_0_0_0_1px_var(--border)]">
-          <p className="mb-2.5 text-xs font-medium text-foreground">
-            Want AI-assisted extraction for messy scorecards or screenshots?
-          </p>
-          <AiSettingsForm
-            variant="panel"
-            showHeading={false}
-            onChanged={(cred) => {
-              setAiEnabled(Boolean(cred));
-              onAiConfigured?.(cred);
-            }}
-          />
-        </div>
-      )}
+      <p className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+        <Icon name="info" size={13} className="shrink-0" />
+        <span>Cross-checked against your exam pattern.</span>
+      </p>
     </div>
   );
 }

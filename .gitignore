@@ -38,6 +38,7 @@ videos/*
 .impeccable/graphite/
 .impeccable/ask-mobile/
 .impeccable/ask-final/
+.impeccable/ask-composer-probe/
 .impeccable/auth-redesign/
 .tmp-verify/*
 

@@ -35,16 +35,24 @@ export const maxDuration = 60;
 const MAX_IMAGE_CHARS = 3_500_000;
 const IMAGE_DATA_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 
-const bodySchema = z.object({
-  text: z.string().min(1),
-  images: z
-    .array(z.string().regex(IMAGE_DATA_URL, "Send a PNG, JPEG, or WebP image."))
-    .max(2)
-    .optional(),
-  // The exam/tier the add form is scoped to; defaults to the active exam.
-  examId: z.string().min(1).max(40).optional(),
-  tierId: z.string().min(1).max(40).optional(),
-});
+const bodySchema = z
+  .object({
+    text: z.string(),
+    images: z
+      .array(z.string().regex(IMAGE_DATA_URL, "Send a PNG, JPEG, or WebP image."))
+      .max(2)
+      .optional(),
+    // The exam/tier the add form is scoped to; defaults to the active exam.
+    examId: z.string().min(1).max(40).optional(),
+    tierId: z.string().min(1).max(40).optional(),
+  })
+  // A screenshot alone is a complete input: the composer's field may be empty
+  // and the scorecard may be the image. The length ceiling stays below, so an
+  // over-long paste still answers 413 with its own actionable message.
+  .refine((body) => body.text.trim().length > 0 || (body.images?.length ?? 0) > 0, {
+    message: "Paste a scorecard or attach a screenshot.",
+    path: ["text"],
+  });
 
 export async function POST(request: Request) {
   let user: AccountUser | null = null;

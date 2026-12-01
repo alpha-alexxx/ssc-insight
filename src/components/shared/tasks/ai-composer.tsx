@@ -27,6 +27,21 @@ import { cn } from "@/lib/utils";
 import { useInvalidateTodos, useTodoList } from "@/components/use-todos-data";
 import type { Task, TaskDraft, TaskListResponse, Subtask } from "./types";
 
+/**
+ * A run the host's composer submitted: `id` changes per send (so the same
+ * prompt can run twice) and `signal` is the host's Stop button.
+ */
+export type TodoToolRun = {
+  id: string;
+  prompt: string;
+  date?: string;
+  endDate?: string;
+  signal?: AbortSignal;
+};
+
+/** The planning window a host's composer pill is showing. */
+export type TodoWindow = { date: string; endDate: string };
+
 /** "Mon 3 Nov" — the compact date the ledger rows lead with. */
 function weekdayDateLabel(iso: string): string {
   if (!iso) return "Needs date";
@@ -38,13 +53,13 @@ const fieldLabel =
   "text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground";
 
 /** Calendar dates stay independent of the browser's UTC offset. */
-function isoToCalendarDate(iso: string): Date | null {
+export function isoToCalendarDate(iso: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!match) return null;
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
 }
 
-function calendarDateToIso(date: Date): string {
+export function calendarDateToIso(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
@@ -52,7 +67,7 @@ function addCalendarDays(date: Date, days: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 }
 
-const PLANNING_DATE_PRESETS: DateRangePreset[] = [
+export const PLANNING_DATE_PRESETS: DateRangePreset[] = [
   { label: "Today", range: (today) => ({ start: today, end: today }) },
   ...[7, 14, 30].map((days) => ({
     label: `Next ${days} days`,
@@ -149,12 +164,17 @@ export function TodoAiComposer({
   onApplied,
   initialSuggestion,
   onDirtyChange,
+  run,
+  range,
+  onRangeChange,
+  onBusyChange,
 }: {
   onChanged?: () => void;
   compact?: boolean;
   /** "page" renders the slim prompt + the takeover ledger for the /ask
-   * composer; "panel" is that same slim flow inside the composer's expanding
-   * tool panel; "compact" is the sheet/planner behavior. */
+   * composer; "panel" is output only — the /ask composer owns the prompt, the
+   * window and the send, and this renders just the run's progress, questions
+   * and review ledger; "compact" is the sheet/planner behavior. */
   variant?: "compact" | "page" | "panel";
   /** Live AI status; when false in sheet/dialog mode, shows provider setup. */
   configured?: boolean;
@@ -169,6 +189,14 @@ export function TodoAiComposer({
   initialSuggestion?: InitialSuggestion;
   /** Reports whether the tool contains unapplied prompt or review work. */
   onDirtyChange?: (dirty: boolean) => void;
+  /** A run submitted from the host's composer. */
+  run?: TodoToolRun | null;
+  /** The window the host's composer pill is showing (panel variant). */
+  range?: TodoWindow;
+  /** Reports a window picked here — the clarifying answer — back to the pill. */
+  onRangeChange?: (window: TodoWindow) => void;
+  /** Reports the generation/apply state so a host can own the send button. */
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const slim = compact || variant === "page" || variant === "panel";
 
@@ -209,6 +237,10 @@ export function TodoAiComposer({
       onApplied={onApplied}
       initialSuggestion={initialSuggestion}
       onDirtyChange={onDirtyChange}
+      run={run}
+      range={range}
+      onRangeChange={onRangeChange}
+      onBusyChange={onBusyChange}
     />
   );
 }
@@ -221,6 +253,10 @@ function TodoAiComposerInner({
   onApplied,
   initialSuggestion,
   onDirtyChange,
+  run,
+  range,
+  onRangeChange,
+  onBusyChange,
 }: {
   onChanged?: () => void;
   compact?: boolean;
@@ -229,6 +265,10 @@ function TodoAiComposerInner({
   onApplied?: (count: number, labels: string[]) => void;
   initialSuggestion?: InitialSuggestion;
   onDirtyChange?: (dirty: boolean) => void;
+  run?: TodoToolRun | null;
+  range?: TodoWindow;
+  onRangeChange?: (window: TodoWindow) => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const page = variant === "page";
   const panel = variant === "panel";
@@ -236,8 +276,14 @@ function TodoAiComposerInner({
 
   const [open, setOpen] = useState(slim);
   const [prompt, setPrompt] = useState(initialSuggestion?.title ?? "");
-  const [date, setDate] = useState(initialSuggestion?.dueDate ?? "");
-  const [endDate, setEndDate] = useState("");
+  const [ownWindow, setOwnWindow] = useState<TodoWindow>({
+    date: initialSuggestion?.dueDate ?? "",
+    endDate: "",
+  });
+  // The host's composer pill owns the window when there is one; the clarifying
+  // answer writes through both, so the pill and this engine never disagree.
+  const date = range?.date ?? ownWindow.date;
+  const endDate = range?.endDate ?? ownWindow.endDate;
   const startCalendarDate = isoToCalendarDate(date);
   const selectedRange =
     startCalendarDate === null
@@ -263,18 +309,19 @@ function TodoAiComposerInner({
   const [genFailed, setGenFailed] = useState(false);
   /** The apply is in flight: the plan's rows tick from pending to running. */
   const [applying, setApplying] = useState(false);
-  /** Panel defaults: every *new* todo the draft proposes starts with these. */
-  const [defaultPriority, setDefaultPriority] = useState("normal");
-  const [defaultStatus, setDefaultStatus] = useState("todo");
 
   const token = useRef(crypto.randomUUID());
   const abortRef = useRef<AbortController | null>(null);
+  /** The last host run this engine started, so a repeat send starts a new one. */
+  const lastRun = useRef<string | null>(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const showLedger = Boolean(reviewing && draft && !draft.needsDates);
   const takeover = page && showLedger;
-  const dirty = Boolean(prompt || date || endDate || draft);
+  // In the /ask panel the prompt and the window belong to the composer, so the
+  // only thing that could be lost is a parsed draft awaiting review.
+  const dirty = panel ? Boolean(draft) : Boolean(prompt || date || endDate || draft);
 
   /** The picked clarifying answer, so the card keeps showing what was chosen. */
   const clarifyingAnswer = !date
@@ -306,16 +353,42 @@ function TodoAiComposerInner({
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
 
-  function selectDateRange(range: DateRange) {
-    setDate(calendarDateToIso(range.start));
-    setEndDate(calendarDateToIso(range.end));
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
+
+  // A send from the host's composer. The host owns the text, the window and the
+  // abort; this only runs the request it asked for.
+  useEffect(() => {
+    if (!run || run.id === lastRun.current) return;
+    lastRun.current = run.id;
+    void generate({
+      prompt: run.prompt,
+      date: run.date,
+      endDate: run.endDate,
+      signal: run.signal,
+    });
+    // Keyed on the run object alone: generate reads the run it is handed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run]);
+
+  /** One writer for the window, so the host's pill and this engine agree. */
+  function setWindow(next: TodoWindow) {
+    setOwnWindow(next);
+    onRangeChange?.(next);
+  }
+
+  function selectDateRange(picked: DateRange) {
+    setWindow({
+      date: calendarDateToIso(picked.start),
+      endDate: calendarDateToIso(picked.end),
+    });
   }
 
   function reset() {
     abortRef.current?.abort();
     setPrompt("");
-    setDate("");
-    setEndDate("");
+    setWindow({ date: "", endDate: "" });
     setDraft(null);
     setReviewing(false);
     setSelected([]);
@@ -334,14 +407,27 @@ function TodoAiComposerInner({
     (reference.data?.total ?? 0) > existingTodos.length;
   const loadTodoReference = reference.refresh;
 
-  async function generate(overrides?: { date?: string; endDate?: string }) {
+  async function generate(overrides?: {
+    prompt?: string;
+    date?: string;
+    endDate?: string;
+    signal?: AbortSignal;
+  }) {
     // A clarifying answer sets the range and re-asks in the same tick, so the
-    // date travels with the call instead of being read from stale state.
+    // date travels with the call instead of being read from stale state; a run
+    // from the host's composer carries its prompt the same way.
+    const askPrompt = overrides?.prompt ?? prompt;
     const askDate = overrides?.date ?? date;
     const askEndDate = overrides?.endDate ?? endDate;
+    if (overrides?.signal?.aborted) return;
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    // The host's Stop is one more way to abort this request, so the composer's
+    // send button and the progress card's Cancel both land on the same fetch.
+    overrides?.signal?.addEventListener("abort", () => controller.abort(), {
+      once: true,
+    });
     setBusy(true);
     setError("");
     setSuccess("");
@@ -356,15 +442,15 @@ function TodoAiComposerInner({
         method: "POST",
         signal: controller.signal,
         body: JSON.stringify({
-          prompt,
+          prompt: askPrompt,
           date: askDate || undefined,
           endDate: askEndDate || undefined,
         }),
       });
       if (controller.signal.aborted) return;
-      // The panel's defaults are the user's, not the model's: a new todo the
-      // draft proposes lands with the chosen priority and status, and every
-      // row stays editable in the ledger below.
+      // A new todo starts as "to do" and takes the priority the model judged
+      // for it; an update keeps whatever it proposes for the existing task.
+      // Every row stays editable in the ledger below.
       const proposed: DraftResponse = panel
         ? {
             ...result,
@@ -374,8 +460,7 @@ function TodoAiComposerInner({
                     ...op,
                     data: {
                       ...op.data,
-                      priority: defaultPriority as TaskDraft["priority"],
-                      status: defaultStatus as TaskDraft["status"],
+                      status: "todo" as TaskDraft["status"],
                     },
                   }
                 : op,
@@ -990,6 +1075,92 @@ function TodoAiComposerInner({
     );
   }
 
+  // ── /ask panel: output only ──
+  // The composer owns the prompt, the window pill and the Send, so this renders
+  // just what the run produced: its progress, the one question it asked, and
+  // the classified failure. Nothing here asks for a date again or for a
+  // priority — the window lives in the composer and the model picks priority.
+  if (panel) {
+    if (!busy && !error && !success && !draft?.needsDates) return null;
+
+    return (
+      <section className="flex flex-col gap-3" aria-label="AI todo run">
+        {draft?.needsDates && (
+          <ClarifyingQuestion
+            question={
+              draft.question ?? "Which date or date range should these todos use?"
+            }
+            detail="Pick a window and the draft is prepared again with it."
+            options={DATE_CHOICES.map((choice) => ({
+              id: choice.id,
+              label: choice.label,
+              description: choice.description,
+            }))}
+            allowOther
+            otherLabel="Use the window in the composer"
+            answer={clarifyingAnswer}
+            onAnswer={(chosen) => {
+              const picked = dateRangeForChoice(chosen.ids[0]);
+              if (picked) selectDateRange(picked);
+              void generate({
+                date: calendarDateToIso(picked?.start ?? new Date()),
+                endDate: calendarDateToIso(picked?.end ?? picked?.start ?? new Date()),
+              });
+            }}
+            onSkip={() => {
+              const today = istTodayIso();
+              setWindow({ date: today, endDate: today });
+              void generate({ date: today, endDate: today });
+            }}
+            skippedText="Using today"
+          />
+        )}
+
+        {busy && (
+          <TaskProgress
+            title={draft ? "Revising the draft" : "Preparing a draft"}
+            status="running"
+            phases={["Reading your request", "Drafting changes"]}
+            phase={0}
+            startedAt={startedAt ?? undefined}
+            message="Nothing is saved until you apply the draft."
+            onCancel={busy ? () => abortRef.current?.abort() : undefined}
+          />
+        )}
+
+        {error && genFailed && (
+          <TaskProgress
+            title={draft ? "Revising the draft" : "Preparing a draft"}
+            status="error"
+            phases={["Reading your request", "Drafting changes"]}
+            phase={0}
+            startedAt={startedAt ?? undefined}
+            errorText={error}
+            onRetry={() => void generate()}
+          />
+        )}
+
+        {error && !genFailed && (
+          <p
+            role="alert"
+            className="border-l-2 border-l-destructive bg-destructive/10 px-3 py-2 text-xs leading-relaxed text-destructive"
+          >
+            {error}
+          </p>
+        )}
+
+        {success && (
+          <p
+            role="status"
+            className="border-l-2 border-l-success bg-success/10 px-3 py-2 text-xs leading-relaxed text-success"
+          >
+            {success}
+          </p>
+        )}
+      </section>
+    );
+  }
+
   // ── Step 1: Prompt & Dates Compose Step ──
   return (
     <section
@@ -1079,34 +1250,6 @@ function TodoAiComposerInner({
               />
             </div>
 
-            {panel && (
-              <div className="grid gap-2 sm:grid-cols-2">
-                <Select
-                  label="Default priority"
-                  value={defaultPriority}
-                  onValueChange={setDefaultPriority}
-                  options={[
-                    { value: "low", label: "Low" },
-                    { value: "normal", label: "Normal" },
-                    { value: "high", label: "High" },
-                  ]}
-                  disabled={busy}
-                  block
-                />
-                <Select
-                  label="Default status"
-                  value={defaultStatus}
-                  onValueChange={setDefaultStatus}
-                  options={[
-                    { value: "todo", label: "To do" },
-                    { value: "in_progress", label: "In progress" },
-                  ]}
-                  disabled={busy}
-                  block
-                />
-              </div>
-            )}
-
             {draft?.needsDates && (
               <ClarifyingQuestion
                 question={
@@ -1136,8 +1279,7 @@ function TodoAiComposerInner({
                   // The route needs a date to draft against; "today" is the
                   // honest default when the person declines to pick one.
                   const today = istTodayIso();
-                  setDate(today);
-                  setEndDate(today);
+                  setWindow({ date: today, endDate: today });
                   void generate({ date: today, endDate: today });
                 }}
                 skippedText="Using today"
@@ -1194,7 +1336,7 @@ function TodoAiComposerInner({
                       size="sm"
                       disabled={busy}
                       onClick={() => {
-                        if (!date) setDate(istTodayIso());
+                        if (!date) setWindow({ date: istTodayIso(), endDate: endDate || istTodayIso() });
                         setPrompt(value);
                       }}
                     >
