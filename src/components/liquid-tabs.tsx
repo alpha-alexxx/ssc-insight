@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { AnimateIcon } from "@animate-ui/react/icons";
 import {
   INTERACTION_FOCUS,
   MATERIAL_RECESS,
@@ -508,34 +509,36 @@ export function LiquidTabs({
                 className: `${cell} cursor-pointer text-transparent aria-disabled:cursor-default ${INTERACTION_FOCUS} [&_svg]:opacity-0`,
               };
               return tab.href ? (
-                <a
-                  key={tab.value}
-                  {...shared}
-                  href={tab.disabled ? undefined : tab.href}
-                  aria-current={on ? "page" : undefined}
-                  aria-label={tab.ariaLabel}
-                  aria-disabled={tab.disabled || undefined}
-                  onClick={() => !tab.disabled && pick(tab.value)}
-                >
-                  {tab.icon}
-                  {tab.label}
-                </a>
+                <AnimateIcon key={tab.value} animateOnHover animateOnTap asChild>
+                  <a
+                    {...shared}
+                    href={tab.disabled ? undefined : tab.href}
+                    aria-current={on ? "page" : undefined}
+                    aria-label={tab.ariaLabel}
+                    aria-disabled={tab.disabled || undefined}
+                    onClick={() => !tab.disabled && pick(tab.value)}
+                  >
+                    {tab.icon}
+                    {tab.label}
+                  </a>
+                </AnimateIcon>
               ) : (
-                <button
-                  key={tab.value}
-                  {...shared}
-                  type="button"
-                  role="tab"
-                  aria-selected={on}
-                  aria-label={tab.ariaLabel}
-                  aria-controls={tab.panelId}
-                  aria-disabled={tab.disabled || undefined}
-                  tabIndex={on ? 0 : -1}
-                  onClick={() => !tab.disabled && pick(tab.value)}
-                >
-                  {tab.icon}
-                  {tab.label}
-                </button>
+                <AnimateIcon key={tab.value} animateOnHover animateOnTap asChild>
+                  <button
+                    {...shared}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    aria-label={tab.ariaLabel}
+                    aria-controls={tab.panelId}
+                    aria-disabled={tab.disabled || undefined}
+                    tabIndex={on ? 0 : -1}
+                    onClick={() => !tab.disabled && pick(tab.value)}
+                  >
+                    {tab.icon}
+                    {tab.label}
+                  </button>
+                </AnimateIcon>
               );
             })}
           </div>

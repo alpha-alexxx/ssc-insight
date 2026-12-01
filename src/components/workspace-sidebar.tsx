@@ -13,6 +13,7 @@ import { PlainIcon } from "@/components/icon";
 import { LiquidNav } from "@/components/liquid-nav";
 import { Tooltip } from "@/components/tooltip";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { AnimateIcon } from "@animate-ui/react/icons";
 import { PanelLeftIcon } from "@/components/animate-ui/icons/hugeicons/panel-left";
 import { PlusSignIcon } from "@/components/animate-ui/icons/hugeicons/plus-sign";
 import { ChevronUpDown } from "@/components/animate-ui/icons/chevron-up-down";
@@ -124,49 +125,51 @@ function NavItem({
   const isTodayPlan = item.view === "plan";
 
   const link = (
-    <Link
-      href={item.href}
-      aria-current={active ? "page" : undefined}
-      onClick={onNavigate}
-      data-liquid-nav={item.view}
-      className={cn(
-        "group relative flex h-9 items-center rounded-xl text-[13px] outline-none transition-[color,background-color] duration-200 focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
-        expanded
-          ? "w-full justify-start gap-2.5 px-3"
-          : "mx-auto size-9 justify-center px-0",
-        // Active background is painted and animated by LiquidNav behind the list.
-        active
-          ? "font-semibold text-primary-foreground"
-          : "font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-      )}
-    >
-      <span
+    <AnimateIcon animateOnHover animateOnTap asChild>
+      <Link
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        onClick={onNavigate}
+        data-liquid-nav={item.view}
         className={cn(
-          "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
-          !active && "text-muted-foreground group-hover:text-foreground",
+          "group relative flex h-9 items-center rounded-xl text-[13px] outline-none transition-[color,background-color] duration-200 focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
+          expanded
+            ? "w-full justify-start gap-2.5 px-3"
+            : "mx-auto size-9 justify-center px-0",
+          // Active background is painted and animated by LiquidNav behind the list.
+          active
+            ? "font-semibold text-primary-foreground"
+            : "font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground",
         )}
       >
-        <PlainIcon name={VIEW_META[item.view].icon} size={16} tone="current" />
-      </span>
-
-      {expanded && (
-        <>
-          <span className="min-w-0 flex-1 truncate">{item.label}</span>
-          {isTodayPlan && (
-            <span
-              className={cn(
-                "shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-tight transition-colors duration-200",
-                active
-                  ? "bg-primary-foreground/20 text-primary-foreground"
-                  : " bg-primary/10 text-primary ring-1 ring-primary/20 group-hover:bg-primary/15",
-              )}
-            >
-              Today
-            </span>
+        <span
+          className={cn(
+            "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
+            !active && "text-muted-foreground group-hover:text-foreground",
           )}
-        </>
-      )}
-    </Link>
+        >
+          <PlainIcon name={VIEW_META[item.view].icon} size={16} tone="current" />
+        </span>
+
+        {expanded && (
+          <>
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            {isTodayPlan && (
+              <span
+                className={cn(
+                  "shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-tight transition-colors duration-200",
+                  active
+                    ? "bg-primary-foreground/20 text-primary-foreground"
+                    : " bg-primary/10 text-primary ring-1 ring-primary/20 group-hover:bg-primary/15",
+                )}
+              >
+                Today
+              </span>
+            )}
+          </>
+        )}
+      </Link>
+    </AnimateIcon>
   );
 
   if (expanded) return link;

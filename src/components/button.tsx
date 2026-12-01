@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { AnimateIcon } from "@animate-ui/react/icons";
 import { TextMorph } from "./text-morph";
 import {
   EASE_OUT,
@@ -296,18 +297,22 @@ export function Button({
 
   return (
     <>
-      <button
-        ref={innerRef}
-        type={props.type ?? "button"}
-        disabled={disabled}
-        aria-disabled={isInert ? true : undefined}
-        aria-busy={isBusy ? true : undefined}
-        onClick={handleClick}
-        className={`relative inline-flex items-center justify-center font-medium select-none whitespace-nowrap cursor-pointer rounded-xl disabled:cursor-default disabled:opacity-45 ${variant === "link" ? "transition-colors" : INTERACTION_PRESS} ${FOCUS} ${
-          toneClass
-        } ${cfg.height} ${cfg.padding} ${cfg.fontSize} ${className}`}
-        {...props}
-      >
+      {/* The button owns the hover, so an icon anywhere inside it animates
+          when the whole button is hovered, not just the glyph's own box.
+          `asChild` keeps the rendered element a plain <button>. */}
+      <AnimateIcon animateOnHover animateOnTap asChild>
+        <button
+          ref={innerRef}
+          type={props.type ?? "button"}
+          disabled={disabled}
+          aria-disabled={isInert ? true : undefined}
+          aria-busy={isBusy ? true : undefined}
+          onClick={handleClick}
+          className={`relative inline-flex items-center justify-center font-medium select-none whitespace-nowrap cursor-pointer rounded-xl disabled:cursor-default disabled:opacity-45 ${variant === "link" ? "transition-colors" : INTERACTION_PRESS} ${FOCUS} ${
+            toneClass
+          } ${cfg.height} ${cfg.padding} ${cfg.fontSize} ${className}`}
+          {...props}
+        >
         {/* Leading Icon / Status Slot with explicit width, height, and marginRight */}
         {size !== "icon" && (
           <span
@@ -374,7 +379,8 @@ export function Button({
             {trailingIcon}
           </span>
         )}
-      </button>
+        </button>
+      </AnimateIcon>
 
       {/* Screen Reader live region outside button */}
       {isAsyncFlow && (
