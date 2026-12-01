@@ -9,6 +9,8 @@ import { test } from "node:test";
  *   1. The root was sized `100dvh − 52px − 2rem` while the real chrome is
  *      56px header + 16px×2 wrapper padding = 5.5rem, so the page — not the
  *      conversation — scrolled, and the Android keyboard pushed it further.
+ *      (The where-you-are strip later added 2rem here; it moved into the
+ *      header row, so 5.5rem is the whole chrome again.)
  *   2. Three mode chips (Chat/Todos/Mock) plus the ring plus the model badge
  *      wrapped across two rows inside a 375px composer.
  *   3. The context panel had no Sheet below lg: the popover-only regression
@@ -43,20 +45,19 @@ const answer = code(source("src/app/(workspace)/ask/_ask/AskMessage.tsx"));
 const page = code(source("src/app/(workspace)/ask/page.tsx"));
 
 test("the root is sized by the real chrome, not a guessed header height", () => {
-  // 56px sticky header + the universal where-you-are strip (~2rem: its pt-3
-  // and one 13px crumb line) + the TWO nested py-4 wrappers (SidebarInset's
-  // main and .workspace-content) = 7.5rem on phones; md:py-5 twice = 8rem
-  // from md. The first cut guessed one wrapper and left 32px of page scroll;
-  // the strip joined the chrome when the breadcrumb went universal.
+  // 56px sticky header — which now carries the where-you-are trail in its own
+  // row, so there is no strip beneath it — plus the TWO nested py-4 wrappers
+  // (SidebarInset's main and .workspace-content) = 5.5rem on phones; md:py-5
+  // twice = 6rem from md. The strip used to add another 2rem here; it is gone.
   assert.match(
     view,
-    /h-\[calc\(100dvh-7\.5rem\)\]/,
-    "mobile root height = 56px header + the where-you-are strip + top wrapper padding; the bottom padding is returned via -mb-8",
+    /h-\[calc\(100dvh-5\.5rem\)\]/,
+    "mobile root height = 56px header + top wrapper padding; the bottom padding is returned via -mb-8",
   );
   assert.match(
     view,
-    /md:h-\[calc\(100dvh-8rem\)\]/,
-    "md: the height adds the returned bottom padding back (3.5+2.5+2)",
+    /md:h-\[calc\(100dvh-6rem\)\]/,
+    "md: the height adds the returned bottom padding back (3.5+2.5)",
   );
   assert.ok(
     !/app-header-h/.test(view),
@@ -256,7 +257,7 @@ test("the composer dock reaches the screen edge", () => {
   assert.match(view, /md:-mb-10/, "and 2×20px from md");
   assert.match(
     view,
-    /h-\[calc\(100dvh-7\.5rem\)\]/,
+    /h-\[calc\(100dvh-5\.5rem\)\]/,
     "the column height adds the returned padding back",
   );
 });

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/button";
@@ -12,7 +12,7 @@ import {
   WorkspaceSidebarBody,
   VIEW_META,
 } from "@/components/workspace-sidebar";
-import { Breadcrumb } from "@/components/breadcrumb";
+import { Breadcrumb, type Crumb } from "@/components/breadcrumb";
 import { VIEW_HREF, type AppView } from "@/lib/routes";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
@@ -37,8 +37,9 @@ const SIDEBAR_COOKIE = "sidebar_state";
  *
  * The sidebar owns expanded/collapsed (persisted in `sidebar_state` so the
  * server layout can paint it right) and the mobile Sheet; the shell keeps
- * the header (open/collapse trigger, search, theme), the where-you-are
- * breadcrumb, route intent, and the page frame. Exam/tier scope lives in the
+ * the header (open/collapse trigger, the where-you-are trail, search, theme),
+ * route intent, and the page frame. The trail lives IN the header row, so the
+ * page column begins directly under one band. Exam/tier scope lives in the
  * sidebar's account menu. Everything visual is a house primitive (Button,
  * Sheet, Tooltip, ThemeToggle) over the six-palette token set.
  */
@@ -87,6 +88,17 @@ export function AppFrame({
   }, []);
 
   const router = useRouter();
+  // The one universal trail: the workspace root (a link to the dashboard) then
+  // the page name. It rides in the app header, so the page column starts right
+  // under one band instead of under a header plus a strip. On phones the root
+  // crumb folds away and the header keeps the page name alone.
+  const crumbs: Crumb[] = useMemo(
+    () => [
+      { label: "Workspace", href: VIEW_HREF.dashboard, hideOnPhone: true },
+      { label: VIEW_META[view].label },
+    ],
+    [view],
+  );
   const go = (next: "settings" | "trash") => {
     router.push(VIEW_HREF[next]);
     setMobileOpen(false);
@@ -154,28 +166,13 @@ export function AppFrame({
         )}
       >
         <AppHeader
+          crumbs={crumbs}
           onOpenSearch={onOpenSearch}
           onToggleSidebar={toggleExpanded}
           onOpenMobileNav={() => setMobileOpen(true)}
           sidebarExpanded={expanded}
           searchSlot={searchSlot}
         />
-        {/* Where-you-are strip: under the app bar so the header row stays
-            clean — two crumbs, "Workspace" (a link to the dashboard) then the
-            page (aria-current). Universal: /ask included; its height budget
-            accounts for the strip. */}
-        <nav
-          aria-label="Breadcrumb"
-          className="mx-auto w-full max-w-[1560px] px-3 pt-3 sm:px-5"
-        >
-          <Breadcrumb
-            items={[
-              { label: "Workspace", href: VIEW_HREF.dashboard },
-              { label: VIEW_META[view].label },
-            ]}
-            className="min-w-0"
-          />
-        </nav>
         <main
           id="main-content"
           tabIndex={-1}
@@ -191,15 +188,20 @@ export function AppFrame({
 /**
  * Top-of-app navigation bar. Full-bleed: pinned to the top, left, and right
  * of the viewport. Only the bottom edge carries a hairline — the other three
- * edges are the viewport itself.
+ * edges are the viewport itself. It also owns the where-you-are trail: the
+ * trail sits in the header row, after the nav trigger, so there is no second
+ * band between the chrome and `<main>`.
  */
 export function AppHeader({
+  crumbs,
   onOpenSearch,
   onToggleSidebar,
   onOpenMobileNav,
   sidebarExpanded,
   searchSlot,
 }: {
+  /** The workspace trail — root link then the page (`aria-current`). */
+  crumbs: Crumb[];
   onOpenSearch: () => void;
   onToggleSidebar: () => void;
   onOpenMobileNav: () => void;
@@ -239,6 +241,14 @@ export function AppHeader({
           </Button>
         </Tooltip>
       )}
+
+      {/* Where you are, in the header row itself: trigger · trail · controls.
+          The trail sits at its intrinsic width and yields first when the row is
+          tight (`min-w-0` lets its own labels ellipsize), so the pill keeps the
+          definite-width parent its `w-full` face needs. Phones drop the
+          "Workspace ›" crumb (max-sm inside the breadcrumb), leaving the page
+          name alone beside the pill and the theme toggle. */}
+      <Breadcrumb items={crumbs} className="min-w-0" />
 
       {/* The pill claims the free width on phones; from `sm` it is the fixed pill
           it has always been, so the header's existing balance is untouched. */}

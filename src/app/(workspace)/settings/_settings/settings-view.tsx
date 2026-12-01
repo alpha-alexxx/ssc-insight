@@ -170,8 +170,8 @@ function SettingsBody({
 
       {/* ── Content column ── */}
       <div className={cn("min-w-0 max-w-full space-y-4")}>
-        {/* Where-you-are is the shell's universal breadcrumb strip; the
-            save bar below carries the dirty state, so no local pill. */}
+        {/* Where-you-are is the app header's universal trail; the save bar
+            below carries the dirty state, so no local pill. */}
 
         {/* Active panel */}
         <AnimatePresence mode="wait" initial={false}>
