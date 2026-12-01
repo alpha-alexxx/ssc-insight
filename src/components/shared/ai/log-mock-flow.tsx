@@ -73,6 +73,9 @@ function SubjectRoster({
   onBack,
   onContinue,
   error,
+  reasoning,
+  startedAt,
+  status,
 }: {
   draft: ExtractionDraft;
   shape: PatternShape;
@@ -81,6 +84,9 @@ function SubjectRoster({
   onBack: () => void;
   onContinue: () => void;
   error: string;
+  reasoning?: string;
+  startedAt?: number | null;
+  status?: "running" | "done" | "error";
 }) {
   const blockers = draft.issues.filter((issue) => issue.severity === "blocker");
   const warnings = draft.issues.filter((issue) => issue.severity === "warning");
@@ -152,6 +158,15 @@ function SubjectRoster({
 
   return (
     <div className="flex flex-col">
+      {reasoning && (
+        <ThinkingTrace
+          variant="reasoning"
+          status={status ?? "done"}
+          startedAt={startedAt ?? undefined}
+          steps={reasoningSteps(reasoning)}
+          className="mb-2.5 text-[12.5px] [&_svg]:size-3.5"
+        />
+      )}
       {/* ── Roster Header & Metadata ── */}
       <div className="shrink-0 border-b border-border/60 pb-3.5 pt-1">
         <div className="flex items-start justify-between gap-3">
@@ -580,6 +595,9 @@ export function LogMockFlow({
             onUse={useReviewed}
             onBack={() => setReviewing("roster")}
             onDiscard={reset}
+            reasoning={reasoning}
+            startedAt={startedAt}
+            status={busy ? "running" : aiFailed ? "error" : "done"}
           />
         </div>
       </div>
@@ -597,6 +615,9 @@ export function LogMockFlow({
         onBack={reset}
         onContinue={useReviewed}
         error={error}
+        reasoning={reasoning}
+        startedAt={startedAt}
+        status={busy ? "running" : aiFailed ? "error" : "done"}
       />
     );
   }

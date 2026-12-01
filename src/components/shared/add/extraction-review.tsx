@@ -2,6 +2,13 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/icon";
+import { ThinkingTrace } from "@/components/thinking-trace";
+import { Input } from "@/components/input";
+import { Select } from "@/components/select";
+import { Collapsible } from "@/components/collapsible";
+import { Badge } from "@/components/badge";
+import { Button } from "@/components/button";
+import { cn } from "@/lib/utils";
 import {
   SUBJECTS,
   type AttemptInput,
@@ -14,19 +21,26 @@ import {
   type ExtractedSubjectDraft,
   type ExtractionDraft,
 } from "@/lib/ai/extraction";
-import { Button } from "@/components/button";
+
+/** One row per sentence of live reasoning; empty text renders nothing. */
+function reasoningSteps(text: string) {
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .filter(Boolean)
+    .map((label) => ({ label }));
+}
 
 function optionalNumber(value: string) {
   return value === "" ? null : Number(value);
 }
 
 function NullableDuration({
+  id,
   value,
-  subject,
   onChange,
 }: {
+  id: string;
   value: number | null;
-  subject: string;
   onChange: (value: number | null) => void;
 }) {
   const formatted =
@@ -42,7 +56,6 @@ function NullableDuration({
     setText(formatted);
   }
   const [error, setError] = useState("");
-  const errorId = `${subject.toLowerCase().replaceAll(" ", "-")}-time-error`;
 
   function commit() {
     if (!text.trim()) {
@@ -66,27 +79,20 @@ function NullableDuration({
   }
 
   return (
-    <label>
-      Time (hh:mm:ss)
-      <input
-        aria-label={`${subject} time`}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? errorId : undefined}
-        inputMode="numeric"
-        placeholder="blank if not reported"
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value);
-          if (error) setError("");
-        }}
-        onBlur={commit}
-      />
-      {error && (
-        <span id={errorId} className="mt-1 text-[11px] text-danger">
-          {error}
-        </span>
-      )}
-    </label>
+    <Input
+      id={id}
+      label="Time (hh:mm:ss)"
+      error={error || undefined}
+      hint={!error ? "Blank if not reported" : undefined}
+      inputMode="numeric"
+      placeholder="blank if not reported"
+      value={text}
+      onChange={(event) => {
+        setText(event.target.value);
+        if (error) setError("");
+      }}
+      onBlur={commit}
+    />
   );
 }
 
@@ -109,7 +115,10 @@ function FieldIssues({
       {entries.map((entry, index) => (
         <p
           key={`${entry.code}-${index}`}
-          className={entry.severity === "blocker" ? "text-xs text-danger" : "text-xs text-warning"}
+          className={cn(
+            "text-xs",
+            entry.severity === "blocker" ? "text-destructive" : "text-warning",
+          )}
         >
           {entry.message}
         </p>
@@ -118,6 +127,12 @@ function FieldIssues({
   );
 }
 
+const MOCK_TYPE_OPTIONS = [
+  { value: "full", label: "Full mock" },
+  { value: "subject", label: "Subject mock" },
+  { value: "sectional", label: "Sectional mock" },
+];
+
 export function ExtractionReview({
   draft,
   shape,
@@ -125,6 +140,9 @@ export function ExtractionReview({
   onUse,
   onBack,
   onDiscard,
+  reasoning,
+  startedAt,
+  status,
 }: {
   draft: ExtractionDraft;
   /** The tier pattern the extraction targets — validates counts/sections. */
@@ -133,6 +151,9 @@ export function ExtractionReview({
   onUse: () => void;
   onBack: () => void;
   onDiscard: () => void;
+  reasoning?: string;
+  startedAt?: number | null;
+  status?: "running" | "done" | "error";
 }) {
   const blockers = draft.issues.filter((entry) => entry.severity === "blocker");
   const warnings = draft.issues.filter((entry) => entry.severity === "warning");
@@ -167,12 +188,21 @@ export function ExtractionReview({
 
   return (
     <section className="space-y-0" aria-label="Review AI extraction">
+      {reasoning && (
+        <ThinkingTrace
+          variant="reasoning"
+          status={status ?? "done"}
+          startedAt={startedAt ?? undefined}
+          steps={reasoningSteps(reasoning)}
+          className="mb-2.5 text-[12.5px] [&_svg]:size-3.5"
+        />
+      )}
       <div className="border-y border-border bg-muted/40 px-3 py-3 sm:px-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="font-serif text-lg">Draft status</h3>
-          <span className="section-label">
-            {draft.confidence} AI confidence
-          </span>
+          <Badge tone="neutral" outline size="sm">
+            {`${String(draft.confidence)} AI confidence`}
+          </Badge>
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
           Edit any uncertain value. This step only prepares the form; it does not save.
@@ -180,14 +210,17 @@ export function ExtractionReview({
         {(blockers.length > 0 || warnings.length > 0 || draft.modelWarnings.length > 0) && (
           <div className="mt-4 border-t border-border pt-3" role="status">
             {blockers.length > 0 && (
-              <p className="text-sm font-medium text-danger">
+              <p className="text-sm font-medium text-destructive">
                 Resolve {blockers.length} highlighted field{blockers.length === 1 ? "" : "s"} before continuing.
               </p>
             )}
             {draft.issues.slice(0, 4).map((entry, index) => (
               <p
                 key={`${entry.code}-summary-${index}`}
-                className={entry.severity === "blocker" ? "mt-1 text-xs text-danger" : "mt-1 text-xs text-warning"}
+                className={cn(
+                  "mt-1 text-xs",
+                  entry.severity === "blocker" ? "text-destructive" : "text-warning",
+                )}
               >
                 {entry.message}
               </p>
@@ -209,69 +242,56 @@ export function ExtractionReview({
       <div className="border-b border-border py-4">
         <h4 className="font-serif text-base">Mock details</h4>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label>
-            Mock name
-            <input
-              maxLength={150}
-              aria-invalid={hasBlocker("name")}
-              value={draft.name ?? ""}
-              onChange={(event) => update({ name: event.target.value || null })}
-            />
-            <FieldIssues draft={draft} path="name" />
-          </label>
-          <label>
-            Platform
-            <input
-              maxLength={80}
-              aria-invalid={hasBlocker("platform")}
-              value={draft.platform ?? ""}
-              onChange={(event) => update({ platform: event.target.value || null })}
-            />
-            <FieldIssues draft={draft} path="platform" />
-          </label>
-          <label>
-            Completed on
-            <input
-              type="date"
-              aria-invalid={hasBlocker("date")}
-              value={draft.date ?? ""}
-              onChange={(event) => update({ date: event.target.value || null })}
-            />
-            <FieldIssues draft={draft} path="date" />
-          </label>
-          <label>
-            Mock type
-            <select
-              aria-invalid={hasBlocker("type")}
-              value={draft.type ?? ""}
-              onChange={(event) => {
-                const type = (event.target.value || null) as AttemptInput["type"] | null;
-                update({
-                  type,
-                  subjects:
-                    type === "full"
-                      ? draft.subjects.map((subject) =>
-                          subject.questions == null
-                            ? {
-                                ...subject,
-                                questions: SUBJECTS[subject.subjectId].questions,
-                                derivedFields: [
-                                  ...new Set([...subject.derivedFields, "questions" as const]),
-                                ],
-                              }
-                            : subject,
-                        )
-                      : draft.subjects,
-                });
-              }}
-            >
-              <option value="">Choose type</option>
-              <option value="full">Full mock</option>
-              <option value="subject">Subject mock</option>
-              <option value="sectional">Sectional mock</option>
-            </select>
-            <FieldIssues draft={draft} path="type" />
-          </label>
+          <Input
+            id="extraction-mock-name"
+            label="Mock name"
+            error={hasBlocker("name") ? draft.issues.find((e) => e.path === "name")?.message : undefined}
+            maxLength={150}
+            value={draft.name ?? ""}
+            onChange={(event) => update({ name: event.target.value || null })}
+          />
+          <Input
+            id="extraction-platform"
+            label="Platform"
+            error={hasBlocker("platform") ? draft.issues.find((e) => e.path === "platform")?.message : undefined}
+            maxLength={80}
+            value={draft.platform ?? ""}
+            onChange={(event) => update({ platform: event.target.value || null })}
+          />
+          <Input
+            id="extraction-date"
+            label="Completed on"
+            error={hasBlocker("date") ? draft.issues.find((e) => e.path === "date")?.message : undefined}
+            type="date"
+            value={draft.date ?? ""}
+            onChange={(event) => update({ date: event.target.value || null })}
+          />
+          <Select
+            label="Mock type"
+            error={hasBlocker("type") ? draft.issues.find((e) => e.path === "type")?.message : undefined}
+            value={draft.type ?? ""}
+            onValueChange={(type) => {
+              update({
+                type: type as AttemptInput["type"] | null,
+                subjects:
+                  type === "full"
+                    ? draft.subjects.map((subject) =>
+                        subject.questions == null
+                          ? {
+                              ...subject,
+                              questions: SUBJECTS[subject.subjectId].questions,
+                              derivedFields: [
+                                ...new Set([...subject.derivedFields, "questions" as const]),
+                              ],
+                            }
+                          : subject,
+                      )
+                    : draft.subjects,
+              });
+            }}
+            options={MOCK_TYPE_OPTIONS}
+            placeholder="Choose type"
+          />
         </div>
       </div>
 
@@ -305,32 +325,28 @@ export function ExtractionReview({
             return (
               <div key={`${subject.subjectId}-${index}`} className="py-4 first:pt-3">
                 <div className="flex items-end gap-3">
-                  <label className="min-w-0 flex-1">
-                    Subject
-                    <select
-                      value={subject.subjectId}
-                      onChange={(event) => {
-                        const subjectId = event.target.value as SubjectId;
-                        updateSubject(index, {
-                          subjectId,
-                          ...(draft.type === "full"
-                            ? {
-                                questions: SUBJECTS[subjectId].questions,
-                                derivedFields: [
-                                  ...new Set([...subject.derivedFields, "questions" as const]),
-                                ],
-                              }
-                            : {}),
-                        });
-                      }}
-                    >
-                      {shape.subjects.map((subject) => (
-                        <option key={subject.subjectId} value={subject.subjectId}>
-                          {SUBJECTS[subject.subjectId].name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <Select
+                    label="Subject"
+                    className="min-w-0 flex-1"
+                    value={subject.subjectId}
+                    onValueChange={(subjectId) => {
+                      updateSubject(index, {
+                        subjectId: subjectId as SubjectId,
+                        ...(draft.type === "full"
+                          ? {
+                              questions: SUBJECTS[subjectId as SubjectId].questions,
+                              derivedFields: [
+                                ...new Set([...subject.derivedFields, "questions" as const]),
+                              ],
+                            }
+                          : {}),
+                      });
+                    }}
+                    options={shape.subjects.map((s) => ({
+                      value: s.subjectId,
+                      label: SUBJECTS[s.subjectId].name,
+                    }))}
+                  />
                   <Button
                     size="sm"
                     variant="outline"
@@ -342,66 +358,63 @@ export function ExtractionReview({
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
                   {(["questions", "correct", "incorrect"] as const).map((field) => (
-                    <label key={field}>
-                      {field[0].toUpperCase() + field.slice(1)}
-                      <input
-                        type="number"
-                        aria-invalid={hasBlocker(`${path}.${field}`)}
-                        min={field === "questions" ? 1 : 0}
-                        max={500}
-                        step={1}
-                        value={subject[field] ?? ""}
-                        onChange={(event) =>
-                          updateSubject(
-                            index,
-                            { [field]: optionalNumber(event.target.value) },
-                            field,
-                          )
-                        }
-                      />
-                      {subject.derivedFields.includes(field) && (
-                        <span className="mt-1 text-[11px] text-muted-foreground">Derived from reported values</span>
-                      )}
-                    </label>
+                    <Input
+                      key={field}
+                      id={`extraction-${field}-${index}`}
+                      label={field[0].toUpperCase() + field.slice(1)}
+                      error={hasBlocker(`${path}.${field}`)
+                        ? draft.issues.find((e) => e.path === `${path}.${field}`)?.message
+                        : undefined}
+                      type="number"
+                      min={field === "questions" ? 1 : 0}
+                      max={500}
+                      step={1}
+                      value={subject[field] ?? ""}
+                      onChange={(event) =>
+                        updateSubject(
+                          index,
+                          { [field]: optionalNumber(event.target.value) },
+                          field,
+                        )
+                      }
+                    />
                   ))}
                   <NullableDuration
+                    id={`extraction-time-${index}`}
                     value={subject.timeSeconds}
-                    subject={SUBJECTS[subject.subjectId].short}
                     onChange={(timeSeconds) => updateSubject(index, { timeSeconds })}
                   />
                 </div>
-                <details className="group mt-3 border border-border bg-muted/40">
-                  <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs">
-                    <span className="font-medium">Reported cross-check</span>
-                    <span className="tabular text-muted-foreground group-open:hidden">
-                      {subject.reported.score == null ? "Score —" : `Score ${subject.reported.score}`} · {subject.reported.attempted == null ? "Attempted —" : `${subject.reported.attempted} attempted`} · {subject.reported.unattempted == null ? "Skipped —" : `${subject.reported.unattempted} skipped`}
-                    </span>
-                    <span className="hidden text-muted-foreground group-open:inline">Collapse</span>
-                  </summary>
+                <Collapsible
+                  labels={{ closed: "Show cross-check", open: "Hide cross-check" }}
+                  placement="top"
+                  defaultOpen={false}
+                  className="mt-3 border border-border bg-muted/40"
+                >
                   <div className="border-t border-border p-3">
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                       {(["score", "attempted", "unattempted"] as const).map((field) => (
-                        <label key={field}>
-                          {field[0].toUpperCase() + field.slice(1)}
-                          <input
-                            type="number"
-                            step={field === "score" ? "any" : 1}
-                            min={field === "score" ? undefined : 0}
-                            value={subject.reported[field] ?? ""}
-                            onChange={(event) =>
-                              updateSubject(index, {
-                                reported: {
-                                  ...subject.reported,
-                                  [field]: optionalNumber(event.target.value),
-                                },
-                              })
-                            }
-                          />
-                        </label>
+                        <Input
+                          key={field}
+                          id={`extraction-reported-${field}-${index}`}
+                          label={field[0].toUpperCase() + field.slice(1)}
+                          type="number"
+                          step={field === "score" ? "any" : 1}
+                          min={field === "score" ? undefined : 0}
+                          value={subject.reported[field] ?? ""}
+                          onChange={(event) =>
+                            updateSubject(index, {
+                              reported: {
+                                ...subject.reported,
+                                [field]: optionalNumber(event.target.value),
+                              },
+                            })
+                          }
+                        />
                       ))}
                     </div>
                     {subject.reported.timeText && (
-                      <p className="mt-2 text-xs tabular text-foreground">
+                      <p className="mt-2 text-xs tabular-nums text-foreground">
                         Reported time: {subject.reported.timeText}
                       </p>
                     )}
@@ -409,7 +422,7 @@ export function ExtractionReview({
                       Used only to cross-check editable counts. Clear a value if the AI read it incorrectly.
                     </p>
                   </div>
-                </details>
+                </Collapsible>
                 <FieldIssues draft={draft} path={path} nested />
               </div>
             );
@@ -421,19 +434,18 @@ export function ExtractionReview({
         <h4 className="font-serif text-base">Additional results</h4>
         <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3">
           {(["rank", "participants", "percentile"] as const).map((field) => (
-            <label key={field}>
-              {field === "participants" ? "Participants" : field === "percentile" ? "Percentile (%)" : "Rank"}
-              <input
-                type="number"
-                aria-invalid={hasBlocker(field)}
-                min={field === "percentile" ? 0 : 1}
-                max={field === "percentile" ? 100 : undefined}
-                step={field === "percentile" ? 0.01 : 1}
-                value={draft[field] ?? ""}
-                onChange={(event) => update({ [field]: optionalNumber(event.target.value) })}
-              />
-              <FieldIssues draft={draft} path={field} />
-            </label>
+            <Input
+              key={field}
+              id={`extraction-${field}`}
+              label={field === "participants" ? "Participants" : field === "percentile" ? "Percentile (%)" : "Rank"}
+              error={hasBlocker(field) ? draft.issues.find((e) => e.path === field)?.message : undefined}
+              type="number"
+              min={field === "percentile" ? 0 : 1}
+              max={field === "percentile" ? 100 : undefined}
+              step={field === "percentile" ? 0.01 : 1}
+              value={draft[field] ?? ""}
+              onChange={(event) => update({ [field]: optionalNumber(event.target.value) })}
+            />
           ))}
         </div>
       </div>

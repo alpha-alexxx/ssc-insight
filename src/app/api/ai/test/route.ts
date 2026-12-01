@@ -18,6 +18,12 @@ export const maxDuration = 60;
 // app saw an empty reply. 512 keeps the call cheap while letting small
 // reasoning chains complete.
 const TEST_MAX_OUTPUT_TOKENS = 512;
+// A probe at the level the user chose has to fit the reasoning budget inside
+// the reply cap: Anthropic's smallest thinking budget is 2,048 tokens and must
+// stay under max_tokens, so a 512-token probe silently dropped `thinking`
+// entirely and reported "no reasoning streamed" for a perfectly good model.
+// 4,096 leaves the smallest budget room without making the test expensive.
+const THINKING_PROBE_MAX_OUTPUT_TOKENS = 4_096;
 const PROBE_TIMEOUT_MS = 20_000;
 const STREAM_PROBE_TIMEOUT_MS = 25_000;
 
@@ -134,11 +140,17 @@ export const POST = defineRoute(
       let thinkingObserved = false;
       let streamLatencyMs: number | null = null;
       let streamError: string | null = null;
+      // The level the user is testing is the level the probe must use, and a
+      // thinking level needs a cap its reasoning budget can fit inside.
+      const thinkingProbe = resolved.config.thinking !== "default" &&
+        resolved.config.thinking !== "off";
       try {
         const streamStartedAt = Date.now();
         await provider.stream({
           messages: PROBE_MESSAGES,
-          maxOutputTokens: TEST_MAX_OUTPUT_TOKENS,
+          maxOutputTokens: thinkingProbe
+            ? THINKING_PROBE_MAX_OUTPUT_TOKENS
+            : TEST_MAX_OUTPUT_TOKENS,
           signal: streamController.signal,
           onDelta: () => {
             if (!streaming) streamLatencyMs = Date.now() - streamStartedAt;
