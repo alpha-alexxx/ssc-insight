@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, Copy, CornerDownLeft, WrapText } from "lucide-react";
+import { Icon } from "./icon";
 import { StatusButton, type ActionStatus } from "./status-button";
 import { TextMorph } from "./text-morph";
 
@@ -206,12 +206,12 @@ export function CodeBlock({
           }}
           className={`cursor-pointer ${ACTION} ${wrap ? "bg-accent text-foreground" : ""} w-7 justify-center px-0`}
         >
-          <WrapText />
+          <Icon name="wrapText" size={16} />
         </button>
         <StatusButton
           variant="ghost"
           size="sm"
-          icon={<Copy />}
+          icon={<Icon name="copy" size={16} />}
           status={copy}
           labels={COPY_LABELS}
           aria-label="Copy code"
@@ -226,7 +226,7 @@ export function CodeBlock({
               size="sm"
               // Once applied it settles from a call to action into a quiet receipt.
               variant={apply === "success" ? "ghost" : "primary"}
-              icon={<CornerDownLeft />}
+              icon={<Icon name="cornerDownLeft" size={16} />}
               status={apply}
               labels={{ idle: applyLabel, pending: "Applying", success: "Applied", error: "Try again" }}
               disabled={streaming}
@@ -289,7 +289,7 @@ export function CodeBlock({
       {foldable && (
         <div className="flex justify-center border-t border-border/60 py-1.5">
           <button type="button" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} className={ACTION}>
-            <ChevronDown className="transition-transform duration-300 motion-reduce:transition-none" style={{ transform: expanded ? "rotate(180deg)" : "none", transitionTimingFunction: EASE }} />
+            <Icon name="chevronDown" size={16} className="transition-transform duration-300 motion-reduce:transition-none" style={{ transform: expanded ? "rotate(180deg)" : "none", transitionTimingFunction: EASE }} />
             <TextMorph>{expanded ? "Show less" : `Show ${hidden} more line${hidden === 1 ? "" : "s"}`}</TextMorph>
           </button>
         </div>

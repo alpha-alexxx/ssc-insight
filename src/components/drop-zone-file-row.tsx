@@ -1,6 +1,6 @@
 'use client';
 
-import { File as FileIcon, FileImage, FileText, RotateCcw, X } from 'lucide-react';
+import { Icon, type IconName } from './icon';
 import type { DropZoneFile } from './drop-zone-types';
 import { formatBytes } from './drop-zone-utils';
 import { DropZoneStatusMark } from './drop-zone-status';
@@ -14,7 +14,7 @@ export function DropZoneFileRow({ row, disabled, onRemove, onRetry }: {
   row: DropZoneFile; disabled: boolean; onRemove: () => void; onRetry: () => void;
 }) {
   const { file, status, progress, error } = row;
-  const Icon = file.type.startsWith('image/') ? FileImage : file.type === 'application/pdf' || file.type.startsWith('text/') ? FileText : FileIcon;
+  const glyph: IconName = file.type.startsWith('image/') ? 'image' : file.type === 'application/pdf' || file.type.startsWith('text/') ? 'fileText' : 'file';
   const uploading = status === 'uploading';
   const errorId = `${row.id}-error`;
 
@@ -22,7 +22,7 @@ export function DropZoneFileRow({ row, disabled, onRemove, onRetry }: {
     <li className={`relative min-w-0 border-b ${status === 'error' ? 'border-destructive' : 'border-border'}`} aria-describedby={error ? errorId : undefined}>
       <div className="flex h-11 min-w-0 items-center gap-2 sm:gap-3">
         <span className="flex min-w-0 flex-1 items-center gap-2.5 text-[13px]">
-          <Icon className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+          <Icon name={glyph} className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
           <span className="truncate" title={file.name}>{file.name}</span>
         </span>
         <span className="flex shrink-0 items-center gap-1 text-[12px] tabular-nums text-muted-foreground">
@@ -38,11 +38,11 @@ export function DropZoneFileRow({ row, disabled, onRemove, onRetry }: {
           <span className="sr-only">{status === 'done' ? 'Uploaded' : status === 'ready' ? 'Ready' : uploading ? 'Uploading' : 'Upload failed'}</span>
           {status === 'error' && (
             <button type="button" aria-label={`Retry upload of ${file.name}`} title="Retry upload" disabled={disabled} onClick={onRetry} className={action}>
-              <RotateCcw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <Icon name="rotateCcw" size={14} className="size-3.5" strokeWidth={1.75} />
             </button>
           )}
           <button type="button" aria-label={`${uploading ? 'Cancel upload of' : 'Remove'} ${file.name}`} title={uploading ? 'Cancel upload' : 'Remove file'} disabled={disabled} onClick={onRemove} className={action}>
-            <X className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <Icon name="close" size={14} className="size-3.5" strokeWidth={1.75} />
           </button>
         </span>
       </div>

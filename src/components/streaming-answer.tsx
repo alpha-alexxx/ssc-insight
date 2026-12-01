@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, Copy, RotateCcw, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
 import { Tooltip } from "./tooltip";
 
@@ -161,7 +161,7 @@ export function StreamingText({ content = [], status = "done", onRetry, children
 
       {status === "error" && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground animate-[ui-fade-in_300ms_ease-out_both]">
-          <AlertCircle aria-hidden="true" className="size-3.5 shrink-0 text-red-500" />
+          <Icon name="warning" size={14} className="size-3.5 shrink-0 text-red-500" />
           The answer was interrupted.
           {onRetry && (
             <button
@@ -223,10 +223,10 @@ function Thumb({ down, filled, reduced }: { down?: boolean; filled: boolean; red
     if (!filled || reduced) return;
     ref.current?.animate([{ transform: "scale(0.8) rotate(-8deg)" }, { transform: "none" }], { duration: 420, easing: THROW });
   }, [filled, reduced]);
-  const Icon = down ? ThumbsDown : ThumbsUp;
+  const glyph = down ? "thumbsDown" : "thumbsUp";
   return (
     <span ref={ref} className="flex">
-      <Icon className="size-3.5" style={{ fill: filled ? "currentColor" : "transparent", transition: reduced ? "none" : `fill 220ms ${MORPH}` }} />
+      <Icon name={glyph} size={14} className="size-3.5" style={{ fill: filled ? "currentColor" : "transparent", transition: reduced ? "none" : `fill 220ms ${MORPH}` }} />
     </span>
   );
 }
@@ -297,7 +297,7 @@ export function AnswerActions({
           <Tooltip content={copyState === "failed" ? "Copy failed — try again" : copyState === "copied" ? "Copied" : "Copy answer"}>
             <IconButton label="Copy answer" disabled={disabled} onClick={copy}>
               <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(copyState !== "copied", reduced)}>
-                <Copy className="size-3.5" />
+                <Icon name="copy" size={14} className="size-3.5" />
               </span>
               <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-emerald-600 dark:text-emerald-400" style={swap(copyState === "copied", reduced)}>
                 <svg viewBox="0 0 16 16" fill="none" className="size-3.5">
@@ -319,7 +319,7 @@ export function AnswerActions({
         {onRegenerate && (
           <Tooltip content="Regenerate answer">
             <IconButton label="Regenerate" disabled={disabled} onClick={onRegenerate}>
-              <RotateCcw className="size-3.5" />
+              <Icon name="rotateCcw" size={14} className="size-3.5" />
             </IconButton>
           </Tooltip>
         )}

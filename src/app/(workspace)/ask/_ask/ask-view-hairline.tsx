@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { History, Plus } from "lucide-react";
 import {
   PromptComposer,
   type ComposerStatus,
@@ -23,16 +22,11 @@ import { Plan } from "@/components/plan";
 import { Button } from "@/components/button";
 import { PageHeader } from "@/components/page-header";
 import { Tooltip } from "@/components/tooltip";
-import { Icon } from "@/components/icon";
+import { Icon, type IconName } from "@/components/icon";
 import { LiquidTabs } from "@/components/liquid-tabs";
 import { Popover } from "@/components/popover";
 import { Sheet } from "@/components/sheet";
 import { DateRangePicker } from "@/components/date-range-picker";
-import { CalendarIcon } from "@/components/icons/calendar";
-import { GraduationCapIcon } from "@/components/icons/graduation-cap";
-import { ListTodoIcon } from "@/components/icons/list-todo";
-import { MessageIcon } from "@/components/icons/message";
-import { SparklesIcon } from "@/components/icons/sparkles";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAiWorkspace } from "@/components/use-ai-workspace";
 import { usePlanData } from "@/components/use-plan-data";
@@ -52,7 +46,11 @@ import type { TaskSuggestion } from "@/lib/ai/task-suggestion";
 import { cn } from "@/lib/utils";
 import { istTodayIso } from "@/lib/plan/view-model";
 import { AskMessage } from "./AskMessage";
-import { AskEmptyState } from "./ask-empty-state";
+import {
+  AskEmptyState,
+  MockWorkspace,
+  TodoWorkspace,
+} from "./ask-empty-state";
 import {
   MockToolPanel,
   TodoToolPanel,
@@ -65,8 +63,13 @@ import {
  * Scroll ownership on /ask
  *
  * One scroller per state, never nested:
- *   empty    the host's ScrollArea (AskEmptyState is presentational)
+ *   empty    the host's ScrollArea, holding the mode's first screen
+ *            (AskEmptyState, TodoWorkspace, MockWorkspace) and, once
+ *            the mode has something to report, the run itself
  *   messages ChatScroll, which owns auto-follow and the jump pill
+ *
+ * A tool run is never a second scroll region: its surface is one more
+ * item in whichever transcript is on screen.
  * ───────────────────────────────────────────────────────── */
 
 const INVISIBLE_VIEWPORT =
@@ -109,11 +112,24 @@ const NORMALIZE_THINKING_SPACE = cn(
  * stays narrow enough for a 375px phone beside the ring and Send.
  * ───────────────────────────────────────────────────────── */
 
+/**
+ * A mode's glyph as a component, so `LiquidTabs` keeps its `{ size, active }`
+ * contract: `active` plays the animated icon once and holds its filled end
+ * state, which is the same outline → solid reading the Hairline set gave.
+ */
+function modeIcon(name: IconName) {
+  const ModeGlyph = ({ size, active }: { size?: number; active?: boolean }) => (
+    <Icon name={name} size={size} active={active} />
+  );
+  ModeGlyph.displayName = `ModeIcon(${name})`;
+  return ModeGlyph;
+}
+
 const MODES = [
   {
     id: "chat",
     label: "Chat",
-    icon: MessageIcon,
+    icon: modeIcon("chat"),
     description: "Talk with the coach",
     caption: "Answers grounded in your tracker, never guessed.",
     placeholder: "Ask anything about your mocks…",
@@ -122,7 +138,7 @@ const MODES = [
   {
     id: "todos",
     label: "Todo",
-    icon: ListTodoIcon,
+    icon: modeIcon("listChecks"),
     description: "Plan tasks with AI",
     caption: "Turns a request into scheduled todos.",
     placeholder: 'Describe a todo, e.g. "Prepare the quarterly report by Friday"',
@@ -131,7 +147,7 @@ const MODES = [
   {
     id: "mock",
     label: "Mock",
-    icon: GraduationCapIcon,
+    icon: modeIcon("quant"),
     description: "Log a mock with AI",
     caption: "Reads a scorecard or a screenshot into an editable draft.",
     placeholder: "Paste a scorecard, or attach a screenshot",
@@ -659,7 +675,7 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
           id="todo-window-label"
           className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
         >
-          <CalendarIcon size={12} />
+          <Icon name="calendar" size={12} />
           Todo window
         </span>
         <DateRangePicker
@@ -729,16 +745,36 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
       />
     ) : null;
 
+  /**
+   * The mode's run as one transcript item, wrapped once so both transcript
+   * states render the identical card.
+   *
+   * Neither panel has anything to say before a run starts — and nothing again
+   * once a run is discarded — and both then render null. That leaves this
+   * section with no children at all, so `empty:hidden` collapses it; without
+   * it, entering Todo or Mock on a fresh transcript painted an empty rounded
+   * strip. (`sm:p-4` stays last: the responsive contract pins that string.)
+   */
+  const toolCard = toolSurface ? (
+    <section
+      aria-label={`${activeMode.label} tool`}
+      className="min-w-0 rounded-2xl bg-card p-3.5 shadow-[inset_0_0_0_1px_var(--border)] empty:hidden sm:p-4"
+    >
+      {toolSurface}
+    </section>
+  ) : null;
+
   return (
-    // Real chrome above the page: the sticky 3.5rem header, the universal
-    // breadcrumb strip (~2rem: its pt-3 + one 13px crumb line), and the
-    // wrappers' TOP padding (py-4, md:py-5) — main and .workspace-content.
-    // The BOTTOM padding is given back with -mb-8/-mb-10 below, so the composer
-    // dock sits at the screen edge; the height adds that bottom 2/2.5rem back
-    // to the column (7.5 = 3.5+2+2, 8 = 3.5+2.5+2). Anything short of the real
-    // chrome leaves the root taller than the viewport, and the page — not the
-    // conversation — scrolls under the keyboard on a phone.
-    <div className="-mb-8 flex h-[calc(100dvh-7.5rem)] min-h-0 min-w-0 flex-col gap-2 overflow-hidden md:-mb-10 md:h-[calc(100dvh-8rem)]">
+    // Real chrome above the page: the sticky 3.5rem header (which now carries
+    // the where-you-are trail in its own row, so there is no strip beneath it)
+    // and the wrappers' TOP padding (py-4, md:py-5) — main and
+    // .workspace-content. The BOTTOM padding is given back with -mb-8/-mb-10
+    // below, so the composer dock sits at the screen edge; the height adds that
+    // bottom 2/2.5rem back to the column (5.5 = 3.5 + the 2rem of top wrapper
+    // padding; 6 = 3.5 + md's 2.5rem). Anything short of the real chrome leaves
+    // the root taller than the viewport, and the page — not the conversation —
+    // scrolls under the keyboard on a phone.
+    <div className="-mb-8 flex h-[calc(100dvh-5.5rem)] min-h-0 min-w-0 flex-col gap-2 overflow-hidden md:-mb-10 md:h-[calc(100dvh-6rem)]">
       {/* ── header ───────────────────────────────────────── */}
       <PageHeader
         density="compact"
@@ -759,7 +795,7 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
                   setAppliedPlan(null);
                   ai.chat.history.newChat();
                 }}
-                icon={<Plus className="size-4" />}
+                icon={<Icon name="plus" size={16} className="size-4" />}
                 className="[@media(pointer:coarse)]:size-11 sm:size-9"
               />
             </Tooltip>
@@ -771,7 +807,7 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
               onClick={() => setHistoryOpen((open) => !open)}
               className="hidden cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 lg:inline-flex"
             >
-              <History className="size-3.5" aria-hidden="true" />
+              <Icon name="history" size={14} className="size-3.5" />
               {historyOpen ? "Hide history" : "Show history"}
             </button>
 
@@ -782,7 +818,7 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
                 size="icon"
                 aria-label="Conversation history"
                 onClick={() => setHistorySheet(true)}
-                icon={<History className="size-4" />}
+                icon={<Icon name="history" size={16} className="size-4" />}
                 className="[@media(pointer:coarse)]:size-11 lg:hidden"
               />
             </Tooltip>
@@ -814,21 +850,37 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
           className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
         >
           {/* ── the conversation stream ──
-              One scroller per state: the empty Chat transcript keeps its
-              ScrollArea, everything else (messages, the todo receipt, and a
-              tool's run output) rides ChatScroll. A tool is never a second
-              scroll region — its surface is the last item in this column. */}
-          {!mounted ? null : messages.length === 0 && mode === "chat" ? (
+              One scroller per state: an empty transcript keeps its ScrollArea
+              (the mode's first screen, plus anything the tool has already
+              reported), and everything else — messages, the todo receipt, a
+              tool's run output — rides ChatScroll. A tool is never a second
+              scroll region: its surface is the last item in this column. */}
+          {!mounted ? null : messages.length === 0 ? (
             <ScrollArea
               className={cn("min-h-0 min-w-0 flex-1", INVISIBLE_SCROLL)}
               viewportClassName="h-full w-full"
             >
-              <div className="mx-auto w-full max-w-[46rem] px-3 sm:px-6">
-                <AskEmptyState
-                  firstName={firstName}
-                  disabled={!enabled || streaming || limitHit}
-                  onPick={(prompt) => void send(prompt)}
-                />
+              {/* First screen or run, never both. The panels render null while
+                  idle, so the card's own emptiness decides: `:has` hides the
+                  first screen the moment the card gains a child, and brings it
+                  back when the run is discarded. The wrapper is `contents`, so
+                  it stays layout-neutral and the first screen still measures
+                  against the padded column it always used. */}
+              <div className="mx-auto w-full max-w-[46rem] px-3 sm:px-6 [&:has(>section:not(:empty))>[data-mode-first-screen]]:hidden">
+                <div data-mode-first-screen className="contents">
+                  {mode === "chat" ? (
+                    <AskEmptyState
+                      firstName={firstName}
+                      disabled={!enabled || streaming || limitHit}
+                      onPick={(prompt) => void send(prompt)}
+                    />
+                  ) : mode === "todos" ? (
+                    <TodoWorkspace />
+                  ) : (
+                    <MockWorkspace visionEnabled={visionEnabled} />
+                  )}
+                </div>
+                {toolCard}
               </div>
             </ScrollArea>
           ) : (
@@ -916,15 +968,9 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
                 </div>
               ) : null}
 
-              {/* The mode's run, as the last thing in the transcript. */}
-              {toolSurface ? (
-                <section
-                  aria-label={`${activeMode.label} tool`}
-                  className="min-w-0 rounded-2xl bg-card p-3.5 shadow-[inset_0_0_0_1px_var(--border)] sm:p-4"
-                >
-                  {toolSurface}
-                </section>
-              ) : null}
+              {/* The mode's run, as the last thing in the transcript. It hides
+                  itself while the panel has nothing to report. */}
+              {toolCard}
             </ChatScroll>
           )}
 
@@ -1024,7 +1070,7 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
               {/* What the chosen mode does, in one line, above the box it
                   explains. Quiet on purpose: it is a caption, not a label. */}
               <p className="flex min-w-0 items-center gap-1.5 px-1 pb-0.5 text-[11.5px] leading-snug text-muted-foreground">
-                <SparklesIcon size={12} className="shrink-0 text-primary" />
+                <Icon name="sparkles" size={12} className="shrink-0 text-primary" />
                 <span className="truncate">{activeMode.caption}</span>
               </p>
 

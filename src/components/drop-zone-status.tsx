@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleAlert } from 'lucide-react';
+import { Icon } from './icon';
 import type { DropZoneStatus } from './drop-zone-types';
 import { interactionIcon, useInteractionReducedMotion } from './ui-interaction-motion';
 
@@ -20,7 +20,7 @@ export function DropZoneStatusMark({ status, progress }: { status: DropZoneStatu
           style={{ transition: reduced ? 'none' : 'stroke-dashoffset 260ms ease-out' }} />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center text-destructive" style={interactionIcon(status === 'error', reduced)}>
-        <CircleAlert className="size-4" strokeWidth={1.75} />
+        <Icon name="warning" size={16} className="size-4" strokeWidth={1.75} />
       </span>
     </span>
   );

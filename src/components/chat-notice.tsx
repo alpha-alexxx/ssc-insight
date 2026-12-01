@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, ChevronDown, Hourglass, Layers, RotateCcw, WifiOff } from "lucide-react";
+import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
 import { StatusButton } from "./status-button";
 import { TextMorph } from "./text-morph";
@@ -170,9 +170,9 @@ export function ChatNotice({
 
   const iconKey = kind === "rate-limit" && ready ? "ready" : kind;
   const icons: Record<string, React.ReactNode> = {
-    error: <AlertCircle className="size-4 text-destructive" />,
-    offline: <WifiOff className="size-4 text-muted-foreground" />,
-    "rate-limit": <Hourglass className="size-4 text-warning" />,
+    error: <Icon name="warning" size={16} className="size-4 text-destructive" />,
+    offline: <Icon name="wifiOff" size={16} className="size-4 text-muted-foreground" />,
+    "rate-limit": <Icon name="hourglass" size={16} className="size-4 text-warning" />,
     ready: (
       <svg viewBox="0 0 16 16" fill="none" className="size-4 text-success">
         <path
@@ -187,7 +187,7 @@ export function ChatNotice({
         />
       </svg>
     ),
-    context: <Layers className="size-4 text-muted-foreground" />,
+    context: <Icon name="layers" size={16} className="size-4 text-muted-foreground" />,
   };
   const shownIcons = kind === "rate-limit" ? ["rate-limit", "ready"] : [kind];
   const resetsAt = resetAt !== undefined && left !== undefined ? new Date(resetAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : undefined;
@@ -249,8 +249,9 @@ export function ChatNotice({
                     className={`cursor-pointer mt-1.5 flex items-center gap-1 rounded text-[11.5px] text-muted-foreground transition-colors hover:text-foreground ${FOCUS}`}
                   >
                     <TextMorph>{detailsOpen ? "Hide details" : "Show details"}</TextMorph>
-                    <ChevronDown
-                      aria-hidden="true"
+                    <Icon
+                      name="chevronDown"
+                      size={12}
                       className="size-3 transition-transform duration-300 motion-reduce:transition-none"
                       style={{ transform: detailsOpen ? "rotate(180deg)" : "none", transitionTimingFunction: MORPH }}
                     />
@@ -279,7 +280,7 @@ export function ChatNotice({
               <StatusButton
                 variant="outline"
                 size="sm"
-                icon={<RotateCcw />}
+                icon={<Icon name="rotateCcw" size={16} />}
                 status={retrying ? "pending" : "idle"}
                 labels={kind === "offline" ? { idle: "Try now", pending: "Trying" } : { idle: "Retry", pending: "Retrying" }}
                 onClick={onRetry}

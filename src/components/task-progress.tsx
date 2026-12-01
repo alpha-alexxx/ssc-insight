@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, ArrowRight, CircleSlash, RotateCcw } from "lucide-react";
+import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
 import { TextMorph } from "./text-morph";
 
@@ -307,10 +307,10 @@ export function TaskProgress({
               <DrawnCheck drawn={iconKey === "done"} reduced={reduced} />
             </span>
             <span className="absolute inset-0 flex items-center justify-center text-red-500" style={swap(iconKey === "error", reduced)}>
-              <AlertCircle className="size-3.5" />
+              <Icon name="warning" size={14} className="size-3.5" />
             </span>
             <span className="absolute inset-0 flex items-center justify-center" style={swap(iconKey === "cancelled", reduced)}>
-              <CircleSlash className="size-3.5" />
+              <Icon name="circleSlash" size={14} className="size-3.5" />
             </span>
           </span>
           <span className={`truncate ${running ? SHEEN : ""}`}>
@@ -344,7 +344,7 @@ export function TaskProgress({
                   className="relative flex h-3 shrink-0 items-center justify-center overflow-hidden"
                   style={{ width: shown.kind === "retry" ? 12 : 0, marginRight: shown.kind === "retry" ? 6 : 0, transition: reduced ? "none" : `width 380ms ${MORPH}, margin 380ms ${MORPH}` }}
                 >
-                  <RotateCcw className="size-3 shrink-0" style={swap(shown.kind === "retry", reduced)} />
+                  <Icon name="rotateCcw" size={12} className="size-3 shrink-0" style={swap(shown.kind === "retry", reduced)} />
                 </span>
                 <TextMorph>{shown.label}</TextMorph>
                 <span
@@ -352,7 +352,7 @@ export function TaskProgress({
                   className="relative flex h-3.5 shrink-0 items-center justify-center overflow-hidden"
                   style={{ width: shown.kind === "open" ? 14 : 0, marginLeft: shown.kind === "open" ? 6 : 0, transition: reduced ? "none" : `width 380ms ${MORPH}, margin 380ms ${MORPH}` }}
                 >
-                  <ArrowRight className="size-3.5 shrink-0" style={swap(shown.kind === "open", reduced)} />
+                  <Icon name="arrowRight" size={14} className="size-3.5 shrink-0" style={swap(shown.kind === "open", reduced)} />
                 </span>
               </button>
             </span>

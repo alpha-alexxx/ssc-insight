@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
 import { TextMorph } from "./text-morph";
 
@@ -476,10 +476,11 @@ export function DateRangePicker({
         }}
         className={`cursor-pointer inline-flex h-9 max-w-full items-center gap-2 rounded-full border border-border pl-3 pr-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:h-11 ${isOpen ? "bg-secondary" : "bg-background"} ${FOCUS}`}
       >
-        <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        <Icon name="calendar" size={16} className="size-4 shrink-0 text-muted-foreground" />
         <TextMorph className="truncate tabular-nums">{label(committed)}</TextMorph>
-        <ChevronDown
-          aria-hidden="true"
+        <Icon
+          name="chevronDown"
+          size={14}
           className="size-3.5 shrink-0 text-muted-foreground"
           style={{ transform: isOpen ? "rotate(180deg)" : "none", transition: reduced ? "none" : `transform 320ms ${EASE}` }}
         />
@@ -574,7 +575,7 @@ export function DateRangePicker({
                   onClick={() => step(-1)}
                   className={`cursor-pointer disabled:cursor-default -ml-1 flex size-8 items-center justify-center rounded-full text-foreground transition-opacity hover:bg-secondary disabled:pointer-events-none disabled:opacity-30 ${FOCUS}`}
                 >
-                  <ChevronLeft className="size-4" aria-hidden="true" />
+                  <Icon name="chevronLeft" size={16} className="size-4" />
                 </button>
                 <p className="text-[13px] font-medium text-foreground" aria-live="polite">
                   <TextMorph>{monthTitle}</TextMorph>
@@ -586,7 +587,7 @@ export function DateRangePicker({
                   onClick={() => step(1)}
                   className={`cursor-pointer disabled:cursor-default -mr-1 flex size-8 items-center justify-center rounded-full text-foreground transition-opacity hover:bg-secondary disabled:pointer-events-none disabled:opacity-30 ${FOCUS}`}
                 >
-                  <ChevronRight className="size-4" aria-hidden="true" />
+                  <Icon name="chevronRight" size={16} className="size-4" />
                 </button>
               </div>
 

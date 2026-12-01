@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUp, Paperclip, Square } from "lucide-react";
+import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
 
 /* ─────────────────────────────────────────────────────────
@@ -316,7 +316,7 @@ export function PromptComposer({
               onClick={() => fileRef.current?.click()}
               className={`cursor-pointer disabled:cursor-default flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 sm:size-8 ${FOCUS}`}
             >
-              <Paperclip className="size-4" />
+              <Icon name="paperclip" size={16} className="size-4" />
             </button>
             <input
               ref={fileRef}
@@ -366,10 +366,10 @@ export function PromptComposer({
             className={`cursor-pointer disabled:cursor-default relative flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-[opacity,transform] duration-200 before:absolute before:-inset-0.5 before:content-[''] active:scale-95 disabled:opacity-45 sm:size-8 ${FOCUS}`}
           >
             <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(action === "send", reduced)}>
-              <ArrowUp className="size-4" />
+              <Icon name="arrowUp" size={16} className="size-4" />
             </span>
             <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(action === "stop", reduced)}>
-              <Square fill="currentColor" className="size-3" />
+              <Icon name="stop" size={12} className="size-3" fill="currentColor" />
             </span>
             <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(action === "wait", reduced)}>
               {/* Spins only while it's showing. */}

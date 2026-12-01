@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, ChevronDown, CircleSlash, Globe, Search, Sparkle, X } from "lucide-react";
+import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
 import { TextMorph } from "./text-morph";
 
@@ -268,9 +268,9 @@ export function ThinkingTrace({
   const spoken = running ? text : timed ? `${text} ${formatDuration(time)}` : text;
 
   const headerIcons: Record<"sparkle" | "error" | "cancelled", React.ReactNode> = {
-    sparkle: <Sparkle className="size-4" fill="currentColor" strokeWidth={0} />,
-    error: <AlertCircle className="size-4 text-red-500" />,
-    cancelled: <CircleSlash className="size-4" />,
+    sparkle: <Icon name="sparkles" size={16} className="size-4" fill="currentColor" strokeWidth={0} />,
+    error: <Icon name="warning" size={16} className="size-4 text-red-500" />,
+    cancelled: <Icon name="circleSlash" size={16} className="size-4" />,
   };
   const headerKey = status === "error" ? "error" : status === "cancelled" ? "cancelled" : "sparkle";
 
@@ -303,8 +303,9 @@ export function ThinkingTrace({
             </Reveal>
           )}
         </span>
-        <ChevronDown
-          aria-hidden="true"
+        <Icon
+          name="chevronDown"
+          size={14}
           className={`size-3.5 shrink-0 text-muted-foreground transition-transform duration-300 motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`}
         />
       </button>
@@ -329,7 +330,7 @@ export function ThinkingTrace({
             <ul className="flex flex-col gap-0.5 py-1">
               {query && (
                 <li className="flex h-7 items-center gap-2 px-1.5 text-[12.5px] text-muted-foreground animate-[ui-fade-up_300ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none">
-                  <Search className="size-3.5 shrink-0" aria-hidden="true" />
+                  <Icon name="search" size={14} className="size-3.5 shrink-0" />
                   <span className="truncate">{query}</span>
                 </li>
               )}
@@ -356,7 +357,7 @@ export function ThinkingTrace({
                         <StepCheck drawn={stepStatus === "done"} reduced={reduced} />
                       </span>
                       <span className="absolute inset-0 flex items-center justify-center text-red-500" style={swap(failed, reduced)}>
-                        <X className="size-3.5" strokeWidth={2.5} />
+                        <Icon name="close" size={14} className="size-3.5" strokeWidth={2.5} />
                       </span>
                     </span>
                   ) : variant === "search" ? (
@@ -369,7 +370,7 @@ export function ThinkingTrace({
                         aria-hidden="true"
                         className={`flex size-3.5 shrink-0 items-center justify-center rounded-full text-white ${failed ? "bg-muted-foreground/40" : toneFor(step.detail ?? step.label)}`}
                       >
-                        <Globe className="size-[9px]" strokeWidth={2.5} />
+                        <Icon name="globe" size={9} className="size-[9px]" strokeWidth={2.5} />
                       </span>
                     )
                   ) : null;

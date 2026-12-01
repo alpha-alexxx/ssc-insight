@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
 
 /* ─────────────────────────────────────────────────────────
@@ -133,7 +133,7 @@ export function ResponseVersions({ count, index, onIndexChange, onRegenerate, re
 
       <div className="mt-3 flex items-center gap-1">
         <button type="button" aria-label="Previous version" disabled={index <= 0} onClick={() => onIndexChange(index - 1)} className={ICON}>
-          <ChevronLeft className="size-4" />
+          <Icon name="chevronLeft" size={16} className="size-4" />
         </button>
         <span aria-live="polite" className="flex min-w-[3.25rem] justify-center gap-[0.5ch] font-mono text-[11.5px] tabular-nums text-muted-foreground">
           <span className="sr-only">Version </span>
@@ -143,12 +143,12 @@ export function ResponseVersions({ count, index, onIndexChange, onRegenerate, re
           <NumberRoll value={count} duration={600} />
         </span>
         <button type="button" aria-label="Next version" disabled={index >= count - 1} onClick={() => onIndexChange(index + 1)} className={ICON}>
-          <ChevronRight className="size-4" />
+          <Icon name="chevronRight" size={16} className="size-4" />
         </button>
         {onRegenerate && (
           <button type="button" aria-label={regenerating ? "Regenerating" : "Regenerate"} disabled={regenerating} onClick={onRegenerate} className={`cursor-pointer disabled:cursor-default ${ICON} ml-1`}>
             <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(!regenerating, reduced)}>
-              <RotateCcw className="size-3.5" />
+              <Icon name="rotateCcw" size={14} className="size-3.5" />
             </span>
             <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(regenerating, reduced)}>
               <span className={`size-3.5 rounded-full border-[1.5px] border-border border-t-foreground/70 motion-reduce:animate-none ${regenerating ? "animate-spin" : ""}`} />

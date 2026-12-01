@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown } from "lucide-react";
+import { Icon } from "./icon";
 import { TextMorph } from "./text-morph";
 
 /* ─────────────────────────────────────────────────────────
@@ -231,7 +231,7 @@ export function ChatScroll({
               </span>
             </span>
           </span>
-          <ArrowDown aria-hidden="true" className="size-4" />
+          <Icon name="arrowDown" size={16} className="size-4" />
         </button>
       </div>
     </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Icon } from "./icon";
 import { IconMorph } from "./icon-morph";
 import { Input, type InputProps } from "./input";
 import { TextMorph } from "./text-morph";
@@ -109,7 +109,7 @@ export function PasswordInput({
             }}
             className={`flex items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${size === "sm" ? "size-5" : "size-7"} ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
           >
-            <IconMorph size={14} mode="rotate" active={shown} from={<Eye />} to={<EyeOff />} />
+            <IconMorph size={14} mode="rotate" active={shown} from={<Icon name="eye" size={14} />} to={<Icon name="eyeOff" size={14} />} />
           </button>
         }
       />
