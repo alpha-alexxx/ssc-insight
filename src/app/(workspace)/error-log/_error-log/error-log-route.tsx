@@ -10,6 +10,9 @@ import {
   useResolveError,
 } from "@/components/shared/use-error-log-data";
 import { ErrorLogView } from "./error-log-view";
+import { Dialog } from "@/components/dialog";
+import { Button } from "@/components/button";
+import { PlainIcon } from "@/components/icon";
 
 const EMPTY_FILTERS: ErrorLogFilters = {};
 
@@ -33,6 +36,7 @@ export function ErrorLogRoute({
   const [params, setParams] = useState<ErrorLogListParams>(initialParams);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ id: string } | null>(null);
 
   const { data: pageData, isLoading, error } = useErrorLogPage(params);
   const { data: stats } = useErrorLogStats(userId);
@@ -110,60 +114,86 @@ export function ErrorLogRoute({
     [params, update],
   );
 
-  const onSelectToggle = useCallback((id: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((value) => value !== id) : [...prev, id],
-    );
-  }, []);
-
-  const onSelectAll = useCallback((ids: string[]) => setSelectedIds(ids), []);
-  const onClearSelection = useCallback(() => setSelectedIds([]), []);
+  const onSelectedChange = useCallback((ids: string[]) => setSelectedIds(ids), []);
 
   const onResolve = useCallback(
     (id: string, resolved: boolean) => resolveMutation.mutate({ id, resolved }),
     [resolveMutation],
   );
 
-  const onDelete = useCallback(
-    (id: string) => {
-      if (!window.confirm("Delete this error log entry?")) return;
-      setDetailId((current) => (current === id ? null : current));
-      setSelectedIds((prev) => prev.filter((value) => value !== id));
-      deleteMutation.mutate(id);
+  const onDelete = useCallback((id: string) => {
+    setDetailId((current) => (current === id ? null : current));
+    setSelectedIds((prev) => prev.filter((value) => value !== id));
+    setDeleteConfirm({ id });
+  }, []);
+
+  const onConfirmDelete = () => {
+    if (!deleteConfirm) return;
+    deleteMutation.mutate(deleteConfirm.id);
+    setDeleteConfirm(null);
+  };
+
+  const onBulkResolve = useCallback(
+    (ids: string[]) => {
+      if (ids.length === 0) return;
+      // No confirm for bulk resolve — it's reversible via the row-level actions.
+      bulkMutation.mutate(ids, { onSuccess: () => setSelectedIds([]) });
     },
-    [deleteMutation],
+    [bulkMutation],
   );
 
-  const onBulkResolve = useCallback(() => {
-    if (selectedIds.length === 0) return;
-    if (!window.confirm(`Mark ${selectedIds.length} error(s) as resolved?`)) return;
-    bulkMutation.mutate(selectedIds, { onSuccess: () => setSelectedIds([]) });
-  }, [bulkMutation, selectedIds]);
-
   return (
-    <ErrorLogView
-      pageData={pageData}
-      stats={stats}
-      params={params}
-      isLoading={isLoading}
-      error={error}
-      selectedIds={selectedIds}
-      detailId={detailId}
-      onFiltersChange={onFiltersChange}
-      onSortChange={onSortChange}
-      onPageChange={onPageChange}
-      onSelectToggle={onSelectToggle}
-      onSelectAll={onSelectAll}
-      onClearSelection={onClearSelection}
-      onResolve={onResolve}
-      onDelete={onDelete}
-      onBulkResolve={onBulkResolve}
-      onOpenDetail={setDetailId}
-      onCloseDetail={() => setDetailId(null)}
-      isResolving={resolveMutation.isPending}
-      isDeleting={deleteMutation.isPending}
-      isBulkResolving={bulkMutation.isPending}
-    />
+    <>
+      <ErrorLogView
+        pageData={pageData}
+        stats={stats}
+        params={params}
+        isLoading={isLoading}
+        error={error}
+        selectedIds={selectedIds}
+        onSelectedChange={onSelectedChange}
+        detailId={detailId}
+        onFiltersChange={onFiltersChange}
+        onSortChange={onSortChange}
+        onPageChange={onPageChange}
+        onResolve={onResolve}
+        onDelete={onDelete}
+        onBulkResolve={onBulkResolve}
+        onOpenDetail={setDetailId}
+        onCloseDetail={() => setDetailId(null)}
+        isResolving={resolveMutation.isPending}
+        isDeleting={deleteMutation.isPending}
+        isBulkResolving={bulkMutation.isPending}
+      />
+
+      {/* Delete confirmation dialog (replaces window.confirm) */}
+      <Dialog
+        open={!!deleteConfirm}
+        onOpenChange={(open) => {
+          if (!open && !deleteMutation.isPending) setDeleteConfirm(null);
+        }}
+        title="Delete error log entry?"
+        size="sm"
+        description="This entry will be removed from your error log permanently. It won't appear again unless the same fault recurs."
+        footer={({ close }) => (
+          <>
+            <Button variant="outline" size="sm" disabled={deleteMutation.isPending} onClick={close}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              className="gap-2"
+              onClick={onConfirmDelete}
+            >
+              <PlainIcon name="trash" size={14} tone="current" />
+              <span>{deleteMutation.isPending ? "Deleting…" : "Delete"}</span>
+            </Button>
+          </>
+        )}
+      />
+    </>
   );
 }
 
