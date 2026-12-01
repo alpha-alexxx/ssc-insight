@@ -124,7 +124,7 @@ const MODES = [
     label: "Todo",
     icon: ListTodoIcon,
     description: "Plan tasks with AI",
-    caption: "Turns a request into scheduled todos, with approval.",
+    caption: "Turns a request into scheduled todos.",
     placeholder: 'Describe a todo, e.g. "Prepare the quarterly report by Friday"',
     maxLength: MAX_TODO_PROMPT_CHARS,
   },
@@ -843,7 +843,7 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
               }
               className="h-full min-h-0 min-w-0 flex-1"
               contentClassName={cn(
-                "mx-auto flex w-full max-w-[46rem] min-w-0 flex-col gap-3 overscroll-contain px-3 py-3 sm:gap-6 sm:px-6 sm:py-4",
+                "mx-auto flex w-full max-w-[46rem] min-w-0 flex-col gap-3 overscroll-contain px-3 py-3 sm:gap-6 sm:px-6 sm:py-4 lg:max-w-[72rem]",
                 HIDE_CHAT_FEEDBACK_BUTTONS,
                 NORMALIZE_THINKING_SPACE,
               )}

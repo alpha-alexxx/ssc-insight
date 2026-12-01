@@ -1118,7 +1118,7 @@ function TodoAiComposerInner({
   // the classified failure. Nothing here asks for a date again or for a
   // priority — the window lives in the composer and the model picks priority.
   if (panel) {
-    if (!busy && !error && !success && !draft?.needsDates) return null;
+    if (!busy && !error && !success && !reasoning && !draft?.needsDates) return null;
 
     return (
       <section className="flex flex-col gap-3" aria-label="AI todo run">
