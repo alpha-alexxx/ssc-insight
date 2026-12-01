@@ -539,33 +539,16 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
           )}
         </Link>
 
-        {/* Desktop rail collapse button when expanded */}
-        {expanded && variant === "desktop" && onToggleSidebar && (
-          <Tooltip content="Collapse sidebar" side="bottom">
+        {/* Collapse/expand sidebar button in header - always visible on all devices */}
+        {onToggleSidebar && (
+          <Tooltip content={expanded ? "Collapse sidebar" : "Expand sidebar"} side={expanded ? "bottom" : "right"}>
             <button
               type="button"
               onClick={onToggleSidebar}
-              aria-label="Collapse sidebar"
+              aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"}
               className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               <PanelLeftIcon size={15} animateOnHover animateOnTap />
-            </button>
-          </Tooltip>
-        )}
-
-        {/* Collapsed rail: hovering the header or tabbing to this button reveals
-            the expand trigger directly over the brand mark. */}
-        {!expanded && onToggleSidebar && (
-          <Tooltip content="Expand sidebar" side="right">
-            <button
-              type="button"
-              onClick={onToggleSidebar}
-              aria-label="Expand sidebar"
-              className="pointer-events-none absolute inset-0 grid place-items-center bg-sidebar text-foreground opacity-0 outline-none transition-opacity duration-150 group-hover/brand:pointer-events-auto group-hover/brand:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100"
-            >
-              <span className="grid size-8 place-items-center rounded-xl border border-sidebar-border bg-accent/60 shadow-2xs ring-2 ring-transparent transition-all hover:bg-accent focus-visible:ring-primary/40">
-                <PanelLeftIcon size={16} animateOnHover animateOnTap />
-              </span>
             </button>
           </Tooltip>
         )}
