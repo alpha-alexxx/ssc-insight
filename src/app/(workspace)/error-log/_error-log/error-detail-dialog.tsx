@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import type { ReactNode } from "react";
+import { ApiError } from "@/lib/api-client";
+import { errorSeverityTone, errorSourceLabel } from "./error-log-model";
+import { Accordion } from "@/components/accordion";
+import { Badge } from "@/components/badge";
 import { Button } from "@/components/button";
+import { CopyButton } from "@/components/copy-button";
 import { Dialog } from "@/components/dialog";
-import { Badge, type BadgeTone } from "@/components/badge";
 import { PlainIcon } from "@/components/icon";
-import { Skeleton } from "@/components/skeleton";
 import { useErrorLogDetail } from "@/components/shared/use-error-log-data";
 
 interface ErrorDetailDialogProps {
@@ -14,54 +17,66 @@ interface ErrorDetailDialogProps {
   onResolve: (id: string, resolved: boolean) => void;
   onDelete: (id: string) => void;
   formatDate: (value: string) => string;
+  isResolving?: boolean;
+  isDeleting?: boolean;
+  mutationError?: string | null;
 }
 
-const SEVERITY_TONES: Record<string, BadgeTone> = {
-  fatal: "danger",
-  error: "danger",
-  warning: "warning",
-};
-
-/** One copy-to-clipboard affordance, reused by every block. */
-function CopyButton({ value, label }: { value: string; label: string }) {
-  const [copied, setCopied] = useState(false);
+function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="absolute right-1.5 top-1.5 gap-1 text-[11px]"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1800);
-        } catch {
-          // Clipboard permission denied — leave the button unchanged.
-        }
-      }}
-      aria-label={`Copy ${label}`}
-    >
-      <PlainIcon name={copied ? "check" : "copy"} size={12} />
-      {copied ? "Copied" : "Copy"}
-    </Button>
+    <div className="min-w-0">
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dd className="mt-1 min-w-0 break-words text-[13px] text-foreground [overflow-wrap:anywhere]">
+        {children}
+      </dd>
+    </div>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function DetailLoading() {
   return (
-    <div className="min-w-0">
-      <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-        {label}
-      </dt>
-      <dd className="mt-1 min-w-0 text-[13px] text-foreground">{children}</dd>
+    <div
+      role="status"
+      aria-busy="true"
+      className="flex min-h-28 items-center justify-center py-6 text-sm text-muted-foreground"
+    >
+      Loading error details…
+    </div>
+  );
+}
+
+function DetailFailure({
+  notFound,
+  error,
+}: {
+  notFound: boolean;
+  error: unknown;
+}) {
+  const message =
+    notFound
+      ? "This error group is no longer available. It may have been deleted or is no longer visible to this account."
+      : error instanceof ApiError
+        ? error.message
+        : "The error details could not be loaded right now.";
+
+  return (
+    <div
+      role="alert"
+      className="space-y-2 rounded-[var(--radius-card)] bg-destructive/10 px-4 py-4 text-sm text-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_25%,transparent)]"
+    >
+      <p className="font-medium text-destructive">
+        {notFound ? "Error details unavailable" : "Couldn’t load error details"}
+      </p>
+      <p className="leading-relaxed text-muted-foreground">{message}</p>
+      <p className="text-xs text-muted-foreground">Try again, or close this inspector.</p>
     </div>
   );
 }
 
 /**
- * The full record behind one row: the message, the stack, and the request
- * context that produced it. `stackTrace` is rendered verbatim inside a focused
- * scroll region so a long trace never widens the dialog.
+ * The full record behind one row: the message, stack, request context and
+ * timestamps that produced it. Long diagnostic text stays in bounded regions
+ * so it can be selected and copied without widening the dialog.
  */
 export function ErrorDetailDialog({
   errorId,
@@ -69,8 +84,22 @@ export function ErrorDetailDialog({
   onResolve,
   onDelete,
   formatDate,
+  isResolving = false,
+  isDeleting = false,
+  mutationError = null,
 }: ErrorDetailDialogProps) {
-  const { data: row, isLoading } = useErrorLogDetail(errorId);
+  const detailQuery = useErrorLogDetail(errorId);
+  const {
+    data: row,
+    error,
+    isLoading,
+    isFetching,
+    refetch,
+  } = detailQuery;
+  const notFound =
+    error instanceof ApiError &&
+    (error.status === 404 || error.code === "NOT_FOUND");
+  const hasFailure = Boolean(error) || (!isLoading && !row);
 
   return (
     <Dialog
@@ -79,114 +108,216 @@ export function ErrorDetailDialog({
         if (!next) onClose();
       }}
       title="Error details"
+      showTitle
+      description="Inspect the captured failure, request context, and diagnostic trace."
       size="lg"
-      footer={
-        row ? (
+      bodyClassName="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-2 text-[13.5px] leading-relaxed text-foreground sm:px-6"
+      footer={({ close }) => {
+        if (!row) {
+          return (
+            <>
+              <Button
+                variant="outline"
+                onClick={close}
+                className="min-h-11 sm:min-h-9"
+              >
+                Close
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() => void refetch()}
+                disabled={isFetching}
+                className="min-h-11 sm:min-h-9"
+              >
+                {isFetching ? "Retrying…" : "Retry"}
+              </Button>
+            </>
+          );
+        }
+
+        return (
           <>
             <Button
-              variant="ghost"
+              variant="outline"
               onClick={() => onDelete(row.id)}
-              className="gap-2 text-destructive hover:bg-destructive/10"
+              disabled={isDeleting || isResolving}
+              className="min-h-11 gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive sm:min-h-9"
             >
               <PlainIcon name="trash" size={14} />
-              Delete
+              {isDeleting ? "Deleting…" : "Delete"}
             </Button>
             <Button
               variant={row.resolved ? "outline" : "primary"}
               onClick={() => onResolve(row.id, !row.resolved)}
-              className="gap-2"
+              disabled={isResolving || isDeleting}
+              className="min-h-11 gap-2 sm:min-h-9"
             >
               <PlainIcon name={row.resolved ? "refresh" : "check"} size={14} />
-              {row.resolved ? "Mark unresolved" : "Mark resolved"}
+              {isResolving
+                ? row.resolved
+                  ? "Reopening…"
+                  : "Resolving…"
+                : row.resolved
+                  ? "Reopen"
+                  : "Mark resolved"}
             </Button>
           </>
-        ) : null
-      }
+        );
+      }}
     >
-      {isLoading || !row ? (
-        <div className="space-y-3 py-2">
-          <Skeleton height={20} width={220} />
-          <Skeleton height={64} />
-          <Skeleton height={120} />
-        </div>
-      ) : (
-        <div className="space-y-4">
+      {isLoading && !row ? (
+        <DetailLoading />
+      ) : hasFailure && !row ? (
+        <DetailFailure notFound={notFound} error={error} />
+      ) : row ? (
+        <div className="space-y-5 pb-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={SEVERITY_TONES[row.severity] ?? "neutral"} size="sm">
+            <Badge tone={errorSeverityTone(row.severity)} size="sm">
               {row.severity.charAt(0).toUpperCase() + row.severity.slice(1)}
             </Badge>
             <Badge tone="neutral" outline size="sm">
-              {row.type}
+              {errorSourceLabel(row.type)}
             </Badge>
-            {row.code && (
-              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+            <Badge tone={row.resolved ? "success" : "warning"} size="sm">
+              {row.resolved ? "Resolved" : "Open"}
+            </Badge>
+            {row.code ? (
+              <Badge tone="neutral" outline size="sm">
                 {row.code}
-              </code>
-            )}
-            {row.resolved && (
-              <Badge tone="success" size="sm">
-                Resolved
               </Badge>
-            )}
+            ) : null}
           </div>
 
-          <div className="relative rounded-xl bg-muted p-3 pr-20">
-            <p className="break-words font-mono text-[12.5px] leading-relaxed text-foreground">
+          {mutationError ? (
+            <div
+              role="alert"
+              className="rounded-[var(--radius-card)] bg-destructive/10 px-3 py-2.5 text-[13px] leading-relaxed text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_25%,transparent)]"
+            >
+              {mutationError} Try the action again when you’re ready.
+            </div>
+          ) : null}
+
+          <section aria-labelledby="error-detail-message-heading" className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3
+                id="error-detail-message-heading"
+                className="font-serif text-base font-medium tracking-[-0.01em] text-foreground"
+              >
+                Message
+              </h3>
+              <CopyButton
+                text={row.message}
+                label="Copy message"
+                copiedLabel="Message copied"
+                errorLabel="Copy failed"
+                showLabel
+                size="md"
+                variant="outline"
+                className="min-h-11 sm:min-h-9"
+              />
+            </div>
+            <p className="mt-2 min-w-0 whitespace-pre-wrap break-words rounded-[var(--radius-card)] bg-muted/60 px-3.5 py-3 font-mono text-[12.5px] leading-relaxed text-foreground [overflow-wrap:anywhere]">
               {row.message}
             </p>
-            <CopyButton value={row.message} label="message" />
-          </div>
+          </section>
 
-          {row.stackTrace && (
-            <div className="relative">
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-                Stack trace
-              </p>
-              <div
-                tabIndex={0}
-                role="region"
-                aria-label="Stack trace"
-                className="relative max-h-72 overflow-auto rounded-xl bg-muted p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <pre className="whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-muted-foreground">
-                  {row.stackTrace}
-                </pre>
+          <section aria-labelledby="error-detail-facts-heading" className="min-w-0">
+            <h3
+              id="error-detail-facts-heading"
+              className="font-serif text-base font-medium tracking-[-0.01em] text-foreground"
+            >
+              Record facts
+            </h3>
+            <dl className="mt-3 grid min-w-0 gap-x-5 gap-y-3 rounded-[var(--radius-card)] bg-secondary/50 p-3.5 sm:grid-cols-2">
+              <Fact label="Request method">
+                {row.requestMethod ? (
+                  <code className="font-mono text-[12px]">{row.requestMethod}</code>
+                ) : (
+                  "—"
+                )}
+              </Fact>
+              <Fact label="Request path">
+                {row.requestPath ? (
+                  <code className="font-mono text-[12px]">{row.requestPath}</code>
+                ) : (
+                  "—"
+                )}
+              </Fact>
+              <Fact label="Occurrences">
+                <span className="tabular-nums">
+                  {row.occurrenceCount.toLocaleString("en-IN")}
+                </span>
+              </Fact>
+              <Fact label="First seen">{formatDate(row.firstSeenAt)}</Fact>
+              <Fact label="Last seen">{formatDate(row.lastSeenAt)}</Fact>
+              <Fact label="Resolved at">
+                {row.resolvedAt ? formatDate(row.resolvedAt) : "—"}
+              </Fact>
+            </dl>
+          </section>
+
+          {row.stackTrace ? (
+            <section aria-labelledby="error-detail-trace-heading" className="min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3
+                  id="error-detail-trace-heading"
+                  className="font-serif text-base font-medium tracking-[-0.01em] text-foreground"
+                >
+                  Stack trace
+                </h3>
+                <CopyButton
+                  text={row.stackTrace}
+                  label="Copy stack trace"
+                  copiedLabel="Stack trace copied"
+                  errorLabel="Copy failed"
+                  showLabel
+                  size="md"
+                  variant="outline"
+                  className="min-h-11 sm:min-h-9"
+                />
               </div>
-              <CopyButton value={row.stackTrace} label="stack trace" />
-            </div>
-          )}
+              <pre
+                role="region"
+                aria-labelledby="error-detail-trace-heading"
+                tabIndex={0}
+                className="mt-2 max-h-72 min-w-0 max-w-full overflow-auto rounded-[var(--radius-card)] bg-muted/60 p-3.5 font-mono text-[11px] leading-relaxed text-muted-foreground outline-none selection:bg-primary/20 focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]"
+              >
+                <code className="whitespace-pre-wrap break-words">{row.stackTrace}</code>
+              </pre>
+            </section>
+          ) : null}
 
-          <dl className="grid gap-3 rounded-xl bg-accent/30 p-3 sm:grid-cols-2">
-            <Field label="Occurrences">
-              <span className="tabular-nums">{row.occurrenceCount.toLocaleString("en-IN")}</span>
-            </Field>
-            <Field label="First seen">{formatDate(row.firstSeenAt)}</Field>
-            <Field label="Last seen">{formatDate(row.lastSeenAt)}</Field>
-            <Field label="Resolved at">
-              {row.resolvedAt ? formatDate(row.resolvedAt) : "—"}
-            </Field>
-            <Field label="Request">
-              {row.requestMethod || row.requestPath ? (
-                <code className="break-all font-mono text-[12px]">
-                  {row.requestMethod ?? ""} {row.requestPath ?? ""}
-                </code>
-              ) : (
-                "—"
-              )}
-            </Field>
-            <Field label="Fingerprint">
-              <code className="break-all font-mono text-[11px] text-muted-foreground">
-                {row.fingerprint}
-              </code>
-            </Field>
-            <Field label="User agent">
-              <span className="break-all text-[12px] text-muted-foreground">
-                {row.userAgent ?? "—"}
-              </span>
-            </Field>
-          </dl>
+          <Accordion
+            type="single"
+            defaultValue={[]}
+            variant="rows"
+            items={[
+              {
+                value: "technical-context",
+                title: "Technical context",
+                content: (
+                  <dl className="grid min-w-0 gap-3 pt-1 sm:grid-cols-2">
+                    <Fact label="Fingerprint">
+                      <code className="font-mono text-[11px] text-muted-foreground">
+                        {row.fingerprint}
+                      </code>
+                    </Fact>
+                    <Fact label="User agent">
+                      {row.userAgent ? (
+                        <span className="text-[12px] text-muted-foreground">
+                          {row.userAgent}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </Fact>
+                  </dl>
+                ),
+              },
+            ]}
+          />
         </div>
-      )}
+      ) : null}
     </Dialog>
   );
 }

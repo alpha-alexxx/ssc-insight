@@ -4,7 +4,7 @@ import { prefetchInto, safely } from "@/lib/rsc/prefetch";
 import { requireUser } from "@/lib/auth/require-user";
 import { parseErrorLogQuery } from "@/lib/error-log-core";
 import { loadErrorLogPage, loadErrorLogStats } from "@/lib/services/error-log";
-import { errorLogKeys } from "@/lib/queries/error-log";
+import { errorLogKeys, serializeErrorLogParams } from "@/lib/queries/error-log";
 import { ErrorLogRoute } from "./_error-log/error-log-route";
 
 export const dynamic = "force-dynamic";
@@ -25,13 +25,10 @@ export default async function ErrorLogPage({
   const { id: userId } = await requireUser();
   const params = await searchParams;
 
-  const search = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    const first = Array.isArray(value) ? value[0] : value;
-    if (first != null) search.set(key, first);
-  }
-
-  const query = parseErrorLogQuery(Object.fromEntries(search.entries()));
+  // Repeated keys are handed to the parser as arrays: flattening them here
+  // would narrow `?type=server&type=api` to server and prefetch a page under a
+  // key the client never asks for.
+  const query = parseErrorLogQuery(params);
   const listParams = {
     filters: {
       type: query.type,
@@ -61,7 +58,13 @@ export default async function ErrorLogPage({
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <ErrorLogRoute userId={userId} initialParams={listParams} />
+      {/* Keyed on the server-resolved params: a soft navigation back to this
+          route with shared filters must not keep the previous view's state. */}
+      <ErrorLogRoute
+        key={serializeErrorLogParams(listParams)}
+        userId={userId}
+        initialParams={listParams}
+      />
     </HydrationBoundary>
   );
 }
