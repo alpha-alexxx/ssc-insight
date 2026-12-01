@@ -16,9 +16,14 @@ import { AiError, aiTimeout } from "./errors";
  * `classifyDeadlineError` re-labels only the deadline's own abort.
  */
 
-/** Total budget for the 60s routes (todos, coach, extract). Leaves room for
+/** Total budget for the 60s non-streaming routes (coach). Leaves room for
  * setup, the conservative settle, and the response itself. */
 export const ROUTE_AI_DEADLINE_MS = 50_000;
+
+/** Total budget for the streamed tool routes (todos, extract). A thinking
+ * model may spend most of this before any answer text arrives; the heartbeat
+ * keeps the connection alive meanwhile. */
+export const TOOL_AI_DEADLINE_MS = 110_000;
 
 /** Total budget for plan import, whose platform ceiling is 120s. */
 export const PLAN_IMPORT_AI_DEADLINE_MS = 110_000;

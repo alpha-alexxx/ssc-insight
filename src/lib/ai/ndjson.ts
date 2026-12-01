@@ -25,9 +25,34 @@ export type AiChatEvent =
    */
   | { type: "error"; code: string; message: string; retryAfter?: number };
 
+/**
+ * A tool run (Todo / Mock) speaks its own NDJSON grammar: reasoning streams
+ * while the model thinks, and one `result` event carries the fully parsed
+ * payload the route validated. The chat `done` event is deliberately not
+ * reused — it validates chat usage, not a tool payload.
+ */
+export type AiToolEvent<T> =
+  | { type: "start" }
+  | { type: "ping" }
+  | { type: "reasoning"; text: string }
+  | { type: "result"; data: T }
+  | { type: "error"; code: string; message: string; retryAfter?: number };
+
+/** Headers every NDJSON generation route returns; proxies must not buffer. */
+export const NDJSON_HEADERS = {
+  "Content-Type": "application/x-ndjson; charset=utf-8",
+  "Cache-Control": "private, no-store",
+  "X-Accel-Buffering": "no",
+  Vary: "Origin",
+} as const;
+
 const encoder = new TextEncoder();
 
 export function encodeNdjson(event: AiChatEvent) {
+  return encoder.encode(`${JSON.stringify(event)}\n`);
+}
+
+export function encodeToolNdjson<T>(event: AiToolEvent<T>) {
   return encoder.encode(`${JSON.stringify(event)}\n`);
 }
 
@@ -107,5 +132,34 @@ export function parseChatEvent(line: string): AiChatEvent | null {
         truncated: event.truncated === true,
       };
   }
+  return null;
+}
+
+export function parseToolEvent<T>(line: string): AiToolEvent<T> | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(line);
+  } catch {
+    return null;
+  }
+  if (!value || typeof value !== "object") return null;
+  const event = value as Record<string, unknown>;
+  if (event.type === "start") return { type: "start" };
+  if (event.type === "ping") return { type: "ping" };
+  if (event.type === "reasoning" && typeof event.text === "string")
+    return { type: "reasoning", text: event.text };
+  if (event.type === "result" && "data" in event)
+    return { type: "result", data: event.data as T };
+  if (event.type === "error" && typeof event.message === "string")
+    return {
+      type: "error",
+      code: typeof event.code === "string" ? event.code : "AI_PROVIDER_ERROR",
+      message: event.message,
+      ...(typeof event.retryAfter === "number" &&
+      Number.isFinite(event.retryAfter) &&
+      event.retryAfter > 0
+        ? { retryAfter: Math.ceil(event.retryAfter) }
+        : {}),
+    };
   return null;
 }
