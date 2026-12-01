@@ -91,6 +91,7 @@ export const ErrorLogView = memo(function ErrorLogView({
   onResolve,
   onDelete,
   onBulkResolve,
+  onOpenDetail,
   onCloseDetail,
   isResolving,
   isDeleting,
@@ -197,12 +198,22 @@ export const ErrorLogView = memo(function ErrorLogView({
       header: "Actions",
       sortable: false,
       searchable: false,
-      width: "56px",
+      width: "84px",
       cell: (row) => (
         <span
           className="flex items-center justify-end gap-0.5"
           onClick={(event) => event.stopPropagation()}
         >
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => onOpenDetail(row.id)}
+            aria-label={`Open details for ${row.message.slice(0, 50)}`}
+            className="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <PlainIcon name="arrowRight" size={14} />
+          </Button>
           <Button
             type="button"
             variant={row.resolved ? "ghost" : "outline"}
@@ -234,7 +245,7 @@ export const ErrorLogView = memo(function ErrorLogView({
       ),
       card: "hidden",
     },
-  ], [isResolving, isDeleting, onResolve, onDelete]);
+  ], [isResolving, isDeleting, onResolve, onDelete, onOpenDetail]);
 
   // Sort options for the Select component
   const sortOptions = useMemo(() => [
