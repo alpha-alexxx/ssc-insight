@@ -116,30 +116,42 @@ function orderByFor(
   return [key, { id: "asc" }];
 }
 
-/** One server-paged page of the caller's errors. */
+/** One server-paged page of the caller's errors. A page past the end is
+ * clamped onto the last real page, so a stale link or a retention cleanup can
+ * never answer with an empty page beside a non-zero total. The clamp only
+ * refetches when the requested page really was empty, keeping the normal path
+ * one parallel round trip. */
 export async function loadErrorLogPage(
   userId: string,
   params: ErrorLogListParams,
 ): Promise<ErrorLogPageResult> {
   const where = buildWhere(userId, params.filters);
-  const skip = (params.page - 1) * params.pageSize;
+  const orderBy = orderByFor(params.sort, params.dir);
+  const take = params.pageSize;
 
-  const [rows, total] = await Promise.all([
+  const fetchPage = (page: number) =>
     database().errorLog.findMany({
       where,
-      orderBy: orderByFor(params.sort, params.dir),
-      take: params.pageSize,
-      skip,
-    }),
+      orderBy,
+      take,
+      skip: (page - 1) * take,
+    });
+
+  const [firstRows, total] = await Promise.all([
+    fetchPage(params.page),
     database().errorLog.count({ where }),
   ]);
+
+  const pageCount = Math.max(1, Math.ceil(total / take));
+  const page = Math.min(Math.max(1, params.page), pageCount);
+  const rows = page === params.page ? firstRows : await fetchPage(page);
 
   return {
     items: rows.map(toItem),
     total,
-    page: params.page,
-    pageSize: params.pageSize,
-    pageCount: Math.max(1, Math.ceil(total / params.pageSize)),
+    page,
+    pageSize: take,
+    pageCount,
   };
 }
 

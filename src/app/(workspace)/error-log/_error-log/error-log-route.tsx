@@ -1,7 +1,15 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import type { ErrorLogFilters, ErrorLogListParams, ErrorLogSort } from "@/lib/error-log-core";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  ERROR_LOG_SORTS,
+  type ErrorLogFilters,
+  type ErrorLogItem,
+  type ErrorLogListParams,
+  type ErrorLogSort,
+} from "@/lib/error-log-core";
+import { errorLogKeys } from "@/lib/queries/error-log";
 import {
   useBulkResolveErrors,
   useDeleteError,
@@ -9,23 +17,16 @@ import {
   useErrorLogStats,
   useResolveError,
 } from "@/components/shared/use-error-log-data";
-import { ErrorLogView } from "./error-log-view";
+import { Alert } from "@/components/alert";
 import { Dialog } from "@/components/dialog";
 import { Button } from "@/components/button";
 import { PlainIcon } from "@/components/icon";
+import { ErrorLogView } from "./error-log-view";
+import { buildErrorLogUrl, selectedOnPage } from "./error-log-model";
 
 const EMPTY_FILTERS: ErrorLogFilters = {};
 
-/**
- * Client shell for `/error-log`.
- *
- * Owns the one piece of per-route state the plan calls for — filters, paging
- * and sort — and every option that must survive a reload is mirrored into the
- * address bar with `history.replaceState`, never `router.push`: the figure the
- * user picked in the filter bar names the figures they can see. The Server
- * Component has already prefetched `initialParams`, so the first frame is real
- * rows, not a spinner; the effect below only fires after a user action.
- */
+/** Account diagnostics: the server owns ordering, page contents and totals. */
 export function ErrorLogRoute({
   userId,
   initialParams,
@@ -33,125 +34,138 @@ export function ErrorLogRoute({
   userId: string;
   initialParams: ErrorLogListParams;
 }) {
-  const [params, setParams] = useState<ErrorLogListParams>(initialParams);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const queryClient = useQueryClient();
+  const [params, setParams] = useState(initialParams);
+  const [selection, setSelection] = useState<string[]>([]);
   const [detailId, setDetailId] = useState<string | null>(null);
-  const [deleteConfirm, setDeleteConfirm] = useState<{ id: string } | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; message?: string } | null>(null);
+  const [mutationError, setMutationError] = useState<string | null>(null);
 
-  const { data: pageData, isLoading, error } = useErrorLogPage(params);
-  const { data: stats } = useErrorLogStats(userId);
+  const pageQuery = useErrorLogPage(params);
+  const statsQuery = useErrorLogStats(userId);
+  const { data: pageData, isPlaceholderData } = pageQuery;
   const resolveMutation = useResolveError();
   const deleteMutation = useDeleteError();
   const bulkMutation = useBulkResolveErrors();
+  const busy = resolveMutation.isPending || deleteMutation.isPending || bulkMutation.isPending;
 
-  const syncUrl = useCallback((next: ErrorLogListParams) => {
-    const search = new URLSearchParams();
-    if (next.filters.type)
-      search.set(
-        "type",
-        (Array.isArray(next.filters.type) ? next.filters.type : [next.filters.type])
-          .slice()
-          .sort()
-          .join(","),
-      );
-    if (next.filters.severity)
-      search.set(
-        "severity",
-        (Array.isArray(next.filters.severity)
-          ? next.filters.severity
-          : [next.filters.severity]
-        )
-          .slice()
-          .sort()
-          .join(","),
-      );
-    if (next.filters.resolved !== undefined)
-      search.set("resolved", String(next.filters.resolved));
-    if (next.filters.search) search.set("search", next.filters.search);
-    if (next.filters.dateFrom) search.set("dateFrom", next.filters.dateFrom);
-    if (next.filters.dateTo) search.set("dateTo", next.filters.dateTo);
-    if (next.page !== 1) search.set("page", String(next.page));
-    if (next.sort !== "lastSeenAt") search.set("sort", next.sort);
-    if (next.dir !== "desc") search.set("dir", next.dir);
-    const qs = search.toString();
-    window.history.replaceState(
-      null,
-      "",
-      qs ? `/error-log?${qs}` : "/error-log",
-    );
+  const selectedIds = useMemo(
+    () => isPlaceholderData ? [] : selectedOnPage(selection, pageData?.items ?? []),
+    [selection, pageData, isPlaceholderData],
+  );
+
+  /** The server clamps a page past the end onto the last real page, so the
+   * pager and the address bar follow the page actually served rather than the
+   * stale request that asked for one. */
+  const settledPage = !isPlaceholderData && pageData ? pageData.page : params.page;
+  const viewParams = useMemo(
+    () => (settledPage === params.page ? params : { ...params, page: settledPage }),
+    [params, settledPage],
+  );
+
+  useEffect(() => {
+    window.history.replaceState(null, "", buildErrorLogUrl(viewParams));
+  }, [viewParams]);
+
+  const onFiltersChange = useCallback((filters: ErrorLogFilters) => {
+    setSelection([]);
+    setMutationError(null);
+    setParams((current) => ({ ...current, filters, page: 1 }));
   }, []);
 
-  const update = useCallback(
-    (next: ErrorLogListParams) => {
-      setParams(next);
-      syncUrl(next);
-    },
-    [syncUrl],
-  );
+  const onSortChange = useCallback((sort: ErrorLogSort, dir?: "asc" | "desc") => {
+    if (!ERROR_LOG_SORTS.includes(sort)) return;
+    setSelection([]);
+    setParams((current) => ({
+      ...current,
+      sort,
+      dir: dir ?? (current.sort === sort && current.dir === "desc" ? "asc" : "desc"),
+      page: 1,
+    }));
+  }, []);
 
-  // A filter or sort change resets to page 1: the page the user was on may not
-  // exist under the new filter, and the alternative is an empty table.
-  const onFiltersChange = useCallback(
-    (filters: ErrorLogFilters) => {
-      setSelectedIds([]);
-      update({ ...params, filters, page: 1 });
-    },
-    [params, update],
-  );
+  const onPageChange = useCallback((page: number) => {
+    if (!Number.isFinite(page)) return;
+    setSelection([]);
+    setParams((current) => ({ ...current, page: Math.max(1, Math.floor(page)) }));
+  }, []);
 
-  const onSortChange = useCallback(
-    (sort: string, dir?: "asc" | "desc") => {
-      const nextSort = sort as ErrorLogSort;
-      const nextDir =
-        dir ?? (params.sort === nextSort && params.dir === "desc" ? "asc" : "desc");
-      update({ ...params, sort: nextSort, dir: nextDir, page: 1 });
-    },
-    [params, update],
-  );
+  /** Deleting the last row of a page past page one would strand the view on an
+   * empty page, so the removal that empties it steps back a page. */
+  const stepBackIfEmptied = useCallback(() => {
+    if (params.page > 1 && (pageData?.items.length ?? 0) <= 1) {
+      setParams((current) => ({ ...current, page: Math.max(1, current.page - 1) }));
+    }
+  }, [params.page, pageData]);
 
-  const onPageChange = useCallback(
-    (page: number) => update({ ...params, page }),
-    [params, update],
-  );
-
-  const onSelectedChange = useCallback((ids: string[]) => setSelectedIds(ids), []);
-
-  const onResolve = useCallback(
-    (id: string, resolved: boolean) => resolveMutation.mutate({ id, resolved }),
-    [resolveMutation],
-  );
+  const onResolve = useCallback((id: string, resolved: boolean) => {
+    if (busy || isPlaceholderData) return;
+    setMutationError(null);
+    resolveMutation.mutate({ id, resolved }, {
+      onSuccess: () => setSelection((current) => current.filter((value) => value !== id)),
+      onError: (error) => setMutationError(`Couldn’t update this error group. ${error.message}`),
+    });
+  }, [busy, isPlaceholderData, resolveMutation]);
 
   const onDelete = useCallback((id: string) => {
-    setDetailId((current) => (current === id ? null : current));
-    setSelectedIds((prev) => prev.filter((value) => value !== id));
-    setDeleteConfirm({ id });
-  }, []);
+    if (busy || isPlaceholderData) return;
+    const cached = queryClient.getQueryData<ErrorLogItem>(errorLogKeys.detail(id));
+    const row = pageData?.items.find((item) => item.id === id) ?? cached;
+    deleteMutation.reset();
+    setMutationError(null);
+    setDetailId(null);
+    setDeleteConfirm({ id, message: row?.message });
+  }, [busy, isPlaceholderData, queryClient, pageData, deleteMutation]);
 
   const onConfirmDelete = () => {
-    if (!deleteConfirm) return;
-    deleteMutation.mutate(deleteConfirm.id);
-    setDeleteConfirm(null);
+    if (!deleteConfirm || busy) return;
+    const id = deleteConfirm.id;
+    deleteMutation.mutate(id, {
+      onSuccess: () => {
+        setSelection((current) => current.filter((value) => value !== id));
+        setDeleteConfirm(null);
+        stepBackIfEmptied();
+      },
+    });
   };
 
-  const onBulkResolve = useCallback(
-    (ids: string[]) => {
-      if (ids.length === 0) return;
-      // No confirm for bulk resolve — it's reversible via the row-level actions.
-      bulkMutation.mutate(ids, { onSuccess: () => setSelectedIds([]) });
-    },
-    [bulkMutation],
-  );
+  const onBulkResolve = useCallback((ids: string[]) => {
+    if (busy || isPlaceholderData || !pageData) return;
+    const unresolved = pageData.items.filter((row) => !row.resolved);
+    const chosen = selectedOnPage(ids, unresolved);
+    if (!chosen.length) {
+      setSelection([]);
+      return;
+    }
+    setMutationError(null);
+    bulkMutation.mutate(chosen, {
+      onSuccess: () => setSelection([]),
+      onError: (error) => setMutationError(
+        `Couldn’t resolve every selected group. Some may already be resolved; the list will refresh. ${error.message}`,
+      ),
+      // Bulk writes are sequential: refresh even if a later write fails, so
+      // earlier successful writes and an already-open detail cannot stay stale.
+      onSettled: () => queryClient.invalidateQueries({ queryKey: errorLogKeys.all }),
+    });
+  }, [busy, isPlaceholderData, pageData, bulkMutation, queryClient]);
 
   return (
     <>
       <ErrorLogView
         pageData={pageData}
-        stats={stats}
-        params={params}
-        isLoading={isLoading}
-        error={error}
+        stats={statsQuery.data}
+        params={viewParams}
+        isLoading={pageQuery.isLoading}
+        isUpdating={pageQuery.isFetching && !pageQuery.isLoading}
+        isPlaceholderData={isPlaceholderData}
+        statsLoading={statsQuery.isLoading}
+        statsError={statsQuery.error}
+        error={pageQuery.error}
+        mutationError={mutationError}
+        onRetry={() => { void pageQuery.refetch(); }}
+        onRetryStats={() => { void statsQuery.refetch(); }}
         selectedIds={selectedIds}
-        onSelectedChange={onSelectedChange}
+        onSelectedChange={setSelection}
         detailId={detailId}
         onFiltersChange={onFiltersChange}
         onSortChange={onSortChange}
@@ -161,40 +175,48 @@ export function ErrorLogRoute({
         onBulkResolve={onBulkResolve}
         onOpenDetail={setDetailId}
         onCloseDetail={() => setDetailId(null)}
-        isResolving={resolveMutation.isPending}
+        isResolving={resolveMutation.isPending || bulkMutation.isPending}
         isDeleting={deleteMutation.isPending}
         isBulkResolving={bulkMutation.isPending}
       />
 
-      {/* Delete confirmation dialog (replaces window.confirm) */}
       <Dialog
         open={!!deleteConfirm}
+        showTitle
         onOpenChange={(open) => {
           if (!open && !deleteMutation.isPending) setDeleteConfirm(null);
         }}
-        title="Delete error log entry?"
+        title="Delete error group?"
+        description="This permanently removes this group and its recorded occurrences. A future recurrence can create a new entry."
         size="sm"
-        description="This entry will be removed from your error log permanently. It won't appear again unless the same fault recurs."
         footer={({ close }) => (
           <>
-            <Button variant="outline" size="sm" disabled={deleteMutation.isPending} onClick={close}>
+            <Button variant="outline" disabled={deleteMutation.isPending} onClick={close}>
               Cancel
             </Button>
-            <Button
-              size="sm"
-              variant="destructive"
-              disabled={deleteMutation.isPending}
-              className="gap-2"
-              onClick={onConfirmDelete}
-            >
+            <Button variant="destructive" disabled={deleteMutation.isPending} onClick={onConfirmDelete}>
               <PlainIcon name="trash" size={14} tone="current" />
-              <span>{deleteMutation.isPending ? "Deleting…" : "Delete"}</span>
+              {deleteMutation.isPending ? "Deleting…" : "Delete group"}
             </Button>
           </>
         )}
-      />
+      >
+        <div className="flex min-w-0 flex-col gap-4">
+          {deleteConfirm?.message && (
+            <p className="line-clamp-3 break-words rounded-[var(--radius-control)] bg-secondary px-3 py-2 text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]">
+              {deleteConfirm.message}
+            </p>
+          )}
+          {deleteMutation.error && (
+            <Alert tone="danger" title="Couldn’t delete this error group">
+              {deleteMutation.error.message} Your entry is still available. Try again or cancel.
+            </Alert>
+          )}
+        </div>
+      </Dialog>
     </>
   );
 }
 
 export { EMPTY_FILTERS };
+

@@ -3,16 +3,23 @@
 import { memo, useState } from "react";
 import { Button } from "@/components/button";
 import { Checkbox } from "@/components/checkbox";
-import { Input } from "@/components/input";
-import { Popover } from "@/components/popover";
-import { PlainIcon, type IconName } from "@/components/icon";
 import { DateRangePicker, type DateRange } from "@/components/date-range-picker";
-import { cn } from "@/lib/utils";
+import { Input } from "@/components/input";
+import { PlainIcon, type IconName } from "@/components/icon";
+import { Popover } from "@/components/popover";
+import { SegmentedControl } from "@/components/segmented-control";
+import { Select } from "@/components/select";
 import type { ErrorLogFilters } from "@/lib/error-log-core";
+import type { ErrorLogSort } from "@/lib/error-log-core";
+import { ERROR_SORT_OPTIONS, parseErrorSort } from "./error-log-model";
+import { cn } from "@/lib/utils";
 
-interface ErrorFiltersProps {
+export interface ErrorFiltersProps {
   filters: ErrorLogFilters;
+  sort: ErrorLogSort;
+  dir: "asc" | "desc";
   onChange: (filters: ErrorLogFilters) => void;
+  onSortChange: (sort: ErrorLogSort, dir?: "asc" | "desc") => void;
 }
 
 const SEVERITY_OPTIONS = [
@@ -21,21 +28,32 @@ const SEVERITY_OPTIONS = [
   { value: "warning", label: "Warning" },
 ] as const;
 
-const TYPE_OPTIONS = [
+const SOURCE_OPTIONS = [
   { value: "server", label: "Server" },
   { value: "client", label: "Client" },
   { value: "api", label: "API" },
 ] as const;
 
-const RESOLVED_OPTIONS = [
-  { value: true, label: "Resolved" },
-  { value: false, label: "Unresolved" },
-] as const;
+function countOf(value: string | string[] | undefined): number {
+  if (!value) return 0;
+  return Array.isArray(value) ? value.length : 1;
+}
 
-/**
- * One popover-backed filter control. Keeping it local means the open state is
- * per-popover and the parent only re-renders when a value actually changes.
- */
+function includes(value: string | string[] | undefined, candidate: string): boolean {
+  return Array.isArray(value) ? value.includes(candidate) : value === candidate;
+}
+
+function localDate(value: string): Date {
+  return new Date(`${value}T00:00:00`);
+}
+
+function dateValue(value: Date): string {
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const day = String(value.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 function FilterMenu({
   label,
   icon,
@@ -54,17 +72,16 @@ function FilterMenu({
     <Popover
       trigger={
         <Button
+          type="button"
           variant="outline"
           size="sm"
           aria-expanded={open}
-          className={cn("gap-1.5", active && "border-primary/30 bg-primary/10 text-primary")}
+          className={cn("min-h-10 gap-1.5 sm:min-h-8", active && "border-primary/30 bg-primary/10 text-primary")}
         >
-          <PlainIcon name={icon} size={14} />
+          <PlainIcon name={icon} size={14} aria-hidden="true" />
           <span>{label}</span>
           {badge ? (
-            <span className="rounded-full bg-primary/20 px-1.5 text-[10px] font-semibold text-primary">
-              {badge}
-            </span>
+            <span className="rounded-full bg-primary/20 px-1.5 text-[10px] font-semibold text-primary">{badge}</span>
           ) : null}
         </Button>
       }
@@ -79,195 +96,173 @@ function FilterMenu({
   );
 }
 
-/** The number of values behind a multi-select filter (its badge). */
-function countOf(value: string | string[] | undefined): number {
-  if (!value) return 0;
-  return Array.isArray(value) ? value.length : 1;
-}
-
-function includes(value: string | string[] | undefined, candidate: string): boolean {
-  if (!value) return false;
-  return Array.isArray(value) ? value.includes(candidate) : value === candidate;
-}
-
 export const ErrorFilters = memo(function ErrorFilters({
   filters,
+  sort,
+  dir,
   onChange,
+  onSortChange,
 }: ErrorFiltersProps) {
-  const hasActive =
-    !!filters.search ||
-    !!filters.type ||
-    !!filters.severity ||
-    filters.resolved !== undefined ||
-    !!filters.dateFrom ||
-    !!filters.dateTo;
+  const hasActive = Boolean(
+    filters.search ||
+      filters.type ||
+      filters.severity ||
+      filters.resolved !== undefined ||
+      filters.dateFrom ||
+      filters.dateTo ||
+      sort !== "lastSeenAt" ||
+      dir !== "desc",
+  );
+  const status = filters.resolved === undefined ? "all" : filters.resolved ? "resolved" : "unresolved";
 
-  /** Toggle one value of a multi-select dimension. The last remaining value
-   * collapses to a single (not an array), and zero clears the dimension — the
-   * same "all" normalization the record filters use. */
-  const toggleMulti = (
-    key: "type" | "severity",
-    value: string,
-    checked: boolean,
-  ) => {
+  const toggleMulti = (key: "type" | "severity", value: string, checked: boolean) => {
     const current = filters[key];
     const values = Array.isArray(current) ? current : current ? [current] : [];
     const next = checked
       ? [...new Set([...values, value])]
       : values.filter((entry) => entry !== value);
     const narrowed = next.length === 0 ? undefined : next.length === 1 ? next[0] : next;
-    onChange({ ...filters, [key]: narrowed });
+    onChange({ ...filters, [key]: narrowed } as ErrorLogFilters);
   };
 
+  const range: DateRange | null = filters.dateFrom || filters.dateTo
+    ? {
+        start: localDate(filters.dateFrom ?? filters.dateTo!),
+        end: localDate(filters.dateTo ?? filters.dateFrom!),
+      }
+    : null;
+
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <div className="relative min-w-0 flex-1 lg:max-w-sm">
-        <PlainIcon
-          name="search"
-          size={14}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          placeholder="Search message, code or path…"
-          value={filters.search ?? ""}
-          onChange={(e) =>
-            onChange({ ...filters, search: e.target.value || undefined })
+    <section aria-label="Error log filters" className="space-y-3">
+      <div className="flex min-w-0 flex-col gap-2.5 xl:flex-row xl:items-center">
+        <div className="relative min-w-0 flex-1 xl:max-w-md">
+          <PlainIcon
+            name="search"
+            size={14}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            id="error-log-search"
+            placeholder="Search message, code or path…"
+            value={filters.search ?? ""}
+            onChange={(event) => onChange({ ...filters, search: event.target.value || undefined })}
+            className="min-h-11 pl-9 text-base sm:min-h-9 sm:text-[13px]"
+            aria-label="Search errors by message, code or path"
+          />
+        </div>
+        <SegmentedControl
+          label="Error status"
+          value={status}
+          onValueChange={(value) =>
+            onChange({
+              ...filters,
+              resolved: value === "all" ? undefined : value === "resolved",
+            })
           }
-          className="pl-9"
-          aria-label="Search errors by message, code or path"
+          options={[
+            { value: "all", label: "All" },
+            { value: "unresolved", label: "Unresolved" },
+            { value: "resolved", label: "Resolved" },
+          ]}
+          size="sm"
+          radius="rounded"
+          className="max-w-full shrink-0 self-start xl:self-auto"
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <FilterMenu
           label="Severity"
           icon="warning"
           active={countOf(filters.severity) > 0}
           badge={countOf(filters.severity)}
         >
-          <div className="w-52 p-1.5">
+          <div className="w-52 space-y-1 p-1.5">
             {SEVERITY_OPTIONS.map((option) => (
-              <label
+              <Checkbox
                 key={option.value}
-                className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-accent/50"
-              >
-                <Checkbox
-                  size="sm"
-                  checked={includes(filters.severity, option.value)}
-                  onCheckedChange={(checked) =>
-                    toggleMulti("severity", option.value, checked)
-                  }
-                />
-                <span className="text-[13px]">{option.label}</span>
-              </label>
+                size="sm"
+                label={option.label}
+                checked={includes(filters.severity, option.value)}
+                onCheckedChange={(checked) => toggleMulti("severity", option.value, checked)}
+                className="min-h-10 w-full items-center rounded-lg px-2 py-1.5 hover:bg-accent/50 sm:min-h-8"
+              />
             ))}
           </div>
         </FilterMenu>
 
         <FilterMenu
-          label="Type"
+          label="Source"
           icon="layers"
           active={countOf(filters.type) > 0}
           badge={countOf(filters.type)}
         >
-          <div className="w-52 p-1.5">
-            {TYPE_OPTIONS.map((option) => (
-              <label
+          <div className="w-52 space-y-1 p-1.5">
+            {SOURCE_OPTIONS.map((option) => (
+              <Checkbox
                 key={option.value}
-                className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-accent/50"
-              >
-                <Checkbox
-                  size="sm"
-                  checked={includes(filters.type, option.value)}
-                  onCheckedChange={(checked) =>
-                    toggleMulti("type", option.value, checked)
-                  }
-                />
-                <span className="text-[13px]">{option.label}</span>
-              </label>
+                size="sm"
+                label={option.label}
+                checked={includes(filters.type, option.value)}
+                onCheckedChange={(checked) => toggleMulti("type", option.value, checked)}
+                className="min-h-10 w-full items-center rounded-lg px-2 py-1.5 hover:bg-accent/50 sm:min-h-8"
+              />
             ))}
           </div>
         </FilterMenu>
 
-        <FilterMenu
-          label="Status"
-          icon="success"
-          active={filters.resolved !== undefined}
-          badge={filters.resolved !== undefined ? 1 : 0}
-        >
-          <div className="w-52 p-1.5">
-            {RESOLVED_OPTIONS.map((option) => (
-              <label
-                key={String(option.value)}
-                className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-accent/50"
-              >
-                <Checkbox
-                  size="sm"
-                  checked={filters.resolved === option.value}
-                  onCheckedChange={(checked) =>
-                    onChange({
-                      ...filters,
-                      resolved: checked ? option.value : undefined,
-                    })
-                  }
-                />
-                <span className="text-[13px]">{option.label}</span>
-              </label>
-            ))}
-          </div>
-        </FilterMenu>
-
-        <FilterMenu
-          label="Date"
-          icon="calendar"
-          active={!!(filters.dateFrom || filters.dateTo)}
-          badge={filters.dateFrom || filters.dateTo ? 1 : 0}
-        >
+        <div className="min-w-[13rem] max-w-full">
           <DateRangePicker
-            value={
-              filters.dateFrom || filters.dateTo
-                ? {
-                    start: filters.dateFrom ? new Date(filters.dateFrom) : new Date(0),
-                    end: filters.dateTo ? new Date(filters.dateTo) : new Date(),
-                  }
-                : null
-            }
-            onValueChange={(range) =>
+            value={range}
+            onValueChange={(next) =>
               onChange({
                 ...filters,
-                dateFrom: range ? range.start.toISOString().split("T")[0] : undefined,
-                dateTo: range ? range.end.toISOString().split("T")[0] : undefined,
+                dateFrom: dateValue(next.start),
+                dateTo: dateValue(next.end),
               })
             }
-            onClear={() =>
-              onChange({ ...filters, dateFrom: undefined, dateTo: undefined })
-            }
-            placeholder="Pick date range"
-            presets={[
-              { label: "Today", range: (t) => ({ start: t, end: t }) },
-              { label: "Last 7 days", range: (t) => ({ start: new Date(t.getTime() - 6 * 86400000), end: t }) },
-              { label: "Last 30 days", range: (t) => ({ start: new Date(t.getTime() - 29 * 86400000), end: t }) },
-              { label: "This month", range: (t) => ({ start: new Date(t.getFullYear(), t.getMonth(), 1), end: t }) },
-              { label: "Last month", range: (t) => ({ start: new Date(t.getFullYear(), t.getMonth() - 1, 1), end: new Date(t.getFullYear(), t.getMonth(), 0) }) },
-              { label: "This year", range: (t) => ({ start: new Date(t.getFullYear(), 0, 1), end: t }) },
-            ]}
+            onClear={() => onChange({ ...filters, dateFrom: undefined, dateTo: undefined })}
+            placeholder="Date range"
+            presets={[]}
             portal
+            aria-label="Filter by date range"
+            className="w-full"
           />
-        </FilterMenu>
+        </div>
+
+        <Select
+          id="error-log-sort"
+          label="Sort"
+          hideLabel
+          value={`${sort}:${dir}`}
+          options={ERROR_SORT_OPTIONS}
+          onValueChange={(value) => {
+            const next = parseErrorSort(value);
+            if (next) onSortChange(next.sort, next.dir);
+          }}
+          size="sm"
+          block={false}
+          className="min-w-[12.5rem]"
+        />
 
         {hasActive && (
           <Button
+            type="button"
             variant="ghost"
             size="sm"
-            onClick={() => onChange({})}
-            className="gap-1.5"
+            onClick={() => {
+              onChange({});
+              onSortChange("lastSeenAt", "desc");
+            }}
+            className="min-h-10 gap-1.5 sm:min-h-8"
           >
-            <PlainIcon name="close" size={12} />
-            Clear all
+            <PlainIcon name="close" size={12} aria-hidden="true" />
+            Clear filters
           </Button>
         )}
       </div>
-    </div>
+    </section>
   );
 });
 
