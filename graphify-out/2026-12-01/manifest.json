@@ -762,8 +762,8 @@
     "semantic_hash": ""
   },
   "src/app/(workspace)/settings/_settings/settings-view.tsx": {
-    "mtime": 1796143740.052473,
-    "seen": 1796144433.9185233,
+    "mtime": 1796145623.8714528,
+    "seen": 1796145937.76257,
     "ast_hash": "386a499792fbd0c47c7ab7ecacc9bbc9",
     "semantic_hash": ""
   },
@@ -1638,9 +1638,9 @@
     "semantic_hash": "51a0c88492db41e6841221d2579979d1"
   },
   "src/components/app-shell.tsx": {
-    "mtime": 1796143332.832214,
-    "seen": 1796144433.9996247,
-    "ast_hash": "2a0564393ad32f4f6be8ea1082875cf8",
+    "mtime": 1796145686.8464596,
+    "seen": 1796145937.8476229,
+    "ast_hash": "d7dc38750ec39f10898195f7eacb03c8",
     "semantic_hash": ""
   },
   "src/components/appearance-panel.tsx": {
@@ -1752,8 +1752,8 @@
     "semantic_hash": "99d489dd7d5b85e41a92620bf6a1414f"
   },
   "src/components/breadcrumb.tsx": {
-    "mtime": 1796143332.832214,
-    "seen": 1796144434.0281525,
+    "mtime": 1796145623.9375076,
+    "seen": 1796145937.8636932,
     "ast_hash": "d55dfb66a765d638d4b28cbe1b2f36b5",
     "semantic_hash": ""
   },
@@ -3894,8 +3894,8 @@
     "semantic_hash": ""
   },
   "src/app/(workspace)/ask/_ask/ask-view-hairline.tsx": {
-    "mtime": 1796143650.468344,
-    "seen": 1796144433.8709643,
+    "mtime": 1796145623.850451,
+    "seen": 1796145937.7134469,
     "ast_hash": "9e120a5797862f1cde853970deb61cf7",
     "semantic_hash": ""
   },
@@ -4206,8 +4206,8 @@
     "semantic_hash": ""
   },
   "tests/ask-mobile-composer.test.ts": {
-    "mtime": 1796143332.8332143,
-    "seen": 1796144434.1774323,
+    "mtime": 1796145623.9551103,
+    "seen": 1796145938.0326593,
     "ast_hash": "d10c3ba1cfe78ea50d233a17c930c14c",
     "semantic_hash": ""
   },
@@ -4248,9 +4248,9 @@
     "semantic_hash": ""
   },
   "tests/sidebar-shell-contract.test.ts": {
-    "mtime": 1796143332.8342094,
-    "seen": 1796144434.1969187,
-    "ast_hash": "e650be80ecae3479e4a49ee1d1b412d5",
+    "mtime": 1796145715.8020904,
+    "seen": 1796145938.060045,
+    "ast_hash": "86b9f26670763449a28bd8ec7f658f8a",
     "semantic_hash": ""
   },
   "tools/ask-mobile-probe.mjs": {

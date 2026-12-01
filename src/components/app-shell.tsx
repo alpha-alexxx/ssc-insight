@@ -243,16 +243,14 @@ export function AppHeader({
       )}
 
       {/* Where you are, in the header row itself: trigger · trail · controls.
-          The trail sits at its intrinsic width and yields first when the row is
-          tight (`min-w-0` lets its own labels ellipsize), so the pill keeps the
-          definite-width parent its `w-full` face needs. Phones drop the
-          "Workspace ›" crumb (max-sm inside the breadcrumb), leaving the page
-          name alone beside the pill and the theme toggle. */}
-      <Breadcrumb items={crumbs} className="min-w-0" />
+          `flex-1 min-w-0` is load-bearing: the trail must be able to shrink
+          below its intrinsic width so a long page name ellipsizes in place
+          instead of pushing the pill off the row. (The trail's own labels are
+          the only thing that truncate — the controls keep their size.) */}
+      <Breadcrumb items={crumbs} className="min-w-0 flex-1" />
 
-      {/* The pill claims the free width on phones; from `sm` it is the fixed pill
-          it has always been, so the header's existing balance is untouched. */}
-      <div className="ml-auto flex w-full min-w-0 flex-1 items-center justify-end gap-1 sm:w-auto sm:flex-none sm:shrink-0 sm:gap-2">
+      {/* The controls keep their intrinsic width: the trail gives way first. */}
+      <div className="ml-auto flex shrink-0 items-center justify-end gap-1 sm:gap-2">
         {/* The palette's pill. It replaces the old Search button: the palette
             grows out of this exact box, so it has to be the real trigger. */}
         {searchSlot ?? (

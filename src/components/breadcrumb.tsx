@@ -102,11 +102,15 @@ export function Breadcrumb({ items, max = 4, className = "" }: BreadcrumbProps) 
       {/* The stylesheet always applies — it carries the truncation widths,
           not only the sweep motion; the media query inside freezes that. */}
       <style href="brc-underline" precedence="default">{css}</style>
-      <ol className="flex flex-wrap items-center gap-y-1 text-[13px]">
+      {/* One row, always. The trail lives in the app header now, where it is a
+          flex item beside the search pill; `nowrap` means a tight row truncates
+          a label (see `brc-label`) instead of stacking crumbs on a second line.
+          The `li`/crumb `min-w-0` is what lets that truncation actually bite. */}
+      <ol className="flex flex-nowrap items-center text-[13px]">
         {items.map((item, i) => {
           const last = i === items.length - 1;
           const folds = items.length > max && i >= hiddenFrom && i < hiddenTo;
-          const crumbClass = `inline-flex items-center gap-1 rounded-md px-1.5 py-1 [&_svg]:size-3.5 ${INTERACTION_FOCUS}`;
+          const crumbClass = `inline-flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 [&_svg]:size-3.5 ${INTERACTION_FOCUS}`;
           const body = (
             <span className="brc-label" title={item.label}>
               {item.icon}
@@ -159,7 +163,7 @@ export function Breadcrumb({ items, max = 4, className = "" }: BreadcrumbProps) 
                 </li>
               )}
               <li
-                className={`${folds ? "grid" : "flex items-center"}${
+                className={`${folds ? "grid" : "flex min-w-0 items-center"}${
                   item.hideOnPhone ? " max-sm:hidden" : ""
                 }`}
                 aria-hidden={(folds && fold) || undefined}
