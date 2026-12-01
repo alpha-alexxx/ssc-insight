@@ -6,40 +6,25 @@ import { Button } from "./button";
 import { Skeleton } from "./skeleton";
 import { Sparkline } from "./sparkline";
 import { EmptyState } from "./empty-state";
-import { MetricBand, MetricCell } from "./metric-strip";
 import { headlineMetrics, sparklinePoints } from "@/lib/performance-metrics";
 import { formatNumber as n } from "@/lib/domain";
 import { shortDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { Analytics } from "@/lib/analytics";
-import type { IconName } from "./icon";
 
 /**
  * The dashboard's performance preview: awareness, not analysis.
  *
- * The full workspace lives at `/performance`; this panel exists so the
- * command center can say where the last result landed without becoming a
- * second report. The four figures below come from the same
- * `headlineMetrics`/`sparklinePoints` derivations as that page's score band,
- * which is what stops "Latest" reading differently in two places — the
- * arithmetic stays in one function even though the band's chrome is local to
- * this preview.
+ * The full workspace lives at `/performance`; this panel exists so the daily
+ * desk can say how the last results are moving without becoming a second
+ * report. It holds one trend and three quiet readings — average, accuracy and
+ * the gap to the target — as a ruled metadata row rather than a second KPI
+ * strip. "Latest" deliberately appears only in the current-view strip above,
+ * so no figure is stated twice.
  *
- * It reads `analytics` for the `"all"` scope, so this preview and the
- * dashboard's own "Latest result" cell describe the same population.
+ * Every value still comes from `headlineMetrics`/`sparklinePoints`, the same
+ * derivations the performance page's score band reads.
  */
-
-type BandCell = {
-  key: string;
-  label: string;
-  icon: IconName;
-  figure: string;
-  roll: number | null;
-  suffix?: string;
-  hint: string;
-  delta?: { tone: string; label: string } | null;
-  tone?: "success" | "destructive";
-};
-
 export function PerformancePreview({
   analytics,
   loading,
@@ -59,19 +44,22 @@ export function PerformancePreview({
 
   return (
     <Panel
+      dense
       icon="report"
       title="Performance"
       description="How your recent results are moving. The full analysis lives on its own page."
+      descriptionClassName="max-sm:hidden"
       action={
         <Link
           href={href}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
         >
-          View performance <PlainIcon name="arrowRight" size={12} />
+          <span className="hidden sm:inline">View performance</span>
+          <PlainIcon name="arrowRight" size={12} aria-hidden="true" />
         </Link>
       }
     >
-      <div className="px-4 pb-4 sm:px-5">
+      <div className="px-4 pb-4">
         {loading && !analytics ? (
           <div
             className="flex flex-col gap-3"
@@ -80,14 +68,14 @@ export function PerformancePreview({
             aria-label="Loading your performance preview"
           >
             <span className="sr-only">Loading your performance preview</span>
-            <Skeleton height={64} />
-            <Skeleton height={44} />
+            <Skeleton height={96} />
+            <Skeleton height={36} />
           </div>
         ) : !hasResults || !analytics ? (
           <EmptyState
             scene="chart"
             title="No saved result yet."
-            description="Once you log a mock, this panel shows your latest score, recent average, accuracy and the gap to your target."
+            description="Once you log a mock, this panel shows your recent average, accuracy and the gap to your target."
             action={
               <Button
                 size="sm"
@@ -99,128 +87,65 @@ export function PerformancePreview({
             }
           />
         ) : (
-          <PreviewBand analytics={analytics} />
+          <PreviewBody analytics={analytics} />
         )}
       </div>
     </Panel>
   );
 }
 
-/** The four headline figures, laid out as the shared divided hairline band. */
-function PreviewBand({ analytics }: { analytics: Analytics }) {
-  const metrics = headlineMetrics(analytics);
+/** One trend, one caption, and a ruled row of readings. */
+function PreviewBody({ analytics }: { analytics: Analytics }) {
+  const { average, accuracy, targetGap } = headlineMetrics(analytics);
   const isFull = analytics.scope === "full";
-  const { latest, average, accuracy, targetGap, delta } = metrics;
+  const points = sparklinePoints(analytics.trend.points);
 
-  /* On the full-mock scope the paper's own unit is marks, so the headline
-   * shows marks and puts the percentage in the hint. Everywhere else the
-   * percentage is the only comparable figure. */
-  const figure = (percentage: number | null, score: number | null = null) =>
-    percentage == null
-      ? { text: "—", roll: null as number | null }
-      : isFull && score != null
-        ? { text: n(score), roll: score, suffix: undefined }
-        : { text: `${n(percentage)}%`, roll: percentage, suffix: "%" };
+  type Reading = {
+    key: string;
+    label: string;
+    value: string;
+    hint: string;
+    tone?: "success" | "danger";
+  };
 
-  const latestFigure = latest
-    ? figure(latest.percentage, latest.score)
-    : { text: "—", roll: null as number | null, suffix: undefined };
-  const averageFigure = figure(average.value, average.marks);
-
-  const deltaTone =
-    delta == null
-      ? "is-flat"
-      : delta > 0.05
-        ? "is-up"
-        : delta < -0.05
-          ? "is-down"
-          : "is-flat";
-  const cells: BandCell[] = [
-    {
-      key: "latest",
-      label: "Latest",
-      icon: "history" as const,
-      figure: latestFigure.text,
-      roll: latestFigure.roll,
-      suffix: latestFigure.suffix,
-      hint: latest
-        ? `${shortDate(latest.date)} · ${n(latest.percentage)}%`
-        : "Log a mock to begin",
-      delta:
-        delta != null && Math.abs(delta) > 0.05
-          ? {
-              tone: deltaTone,
-              label: `${delta > 0 ? "+" : ""}${n(delta)} pts`,
-            }
-          : null,
-    },
+  const readings: Reading[] = [
     {
       key: "average",
       label: "Average",
-      icon: "trend" as const,
-      figure: averageFigure.text,
-      roll: averageFigure.roll,
-      suffix: averageFigure.suffix,
-      hint: average.value != null ? average.hint : "no results yet",
+      value:
+        average.value == null
+          ? "—"
+          : isFull && average.marks != null
+            ? n(average.marks)
+            : `${n(average.value)}%`,
+      hint: average.hint,
     },
     {
       key: "accuracy",
       label: "Accuracy",
-      icon: "success" as const,
-      figure:
-        accuracy.value == null ? "—" : `${n(accuracy.value)}%`,
-      roll: accuracy.value,
-      suffix: accuracy.value == null ? undefined : "%",
+      value: accuracy.value == null ? "—" : `${n(accuracy.value)}%`,
       hint: accuracy.hint,
     },
-  ];
-  if (targetGap.value != null) {
-    cells.push({
+    {
       key: "target-gap",
       label: "Target gap",
-      icon: "flag" as const,
-      figure: `${targetGap.value > 0 ? "+" : ""}${n(targetGap.value)} pts`,
-      roll: null,
+      value:
+        targetGap.value == null
+          ? "—"
+          : `${targetGap.value > 0 ? "+" : ""}${n(targetGap.value)} pts`,
       hint: targetGap.hint,
-      tone: targetGap.value >= 0 ? "success" : "destructive",
-    });
-  }
-
-  const points = sparklinePoints(analytics.trend.points);
+      tone:
+        targetGap.value == null
+          ? undefined
+          : targetGap.value >= 0
+            ? "success"
+            : "danger",
+    },
+  ];
 
   return (
-    <div>
-      <MetricBand>
-        {cells.map((cell) => (
-          <MetricCell
-            key={cell.key}
-            label={cell.label}
-            icon={cell.icon}
-            value={cell.figure}
-            roll={
-              cell.roll != null
-                ? {
-                    value: cell.roll,
-                    locales: "en-IN",
-                    format: { maximumFractionDigits: 1 },
-                    suffix: cell.suffix,
-                  }
-                : null
-            }
-            hint={cell.hint}
-            pct={null}
-            delta={cell.delta ?? null}
-            tone={
-              cell.tone === "success"
-                ? "success"
-                : cell.tone === "destructive"
-                  ? "danger"
-                  : undefined
-            }
-          />
-        ))}
-      </MetricBand>
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="min-w-0">
         <Sparkline
           data={points.map((point) => ({
             value: point.percentage,
@@ -228,16 +153,37 @@ function PreviewBand({ analytics }: { analytics: Analytics }) {
           }))}
           color="text-chart-1"
           variant="area"
-          height={44}
+          height={96}
           label="Recent scores by attempt date"
-          className="h-11 min-w-[9rem] flex-1"
+          className="w-full"
         />
-        <p className="text-[12px] leading-relaxed text-muted-foreground">
+        <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
           {points.length > 1
             ? `Last ${points.length} results, by attempt date.`
             : "One result saved — a trend appears after the second."}
         </p>
       </div>
+      <dl className="grid grid-cols-3 divide-x divide-border border-t border-border pt-3 lg:border-t-0 lg:pt-0">
+        {readings.map((reading) => (
+          <div key={reading.key} className="min-w-0 px-3 first:pl-0 last:pr-0">
+            <dt className="truncate text-[11px] text-muted-foreground">
+              {reading.label}
+            </dt>
+            <dd
+              className={cn(
+                "mt-0.5 font-serif text-[18px] font-semibold leading-none tracking-[-0.02em] tabular-nums",
+                reading.tone === "success" && "text-success",
+                reading.tone === "danger" && "text-destructive",
+              )}
+            >
+              {reading.value}
+            </dd>
+            <dd className="mt-1.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+              {reading.hint}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

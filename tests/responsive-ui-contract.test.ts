@@ -938,12 +938,13 @@ test("Task 5E every KPI strip renders the shared metric band", () => {
   assert.match(metricStripSource, /NumberRoll/);
 
   // No surface keeps a private MetricCell clone; every strip imports the
-  // shared family.
+  // shared family. The dashboard preview is deliberately not a strip any more:
+  // it renders one trend plus a ruled readings row, so the figures it shows are
+  // never a second KPI band beside the current-view strip above it.
   const consumers = [
     ["my-tasks kpi strip", kpiStripSource],
     ["calendar metrics", calendarMetricsSource],
     ["performance score band", scoreMetricsSource],
-    ["dashboard preview band", previewBandSource],
     ["today's plan sections", planSectionsSource],
     ["compare head cards", compareViewSource],
   ] as const;
@@ -964,9 +965,13 @@ test("Task 5E every KPI strip renders the shared metric band", () => {
   assert.match(kpiStripSource, /aria-label="Task overview"/);
   assert.match(calendarMetricsSource, /aria-label="Calendar overview"/);
   assert.match(scoreMetricsSource, /aria-label="Score summary"/);
-  assert.match(previewBandSource, /MetricBand/);
-  assert.match(planSectionsSource, /md:grid-cols-2/);
   assert.match(planSectionsSource, /md:grid-cols-3/);
+
+  // The dashboard preview is one trend with quiet readings, never a band.
+  assert.match(previewBandSource, /Sparkline/);
+  assert.match(previewBandSource, /<dl /);
+  assert.doesNotMatch(previewBandSource, /MetricBand/);
+  assert.doesNotMatch(previewBandSource, /MetricCell/);
 
   // The compare heads keep their slot letters and the baseline note.
   assert.match(compareViewSource, /SLOT_LETTERS\[index\]/);

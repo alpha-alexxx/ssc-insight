@@ -5,7 +5,6 @@ import { Panel } from "@/components/dashboard-panels";
 import { PlainIcon } from "@/components/icon";
 import { Button } from "@/components/button";
 import { MetricBand, MetricCell } from "@/components/metric-strip";
-import { ProgressRing } from "@/components/progress-ring";
 import { CategoryChip } from "@/components/shared/plan/plan-shared";
 import { longDate, shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -53,9 +52,8 @@ export function TodayFocusPanel({
   const [expanded, setExpanded] = useState(false);
   const focusDate = date ?? today;
   const shownDay = plan.days.find((day) => day.date === focusDate);
-  const stats = shownDay ? dayAssignmentStats(shownDay) : null;
-  // The dashboard head already states the day position and day type, so the
-  // panel names the phase instead of repeating them.
+  // The dashboard lead block states the day position, day type and today's
+  // readings, so the panel names the phase and lists the work itself.
   const phaseName = shownDay
     ? plan.phases.find((phase) => phase.phase === shownDay.phase)?.name
     : undefined;
@@ -65,9 +63,6 @@ export function TodayFocusPanel({
       ? shownDay.tasks
       : shownDay.tasks.slice(0, 5)
     : [];
-  const checklistDone = shownDay
-    ? shownDay.checklist.filter((item) => item.done).length
-    : 0;
 
   function openTask(task: PlanTaskView) {
     if (task.url) window.open(task.url, "_blank", "noopener,noreferrer");
@@ -100,50 +95,6 @@ export function TodayFocusPanel({
       <div className="px-4 pb-3.5">
         {shownDay ? (
           <>
-            <MetricBand className="mb-3 md:grid-cols-2">
-              <MetricCell
-                label="Assignments"
-                icon="check"
-                value={stats?.completed ?? 0}
-                hint={
-                  stats ? `of ${stats.total} scheduled today` : "Nothing scheduled"
-                }
-                pct={stats && stats.total > 0 ? stats.completed / stats.total : null}
-                aria={`Assignments: ${stats?.completed ?? 0} of ${stats?.total ?? 0} done today.`}
-                ring={
-                  <ProgressRing
-                    progress={stats && stats.total > 0 ? stats.completed / stats.total : 0}
-                    size={30}
-                    color="var(--primary)"
-                    label={`${stats?.completed ?? 0} of ${stats?.total ?? 0} assignments done`}
-                  />
-                }
-              />
-              <MetricCell
-                label="Checklist"
-                icon="clipboard"
-                value={checklistDone}
-                hint={`of ${shownDay.checklist.length} habits today`}
-                pct={
-                  shownDay.checklist.length > 0
-                    ? checklistDone / shownDay.checklist.length
-                    : null
-                }
-                aria={`Checklist: ${checklistDone} of ${shownDay.checklist.length} habits done.`}
-                ring={
-                  <ProgressRing
-                    progress={
-                      shownDay.checklist.length > 0
-                        ? checklistDone / shownDay.checklist.length
-                        : 0
-                    }
-                    size={30}
-                    color="var(--primary)"
-                    label={`${checklistDone} of ${shownDay.checklist.length} habits done`}
-                  />
-                }
-              />
-            </MetricBand>
             {shownDay.tasks.length === 0 ? (
               <p className="py-2 text-xs text-muted-foreground">
                 Nothing is scheduled for this day.
@@ -281,22 +232,28 @@ export function StudyPipelinePanel({
         ) : null
       }
     >
-      <div className="px-4 pb-4">
-        <PipelineProgressSection
-          plan={plan}
-          today={today}
-          onOpenDay={onOpenDay}
-        />
-        <PipelineUpcomingSection
-          plan={plan}
-          today={today}
-          onOpenDay={onOpenDay}
-        />
-        <PipelineRevisionSection
-          plan={plan}
-          today={today}
-          onOpenDay={onOpenDay}
-        />
+      <div className="px-4 pb-4 lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.85fr)] lg:divide-x lg:divide-border lg:px-0 lg:pb-5">
+        <div className="lg:px-4">
+          <PipelineProgressSection
+            plan={plan}
+            today={today}
+            onOpenDay={onOpenDay}
+          />
+        </div>
+        <div className="lg:px-4">
+          <PipelineUpcomingSection
+            plan={plan}
+            today={today}
+            onOpenDay={onOpenDay}
+          />
+        </div>
+        <div className="lg:px-4">
+          <PipelineRevisionSection
+            plan={plan}
+            today={today}
+            onOpenDay={onOpenDay}
+          />
+        </div>
       </div>
     </Panel>
   );
@@ -508,7 +465,7 @@ function PipelineUpcomingSection({
   return (
     <section
       aria-label="Upcoming tests"
-      className="mt-3 border-t border-border pt-3"
+      className="mt-3 border-t border-border pt-3 lg:mt-0 lg:border-t-0 lg:pt-0"
     >
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
@@ -598,7 +555,7 @@ function PipelineRevisionSection({
   return (
     <section
       aria-label="Revision queue"
-      className="mt-3 border-t border-border pt-3"
+      className="mt-3 border-t border-border pt-3 lg:mt-0 lg:border-t-0 lg:pt-0"
     >
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">

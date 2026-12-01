@@ -92,7 +92,13 @@ export function MetricCell({
   const inner = (
     <>
       <span className="flex min-w-0 items-center gap-1.5">
-        <PlainIcon name={icon} size={14} tone="primary" className="shrink-0" />
+        <PlainIcon
+          name={icon}
+          size={13}
+          tone="muted"
+          className="shrink-0"
+          aria-hidden="true"
+        />
         <span className="truncate text-[12px] text-muted-foreground">
           {label}
         </span>
@@ -202,18 +208,23 @@ export function MetricBand({
 }
 
 /** Loading placeholder matching the real strip's cell rhythm. `ring` stubs
- * the circular gauge the live first cell carries. */
+ * the circular gauge the live first cell carries; `count` and `className`
+ * mirror a strip with a different plan (the dashboard's three cells). */
 export function MetricStripSkeleton({
   label,
   ring = false,
+  count = 4,
+  className,
 }: {
   label: string;
   ring?: boolean;
+  count?: number;
+  className?: string;
 }) {
   return (
     <div aria-busy="true" aria-label={label}>
-      <MetricBand>
-        {Array.from({ length: 4 }).map((_, index) => (
+      <MetricBand className={className}>
+        {Array.from({ length: count }).map((_, index) => (
           <div
             key={index}
             className="flex flex-col gap-2 bg-card px-4 py-4 sm:px-5 sm:py-5"

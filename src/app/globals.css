@@ -22,8 +22,13 @@
 /* ---------- Graphite (default palette, light) ---------- */
 :root {
   color-scheme: light;
-  --font-body: "DM Sans Variable", "Segoe UI", sans-serif;
-  --font-heading: "Source Serif 4 Variable", Georgia, serif;
+  /* Roboto runs the interface; Poppins sets headings, figures and dates.
+     `--font-serif`/`font-serif` remain the alias names the older markup uses
+     for the heading face — the family behind them is Poppins, not a serif. */
+  --font-body: "Roboto Variable", "Roboto", system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-heading: "Poppins", "Roboto Variable", "Roboto", system-ui,
+    -apple-system, "Segoe UI", sans-serif;
 
   --background: oklch(0.985 0.002 260);
   --foreground: oklch(0.235 0.012 260);
@@ -751,7 +756,7 @@
   h4 {
     font-family: var(--font-heading);
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
   }
 
   ::selection {
