@@ -11,11 +11,13 @@ import {
   type TaskSuggestion,
 } from "@/lib/ai/task-suggestion";
 import { ResponseVersions } from "@/components/response-versions";
-import { SelectionActions, type SelectionRequest } from "@/components/selection-actions";
+import {
+  SelectionActions,
+  type SelectionRequest,
+} from "@/components/selection-actions";
 import { Button } from "@/components/button";
 import { ThinkingTrace } from "@/components/thinking-trace";
 import { ThinkingIndicator } from "@/components/thinking-indicator";
-import { Icon } from "@/components/icon";
 import { MessageEdit } from "@/components/message-edit";
 import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
@@ -184,7 +186,10 @@ function AssistantTurn({
           ]}
           onAction={rewritePassage}
           placeholder="Describe an edit"
-          className={cn("text-[15px] leading-[1.6] text-foreground sm:text-[14px] sm:leading-[1.65]", markdownColumnClass)}
+          className={cn(
+            "text-[15px] leading-[1.6] text-foreground sm:text-[14px] sm:leading-[1.65]",
+            markdownColumnClass,
+          )}
         />
       ) : (
         <StreamingText
@@ -324,14 +329,6 @@ function AssistantTurn({
           </button>
         </p>
       ) : null}
-
-      {hasAnswer ? (
-        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <Icon name="shield" size={12} tone="primary" aria-hidden="true" />
-          AI can be wrong. Changes need your approval
-        </p>
-      ) : null}
-
       {hasAnswer && !live ? (
         <div
           className={cn(
