@@ -171,3 +171,46 @@ test("tool files contain no parent approval, receipt, or navigation logic", () =
     );
   }
 });
+
+test("both tool runs show a live reasoning trace while the model thinks", () => {
+  for (const [name, flow] of [["todos", todos], ["mock", mock]] as const) {
+    assert.match(
+      flow,
+      /onReasoning: \(text\) => setReasoning\(\(prev\) => prev \+ text\)/,
+      `${name} accumulates reasoning deltas in run order`,
+    );
+    assert.match(flow, /<ThinkingTrace/, `${name} renders the trace`);
+    assert.match(
+      flow,
+      /steps=\{reasoningSteps\(reasoning\)\}/,
+      `${name} turns the text into rows`,
+    );
+    // A run that settles keeps its trace, so the reader can still open it.
+    assert.match(
+      flow,
+      /status=\{busy \? "running" : (?:aiFailed|genFailed) \? "error" : "done"\}/,
+      `${name} reports running/done/error rather than only rendering mid-run`,
+    );
+  }
+});
+
+test("the extraction review edits through house controls, never raw fields", () => {
+  const review = code(source("src/components/shared/add/extraction-review.tsx"));
+  // One surface for every control: raw inputs/selects/labels would each
+  // re-implement the focus ring, hint, error and shake by hand.
+  for (const raw of ["<input", "<select", "<textarea", "<label", "<details"]) {
+    assert.ok(!review.includes(raw), `extraction review uses no ${raw}`);
+  }
+  assert.match(review, /import \{ Input \} from "@\/components\/input"/);
+  assert.match(review, /import \{ Select \} from "@\/components\/select"/);
+  assert.match(review, /import \{ Collapsible \} from "@\/components\/collapsible"/);
+  assert.match(review, /import \{ Badge \} from "@\/components\/badge"/);
+  // Wrapping a control that already owns its Field double-labels it and points
+  // the outer <label> at an id the inner input never receives.
+  assert.ok(
+    !/<Field\s[\s\S]{0,400}?<(?:Input|Select)\b/.test(review),
+    "no control is wrapped in a second Field",
+  );
+  assert.ok(!/text-danger\b/.test(review), "tokens, not stale utility names");
+  assert.ok(!/tabular(?!-nums)/.test(review), "tabular-nums, not a bare class");
+});

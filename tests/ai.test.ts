@@ -198,7 +198,6 @@ test("AI config fails closed and validates the provider URL", () => {
     AI_JSON_MODE: "false",
     AI_DAILY_REQUEST_LIMIT: "3",
     AI_DAILY_TOKEN_LIMIT: "1200",
-    AI_MAX_OUTPUT_TOKENS: "500",
     AI_TIMEOUT_MS: "20000",
     AI_FIRST_TOKEN_TIMEOUT_MS: "15000",
     AI_THINKING: "HIGH",

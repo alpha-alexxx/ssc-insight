@@ -99,7 +99,7 @@ Copy `.env.example` or use Neon's environment pull. **Never commit real values t
 | `AI_JSON_MODE` | `true` by default. Set `false` if the provider rejects `response_format`. |
 | `AI_DAILY_REQUEST_LIMIT` | AI requests per user per IST day (default: `50`). |
 | `AI_DAILY_TOKEN_LIMIT` | Charged tokens per user per IST day (default: `800000`). |
-| `AI_MAX_OUTPUT_TOKENS` | Per-call output cap for the env-configured provider, clamped 64–32000 (default: `16400`). Thinking models spend this budget on hidden reasoning before the answer, so keep it generous. A user's saved credential ignores this variable entirely and defaults to the 32,000 ceiling unless they set their own value in Settings. |
+| `AI_MAX_OUTPUT_TOKENS` | No longer read. Every AI route omits the reply cap so the provider applies its own model default; only the connection test passes a small explicit budget. |
 | `AI_TIMEOUT_MS` | Provider timeout, clamped to 5s–180s (default: `120000`). Whole-call wall clock for non-streaming completions; the inter-chunk stall limit for streams. Keep within your platform function limit or raise `maxDuration` on the AI routes. |
 | `AI_FIRST_TOKEN_TIMEOUT_MS` | Grace before the first stream byte, clamped to 5s–300s (default: `120000`). Thinking models can stay silent far past the stall window while reasoning; this is what keeps a deep question from dying as a 504. Streams only — non-streaming completions keep the `AI_TIMEOUT_MS` wall clock. |
 | `AI_THINKING` | Default reasoning request for env-configured providers: `default` (send nothing), `off`, `low`, `medium`, `high`. Per-user choices in Settings override this. |

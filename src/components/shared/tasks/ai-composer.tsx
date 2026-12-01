@@ -638,6 +638,15 @@ function TodoAiComposerInner({
         )}
         aria-label="Review proposed todos"
       >
+        {reasoning && (
+          <ThinkingTrace
+            variant="reasoning"
+            status={busy ? "running" : genFailed ? "error" : "done"}
+            startedAt={startedAt ?? undefined}
+            steps={reasoningSteps(reasoning)}
+            className="mb-2.5 text-[12.5px] [&_svg]:size-3.5"
+          />
+        )}
         {/* Header */}
         <div className="shrink-0 border-b border-border pb-3 pt-1">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
