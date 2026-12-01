@@ -12,7 +12,8 @@ import { test } from "node:test";
  * unless that becomes a deliberate product decision), so these assertions pin
  * what the restored shell must keep:
  *   · one composition — the same body in the desktop aside and the phone Sheet
- *   · the phone search pill claims the header's spare width
+ *   · the app header carries the two-crumb trail, with no strip beneath it
+ *   · the trail yields before the search pill's cluster does
  *   · the active nav row is the liquid drop, not its own fill + ring
  *   · the phone nav Sheet is flush, not a rounded card on a gutter
  *   · the fold round-trips through the one `sidebar_state` cookie, both the
@@ -76,12 +77,20 @@ test("the shell has one sidebar composition, not a vendored panel", () => {
   assert.doesNotMatch(sidebar, /FooterUtilities|footerSlot/, "no Hairline footer slot");
 });
 
-test("the phone search pill claims the header's spare width", () => {
-  // The right-hand cluster grows on phones and goes back to a fixed pill from sm.
+test("the header splits into trigger · trail · pill cluster", () => {
+  // The trail sits between the nav trigger and the pill's cluster, at intrinsic
+  // width and allowed to shrink (its labels ellipsize) so it — never the pill —
+  // gives way when the row is tight. The pill keeps the cluster, and that
+  // cluster keeps the definite width its `w-full` face needs on phones.
+  assert.match(
+    shell,
+    /<Breadcrumb items=\{crumbs\} className="min-w-0" \/>/,
+    "the trail is intrinsic and shrinkable, not the row's filler",
+  );
   assert.match(
     shell,
     /ml-auto flex w-full min-w-0 flex-1 items-center justify-end gap-1 sm:w-auto sm:flex-none sm:shrink-0 sm:gap-2/,
-    "the header cluster must fill the phone bar and stop filling it from sm",
+    "the pill cluster still claims the phone's spare width and stops filling from sm",
   );
   // The pill itself fills that cluster, then returns to its intrinsic width.
   assert.match(
@@ -262,19 +271,34 @@ test("the chrome keeps the shell's route callbacks wired", () => {
   assert.match(sidebar, /onGoTo: \(next: "settings" \| "trash"\) => void;/, "the sidebar routes Settings/Trash");
 });
 
-test("the where-you-are strip is universal and two crumbs long", () => {
-  assert.match(shell, /aria-label="Breadcrumb"/, "the strip is the one shell-level breadcrumb nav");
-  assert.doesNotMatch(shell, /view !== "ask"/, "every view gets the strip — /ask included");
+test("the app header carries the universal two-crumb trail", () => {
+  // The trail moved out of its own band and into the header row, so there is
+  // exactly one where-you-are surface and no strip between chrome and <main>.
+  const header = shell.slice(shell.indexOf("export function AppHeader("));
+  assert.match(header, /<Breadcrumb\b/, "the header renders the trail");
+  assert.match(header, /items=\{crumbs\}/, "the header draws the shell's trail");
+  assert.ok(
+    header.indexOf("<Breadcrumb") > header.indexOf("</Tooltip>") &&
+      header.indexOf("<Breadcrumb") < header.indexOf("ml-auto flex"),
+    "the trail sits between the nav trigger and the controls",
+  );
+  assert.doesNotMatch(shell, /aria-label="Breadcrumb"/, "no second breadcrumb landmark in the shell");
+  assert.doesNotMatch(
+    shell,
+    /px-3 pt-3 sm:px-5/,
+    "the separate where-you-are strip is gone",
+  );
   assert.match(
     shell,
-    /\{ label: "Workspace", href: VIEW_HREF\.dashboard \}/,
-    "the root crumb links to the dashboard",
+    /\{ label: "Workspace", href: VIEW_HREF\.dashboard, hideOnPhone: true \}/,
+    "the root crumb links to the dashboard and folds away on phones",
   );
   assert.match(
     shell,
     /\{ label: VIEW_META\[view\]\.label \}/,
     "the last crumb is the page name, not a link",
   );
+  assert.doesNotMatch(shell, /view !== "ask"/, "every view gets the trail — /ask included");
   assert.doesNotMatch(shell, /navGroupForView/, "the group crumb retired with the two-crumb trail");
 });
 
@@ -284,5 +308,11 @@ test("the breadcrumb speaks the Hyperblur grammar in house tokens", () => {
   assert.match(breadcrumb, /brc-link/, "links carry the hover underline sweep");
   assert.match(breadcrumb, /m4\.5 2\.5 3\.5 3\.5-3\.5 3\.5/, "the separator is the Hyperblur chevron");
   assert.match(breadcrumb, /@container \(max-width: 359px\)/, "labels shrink under a 359px container");
+  // The header hands the trail a hideOnPhone crumb: the li (link AND chevron
+  // together) drops below sm through a variant, never a JS viewport read, so
+  // the first paint is already right.
+  assert.match(breadcrumb, /hideOnPhone\?: boolean/, "a crumb can opt out below sm");
+  assert.match(breadcrumb, /item\.hideOnPhone \? " max-sm:hidden" : ""/, "the opt-out is the max-sm variant on the li");
+  assert.doesNotMatch(breadcrumb, /useIsMobile/, "the fold is CSS, not a viewport hook");
   assert.doesNotMatch(breadcrumb, /#[0-9a-fA-F]{3,8}\b/, "no hardcoded hexes — tokens only");
 });

@@ -25,6 +25,12 @@ export interface Crumb {
   href?: string;
   icon?: React.ReactNode;
   onClick?: () => void;
+  /**
+   * Hidden below `sm`, where a phone header has room for the page name alone.
+   * Applied as a `max-sm:` variant on the crumb's own `li` (link and chevron
+   * together), never through `useIsMobile` — the first paint has to be right.
+   */
+  hideOnPhone?: boolean;
 }
 
 export interface BreadcrumbProps {
@@ -153,7 +159,9 @@ export function Breadcrumb({ items, max = 4, className = "" }: BreadcrumbProps) 
                 </li>
               )}
               <li
-                className={folds ? "grid" : "flex items-center"}
+                className={`${folds ? "grid" : "flex items-center"}${
+                  item.hideOnPhone ? " max-sm:hidden" : ""
+                }`}
                 aria-hidden={(folds && fold) || undefined}
                 style={
                   folds
