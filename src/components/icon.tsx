@@ -27,7 +27,7 @@
 // 24 feature. No ad-hoc values.
 // Tones map to the palette tokens.
 //
-// Inventory: 105 animated icons installed, every slug verified against the
+// Inventory: 107 animated icons installed, every slug verified against the
 // @animate-ui registry (never guessed). HUGEICONS:
 //   activity-01 add-01 arrow-down-01 arrow-left-01 arrow-right-01 arrow-up-01
 //   attachment-01 battery-medium-01 bell-ring bookmark bot bot-message-square
@@ -44,11 +44,11 @@
 //   save search-01 send-horizontal settings-02 share-03 shield-check
 //   sliders-horizontal sparkles square-arrow-out-down-right
 //   square-arrow-out-up-right square-kanban star sun-03 target-01 thumbs-down
-//   thumbs-up trending-down trending-up triangle-alert trophy upload-01
+//   thumbs-up trending-down trending-up triangle-alert trophy undo-02 upload-01
 //   user-round view wand-sparkles wifi-off-01
 // LUCIDE (only where Hugeicons has no animated slug):
 //   chevron-down chevron-left chevron-right chevron-up-down eye file file-text
-//   image
+//   image notebook-pen
 
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -64,7 +64,6 @@ import {
   FileCheckIcon,
   FileCodeIcon,
   GitCompareArrowsIcon,
-  HistoryIcon,
   SquareIcon,
   TextWrapIcon,
 } from "@hugeicons/core-free-icons";
@@ -93,6 +92,7 @@ import { CircleQuestionMark } from "@/components/animate-ui/icons/hugeicons/circ
 import { CircleX } from "@/components/animate-ui/icons/hugeicons/circle-x";
 import { Clipboard } from "@/components/animate-ui/icons/hugeicons/clipboard";
 import { ClipboardCheck } from "@/components/animate-ui/icons/hugeicons/clipboard-check";
+import { ClipboardList } from "@/components/animate-ui/icons/hugeicons/clipboard-list";
 import { Clock01 } from "@/components/animate-ui/icons/hugeicons/clock-01";
 import { Clock02 } from "@/components/animate-ui/icons/hugeicons/clock-02";
 import { Compass } from "@/components/animate-ui/icons/hugeicons/compass";
@@ -157,6 +157,7 @@ import { TrendingDown } from "@/components/animate-ui/icons/hugeicons/trending-d
 import { TrendingUp } from "@/components/animate-ui/icons/hugeicons/trending-up";
 import { TriangleAlert } from "@/components/animate-ui/icons/hugeicons/triangle-alert";
 import { Trophy } from "@/components/animate-ui/icons/hugeicons/trophy";
+import { Undo02 } from "@/components/animate-ui/icons/hugeicons/undo-02";
 import { Upload01 } from "@/components/animate-ui/icons/hugeicons/upload-01";
 import { UserRound } from "@/components/animate-ui/icons/hugeicons/user-round";
 import { View } from "@/components/animate-ui/icons/hugeicons/view";
@@ -171,6 +172,7 @@ import { Eye } from "@/components/animate-ui/icons/eye";
 import { File } from "@/components/animate-ui/icons/file";
 import { FileText } from "@/components/animate-ui/icons/file-text";
 import { Image as ImageGlyph } from "@/components/animate-ui/icons/image";
+import { NotebookPen } from "@/components/animate-ui/icons/notebook-pen";
 
 export type IconName =
   // navigation & views
@@ -222,6 +224,7 @@ export type IconName =
   | "report"
   | "trash"
   | "clipboard"
+  | "clipboardList"
   | "listChecks"
   | "bookmark"
   | "pin"
@@ -231,6 +234,7 @@ export type IconName =
   // concepts
   | "target"
   | "book"
+  | "notebookPen"
   | "trend"
   | "trendDown"
   | "clock"
@@ -330,6 +334,10 @@ const toIcon = (C: unknown) => C as AnimatedComponent;
 const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   // navigation & views
   dashboard: toIcon(LayoutDashboard),
+  // No animated `history` slug exists in either library, so this is the
+  // counter-clockwise arrow the Hugeicons history glyph is drawn from —
+  // animated, and the same silhouette as the static original.
+  history: toIcon(Undo02),
   settings: toIcon(Settings02),
   help: toIcon(CircleQuestionMark),
   menu: toIcon(Menu01),
@@ -372,6 +380,7 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   report: toIcon(ChartBarIncreasing),
   trash: toIcon(Delete02),
   clipboard: toIcon(Clipboard),
+  clipboardList: toIcon(ClipboardList),
   listChecks: toIcon(ClipboardCheck),
   bookmark: toIcon(Bookmark),
   pin: toIcon(Pin),
@@ -380,6 +389,7 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   folder: toIcon(FolderOpen),
   // concepts
   target: toIcon(Target01),
+  notebookPen: toIcon(NotebookPen),
   trend: toIcon(TrendingUp),
   trendDown: toIcon(TrendingDown),
   clock: toIcon(Clock01),
@@ -448,9 +458,9 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
  * registry (checked against registry.json, never guessed). They keep the
  * Hugeicons glyph so the vocabulary stays whole.
  *
- *   history      no `history` in either library
  *   compare      no `git-compare-arrows` in either library
- *   book/english no `book` animated variant
+ *   book/english no `book` animated variant (use `notebookPen` where an
+ *                authored plan is meant — that one IS animated)
  *   quant        no `calculator` animated variant
  *   reasoning    no `brain` animated variant
  *   fileCheck    only `file-check` exists uninstalled; static is equivalent
@@ -459,7 +469,6 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
  *                no animated variants at all
  */
 const STATIC_FALLBACKS: Partial<Record<IconName, IconSvgElement>> = {
-  history: HistoryIcon,
   compare: GitCompareArrowsIcon,
   book: Book01Icon,
   english: Book01Icon,

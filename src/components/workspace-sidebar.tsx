@@ -50,9 +50,9 @@ export const VIEW_META: Record<
 > = {
   dashboard: { label: "Dashboard", icon: "dashboard" },
   calendar: { label: "Study calendar", icon: "calendar" },
-  plans: { label: "Plans", icon: "book" },
+  plans: { label: "Plans", icon: "notebookPen" },
   tasks: { label: "My tasks", icon: "list" },
-  plan: { label: "Daily plan", icon: "layers" },
+  plan: { label: "Daily plan", icon: "clipboardList" },
   history: { label: "Mock history", icon: "history" },
   compare: { label: "Compare mocks", icon: "compare" },
   performance: { label: "Performance", icon: "chart" },
