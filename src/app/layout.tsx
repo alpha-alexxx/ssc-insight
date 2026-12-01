@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import "@fontsource-variable/dm-sans/index.css";
-import "@fontsource-variable/source-serif-4/index.css";
+import "@fontsource-variable/roboto/index.css";
+import "@fontsource/poppins/400.css";
+import "@fontsource/poppins/500.css";
+import "@fontsource/poppins/600.css";
+import "@fontsource/poppins/700.css";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeStyleProvider } from "@/components/theme-style-provider";

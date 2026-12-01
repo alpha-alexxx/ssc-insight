@@ -199,22 +199,25 @@ utilities in the `@theme inline` block.
 
 ## 5. Typography
 
-- `--font-body: "DM Sans Variable", "Segoe UI", sans-serif` (loaded via
-  `@fontsource-variable/dm-sans` in `src/app/layout.tsx`)
-- `--font-heading: "Source Serif 4 Variable", Georgia, serif` (loaded via
-  `@fontsource-variable/source-serif-4`)
+- `--font-body: "Roboto Variable", "Roboto", system-ui, -apple-system,
+  "Segoe UI", sans-serif` (loaded via `@fontsource-variable/roboto` in
+  `src/app/layout.tsx`)
+- `--font-heading: "Poppins", "Roboto Variable", "Roboto", system-ui,
+  -apple-system, "Segoe UI", sans-serif` (loaded via `@fontsource/poppins`
+  400/500/600/700 — Poppins ships static weights only)
 - `--font-sans: var(--font-body)`, `--font-serif: var(--font-heading)` (in
-  `@theme inline`)
-- Body = DM Sans; headings + numerics (`.page-title`, `.panel-title`,
-  `.stat-value`, `.metric-value`, `.workspace-title`, `.wordmark`,
-  `.landing-wordmark`, `.plate-title`, etc.) = Source Serif 4.
+  `@theme inline`). The `font-serif` **utility name** is legacy: it selects the
+  heading face, which is Poppins, not a serif. Do not rename it in markup.
+- Body = Roboto; headings, figures and dates (`.stat-value`, `.metric-value`,
+  panel titles, the dashboard lead figure, chart readouts) = Poppins.
+- Base headings are weight 600 at `letter-spacing: -0.015em`; display sizes
+  tighten to `-0.02em`. Figures use `font-variant-numeric: tabular-nums`
+  wherever they can change (KPI cells, deltas, schedules, durations).
 
-Type scale (`:root`): `--type-page-title: clamp(1.75rem,2.4vw,2.25rem)`,
-`--type-workspace-title: clamp(1.5rem,2.2vw,1.875rem)`, `--type-section-title:
-1.25rem`, `--type-panel-title: 1rem`, `--type-panel-title-dense: 0.9375rem`,
-`--type-metric: clamp(1.5rem,2.2vw,1.875rem)`, `--type-stat: 2.25rem`,
-`--type-section-label: 0.75rem`, `--type-body: 0.875rem`, `--type-secondary:
-0.8125rem`, `--type-label: 0.75rem`, `--type-segment: 0.8125rem`.
+Sizes are applied with component utilities rather than a token block (the
+`:root` `--type-*` values named in earlier revisions are gone); the working
+scale in use is page title 26–30px, panel title 15–16px, figure 24–26px
+(18px in the preview readings), body 13–14px, meta 11–12px.
 
 ---
 
@@ -263,6 +266,12 @@ Filled in per layer as migration proceeds. Format: `component | source
 | Landing FAQ | Hairline | `src/components/landing/faq-section.tsx`, `faq.tsx` | Existing truthful questions and FaqAccordion in a two-column composition |
 | Landing final CTA | Hyperblur | `src/components/hyperblur/cta-banner.tsx` | Real auth links and disabled unavailable state |
 | Landing footer | Hairline | `src/components/landing/footer.tsx` | Existing FlutedFooter and small-print composition retained |
+| Dashboard lead block | Hairline grammar + custom | `src/app/(workspace)/dashboard/_dashboard/dashboard-lead.tsx` | The page's one `h1`, the plan dateline, the single next action moved from the retired "What's the Plan!" head, and two divided readings (assignments, checklist); the day stepper keeps its exact stepping behaviour and the dateline stays the only live region |
+| Dashboard current-view strip | Hairline | `src/components/dashboard-overview.tsx` | Three divided cells (plan completed, personal overdue, latest result in the shown scope) — today's figures live in the lead block, so nothing is stated twice; the last cell spans the full row on a two-column phone grid |
+| Dashboard week band | Hyperblur status-mark grammar | `src/app/(workspace)/dashboard/_dashboard/week-strip.tsx` | Seven ruled cells around today, accent top rule on today, legend as a caption row; still a rolling window, not a calendar week |
+| Dashboard study pipeline | Hairline | `src/app/(workspace)/dashboard/_dashboard/dashboard-plan-sections.tsx` | Progress, upcoming and revision as three divided columns at `lg`, stacked with rules below it; every derivation still comes from `lib/plan/view-model` |
+| Dashboard performance preview | Hairline + Hyperblur chart grammar | `src/components/performance-preview.tsx` | One trend, one caption, and a ruled readings row (average / accuracy / target gap) instead of a second KPI band; values come from `headlineMetrics`/`sparklinePoints` |
+| Performance evidence charts | Hyperblur grammar | `src/app/(workspace)/performance/_performance/{trend,radar,distribution,attempt-breakdown,subject-deep-dive}-panel.tsx`, `panel.tsx` | Plain muted glyphs in panel heads; the trend names its measure and carries the latest and target readings beside the dashed target line; all derivations stay in `lib/performance-metrics` |
 
 ---
 

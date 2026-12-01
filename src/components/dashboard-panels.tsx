@@ -24,10 +24,13 @@ export function EmptyChart({
 }
 
 /**
- * A workspace panel: one rounded card with a heading row (optional icon tile,
+ * A workspace panel: one plain card with a heading row (optional glyph,
  * eyebrow, title, description) and an optional action. The dashboard, the
  * history list and several other workspace routes share it so their headers
  * cannot drift apart.
+ *
+ * The icon is a plain muted glyph beside the title, not a tinted tile: colour
+ * belongs to the data and the one primary action, never to panel chrome.
  */
 export function Panel({
   title,
@@ -43,7 +46,7 @@ export function Panel({
   title: string;
   description?: string;
   action?: ReactNode;
-  /** Optional icon tile shown before the title. */
+  /** Optional glyph shown inline before the title. */
   icon?: IconName;
   children: ReactNode;
   className?: string;
@@ -64,49 +67,45 @@ export function Panel({
       <div
         className={cn(
           "flex flex-wrap items-start justify-between gap-3",
-          dense ? "px-4 pb-2.5 pt-3.5" : "px-4 pb-3 pt-4 sm:px-6 sm:pb-3 sm:pt-5",
+          dense ? "px-4 pb-2.5 pt-3.5" : "px-4 pb-3 pt-4 sm:px-5 sm:pb-3 sm:pt-5",
         )}
       >
-        <div className="flex min-w-0 items-start gap-3">
-          {icon && (
-            <span
-              className={cn(
-                "grid shrink-0 place-items-center rounded-xl bg-primary/10 text-primary",
-                dense ? "size-8" : "size-9",
-              )}
-              aria-hidden="true"
-            >
-              <PlainIcon name={icon} size={dense ? 16 : 18} tone="primary" />
-            </span>
+        <div className="min-w-0">
+          {eyebrow && (
+            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              {eyebrow}
+            </p>
           )}
-          <div className="min-w-0">
-            {eyebrow && (
-              <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                {eyebrow}
-              </p>
+          <h2
+            className={cn(
+              "flex items-center gap-2 font-semibold tracking-[-0.01em] text-foreground",
+              dense
+                ? "text-[15px] leading-snug"
+                : cn("text-base leading-snug", eyebrow && "mt-0.5"),
             )}
-            <h2
+          >
+            {icon && (
+              <PlainIcon
+                name={icon}
+                size={dense ? 15 : 16}
+                tone="muted"
+                className="shrink-0"
+                aria-hidden="true"
+              />
+            )}
+            <span className="min-w-0 truncate">{title}</span>
+          </h2>
+          {description && (
+            <p
               className={cn(
-                "font-semibold tracking-[-0.01em] text-foreground",
-                dense
-                  ? "text-[15px] leading-snug"
-                  : cn("text-base leading-snug", eyebrow && "mt-0.5"),
+                "text-[13px] leading-relaxed text-muted-foreground",
+                dense ? "mt-1 text-[12px]" : "mt-1",
+                descriptionClassName,
               )}
             >
-              {title}
-            </h2>
-            {description && (
-              <p
-                className={cn(
-                  "text-[13px] leading-relaxed text-muted-foreground",
-                  dense ? "mt-1 text-[12px]" : "mt-1",
-                  descriptionClassName,
-                )}
-              >
-                {description}
-              </p>
-            )}
-          </div>
+              {description}
+            </p>
+          )}
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>

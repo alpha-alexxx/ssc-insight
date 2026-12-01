@@ -5,49 +5,56 @@ import type { Analytics } from "@/lib/analytics";
 import { formatNumber as n } from "@/lib/domain";
 import { headlineMetrics } from "@/lib/performance-metrics";
 import { shortDate } from "@/lib/format";
-import {
-  dayAssignmentStats,
-  planProgressStats,
-  type PlanPayload,
-} from "@/lib/plan/view-model";
+import { planProgressStats, type PlanPayload } from "@/lib/plan/view-model";
+
+const SCOPE_LABEL: Record<string, string> = {
+  all: "All mocks",
+  full: "Full mocks",
+  subject: "Subject wise",
+  sectional: "Sectional wise",
+};
 
 /**
- * The dashboard overview: one divided metric band, not four floating cards.
- * Each cell answers one question and is itself the link to the surface that
- * acts on it. Values come only from the merged plan, personal tasks, and the
- * current analytics scope; a missing plan/result renders as a placeholder
- * rather than a fabricated zero.
+ * The current-view strip: three divided cells that answer "where am I?" for
+ * the scope on screen — plan completion, personal overdue, and the latest
+ * result in that scope.
+ *
+ * It deliberately does not repeat today's figures: the lead block owns the
+ * day. Each cell is itself the link to the surface that acts on it, and a
+ * missing plan or result renders as a dash rather than a fabricated zero.
  */
 export function DashboardOverview({
   plan,
   analytics,
   loading,
   personalOverdue,
-  onOpenToday,
   onViewAll,
+  scopeLabel,
 }: {
   plan: (PlanPayload & { today: string }) | null;
   analytics: Analytics | null;
   loading: boolean;
   /** Count of unfinished personal tasks past their due date; null when unknown. */
   personalOverdue: number | null;
-  /** Opens today's plan day. */
-  onOpenToday: () => void;
   /** Opens mock history. */
   onViewAll: () => void;
+  /** The analytics scope currently shown, named in the latest-result hint. */
+  scopeLabel?: string;
 }) {
   if (loading && !plan) {
-    return <MetricStripSkeleton label="Loading overview" />;
+    return (
+      <MetricStripSkeleton
+        label="Loading overview"
+        count={3}
+        className="md:grid-cols-3 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1"
+      />
+    );
   }
 
-  const today = plan?.today ?? "";
-  const todayPlan = plan?.days.find((day) => day.date === today);
-  const todayStats = todayPlan ? dayAssignmentStats(todayPlan) : null;
   const stats = plan ? planProgressStats(plan.days) : null;
   /* The headline figures come from the shared engine, not from a second
      derivation over trend.points. This cell and the performance page's
-     "Latest" must describe the same result with the same arithmetic; they
-     used to be computed twice and could disagree. */
+     "Latest" must describe the same result with the same arithmetic. */
   const headline = analytics ? headlineMetrics(analytics) : null;
   const latest = headline?.latest ?? null;
   const deltaPts = headline?.delta ?? null;
@@ -59,6 +66,7 @@ export function DashboardOverview({
         : deltaPts < 0
           ? { tone: "is-down", label: `−${n(Math.abs(deltaPts))} pts` }
           : { tone: "is-flat", label: "±0 pts" };
+  const scopeName = scopeLabel ? SCOPE_LABEL[scopeLabel] ?? null : null;
 
   const metrics: {
     key: string;
@@ -69,30 +77,15 @@ export function DashboardOverview({
     pct: number | null;
     tone?: "danger";
     delta?: { tone: string; label: string } | null;
-    onClick?: () => void;
     href?: string;
-    roll?: { value: number; suffix?: string; format?: Intl.NumberFormatOptions; locales?: string | string[] } | null;
+    onClick?: () => void;
+    roll?: {
+      value: number;
+      suffix?: string;
+      format?: Intl.NumberFormatOptions;
+      locales?: string | string[];
+    } | null;
   }[] = [
-    {
-      key: "today",
-      label: "Today's plan",
-      icon: "file",
-      value: todayPlan
-        ? `${todayStats?.completed ?? 0}/${todayStats?.total ?? 0}`
-        : "—",
-      hint: todayPlan
-        ? todayPlan.tasks.length
-          ? `${todayStats?.outstanding ?? 0} left on day ${todayPlan.day}`
-          : "Nothing scheduled today"
-        : plan
-          ? "Outside the 50-day window"
-          : "Plan unavailable",
-      pct:
-        todayStats && todayStats.total > 0
-          ? todayStats.completed / todayStats.total
-          : 0,
-      onClick: onOpenToday,
-    },
     {
       key: "plan",
       label: "Plan completed",
@@ -103,7 +96,7 @@ export function DashboardOverview({
         ? `${stats.completedAssignments} of ${stats.totalAssignments} assignments`
         : "Plan unavailable",
       pct: stats ? stats.completionPct / 100 : 0,
-      href: "/calendar" as const,
+      href: "/calendar",
     },
     {
       key: "overdue",
@@ -119,7 +112,7 @@ export function DashboardOverview({
             : "Nothing overdue in My Tasks",
       pct: null,
       tone: personalOverdue ? "danger" : undefined,
-      href: "/my-tasks" as const,
+      href: "/my-tasks",
     },
     {
       key: "latest",
@@ -135,7 +128,7 @@ export function DashboardOverview({
           }
         : null,
       hint: latest
-        ? `${shortDate(latest.date)} · ${n(latest.score)}/${latest.maxScore}`
+        ? `${scopeName ? `${scopeName} · ` : ""}${shortDate(latest.date)} · ${n(latest.score)}/${latest.maxScore}`
         : analytics
           ? "No saved result in this scope"
           : "Results unavailable",
@@ -146,7 +139,9 @@ export function DashboardOverview({
   ];
 
   return (
-    <MetricBand>
+    /* Three cells: the last one takes the full row on a two-column phone grid
+       so the strip never ends on an orphan half-cell. */
+    <MetricBand className="md:grid-cols-3 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1">
       {metrics.map(({ key, ...metric }) => (
         <MetricCell key={key} {...metric} />
       ))}

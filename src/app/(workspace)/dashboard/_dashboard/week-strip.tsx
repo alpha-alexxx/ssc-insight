@@ -17,14 +17,13 @@ import { cn } from "@/lib/utils";
 const SIDE_DAYS = 3;
 
 /**
- * The dashboard's week card: a rolling "3 before + today + 3 after" window
- * titled by its date range, with a row of left-aligned day cells (weekday ·
- * big date · dot cluster · count). Every cell derives from the same merged
- * plan payload as the rest of the dashboard; dates outside the 50-day window
- * render muted. This is a rolling window around today, not a calendar week,
- * so the description says so. Week-stepping was removed: with only a 50-day
- * plan the arrows could only ever show out-of-window days; /calendar covers
- * browsing beyond this week.
+ * The dashboard's week band: a rolling "3 before + today + 3 after" window,
+ * titled by its date range, as seven ruled cells rather than seven cards.
+ *
+ * Every cell derives from the same merged plan payload as the rest of the
+ * dashboard; dates outside the 50-day window render muted. This is a rolling
+ * window around today, not a calendar week, so the description says so. It is
+ * schedule awareness only — /calendar covers browsing beyond this window.
  */
 export function WeekStripPanel({
   plan,
@@ -41,58 +40,47 @@ export function WeekStripPanel({
   );
   const first = dates[0];
   const last = dates[dates.length - 1];
-  const rangeLabel = `${shortDate(first)} – ${shortDate(last)}`;
   const sameMonth = first.slice(0, 7) === last.slice(0, 7);
+  const rangeLabel = sameMonth
+    ? `${shortDate(first)} – ${shortDate(last)}`
+    : `${longDate(first)} – ${longDate(last)}`;
   return (
     <Panel
+      dense
       icon="calendar"
-      eyebrow="This week"
-      title={sameMonth ? rangeLabel : `${longDate(first)} – ${longDate(last)}`}
-      description="Three days around today. Pick a day to open its plan."
-      /* The description repeats the eyebrow at phone widths, where the
-         header needs every pixel for the date range and calendar link. */
+      title="This week"
+      description={`${rangeLabel} · three days either side of today`}
       descriptionClassName="max-sm:hidden"
       action={
         <Link
           href="/calendar"
           aria-label="Open the full calendar"
-          className="group inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium text-primary shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent sm:min-h-0 sm:min-w-0 sm:px-3"
+          className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
         >
-          <PlainIcon name="calendar" size={13} />
           <span className="hidden sm:inline">Full calendar</span>
-          <PlainIcon
-            name="arrowRight"
-            size={12}
-            className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:transform-none sm:hidden"
-            aria-hidden="true"
-          />
+          <PlainIcon name="arrowRight" size={12} aria-hidden="true" />
         </Link>
       }
     >
-      <div className="px-3 pb-3 sm:px-6 sm:pb-6">
-        <div
-          className="grid grid-cols-7 gap-1 sm:gap-2 md:gap-3"
-          aria-label="Days around the current week"
-        >
-          {dates.map((date) => {
-            const day = byDate.get(date);
-            return day ? (
-              <WeekCell
-                key={date}
-                day={day}
-                today={today}
-                isToday={date === today}
-                onOpenDay={onOpenDay}
-              />
-            ) : (
-              <EmptyCell key={date} date={date} />
-            );
-          })}
-        </div>
+      <div className="mt-1 grid grid-cols-7 divide-x divide-border border-t border-border">
+        {dates.map((date) => {
+          const day = byDate.get(date);
+          return day ? (
+            <WeekCell
+              key={date}
+              day={day}
+              today={today}
+              isToday={date === today}
+              onOpenDay={onOpenDay}
+            />
+          ) : (
+            <EmptyCell key={date} date={date} />
+          );
+        })}
       </div>
-      {/* The legend reads as a caption row under the strip on every width:
+      {/* The legend reads as a caption row under the band on every width:
           it never competes with the title again. */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border px-3 py-2.5 text-[11px] text-muted-foreground sm:px-6 sm:py-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border px-4 py-2.5 text-[11px] text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <DoneDot className="border-success bg-success" /> done
         </span>
@@ -131,30 +119,28 @@ function WeekCell({
       aria-current={isToday ? "date" : undefined}
       aria-label={`${day.weekday} ${day.date}: ${stats.completed} of ${stats.total} assignments done${hasMock ? ", includes a mock test" : ""}`}
       className={cn(
-        /* Phones: a borderless centered type rail — no card chrome, so seven
-           columns breathe at 390px; today is carried by the accent wash.
-           sm+: the original left-aligned bordered day card. */
-        "flex min-h-11 min-w-0 flex-col items-center gap-1 rounded-[14px] px-0.5 py-2 text-center transition-colors duration-150 active:translate-y-px motion-reduce:active:translate-y-0 sm:items-start sm:gap-2 sm:px-3 sm:py-3.5 sm:text-left",
-        isToday
-          ? "bg-primary/10 sm:shadow-[inset_0_0_0_1px_var(--primary)]"
-          : past
-            ? "bg-background sm:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_12%,transparent)] sm:hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_50%,transparent)]"
-            : "bg-card sm:shadow-[inset_0_0_0_1px_var(--border)] sm:hover:bg-accent sm:hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_50%,transparent)]",
+        /* A ruled cell: no inner card, so seven columns breathe at 375px.
+           Today is marked by a 2px accent rule and an accent date. */
+        "flex min-h-14 min-w-0 flex-col items-center gap-1 px-0.5 py-2.5 text-center transition-colors duration-150 hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 active:translate-y-px motion-reduce:active:translate-y-0 sm:items-start sm:gap-1.5 sm:px-3 sm:py-3 sm:text-left",
+        isToday && "shadow-[inset_0_2px_0_0_var(--primary)]",
       )}
     >
       <span
         className={cn(
-          "text-[10px] uppercase tracking-[0.1em] sm:text-[11px] sm:tracking-[0.12em]",
-          isToday ? "font-semibold text-primary" : "text-muted-foreground",
+          "text-[10px] uppercase tracking-[0.1em] sm:text-[11px]",
+          isToday
+            ? "font-semibold text-primary"
+            : past
+              ? "text-muted-foreground/70"
+              : "text-muted-foreground",
         )}
       >
         {isoWeekdayShort(day.date)}
       </span>
       <span
         className={cn(
-          "font-serif text-[17px] leading-none tabular-nums text-foreground sm:text-[24px]",
-          isToday &&
-            "underline decoration-primary decoration-2 underline-offset-4",
+          "font-serif text-[17px] leading-none tabular-nums sm:text-[20px]",
+          isToday ? "font-semibold text-primary" : "text-foreground",
         )}
       >
         {Number(day.date.slice(-2))}
@@ -189,12 +175,12 @@ function EmptyCell({ date }: { date: string }) {
   return (
     <div
       aria-hidden="true"
-      className="flex min-w-0 flex-col items-center gap-1 rounded-[14px] bg-background px-0.5 py-2 text-center text-muted-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] sm:items-start sm:gap-2 sm:px-3 sm:py-3.5 sm:text-left"
+      className="flex min-w-0 flex-col items-center gap-1 px-0.5 py-2.5 text-center text-muted-foreground/60 sm:items-start sm:gap-1.5 sm:px-3 sm:py-3 sm:text-left"
     >
-      <span className="text-[10px] uppercase tracking-[0.1em] sm:text-[11px] sm:tracking-[0.12em]">
+      <span className="text-[10px] uppercase tracking-[0.1em] sm:text-[11px]">
         {isoWeekdayShort(date)}
       </span>
-      <span className="font-serif text-[17px] leading-none tabular-nums sm:text-[24px]">
+      <span className="font-serif text-[17px] leading-none tabular-nums sm:text-[20px]">
         {Number(date.slice(-2))}
       </span>
       <span className="flex h-2.5 items-center justify-center gap-1 sm:w-full sm:justify-between">
@@ -218,14 +204,17 @@ function DoneDot({ className = "" }: { className?: string }) {
 
 export function WeekStripSkeleton() {
   return (
-    <div className="rounded-2xl bg-card px-3 pb-5 pt-4 shadow-[inset_0_0_0_1px_var(--border)] sm:px-6 sm:pb-6">
+    <div className="rounded-2xl bg-card shadow-[inset_0_0_0_1px_var(--border)]">
+      <div className="px-4 pb-3 pt-4">
+        <Skeleton width={104} height={14} />
+      </div>
       <div
-        className="grid grid-cols-7 gap-1 sm:gap-3"
+        className="grid grid-cols-7 divide-x divide-border border-t border-border"
         aria-busy="true"
         aria-label="Loading the days around today"
       >
         {Array.from({ length: 7 }).map((_, index) => (
-          <div key={index} className="h-[72px] sm:h-[112px]">
+          <div key={index} className="h-[68px] px-1 py-2">
             <Skeleton height="100%" />
           </div>
         ))}

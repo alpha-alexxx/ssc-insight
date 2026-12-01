@@ -106,8 +106,31 @@ function AreaTrendChart({
       .join(" · ");
   };
 
+  const latest = rows[rows.length - 1]?.point ?? null;
+
   return (
     <div>
+      {/* One series, one scale: the label names the measure and the right side
+          carries the two reference readings a reader looks for — where the
+          last result landed and the target the dashed line draws. */}
+      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <p className="text-[11px] text-muted-foreground">Score percentage</p>
+        <p className="text-[11px] tabular-nums text-muted-foreground">
+          Latest{" "}
+          <span className="font-medium text-foreground">
+            {latest ? pct(latest.percentage) : "—"}
+          </span>
+          {target != null && (
+            <>
+              <span aria-hidden="true"> · </span>
+              Target{" "}
+              <span className="font-medium text-foreground">
+                {n(target, 1)}%
+              </span>
+            </>
+          )}
+        </p>
+      </div>
       <TrendChart
         buckets={buckets}
         values={values}
@@ -118,10 +141,10 @@ function AreaTrendChart({
         previousLabel="target"
         note={note}
       />
-      <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-        Percentages, not raw marks — the scope&apos;s own grain, {caption}
+      <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+        Percentages across {caption}
         {rows.length < points.length
-          ? ` (${points.length - rows.length} with an unreadable date left out)`
+          ? ` · ${points.length - rows.length} with an unreadable date left out`
           : ""}
         .
       </p>

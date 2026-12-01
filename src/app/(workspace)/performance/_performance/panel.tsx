@@ -39,23 +39,24 @@ export function Panel({
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-3 px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
-        <div className="flex min-w-0 items-start gap-3">
-          {icon && (
-            <span
-              aria-hidden="true"
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground"
-            >
-              <PlainIcon name={icon} size={16} />
-            </span>
-          )}
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold text-foreground">{title}</h2>
-            {description && (
-              <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
-                {description}
-              </p>
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+            {icon && (
+              <PlainIcon
+                name={icon}
+                size={16}
+                tone="muted"
+                className="shrink-0"
+                aria-hidden="true"
+              />
             )}
-          </div>
+            <span className="min-w-0 truncate">{title}</span>
+          </h2>
+          {description && (
+            <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
+              {description}
+            </p>
+          )}
         </div>
         {action}
       </div>
