@@ -142,8 +142,13 @@ test("the transcript is the only scroller; the tools own none", () => {
   assert.ok(!/<Dialog/.test(parent), "the mode tools are not dialogs any more");
   assert.match(
     parent,
-    /\{toolSurface \? \(/,
-    "the run's output is one more item inside ChatScroll",
+    /const toolCard = toolSurface \? \(/,
+    "the run's output is one card, not one per transcript state",
+  );
+  assert.equal(
+    (parent.match(/\{toolCard\}/g) ?? []).length,
+    2,
+    "the same card serves an empty transcript and a thread with messages",
   );
 });
 
@@ -213,4 +218,59 @@ test("the extraction review edits through house controls, never raw fields", () 
   );
   assert.ok(!/text-danger\b/.test(review), "tokens, not stale utility names");
   assert.ok(!/tabular(?!-nums)/.test(review), "tabular-nums, not a bare class");
+});
+
+test("an idle tool never paints an empty card, and each mode has its own first screen", () => {
+  const empty = code(
+    source("src/app/(workspace)/ask/_ask/ask-empty-state.tsx"),
+  );
+
+  // Both engines render null until a run reports something, which leaves the
+  // card childless. `empty:` collapses that card, so entering Todo or Mock on a
+  // fresh transcript shows the mode's first screen instead of a blank strip.
+  assert.match(
+    parent,
+    /className="min-w-0 rounded-2xl bg-card p-3\.5[^"]*\bempty:hidden\b[^"]*sm:p-4"/,
+    "the tool card removes itself while the panel has nothing to say",
+  );
+
+  // One first screen per mode, and the chat greeting is never reused by a tool.
+  assert.match(
+    parent,
+    /\{mode === "chat" \? \([\s\S]{0,700}?<AskEmptyState[\s\S]{0,700}?: mode === "todos" \? \([\s\S]{0,200}?<TodoWorkspace \/>[\s\S]{0,200}?<MockWorkspace visionEnabled=\{visionEnabled\} \/>/,
+    "an empty transcript routes to the mode's own first screen",
+  );
+  assert.match(
+    parent,
+    /\[&:has\(>section:not\(:empty\)\)>\[data-mode-first-screen\]\]:hidden/,
+    "the first screen yields to the run the moment the card has a child",
+  );
+  assert.match(
+    parent,
+    /data-mode-first-screen className="contents"/,
+    "and its wrapper stays layout-neutral, so centring still measures the column",
+  );
+
+  // The two tool screens explain, and hold no control of their own: the field,
+  // the window pill and the clip all belong to the composer below them.
+  const todoStart = empty.indexOf("export function TodoWorkspace(");
+  const mockStart = empty.indexOf("export function MockWorkspace(");
+  assert.ok(todoStart > 0 && mockStart > todoStart, "both workspaces are exported");
+  for (const [name, body] of [
+    ["Todo", empty.slice(todoStart, mockStart)],
+    ["Mock", empty.slice(mockStart)],
+  ] as const) {
+    assert.ok(
+      !/onClick|<button|<a\b|href=|api\(|router/.test(body),
+      `${name}'s first screen writes nothing and navigates nowhere`,
+    );
+    assert.match(body, /<Stages steps=\{/, `${name} lists its stages in order`);
+    assert.match(body, /<Facts\b/, `${name} closes on the facts that matter`);
+  }
+  // Screenshots are the one fact that follows the provider's vision gate.
+  assert.match(
+    empty,
+    /visionEnabled\s*\?\s*`Screenshots on — up to \$\{MAX_ATTACHED_IMAGES\}`\s*:\s*"Screenshots off — paste the text instead"/,
+    "Mock says whether screenshots are available instead of promising them",
+  );
 });
