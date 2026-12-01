@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
 import { PillSelect, type PillOption } from "./pill-select";
 import { StatusButton, type ActionStatus } from "./status-button";
@@ -291,7 +291,7 @@ function TableRowView<T>(p: RowProps<T>) {
               onClick={() => a.current.toggleOpen(id, row)}
               className="flex size-8 cursor-pointer items-center justify-center rounded-[8px] text-muted-foreground hover:bg-accent hover:text-foreground"
             >
-              <ChevronDown className="size-4" strokeWidth={1.75} style={{ transform: p.isOpen ? "rotate(180deg)" : "none", transition: reduced ? "none" : `transform 420ms ${THROW}` }} />
+              <Icon name="chevronDown" size={16} className="size-4" strokeWidth={1.75} style={{ transform: p.isOpen ? "rotate(180deg)" : "none", transition: reduced ? "none" : `transform 420ms ${THROW}` }} />
             </button>
           </span>
         )}
@@ -707,7 +707,7 @@ export function DataTable<T>({
         <div className="absolute inset-0 flex items-center gap-2 pl-3 pr-2" style={swap(mode === "search", reduced, mode === "search" ? 0 : -8)} inert={mode !== "search"}>
           {searchable ? (
             <label className="flex min-w-0 flex-1 items-center gap-2">
-              <Search className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+              <Icon name="search" size={16} className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
               <input
                 value={query}
                 onChange={(e) => {
@@ -727,7 +727,7 @@ export function DataTable<T>({
                 style={swap(!!query, reduced, 0)}
                 tabIndex={query ? 0 : -1}
               >
-                <X className="size-3.5" strokeWidth={1.75} />
+                <Icon name="close" size={14} className="size-3.5" strokeWidth={1.75} />
               </button>
             </label>
           ) : (
@@ -752,7 +752,7 @@ export function DataTable<T>({
                 renderValue={() => (
                   <span className="inline-flex items-center text-muted-foreground">
                     {sortCol ? sortCol.header : "Sort"}
-                    <ArrowUp className="ml-1 size-3" strokeWidth={2} aria-hidden="true" style={{ transform: sort?.dir === "desc" ? "rotate(180deg)" : "none", transition: reduced ? "none" : `transform 420ms ${THROW}` }} />
+                    <Icon name="arrowUp" size={12} className="ml-1 size-3" strokeWidth={2} style={{ transform: sort?.dir === "desc" ? "rotate(180deg)" : "none", transition: reduced ? "none" : `transform 420ms ${THROW}` }} />
                   </span>
                 )}
               />
@@ -800,7 +800,7 @@ export function DataTable<T>({
 
         <div className="absolute inset-0 flex items-center gap-1 pl-1.5 pr-1.5" style={swap(mode === "selection", reduced, mode === "search" ? 8 : -8)} inert={mode !== "selection"}>
           <button type="button" aria-label="Clear selection" onClick={() => setSelected([])} className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground ${FOCUS}`}>
-            <X className="size-4" strokeWidth={1.75} />
+            <Icon name="close" size={16} className="size-4" strokeWidth={1.75} />
           </button>
           <span className="mr-auto whitespace-nowrap text-[13px] font-medium tabular-nums">
             <NumberRoll value={Math.max(1, selected.size)} /> selected
@@ -880,10 +880,11 @@ export function DataTable<T>({
                     className={`inline-flex h-7 max-w-full cursor-pointer items-center gap-1 rounded-[8px] px-1.5 transition-colors hover:bg-accent hover:text-foreground ${active ? "text-foreground" : ""} ${col.align === "right" ? "flex-row-reverse" : ""} ${FOCUS}`}
                   >
                     <span className="truncate">{col.header}</span>
-                    <ArrowUp
+                    <Icon
+                      name="arrowUp"
+                      size={12}
                       className="size-3 shrink-0"
                       strokeWidth={2}
-                      aria-hidden="true"
                       style={{
                         opacity: active ? 1 : 0,
                         transform: `${active && sort!.dir === "desc" ? "rotate(180deg)" : "rotate(0deg)"} scale(${active ? 1 : 0.6})`,
@@ -956,10 +957,10 @@ export function DataTable<T>({
           </span>
           <span className="flex items-center gap-0.5">
             <button type="button" aria-label="Previous page" disabled={current === 0} onClick={() => goPage(-1)} className={`flex size-7 cursor-pointer items-center justify-center rounded-full hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}>
-              <ChevronLeft className="size-4" strokeWidth={1.75} />
+              <Icon name="chevronLeft" size={16} className="size-4" strokeWidth={1.75} />
             </button>
             <button type="button" aria-label="Next page" disabled={current >= pages - 1} onClick={() => goPage(1)} className={`flex size-7 cursor-pointer items-center justify-center rounded-full hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}>
-              <ChevronRight className="size-4" strokeWidth={1.75} />
+              <Icon name="chevronRight" size={16} className="size-4" strokeWidth={1.75} />
             </button>
           </span>
         </div>

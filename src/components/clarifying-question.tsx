@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUp } from "lucide-react";
+import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
 import { TextMorph } from "./text-morph";
 
@@ -375,7 +375,7 @@ export function ClarifyingQuestion({
                           onClick={submitOther}
                           className={`cursor-pointer disabled:cursor-default flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-[opacity,transform] active:scale-[0.94] disabled:opacity-30 ${FOCUS}`}
                         >
-                          <ArrowUp className="size-3.5" strokeWidth={2.4} />
+                          <Icon name="arrowUp" size={14} className="size-3.5" strokeWidth={2.4} />
                         </button>
                       )}
                     </div>

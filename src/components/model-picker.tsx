@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Icon } from "./icon";
 import { TextMorph } from "./text-morph";
 
 /* ─────────────────────────────────────────────────────────
@@ -407,8 +407,9 @@ export function ModelPicker({
       >
         <PillLabel model={selected} effort={effort} reduced={reduced} />
         {/* Points up while the panel is open; the panel's copy of the pill turns in step. */}
-        <ChevronDown
-          aria-hidden="true"
+        <Icon
+          name="chevronDown"
+          size={14}
           className="size-3.5 text-muted-foreground"
           style={{ transform: expanded ? "rotate(180deg)" : "none", transition: reduced ? "none" : `transform 320ms ${EASE}` }}
         />
@@ -445,7 +446,9 @@ export function ModelPicker({
           >
             <PillLabel model={selected} effort={effort} reduced={reduced} />
             {/* Turns with the surface: up as it opens, back down as it folds, so the hand-off to the pill never flips. */}
-            <ChevronDown
+            <Icon
+              name="chevronDown"
+              size={14}
               className="size-3.5 text-muted-foreground"
               style={{ transform: expanded ? "rotate(180deg)" : "none", transition: reduced ? "none" : `transform 320ms ${EASE}` }}
             />
@@ -528,7 +531,7 @@ export function ModelPicker({
                       {model.locked ? (
                         <span className="rounded-full bg-muted px-1.5 py-px text-[10.5px] font-medium text-muted-foreground">Pro</span>
                       ) : isSelected ? (
-                        <Check aria-hidden="true" className="size-3.5 text-foreground" strokeWidth={2.2} />
+                        <Icon name="check" size={14} className="size-3.5 text-foreground" strokeWidth={2.2} />
                       ) : null}
                     </span>
                   </div>

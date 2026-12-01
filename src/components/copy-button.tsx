@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Copy } from "lucide-react";
+import { Icon } from "./icon";
 import { TextMorph } from "./text-morph";
 import { EASE_OUT, INTERACTION_FOCUS, INTERACTION_PRESS, interactionIcon, useInteractionReducedMotion } from "./ui-interaction-motion";
 
@@ -175,7 +175,7 @@ export function CopyButton({
       >
         <span aria-hidden="true" className="relative shrink-0" style={{ width: s.icon, height: s.icon }}>
           <span className="absolute inset-0 flex items-center justify-center" style={interactionIcon(state === "idle", reduced)}>
-            <Copy size={s.icon} strokeWidth={1.75} />
+            <Icon name="copy" size={s.icon} strokeWidth={1.75} />
           </span>
           <span className="absolute inset-0 text-success" style={interactionIcon(state === "copied", reduced)}>
             <Check drawn={state === "copied"} reduced={reduced} />

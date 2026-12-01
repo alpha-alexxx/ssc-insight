@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowUp, CircleAlert, X } from 'lucide-react';
+import { Icon } from './icon';
 import { DropZoneFileRow } from './drop-zone-file-row';
 import type { DropZoneProps } from './drop-zone-types';
 import { selectionHint } from './drop-zone-utils';
@@ -102,7 +102,7 @@ export function DropZone({
         }`}
       >
         <span className={`relative flex size-9 shrink-0 items-center justify-center rounded-full border bg-background transition-colors duration-200 motion-reduce:transition-none ${dragging ? 'border-primary/30 text-primary' : 'border-border text-muted-foreground'}`}>
-          <ArrowUp className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          <Icon name="arrowUp" size={16} className="size-4" strokeWidth={1.75} />
         </span>
         <span className="relative flex max-w-full flex-col items-center gap-1">
           <span id={`${id}-title`} className="text-[13.5px] font-medium tracking-[-0.01em]">
@@ -125,7 +125,7 @@ export function DropZone({
 
       {rejections.length > 0 && (
         <div role="alert" className="mt-2 flex items-start gap-2 text-destructive">
-          <CircleAlert className="mt-2 size-3.5 shrink-0" aria-hidden="true" />
+          <Icon name="warning" size={14} className="mt-2 size-3.5 shrink-0" />
           <div className="min-w-0 flex-1 py-1.5 text-[12px] leading-relaxed [overflow-wrap:anywhere]">
             {rejections.slice(0, 3).map((rejection, index) => (
               <p key={index} className="break-words"><span className="font-medium">{rejection.file.name}</span> — {rejection.reason}</p>
@@ -133,7 +133,7 @@ export function DropZone({
             {rejections.length > 3 && <p className="mt-1">{rejections.length - 3} more files skipped.</p>}
           </div>
           <button type="button" aria-label="Dismiss file errors" onClick={dismissRejections} className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-muted ${INTERACTION_FOCUS}`}>
-            <X className="size-3.5" aria-hidden="true" />
+            <Icon name="close" size={14} className="size-3.5" />
           </button>
         </div>
       )}

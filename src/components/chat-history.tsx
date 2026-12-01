@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, Pencil, Pin, PinOff, Search, SquarePen, Trash2, X } from "lucide-react";
+import { Icon } from "./icon";
 
 /* ─────────────────────────────────────────────────────────
  * CHAT HISTORY: past conversations, findable and tidy
@@ -282,10 +282,10 @@ function Row({
               {onPin && (
                 <button type="button" aria-label={chat.pinned ? `Unpin ${chat.title}` : `Pin ${chat.title}`} onClick={onPin} className={`cursor-pointer relative ${ICON}`}>
                   <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(!chat.pinned, reduced)}>
-                    <Pin />
+                    <Icon name="pin" size={14} />
                   </span>
                   <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(Boolean(chat.pinned), reduced)}>
-                    <PinOff />
+                    <Icon name="pinOff" size={14} />
                   </span>
                 </button>
               )}
@@ -299,12 +299,12 @@ function Row({
                   }}
                   className={ICON}
                 >
-                  <Pencil />
+                  <Icon name="edit" size={14} />
                 </button>
               )}
               {onDelete && (
                 <button type="button" aria-label={`Delete ${chat.title}`} onClick={onDelete} className={`cursor-pointer ${ICON} hover:text-red-600`}>
-                  <Trash2 />
+                  <Icon name="trash" size={14} />
                 </button>
               )}
             </span>
@@ -347,7 +347,7 @@ function Row({
             className={`cursor-pointer flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground transition-all duration-200 hover:border-primary/50 hover:bg-primary/10 hover:text-primary active:scale-95 ${FOCUS}`}
             style={swap(mode === "renaming", reduced)}
           >
-            <Check className="size-3.5" />
+            <Icon name="check" size={14} className="size-3.5" />
           </button>
         </div>
       )}
@@ -482,7 +482,7 @@ export function ChatHistory({
         <div className="flex items-center gap-1.5 pb-2">
           {searchable && (
             <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border px-3 transition-colors focus-within:border-foreground/25">
-              <Search aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+              <Icon name="search" size={14} className="size-3.5 shrink-0 text-muted-foreground" />
               <input
                 type="search"
                 value={query}
@@ -509,7 +509,7 @@ export function ChatHistory({
                   }}
                   className={`cursor-pointer -mr-1.5 ${ICON}`}
                 >
-                  <X />
+                  <Icon name="close" size={14} />
                 </button>
               )}
             </label>
@@ -521,7 +521,7 @@ export function ChatHistory({
               onClick={onNew}
               className={`cursor-pointer flex size-9 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&_svg]:size-4 ${FOCUS}`}
             >
-              <SquarePen />
+              <Icon name="chatPlus" size={16} />
             </button>
           )}
         </div>

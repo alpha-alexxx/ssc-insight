@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Ban, Clock, ShieldQuestion } from "lucide-react";
+import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
 import { TextMorph } from "./text-morph";
 
@@ -139,14 +139,14 @@ export function ApprovalCard({
 
   const left = expiresAt === undefined ? 0 : Math.max(0, Math.ceil((expiresAt - now) / 1000));
   const icons: Record<ApprovalStatus, React.ReactNode> = {
-    pending: <ShieldQuestion className="size-3.5" />,
+    pending: <Icon name="shield" size={14} className="size-3.5" />,
     approved: (
       <span className="text-emerald-600 dark:text-emerald-400">
         <DrawnCheck drawn={current === "approved"} reduced={reduced} />
       </span>
     ),
-    denied: <Ban className="size-3.5" />,
-    expired: <Clock className="size-3.5" />,
+    denied: <Icon name="ban" size={14} className="size-3.5" />,
+    expired: <Icon name="clock" size={14} className="size-3.5" />,
   };
   const fold = (open: boolean): React.CSSProperties => ({
     gridTemplateRows: open ? "1fr" : "0fr",

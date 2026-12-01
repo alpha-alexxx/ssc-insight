@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, File, FileCode, FileText, Image as ImageIcon, X } from "lucide-react";
+import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
 import { TextMorph } from "./text-morph";
 
@@ -91,10 +91,10 @@ function extension(name: string) {
 
 function TypeIcon({ type, name }: { type?: string; name: string }) {
   const t = type ?? "";
-  if (t.startsWith("image/")) return <ImageIcon className="size-4" />;
-  if (t === "application/pdf" || t.startsWith("text/") || /\.(pdf|txt|md|docx?)$/i.test(name)) return <FileText className="size-4" />;
-  if (/\.(tsx?|jsx?|py|go|rs|json|css|html)$/i.test(name)) return <FileCode className="size-4" />;
-  return <File className="size-4" />;
+  if (t.startsWith("image/")) return <Icon name="image" size={16} className="size-4" />;
+  if (t === "application/pdf" || t.startsWith("text/") || /\.(pdf|txt|md|docx?)$/i.test(name)) return <Icon name="fileText" size={16} className="size-4" />;
+  if (/\.(tsx?|jsx?|py|go|rs|json|css|html)$/i.test(name)) return <Icon name="fileCode" size={16} className="size-4" />;
+  return <Icon name="file" size={16} className="size-4" />;
 }
 
 export function AttachmentChip({
@@ -136,7 +136,7 @@ export function AttachmentChip({
           )}
         </span>
         <span className="absolute inset-0 flex items-center justify-center" style={swap(failed, reduced)}>
-          <AlertCircle className="size-4 text-destructive" />
+          <Icon name="warning" size={16} className="size-4 text-destructive" />
         </span>
         {/* The ring fills while it uploads, then fades rather than vanishing. */}
         <svg
@@ -199,7 +199,7 @@ export function AttachmentChip({
           onClick={onRemove}
           className={`cursor-pointer absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${FOCUS}`}
         >
-          <X className="size-3" />
+          <Icon name="close" size={12} className="size-3" />
         </button>
       )}
     </div>

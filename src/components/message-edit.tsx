@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronLeft, ChevronRight, Copy, Pencil } from "lucide-react";
+import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
 import { Tooltip } from "./tooltip";
 
@@ -63,7 +63,7 @@ function CopyGlyph({ copied, reduced }: { copied: boolean; reduced: boolean }) {
   return (
     <span className="relative flex size-3.5 items-center justify-center">
       <span className="absolute inset-0 flex items-center justify-center" style={swap(!copied, reduced)}>
-        <Copy />
+        <Icon name="copy" size={14} />
       </span>
       <span className="absolute inset-0 flex items-center justify-center text-foreground" style={swap(copied, reduced)}>
         <svg viewBox="0 0 16 16" fill="none">
@@ -340,7 +340,7 @@ export function MessageEdit({
                   onClick={() => versions.onIndexChange(versions.index - 1)}
                   className={ICON}
                 >
-                  <ChevronLeft />
+                  <Icon name="chevronLeft" size={14} />
                 </button>
                 <span aria-live="polite" className="flex min-w-[2.5rem] justify-center gap-[0.5ch] font-mono text-[11px] tabular-nums text-muted-foreground">
                   <span className="sr-only">Version </span>
@@ -356,7 +356,7 @@ export function MessageEdit({
                   onClick={() => versions.onIndexChange(versions.index + 1)}
                   className={ICON}
                 >
-                  <ChevronRight />
+                  <Icon name="chevronRight" size={14} />
                 </button>
               </span>
             </span>
@@ -376,7 +376,7 @@ export function MessageEdit({
             onClick={start}
             className={`${ICON} aria-disabled:cursor-not-allowed aria-disabled:opacity-35 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground`}
           >
-            <Pencil />
+            <Icon name="edit" size={14} />
           </button>
         </Tooltip>
       </div>

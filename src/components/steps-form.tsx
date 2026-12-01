@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle } from "lucide-react";
+import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
 import { StatusButton, type ActionStatus } from "./status-button";
 import { TextMorph } from "./text-morph";
@@ -274,7 +274,7 @@ export function StepsForm({
       <div className="grid" style={{ gridTemplateRows: error && !finished ? "1fr" : "0fr", transition: reduced ? "none" : `grid-template-rows 300ms ${EASE}` }}>
         <div className="overflow-hidden">
           <p role="alert" className="flex items-start gap-1.5 pt-2.5 text-[12.5px] leading-snug text-red-600 dark:text-red-400">
-            {error && <AlertCircle aria-hidden="true" className="mt-px size-3.5 shrink-0" />}
+            {error && <Icon name="warning" size={14} className="mt-px size-3.5 shrink-0" />}
             {error}
           </p>
         </div>

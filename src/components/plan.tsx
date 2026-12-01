@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, ListChecks, X } from "lucide-react";
+import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
 
 /* ─────────────────────────────────────────────────────────
@@ -102,7 +102,7 @@ function Mark({ status, reduced }: { status: PlanTaskStatus; reduced: boolean })
       </span>
       <span className={layer} style={swap(status === "failed", reduced)}>
         <span className="flex size-3.5 items-center justify-center rounded-full bg-red-500 text-white">
-          <X className="size-2.5" strokeWidth={3} />
+          <Icon name="close" size={10} className="size-2.5" strokeWidth={3} />
         </span>
       </span>
     </span>
@@ -173,7 +173,7 @@ export function Plan({
         onClick={toggle}
         className={`cursor-pointer -mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-accent ${FOCUS}`}
       >
-        <ListChecks aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        <Icon name="listChecks" size={16} className="size-4 shrink-0 text-muted-foreground" />
         <span className="text-[13px] font-medium text-foreground">{title}</span>
         <span aria-hidden="true" className="ml-auto flex items-baseline font-mono text-[11.5px] tabular-nums text-muted-foreground">
           <NumberRoll value={done} duration={600} />
@@ -190,8 +190,9 @@ export function Plan({
             <span className="min-w-0 overflow-hidden whitespace-nowrap">&nbsp;done</span>
           </span>
         </span>
-        <ChevronDown
-          aria-hidden="true"
+        <Icon
+          name="chevronDown"
+          size={14}
           className={`size-3.5 shrink-0 text-muted-foreground transition-transform duration-300 motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`}
         />
       </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUp, Check, ChevronRight, RotateCcw, Square, X } from "lucide-react";
+import { Icon } from "./icon";
 
 /* ─────────────────────────────────────────────────────────
  * SELECTION ACTIONS: select text, rewrite it in place
@@ -625,7 +625,9 @@ export function SelectionActions({
                           onClick={() => setExpanded((x) => !x)}
                           className={`cursor-pointer ${ICON} text-foreground`}
                         >
-                          <ChevronRight
+                          <Icon
+                            name="chevronRight"
+                            size={14}
                             className="transition-transform duration-[400ms]"
                             style={{ transform: expanded ? "rotate(180deg)" : "none", transitionTimingFunction: EASE }}
                           />
@@ -640,7 +642,7 @@ export function SelectionActions({
                       onClick={() => prompt.trim() && start("custom", "Editing", prompt.trim())}
                       className={`cursor-pointer flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform duration-150 active:scale-[0.94] ${FOCUS}`}
                     >
-                      <ArrowUp className="size-4" strokeWidth={2.4} />
+                      <Icon name="arrowUp" size={16} className="size-4" strokeWidth={2.4} />
                     </button>
                   </Fold>
                 </>
@@ -657,7 +659,7 @@ export function SelectionActions({
                   </span>
                   <Divider />
                   <button type="button" aria-label="Stop" onClick={stop} className={ICON}>
-                    <Square className="!size-2.5" fill="currentColor" />
+                    <Icon name="stop" size={10} className="!size-2.5" fill="currentColor" />
                   </button>
                 </>
               )}
@@ -673,16 +675,16 @@ export function SelectionActions({
                     onClick={keep}
                     className={`cursor-pointer inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 text-[12.5px] text-primary-foreground transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.96] [&_svg]:size-3.5 ${FOCUS}`}
                   >
-                    <Check />
+                    <Icon name="check" size={14} />
                     Keep
                   </button>
                   <button type="button" onClick={close} className={`cursor-pointer ${QUIET} ml-0.5`}>
-                    <X />
+                    <Icon name="close" size={14} />
                     Discard
                   </button>
                   <Divider />
                   <button type="button" aria-label="Try again" onClick={() => editRef.current && execute(editRef.current)} className={ICON}>
-                    <RotateCcw />
+                    <Icon name="rotateCcw" size={14} />
                   </button>
                 </>
               )}
@@ -693,12 +695,12 @@ export function SelectionActions({
                     That didn’t work
                   </span>
                   <button type="button" onClick={() => editRef.current && execute(editRef.current)} className={QUIET}>
-                    <RotateCcw />
+                    <Icon name="rotateCcw" size={14} />
                     Try again
                   </button>
                   <Divider />
                   <button type="button" aria-label="Discard" onClick={close} className={ICON}>
-                    <X />
+                    <Icon name="close" size={14} />
                   </button>
                 </>
               )}

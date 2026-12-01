@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Globe } from "lucide-react";
+import { Icon } from "./icon";
 
 /* ─────────────────────────────────────────────────────────
  * CITATION: an inline [1] that previews its source
@@ -148,7 +148,7 @@ export function Citation({ index, source, status = "available", className = "", 
             <>
               <span className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
                 <span aria-hidden="true" className="flex size-3.5 shrink-0 items-center justify-center overflow-hidden rounded-full">
-                  {source.icon ?? <Globe className="size-3.5" />}
+                  {source.icon ?? <Icon name="globe" size={14} className="size-3.5" />}
                 </span>
                 <span className="truncate">{hostname(source.url)}</span>
               </span>

@@ -1,117 +1,176 @@
 "use client";
-// Unified icon system for the Hairline rebuild.
+// Unified icon system for the Hairline rebuild — ANIMATED BY DEFAULT.
 //
-// One semantic vocabulary over static Hugeicons (`HugeiconsIcon` +
-// `@hugeicons/core-free-icons`). Static is the DEFAULT everywhere — dense
-// lists, tables, inline text — which is exactly the density rule.
+// One semantic vocabulary over Animate UI animated icons. Every name in
+// `IconName` resolves to a component under `components/animate-ui/icons/`
+// (installed from the @animate-ui registry) and animates on hover and on
+// tap. A name with no animated slug in either library falls back to the
+// STATIC Hugeicons glyph of the same meaning — that is the only exception,
+// and each one is listed in `STATIC_FALLBACKS` below with its reason.
 //
-// ANIMATED icons are a separate, per-surface concern: Animate UI animated
-// Hugeicons live in components/animate-ui/icons/hugeicons/<slug>.tsx and are
-// imported DIRECTLY by the few interactive surfaces that want motion (e.g.
-// `import { SparklesIcon } from "@/components/animate-ui/icons/hugeicons/sparkles"`).
-// They are never funnelled through this module, so a page that only needs
-// static glyphs never compiles the motion graph.
+// Why every consumer animates for free:
+//   `Icon` is the single importer of the animated modules, so webpack keeps
+//   them in one shared chunk, and `AnimateIcon`'s `asChild` path renders the
+//   bare <svg> (no wrapper element) — flex/grid layouts and caller
+//   `className` are untouched.
 //
-// 79 animated icons are installed; every slug verified against the
-// @animate-ui registry (never guessed). The full inventory:
-//   activity-01 add-01 arrow-down-01 arrow-left-01 arrow-right-01 arrow-up-01
-//   attachment-01 battery-medium-01 bell-ring bookmark bot bot-message-square
-//   calendar calendar-check calendar-plus cancel-01 chart-bar-increasing
-//   chart-column chart-line chart-no-axes-column checkmark-circle-02
-//   circle-check-big clipboard-list clock-01 compass copy-01 delete-02
-//   download-01 filter-horizontal finger-print flag flame flash folder-open
-//   gauge globe-02 hourglass key-01 layout-dashboard list loading-03
-//   lock-keyhole logout-01 mail-01 menu-01 message-square-plus
-//   message-square-text mic minus-sign moon-02 more-horizontal more-vertical
-//   notification-01 panel-left pause pencil-edit-02 pin play plus-sign
-//   refresh rocket-01 search-01 send-horizontal settings-02 share-03
-//   shield-check sliders-horizontal sparkles square-kanban star sun-03
-//   target-01 trending-down trending-up trophy upload-01 user-round view
-//   wand-sparkles.
+// Triggers are the icon's OWN hit box, not the row's. Hovering a 28px table
+// row does not animate its 16px glyph; only the glyph itself does. That is
+// what keeps dense lists calm.
+//
+// Reduced motion needs no work from us: Animate UI reads
+// `prefers-reduced-motion` through useSyncExternalStore and renders the
+// resting glyph. Do not add `AnimateUIProvider` — its contexts already have
+// working defaults.
 //
 // Sizes from one scale: 14 micro · 16 inline (default) · 20 control ·
 // 24 feature. No ad-hoc values.
-// Tones map to the palette tokens; legacy aliases are TEMPORARY compat
-// (removed with the legacy UI cleanup commit).
+// Tones map to the palette tokens.
+//
+// Inventory: 105 animated icons installed, every slug verified against the
+// @animate-ui registry (never guessed). HUGEICONS:
+//   activity-01 add-01 arrow-down-01 arrow-left-01 arrow-right-01 arrow-up-01
+//   attachment-01 battery-medium-01 bell-ring bookmark bot bot-message-square
+//   calendar calendar-check calendar-plus cancel-01 chart-bar-increasing
+//   chart-column chart-line chart-no-axes-column check checkmark-circle-02
+//   circle-check-big circle-question-mark circle-x clipboard clipboard-check
+//   clipboard-list clock-01 clock-02 compass computer-terminal-01 copy-01
+//   delete-02 download-01 eye-off filter-horizontal finger-print flag flame
+//   flash folder-open gauge globe-02 hourglass info key-01 layers-01
+//   layout-dashboard list loading-03 lock-keyhole logout-01 mail-01 menu-01
+//   message-square-plus message-square-text mic minus-sign moon-02
+//   more-horizontal more-vertical notification-01 panel-left pause
+//   pencil-edit-02 pin pin-off play plus-sign refresh rocket-01 rotate-ccw
+//   save search-01 send-horizontal settings-02 share-03 shield-check
+//   sliders-horizontal sparkles square-arrow-out-down-right
+//   square-arrow-out-up-right square-kanban star sun-03 target-01 thumbs-down
+//   thumbs-up trending-down trending-up triangle-alert trophy upload-01
+//   user-round view wand-sparkles wifi-off-01
+// LUCIDE (only where Hugeicons has no animated slug):
+//   chevron-down chevron-left chevron-right chevron-up-down eye file file-text
+//   image
 
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
 import {
   Activity01Icon,
-  Add01Icon,
-  AiSparklesIcon,
-  Alert01Icon,
-  AlertCircleIcon,
-  ArrowDownRight01Icon,
-  ArrowDownToLineIcon,
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
-  ArrowUpRight01Icon,
-  Award01Icon,
+  BanIcon,
   Book01Icon,
   Brain01Icon,
-  BellIcon,
-  BookmarkIcon,
   Calculator01Icon,
-  Calendar03Icon,
-  Cancel01Icon,
-  ChartColumnIncreasingIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  ClipboardPasteIcon,
-  Clock01Icon,
-  Clock02Icon,
-  ComputerIcon,
-  CopyIcon,
-  DashboardSquare02Icon,
-  Delete01Icon,
-  EllipsisIcon,
-  File01Icon,
+  CircleSlashIcon,
+  CornerDownLeftIcon,
   FileCheckIcon,
-  FilterHorizontalIcon,
-  Fire02Icon,
-  Flag02Icon,
-  FolderOpenIcon,
+  FileCodeIcon,
   GitCompareArrowsIcon,
-  Globe02Icon,
   HistoryIcon,
-  InformationCircleIcon,
-  KanbanIcon,
-  Layers01Icon,
-  ListIcon,
-  Loading03Icon,
-  LockKeyholeIcon,
-  Logout01Icon,
-  Mail01Icon,
-  Menu01Icon,
-  Mic01Icon,
-  MinusSignIcon,
-  Moon02Icon,
-  Notification01Icon,
-  PauseIcon,
-  PencilEditIcon,
-  Pin02Icon,
-  PlayIcon,
-  PlusSignIcon,
-  QuestionIcon,
-  RefreshCwIcon,
-  SaveIcon,
-  Search01Icon,
-  SentIcon,
-  Share03Icon,
-  SlidersHorizontalIcon,
-  StarIcon,
-  Sun02Icon,
-  Target01Icon,
-  TrendingUpIcon,
-  TrophyIcon,
-  Upload04Icon,
-  UserCircleIcon,
-  ViewIcon,
-  CogFreeIcons,
+  SquareIcon,
+  TextWrapIcon,
 } from "@hugeicons/core-free-icons";
+
+// Hugeicons animated (see the inventory above for the full path list).
+import { Activity01 } from "@/components/animate-ui/icons/hugeicons/activity-01";
+import { Add01 } from "@/components/animate-ui/icons/hugeicons/add-01";
+import { ArrowDown01 } from "@/components/animate-ui/icons/hugeicons/arrow-down-01";
+import { ArrowLeft01 } from "@/components/animate-ui/icons/hugeicons/arrow-left-01";
+import { ArrowRight01 } from "@/components/animate-ui/icons/hugeicons/arrow-right-01";
+import { ArrowUp01 } from "@/components/animate-ui/icons/hugeicons/arrow-up-01";
+import { Attachment01 } from "@/components/animate-ui/icons/hugeicons/attachment-01";
+import { BatteryMedium01 } from "@/components/animate-ui/icons/hugeicons/battery-medium-01";
+import { BellRing } from "@/components/animate-ui/icons/hugeicons/bell-ring";
+import { Bookmark } from "@/components/animate-ui/icons/hugeicons/bookmark";
+import { Calendar } from "@/components/animate-ui/icons/hugeicons/calendar";
+import { CalendarCheck } from "@/components/animate-ui/icons/hugeicons/calendar-check";
+import { CalendarPlus } from "@/components/animate-ui/icons/hugeicons/calendar-plus";
+import { Cancel01 } from "@/components/animate-ui/icons/hugeicons/cancel-01";
+import { ChartBarIncreasing } from "@/components/animate-ui/icons/hugeicons/chart-bar-increasing";
+import { ChartColumn } from "@/components/animate-ui/icons/hugeicons/chart-column";
+import { ChartLine } from "@/components/animate-ui/icons/hugeicons/chart-line";
+import { Check } from "@/components/animate-ui/icons/hugeicons/check";
+import { CircleCheckBig } from "@/components/animate-ui/icons/hugeicons/circle-check-big";
+import { CircleQuestionMark } from "@/components/animate-ui/icons/hugeicons/circle-question-mark";
+import { CircleX } from "@/components/animate-ui/icons/hugeicons/circle-x";
+import { Clipboard } from "@/components/animate-ui/icons/hugeicons/clipboard";
+import { ClipboardCheck } from "@/components/animate-ui/icons/hugeicons/clipboard-check";
+import { Clock01 } from "@/components/animate-ui/icons/hugeicons/clock-01";
+import { Clock02 } from "@/components/animate-ui/icons/hugeicons/clock-02";
+import { Compass } from "@/components/animate-ui/icons/hugeicons/compass";
+import { ComputerTerminal01 } from "@/components/animate-ui/icons/hugeicons/computer-terminal-01";
+import { Copy01 } from "@/components/animate-ui/icons/hugeicons/copy-01";
+import { Delete02 } from "@/components/animate-ui/icons/hugeicons/delete-02";
+import { Download01 } from "@/components/animate-ui/icons/hugeicons/download-01";
+import { EyeOff } from "@/components/animate-ui/icons/hugeicons/eye-off";
+import { FilterHorizontal } from "@/components/animate-ui/icons/hugeicons/filter-horizontal";
+import { FingerPrint } from "@/components/animate-ui/icons/hugeicons/finger-print";
+import { Flag } from "@/components/animate-ui/icons/hugeicons/flag";
+import { Flame } from "@/components/animate-ui/icons/hugeicons/flame";
+import { Flash } from "@/components/animate-ui/icons/hugeicons/flash";
+import { FolderOpen } from "@/components/animate-ui/icons/hugeicons/folder-open";
+import { Gauge } from "@/components/animate-ui/icons/hugeicons/gauge";
+import { Globe02 } from "@/components/animate-ui/icons/hugeicons/globe-02";
+import { Hourglass } from "@/components/animate-ui/icons/hugeicons/hourglass";
+import { Info } from "@/components/animate-ui/icons/hugeicons/info";
+import { Key01 } from "@/components/animate-ui/icons/hugeicons/key-01";
+import { Layers01 } from "@/components/animate-ui/icons/hugeicons/layers-01";
+import { LayoutDashboard } from "@/components/animate-ui/icons/hugeicons/layout-dashboard";
+import { List } from "@/components/animate-ui/icons/hugeicons/list";
+import { Loading03 } from "@/components/animate-ui/icons/hugeicons/loading-03";
+import { LockKeyhole } from "@/components/animate-ui/icons/hugeicons/lock-keyhole";
+import { Logout01 } from "@/components/animate-ui/icons/hugeicons/logout-01";
+import { Mail01 } from "@/components/animate-ui/icons/hugeicons/mail-01";
+import { Menu01 } from "@/components/animate-ui/icons/hugeicons/menu-01";
+import { MessageSquarePlus } from "@/components/animate-ui/icons/hugeicons/message-square-plus";
+import { MessageSquareText } from "@/components/animate-ui/icons/hugeicons/message-square-text";
+import { Mic } from "@/components/animate-ui/icons/hugeicons/mic";
+import { MinusSign } from "@/components/animate-ui/icons/hugeicons/minus-sign";
+import { Moon02 } from "@/components/animate-ui/icons/hugeicons/moon-02";
+import { MoreHorizontal } from "@/components/animate-ui/icons/hugeicons/more-horizontal";
+import { MoreVertical } from "@/components/animate-ui/icons/hugeicons/more-vertical";
+import { PanelLeft } from "@/components/animate-ui/icons/hugeicons/panel-left";
+import { Pause } from "@/components/animate-ui/icons/hugeicons/pause";
+import { PencilEdit02 } from "@/components/animate-ui/icons/hugeicons/pencil-edit-02";
+import { Pin } from "@/components/animate-ui/icons/hugeicons/pin";
+import { PinOff } from "@/components/animate-ui/icons/hugeicons/pin-off";
+import { Play } from "@/components/animate-ui/icons/hugeicons/play";
+import { PlusSign } from "@/components/animate-ui/icons/hugeicons/plus-sign";
+import { Refresh } from "@/components/animate-ui/icons/hugeicons/refresh";
+import { Rocket01 } from "@/components/animate-ui/icons/hugeicons/rocket-01";
+import { RotateCcw } from "@/components/animate-ui/icons/hugeicons/rotate-ccw";
+import { Save } from "@/components/animate-ui/icons/hugeicons/save";
+import { Search01 } from "@/components/animate-ui/icons/hugeicons/search-01";
+import { SendHorizontal } from "@/components/animate-ui/icons/hugeicons/send-horizontal";
+import { Settings02 } from "@/components/animate-ui/icons/hugeicons/settings-02";
+import { Share03 } from "@/components/animate-ui/icons/hugeicons/share-03";
+import { ShieldCheck } from "@/components/animate-ui/icons/hugeicons/shield-check";
+import { SlidersHorizontal } from "@/components/animate-ui/icons/hugeicons/sliders-horizontal";
+import { Sparkles } from "@/components/animate-ui/icons/hugeicons/sparkles";
+import { SquareArrowOutDownRight } from "@/components/animate-ui/icons/hugeicons/square-arrow-out-down-right";
+import { SquareArrowOutUpRight } from "@/components/animate-ui/icons/hugeicons/square-arrow-out-up-right";
+import { SquareKanban } from "@/components/animate-ui/icons/hugeicons/square-kanban";
+import { Star } from "@/components/animate-ui/icons/hugeicons/star";
+import { Sun03 } from "@/components/animate-ui/icons/hugeicons/sun-03";
+import { Target01 } from "@/components/animate-ui/icons/hugeicons/target-01";
+import { ThumbsDown } from "@/components/animate-ui/icons/hugeicons/thumbs-down";
+import { ThumbsUp } from "@/components/animate-ui/icons/hugeicons/thumbs-up";
+import { TrendingDown } from "@/components/animate-ui/icons/hugeicons/trending-down";
+import { TrendingUp } from "@/components/animate-ui/icons/hugeicons/trending-up";
+import { TriangleAlert } from "@/components/animate-ui/icons/hugeicons/triangle-alert";
+import { Trophy } from "@/components/animate-ui/icons/hugeicons/trophy";
+import { Upload01 } from "@/components/animate-ui/icons/hugeicons/upload-01";
+import { UserRound } from "@/components/animate-ui/icons/hugeicons/user-round";
+import { View } from "@/components/animate-ui/icons/hugeicons/view";
+import { WandSparkles } from "@/components/animate-ui/icons/hugeicons/wand-sparkles";
+import { WifiOff01 } from "@/components/animate-ui/icons/hugeicons/wifi-off-01";
+
+// Lucide animated — only the glyphs Hugeicons ships no animated variant of.
+import { ChevronDown } from "@/components/animate-ui/icons/chevron-down";
+import { ChevronLeft } from "@/components/animate-ui/icons/chevron-left";
+import { ChevronRight } from "@/components/animate-ui/icons/chevron-right";
+import { Eye } from "@/components/animate-ui/icons/eye";
+import { File } from "@/components/animate-ui/icons/file";
+import { FileText } from "@/components/animate-ui/icons/file-text";
+import { Image as ImageGlyph } from "@/components/animate-ui/icons/image";
 
 export type IconName =
   // navigation & views
@@ -146,19 +205,27 @@ export type IconName =
   | "sliders"
   | "play"
   | "pause"
+  | "stop"
   | "send"
   | "mic"
   | "wand"
+  | "thumbsUp"
+  | "thumbsDown"
   // data & files
   | "download"
   | "upload"
   | "file"
   | "fileCheck"
+  | "fileText"
+  | "fileCode"
+  | "image"
   | "report"
   | "trash"
   | "clipboard"
+  | "listChecks"
   | "bookmark"
   | "pin"
+  | "pinOff"
   | "flag"
   | "folder"
   // concepts
@@ -168,6 +235,7 @@ export type IconName =
   | "trendDown"
   | "clock"
   | "timer"
+  | "hourglass"
   | "bell"
   | "bellRing"
   | "calendar"
@@ -194,6 +262,11 @@ export type IconName =
   | "mail"
   | "fingerprint"
   | "battery"
+  | "globe"
+  | "wifiOff"
+  | "eye"
+  | "eyeOff"
+  | "rotateCcw"
   // AI surfaces
   | "ai"
   | "chat"
@@ -205,14 +278,21 @@ export type IconName =
   | "danger"
   | "info"
   | "loading"
+  | "ban"
+  | "circleSlash"
   // directions
   | "arrowLeft"
   | "arrowRight"
+  | "arrowUp"
+  | "arrowDown"
   | "arrowUpRight"
   | "arrowDownRight"
+  | "cornerDownLeft"
   | "minus"
   | "chevronRight"
   | "chevronDown"
+  | "chevronLeft"
+  | "wrapText"
   // subjects
   | "quant"
   | "reasoning"
@@ -220,118 +300,179 @@ export type IconName =
   | "ga"
   | "computer";
 
-const STATIC_ICONS: Record<IconName, IconSvgElement> = {
-  // navigation & views
-  dashboard: DashboardSquare02Icon,
-  history: HistoryIcon,
-  compare: GitCompareArrowsIcon,
-  settings: CogFreeIcons,
-  help: QuestionIcon,
-  menu: Menu01Icon,
-  panelLeft: Menu01Icon,
-  // themes
-  sun: Sun02Icon,
-  moon: Moon02Icon,
-  // actions
-  add: Add01Icon,
-  plus: PlusSignIcon,
-  check: CheckIcon,
-  close: Cancel01Icon,
-  search: Search01Icon,
-  save: SaveIcon,
-  refresh: RefreshCwIcon,
-  more: EllipsisIcon,
-  moreVertical: EllipsisIcon,
-  paste: ClipboardPasteIcon,
-  sparkles: AiSparklesIcon,
-  logout: Logout01Icon,
-  copy: CopyIcon,
-  share: Share03Icon,
-  edit: PencilEditIcon,
-  view: ViewIcon,
-  filter: FilterHorizontalIcon,
-  sliders: SlidersHorizontalIcon,
-  play: PlayIcon,
-  pause: PauseIcon,
-  send: SentIcon,
-  mic: Mic01Icon,
-  wand: AiSparklesIcon,
-  // data & files
-  download: ArrowDownToLineIcon,
-  upload: Upload04Icon,
-  file: File01Icon,
-  fileCheck: FileCheckIcon,
-  report: ChartColumnIncreasingIcon,
-  trash: Delete01Icon,
-  clipboard: ClipboardPasteIcon,
-  bookmark: BookmarkIcon,
-  pin: Pin02Icon,
-  flag: Flag02Icon,
-  folder: FolderOpenIcon,
-  // concepts
-  target: Target01Icon,
-  book: Book01Icon,
-  trend: TrendingUpIcon,
-  trendDown: TrendingUpIcon,
-  clock: Clock01Icon,
-  timer: Clock02Icon,
-  bell: BellIcon,
-  bellRing: BellIcon,
-  calendar: Calendar03Icon,
-  calendarPlus: Calendar03Icon,
-  calendarCheck: Calendar03Icon,
-  award: Award01Icon,
-  layers: Layers01Icon,
-  shield: AlertCircleIcon,
-  user: UserCircleIcon,
-  fire: Fire02Icon,
-  activity: Activity01Icon,
-  trophy: Award01Icon,
-  gauge: Activity01Icon,
-  compass: Activity01Icon,
-  rocket: AiSparklesIcon,
-  flash: Activity01Icon,
-  star: StarIcon,
-  chart: ChartColumnIncreasingIcon,
-  chartLine: ChartColumnIncreasingIcon,
-  kanban: KanbanIcon,
-  list: ListIcon,
-  key: LockKeyholeIcon,
-  lock: LockKeyholeIcon,
-  mail: Mail01Icon,
-  fingerprint: AlertCircleIcon,
-  battery: Activity01Icon,
-  // AI surfaces
-  ai: AiSparklesIcon,
-  chat: AiSparklesIcon,
-  chatPlus: AiSparklesIcon,
-  paperclip: Upload04Icon,
-  // statuses
-  success: CheckIcon,
-  warning: Alert01Icon,
-  danger: AlertCircleIcon,
-  info: InformationCircleIcon,
-  loading: Loading03Icon,
-  // directions
-  arrowLeft: ArrowLeft01Icon,
-  arrowRight: ArrowRight01Icon,
-  arrowUpRight: ArrowUpRight01Icon,
-  arrowDownRight: ArrowDownRight01Icon,
-  minus: MinusSignIcon,
-  chevronRight: ChevronRightIcon,
-  chevronDown: ChevronDownIcon,
-  // subjects
-  quant: Calculator01Icon,
-  reasoning: Brain01Icon,
-  english: Book01Icon,
-  ga: Globe02Icon,
-  computer: ComputerIcon,
+/**
+ * The props the animated components share. Declared loosely on purpose: each
+ * generated icon narrows `animation` to its own literal union, and a narrowed
+ * optional prop is not assignable to a wider one under contravariance, so the
+ * map stores them through `toIcon()` instead of fighting the variance.
+ */
+type AnimatedProps = {
+  size?: number;
+  strokeWidth?: number;
+  className?: string;
+  style?: React.CSSProperties;
+  animate?: boolean;
+  animation?: string;
+  animateOnHover?: boolean;
+  animateOnTap?: boolean;
+  loop?: boolean;
+  persistOnAnimateEnd?: boolean;
+  role?: string;
+  "aria-label"?: string;
+  "aria-hidden"?: boolean;
 };
 
-/** Resolve a semantic name to its static Hugeicons icon-data element. */
-export function resolveIcon(name: IconName): IconSvgElement {
-  return STATIC_ICONS[name] ?? Activity01Icon;
-}
+type AnimatedComponent = React.ComponentType<AnimatedProps>;
+
+/** One place that bridges the generated per-icon prop type to the map. */
+const toIcon = (C: unknown) => C as AnimatedComponent;
+
+const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
+  // navigation & views
+  dashboard: toIcon(LayoutDashboard),
+  settings: toIcon(Settings02),
+  help: toIcon(CircleQuestionMark),
+  menu: toIcon(Menu01),
+  panelLeft: toIcon(PanelLeft),
+  // themes
+  sun: toIcon(Sun03),
+  moon: toIcon(Moon02),
+  // actions
+  add: toIcon(Add01),
+  plus: toIcon(PlusSign),
+  check: toIcon(Check),
+  close: toIcon(Cancel01),
+  search: toIcon(Search01),
+  save: toIcon(Save),
+  refresh: toIcon(Refresh),
+  more: toIcon(MoreHorizontal),
+  moreVertical: toIcon(MoreVertical),
+  paste: toIcon(Clipboard),
+  sparkles: toIcon(Sparkles),
+  logout: toIcon(Logout01),
+  copy: toIcon(Copy01),
+  share: toIcon(Share03),
+  edit: toIcon(PencilEdit02),
+  view: toIcon(View),
+  filter: toIcon(FilterHorizontal),
+  sliders: toIcon(SlidersHorizontal),
+  play: toIcon(Play),
+  pause: toIcon(Pause),
+  send: toIcon(SendHorizontal),
+  mic: toIcon(Mic),
+  wand: toIcon(WandSparkles),
+  thumbsUp: toIcon(ThumbsUp),
+  thumbsDown: toIcon(ThumbsDown),
+  // data & files
+  download: toIcon(Download01),
+  upload: toIcon(Upload01),
+  file: toIcon(File),
+  fileText: toIcon(FileText),
+  image: toIcon(ImageGlyph),
+  report: toIcon(ChartBarIncreasing),
+  trash: toIcon(Delete02),
+  clipboard: toIcon(Clipboard),
+  listChecks: toIcon(ClipboardCheck),
+  bookmark: toIcon(Bookmark),
+  pin: toIcon(Pin),
+  pinOff: toIcon(PinOff),
+  flag: toIcon(Flag),
+  folder: toIcon(FolderOpen),
+  // concepts
+  target: toIcon(Target01),
+  trend: toIcon(TrendingUp),
+  trendDown: toIcon(TrendingDown),
+  clock: toIcon(Clock01),
+  timer: toIcon(Clock02),
+  hourglass: toIcon(Hourglass),
+  bell: toIcon(BellRing),
+  bellRing: toIcon(BellRing),
+  calendar: toIcon(Calendar),
+  calendarPlus: toIcon(CalendarPlus),
+  calendarCheck: toIcon(CalendarCheck),
+  award: toIcon(Trophy),
+  layers: toIcon(Layers01),
+  shield: toIcon(ShieldCheck),
+  user: toIcon(UserRound),
+  fire: toIcon(Flame),
+  activity: toIcon(Activity01),
+  trophy: toIcon(Trophy),
+  gauge: toIcon(Gauge),
+  compass: toIcon(Compass),
+  rocket: toIcon(Rocket01),
+  flash: toIcon(Flash),
+  star: toIcon(Star),
+  chart: toIcon(ChartColumn),
+  chartLine: toIcon(ChartLine),
+  kanban: toIcon(SquareKanban),
+  list: toIcon(List),
+  key: toIcon(Key01),
+  lock: toIcon(LockKeyhole),
+  mail: toIcon(Mail01),
+  fingerprint: toIcon(FingerPrint),
+  battery: toIcon(BatteryMedium01),
+  globe: toIcon(Globe02),
+  wifiOff: toIcon(WifiOff01),
+  eye: toIcon(Eye),
+  eyeOff: toIcon(EyeOff),
+  rotateCcw: toIcon(RotateCcw),
+  // AI surfaces
+  ai: toIcon(Sparkles),
+  chat: toIcon(MessageSquareText),
+  chatPlus: toIcon(MessageSquarePlus),
+  paperclip: toIcon(Attachment01),
+  // statuses
+  success: toIcon(CircleCheckBig),
+  warning: toIcon(TriangleAlert),
+  danger: toIcon(CircleX),
+  info: toIcon(Info),
+  loading: toIcon(Loading03),
+  // directions
+  arrowLeft: toIcon(ArrowLeft01),
+  arrowRight: toIcon(ArrowRight01),
+  arrowUp: toIcon(ArrowUp01),
+  arrowDown: toIcon(ArrowDown01),
+  arrowUpRight: toIcon(SquareArrowOutUpRight),
+  arrowDownRight: toIcon(SquareArrowOutDownRight),
+  minus: toIcon(MinusSign),
+  chevronRight: toIcon(ChevronRight),
+  chevronDown: toIcon(ChevronDown),
+  chevronLeft: toIcon(ChevronLeft),
+  // subjects
+  ga: toIcon(Globe02),
+  computer: toIcon(ComputerTerminal01),
+};
+
+/**
+ * The static fallbacks — names with NO animated slug in the Animate UI
+ * registry (checked against registry.json, never guessed). They keep the
+ * Hugeicons glyph so the vocabulary stays whole.
+ *
+ *   history      no `history` in either library
+ *   compare      no `git-compare-arrows` in either library
+ *   book/english no `book` animated variant
+ *   quant        no `calculator` animated variant
+ *   reasoning    no `brain` animated variant
+ *   fileCheck    only `file-check` exists uninstalled; static is equivalent
+ *   fileCode     no `file-code` animated variant
+ *   cornerDownLeft / wrapText / stop / ban / circleSlash
+ *                no animated variants at all
+ */
+const STATIC_FALLBACKS: Partial<Record<IconName, IconSvgElement>> = {
+  history: HistoryIcon,
+  compare: GitCompareArrowsIcon,
+  book: Book01Icon,
+  english: Book01Icon,
+  quant: Calculator01Icon,
+  reasoning: Brain01Icon,
+  fileCheck: FileCheckIcon,
+  fileCode: FileCodeIcon,
+  cornerDownLeft: CornerDownLeftIcon,
+  wrapText: TextWrapIcon,
+  stop: SquareIcon,
+  ban: BanIcon,
+  circleSlash: CircleSlashIcon,
+};
 
 export type IconTone =
   | "current"
@@ -365,10 +506,14 @@ const TONE_COLOR: Record<IconTone, string> = {
 
 export type IconTrigger = "hover" | "tap" | "viewOnce";
 
+/** Names that always run their loop instead of waiting for a pointer. */
+const ALWAYS_ANIMATING: ReadonlySet<IconName> = new Set<IconName>(["loading"]);
+
 /**
- * The one icon component. Static by default (dense surfaces); pass
- * `animated` on interactive elements, `animateOn="viewOnce"` for hero icons,
- * and `loop` only for progress affordances.
+ * The one icon component. Animated on hover and on tap by default; pass
+ * `animated={false}` for a surface where motion would be wrong, and
+ * `active` for the selected state of a toggle or tab (the glyph plays once
+ * and stays in its filled end state, mirroring Hairline's outline → solid).
  */
 export function Icon({
   name,
@@ -377,6 +522,12 @@ export function Icon({
   title,
   className = "",
   strokeWidth = 2,
+  active,
+  animated = true,
+  animateOnHover,
+  animateOnTap,
+  style,
+  fill,
 }: {
   name: IconName;
   /** One of 14/16/20/24 in practice; no hard enum so compose stays flexible. */
@@ -386,35 +537,87 @@ export function Icon({
   title?: string;
   className?: string;
   strokeWidth?: number;
+  /** Selected state: play once and persist the animated end state. */
+  active?: boolean;
+  /** Opt out of motion for this one glyph: same icon, resting state. */
+  animated?: boolean;
+  /** Override the hover trigger (default true). */
+  animateOnHover?: boolean;
+  /** Override the tap trigger (default true). */
+  animateOnTap?: boolean;
+  /** Merged under the tone colour, so a caller can rotate or ease the glyph. */
+  style?: React.CSSProperties;
+  /** Static glyphs only — the animated SVG owns its own fills. */
+  fill?: string;
 }) {
-  const data = resolveIcon(name);
+  const color = TONE_COLOR[tone];
+  // `tone="current"` must stay absent, not `color: currentColor`: an inline
+  // colour would beat the caller's `text-*` class and re-inherit from the
+  // parent instead.
+  const toneStyle = tone === "current" ? undefined : { color };
+  const cls = `shrink-0 ${className}`.trim();
+  const a11y = title
+    ? ({ role: "img", "aria-label": title } as const)
+    : ({ "aria-hidden": true } as const);
+
+  const Animated = ANIMATED[name];
+  if (Animated) {
+    // `animated={false}` restates the SAME glyph with every trigger off — it
+    // must not fall through to the static map, which has no entry for an
+    // animated name and would paint a different icon.
+    const loopOnly = animated && ALWAYS_ANIMATING.has(name);
+    const still = !animated;
+    return (
+      <Animated
+        size={size}
+        strokeWidth={strokeWidth}
+        className={cls}
+        style={{ ...style, ...toneStyle }}
+        // `active` persists its end state only while it is on, so toggling the
+        // control off returns the glyph to rest instead of freezing it filled.
+        animate={still ? false : (active ?? (loopOnly ? true : undefined))}
+        persistOnAnimateEnd={still || active === undefined ? undefined : active}
+        animateOnHover={still || loopOnly ? false : (animateOnHover ?? true)}
+        animateOnTap={still || loopOnly ? false : (animateOnTap ?? true)}
+        loop={loopOnly ? true : undefined}
+        {...a11y}
+      />
+    );
+  }
+
   return (
     <HugeiconsIcon
-      icon={data}
+      icon={STATIC_FALLBACKS[name] ?? Activity01Icon}
       size={size}
       strokeWidth={strokeWidth}
-      primaryColor={TONE_COLOR[tone]}
-      className={`shrink-0 ${className}`}
-      {...(title
-        ? ({ role: "img", "aria-label": title } as Record<string, unknown>)
-        : ({ "aria-hidden": true } as Record<string, unknown>))}
+      primaryColor={color}
+      style={{ ...style, ...toneStyle }}
+      className={cls}
+      fill={fill}
+      {...a11y}
     />
   );
 }
 
-/** Static glyph, always — dense lists, tables, inline text. */
+/** Kept as the historical name; renders the same animated glyph as `Icon`. */
 export function PlainIcon({
   name,
   size = 16,
   tone = "current",
   className = "",
   strokeWidth = 2,
+  active,
+  animated = true,
+  style,
 }: {
   name: IconName;
   size?: number;
   tone?: IconTone;
   className?: string;
   strokeWidth?: number;
+  active?: boolean;
+  animated?: boolean;
+  style?: React.CSSProperties;
 }) {
   return (
     <Icon
@@ -423,6 +626,9 @@ export function PlainIcon({
       tone={tone}
       className={className}
       strokeWidth={strokeWidth}
+      active={active}
+      animated={animated}
+      style={style}
     />
   );
 }

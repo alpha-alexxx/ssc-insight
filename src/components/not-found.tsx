@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpRight, Search } from "lucide-react";
+import { Icon } from "./icon";
 import { Fetch, type FetchHandle } from "./fetch-dog";
 import { Input } from "./input";
 import { TextMorph } from "./text-morph";
@@ -169,7 +169,7 @@ export function NotFound({ search, links = [], path, homeHref = "/", name = "Fet
             className="mt-3"
             aria-label="Search the site"
             placeholder="Search pages"
-            leading={<Search />}
+            leading={<Icon name="search" size={16} />}
             clearable
             value={query}
             onValueChange={change}
@@ -193,7 +193,7 @@ export function NotFound({ search, links = [], path, homeHref = "/", name = "Fet
                         <span className="block truncate text-[13px] font-medium">{r.title}</span>
                         {r.hint && <span className="block truncate text-[11.5px] text-muted-foreground">{r.hint}</span>}
                       </span>
-                      <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                      <Icon name="arrowUpRight" size={14} className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                     </a>
                   </li>
                 ))}
