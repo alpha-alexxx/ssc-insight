@@ -148,20 +148,7 @@ export const ErrorLogView = memo(function ErrorLogView({
         </code>
       ),
     },
-    {
-      key: "message",
-      header: "Message",
-      value: (row) => row.message,
-      sortable: false,
-      searchable: true,
-      width: "minmax(0, 1fr)",
-      card: "title",
-      cell: (row) => (
-        <span className="block truncate font-mono text-[12px] text-foreground">
-          {row.message}
-        </span>
-      ),
-    },
+    
     {
       key: "occurrenceCount",
       header: "Occurrences",
@@ -206,16 +193,6 @@ export const ErrorLogView = memo(function ErrorLogView({
         >
           <Button
             type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => onOpenDetail(row.id)}
-            aria-label={`Open details for ${row.message.slice(0, 50)}`}
-            className="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <PlainIcon name="arrowRight" size={14} />
-          </Button>
-          <Button
-            type="button"
             variant={row.resolved ? "ghost" : "outline"}
             size="icon"
             onClick={() => onResolve(row.id, !row.resolved)}
@@ -245,7 +222,7 @@ export const ErrorLogView = memo(function ErrorLogView({
       ),
       card: "hidden",
     },
-  ], [isResolving, isDeleting, onResolve, onDelete, onOpenDetail]);
+  ], [isResolving, isDeleting, onResolve, onDelete]);
 
   // Sort options for the Select component
   const sortOptions = useMemo(() => [
@@ -386,30 +363,41 @@ export const ErrorLogView = memo(function ErrorLogView({
 
       {items.length > 0 ? (
         <>
-          <DataTable<ErrorLogItem>
-            columns={columns}
-            rows={items}
-            getRowId={(row) => row.id}
-            rowLabel={(row) => row.message.slice(0, 60)}
-            noun={["error", "errors"]}
-            label="Error log, sortable by column"
-            searchable={false}
-            selectable={true}
-            selected={selectedIds}
-            onSelectedChange={onSelectedChange}
-            sort={params.sort ? { key: params.sort, dir: params.dir } : null}
-            onSortChange={(next) => next && onSortChange(next.key, next.dir)}
-            pageSize={items.length || 25}
-            actions={[
-              {
-                id: "bulk-resolve",
-                label: `Mark ${selectedIds.length} as resolved`,
-                progress: ["Resolving…", "Resolved"],
-                tone: "default",
-                run: (rows) => onBulkResolve(rows.map((r) => r.id)),
-              },
-            ]}
-          />
+          <div
+            className="cursor-pointer"
+            onClick={(e) => {
+              const target = e.target as HTMLElement;
+              const row = target.closest('[data-row-id]');
+              if (row && !target.closest('button, [role="button"], input')) {
+                onOpenDetail(row.getAttribute('data-row-id')!);
+              }
+            }}
+          >
+            <DataTable<ErrorLogItem>
+              columns={columns}
+              rows={items}
+              getRowId={(row) => row.id}
+              rowLabel={(row) => row.message.slice(0, 60)}
+              noun={["error", "errors"]}
+              label="Error log, sortable by column"
+              searchable={false}
+              selectable={true}
+              selected={selectedIds}
+              onSelectedChange={onSelectedChange}
+              sort={params.sort ? { key: params.sort, dir: params.dir } : null}
+              onSortChange={(next) => next && onSortChange(next.key, next.dir)}
+              pageSize={items.length || 25}
+              actions={[
+                {
+                  id: "bulk-resolve",
+                  label: `Mark ${selectedIds.length} as resolved`,
+                  progress: ["Resolving…", "Resolved"],
+                  tone: "default",
+                  run: (rows) => onBulkResolve(rows.map((r) => r.id)),
+                },
+              ]}
+            />
+          </div>
           <Pagination
             page={params.page}
             pageCount={pageCount}

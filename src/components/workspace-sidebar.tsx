@@ -538,20 +538,6 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
             </span>
           )}
         </Link>
-
-        {/* Collapse/expand sidebar button in header - always visible on all devices */}
-        {onToggleSidebar && (
-          <Tooltip content={expanded ? "Collapse sidebar" : "Expand sidebar"} side={expanded ? "bottom" : "right"}>
-            <button
-              type="button"
-              onClick={onToggleSidebar}
-              aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"}
-              className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-            >
-              <PanelLeftIcon size={15} animateOnHover animateOnTap />
-            </button>
-          </Tooltip>
-        )}
       </div>
 
       {/* ── Primary Navigation ── */}
