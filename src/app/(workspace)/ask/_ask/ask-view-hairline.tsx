@@ -24,9 +24,15 @@ import { Button } from "@/components/button";
 import { PageHeader } from "@/components/page-header";
 import { Tooltip } from "@/components/tooltip";
 import { Icon } from "@/components/icon";
-import { ModeSwitcher } from "@/components/mode-switcher";
+import { LiquidTabs } from "@/components/liquid-tabs";
 import { Popover } from "@/components/popover";
 import { Sheet } from "@/components/sheet";
+import { DateRangePicker } from "@/components/date-range-picker";
+import { CalendarIcon } from "@/components/icons/calendar";
+import { GraduationCapIcon } from "@/components/icons/graduation-cap";
+import { ListTodoIcon } from "@/components/icons/list-todo";
+import { MessageIcon } from "@/components/icons/message";
+import { SparklesIcon } from "@/components/icons/sparkles";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAiWorkspace } from "@/components/use-ai-workspace";
 import { usePlanData } from "@/components/use-plan-data";
@@ -34,13 +40,26 @@ import {
   prepareImages,
   MAX_ATTACHED_IMAGES,
 } from "@/components/shared/ai/image";
+import {
+  PLANNING_DATE_PRESETS,
+  calendarDateToIso,
+  isoToCalendarDate,
+} from "@/components/shared/tasks/ai-composer";
+import { MAX_TODO_PROMPT_CHARS } from "@/lib/ai/client-types";
+import { MAX_EXTRACT_CHARS } from "@/lib/ai/extraction";
 import { useUiStore } from "@/stores/ui-store";
 import type { TaskSuggestion } from "@/lib/ai/task-suggestion";
 import { cn } from "@/lib/utils";
 import { istTodayIso } from "@/lib/plan/view-model";
 import { AskMessage } from "./AskMessage";
 import { AskEmptyState } from "./ask-empty-state";
-import { MockToolPanel, TodoToolPanel } from "./ask-tool-panels";
+import {
+  MockToolPanel,
+  TodoToolPanel,
+  type MockToolRun,
+  type TodoToolRun,
+  type TodoWindow,
+} from "./ask-tool-panels";
 
 /* ─────────────────────────────────────────────────────────
  * Scroll ownership on /ask
@@ -80,10 +99,44 @@ const NORMALIZE_THINKING_SPACE = cn(
   "[&_[data-reasoning]:empty]:hidden [&_[data-thinking]:empty]:hidden",
 );
 
+/* ─────────────────────────────────────────────────────────
+ * THE THREE MODES
+ *
+ * One composer, one field, one send. A mode never replaces the
+ * field: it adds its own controls above it (Todos' window pill)
+ * and reports what its run produced in the transcript. The tabs
+ * name the active mode and leave the others as icons, so the row
+ * stays narrow enough for a 375px phone beside the ring and Send.
+ * ───────────────────────────────────────────────────────── */
+
 const MODES = [
-  { id: "chat", label: "Chat", description: "Talk with the coach" },
-  { id: "todos", label: "Todos", description: "Plan tasks with AI" },
-  { id: "mock", label: "Mock", description: "Log a mock with AI" },
+  {
+    id: "chat",
+    label: "Chat",
+    icon: MessageIcon,
+    description: "Talk with the coach",
+    caption: "Answers grounded in your tracker, never guessed.",
+    placeholder: "Ask anything about your mocks…",
+    maxLength: 4000,
+  },
+  {
+    id: "todos",
+    label: "Todo",
+    icon: ListTodoIcon,
+    description: "Plan tasks with AI",
+    caption: "Turns a request into scheduled todos, with approval.",
+    placeholder: 'Describe a todo, e.g. "Prepare the quarterly report by Friday"',
+    maxLength: MAX_TODO_PROMPT_CHARS,
+  },
+  {
+    id: "mock",
+    label: "Mock",
+    icon: GraduationCapIcon,
+    description: "Log a mock with AI",
+    caption: "Reads a scorecard or a screenshot into an editable draft.",
+    placeholder: "Paste a scorecard, or attach a screenshot",
+    maxLength: MAX_EXTRACT_CHARS,
+  },
 ] as const;
 
 type ComposerMode = (typeof MODES)[number]["id"];
@@ -144,6 +197,18 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
     () => false,
   );
   const [mode, setMode] = React.useState<ComposerMode>("chat");
+  /** The one field every mode shares. */
+  const [text, setText] = React.useState("");
+  /** The Todo window the composer's pill is showing (the only Todo input). */
+  const [todoWindow, setTodoWindow] = React.useState<TodoWindow>({
+    date: "",
+    endDate: "",
+  });
+  /** The run each tool surface is showing, if any. */
+  const [todoRun, setTodoRun] = React.useState<TodoToolRun | null>(null);
+  const [mockRun, setMockRun] = React.useState<MockToolRun | null>(null);
+  /** A tool generation or apply is in flight: Send becomes Stop. */
+  const [toolBusy, setToolBusy] = React.useState(false);
   const [historyOpen, setHistoryOpen] = React.useState(true);
   const [historySheet, setHistorySheet] = React.useState(false);
   const [contextOpen, setContextOpen] = React.useState(false);
@@ -151,20 +216,19 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
   /** A chat task suggestion seeds the tool's normal editable review flow. */
   const [toolSuggestion, setToolSuggestion] =
     React.useState<TaskSuggestion | null>(null);
-  /** The tool reports unapplied prompt or review work; switching asks first. */
+  /** The tool reports unapplied review work; switching asks first. */
   const [toolDirty, setToolDirty] = React.useState(false);
   /** The mode waiting behind the discard question, if any. */
   const [pendingMode, setPendingMode] = React.useState<ComposerMode | null>(
     null,
   );
-  /** Attachments prepared for the next chat turn (already downscaled). */
-  const [chatAttachments, setChatAttachments] = React.useState<ChatAttachment[]>(
-    [],
-  );
-  /** Screenshots the Mock panel receives from the composer's paperclip. */
-  const [mockImages, setMockImages] = React.useState<string[]>([]);
+  /** Attachments prepared for the next turn (already downscaled). Chat sends
+   * them with the turn; Mock reads them as the run's screenshots. */
+  const [attachments, setAttachments] = React.useState<ChatAttachment[]>([]);
   /** Todos apply for real, so the transcript gets a receipt, not an approval. */
   const [appliedPlan, setAppliedPlan] = React.useState<AppliedPlan | null>(null);
+  /** The host's half of Stop: aborting here aborts the tool's fetch. */
+  const toolAbort = React.useRef<AbortController | null>(null);
 
   const screen = React.useMemo(
     () => ({ view: "ask" as const, date: istTodayIso() }),
@@ -187,11 +251,14 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
       ? Date.parse(lastMessageAt)
       : undefined;
 
-  const status: ComposerStatus = streaming
-    ? "streaming"
-    : ai.chat.phase === "connecting"
-      ? "submitted"
-      : "ready";
+  // One send button for every mode: a tool run and a chat answer share it, so
+  // either one being in flight puts the composer in its busy state.
+  const status: ComposerStatus =
+    streaming || toolBusy
+      ? "streaming"
+      : ai.chat.phase === "connecting"
+        ? "submitted"
+        : "ready";
 
   const limitHit =
     !!usage &&
@@ -285,18 +352,57 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
     (chat) => chat.id === ai.chat.history.activeId,
   )?.title;
 
+  /** Ready-to-send screenshots, the same list Chat and Mock both read. */
+  const readyImages = attachments.flatMap((item) =>
+    item.dataUrl && !item.error ? [item.dataUrl] : [],
+  );
+
+  /**
+   * One submit path for all three modes. Chat sends the turn; Todo and Mock
+   * hand the same text (plus the window / the screenshots) to their engine,
+   * whose progress and review render in the transcript below the messages.
+   */
   const send = React.useCallback(
-    (text: string) => {
+    (value: string) => {
+      if (mode === "todos") {
+        const controller = new AbortController();
+        toolAbort.current = controller;
+        setTodoRun({
+          id: crypto.randomUUID(),
+          prompt: value,
+          date: todoWindow.date,
+          endDate: todoWindow.endDate,
+          signal: controller.signal,
+        });
+        setText("");
+        return;
+      }
+      if (mode === "mock") {
+        const controller = new AbortController();
+        toolAbort.current = controller;
+        setMockRun({
+          id: crypto.randomUUID(),
+          text: value,
+          images: readyImages,
+          signal: controller.signal,
+        });
+        // The screenshots belong to the run now, not to the next field state.
+        setAttachments([]);
+        setText("");
+        return;
+      }
       // Prepared screenshots ride with the turn; the provider downsizes them
       // already, and follow-up turns never re-send them.
-      const images = chatAttachments.flatMap((item) =>
-        item.dataUrl && !item.error ? [item.dataUrl] : [],
+      if (readyImages.length) setAttachments([]);
+      void ai.chat.send(
+        value,
+        screen,
+        false,
+        readyImages.length ? readyImages : undefined,
       );
-      if (images.length) setChatAttachments([]);
-      void ai.chat.send(text, screen, false, images.length ? images : undefined);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ai.chat.send, screen, chatAttachments],
+    [ai.chat.send, screen, readyImages, mode, todoWindow],
   );
 
   const historyPanel = (
@@ -378,16 +484,22 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
   );
 
   /**
-   * Switching tools never leaves the composer: the panel folds in place. Work
-   * the tool has not applied yet is not thrown away silently, so a switch asks
-   * first — in place, with the ApprovalCard, never a nested modal.
+   * A mode change never moves the field: the tab switches which run's output
+   * the transcript shows. Work a tool has not applied yet is not thrown away
+   * silently, so a switch asks first — in place, with the ApprovalCard.
    */
   const changeMode = (next: ComposerMode) => {
+    // A run belongs to the mode that started it; leaving cancels it and drops
+    // whatever it had not handed over (the ApprovalCard already asked).
+    toolAbort.current?.abort();
+    toolAbort.current = null;
+    setToolBusy(false);
+    setTodoRun(null);
+    setMockRun(null);
     if (next !== "todos") {
       setToolSuggestion(null);
       setToolDirty(false);
     }
-    if (next !== "mock") setMockImages([]);
     setPendingMode(null);
     setMode(next);
   };
@@ -401,7 +513,7 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
     changeMode(next);
   };
 
-  /** A suggestion opens Todos already seeded, still editable, nothing written. */
+  /** A suggestion opens Todo already seeded, still editable, nothing written. */
   const reviewTask = (suggestion: TaskSuggestion) => {
     setPendingMode(null);
     setToolSuggestion(suggestion);
@@ -411,22 +523,21 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
 
   /**
    * The composer's paperclip, paste and drop. Chat sends the images with the
-   * turn; Mock hands them to its panel; Todos takes no files at all, which is
-   * why the view passes no `onFilesSelected` in that mode (no clip, no paste,
-   * no drop — the composer only offers them when there is a handler).
+   * turn and Mock reads them as its run's screenshots — one attachment list for
+   * both. Todo takes no files at all, which is why the view passes no
+   * `onFilesSelected` in that mode (no clip, no paste, no drop: the composer
+   * only offers them when there is a handler).
    */
   const visionEnabled = ai.aiStatus?.credential?.visionEnabled === true;
 
   const acceptFiles = React.useCallback(
     async (files: File[]) => {
       if (mode === "todos" || files.length === 0) return;
-      const existing =
-        mode === "mock" ? mockImages.length : chatAttachments.length;
+      const existing = attachments.length;
       const room = Math.max(0, MAX_ATTACHED_IMAGES - existing);
       const first = files[0];
       const rejected = (message: string) => {
-        if (mode !== "chat") return;
-        setChatAttachments((current) => [
+        setAttachments((current) => [
           ...current,
           {
             id: crypto.randomUUID(),
@@ -448,13 +559,7 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
         rejected("Only PNG, JPEG or WebP screenshots can be sent.");
         return;
       }
-      if (mode === "mock") {
-        setMockImages((current) =>
-          [...current, ...prepared].slice(0, MAX_ATTACHED_IMAGES),
-        );
-        return;
-      }
-      setChatAttachments((current) => [
+      setAttachments((current) => [
         ...current,
         ...prepared.map((dataUrl, index) => ({
           id: crypto.randomUUID(),
@@ -468,29 +573,16 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
         })),
       ]);
     },
-    [mode, mockImages.length, chatAttachments.length, visionEnabled],
+    [mode, attachments.length, visionEnabled],
   );
 
-  /** Chat chips are the composer's own; Mock's are a readout of the panel. */
   const removeAttachment = (id: string) => {
-    setChatAttachments((current) => current.filter((item) => item.id !== id));
+    setAttachments((current) => current.filter((item) => item.id !== id));
   };
 
-  const chips: ChatAttachment[] =
-    mode === "mock"
-      ? mockImages.map((dataUrl, index) => ({
-          id: `mock-${index}`,
-          name: `Screenshot ${index + 1}`,
-          type: "image/jpeg",
-          size: Math.round((dataUrl.length * 3) / 4),
-          previewUrl: dataUrl,
-          status: "ready" as const,
-        }))
-      : chatAttachments;
-
-  const attachmentsSlot = chips.length ? (
+  const attachmentsSlot = attachments.length ? (
     <div className="flex flex-wrap gap-1.5 sm:gap-2">
-      {chips.map((chip) => (
+      {attachments.map((chip) => (
         <AttachmentChip
           key={chip.id}
           name={chip.name}
@@ -499,32 +591,37 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
           previewUrl={chip.previewUrl}
           status={chip.status ?? "ready"}
           error={chip.error}
-          /* The Mock panel owns its own screenshots (it can remove them); its
-             chips are a readout, so they carry no second remove button. */
-          onRemove={
-            chip.id.startsWith("mock-")
-              ? undefined
-              : () => removeAttachment(chip.id)
-          }
+          onRemove={() => removeAttachment(chip.id)}
         />
       ))}
     </div>
   ) : undefined;
 
+  const activeMode = MODES.find((item) => item.id === mode) ?? MODES[0];
+
+  /**
+   * The three tabs: one Hairline strip, never a modal and never a second
+   * surface. The active tab carries its icon AND its name; the rest stay icons,
+   * so the row fits beside the ring and Send at 375px. Every tab is named for
+   * screen readers either way.
+   */
   const modeChips = (
     <div className="flex min-w-0 items-center gap-1.5">
-      {/* The three modes are Hairline's ModeSwitcher on every breakpoint:
-          one pill thrown to the chosen tool. Picking Todos or Mock expands the
-          composer in place; running back over Chat folds the panel away. */}
-      <ModeSwitcher
+      <LiquidTabs
         label="Assistant mode"
+        size="md"
         value={mode}
         onValueChange={(next) => requestModeChange(next as ComposerMode)}
-        modes={MODES.map((item) => ({
-          value: item.id,
-          label: item.label,
-          description: item.description,
-        }))}
+        tabs={MODES.map((item) => {
+          const ModeIcon = item.icon;
+          const on = item.id === mode;
+          return {
+            value: item.id,
+            label: on ? item.label : null,
+            ariaLabel: item.label,
+            icon: <ModeIcon size={16} active={on} />,
+          };
+        })}
       />
 
       {/* Context Popover (lg+) and the ring that opens the Sheet below lg */}
@@ -543,13 +640,63 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
     </div>
   );
 
-  /** The tool surface that folds open inside the composer, one per mode. */
-  const panel =
+  /**
+   * The only control a mode adds above the field: Todo's planning window. The
+   * model still picks each todo's priority, every new todo starts as "to do",
+   * and Mock adds nothing at all — its screenshots come from the paperclip.
+   */
+  const todoWindowSlot =
+    mode === "todos" ? (
+      <div
+        role="group"
+        aria-labelledby="todo-window-label"
+        className="flex min-w-0 flex-wrap items-center gap-2"
+      >
+        <span
+          id="todo-window-label"
+          className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
+        >
+          <CalendarIcon size={12} />
+          Todo window
+        </span>
+        <DateRangePicker
+          value={
+            todoWindow.date
+              ? {
+                  start: isoToCalendarDate(todoWindow.date) ?? new Date(),
+                  end:
+                    isoToCalendarDate(todoWindow.endDate || todoWindow.date) ??
+                    new Date(),
+                }
+              : null
+          }
+          onValueChange={(next) =>
+            setTodoWindow({
+              date: calendarDateToIso(next.start),
+              endDate: calendarDateToIso(next.end),
+            })
+          }
+          presets={PLANNING_DATE_PRESETS}
+          locales="en-IN"
+          placeholder="Pick a window"
+          disabled={toolBusy}
+          portal
+          className="min-w-0"
+        />
+      </div>
+    ) : undefined;
+
+  /** The tool run's output: progress, the review ledger, the roster. */
+  const toolSurface =
     mode === "todos" ? (
       <TodoToolPanel
         configured={enabled}
         suggestion={toolSuggestion}
+        run={todoRun}
+        range={todoWindow}
+        onRangeChange={setTodoWindow}
         onAiConfigured={() => void ai.refreshAiStatus()}
+        onBusyChange={setToolBusy}
         onDirtyChange={setToolDirty}
         onApplied={(count, labels) => {
           setAppliedPlan({
@@ -562,15 +709,13 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
           });
           changeMode("chat");
         }}
-        onClose={() => requestModeChange("chat")}
       />
     ) : mode === "mock" ? (
       <MockToolPanel
         configured={enabled}
-        visionEnabled={visionEnabled}
-        images={mockImages}
-        onImagesChange={setMockImages}
+        run={mockRun}
         onAiConfigured={() => void ai.refreshAiStatus()}
+        onBusyChange={setToolBusy}
         onDirtyChange={setToolDirty}
         onLogMock={(draft) => {
           // The reviewed draft goes to the one save path; no second approval.
@@ -578,9 +723,8 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
           changeMode("chat");
           router.push("/add");
         }}
-        onClose={() => requestModeChange("chat")}
       />
-    ) : undefined;
+    ) : null;
 
   return (
     // Real chrome above the page: the sticky 3.5rem header, the universal
@@ -666,8 +810,12 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
           aria-label="Conversation"
           className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
         >
-          {/* ── the conversation stream ── */}
-          {!mounted ? null : messages.length === 0 ? (
+          {/* ── the conversation stream ──
+              One scroller per state: the empty Chat transcript keeps its
+              ScrollArea, everything else (messages, the todo receipt, and a
+              tool's run output) rides ChatScroll. A tool is never a second
+              scroll region — its surface is the last item in this column. */}
+          {!mounted ? null : messages.length === 0 && mode === "chat" ? (
             <ScrollArea
               className={cn("min-h-0 min-w-0 flex-1", INVISIBLE_SCROLL)}
               viewportClassName="h-full w-full"
@@ -683,7 +831,13 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
           ) : (
             <ChatScroll
               streaming={streaming}
-              followKey={lastUser?.id}
+              followKey={
+                mode === "todos"
+                  ? (todoRun?.id ?? lastUser?.id)
+                  : mode === "mock"
+                    ? (mockRun?.id ?? lastUser?.id)
+                    : lastUser?.id
+              }
               className="h-full min-h-0 min-w-0 flex-1"
               contentClassName={cn(
                 "mx-auto flex w-full max-w-[46rem] min-w-0 flex-col gap-3 overscroll-contain px-3 py-3 sm:gap-6 sm:px-6 sm:py-4",
@@ -758,11 +912,21 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
                   </div>
                 </div>
               ) : null}
+
+              {/* The mode's run, as the last thing in the transcript. */}
+              {toolSurface ? (
+                <section
+                  aria-label={`${activeMode.label} tool`}
+                  className="min-w-0 rounded-2xl bg-card p-3.5 shadow-[inset_0_0_0_1px_var(--border)] sm:p-4"
+                >
+                  {toolSurface}
+                </section>
+              ) : null}
             </ChatScroll>
           )}
 
           {/* ── composer dock ── */}
-          <div className="relative shrink-0 px-2.5 pb-2 pt-0.5 sm:px-6 sm:pb-3 sm:pt-1">
+          <div className="relative shrink-0 px-3 pb-2.5 pt-1 sm:px-6 sm:pb-3.5 sm:pt-1.5">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-background to-transparent"
@@ -854,17 +1018,24 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
                 />
               ) : null}
 
+              {/* What the chosen mode does, in one line, above the box it
+                  explains. Quiet on purpose: it is a caption, not a label. */}
+              <p className="flex min-w-0 items-center gap-1.5 px-1 pb-0.5 text-[11.5px] leading-snug text-muted-foreground">
+                <SparklesIcon size={12} className="shrink-0 text-primary" />
+                <span className="truncate">{activeMode.caption}</span>
+              </p>
+
               <PromptComposer
+                value={text}
+                onValueChange={setText}
                 status={status}
-                onSubmit={(text) => void send(text)}
-                onStop={ai.chat.stop}
-                placeholder={
-                  mode === "chat"
-                    ? "Ask about your mocks…"
-                    : mode === "todos"
-                      ? "Todo tool"
-                      : "Mock tool"
+                onSubmit={(value) => void send(value)}
+                onStop={
+                  toolBusy
+                    ? () => toolAbort.current?.abort()
+                    : ai.chat.stop
                 }
+                placeholder={activeMode.placeholder}
                 disabled={!enabled || limitHit}
                 disabledReason={
                   !enabled
@@ -874,6 +1045,8 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
                       : undefined
                 }
                 toolbar={modeChips}
+                /* The one control a mode adds, above the field it shares. */
+                leading={todoWindowSlot}
                 /* Todos takes no files, so it gets no paperclip — the composer
                    only offers paste and drop when a handler is attached. */
                 onFilesSelected={
@@ -883,11 +1056,8 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
                 }
                 accept="image/png,image/jpeg,image/webp"
                 attachments={attachmentsSlot}
-                allowEmpty={chatAttachments.some(
-                  (item) => item.dataUrl && !item.error,
-                )}
-                maxLength={mode === "chat" ? 4000 : undefined}
-                panel={panel}
+                allowEmpty={mode !== "todos" && readyImages.length > 0}
+                maxLength={activeMode.maxLength}
                 className="w-full"
               />
             </div>

@@ -30,11 +30,13 @@ test("TodoAiComposer seeds every suggestion field into editable review state", (
   assert.match(todos, /status\?: "todo" \| "in_progress" \| "completed"/);
   assert.match(todos, /groupName\?: string/);
   assert.match(todos, /useState\(initialSuggestion\?\.title \?\? ""\)/);
-  assert.match(todos, /useState\(initialSuggestion\?\.dueDate \?\? ""\)/);
+  assert.match(todos, /date: initialSuggestion\?\.dueDate \?\? ""/);
   assert.match(todos, /suggestionDraft\(initialSuggestion\)/);
   assert.match(todos, /priority: suggestion\.priority \?\? "normal"/);
   assert.match(todos, /notes: suggestion\.notes \?\? ""/);
   assert.match(todos, /useState\(Boolean\(initialSuggestion\)\)/);
+  // The review row keeps every field editable — that is the one place a draft
+  // is corrected by hand, so priority and status stay there.
   assert.match(todos, /label="Priority"/);
   assert.match(todos, /label="Status"/);
   assert.match(todos, /label="Notes"/);
@@ -44,13 +46,18 @@ test("TodoAiComposer seeds every suggestion field into editable review state", (
   assert.match(todos, /Suggested group:/);
 });
 
-test("todo dirty state follows unsaved work and clears on reset", () => {
+test("todo dirty state follows unapplied review work and clears on reset", () => {
   assert.match(todos, /onDirtyChange\?: \(dirty: boolean\) => void/);
-  assert.match(todos, /const dirty = Boolean\(prompt \|\| date \|\| endDate \|\| draft\)/);
+  // In the /ask panel the prompt and the window belong to the composer, so the
+  // only thing a mode switch could lose is the parsed draft.
+  assert.match(
+    todos,
+    /const dirty = panel \? Boolean\(draft\) : Boolean\(prompt \|\| date \|\| endDate \|\| draft\)/,
+  );
   assert.match(todos, /onDirtyChange\?\.\(dirty\)/);
   const reset = todos.match(/function reset\(\) \{([\s\S]*?)\n  \}/)?.[1];
   assert.ok(reset, "the clean reset exists");
-  for (const field of ["Prompt", "Date", "EndDate", "Draft", "Reviewing", "Selected"]) {
+  for (const field of ["Prompt", "Window", "Draft", "Reviewing", "Selected"]) {
     assert.match(reset, new RegExp(`set${field}\\(`));
   }
   assert.match(todos, /onClick=\{reset\}/, "Discard uses the clean reset");
@@ -64,8 +71,13 @@ test("AI todo planning uses a timezone-safe Hairline range without changing the 
   assert.match(todos, /date\.getFullYear\(\)/);
   assert.ok(!/new Date\(`\$\{iso\}T00:00:00Z`\)|toISOString\(\)/.test(todos));
   assert.match(todos, /label: `Next \$\{days\} days`/);
-  assert.match(todos, /setDate\(calendarDateToIso\(range\.start\)\)/);
-  assert.match(todos, /setEndDate\(calendarDateToIso\(range\.end\)\)/);
+  // One writer for the window: the pill above the composer and the engine
+  // never disagree, and a picked range is reported back to the host.
+  assert.match(todos, /function setWindow\(next: TodoWindow\) \{/);
+  assert.match(todos, /date: calendarDateToIso\(picked\.start\)/);
+  assert.match(todos, /endDate: calendarDateToIso\(picked\.end\)/);
+  assert.match(todos, /onRangeChange\?\.\(next\)/);
+  assert.match(todos, /const date = range\?\.date \?\? ownWindow\.date/);
   assert.match(todos, /Planning dates \(optional\)/);
   assert.match(todos, /disabled=\{busy\}/);
   assert.match(todos, /portal/);
@@ -73,6 +85,7 @@ test("AI todo planning uses a timezone-safe Hairline range without changing the 
   // body still carries exactly the two fields the route's schema accepts.
   assert.match(todos, /date: askDate \|\| undefined/);
   assert.match(todos, /endDate: askEndDate \|\| undefined/);
+  assert.match(todos, /prompt: askPrompt/, "a run's prompt travels with the call");
 });
 
 test("todo apply remains server-confirmed and retains stale-write protection", () => {
@@ -96,40 +109,42 @@ test("todo apply remains server-confirmed and retains stale-write protection", (
   );
 });
 
-test("LogMockFlow reports paste, images, and review edits until clean handoff or discard", () => {
+test("LogMockFlow reports its unapplied draft until clean handoff or discard", () => {
   assert.match(mock, /onDirtyChange\?: \(dirty: boolean\) => void/);
-  assert.match(mock, /const dirty = Boolean\(paste \|\| images\.length \|\| draft\)/);
+  // The paste box and the screenshots moved to the composer, so the draft is
+  // the only thing this flow could lose.
+  assert.match(mock, /const dirty = Boolean\(draft\)/);
   assert.match(mock, /onDirtyChange\?\.\(dirty\)/);
   const reset = mock.match(/function reset\(\) \{([\s\S]*?)\n  \}/)?.[1];
   assert.ok(reset, "the clean reset exists");
-  for (const field of ["Paste", "Images", "Draft", "Reviewing"]) {
+  for (const field of ["Draft", "Reviewing"]) {
     assert.match(reset, new RegExp(`set${field}\\(`));
   }
   assert.match(mock, /onDiscard=\{reset\}/);
-  assert.ok((mock.match(/onHandoff\?\.\(\);\s*reset\(\)/g) ?? []).length >= 2);
+  assert.match(mock, /onLogMock\(reviewed\);\s*reset\(\);/, "a hand-off cleans the flow");
+  assert.match(mock, /onBack=\{reset\}/, "the roster's Discard is the same reset");
 });
 
-test("the composer panel is the only vertical scroll owner", () => {
-  // The tools own no scroll region of their own: the panel host in
-  // _ask/ask-tool-panels.tsx bounds and scrolls the body, so the transcript
-  // above it (ChatScroll) stays the only other scroller on the page.
+test("the transcript is the only scroller; the tools own none", () => {
+  // The tools render inside the conversation column, so nothing may create a
+  // second scroll region — not a flex region, not an overflow region, not a
+  // capped panel body.
   for (const [name, flow] of [["todos", todos], ["mock", mock]] as const) {
     assert.ok(!/overflow-y-auto/.test(flow), `${name} has no inner vertical scroller`);
     assert.ok(!/flex min-h-0 flex-1 flex-col/.test(flow), `${name} roots do not stretch`);
     assert.ok(!/min-h-0 flex-1/.test(flow), `${name} has no competing flex scroll region`);
   }
-  assert.match(panels, /overflow-y-auto overscroll-contain/, "the panel host scrolls");
-  // Bounded against the viewport, not its own content: measured, an unbounded
-  // panel pushed the mode switcher below the fold at 375x812 and 1024x768.
-  assert.match(
-    panels,
-    /max-h-\[min\(calc\(100dvh-24rem\),520px\)\]/,
-    "the panel is capped by the space the dock actually has",
-  );
-  assert.match(panels, /pb-\[max\(12px,env\(safe-area-inset-bottom\)\)\]/, "the panel respects the gesture-nav inset");
+  assert.ok(!/overflow-y-auto/.test(panels), "the panel host scrolls nothing");
+  assert.ok(!/max-h-\[/.test(panels), "and caps nothing: the transcript owns the height");
+  assert.ok(!/NO_SCROLLBAR/.test(panels), "no hidden scrollbar helper is needed any more");
   // The tools are hosted, not dialogs: no dialog body and no dialog footer.
   assert.ok(!/bodyClassName/.test(parent), "the view no longer builds dialog bodies");
   assert.ok(!/<Dialog/.test(parent), "the mode tools are not dialogs any more");
+  assert.match(
+    parent,
+    /\{toolSurface \? \(/,
+    "the run's output is one more item inside ChatScroll",
+  );
 });
 
 test("dialog visible title is opt-in and preserves the accessible title id", () => {
@@ -144,7 +159,7 @@ test("dialog visible title is opt-in and preserves the accessible title id", () 
 
 test("mock extraction still only hands a reviewed draft to the real form", () => {
   assert.match(mock, /onLogMock\(reviewed\)/);
-  assert.match(mock, /onLogMock\(\{\s*values: parsed\.values/);
+  assert.match(mock, /extractionToAttempt\(shape, draft, ""\)/);
   assert.ok(!/api\([^\n]*mock|\/api\/attempts|method: "(?:PUT|PATCH|DELETE)"/.test(mock));
 });
 

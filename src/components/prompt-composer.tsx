@@ -21,12 +21,13 @@ import { NumberRoll } from "./number-roll";
  * paperclip, paste or drag and drop; render them as chips in the
  * attachments slot. The toolbar slot fits a mode switcher.
  *
- * A tool panel folds open inside the same shell: the field folds
- * shut and its own primary action takes over, so one composer can
- * hold a mode's configuration without opening a dialog. The
- * toolbar (and the paperclip) stay put in both states — leaving
- * onFilesSelected off is what removes the paperclip in a mode
- * that takes no files.
+ * One field serves every mode. `leading` folds a mode's own
+ * controls open above the field (a date window), `attachments`
+ * holds its chips and `toolbar` holds the mode switch — the field,
+ * its counter and Send never leave. Leaving onFilesSelected off is
+ * what removes the paperclip in a mode that takes no files. A
+ * mode's output is never rendered in here: it belongs in the
+ * transcript the composer sits under.
  * ───────────────────────────────────────────────────────── */
 
 export type ComposerStatus = "ready" | "submitted" | "streaming" | "error";
@@ -49,11 +50,10 @@ export interface PromptComposerProps extends Omit<React.FormHTMLAttributes<HTMLF
   /** Attachment chips, shown above the text. */
   attachments?: React.ReactNode;
   /**
-   * A tool panel that folds open inside the composer, replacing the field
-   * while it is open. Pass `undefined` to show the field again; the panel
-   * unmounts once its fold has closed, so it never reports stale state.
+   * Mode-specific controls that fold open above the field, e.g. a date
+   * window. The field, its counter and Send stay put underneath.
    */
-  panel?: React.ReactNode;
+  leading?: React.ReactNode;
   /** Controls at the bottom left, e.g. a mode switcher. */
   toolbar?: React.ReactNode;
   maxLength?: number;
@@ -105,39 +105,6 @@ function Fold({ show, reduced, children }: { show: boolean; reduced: boolean; ch
   );
 }
 
-/**
- * A block that opens to its height, and on closing unmounts what it held only
- * once the fold has finished — so a tool panel animates both ways and then
- * stops existing instead of lingering hidden and inert with a live draft.
- */
-function Stage({ show, reduced, children }: { show: boolean; reduced: boolean; children: React.ReactNode }) {
-  // Same render-phase adjustment Fold uses above: keep the newest panel and
-  // mount on the frame it opens, so the fold has something to grow into.
-  const [held, setHeld] = React.useState<React.ReactNode>(children);
-  const [mounted, setMounted] = React.useState(show);
-  if (show && children !== held) setHeld(children);
-  if (show !== mounted && (show || reduced)) setMounted(show);
-  return (
-    <div
-      aria-hidden={!show || undefined}
-      inert={!show}
-      // Unmount once the closing fold has finished, so a collapsed panel stops
-      // existing instead of lingering inert with a live, unapplied draft.
-      onTransitionEnd={(e) => {
-        if (e.target === e.currentTarget && !show) setMounted(false);
-      }}
-      className="grid"
-      style={{
-        gridTemplateRows: show ? "1fr" : "0fr",
-        opacity: show ? 1 : 0,
-        transition: reduced ? "none" : `grid-template-rows 380ms ${MORPH}, opacity ${show ? "280ms" : "140ms"} ${MORPH}`,
-      }}
-    >
-      <div className="min-h-0 overflow-hidden">{mounted ? held : null}</div>
-    </div>
-  );
-}
-
 export function PromptComposer({
   value,
   defaultValue = "",
@@ -152,7 +119,7 @@ export function PromptComposer({
   onFilesSelected,
   accept,
   attachments,
-  panel,
+  leading,
   toolbar,
   maxLength,
   allowEmpty = false,
@@ -171,9 +138,6 @@ export function PromptComposer({
   const drag = React.useRef<{ y: number; top: number } | null>(null);
   const [overflows, setOverflows] = React.useState(false);
   const busy = status === "submitted" || status === "streaming";
-  // A panel takes the field's place and brings its own primary action, so the
-  // send button is not rendered beside it (two submits on one surface).
-  const hasPanel = panel !== undefined && panel !== null && panel !== false;
   const canSend = !disabled && !busy && (allowEmpty || text.trim().length > 0) && (maxLength === undefined || text.length <= maxLength);
 
   const setText = (next: string) => {
@@ -274,77 +238,75 @@ export function PromptComposer({
       {...props}
     >
       <Fold show={Boolean(disabled && disabledReason)} reduced={reduced}>
-        <div className="border-b border-border px-3 py-1.5 text-[11.5px] text-muted-foreground sm:px-3.5 sm:py-2 sm:text-[12px]">{disabledReason}</div>
+        <div className="border-b border-border px-4 py-2 text-[11.5px] text-muted-foreground sm:text-[12px]">{disabledReason}</div>
+      </Fold>
+
+      {/* A mode's own controls, above the field and never in its place. */}
+      <Fold show={Boolean(leading)} reduced={reduced}>
+        <div className="flex flex-wrap items-center gap-2 px-3 pt-3 sm:px-4">{leading}</div>
       </Fold>
 
       <Fold show={Boolean(attachments)} reduced={reduced}>
-        <div className="flex flex-wrap gap-1.5 px-2.5 pt-2.5 sm:gap-2 sm:px-3 sm:pt-3">{attachments}</div>
+        <div className="flex flex-wrap gap-1.5 px-3 pt-3 sm:gap-2 sm:px-4">{attachments}</div>
       </Fold>
 
-      <Fold show={!hasPanel} reduced={reduced}>
-        <div className="relative">
-          <textarea
-            ref={textareaRef}
-            rows={1}
-            value={text}
-            autoFocus={autoFocus}
-            disabled={disabled}
-            placeholder={placeholder}
-            aria-label={ariaLabel ?? placeholder}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={onKeyDown}
-            onPaste={(e) => {
-              if (takeFiles(e.clipboardData.files) && !e.clipboardData.getData("text")) e.preventDefault();
+      <div className="relative">
+        <textarea
+          ref={textareaRef}
+          rows={1}
+          value={text}
+          autoFocus={autoFocus}
+          disabled={disabled}
+          placeholder={placeholder}
+          aria-label={ariaLabel ?? placeholder}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={onKeyDown}
+          onPaste={(e) => {
+            if (takeFiles(e.clipboardData.files) && !e.clipboardData.getData("text")) e.preventDefault();
+          }}
+          onScroll={() => paint(true)}
+          className={`block max-h-[200px] min-h-12 w-full resize-none bg-transparent px-4 py-3 text-[16px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-10 sm:py-2.5 sm:text-[14px] ${
+            overflows ? "pr-6" : ""
+          }`}
+        />
+        {overflows && (
+          <span
+            aria-hidden="true"
+            className="absolute right-0 top-0 h-full w-4 touch-none"
+            onPointerDown={(e) => {
+              const el = textareaRef.current;
+              if (!el) return;
+              e.preventDefault();
+              e.currentTarget.setPointerCapture(e.pointerId);
+              drag.current = { y: e.clientY, top: el.scrollTop };
+              paint(true);
             }}
-            onScroll={() => paint(true)}
-            className={`block max-h-[200px] min-h-11 w-full resize-none bg-transparent px-3 py-2.5 text-[16px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-8 sm:px-3.5 sm:py-1.5 sm:text-[14px] ${
-              overflows ? "pr-5 sm:pr-6" : ""
-            }`}
-          />
-          {overflows && (
+            onPointerMove={(e) => {
+              const el = textareaRef.current;
+              const d = drag.current;
+              if (!el || !d) return;
+              const size = parseFloat(thumb.current?.style.height ?? "24");
+              const track = el.clientHeight - 12 - size;
+              el.scrollTop = d.top + ((e.clientY - d.y) / Math.max(1, track)) * (el.scrollHeight - el.clientHeight);
+            }}
+            onPointerUp={() => {
+              drag.current = null;
+              paint(true);
+            }}
+            onPointerCancel={() => {
+              drag.current = null;
+            }}
+          >
             <span
-              aria-hidden="true"
-              className="absolute right-0 top-0 h-full w-4 touch-none"
-              onPointerDown={(e) => {
-                const el = textareaRef.current;
-                if (!el) return;
-                e.preventDefault();
-                e.currentTarget.setPointerCapture(e.pointerId);
-                drag.current = { y: e.clientY, top: el.scrollTop };
-                paint(true);
-              }}
-              onPointerMove={(e) => {
-                const el = textareaRef.current;
-                const d = drag.current;
-                if (!el || !d) return;
-                const size = parseFloat(thumb.current?.style.height ?? "24");
-                const track = el.clientHeight - 12 - size;
-                el.scrollTop = d.top + ((e.clientY - d.y) / Math.max(1, track)) * (el.scrollHeight - el.clientHeight);
-              }}
-              onPointerUp={() => {
-                drag.current = null;
-                paint(true);
-              }}
-              onPointerCancel={() => {
-                drag.current = null;
-              }}
-            >
-              <span
-                ref={thumb}
-                className="absolute right-1.5 top-0 w-[3px] rounded-full bg-foreground/25 transition-[opacity,width] duration-300 hover:w-[5px] hover:bg-foreground/35"
-                style={{ opacity: 0 }}
-              />
-            </span>
-          )}
-        </div>
-      </Fold>
+              ref={thumb}
+              className="absolute right-1.5 top-0 w-[3px] rounded-full bg-foreground/25 transition-[opacity,width] duration-300 hover:w-[5px] hover:bg-foreground/35"
+              style={{ opacity: 0 }}
+            />
+          </span>
+        )}
+      </div>
 
-      {/* The tool's own surface, in the same shell: it folds open as the field folds shut. */}
-      <Stage show={hasPanel} reduced={reduced}>
-        <div className="min-w-0">{panel}</div>
-      </Stage>
-
-      <div className="flex min-h-11 items-center gap-1.5 px-2 pb-1.5 pt-0 sm:min-h-9 sm:pb-1.5">
+      <div className="flex min-h-11 items-center gap-2 px-2.5 pb-2 pt-1 sm:min-h-10 sm:pb-2">
         {onFilesSelected && (
           <>
             <button
@@ -352,7 +314,7 @@ export function PromptComposer({
               aria-label="Attach files"
               disabled={disabled}
               onClick={() => fileRef.current?.click()}
-              className={`cursor-pointer disabled:cursor-default flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 ${FOCUS}`}
+              className={`cursor-pointer disabled:cursor-default flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 sm:size-8 ${FOCUS}`}
             >
               <Paperclip className="size-4" />
             </button>
@@ -376,7 +338,7 @@ export function PromptComposer({
         )}
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          {!hasPanel && maxLength !== undefined && (
+          {maxLength !== undefined && (
             // Opens in near the limit and rolls as you type; red once you're over.
             <span
               aria-hidden={text.length <= maxLength * 0.8 || undefined}
@@ -396,26 +358,24 @@ export function PromptComposer({
               </span>
             </span>
           )}
-          {!hasPanel && (
-            <button
-              type={action === "send" ? "submit" : "button"}
-              aria-label={action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
-              disabled={action === "send" ? !canSend : action === "wait"}
-              onClick={action === "stop" ? onStop : undefined}
-              className={`cursor-pointer disabled:cursor-default relative flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-[opacity,transform] duration-200 before:absolute before:-inset-0.5 before:content-[''] active:scale-95 disabled:opacity-45 sm:size-8 ${FOCUS}`}
-            >
-              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(action === "send", reduced)}>
-                <ArrowUp className="size-4" />
-              </span>
-              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(action === "stop", reduced)}>
-                <Square fill="currentColor" className="size-3" />
-              </span>
-              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(action === "wait", reduced)}>
-                {/* Spins only while it's showing. */}
-                <span className={`size-3.5 rounded-full border-[1.5px] border-current/35 border-t-current motion-reduce:animate-none ${action === "wait" ? "animate-spin" : ""}`} />
-              </span>
-            </button>
-          )}
+          <button
+            type={action === "send" ? "submit" : "button"}
+            aria-label={action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
+            disabled={action === "send" ? !canSend : action === "wait"}
+            onClick={action === "stop" ? onStop : undefined}
+            className={`cursor-pointer disabled:cursor-default relative flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-[opacity,transform] duration-200 before:absolute before:-inset-0.5 before:content-[''] active:scale-95 disabled:opacity-45 sm:size-8 ${FOCUS}`}
+          >
+            <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(action === "send", reduced)}>
+              <ArrowUp className="size-4" />
+            </span>
+            <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(action === "stop", reduced)}>
+              <Square fill="currentColor" className="size-3" />
+            </span>
+            <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(action === "wait", reduced)}>
+              {/* Spins only while it's showing. */}
+              <span className={`size-3.5 rounded-full border-[1.5px] border-current/35 border-t-current motion-reduce:animate-none ${action === "wait" ? "animate-spin" : ""}`} />
+            </span>
+          </button>
         </div>
       </div>
 
