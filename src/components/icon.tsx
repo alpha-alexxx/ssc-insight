@@ -53,6 +53,7 @@
 import * as React from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { IconSvgElement } from "@hugeicons/react";
+import { useAnimateIconContext } from "@animate-ui/react/icons";
 import {
   Activity01Icon,
   BanIcon,
@@ -559,6 +560,9 @@ export function Icon({
   /** Static glyphs only — the animated SVG owns its own fills. */
   fill?: string;
 }) {
+  // `useAnimateIconContext()` always returns an object; its `controls` is
+  // undefined unless a parent AnimateIcon is providing them.
+  const parent = useAnimateIconContext();
   const color = TONE_COLOR[tone];
   // `tone="current"` must stay absent, not `color: currentColor`: an inline
   // colour would beat the caller's `text-*` class and re-inherit from the
@@ -574,8 +578,36 @@ export function Icon({
     // `animated={false}` restates the SAME glyph with every trigger off — it
     // must not fall through to the static map, which has no entry for an
     // animated name and would paint a different icon.
-    const loopOnly = animated && ALWAYS_ANIMATING.has(name);
     const still = !animated;
+    const loopOnly = animated && ALWAYS_ANIMATING.has(name);
+
+    // When a parent AnimateIcon owns the gesture (a sidebar row, a Button, a
+    // palette row), the icon must pass NO trigger prop at all: IconWrapper
+    // then re-provides the inherited context and draws the glyph on the
+    // parent's controls, so hovering anywhere in the row animates it. Passing
+    // our own trigger would nest a second AnimateIcon and shrink the surface
+    // back to the glyph's own 16px box.
+    //
+    // `animated={false}`, `loading` and `active` are states rather than
+    // gestures, so they keep their own controls and override the parent.
+    const drivenByParent = parent.controls !== undefined;
+    const ownsTrigger = still || loopOnly || active !== undefined;
+
+    const hover = ownsTrigger
+      ? still || loopOnly
+        ? false
+        : (animateOnHover ?? true)
+      : drivenByParent
+        ? undefined
+        : (animateOnHover ?? true);
+    const tap = ownsTrigger
+      ? still || loopOnly
+        ? false
+        : (animateOnTap ?? true)
+      : drivenByParent
+        ? undefined
+        : (animateOnTap ?? true);
+
     return (
       <Animated
         size={size}
@@ -586,8 +618,8 @@ export function Icon({
         // control off returns the glyph to rest instead of freezing it filled.
         animate={still ? false : (active ?? (loopOnly ? true : undefined))}
         persistOnAnimateEnd={still || active === undefined ? undefined : active}
-        animateOnHover={still || loopOnly ? false : (animateOnHover ?? true)}
-        animateOnTap={still || loopOnly ? false : (animateOnTap ?? true)}
+        animateOnHover={hover}
+        animateOnTap={tap}
         loop={loopOnly ? true : undefined}
         {...a11y}
       />
