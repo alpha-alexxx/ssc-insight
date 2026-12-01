@@ -12,9 +12,19 @@ import type { ErrorLogFilters } from "@/lib/error-log-core";
 interface ErrorFiltersProps {
   filters: ErrorLogFilters;
   onChange: (filters: ErrorLogFilters) => void;
-  severityOptions: ReadonlyArray<{ value: string; label: string }>;
-  typeOptions: ReadonlyArray<{ value: string; label: string }>;
 }
+
+const SEVERITY_OPTIONS = [
+  { value: "fatal", label: "Fatal" },
+  { value: "error", label: "Error" },
+  { value: "warning", label: "Warning" },
+] as const;
+
+const TYPE_OPTIONS = [
+  { value: "server", label: "Server" },
+  { value: "client", label: "Client" },
+  { value: "api", label: "API" },
+] as const;
 
 const RESOLVED_OPTIONS = [
   { value: true, label: "Resolved" },
@@ -82,8 +92,6 @@ function includes(value: string | string[] | undefined, candidate: string): bool
 export const ErrorFilters = memo(function ErrorFilters({
   filters,
   onChange,
-  severityOptions,
-  typeOptions,
 }: ErrorFiltersProps) {
   const hasActive =
     !!filters.search ||
@@ -137,7 +145,7 @@ export const ErrorFilters = memo(function ErrorFilters({
           badge={countOf(filters.severity)}
         >
           <div className="w-52 p-1.5">
-            {severityOptions.map((option) => (
+            {SEVERITY_OPTIONS.map((option) => (
               <label
                 key={option.value}
                 className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-accent/50"
@@ -162,7 +170,7 @@ export const ErrorFilters = memo(function ErrorFilters({
           badge={countOf(filters.type)}
         >
           <div className="w-52 p-1.5">
-            {typeOptions.map((option) => (
+            {TYPE_OPTIONS.map((option) => (
               <label
                 key={option.value}
                 className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-accent/50"
