@@ -392,8 +392,11 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
         return;
       }
       // Prepared screenshots ride with the turn; the provider downsizes them
-      // already, and follow-up turns never re-send them.
-      if (readyImages.length) setAttachments([]);
+      // already, and follow-up turns never re-send them. The field is
+      // controlled by this view, so it must be cleared here too, or the same
+      // prompt can be sent twice.
+      setAttachments([]);
+      setText("");
       void ai.chat.send(
         value,
         screen,

@@ -37,7 +37,9 @@ import {
 import {
   NdjsonDecoder,
   encodeNdjson,
+  encodeToolNdjson,
   parseChatEvent,
+  parseToolEvent,
 } from "../src/lib/ai/ndjson";
 import {
   parseRetryAfterSeconds,
@@ -46,6 +48,7 @@ import {
 import {
   PLAN_IMPORT_AI_DEADLINE_MS,
   ROUTE_AI_DEADLINE_MS,
+  TOOL_AI_DEADLINE_MS,
   classifyDeadlineError,
   combinedSignal,
 } from "../src/lib/ai/route-deadline";
@@ -906,6 +909,50 @@ test("NDJSON decoding preserves partial lines and multibyte text", () => {
     code: "AI_TIMEOUT",
     message: "slow",
   });
+});
+
+test("tool streams carry reasoning, a single result, and classified errors", () => {
+  const decoder = new NdjsonDecoder();
+  const events = [
+    encodeToolNdjson({ type: "start" }),
+    encodeToolNdjson({ type: "ping" }),
+    encodeToolNdjson({ type: "reasoning", text: "weighing dates" }),
+    encodeToolNdjson({ type: "result", data: { operations: [] } }),
+  ];
+  const parsed = events
+    .flatMap((chunk) => decoder.push(chunk))
+    .map((line) => parseToolEvent<{ operations: unknown[] }>(line));
+  assert.deepEqual(
+    parsed.map((event) => event?.type),
+    ["start", "ping", "reasoning", "result"],
+  );
+  assert.equal(parsed[2]?.type === "reasoning" && parsed[2].text, "weighing dates");
+  assert.equal(
+    parsed[3]?.type === "result" && parsed[3].data.operations.length,
+    0,
+  );
+
+  const error = parseToolEvent<unknown>(
+    new TextDecoder().decode(
+      encodeToolNdjson({
+        type: "error",
+        code: "AI_PROVIDER_RATE_LIMIT",
+        message: "slow down",
+        retryAfter: 30,
+      }),
+    ),
+  );
+  assert.deepEqual(error, {
+    type: "error",
+    code: "AI_PROVIDER_RATE_LIMIT",
+    message: "slow down",
+    retryAfter: 30,
+  });
+  // A malformed tool event is skipped, never thrown into the reader loop.
+  assert.equal(parseToolEvent("not json"), null);
+  assert.equal(parseToolEvent(JSON.stringify({ type: "reasoning" })), null);
+  // The streamed tools keep the platform ceiling above the 60s routes.
+  assert.ok(TOOL_AI_DEADLINE_MS > ROUTE_AI_DEADLINE_MS);
 });
 
 test("wire protocol carries ping and reasoning events and skips unknown types", () => {

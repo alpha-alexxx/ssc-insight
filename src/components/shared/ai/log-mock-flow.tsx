@@ -5,8 +5,9 @@ import { Icon } from "@/components/icon";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
 import { TaskProgress } from "@/components/task-progress";
+import { ThinkingTrace } from "@/components/thinking-trace";
 import { cn } from "@/lib/utils";
-import { api } from "@/lib/api-client";
+import { apiStream } from "@/lib/api-client";
 import { AiSettingsForm } from "@/components/ai-settings-form";
 import { ExtractionReview } from "@/components/shared/add/extraction-review";
 import { useExamScope } from "@/components/exam-context";
@@ -20,6 +21,14 @@ import { SUBJECTS } from "@/lib/domain";
 import { mockTypeLabel } from "@/lib/format";
 import type { AttemptInput, PatternShape } from "@/lib/domain";
 import type { AiCredentialSummary } from "@/lib/ai/client-types";
+
+/** One row per sentence of live reasoning; empty text renders nothing. */
+function reasoningSteps(text: string) {
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .filter(Boolean)
+    .map((label) => ({ label }));
+}
 
 /** A reviewed mock draft handed to the real form. */
 export type LogMockPayload = {
@@ -433,6 +442,8 @@ export function LogMockFlow({
   const [error, setError] = useState("");
   /** A real start time, so the progress card can time the extraction. */
   const [startedAt, setStartedAt] = useState<number | null>(null);
+  /** Live reasoning from a thinking model; empty when it emits none. */
+  const [reasoning, setReasoning] = useState("");
   /** The AI parse failed (as opposed to a hand-off refusal). */
   const [aiFailed, setAiFailed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -459,6 +470,7 @@ export function LogMockFlow({
     setReviewing(false);
     setError("");
     setAiFailed(false);
+    setReasoning("");
     setStartedAt(null);
   }
 
@@ -482,16 +494,21 @@ export function LogMockFlow({
     setError("");
     setAiFailed(false);
     setDraft(null);
+    setReasoning("");
     setStartedAt(Date.now());
     try {
-      const result = await api<{ draft?: ExtractionDraft }>("/api/ai/extract", {
-        method: "POST",
-        signal: controller.signal,
-        body: JSON.stringify({
-          text: next.text,
-          ...(next.images.length ? { images: next.images } : {}),
-        }),
-      });
+      const result = await apiStream<{ draft?: ExtractionDraft }>(
+        "/api/ai/extract",
+        {
+          method: "POST",
+          signal: controller.signal,
+          body: JSON.stringify({
+            text: next.text,
+            ...(next.images.length ? { images: next.images } : {}),
+          }),
+        },
+        { onReasoning: (text) => setReasoning((prev) => prev + text) },
+      );
       if (controller.signal.aborted) return;
       if (!result.draft) throw new Error("Could not arrange this report.");
       setDraft(result.draft);
@@ -613,6 +630,16 @@ export function LogMockFlow({
 
   return (
     <div className="flex flex-col gap-3">
+      {reasoning && (
+        <ThinkingTrace
+          variant="reasoning"
+          status={busy ? "running" : aiFailed ? "error" : "done"}
+          startedAt={startedAt ?? undefined}
+          steps={reasoningSteps(reasoning)}
+          className="mb-2.5 text-[12.5px] [&_svg]:size-3.5"
+        />
+      )}
+
       {(busy || aiFailed) && (
         <TaskProgress
           title="Reading your mock report"

@@ -14,9 +14,10 @@ import { Select } from "@/components/select";
 import { Textarea } from "@/components/textarea";
 import { Plan } from "@/components/plan";
 import { TaskProgress } from "@/components/task-progress";
+import { ThinkingTrace } from "@/components/thinking-trace";
 import { ClarifyingQuestion } from "@/components/clarifying-question";
 import { AiSettingsForm } from "@/components/ai-settings-form";
-import { api, ApiError } from "@/lib/api-client";
+import { api, apiStream, ApiError } from "@/lib/api-client";
 import {
   MAX_TODO_PROMPT_CHARS,
   type AiCredentialSummary,
@@ -38,6 +39,14 @@ export type TodoToolRun = {
   endDate?: string;
   signal?: AbortSignal;
 };
+
+/** One row per sentence of live reasoning; empty text renders nothing. */
+function reasoningSteps(text: string) {
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .filter(Boolean)
+    .map((label) => ({ label }));
+}
 
 /** The planning window a host's composer pill is showing. */
 export type TodoWindow = { date: string; endDate: string };
@@ -282,8 +291,10 @@ function TodoAiComposerInner({
   });
   // The host's composer pill owns the window when there is one; the clarifying
   // answer writes through both, so the pill and this engine never disagree.
-  const date = range?.date ?? ownWindow.date;
-  const endDate = range?.endDate ?? ownWindow.endDate;
+  // An empty host window is not a window: `??` would let "" shadow the
+  // engine's own date and silently drop a suggestion's dueDate.
+  const date = range?.date || ownWindow.date;
+  const endDate = range?.endDate || ownWindow.endDate;
   const startCalendarDate = isoToCalendarDate(date);
   const selectedRange =
     startCalendarDate === null
@@ -305,6 +316,8 @@ function TodoAiComposerInner({
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
   /** When the current generation started, so the progress card can time it. */
   const [startedAt, setStartedAt] = useState<number | null>(null);
+  /** Live reasoning from a thinking model; empty when it emits none. */
+  const [reasoning, setReasoning] = useState("");
   /** The generation failed, rather than the apply — they read differently. */
   const [genFailed, setGenFailed] = useState(false);
   /** The apply is in flight: the plan's rows tick from pending to running. */
@@ -314,6 +327,12 @@ function TodoAiComposerInner({
   const abortRef = useRef<AbortController | null>(null);
   /** The last host run this engine started, so a repeat send starts a new one. */
   const lastRun = useRef<string | null>(null);
+  /**
+   * The prompt the last run actually used. In the /ask panel the host owns the
+   * field, so the engine's own `prompt` state is empty; a clarifying answer
+   * re-asks from this ref instead of sending an empty prompt.
+   */
+  const promptRef = useRef(initialSuggestion?.title ?? "");
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -362,6 +381,7 @@ function TodoAiComposerInner({
   useEffect(() => {
     if (!run || run.id === lastRun.current) return;
     lastRun.current = run.id;
+    promptRef.current = run.prompt;
     void generate({
       prompt: run.prompt,
       date: run.date,
@@ -396,6 +416,7 @@ function TodoAiComposerInner({
     setError("");
     setSuccess("");
     setGenFailed(false);
+    setReasoning("");
     setStartedAt(null);
   }
 
@@ -416,7 +437,7 @@ function TodoAiComposerInner({
     // A clarifying answer sets the range and re-asks in the same tick, so the
     // date travels with the call instead of being read from stale state; a run
     // from the host's composer carries its prompt the same way.
-    const askPrompt = overrides?.prompt ?? prompt;
+    const askPrompt = overrides?.prompt ?? (prompt || promptRef.current);
     const askDate = overrides?.date ?? date;
     const askEndDate = overrides?.endDate ?? endDate;
     if (overrides?.signal?.aborted) return;
@@ -432,21 +453,28 @@ function TodoAiComposerInner({
     setError("");
     setSuccess("");
     setGenFailed(false);
+    setReasoning("");
     setStartedAt(Date.now());
     // No client-side timer: the route owns its own deadline (inside maxDuration)
     // and answers with a classified AI_TIMEOUT. A timer here could only fire
     // after the platform had already killed the function, and it labelled its
     // own abort as a timeout even when the connection dropped.
     try {
-      const result = await api<DraftResponse>("/api/ai/todos", {
-        method: "POST",
-        signal: controller.signal,
-        body: JSON.stringify({
-          prompt: askPrompt,
-          date: askDate || undefined,
-          endDate: askEndDate || undefined,
-        }),
-      });
+      const result = await apiStream<DraftResponse>(
+        "/api/ai/todos",
+        {
+          method: "POST",
+          signal: controller.signal,
+          body: JSON.stringify({
+            prompt: askPrompt,
+            date: askDate || undefined,
+            endDate: askEndDate || undefined,
+          }),
+        },
+        {
+          onReasoning: (text) => setReasoning((prev) => prev + text),
+        },
+      );
       if (controller.signal.aborted) return;
       // A new todo starts as "to do" and takes the priority the model judged
       // for it; an update keeps whatever it proposes for the existing task.
@@ -1097,15 +1125,26 @@ function TodoAiComposerInner({
               description: choice.description,
             }))}
             allowOther
-            otherLabel="Use the window in the composer"
+            otherLabel="Use the window I picked above"
             answer={clarifyingAnswer}
             onAnswer={(chosen) => {
               const picked = dateRangeForChoice(chosen.ids[0]);
               if (picked) selectDateRange(picked);
-              void generate({
-                date: calendarDateToIso(picked?.start ?? new Date()),
-                endDate: calendarDateToIso(picked?.end ?? picked?.start ?? new Date()),
-              });
+              // "Other" hands over no preset: it means the window already set
+              // in the composer above, not a discarded prompt. With no window
+              // at all, fall back to today *and show it* instead of looping on
+              // this card with an empty date.
+              const nextDate = picked ? calendarDateToIso(picked.start) : date;
+              const nextEnd = picked
+                ? calendarDateToIso(picked.end ?? picked.start)
+                : endDate || nextDate;
+              if (!nextDate) {
+                const today = istTodayIso();
+                setWindow({ date: today, endDate: today });
+                void generate({ date: today, endDate: today });
+                return;
+              }
+              void generate({ date: nextDate, endDate: nextEnd });
             }}
             onSkip={() => {
               const today = istTodayIso();
@@ -1113,6 +1152,16 @@ function TodoAiComposerInner({
               void generate({ date: today, endDate: today });
             }}
             skippedText="Using today"
+          />
+        )}
+
+        {reasoning && (
+          <ThinkingTrace
+            variant="reasoning"
+            status={busy ? "running" : genFailed ? "error" : "done"}
+            startedAt={startedAt ?? undefined}
+            steps={reasoningSteps(reasoning)}
+            className="mb-2.5 text-[12.5px] [&_svg]:size-3.5"
           />
         )}
 
@@ -1268,12 +1317,22 @@ function TodoAiComposerInner({
                 onAnswer={(chosen) => {
                   const range = dateRangeForChoice(chosen.ids[0]);
                   if (range) selectDateRange(range);
-                  void generate({
-                    date: calendarDateToIso(range?.start ?? new Date()),
-                    endDate: calendarDateToIso(
-                      range?.end ?? (range?.start ?? new Date()),
-                    ),
-                  });
+                  // No preset means the window already chosen above. With none
+                  // at all, today is the honest default (and it is shown in
+                  // the picker), never an empty date that re-asks forever.
+                  const nextDate = range
+                    ? calendarDateToIso(range.start)
+                    : date;
+                  const nextEnd = range
+                    ? calendarDateToIso(range.end ?? range.start)
+                    : endDate || nextDate;
+                  if (!nextDate) {
+                    const today = istTodayIso();
+                    setWindow({ date: today, endDate: today });
+                    void generate({ date: today, endDate: today });
+                    return;
+                  }
+                  void generate({ date: nextDate, endDate: nextEnd });
                 }}
                 onSkip={() => {
                   // The route needs a date to draft against; "today" is the
@@ -1383,6 +1442,16 @@ function TodoAiComposerInner({
               </div>
             </div>
           </form>
+
+          {reasoning && (
+            <ThinkingTrace
+              variant="reasoning"
+              status={busy ? "running" : genFailed ? "error" : "done"}
+              startedAt={startedAt ?? undefined}
+              steps={reasoningSteps(reasoning)}
+              className="mb-2.5 text-[12.5px] [&_svg]:size-3.5"
+            />
+          )}
 
           {busy && (
             <TaskProgress

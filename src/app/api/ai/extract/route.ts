@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { apiError, ok, readBody } from "@/lib/api";
+import { apiError, readBody } from "@/lib/api";
 import { aiNotConfigured, AiError, aiProviderError } from "@/lib/ai/errors";
 import { parseExtraction } from "@/lib/ai/extraction";
 import {
@@ -9,10 +9,15 @@ import {
 } from "@/lib/ai/prompts";
 import { reservationTokens, chargedForAiFailure } from "@/lib/ai/quota";
 import {
-  ROUTE_AI_DEADLINE_MS,
+  TOOL_AI_DEADLINE_MS,
   classifyDeadlineError,
   combinedSignal,
 } from "@/lib/ai/route-deadline";
+import {
+  NDJSON_HEADERS,
+  encodeToolNdjson,
+  type AiToolEvent,
+} from "@/lib/ai/ndjson";
 import { createAiProvider, messageText } from "@/lib/ai/provider";
 import { resolveAiConfig } from "@/lib/ai/resolve";
 import { outputReserveForSource } from "@/lib/ai/resolve-core";
@@ -29,7 +34,7 @@ import { captureServerError } from "@/lib/error-capture";
 import type { AccountUser } from "@/lib/auth/session-policy";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 // Scorecard screenshots ride inline as data URLs, same contract as chat.
 const MAX_IMAGE_CHARS = 3_500_000;
@@ -124,54 +129,114 @@ export async function POST(request: Request) {
       }),
     });
 
-    const deadline = AbortSignal.timeout(ROUTE_AI_DEADLINE_MS);
-    let result;
-    try {
-      result = await createAiProvider(config).completeJson({
-        messages,
-        // No maxOutputTokens cap — provider's own default applies.
-        // The route's own deadline is classified below; provider.ts cannot
-        // tell a deadline from a caller cancel and calls both "cancelled".
-        signal: combinedSignal(request.signal, deadline),
-        parse: (raw: string) => parseExtraction(shape, raw),
-      });
-    } catch (original) {
-      const error = classifyDeadlineError(deadline, request.signal, original);
-      const code = error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
+    const deadline = AbortSignal.timeout(TOOL_AI_DEADLINE_MS);
+    let settled = false;
+    const settle = async (
+      status: "success" | "error" | "aborted",
+      completion?: {
+        usage: {
+          inputTokens: number;
+          outputTokens: number;
+          totalTokens: number;
+        };
+        providerCalls: number;
+      },
+      errorCode?: string,
+      failure?: unknown,
+    ) => {
+      if (settled) return;
+      settled = true;
       await settleSafely({
         id: reservation.id,
         userId,
-        status: code === "AI_ABORTED" ? "aborted" : "error",
-        inputTokens: 0,
-        outputTokens: 0,
-        tokensCharged: chargedForAiFailure(original, reservation.reservedTokens),
-        providerCalls: 2,
-        errorCode: code,
+        status,
+        inputTokens: completion?.usage.inputTokens ?? 0,
+        outputTokens: completion?.usage.outputTokens ?? 0,
+        tokensCharged:
+          status === "success" && completion
+            ? completion.usage.totalTokens
+            : failure !== undefined
+              ? chargedForAiFailure(failure, reservation.reservedTokens)
+              : reservation.reservedTokens,
+        providerCalls: completion?.providerCalls ?? 2,
+        errorCode: errorCode ?? null,
       });
-      if (error instanceof AiError) throw error;
-      console.error("AI extraction failed", {
-        name: error instanceof Error ? error.name : "UnknownError",
-      });
-      throw aiProviderError();
-    }
-
-    await settleSafely({
-      id: reservation.id,
-      userId,
-      status: "success",
-      inputTokens: result.usage.inputTokens,
-      outputTokens: result.usage.outputTokens,
-      tokensCharged: result.usage.totalTokens,
-      providerCalls: result.providerCalls,
-    });
-
-    return ok({
-      draft: result.value,
-      usage: {
-        ...result.usage,
-        providerCalls: result.providerCalls,
+    };
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const send = (event: AiToolEvent<unknown>) =>
+          controller.enqueue(encodeToolNdjson(event));
+        // Same reasoning stream as the Todo route: the model may think for a
+        // while before it writes any JSON, so keep the connection warm.
+        const heartbeat = setInterval(() => {
+          try {
+            send({ type: "ping" });
+          } catch {
+            // The client is gone; the settle path handles cleanup.
+          }
+        }, 15_000);
+        try {
+          send({ type: "start" });
+          const completion = await createAiProvider(config).streamJson({
+            messages,
+            signal: combinedSignal(request.signal, deadline),
+            onReasoning: (text) => send({ type: "reasoning", text }),
+            parse: (raw: string) => parseExtraction(shape, raw),
+          });
+          await settle("success", completion);
+          send({
+            type: "result",
+            data: {
+              draft: completion.value,
+              usage: {
+                ...completion.usage,
+                providerCalls: completion.providerCalls,
+              },
+            },
+          });
+        } catch (original) {
+          const error = classifyDeadlineError(
+            deadline,
+            request.signal,
+            original,
+          );
+          const code =
+            error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
+          await settle(
+            code === "AI_ABORTED" ? "aborted" : "error",
+            undefined,
+            code,
+            original,
+          );
+          void captureServerError({ user, request, error });
+          try {
+            send({
+              type: "error",
+              code,
+              message:
+                error instanceof AiError
+                  ? error.message
+                  : aiProviderError().message,
+              retryAfter:
+                error instanceof AiError ? error.retryAfterSeconds : undefined,
+            });
+          } catch {
+            // The client is already gone.
+          }
+        } finally {
+          clearInterval(heartbeat);
+          try {
+            controller.close();
+          } catch {
+            // Already closed by cancellation.
+          }
+        }
+      },
+      async cancel() {
+        await settle("aborted", undefined, "AI_ABORTED");
       },
     });
+    return new Response(stream, { status: 200, headers: NDJSON_HEADERS });
   } catch (error) {
     void captureServerError({ user, request, error });
     return apiError(error);

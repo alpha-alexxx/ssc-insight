@@ -64,6 +64,12 @@ type JsonRequestArgs<T> = RequestArgs & {
   format?: AiStructuredFormat;
 };
 
+type JsonStreamArgs<T> = RequestArgs & {
+  parse: (raw: string) => T;
+  /** Forwarded while the model thinks; never accumulated server-side. */
+  onReasoning?: (text: string) => void;
+};
+
 export type AiProvider = {
   complete(args: RequestArgs): Promise<{
     text: string;
@@ -80,6 +86,19 @@ export type AiProvider = {
     },
   ): Promise<{
     text: string;
+    usage: AiUsage;
+    providerCalls: number;
+    truncated: boolean;
+  }>;
+  /**
+   * One streamed attempt at a JSON reply. The stream carries text only; the
+   * caller's parser decides when it is valid, and a failed parse falls back to
+   * the same non-streaming repair pass `completeJson` uses. Reasoning is
+   * forwarded live through `onReasoning` so a tool surface can show it while
+   * the answer is still being built.
+   */
+  streamJson<T>(args: JsonStreamArgs<T>): Promise<{
+    value: T;
     usage: AiUsage;
     providerCalls: number;
     truncated: boolean;
@@ -966,6 +985,64 @@ export function createAiProvider(
     }
   }
 
+  async function streamJson<T>(
+    args: JsonStreamArgs<T>,
+  ): Promise<{
+    value: T;
+    usage: AiUsage;
+    providerCalls: number;
+    truncated: boolean;
+  }> {
+    // Deliberately no structured-output params on the streamed attempt:
+    // several providers stop emitting reasoning when a JSON response format is
+    // set. The prompts already ask for JSON, and the repair pass below covers
+    // a malformed answer. Deltas are swallowed here — the caller only wants
+    // the final text plus live reasoning.
+    const first = await stream({
+      messages: args.messages,
+      maxOutputTokens: args.maxOutputTokens,
+      signal: args.signal,
+      onDelta: () => undefined,
+      onReasoning: args.onReasoning,
+    });
+    try {
+      return {
+        value: args.parse(first.text),
+        usage: first.usage,
+        providerCalls: first.providerCalls,
+        truncated: first.truncated,
+      };
+    } catch {
+      if (args.signal.aborted) throw aiAborted();
+    }
+
+    const repaired = await complete(
+      {
+        messages: [
+          ...args.messages,
+          { role: "assistant", content: first.text.slice(0, 12_000) },
+          { role: "user", content: REPAIR_INSTRUCTION },
+        ],
+        maxOutputTokens: args.maxOutputTokens,
+        signal: args.signal,
+      },
+      true,
+      undefined,
+    );
+    let value: T;
+    try {
+      value = args.parse(repaired.text);
+    } catch {
+      throw aiInvalidOutput();
+    }
+    return {
+      value,
+      usage: sumUsage(first.usage, repaired.usage),
+      providerCalls: first.providerCalls + repaired.providerCalls,
+      truncated: false,
+    };
+  }
+
   async function completeJson<T>(
     args: JsonRequestArgs<T>,
   ): Promise<{ value: T; usage: AiUsage; providerCalls: number }> {
@@ -1005,5 +1082,5 @@ export function createAiProvider(
     };
   }
 
-  return { complete, completeJson, stream };
+  return { complete, completeJson, stream, streamJson };
 }
