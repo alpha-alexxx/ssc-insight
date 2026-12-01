@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/checkbox";
 import { Input } from "@/components/input";
 import { Popover } from "@/components/popover";
 import { PlainIcon, type IconName } from "@/components/icon";
+import { DateRangePicker, type DateRange } from "@/components/date-range-picker";
 import { cn } from "@/lib/utils";
 import type { ErrorLogFilters } from "@/lib/error-log-core";
 
@@ -222,45 +223,36 @@ export const ErrorFilters = memo(function ErrorFilters({
           active={!!(filters.dateFrom || filters.dateTo)}
           badge={filters.dateFrom || filters.dateTo ? 1 : 0}
         >
-          <div className="grid w-72 gap-3 p-3">
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
-                Last seen after
-              </label>
-              <Input
-                type="date"
-                value={filters.dateFrom ?? ""}
-                onChange={(e) =>
-                  onChange({ ...filters, dateFrom: e.target.value || undefined })
-                }
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
-                Last seen before
-              </label>
-              <Input
-                type="date"
-                value={filters.dateTo ?? ""}
-                onChange={(e) =>
-                  onChange({ ...filters, dateTo: e.target.value || undefined })
-                }
-              />
-            </div>
-            {(filters.dateFrom || filters.dateTo) && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full gap-1.5"
-                onClick={() =>
-                  onChange({ ...filters, dateFrom: undefined, dateTo: undefined })
-                }
-              >
-                <PlainIcon name="close" size={12} />
-                Clear dates
-              </Button>
-            )}
-          </div>
+          <DateRangePicker
+            value={
+              filters.dateFrom || filters.dateTo
+                ? {
+                    start: filters.dateFrom ? new Date(filters.dateFrom) : new Date(0),
+                    end: filters.dateTo ? new Date(filters.dateTo) : new Date(),
+                  }
+                : null
+            }
+            onValueChange={(range) =>
+              onChange({
+                ...filters,
+                dateFrom: range ? range.start.toISOString().split("T")[0] : undefined,
+                dateTo: range ? range.end.toISOString().split("T")[0] : undefined,
+              })
+            }
+            onClear={() =>
+              onChange({ ...filters, dateFrom: undefined, dateTo: undefined })
+            }
+            placeholder="Pick date range"
+            presets={[
+              { label: "Today", range: (t) => ({ start: t, end: t }) },
+              { label: "Last 7 days", range: (t) => ({ start: new Date(t.getTime() - 6 * 86400000), end: t }) },
+              { label: "Last 30 days", range: (t) => ({ start: new Date(t.getTime() - 29 * 86400000), end: t }) },
+              { label: "This month", range: (t) => ({ start: new Date(t.getFullYear(), t.getMonth(), 1), end: t }) },
+              { label: "Last month", range: (t) => ({ start: new Date(t.getFullYear(), t.getMonth() - 1, 1), end: new Date(t.getFullYear(), t.getMonth(), 0) }) },
+              { label: "This year", range: (t) => ({ start: new Date(t.getFullYear(), 0, 1), end: t }) },
+            ]}
+            portal
+          />
         </FilterMenu>
 
         {hasActive && (
