@@ -41,6 +41,13 @@ export interface RevealProps {
   labels?: RevealLabels;
   /** Size the frame here, e.g. "aspect-square w-72". */
   className?: string;
+  /**
+   * Forwarded onto the rendered <img> when a parent needs to address it —
+   * the image viewer finds slides by `data-zoom` / `data-full`. Adaptation
+   * note: the registry original had no way to do this, and the grid that
+   * wraps these tiles needs the handle.
+   */
+  imgProps?: { "data-zoom"?: string; "data-full"?: string; loading?: "lazy" | "eager" };
 }
 
 export type ArrivalPhase = "waiting" | "revealing" | "shown" | "error";

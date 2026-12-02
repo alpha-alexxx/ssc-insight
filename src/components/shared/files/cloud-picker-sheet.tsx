@@ -5,6 +5,7 @@ import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/button";
 import { useCloudFiles } from "@/components/use-cloud-files";
 import type { CloudFileView } from "@/lib/storage/file-view";
+import { FileStage } from "./file-stage";
 import {
   CloudFileManager,
   type CloudSourceFilter,
@@ -43,6 +44,8 @@ export function CloudPickerSheet({
   const [source, setSource] = React.useState<CloudSourceFilter>("all");
   const [view, setView] = React.useState<"grid" | "list">("grid");
   const [failure, setFailure] = React.useState<string | null>(null);
+  /** The card being previewed; the stage renders over the sheet. */
+  const [stageFile, setStageFile] = React.useState<CloudFileView | null>(null);
 
   // A prop-driven reset, written as React's "adjust state when a prop changes":
   // comparing the previous value in state (not a ref) so a re-render happens
@@ -153,18 +156,24 @@ export function CloudPickerSheet({
               });
             }}
             onOpen={(file) => {
-              setSelected((current) =>
-                current.includes(file.id)
-                  ? current.filter((id) => id !== file.id)
-                  : current.length >= seats
-                    ? current
-                    : [...current, file.id],
-              );
+              // Clicking a card previews it — checking the screenshot before
+              // seating it — while the checkbox selects.
+              setStageFile(file);
             }}
             emptyHint="Upload a screenshot here, or attach one straight from this device."
           />
         )}
       </div>
+
+      <FileStage
+        file={stageFile}
+        onClose={() => setStageFile(null)}
+        onRename={(id, name) => void cloud.rename(id, name)}
+        onDelete={(ids) => {
+          setSelected((current) => current.filter((id) => !ids.includes(id)));
+          void cloud.remove(ids).catch(() => undefined);
+        }}
+      />
     </Sheet>
   );
 }

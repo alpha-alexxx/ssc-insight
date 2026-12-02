@@ -31,7 +31,7 @@ export type CloudFilesState = {
   uploading: number;
   upload: (
     files: File[],
-    source?: "chat" | "schedule",
+    source?: "chat" | "schedule" | "library",
   ) => Promise<CloudFileView[]>;
   remove: (ids: string[]) => Promise<void>;
   rename: (id: string, name: string) => Promise<void>;
@@ -64,7 +64,7 @@ export function useCloudFiles({ enabled = true }: { enabled?: boolean } = {}): C
   });
 
   const upload = React.useCallback(
-    async (files: File[], source: "chat" | "schedule" = "chat") => {
+    async (files: File[], source: "chat" | "schedule" | "library" = "chat") => {
       const uploaded: CloudFileView[] = [];
       setUploading((n) => n + files.length);
       try {

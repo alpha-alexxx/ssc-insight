@@ -567,6 +567,13 @@ function useAiWorkspaceState() {
       retry = false,
       images?: string[],
       preserveVersions = false,
+      /**
+       * Cloud-storage images by id — the wire carries ids, and the server
+       * reads the bytes back. Never sent as data URLs; that is the point.
+       */
+      imageIds?: string[],
+      /** Transcript-only previews (signed URLs) for cloud-picked images. */
+      displayImages?: string[],
     ) => {
       if (chatAbort.current) return; // a stream is already in flight
       const previousAssistantId = preserveVersions
@@ -575,7 +582,13 @@ function useAiWorkspaceState() {
           )?.id
         : undefined;
       const base = chatBaseForSend(messagesRef.current, retry);
-      const imageOnly = Boolean(!text.trim() && images?.length);
+      const imageOnly = Boolean(
+        !text.trim() && (images?.length || imageIds?.length),
+      );
+      // The transcript shows what the user attached: inline previews for local
+      // files, signed URLs for cloud ones. Only the inline copy ever reaches
+      // the wire as pixels.
+      const shownImages = displayImages?.length ? displayImages : images;
       const userMessage: ChatMessage = {
         id: newId(),
         role: "user",
@@ -583,7 +596,7 @@ function useAiWorkspaceState() {
         // transcript renders those from the images alone (imageOnly below).
         content: imageOnly ? "Screenshot" : text,
         at: new Date().toISOString(),
-        ...(images?.length ? { images } : {}),
+        ...(shownImages?.length ? { images: shownImages } : {}),
         ...(imageOnly ? { imageOnly: true } : {}),
       };
       const assistantId = newId();
@@ -630,6 +643,7 @@ function useAiWorkspaceState() {
           body: JSON.stringify({
             messages: history,
             ...(images?.length ? { images } : {}),
+            ...(imageIds?.length ? { imageIds } : {}),
             ...(screen ? { context: screen } : {}),
           }),
           signal: abort.signal,

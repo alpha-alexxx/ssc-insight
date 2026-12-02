@@ -34,6 +34,8 @@ import {
   prepareImages,
   MAX_ATTACHED_IMAGES,
 } from "@/components/shared/ai/image";
+import { CloudPickerSheet } from "@/components/shared/files/cloud-picker-sheet";
+import { uploadCloudFile } from "@/lib/queries/files";
 import {
   PLANNING_DATE_PRESETS,
   calendarDateToIso,
@@ -166,6 +168,12 @@ type ChatAttachment = {
   /** A downscaled data URL, shown as the chip's thumbnail and sent with the turn. */
   previewUrl?: string;
   dataUrl?: string;
+  /**
+   * The cloud row this attachment became, once the upload landed. A chip with
+   * a cloud id rides the turn as an id — the server reads the bytes back — and
+   * only a storage-less deployment still sends inline data URLs.
+   */
+  cloudId?: string;
   status?: "uploading" | "processing" | "ready" | "error";
   error?: string;
 };
@@ -198,7 +206,14 @@ function useOnline() {
   );
 }
 
-export function AskViewHairline({ firstName }: { firstName?: string }) {
+export function AskViewHairline({
+  firstName,
+  storageEnabled,
+}: {
+  firstName?: string;
+  /** The deployment has a bucket configured; false hides Cloud Storage. */
+  storageEnabled: boolean;
+}) {
   const ai = useAiWorkspace();
   usePlanData();
   const online = useOnline();
@@ -241,6 +256,8 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
   /** Attachments prepared for the next turn (already downscaled). Chat sends
    * them with the turn; Mock reads them as the run's screenshots. */
   const [attachments, setAttachments] = React.useState<ChatAttachment[]>([]);
+  /** The composer's Cloud Storage picker. */
+  const [cloudPickerOpen, setCloudPickerOpen] = React.useState(false);
   /** Todos apply for real, so the transcript gets a receipt, not an approval. */
   const [appliedPlan, setAppliedPlan] = React.useState<AppliedPlan | null>(null);
   /** The host's half of Stop: aborting here aborts the tool's fetch. */
@@ -370,7 +387,15 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
 
   /** Ready-to-send screenshots, the same list Chat and Mock both read. */
   const readyImages = attachments.flatMap((item) =>
-    item.dataUrl && !item.error ? [item.dataUrl] : [],
+    item.dataUrl && !item.error && !item.cloudId ? [item.dataUrl] : [],
+  );
+  /** Cloud rows riding the turn as ids — the server reads the bytes back. */
+  const readyImageIds = attachments.flatMap((item) =>
+    item.cloudId && !item.error && item.status !== "uploading" ? [item.cloudId] : [],
+  );
+  /** Transcript-only previews: inline for local files, signed for cloud ones. */
+  const readyDisplayImages = attachments.flatMap((item) =>
+    item.previewUrl && !item.error ? [item.previewUrl] : [],
   );
 
   /**
@@ -400,6 +425,7 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
           id: crypto.randomUUID(),
           text: value,
           images: readyImages,
+          imageIds: readyImageIds.length ? readyImageIds : undefined,
           signal: controller.signal,
         });
         // The screenshots belong to the run now, not to the next field state.
@@ -410,7 +436,7 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
       // Prepared screenshots ride with the turn; the provider downsizes them
       // already, and follow-up turns never re-send them. The field is
       // controlled by this view, so it must be cleared here too, or the same
-      // prompt can be sent twice.
+      // prompt can be sent twice. Cloud picks ride as ids instead of pixels.
       setAttachments([]);
       setText("");
       void ai.chat.send(
@@ -418,10 +444,13 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
         screen,
         false,
         readyImages.length ? readyImages : undefined,
+        false,
+        readyImageIds.length ? readyImageIds : undefined,
+        readyDisplayImages.length ? readyDisplayImages : undefined,
       );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ai.chat.send, screen, readyImages, mode, todoWindow],
+    [ai.chat.send, screen, readyImages, readyImageIds, readyDisplayImages, mode, todoWindow],
   );
 
   const historyPanel = (
@@ -549,11 +578,18 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
    */
   const visionEnabled = ai.aiStatus?.credential?.visionEnabled === true;
 
+  /**
+   * Seat cap for one turn: 4 with a bucket (the server's MAX_CLOUD_IMAGES),
+   * 2 on the inline-only path (the wire's data-URL ceiling). The picker sheet
+   * uses the same number for its seat count.
+   */
+  const seatCap = storageEnabled ? 4 : MAX_ATTACHED_IMAGES;
+
   const acceptFiles = React.useCallback(
     async (files: File[]) => {
       if (mode === "todos" || files.length === 0) return;
       const existing = attachments.length;
-      const room = Math.max(0, MAX_ATTACHED_IMAGES - existing);
+      const room = Math.max(0, seatCap - existing);
       const first = files[0];
       const rejected = (message: string) => {
         setAttachments((current) => [
@@ -578,21 +614,78 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
         rejected("Only PNG, JPEG or WebP screenshots can be sent.");
         return;
       }
-      setAttachments((current) => [
-        ...current,
-        ...prepared.map((dataUrl, index) => ({
-          id: crypto.randomUUID(),
-          name: `Screenshot ${existing + index + 1}`,
-          type: "image/jpeg",
-          // The data URL is base64 of the JPEG, so this is the decoded size.
-          size: Math.round((dataUrl.length * 3) / 4),
-          previewUrl: dataUrl,
-          dataUrl,
-          status: "ready" as const,
-        })),
-      ]);
+
+      if (!storageEnabled) {
+        // No bucket: today's inline path, unchanged — the data URLs ride the
+        // turn itself.
+        setAttachments((current) => [
+          ...current,
+          ...prepared.map((dataUrl, index) => ({
+            id: crypto.randomUUID(),
+            name: `Screenshot ${existing + index + 1}`,
+            type: "image/jpeg",
+            // The data URL is base64 of the JPEG, so this is the decoded size.
+            size: Math.round((dataUrl.length * 3) / 4),
+            previewUrl: dataUrl,
+            dataUrl,
+            status: "ready" as const,
+          })),
+        ]);
+        return;
+      }
+
+      // With a bucket, every screenshot — local or cloud-picked — becomes a
+      // cloud row, so a re-pick weeks later never uploads the bytes again.
+      // The chip seats as `uploading` and flips when the server answers.
+      const staged = prepared.map((dataUrl, index) => ({
+        id: crypto.randomUUID(),
+        name: `Screenshot ${existing + index + 1}`,
+        type: "image/jpeg",
+        size: Math.round((dataUrl.length * 3) / 4),
+        previewUrl: dataUrl,
+        dataUrl,
+        status: "uploading" as const,
+      }));
+      setAttachments((current) => [...current, ...staged]);
+
+      for (const chip of staged) {
+        try {
+          const blob = await (await fetch(chip.dataUrl)).blob();
+          const result = await uploadCloudFile({
+            file: new File([blob], chip.name, { type: "image/jpeg" }),
+            source: "chat",
+          });
+          setAttachments((current) =>
+            current.map((item) =>
+              item.id === chip.id
+                ? {
+                    ...item,
+                    cloudId: result.file.id,
+                    previewUrl: result.file.url ?? item.previewUrl,
+                    status: "ready" as const,
+                  }
+                : item,
+            ),
+          );
+        } catch (error) {
+          setAttachments((current) =>
+            current.map((item) =>
+              item.id === chip.id
+                ? {
+                    ...item,
+                    status: "error" as const,
+                    error:
+                      error instanceof Error
+                        ? error.message
+                        : "The upload failed. Try again.",
+                  }
+                : item,
+            ),
+          );
+        }
+      }
     },
-    [mode, attachments.length, visionEnabled],
+    [mode, attachments.length, visionEnabled, storageEnabled, seatCap],
   );
 
   const removeAttachment = (id: string) => {
@@ -1103,9 +1196,20 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
                     ? undefined
                     : (files) => void acceptFiles(files)
                 }
+                onOpenCloud={
+                  storageEnabled ? () => setCloudPickerOpen(true) : undefined
+                }
+                cloudDisabledReason={
+                  storageEnabled
+                    ? undefined
+                    : "Cloud storage isn't set up on this deployment"
+                }
                 accept="image/png,image/jpeg,image/webp"
                 attachments={attachmentsSlot}
-                allowEmpty={mode !== "todos" && readyImages.length > 0}
+                allowEmpty={
+                  mode !== "todos" &&
+                  readyImages.length + readyImageIds.length > 0
+                }
                 maxLength={activeMode.maxLength}
                 className="w-full"
               />
@@ -1137,6 +1241,27 @@ export function AskViewHairline({ firstName }: { firstName?: string }) {
           {usagePanel}
         </div>
       </Sheet>
+
+      {/* ── cloud storage picker ── */}
+      <CloudPickerSheet
+        open={cloudPickerOpen}
+        onOpenChange={setCloudPickerOpen}
+        seats={Math.max(0, seatCap - attachments.length)}
+        onAdd={(picked) => {
+          setAttachments((current) => [
+            ...current,
+            ...picked.map((file) => ({
+              id: file.id,
+              name: file.name,
+              type: file.contentType,
+              size: file.byteSize,
+              previewUrl: file.url ?? undefined,
+              cloudId: file.id,
+              status: "ready" as const,
+            })),
+          ]);
+        }}
+      />
     </div>
   );
 }

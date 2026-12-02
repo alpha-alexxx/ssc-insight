@@ -162,6 +162,7 @@ export const AI_VIEWS = [
   "performance",
   "add",
   "ask",
+  "files",
   "settings",
 ] as const;
 export type AiView = (typeof AI_VIEWS)[number];

@@ -47,7 +47,7 @@ export const filesQuery = () => filesListQuery({});
 
 export type UploadCloudFileInput = {
   file: File;
-  source?: "chat" | "schedule";
+  source?: "chat" | "schedule" | "library";
 };
 
 type Envelope = {
@@ -66,8 +66,7 @@ type Envelope = {
 export async function uploadCloudFile({
   file,
   source = "chat",
-}: UploadCloudFileInput): Promise<CloudFileUploadResult> {
-  const body = new FormData();
+}: UploadCloudFileInput): Promise<CloudFileUploadResult> {  const body = new FormData();
   body.append("file", file);
   body.append("source", source);
 
