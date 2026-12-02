@@ -167,6 +167,55 @@ export async function objectExists(key: string): Promise<boolean> {
 }
 
 /**
+ * The object's real size, or null when it isn't there.
+ *
+ * `complete` runs this against the browser's claim: a truncated or abandoned
+ * PUT is refused here rather than written into the library as a broken file.
+ */
+export async function headObjectSize(key: string): Promise<number | null> {
+  const response = await send("HEAD", key);
+  if (response.status === 404) return null;
+  if (!response.ok) throw unavailable(undefined, response.status);
+  const length = response.headers.get("content-length");
+  const parsed = Number(length);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+/**
+ * A presigned PUT for one large upload.
+ *
+ * The signature binds the content type the browser must send, so the object
+ * cannot be re-tagged after the fact; the size is checked at `complete`
+ * instead, because S3 presigned URLs cannot sign a length. The URL is valid
+ * for `presignTtlSeconds` and nothing else — it is not a session, not a share.
+ */
+export function presignPutUrl(
+  key: string,
+  contentType: string,
+): { url: string; headers: Record<string, string> } {
+  const account = target(key);
+  const config = storageConfig();
+  const headers = { "content-type": contentType };
+
+  const { path, query } = presignPath({
+    method: "PUT",
+    host: account.host,
+    path: account.path,
+    headers,
+    expiresSeconds: config.presignTtlSeconds,
+    accessKeyId: account.keyId,
+    secretAccessKey: account.applicationKey,
+    region: account.region,
+    now: new Date(),
+  });
+
+  return {
+    url: `${account.protocol}://${account.host}${path}?${query}`,
+    headers,
+  };
+}
+
+/**
  * A short-lived GET URL. The bucket stays private and no key ever reaches the
  * browser — the signature in the query string *is* the authorisation, scoped to
  * one object and a few minutes.

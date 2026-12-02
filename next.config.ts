@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { parseStorageConfig } from "./src/lib/storage/config-core";
 
 /**
  * Production-grade security headers. Next.js 16 dev mode requires
@@ -8,13 +9,47 @@ import type { NextConfig } from "next";
  */
 const isDev = process.env.NODE_ENV !== "production";
 
+/**
+ * The storage origin, only when the feature is genuinely enabled.
+ *
+ * Large uploads PUT straight to the bucket and media/PDF previews read from
+ * it, so the policy needs exactly one more origin — never a broad `https:`.
+ * The env object is handed WHOLE to the storage contract's own parser (the
+ * same pure `parseStorageConfig` the runtime env layer calls) rather than
+ * reading `process.env.<NAME>` here — next.config keeps the env layer's
+ * single-source rule (`tests/env.test.ts`). Because the parser demands all
+ * five variables and honours STORAGE_DISABLED, an unconfigured or
+ * half-configured deployment loosens nothing: the directives below are
+ * byte-identical to the originals. The header manifest is baked by
+ * `next build`, so storage variables must be present at build time.
+ */
+const storageOrigin = (() => {
+  const parsed = parseStorageConfig(process.env);
+  return parsed.enabled ? parsed.endpoint : null;
+})();
+
+/** The directives that differ once a bucket exists. */
+const storageDirectives = storageOrigin
+  ? [
+      // Media and PDF previews read the private bucket's signed URLs.
+      `media-src 'self' ${storageOrigin}`,
+      `frame-src 'self' ${storageOrigin}`,
+      // blob: covers previews assembled client-side from fetched bytes.
+      "img-src 'self' data: https: blob:",
+    ]
+  : ["img-src 'self' data: https:"];
+
+// Large uploads PUT straight to the bucket (presigned); dev also needs the
+// HMR socket.
+const connectSrc = `connect-src 'self'${storageOrigin ? ` ${storageOrigin}` : ""}${isDev ? " ws: wss:" : ""}`;
+
 const cspProduction = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline' https://fonts.gstatic.com",
-  "img-src 'self' data: https:",
+  ...storageDirectives,
+  connectSrc,
   "font-src 'self' data: https://fonts.gstatic.com",
-  "connect-src 'self'",
   "frame-ancestors 'none'",
   "form-action 'self'",
   "base-uri 'none'",
@@ -27,10 +62,9 @@ const cspDev = [
   // Dev mode needs 'unsafe-eval' for HMR + 'unsafe-inline' for inline scripts/styles
   "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline' https://fonts.gstatic.com",
-  "img-src 'self' data: https:",
+  ...storageDirectives,
+  connectSrc,
   "font-src 'self' data: https://fonts.gstatic.com",
-  // Dev server may connect to itself and Next.js overlay endpoints
-  "connect-src 'self' ws: wss:",
   "frame-ancestors 'none'",
   "form-action 'self'",
   "base-uri 'none'",

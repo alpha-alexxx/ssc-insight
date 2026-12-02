@@ -94,6 +94,88 @@ export async function uploadCloudFile({
   return payload.data as CloudFileUploadResult;
 }
 
+/**
+ * Large files (over the proxied ceiling): presign → PUT → complete.
+ *
+ * The PUT uses XMLHttpRequest because fetch cannot report upload progress, and
+ * a 60 MB video with a dead progress bar is worse than none. The hash is
+ * computed in the browser (a server-side hash would mean downloading the
+ * object back); it is the dedupe identity, so a wrong one costs a duplicate
+ * object and nothing else.
+ */
+export async function uploadLargeCloudFile({
+  file,
+  source = "library",
+  onProgress,
+}: UploadCloudFileInput & {
+  onProgress?: (fraction: number) => void;
+}): Promise<CloudFileUploadResult> {
+  const sha256 = await crypto.subtle
+    .digest("SHA-256", await file.arrayBuffer())
+    .then((digest) =>
+      Array.from(new Uint8Array(digest), (byte) =>
+        byte.toString(16).padStart(2, "0"),
+      ).join(""),
+    );
+
+  const presign = await api<{
+    uploadUrl: string;
+    objectKey: string;
+    putHeaders: Record<string, string>;
+    expiresInSeconds: number;
+  }>("/api/files/presign", {
+    method: "POST",
+    body: JSON.stringify({
+      name: file.name,
+      contentType: file.type,
+      byteSize: file.size,
+      source,
+    }),
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", presign.uploadUrl);
+    for (const [header, value] of Object.entries(presign.putHeaders))
+      xhr.setRequestHeader(header, value);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(event.loaded / event.total);
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else
+        reject(
+          new ApiError(
+            "The storage refused that upload. Try again.",
+            xhr.status,
+            "STORAGE_UNAVAILABLE",
+          ),
+        );
+    };
+    xhr.onerror = () =>
+      reject(
+        new ApiError(
+          "The storage is not reachable right now. Try again.",
+          0,
+          "STORAGE_UNAVAILABLE",
+        ),
+      );
+    xhr.send(file);
+  });
+
+  return api<CloudFileUploadResult>("/api/files/complete", {
+    method: "POST",
+    body: JSON.stringify({
+      objectKey: presign.objectKey,
+      name: file.name,
+      contentType: file.type,
+      byteSize: file.size,
+      sha256,
+      source,
+    }),
+  });
+}
+
 export async function renameCloudFile(id: string, name: string) {
   return api<{ file: CloudFileList["files"][number] }>(`/api/files/${id}`, {
     method: "PATCH",

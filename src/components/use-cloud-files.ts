@@ -8,8 +8,16 @@ import {
   filesListQuery,
   renameCloudFile,
   uploadCloudFile,
+  uploadLargeCloudFile,
 } from "@/lib/queries/files";
 import type { CloudFileView, CloudUsageView } from "@/lib/storage/file-view";
+
+/**
+ * The proxied-upload ceiling: `STORAGE_MAX_FILE_BYTES_CAP` server-side. A file
+ * above it takes the presigned path (browser PUTs straight to the bucket);
+ * below it rides the app's own API.
+ */
+const PROXIED_CEILING = 4 * 1024 * 1024;
 
 /**
  * The one owner of the cloud library's client state.
@@ -69,9 +77,13 @@ export function useCloudFiles({ enabled = true }: { enabled?: boolean } = {}): C
       setUploading((n) => n + files.length);
       try {
         // Sequential on purpose: the quota check is per upload, and a burst
-        // would race itself into a 413 halfway through a batch.
+        // would race itself into a 413 halfway through a batch. Big files
+        // take the presigned path; small ones ride the app's own API.
         for (const file of files) {
-          const result = await uploadCloudFile({ file, source });
+          const result =
+            file.size > PROXIED_CEILING
+              ? await uploadLargeCloudFile({ file, source })
+              : await uploadCloudFile({ file, source });
           uploaded.push(result.file);
         }
       } finally {
