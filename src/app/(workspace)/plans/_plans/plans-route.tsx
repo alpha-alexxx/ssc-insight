@@ -6,9 +6,9 @@ import { PlansView } from "./plans-view";
 /**
  * Client shell for `/plans`.
  *
- * One data owner (`usePlansData`) feeds the table, the item editor and the
- * import dialog, and it is the same cache entry the calendar reads — so a plan
- * imported here appears on the calendar without a refetch.
+ * One data owner (`usePlansData`) feeds the table, the row editor and the
+ * import dialog, and it is the same cache entry the calendar reads — so a
+ * schedule imported here appears on the calendar without a refetch.
  */
 export function PlansRoute() {
   const router = useRouter();

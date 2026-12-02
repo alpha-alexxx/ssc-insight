@@ -21,7 +21,7 @@ import { sortPlanItems, type PlanView } from "@/lib/plans/model";
 const EMPTY_PLANS: PlanView[] = [];
 
 /**
- * Client owner of user-plan state (the calendar's "My plans" layer).
+ * Client owner of user-plan state (the calendar's "Custom schedules" layer).
  *
  * The plan collection is one TanStack query. An item completion toggle applies
  * optimistically and rolls back on failure, because ticking is the hot path —

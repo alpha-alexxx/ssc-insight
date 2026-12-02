@@ -1,13 +1,13 @@
 import { Skeleton } from "@/components/skeleton";
 
 /**
- * The plans workspace's first frame: the header, the two actions and the plan
- * table's real geometry — never a spinner, so the page does not jump when the
- * data lands.
+ * The custom schedules workspace's first frame: the header, the two actions
+ * and the schedule table's real geometry — never a spinner, so the page does
+ * not jump when the data lands.
  */
 export default function PlansLoading() {
   return (
-    <div className="min-w-0" aria-busy="true" aria-label="Loading your plans">
+    <div className="min-w-0" aria-busy="true" aria-label="Loading your custom schedules">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Skeleton className="h-7 w-40" />

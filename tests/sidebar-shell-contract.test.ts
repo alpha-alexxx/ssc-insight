@@ -184,8 +184,34 @@ test("the active nav row defers its fill to the liquid drop", () => {
   );
 });
 
-test("the drop is decoration: hidden from AT and never in front of the rows", () => {
-  assert.match(nav, /<svg\s+aria-hidden="true"/s, "the drop layer is decorative");
+test("Custom schedules is a demoted child row of Study calendar", () => {
+  // The two planner surfaces must not read as siblings: "Custom schedules"
+  // (the user's own imported/written plans) renders beneath "Study calendar"
+  // as a compact, indented text row, never as another full-height icon row.
+  assert.match(
+    sidebar,
+    /view: "plans",\s*\n\s*label: "Custom schedules",\s*\n\s*href: VIEW_HREF\.plans,\s*\n\s*subtle: true,/,
+    "the plans entry opts into the subtle row",
+  );
+  assert.match(
+    sidebar,
+    /isSubtleRow[\s\S]{0,400}pl-\[38px\][\s\S]{0,200}text-\[12px\]/,
+    "the subtle row is indented under the parent label and one step smaller",
+  );
+  assert.match(
+    sidebar,
+    /\{\s*\(!expanded \|\| !item\.subtle\) && \(/,
+    "the subtle row drops its icon only while expanded",
+  );
+  // The folded rail is icon-only, so the demotion must not hide the link.
+  assert.match(
+    navItem,
+    /if \(expanded\) return link;/,
+    "the folded rail still renders the row as an icon button",
+  );
+});
+
+test("the drop is decoration: hidden from AT and never in front of the rows", () => {  assert.match(nav, /<svg\s+aria-hidden="true"/s, "the drop layer is decorative");
   assert.match(nav, /pointer-events-none absolute inset-0 z-0/, "the drop sits behind");
   assert.match(nav, /relative z-10/, "the rows sit above the drop");
   assert.match(

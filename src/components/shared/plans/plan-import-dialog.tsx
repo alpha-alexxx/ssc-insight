@@ -27,14 +27,14 @@ import {
 import type { PlanCreateRequest, PlanItemCreateInput } from "@/lib/queries/plans";
 
 /**
- * Document → plan, in three honest steps.
+ * Document → schedule, in three honest steps.
  *
- * 1. **Choose** — a PDF, Word, Excel, CSV or text file, plus the date the plan
- *    starts on (which is what turns a document's "Day 12" into a real date; the
- *    model is never asked to do that arithmetic).
+ * 1. **Choose** — a PDF, Word, Excel, CSV or text file, plus the date the
+ *    schedule starts on (which is what turns a document's "Day 12" into a real
+ *    date; the model is never asked to do that arithmetic).
  * 2. **Review** — the AI draft as an editable table. Rows with a blocker are
  *    excluded, every row can be edited or dropped, and nothing has been written.
- * 3. **Add** — one explicit commit into a new plan or an existing one.
+ * 3. **Add** — one explicit commit into a new schedule or an existing one.
  *
  * The dialog therefore never saves on its own: the same read-only guarantee the
  * mock extractor holds. When AI is not configured the first step says so and
@@ -244,13 +244,13 @@ export function PlanImportDialog({
     try {
       if (destination === "new") {
         const plan = await onCreatePlan({
-          title: title.trim() || stripExtension(fileName) || "Imported plan",
+          title: title.trim() || stripExtension(fileName) || "Imported schedule",
           sourceLabel: fileName || null,
           items,
         });
         onCommitted?.(plan);
-        toast.success("Plan added to your calendar", {
-          description: `${items.length} item${items.length === 1 ? "" : "s"} · ${plan.title}`,
+        toast.success("Schedule added to your calendar", {
+          description: `${items.length} row${items.length === 1 ? "" : "s"} · ${plan.title}`,
         });
       } else {
         const existing = plans.find((plan) => plan.id === destination);
@@ -260,7 +260,7 @@ export function PlanImportDialog({
         const toAdd = fresh.map((index) => items[index]!);
         if (!toAdd.length) {
           toast.info("Nothing new to add", {
-            description: "Those rows are already on that plan.",
+            description: "Those rows are already on that schedule.",
           });
           return;
         }
@@ -269,12 +269,12 @@ export function PlanImportDialog({
         toast.success(`Added to ${plan.title}`, {
           description: duplicates.length
             ? `${toAdd.length} added · ${duplicates.length} already there`
-            : `${toAdd.length} item${toAdd.length === 1 ? "" : "s"} added`,
+            : `${toAdd.length} row${toAdd.length === 1 ? "" : "s"} added`,
         });
       }
       onOpenChange(false);
     } catch (cause) {
-      toast.error("Couldn't save the plan", {
+      toast.error("Couldn't save the schedule", {
         description: cause instanceof Error ? cause.message : undefined,
       });
     } finally {
@@ -284,7 +284,7 @@ export function PlanImportDialog({
 
   const destinationOptions = useMemo(
     () => [
-      { value: "new", label: "Start a new plan" },
+      { value: "new", label: "Start a new schedule" },
       ...plans.map((plan) => ({
         value: plan.id,
         label: `Add to ${plan.title}`,
@@ -297,7 +297,7 @@ export function PlanImportDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Import a plan from a document"
+      title="Import a schedule from a document"
       description="PDF, Word, Excel, CSV or text — read by AI, reviewed by you, saved only when you say so."
       size="lg"
       dismissible={!reading && !saving}
@@ -374,7 +374,7 @@ export function PlanImportDialog({
             onFilesChange={(files) => setFile(files[0] ?? null)}
           />
           <DatePicker
-            label="The plan starts on"
+            label="The schedule starts on"
             value={planStartDate}
             onValueChange={setPlanStartDate}
             hint="Used to turn a document's “Day 12” into a real date"
@@ -384,7 +384,7 @@ export function PlanImportDialog({
         <div className="flex flex-col gap-4 py-1">
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
-              label="Plan title"
+              label="Schedule title"
               value={title}
               onValueChange={setTitle}
               placeholder="November institute schedule"
@@ -420,7 +420,7 @@ export function PlanImportDialog({
             columns={columns}
             rows={rows}
             noun={["row", "rows"]}
-            label="Imported plan rows"
+            label="Imported schedule rows"
             selectable
             selected={selectedIds}
             onSelectedChange={(ids) => {

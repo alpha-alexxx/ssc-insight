@@ -19,8 +19,8 @@ export default function PlansError({
     <RouteError
       error={error}
       retry={retry}
-      title="Your plans didn't load"
-      description="We couldn't render your plans. Try again to reload them and their calendar rows."
+      title="Your schedules didn't load"
+      description="We couldn't render your custom schedules. Try again to reload them and their calendar rows."
     />
   );
 }

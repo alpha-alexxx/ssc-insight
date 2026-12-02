@@ -164,7 +164,14 @@ export function WorkspaceCommandPalette({
           label: item.label,
           group: "Go to",
           icon: <Icon name={icon} />,
-          keywords: [label, group.label],
+          keywords: [
+            label,
+            group.label,
+            /* The page was called "Plans" before it became "Custom
+               schedules"; keep the old word (and "schedules") searchable so
+               muscle memory and existing names still find it. */
+            ...(item.view === "plans" ? ["schedules", "schedule", "plans"] : []),
+          ],
           onSelect: () =>
             router.push(
               typeof item.href === "function" ? item.href() : item.href,

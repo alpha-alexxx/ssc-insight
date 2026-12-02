@@ -104,9 +104,9 @@ export function DaySections({
       )}
 
       {planItems.length > 0 && (
-        <section aria-label="My plans">
+        <section aria-label="Custom schedules">
           <SectionHead
-            label="My plans"
+            label="Custom schedules"
             count={`${counts.plans.done}/${counts.plans.total}`}
           />
           <ul className="border-t border-border">

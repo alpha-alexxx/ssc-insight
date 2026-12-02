@@ -311,17 +311,17 @@ export function CalendarView({
           editable.id,
           values as PlanItemPatchInput,
         );
-        if (ok) toast.success("Plan item updated", { description: values.title });
+        if (ok) toast.success("Schedule row updated", { description: values.title });
         return ok;
       }
       /* Create mode has no plan-scoped endpoint of its own: the item is
          appended to the chosen plan in one write. */
       try {
         await appendPlanItems(targetPlanId, [values]);
-        toast.success("Added to your plan", { description: values.title });
+        toast.success("Added to your schedule", { description: values.title });
         return true;
       } catch (cause) {
-        toast.error("Couldn't add the item", {
+        toast.error("Couldn't add the row", {
           description: cause instanceof Error ? cause.message : undefined,
         });
         return false;
@@ -675,7 +675,7 @@ export function CalendarView({
         onSubmit={savePlanItem}
         onDelete={async (planId, itemId) => {
           await deletePlanItem(planId, itemId);
-          toast.success("Plan item removed");
+          toast.success("Schedule row removed");
         }}
       />
 
