@@ -25,6 +25,8 @@ import {
   type PlanView,
 } from "@/lib/plans/model";
 import type { PlanCreateRequest, PlanItemCreateInput } from "@/lib/queries/plans";
+import { uploadCloudFile } from "@/lib/queries/files";
+import { formatBytes } from "@/lib/storage/file-view";
 
 /**
  * Document → schedule, in three honest steps.
@@ -79,6 +81,13 @@ export function PlanImportDialog({
   const [title, setTitle] = useState("");
   const [destination, setDestination] = useState<"new" | string>("new");
   const [fileName, setFileName] = useState("");
+  /** The document's staging row: stored before the read, gone within a day. */
+  const [storedFile, setStoredFile] = useState<{
+    id: string;
+    name: string;
+    byteSize: number;
+    hoursLeft: number | null;
+  } | null>(null);
   const [rows, setRows] = useState<DraftRow[]>([]);
   const [draft, setDraft] = useState<PlanDraft | null>(null);
 
@@ -116,13 +125,21 @@ export function PlanImportDialog({
     }
     setReading(true);
     try {
-      const data = await fileToBase64(file);
+      // The document is stored FIRST (source "schedule": a one-day staging
+      // row, swept by the daily cron), then the importer reads those bytes
+      // back by id — no 3 MB base64 in the JSON body, and the same file is
+      // visible on /files with its countdown.
+      const stored = await uploadCloudFile({ file, source: "schedule" });
+      setStoredFile({
+        id: stored.file.id,
+        name: stored.file.name,
+        byteSize: stored.file.byteSize,
+        hoursLeft: stored.file.hoursLeft,
+      });
       const response = await api<{ draft: PlanDraft }>("/api/ai/plan-import", {
         method: "POST",
         body: JSON.stringify({
-          fileName: file.name,
-          mime: file.type || "",
-          data,
+          fileId: stored.file.id,
           ...(planStartDate ? { planStartDate } : {}),
         }),
       });
@@ -138,7 +155,10 @@ export function PlanImportDialog({
       setStep("review");
     } catch (cause) {
       toast.error("Couldn't read that document", {
-        description: cause instanceof Error ? cause.message : undefined,
+        description:
+          cause instanceof Error
+            ? cause.message
+            : "The upload may still be on the Files page — check there if it keeps failing.",
       });
     } finally {
       setReading(false);
@@ -382,6 +402,18 @@ export function PlanImportDialog({
         </div>
       ) : (
         <div className="flex flex-col gap-4 py-1">
+          {storedFile ? (
+            <p className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+              Stored as {storedFile.name} ({formatBytes(storedFile.byteSize)})
+              {storedFile.hoursLeft !== null
+                ? ` · deletes in ~${storedFile.hoursLeft}h`
+                : ""}
+              {" · "}
+              <Link href="/files" className="font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground">
+                Files
+              </Link>
+            </p>
+          ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
               label="Schedule title"
@@ -483,18 +515,4 @@ function todayIso(): string {
 
 function stripExtension(name: string): string {
   return name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim();
-}
-
-/** FileReader, not `File.arrayBuffer()` alone: base64 is what the API takes. */
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Could not read that file."));
-    reader.onload = () => {
-      const result = String(reader.result ?? "");
-      const comma = result.indexOf(",");
-      resolve(comma >= 0 ? result.slice(comma + 1) : result);
-    };
-    reader.readAsDataURL(file);
-  });
 }
