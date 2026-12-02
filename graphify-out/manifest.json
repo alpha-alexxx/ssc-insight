@@ -264,9 +264,9 @@
     "semantic_hash": ""
   },
   "src/app/(workspace)/calendar/_calendar/calendar-view.tsx": {
-    "mtime": 1795984349.8328032,
-    "seen": 1796074587.2648902,
-    "ast_hash": "b97efc9744f7536f9053443f10b8690c",
+    "mtime": 1796183368.447686,
+    "seen": 1796183447.3620038,
+    "ast_hash": "905655ce4b393e0142abd04ccc2cdb6d",
     "semantic_hash": ""
   },
   "src/app/(workspace)/calendar/_calendar/calendar/calendar-metrics.tsx": {
@@ -300,9 +300,9 @@
     "semantic_hash": ""
   },
   "src/app/(workspace)/calendar/_calendar/calendar/day-sections.tsx": {
-    "mtime": 1795980798.550749,
-    "seen": 1796074587.2649026,
-    "ast_hash": "a27ccf4cb768e558b51973dba5c7f57b",
+    "mtime": 1796183368.447686,
+    "seen": 1796183447.3630495,
+    "ast_hash": "c2ba19c5d85f5eb616d5051f9d2c804d",
     "semantic_hash": ""
   },
   "src/app/(workspace)/calendar/_calendar/calendar/entry-rows.tsx": {
@@ -336,9 +336,9 @@
     "semantic_hash": "62f333c8df90c0d5e970a0ffad43ad95"
   },
   "src/app/(workspace)/calendar/_calendar/calendar/visuals.ts": {
-    "mtime": 1795980629.7987869,
-    "seen": 1796074587.264915,
-    "ast_hash": "8e3df73b3eca0683881cc567a07a6d72",
+    "mtime": 1796183368.4486856,
+    "seen": 1796183447.3640788,
+    "ast_hash": "ad361f9871112498e561fb4933783722",
     "semantic_hash": ""
   },
   "src/app/(workspace)/calendar/_calendar/calendar/week-view.tsx": {
@@ -2730,14 +2730,14 @@
     "semantic_hash": ""
   },
   "src/components/workspace-command-palette.tsx": {
-    "mtime": 1795638342.2063532,
-    "seen": 1796074587.2660563,
-    "ast_hash": "3d772815dfe40f50874b4c23a3639e7f",
+    "mtime": 1796183368.4516835,
+    "seen": 1796183447.4766078,
+    "ast_hash": "1255f6114d53987fd1283d93316a60ca",
     "semantic_hash": ""
   },
   "src/components/workspace-sidebar.tsx": {
-    "mtime": 1796158375.0294974,
-    "seen": 1796159229.9226866,
+    "mtime": 1796183368.4526842,
+    "seen": 1796183447.4766111,
     "ast_hash": "fbf500814696c702adb086a59b31de84",
     "semantic_hash": ""
   },
@@ -3750,15 +3750,15 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1796149393.8154788,
-    "seen": 1796151319.6014555,
-    "ast_hash": "f6b5473ad39b0da892cd2391971d34e3",
+    "mtime": 1796183420.198093,
+    "seen": 1796183447.5205417,
+    "ast_hash": "9490374b92092875166cde38cdfa6872",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1796149393.8174791,
-    "seen": 1796151319.6016276,
-    "ast_hash": "419484ab42cf32a2f1754e71d85a377e",
+    "mtime": 1796183408.1312773,
+    "seen": 1796183447.520718,
+    "ast_hash": "b801f6d57f492a2001fd5fcf68e5324c",
     "semantic_hash": ""
   },
   "DESIGN.md": {
@@ -4248,9 +4248,9 @@
     "semantic_hash": ""
   },
   "tests/sidebar-shell-contract.test.ts": {
-    "mtime": 1796149393.8404913,
-    "seen": 1796151319.598322,
-    "ast_hash": "6216729d98e784955b084d946ea00ca8",
+    "mtime": 1796183368.4526842,
+    "seen": 1796183447.5165062,
+    "ast_hash": "78498b1a0c1ec3908609f8abfddd62a6",
     "semantic_hash": ""
   },
   "tools/ask-mobile-probe.mjs": {
@@ -4518,38 +4518,38 @@
     "semantic_hash": ""
   },
   "src/app/(workspace)/plans/_plans/plan-create-dialog.tsx": {
-    "mtime": 1796158578.7507198,
-    "seen": 1796159229.8038373,
+    "mtime": 1796183368.4486856,
+    "seen": 1796183447.3839586,
     "ast_hash": "4aeea5cf6bf7f1e67a190cb65dbc5215",
     "semantic_hash": ""
   },
   "src/app/(workspace)/plans/_plans/plans-route.tsx": {
-    "mtime": 1796158613.9979303,
-    "seen": 1796159229.803846,
+    "mtime": 1796183368.4486856,
+    "seen": 1796183447.3839633,
     "ast_hash": "0768d7a93f77c5498f85a5b189228b06",
     "semantic_hash": ""
   },
   "src/app/(workspace)/plans/_plans/plans-view.tsx": {
-    "mtime": 1796158531.5245974,
-    "seen": 1796159229.803853,
-    "ast_hash": "0f98aca186573fca8c085148b0254353",
+    "mtime": 1796183368.4496853,
+    "seen": 1796183447.3839674,
+    "ast_hash": "4d0394e748dc56ec4034705d66066f8b",
     "semantic_hash": ""
   },
   "src/app/(workspace)/plans/error.tsx": {
-    "mtime": 1796158595.862738,
-    "seen": 1796159229.8038597,
+    "mtime": 1796183368.4496853,
+    "seen": 1796183447.3839703,
     "ast_hash": "09d790d4aac7d88433f1baad3fc761cb",
     "semantic_hash": ""
   },
   "src/app/(workspace)/plans/loading.tsx": {
-    "mtime": 1796158595.9284601,
-    "seen": 1796159229.8038666,
+    "mtime": 1796183368.4496853,
+    "seen": 1796183447.3839731,
     "ast_hash": "106837f2f77f4ddfc83131529c86606b",
     "semantic_hash": ""
   },
   "src/app/(workspace)/plans/page.tsx": {
-    "mtime": 1796158614.0650096,
-    "seen": 1796159229.8038733,
+    "mtime": 1796183368.450686,
+    "seen": 1796183447.383976,
     "ast_hash": "8a7a61f4585f38b27fedc3998944787d",
     "semantic_hash": ""
   },
@@ -4614,14 +4614,14 @@
     "semantic_hash": ""
   },
   "src/components/shared/plans/plan-import-dialog.tsx": {
-    "mtime": 1796158726.6664712,
-    "seen": 1796159229.909226,
-    "ast_hash": "b26cf3a11785fa35274e16d61f279ba8",
+    "mtime": 1796183368.450686,
+    "seen": 1796183447.463549,
+    "ast_hash": "a8af216ff6b6644389906e067af2fd55",
     "semantic_hash": ""
   },
   "src/components/shared/plans/plan-item-editor.tsx": {
-    "mtime": 1796158665.5671442,
-    "seen": 1796159229.909229,
+    "mtime": 1796183368.450686,
+    "seen": 1796183447.463552,
     "ast_hash": "cf2bb35f1beddf0ba593c17fbcdf1748",
     "semantic_hash": ""
   },
@@ -4632,9 +4632,9 @@
     "semantic_hash": ""
   },
   "src/components/use-plans-data.ts": {
-    "mtime": 1795980033.5100734,
-    "seen": 1796074587.2660475,
-    "ast_hash": "d90d5ae4d7fef0a3c4f531868318ec52",
+    "mtime": 1796183368.4516835,
+    "seen": 1796183447.4760816,
+    "ast_hash": "d60c1d3c602a81b82e681f62827b270c",
     "semantic_hash": ""
   },
   "src/lib/ai/plan-extraction.ts": {
