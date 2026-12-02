@@ -48,7 +48,7 @@ test("images are identified by content, not by their extension", () => {
   assert.equal(sniffMime(PDF, "shot.png"), "application/pdf");
 });
 
-test("OOXML containers are told apart by name; any other zip is refused", () => {
+test("OOXML containers and plain archives share magic bytes, split by name", () => {
   assert.equal(
     sniffMime(ZIP, "plan.docx"),
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -57,8 +57,32 @@ test("OOXML containers are told apart by name; any other zip is refused", () => 
     sniffMime(ZIP, "plan.xlsx"),
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   );
-  assert.equal(sniffMime(ZIP, "plan.zip"), null);
+  // A plain archive is now storable — and explicitly never opened in the app.
+  assert.equal(sniffMime(ZIP, "plan.zip"), "application/zip");
+  // A container the app cannot name is still refused rather than guessed at.
   assert.equal(sniffMime(ZIP, "plan"), null);
+  assert.equal(sniffMime(ZIP, "plan.exe"), null);
+});
+
+test("video, audio and archives are recognised by their own signatures", () => {
+  const MP4 = new Uint8Array([0, 0, 0, 0x20, ...ascii("ftypisom"), 0, 0, 0, 0]);
+  const WEBM = bytes(0x1a, 0x45, 0xdf, 0xa3, 0, 0);
+  const OGG = new Uint8Array([...ascii("OggS"), 0, 2, 0, 0]);
+  const WAV = new Uint8Array([...ascii("RIFF"), 0, 0, 0, 0, ...ascii("WAVE"), 0, 0]);
+  const MP3_TAG = new Uint8Array([...ascii("ID3"), 3, 0, 0, 0, 0, 0, 0]);
+  const MP3_FRAME = bytes(0xff, 0xfb, 0x90, 0x00);
+  const RAR = new Uint8Array([...ascii("Rar!"), 0, 0]);
+
+  assert.equal(sniffMime(MP4, "clip.mp4"), "video/mp4");
+  assert.equal(sniffMime(WEBM, "clip.webm"), "video/webm");
+  assert.equal(sniffMime(OGG, "note.ogg"), "audio/ogg");
+  assert.equal(sniffMime(WAV, "note.wav"), "audio/wav");
+  assert.equal(sniffMime(MP3_TAG, "song.mp3"), "audio/mpeg");
+  assert.equal(sniffMime(MP3_FRAME, "song.mp3"), "audio/mpeg");
+  assert.equal(sniffMime(RAR, "bundle.rar"), "application/vnd.rar");
+  // A WebP is a RIFF too: the bytes at offset 8 are what keep them apart.
+  assert.equal(sniffMime(WEBP, "shot.webp"), "image/webp");
+  assert.equal(sniffMime(WAV, "shot.webp"), "audio/wav");
 });
 
 test("plain text is accepted only when it really looks like text", () => {
@@ -73,10 +97,13 @@ test("plain text is accepted only when it really looks like text", () => {
 });
 
 test("each flow accepts only what it can actually use", () => {
+  // The composer sends images to a vision model, so nothing else belongs there.
   for (const mime of ["image/png", "image/jpeg", "image/webp"]) {
     assert.equal(allowedForSource("chat", mime), true, mime);
     assert.equal(allowedForSource("schedule", mime), false, mime);
+    assert.equal(allowedForSource("library", mime), true, mime);
   }
+  // The importer parses documents.
   for (const mime of [
     "application/pdf",
     "text/csv",
@@ -85,17 +112,33 @@ test("each flow accepts only what it can actually use", () => {
   ]) {
     assert.equal(allowedForSource("schedule", mime), true, mime);
     assert.equal(allowedForSource("chat", mime), false, mime);
+    assert.equal(allowedForSource("library", mime), true, mime);
   }
-  // The vision contract's own four types, plus anything unrecognised.
-  assert.equal(allowedForSource("chat", "image/gif"), false);
-  assert.equal(allowedForSource("schedule", "application/zip"), false);
+  // Only the plain file store takes media and archives.
+  for (const mime of [
+    "video/mp4",
+    "video/webm",
+    "audio/mpeg",
+    "audio/wav",
+    "application/zip",
+    "application/vnd.rar",
+  ]) {
+    assert.equal(allowedForSource("library", mime), true, mime);
+    assert.equal(allowedForSource("chat", mime), false, mime);
+    assert.equal(allowedForSource("schedule", mime), false, mime);
+  }
+  assert.equal(allowedForSource("library", "image/gif"), false);
+  assert.equal(allowedForSource("library", "application/x-msdownload"), false);
 });
 
 test("kind is derived from the mime, and unknown types stay other", () => {
   assert.equal(kindForMime("image/jpeg; charset=binary"), "image");
   assert.equal(kindForMime("application/pdf"), "pdf");
   assert.equal(kindForMime("text/csv"), "text");
-  assert.equal(kindForMime("application/zip"), "other");
+  assert.equal(kindForMime("video/mp4"), "video");
+  assert.equal(kindForMime("audio/mpeg"), "audio");
+  assert.equal(kindForMime("application/zip"), "archive");
+  assert.equal(kindForMime("application/x-msdownload"), "other");
 });
 
 test("file names are made safe, bounded and never empty", () => {

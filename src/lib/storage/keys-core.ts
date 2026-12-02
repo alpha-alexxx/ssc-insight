@@ -16,12 +16,15 @@ export const CLOUD_FILE_KINDS = [
   "doc",
   "sheet",
   "text",
+  "video",
+  "audio",
+  "archive",
   "other",
 ] as const;
 
 export type CloudFileKind = (typeof CLOUD_FILE_KINDS)[number];
 
-export const CLOUD_FILE_SOURCES = ["chat", "schedule"] as const;
+export const CLOUD_FILE_SOURCES = ["chat", "schedule", "library"] as const;
 export type CloudFileSource = (typeof CLOUD_FILE_SOURCES)[number];
 
 const MIME = {
@@ -33,6 +36,14 @@ const MIME = {
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   csv: "text/csv",
   text: "text/plain",
+  mp4: "video/mp4",
+  webm: "video/webm",
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
+  m4a: "audio/mp4",
+  ogg: "audio/ogg",
+  zip: "application/zip",
+  rar: "application/vnd.rar",
 } as const;
 
 /** What a chat turn may send to a vision model. */
@@ -49,18 +60,46 @@ export const DOCUMENT_MIME_TYPES: readonly string[] = [
   MIME.text,
 ];
 
+/** Playable in the browser's own media elements. */
+export const VIDEO_MIME_TYPES: readonly string[] = [MIME.mp4, MIME.webm];
+export const AUDIO_MIME_TYPES: readonly string[] = [
+  MIME.mp3,
+  MIME.wav,
+  MIME.m4a,
+  MIME.ogg,
+];
+
+/** Stored and downloadable, never opened here — there is no unzipping in this
+ * app, by decision, so an archive is honest about that instead of pretending. */
+export const ARCHIVE_MIME_TYPES: readonly string[] = [MIME.zip, MIME.rar];
+
+/** Everything the library accepts. */
+export const LIBRARY_MIME_TYPES: readonly string[] = [
+  ...IMAGE_MIME_TYPES,
+  ...DOCUMENT_MIME_TYPES,
+  ...VIDEO_MIME_TYPES,
+  ...AUDIO_MIME_TYPES,
+  ...ARCHIVE_MIME_TYPES,
+];
+
 const MIME_FOR_KIND: Record<CloudFileKind, string> = {
   image: MIME.jpeg,
   pdf: MIME.pdf,
   doc: MIME.docx,
   sheet: MIME.xlsx,
   text: MIME.text,
+  video: MIME.mp4,
+  audio: MIME.mp3,
+  archive: MIME.zip,
   other: "application/octet-stream",
 };
 
 export function kindForMime(mime: string): CloudFileKind {
   const base = mime.split(";")[0]?.trim().toLowerCase() ?? "";
   if (IMAGE_MIME_TYPES.includes(base)) return "image";
+  if (VIDEO_MIME_TYPES.includes(base)) return "video";
+  if (AUDIO_MIME_TYPES.includes(base)) return "audio";
+  if (ARCHIVE_MIME_TYPES.includes(base)) return "archive";
   if (base === MIME.pdf) return "pdf";
   if (base === MIME.docx) return "doc";
   if (base === MIME.xlsx) return "sheet";
@@ -107,29 +146,43 @@ function asciiAt(bytes: Uint8Array, offset: number, text: string): boolean {
  * claim. A `.png` whose bytes are a PDF is a PDF (or a reject), which is the
  * whole point of sniffing before storing.
  *
- * `name` is used only to tell the two OOXML containers apart: both are ZIP
- * archives, and distinguishing them properly means unzipping, which is far too
- * much work for an upload guard. A ZIP with neither extension is rejected.
+ * `name` is used only where content cannot decide: OOXML documents and plain
+ * ZIP archives share the same magic bytes, and the parser contract is the
+ * extension. Unzipping a container to tell them apart is far too much work for
+ * an upload guard — and the app has no unzipping anyway.
  */
 export function sniffMime(bytes: Uint8Array, name: string): string | null {
-  if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return MIME.png;
-  if (startsWith(bytes, [0xff, 0xd8, 0xff])) return MIME.jpeg;
-  if (asciiAt(bytes, 0, "RIFF") && asciiAt(bytes, 8, "WEBP")) return MIME.webp;
-  if (asciiAt(bytes, 0, "%PDF-")) return MIME.pdf;
+  const extension = name.split(".").pop()?.toLowerCase() ?? "";
 
   if (startsWith(bytes, [0x50, 0x4b, 0x03, 0x04])) {
-    const extension = name.split(".").pop()?.toLowerCase() ?? "";
     if (extension === "docx") return MIME.docx;
     if (extension === "xlsx") return MIME.xlsx;
+    if (extension === "zip") return MIME.zip;
     return null;
   }
+  if (asciiAt(bytes, 0, "Rar!")) return MIME.rar;
 
-  // Plain text has no magic number. A NUL byte in the first half-kilobyte is
-  // the cheapest reliable "this is not text" signal, and a CSV/TXT upload that
-  // fails it is one the parser would have rejected anyway.
+  if (asciiAt(bytes, 0, "%PDF-")) return MIME.pdf;
+
+  if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return MIME.png;
+  if (startsWith(bytes, [0xff, 0xd8, 0xff])) return MIME.jpeg;
+  // RIFF is shared by WebP and WAV, so the four bytes at offset 8 decide.
+  if (asciiAt(bytes, 0, "RIFF") && asciiAt(bytes, 8, "WEBP")) return MIME.webp;
+  if (asciiAt(bytes, 0, "RIFF") && asciiAt(bytes, 8, "WAVE")) return MIME.wav;
+
+  // MP4 (and QuickTime) carry an ISO base-media `ftyp` box at offset 4.
+  if (asciiAt(bytes, 4, "ftyp")) return MIME.mp4;
+  // WebM and Matroska both open with the EBML magic.
+  if (startsWith(bytes, [0x1a, 0x45, 0xdf, 0xa3])) return MIME.webm;
+  if (asciiAt(bytes, 0, "OggS")) return MIME.ogg;
+  // MP3: a tag, or a bare frame sync (11 set bits).
+  if (asciiAt(bytes, 0, "ID3")) return MIME.mp3;
+  if (bytes[0] === 0xff && (bytes[1]! & 0xe0) === 0xe0) return MIME.mp3;
+
+  // Plain text has no magic number. A control byte in the first half-kilobyte
+  // is the cheapest reliable "this is not text" signal.
   const head = bytes.subarray(0, 512);
   if (!looksLikeText(head)) return null;
-  const extension = name.split(".").pop()?.toLowerCase() ?? "";
   if (extension === "csv") return MIME.csv;
   if (extension === "txt") return MIME.text;
   return null;
@@ -153,14 +206,24 @@ function looksLikeText(head: Uint8Array): boolean {
   return true;
 }
 
-/** Is this content acceptable for the flow that is uploading it? */
+/**
+ * Is this content acceptable for the flow that is uploading it?
+ *
+ * Three answers, not two, and the split is load-bearing:
+ *  - `chat` is what the composer sends to a vision model, so an mp4 there would
+ *    be stored and then be useless to the model — images only;
+ *  - `schedule` is what the plan importer parses — documents only;
+ *  - `library` is an upload the user made on /files, where anything this app
+ *    can name is allowed, because that page is a file store rather than a
+ *    pipeline with a reader at the end.
+ */
 export function allowedForSource(
   source: CloudFileSource,
   mime: string,
 ): boolean {
-  return source === "chat"
-    ? IMAGE_MIME_TYPES.includes(mime)
-    : DOCUMENT_MIME_TYPES.includes(mime);
+  if (source === "chat") return IMAGE_MIME_TYPES.includes(mime);
+  if (source === "schedule") return DOCUMENT_MIME_TYPES.includes(mime);
+  return LIBRARY_MIME_TYPES.includes(mime);
 }
 
 /**

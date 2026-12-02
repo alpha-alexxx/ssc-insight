@@ -726,6 +726,14 @@
       stroke-dashoffset: 0;
     }
   }
+  @keyframes ui-track-pulse {
+    from {
+      transform: scaleY(1);
+    }
+    to {
+      transform: scaleY(0.72);
+    }
+  }
 }
 
 /* ============================================================

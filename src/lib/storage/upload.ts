@@ -80,8 +80,10 @@ export async function readUpload(
     throw new StorageError(
       "STORAGE_UNSUPPORTED_TYPE",
       source === "chat"
-        ? "Only PNG, JPEG or WebP screenshots can be saved to cloud storage."
-        : "Only PDF, Word, Excel, CSV or text documents can be stored for a schedule import.",
+        ? "Only PNG, JPEG or WebP screenshots can be sent to the coach."
+        : source === "schedule"
+          ? "Only PDF, Word, Excel, CSV or text documents can be stored for a schedule import."
+          : "That file type is not accepted. Images, documents, video, audio and archives are.",
       415,
     );
 

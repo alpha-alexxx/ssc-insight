@@ -422,6 +422,8 @@ enum CloudFileSource {
   chat
   // A document uploaded for the custom-schedule importer. Staging: one day.
   schedule
+  // Uploaded on /files itself — any kind this app can name, kept until deleted.
+  library
 
   @@schema("ssc_insight")
 }
