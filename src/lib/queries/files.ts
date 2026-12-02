@@ -3,25 +3,35 @@ import { api, ApiError } from "@/lib/api-client";
 import type {
   CloudFileList,
   CloudFileUploadResult,
+  CloudFolderView,
 } from "@/lib/storage/file-view";
 
 /**
  * The cloud library as one cache entry.
  *
- * Both surfaces — the `/files` page and the composer's picker sheet — read the
- * same `["files"]` key, so a delete in the sheet is already gone from the page.
- * Signed URLs expire in minutes, so the entry carries a `staleTime` shorter
- * than the signature and refetches on focus; a stale thumbnail then repairs
- * itself instead of staying broken.
+ * Both surfaces — the `/storage` page and the composer's picker sheet — read
+ * the same `["files"]` key family, so a delete in the sheet is already gone
+ * from the page. Signed URLs expire in minutes, so the entry carries a
+ * `staleTime` shorter than the signature and refetches on focus; a stale
+ * thumbnail then repairs itself instead of staying broken.
+ *
+ * Every variant lives under `["files"]`, which is what makes one
+ * `invalidateQueries({ queryKey: FILES_KEY })` refresh the open folder, the
+ * picker and the meter together.
  */
 
 export const FILES_KEY = ["files"] as const;
+export const FOLDERS_KEY = ["folders"] as const;
 
 export type FilesQuery = {
   q?: string;
   kind?: string;
-  source?: "chat" | "schedule";
+  source?: "chat" | "schedule" | "library";
   cursor?: string | null;
+  /** Which folder to list. Absent = the root. */
+  folder?: string | null;
+  /** Span every folder — the picker's flat list and a library-wide search. */
+  everywhere?: boolean;
 };
 
 function listUrl(query: FilesQuery): string {
@@ -30,24 +40,52 @@ function listUrl(query: FilesQuery): string {
   if (query.kind) params.set("kind", query.kind);
   if (query.source) params.set("source", query.source);
   if (query.cursor) params.set("cursor", query.cursor);
+  if (query.folder) params.set("folder", query.folder);
+  if (query.everywhere) params.set("everywhere", "1");
   const qs = params.toString();
   return `/api/files${qs ? `?${qs}` : ""}`;
 }
 
-export const filesListQuery = (query: FilesQuery = {}) =>
-  queryOptions({
+/**
+ * One canonical shape for the key AND the URL.
+ *
+ * The Server Component prefetches with `{ folder }` while the hook passes
+ * `{ folder, everywhere: false }`; if either undefined-vs-false difference
+ * reached the key the prefetch would silently never hydrate. Normalising here
+ * is what makes the two call sites the same cache entry.
+ */
+function normaliseFilesQuery(query: FilesQuery): FilesQuery {
+  return {
+    q: query.q ?? "",
+    kind: query.kind ?? "",
+    source: query.source ?? undefined,
+    cursor: query.cursor ?? null,
+    folder: query.folder ?? null,
+    everywhere: query.everywhere === true,
+  };
+}
+
+export const filesListQuery = (input: FilesQuery = {}) => {
+  const query = normaliseFilesQuery(input);
+  return queryOptions({
     queryKey: [...FILES_KEY, "list", query] as const,
     queryFn: () => api<CloudFileList>(listUrl(query)),
     staleTime: 60_000,
     refetchOnWindowFocus: true,
   });
+};
 
-/** The first page, which is all the picker needs. */
+/** The first page of the root level, which is what the page prefetches. */
 export const filesQuery = () => filesListQuery({});
+
+/** The picker's flat view: every folder, one list. */
+export const filesEverywhereQuery = () => filesListQuery({ everywhere: true });
 
 export type UploadCloudFileInput = {
   file: File;
   source?: "chat" | "schedule" | "library";
+  /** The folder to file it in; null/absent is the root. */
+  folderId?: string | null;
 };
 
 type Envelope = {
@@ -66,9 +104,12 @@ type Envelope = {
 export async function uploadCloudFile({
   file,
   source = "chat",
-}: UploadCloudFileInput): Promise<CloudFileUploadResult> {  const body = new FormData();
+  folderId = null,
+}: UploadCloudFileInput): Promise<CloudFileUploadResult> {
+  const body = new FormData();
   body.append("file", file);
   body.append("source", source);
+  if (folderId) body.append("folder", folderId);
 
   const response = await fetch("/api/files", {
     method: "POST",
@@ -106,6 +147,7 @@ export async function uploadCloudFile({
 export async function uploadLargeCloudFile({
   file,
   source = "library",
+  folderId = null,
   onProgress,
 }: UploadCloudFileInput & {
   onProgress?: (fraction: number) => void;
@@ -130,6 +172,7 @@ export async function uploadLargeCloudFile({
       contentType: file.type,
       byteSize: file.size,
       source,
+      folderId,
     }),
   });
 
@@ -172,6 +215,7 @@ export async function uploadLargeCloudFile({
       byteSize: file.size,
       sha256,
       source,
+      folderId,
     }),
   });
 }
@@ -190,4 +234,68 @@ export async function deleteCloudFiles(ids: string[]) {
         method: "POST",
         body: JSON.stringify({ ids }),
       });
+}
+
+// ---------------------------------------------------------------------------
+// Folders
+// ---------------------------------------------------------------------------
+
+export type FolderTreeResponse = {
+  folders: CloudFolderView[];
+  folderId: string | null;
+  path?: { id: string; name: string; parentId: string | null }[];
+};
+
+/**
+ * The whole flat tree, for breadcrumbs and the "Move to…" ladder.
+ *
+ * One level would force a request per crumb, and the tree is capped at 500
+ * names per account — so the whole thing is cheaper than the navigation it
+ * would otherwise cost.
+ */
+export const folderTreeQuery = () =>
+  queryOptions({
+    queryKey: [...FOLDERS_KEY, "tree"] as const,
+    queryFn: () => api<FolderTreeResponse>("/api/folders?all=1"),
+    staleTime: 60_000,
+    refetchOnWindowFocus: true,
+  });
+
+export async function createCloudFolder(input: {
+  name: string;
+  parentId: string | null;
+}) {
+  return api<{ folder: CloudFolderView; renamed: boolean }>("/api/folders", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function renameCloudFolder(id: string, name: string) {
+  return api<{ folder: CloudFolderView }>(`/api/folders/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function moveCloudFolder(id: string, parentId: string | null) {
+  return api<{ folder: CloudFolderView }>(`/api/folders/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ parentId }),
+  });
+}
+
+export async function deleteCloudFolder(id: string) {
+  return api<{ deleted: { folders: number; files: number }; folderId: string }>(
+    `/api/folders/${id}`,
+    { method: "DELETE" },
+  );
+}
+
+/** One gesture, one request — a move is a pointer write, never a copy. */
+export async function moveCloudFiles(ids: string[], folderId: string | null) {
+  return api<{ moved: number; folderId: string | null }>("/api/files/move", {
+    method: "POST",
+    body: JSON.stringify({ ids, folderId }),
+  });
 }

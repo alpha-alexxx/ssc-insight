@@ -128,7 +128,7 @@ export function PlanImportDialog({
       // The document is stored FIRST (source "schedule": a one-day staging
       // row, swept by the daily cron), then the importer reads those bytes
       // back by id — no 3 MB base64 in the JSON body, and the same file is
-      // visible on /files with its countdown.
+      // visible on the Storage page with its countdown.
       const stored = await uploadCloudFile({ file, source: "schedule" });
       setStoredFile({
         id: stored.file.id,
@@ -158,7 +158,7 @@ export function PlanImportDialog({
         description:
           cause instanceof Error
             ? cause.message
-            : "The upload may still be on the Files page — check there if it keeps failing.",
+            : "The upload may still be on the Storage page — check there if it keeps failing.",
       });
     } finally {
       setReading(false);
@@ -409,7 +409,7 @@ export function PlanImportDialog({
                 ? ` · deletes in ~${storedFile.hoursLeft}h`
                 : ""}
               {" · "}
-              <Link href="/files" className="font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground">
+              <Link href="/storage" className="font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground">
                 Files
               </Link>
             </p>

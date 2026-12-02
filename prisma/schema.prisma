@@ -466,6 +466,11 @@ model CloudFile {
   extractionState CloudFileExtraction @default(not_applicable)
   // Null for chat attachments (kept until deleted). Set for schedule staging.
   deleteAfter     DateTime?           @db.Timestamptz(3)
+  // The virtual folder this row sits in; null is the root, which is where chat
+  // attachments and schedule staging documents always live (they are not
+  // organization targets). Purely a tree pointer — never part of `objectKey`.
+  folderId        String?
+  folder          CloudFolder?        @relation(fields: [folderId], references: [id], onDelete: SetNull)
   // Soft delete: a non-null value moves the file to Trash for 15 days, where
   // the ordinary Trash purge removes the row AND its object.
   deletedAt       DateTime?           @db.Timestamptz(3)
@@ -476,6 +481,35 @@ model CloudFile {
   @@index([userId, deletedAt, createdAt])
   @@index([userId, source])
   @@index([deleteAfter])
+  // One folder's contents, newest first — the only listing the manager opens.
+  @@index([userId, folderId, deletedAt, createdAt])
+  @@schema("ssc_insight")
+}
+
+// A virtual folder. The tree exists ONLY here; bucket keys stay flat
+// (`v1/<hash of userId>/<uuid>`), so moving a file or a folder is one UPDATE
+// instead of a copy, and dedupe, quota, retention, presign and the sweep keep
+// working exactly as they are. A folder holds no bytes and no count of its own:
+// usage is always derived from `CloudFile`.
+//
+// `parentId` null means the root. Deleting a folder soft-deletes the whole
+// subtree (same 15-day Trash as files) and moves its files to Trash, so Undo
+// restores the shape of the tree, not just a pile of files.
+model CloudFolder {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String   @db.VarChar(80)
+  parentId  String?
+  parent    CloudFolder?  @relation("FolderTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children  CloudFolder[] @relation("FolderTree")
+  files     CloudFile[]
+  deletedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  // Both a scope and the level listing: one account's live folder at a level.
+  @@index([userId, parentId, deletedAt])
+  @@index([userId, deletedAt])
   @@schema("ssc_insight")
 }
 

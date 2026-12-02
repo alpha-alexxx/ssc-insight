@@ -38,7 +38,10 @@ export function CloudPickerSheet({
   seats,
   onAdd,
 }: CloudPickerSheetProps) {
-  const cloud = useCloudFiles({ enabled: open });
+  // The picker is deliberately FLAT: one searchable list across every folder.
+  // Breadcrumbs in a 560px sheet would cost more than they explain, and the
+  // question here is "which screenshot", not "where does it live".
+  const cloud = useCloudFiles({ enabled: open, everywhere: true });
   const [selected, setSelected] = React.useState<string[]>([]);
   const [query, setQuery] = React.useState("");
   const [source, setSource] = React.useState<CloudSourceFilter>("all");
@@ -104,9 +107,19 @@ export function CloudPickerSheet({
           </p>
         ) : null}
         {cloud.error ? (
-          <p role="status" className="text-[12.5px] text-muted-foreground">
-            Cloud storage is not reachable right now. You can still attach files
-            from this device.
+          <p role="status" className="text-[12.5px] leading-relaxed text-muted-foreground">
+            {/* The server's own sentence, not a generic "not reachable": a
+                missing variable and a network blip read differently because
+                they ARE different problems. */}
+            {cloud.error.message ||
+              "Cloud storage is not reachable right now. You can still attach files from this device."}
+            {cloud.errorCode === "STORAGE_UNCONFIGURED" ||
+            cloud.errorCode === "STORAGE_DISABLED" ? null : (
+              <>
+                {" "}
+                You can still attach files from this device.
+              </>
+            )}
           </p>
         ) : (
           <CloudFileManager

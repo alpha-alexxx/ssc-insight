@@ -21,10 +21,21 @@ export type CloudFileView = {
   deleteAfter: string | null;
   /** Whole hours until the sweep may take it; null for permanent files. */
   hoursLeft: number | null;
+  /** The virtual folder it sits in; null is the root. */
+  folderId: string | null;
   /** Short-lived signed GET, for the thumbnail. Null when minting failed. */
   url: string | null;
   /** Signed GET that downloads as an attachment. */
   downloadUrl: string | null;
+};
+
+/** One folder tile: the name, how much it holds, and its place in the tree. */
+export type CloudFolderView = {
+  id: string;
+  name: string;
+  parentId: string | null;
+  fileCount: number;
+  folderCount: number;
 };
 
 export type CloudUsageView = {
@@ -38,6 +49,12 @@ export type CloudFileList = {
   files: CloudFileView[];
   usage: CloudUsageView;
   nextCursor: string | null;
+  /** The open level's children, so one request paints folders AND files. */
+  folders: CloudFolderView[];
+  /** The folder that was listed; null is the root. */
+  folderId: string | null;
+  /** Ancestors of the open folder, root first — the breadcrumb. */
+  path: { id: string; name: string; parentId: string | null }[];
 };
 
 export type CloudFileUploadResult = {

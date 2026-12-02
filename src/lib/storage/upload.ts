@@ -33,13 +33,33 @@ export type AcceptedUpload = {
   /** Which flow sent it; read from the same form, because a FormData can only
    * be consumed once. */
   source: CloudFileSource;
+  /** The folder the uploader was standing in, or null for the root. */
+  folderId: string | null;
 };
 
 /** Slack for multipart boundaries, headers and the extra form fields. */
 const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 
+/**
+ * Which allowlist this upload is judged against.
+ *
+ * All THREE origins must survive: collapsing `library` to `chat` (which an
+ * earlier version of this function did) made the storage page reject a PDF
+ * with "only screenshots can be sent to the coach" and mislabel every library
+ * upload as a chat attachment.
+ */
 export function parseSource(value: unknown): CloudFileSource {
-  return value === "schedule" ? "schedule" : "chat";
+  if (value === "schedule") return "schedule";
+  if (value === "library") return "library";
+  return "chat";
+}
+
+/** A folder claim from the form; anything that is not a uuid is ignored. */
+export function parseFolderField(value: unknown): string | null {
+  return typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+    ? value
+    : null;
 }
 
 export async function readUpload(
@@ -63,6 +83,7 @@ export async function readUpload(
   }
 
   const source = parseSource(form.get("source"));
+  const folderId = parseFolderField(form.get("folder"));
   const file = form.get("file");
   if (!(file instanceof File)) throw new RequestError("Attach a file to upload.", 400);
 
@@ -94,5 +115,6 @@ export async function readUpload(
     kind,
     name: sanitiseFileName(file.name, kind),
     source,
+    folderId,
   };
 }

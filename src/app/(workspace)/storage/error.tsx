@@ -3,12 +3,12 @@
 import { RouteError } from "@/components/shared/route-error";
 
 /**
- * Route error boundary for /files.
+ * Route error boundary for /storage.
  *
  * Next passes `error` and `retry`; `retry()` re-fetches the segment, which is
  * what a failed server read needs.
  */
-export default function FilesError({
+export default function StorageErrorBoundary({
   error,
   retry,
 }: {

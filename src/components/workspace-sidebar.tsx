@@ -59,7 +59,7 @@ export const VIEW_META: Record<
   performance: { label: "Performance", icon: "chart" },
   add: { label: "Log a mock", icon: "add" },
   ask: { label: "AI workspace", icon: "sparkles" },
-  files: { label: "Cloud storage", icon: "cloud" },
+  storage: { label: "Cloud storage", icon: "cloud" },
   errorLog: { label: "Error log", icon: "warning" },
   trash: { label: "Trash", icon: "trash" },
   settings: { label: "Settings", icon: "settings" },
@@ -117,9 +117,9 @@ export const NAV_GROUPS: {
     items: [
       { view: "ask", label: "AI workspace", href: VIEW_HREF.ask },
       {
-        view: "files",
+        view: "storage",
         label: "Cloud storage",
-        href: VIEW_HREF.files,
+        href: VIEW_HREF.storage,
         subtle: true,
       },
     ],

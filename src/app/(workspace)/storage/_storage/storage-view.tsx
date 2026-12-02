@@ -14,12 +14,17 @@ import { FileStage } from "@/components/shared/files/file-stage";
 import type { CloudFilesState } from "@/components/use-cloud-files";
 
 /**
- * `/files` — the cloud library, composed.
+ * `/storage` — the cloud library, composed.
  *
  * One stage state for every non-image kind; images open through the viewer
  * that wraps the grid (a click grows the tile into the full view and back).
  * Deletion plays sand-away on the tiles, moves the rows to Trash, and the
  * toast's Undo restores them for real — not a visual fake.
+ *
+ * The open folder lives in `?folder=`, mirrored with `history.replaceState`
+ * by the route shell — so it never triggers an RSC round trip and a refresh
+ * keeps your place. The bookmarkable address is the point: "the folder I put
+ * those PDFs in" should survive a reload.
  */
 
 const REASON_TEXT: Record<string, { title: string; body: string }> = {
@@ -39,12 +44,17 @@ const REASON_TEXT: Record<string, { title: string; body: string }> = {
 
 const delay = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
-export function FilesView({
+export function StorageView({
   cloud,
+  folder,
+  onNavigate,
   storageEnabled,
   storageReason,
 }: {
   cloud: CloudFilesState;
+  /** The open folder; null is the root. Owned by the route shell. */
+  folder: string | null;
+  onNavigate: (id: string | null) => void;
   storageEnabled: boolean;
   storageReason: string;
 }) {
@@ -55,6 +65,14 @@ export function FilesView({
   const [selected, setSelected] = React.useState<string[]>([]);
   const [stageFile, setStageFile] = React.useState<CloudFileView | null>(null);
   const [uploadingCount, setUploadingCount] = React.useState(0);
+
+  const navigate = React.useCallback(
+    (next: string | null) => {
+      setSelected([]);
+      onNavigate(next);
+    },
+    [onNavigate],
+  );
 
   const openFile = React.useCallback((file: CloudFileView) => {
     if (file.kind === "image") {
@@ -137,6 +155,104 @@ export function FilesView({
     [cloud],
   );
 
+  const moveFiles = React.useCallback(
+    async (ids: string[], folderId: string | null) => {
+      if (!ids.length) return;
+      try {
+        await cloud.move(ids, folderId);
+        setSelected([]);
+        toast(ids.length === 1 ? "File moved" : `${ids.length} files moved`, {
+          description: folderId ? undefined : "They are back in All files.",
+        });
+      } catch (error) {
+        toast("That move didn't go through", {
+          type: "error",
+          description:
+            error instanceof Error ? error.message : "Try again in a moment.",
+        });
+      }
+    },
+    [cloud],
+  );
+
+  const createFolder = React.useCallback(
+    async (name: string) => {
+      try {
+        await cloud.createFolder(name, folder);
+      } catch (error) {
+        toast("Couldn't create that folder", {
+          type: "error",
+          description:
+            error instanceof Error ? error.message : "Try again in a moment.",
+        });
+      }
+    },
+    [cloud, folder],
+  );
+
+  const renameFolder = React.useCallback(
+    async (id: string, name: string) => {
+      try {
+        await cloud.renameFolder(id, name);
+      } catch (error) {
+        toast("Couldn't rename that folder", {
+          type: "error",
+          description:
+            error instanceof Error ? error.message : "Try again in a moment.",
+        });
+      }
+    },
+    [cloud],
+  );
+
+  const moveFolder = React.useCallback(
+    async (id: string, parentId: string | null) => {
+      try {
+        await cloud.moveFolder(id, parentId);
+      } catch (error) {
+        // A cycle or the depth cap is refused by the server with a sentence
+        // meant to be read, so it is shown verbatim.
+        toast("That move isn't possible", {
+          type: "error",
+          description:
+            error instanceof Error ? error.message : "Try again in a moment.",
+        });
+      }
+    },
+    [cloud],
+  );
+
+  const deleteFolder = React.useCallback(
+    async (id: string) => {
+      const target = cloud.folders.find((each) => each.id === id);
+      // The tile leaves with the same sand-away the files use, so a folder
+      // does not simply blink out of a grid that animates everything else.
+      const tile = rootRef.current?.querySelector<HTMLElement>(
+        `[data-folder-id="${id}"]`,
+      );
+      if (tile) await sandAway(tile);
+      try {
+        const deleted = await cloud.deleteFolder(id);
+        // Deleting the folder you are standing in moves you up a level.
+        if (id === folder) navigate(null);
+        toast(`“${target?.name ?? "Folder"}” moved to Trash`, {
+          description:
+            deleted.files > 0
+              ? `${deleted.files} file${deleted.files === 1 ? "" : "s"} went with it. Undo restores the folder and its contents.`
+              : "Undo brings the folder back.",
+        });
+      } catch (error) {
+        if (tile) void undoAway(tile);
+        toast("Couldn't delete that folder", {
+          type: "error",
+          description:
+            error instanceof Error ? error.message : "Try again in a moment.",
+        });
+      }
+    },
+    [cloud, folder, navigate],
+  );
+
   if (!storageEnabled) {
     const reason = REASON_TEXT[storageReason] ?? REASON_TEXT.unconfigured;
     return (
@@ -163,7 +279,7 @@ export function FilesView({
     <div className="min-w-0" ref={rootRef}>
       <PageHeader
         title="Cloud storage"
-        description="Everything this account keeps in its private bucket — chat screenshots, schedule documents and files you upload here."
+        description="Everything this account keeps in its private bucket — chat screenshots, schedule documents and files you upload here, in folders you choose."
         actions={
           <Button type="button" size="sm" variant="outline" onClick={() => {
             // The manager's own Upload button is the primary; this header one
@@ -182,6 +298,9 @@ export function FilesView({
         <ImageViewer selector="img[data-zoom]">
           <CloudFileManager
             files={cloud.files}
+            folders={cloud.folders}
+            path={cloud.path}
+            allFolders={cloud.allFolders}
             usage={cloud.usage}
             loading={cloud.isLoading && cloud.files.length === 0}
             query={query}
@@ -197,17 +316,27 @@ export function FilesView({
             onDelete={(ids) => void removeFiles(ids)}
             onRename={(id, name) => void cloud.rename(id, name)}
             onOpen={openFile}
+            onOpenFolder={navigate}
+            onCreateFolder={(name) => void createFolder(name)}
+            onRenameFolder={(id, name) => void renameFolder(id, name)}
+            onDeleteFolder={(id) => void deleteFolder(id)}
+            onMoveFolder={(id, parentId) => void moveFolder(id, parentId)}
+            onMoveFiles={(ids, folderId) => void moveFiles(ids, folderId)}
             emptyHint={
               uploadingCount + cloud.uploading > 0
                 ? undefined
-                : "Drop files here, or use Upload. Screenshots attached in a chat land here too."
+                : folder
+                  ? "This folder is empty. Upload something, or create a folder inside it."
+                  : "Drop files here, or use Upload. Screenshots attached in a chat land here too."
             }
           />
         </ImageViewer>
         {cloud.error ? (
-          <p role="status" className="mt-3 text-[12.5px] text-muted-foreground">
-            The library couldn&apos;t refresh just now. Your files are safe — try again
-            in a moment.
+          <p role="status" className="mt-3 text-[12.5px] leading-relaxed text-muted-foreground">
+            {/* The real reason, in the server's words. "Couldn't refresh" hid
+                a missing variable behind the same sentence as a network blip. */}
+            {cloud.error.message || "The library couldn't refresh just now."}{" "}
+            Your files are safe — try again in a moment.
           </p>
         ) : null}
       </div>

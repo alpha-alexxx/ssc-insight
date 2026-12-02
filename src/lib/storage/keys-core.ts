@@ -223,7 +223,7 @@ function looksLikeText(head: Uint8Array): boolean {
  *  - `chat` is what the composer sends to a vision model, so an mp4 there would
  *    be stored and then be useless to the model — images only;
  *  - `schedule` is what the plan importer parses — documents only;
- *  - `library` is an upload the user made on /files, where anything this app
+ *  - `library` is an upload the user made on /storage, where anything this app
  *    can name is allowed, because that page is a file store rather than a
  *    pipeline with a reader at the end.
  */

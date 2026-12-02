@@ -10,8 +10,16 @@ import {
   CLOUD_KIND_LABELS,
   formatBytes,
   type CloudFileView,
+  type CloudFolderView,
   type CloudUsageView,
 } from "@/lib/storage/file-view";
+import {
+  ConfirmFolderDelete,
+  FolderBreadcrumb,
+  FolderCard,
+  MoveToDialog,
+  type FolderCrumb,
+} from "./storage-folders";
 
 /* ─────────────────────────────────────────────────────────
  * CLOUD FILE MANAGER
@@ -25,9 +33,9 @@ import {
  *  - **Every colour is a token.** The registry copy paints `#0a0a0a` and
  *    `#ededed` on its own canvas; this one is paper in light and ink in dark,
  *    because it sits inside a themed page rather than replacing it.
- *  - **No folder tree.** The library is flat — there is no folder model — so
- *    the breadcrumb and the Shared/Starred/Recent rail are gone and a source
- *    filter took their job.
+ *  - **No rail.** The registry's Shared/Starred/Recent rail described a product
+ *    this is not; a source filter took its job, and the folder tree replaced
+ *    the rest.
  *  - **No upsell.** "Get 2 TB for $9.99/mo" described somebody else's product.
  *  - **No entry stagger.** A moving grid in a sheet reads as latency; the
  *    quiet transitions on hover, selection and the drop overlay carry the
@@ -35,9 +43,14 @@ import {
  *  - **Retention is visible.** A schedule document carries a "deletes in Nh"
  *    line, because a file that vanishes tomorrow should say so today.
  *
+ * Folders are optional by construction: pass none of the folder callbacks and
+ * this is the flat manager the composer's picker needs. Pass them and the same
+ * component becomes the nested one `/storage` shows — one component, two
+ * densities, because a second file manager would drift from this one.
+ *
  * It is fully controlled: the page and the picker sheet own query, view,
- * selection and the mutations, so the same component serves a 320px sheet and
- * a full-width page without branching.
+ * selection, the open folder and the mutations, so the same component serves a
+ * 320px sheet and a full-width page without branching.
  * ───────────────────────────────────────────────────────── */
 
 const KIND_ICON: Record<CloudFileView["kind"], IconName> = {
@@ -87,6 +100,23 @@ export interface CloudFileManagerProps {
   uploading?: number;
   emptyHint?: React.ReactNode;
   className?: string;
+
+  // ── folders (omitted entirely by the picker, which stays flat) ──────────
+  /** The open level's children. */
+  folders?: CloudFolderView[];
+  /** Ancestors of the open folder, root first. */
+  path?: FolderCrumb[];
+  /** Every live folder, flat — the "Move to…" ladder reads it. */
+  allFolders?: CloudFolderView[];
+  /** Navigate to a level; null is the root. */
+  onOpenFolder?: (id: string | null) => void;
+  onCreateFolder?: (name: string) => void;
+  onRenameFolder?: (id: string, name: string) => void;
+  onDeleteFolder?: (id: string) => void;
+  /** Move a folder into another (or to the root). */
+  onMoveFolder?: (id: string, parentId: string | null) => void;
+  /** File files the current selection into a folder (null = root). */
+  onMoveFiles?: (ids: string[], folderId: string | null) => void;
 }
 
 export function CloudFileManager({
@@ -109,12 +139,37 @@ export function CloudFileManager({
   uploading = 0,
   emptyHint,
   className,
+  folders = [],
+  path = [],
+  allFolders,
+  onOpenFolder,
+  onCreateFolder,
+  onRenameFolder,
+  onDeleteFolder,
+  onMoveFolder,
+  onMoveFiles,
 }: CloudFileManagerProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const depth = React.useRef(0);
   const [dragging, setDragging] = React.useState(false);
   const [renaming, setRenaming] = React.useState<string | null>(null);
   const [draft, setDraft] = React.useState("");
+  const [creating, setCreating] = React.useState(false);
+  const [newFolderName, setNewFolderName] = React.useState("");
+  const [renamingFolder, setRenamingFolder] = React.useState<string | null>(null);
+  const [folderDraft, setFolderDraft] = React.useState("");
+  const [deletingFolder, setDeletingFolder] =
+    React.useState<CloudFolderView | null>(null);
+  const [movingFiles, setMovingFiles] = React.useState(false);
+  const [movingFolder, setMovingFolder] = React.useState<CloudFolderView | null>(
+    null,
+  );
+  /** Which folder a drag is currently hovering, for the tile highlight. */
+  const [droppingFolder, setDroppingFolder] = React.useState<string | null>(null);
+  /** The folder being dragged, so a drop target knows what to nest. */
+  const draggedFolderId = React.useRef<string | null>(null);
+
+  const foldersEnabled = onOpenFolder !== undefined;
 
   const selectedSet = React.useMemo(() => new Set(selected), [selected]);
   const seatsLeft =
@@ -136,6 +191,20 @@ export function CloudFileManager({
     const name = draft.trim();
     setRenaming(null);
     if (target && name) onRename?.(target, name);
+  };
+
+  const commitNewFolder = () => {
+    const name = newFolderName.trim();
+    setCreating(false);
+    setNewFolderName("");
+    if (name) onCreateFolder?.(name);
+  };
+
+  const commitFolderRename = () => {
+    const target = renamingFolder;
+    const name = folderDraft.trim();
+    setRenamingFolder(null);
+    if (target && name) onRenameFolder?.(target, name);
   };
 
   const onDragEnter = (event: React.DragEvent) => {
@@ -175,6 +244,20 @@ export function CloudFileManager({
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
+      {/* ── folder path ─────────────────────────────────── */}
+      {foldersEnabled ? (
+        <FolderBreadcrumb
+          path={path}
+          onNavigate={onOpenFolder}
+          disabled={selected.length === 0}
+          onDropFiles={
+            onMoveFiles && selected.length > 0
+              ? (folderId) => onMoveFiles(selected, folderId)
+              : undefined
+          }
+        />
+      ) : null}
+
       {/* ── toolbar ─────────────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-2">
         <label
@@ -254,6 +337,20 @@ export function CloudFileManager({
           ))}
         </div>
 
+        {onCreateFolder ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setCreating(true);
+              setNewFolderName("");
+            }}
+          >
+            <Icon name="folder" size={13} />
+            New folder
+          </Button>
+        ) : null}
         <Button
           type="button"
           size="sm"
@@ -307,13 +404,129 @@ export function CloudFileManager({
 
       {/* ── the library ─────────────────────────────────── */}
       <div className="min-h-0 flex-1 overflow-y-auto">
+        {/* Folders first: a level is folders, then files — the order every
+            file manager uses, and the one that makes "go deeper" obvious. */}
+        {foldersEnabled && (folders.length > 0 || creating) ? (
+          <div className="mb-3">
+            <ul
+              className={cn(
+                "grid gap-2",
+                view === "grid"
+                  ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+                  : "grid-cols-1",
+              )}
+            >
+              {creating ? (
+                <li>
+                  <div className="flex items-center gap-2 rounded-xl bg-card px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--primary)]">
+                    <Icon
+                      name="folder"
+                      size={18}
+                      className="shrink-0 text-muted-foreground"
+                    />
+                    <input
+                      autoFocus
+                      value={newFolderName}
+                      onChange={(event) => setNewFolderName(event.target.value)}
+                      onBlur={commitNewFolder}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") commitNewFolder();
+                        if (event.key === "Escape") {
+                          setCreating(false);
+                          setNewFolderName("");
+                        }
+                      }}
+                      aria-label="New folder name"
+                      placeholder="Folder name"
+                      className="min-w-0 flex-1 rounded-md bg-background px-2 py-1 text-[13px] ring-1 ring-ring/40 outline-none"
+                    />
+                  </div>
+                </li>
+              ) : null}
+              {folders.map((folder) => (
+                <li key={folder.id} data-drop-folder={folder.id}>
+                  {renamingFolder === folder.id ? (
+                    <div className="flex items-center gap-2 rounded-xl bg-card px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--primary)]">
+                      <Icon
+                        name="folder"
+                        size={18}
+                        className="shrink-0 text-muted-foreground"
+                      />
+                      <input
+                        autoFocus
+                        value={folderDraft}
+                        onChange={(event) => setFolderDraft(event.target.value)}
+                        onBlur={commitFolderRename}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") commitFolderRename();
+                          if (event.key === "Escape") setRenamingFolder(null);
+                        }}
+                        aria-label="New folder name"
+                        className="min-w-0 flex-1 rounded-md bg-background px-2 py-1 text-[13px] ring-1 ring-ring/40 outline-none"
+                      />
+                    </div>
+                  ) : (
+                    <FolderCard
+                      folder={folder}
+                      selected={droppingFolder === folder.id}
+                      onOpen={() => onOpenFolder?.(folder.id)}
+                      onRename={
+                        onRenameFolder
+                          ? () => {
+                              setRenamingFolder(folder.id);
+                              setFolderDraft(folder.name);
+                            }
+                          : undefined
+                      }
+                      onDelete={
+                        onDeleteFolder
+                          ? () => setDeletingFolder(folder)
+                          : undefined
+                      }
+                      onMove={
+                        onMoveFolder ? () => setMovingFolder(folder) : undefined
+                      }
+                      onDropFiles={
+                        onMoveFiles && selected.length > 0
+                          ? () => {
+                              setDroppingFolder(null);
+                              onMoveFiles(selected, folder.id);
+                            }
+                          : undefined
+                      }
+                      onDragStartFolder={
+                        onMoveFolder
+                          ? () => {
+                              draggedFolderId.current = folder.id;
+                            }
+                          : undefined
+                      }
+                      onDropFolder={
+                        onMoveFolder
+                          ? () => {
+                              const moving = draggedFolderId.current;
+                              draggedFolderId.current = null;
+                              if (moving && moving !== folder.id)
+                                onMoveFolder(moving, folder.id);
+                            }
+                          : undefined
+                      }
+                      canDrag={Boolean(onMoveFolder)}
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
         {loading ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {Array.from({ length: 6 }, (_, index) => (
               <Skeleton key={index} className="h-24 rounded-xl" />
             ))}
           </div>
-        ) : files.length === 0 ? (
+        ) : files.length === 0 && folders.length > 0 ? null : files.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-xl bg-muted/40 px-6 py-10 text-center">
             <Icon name="cloud" size={22} className="text-muted-foreground/70" />
             <p className="text-[13.5px] font-medium text-foreground">
@@ -456,6 +669,18 @@ export function CloudFileManager({
             {maxSelection !== undefined ? ` of ${maxSelection}` : ""}
           </span>
           <span className="flex-1" />
+          {onMoveFiles ? (
+            <button
+              type="button"
+              onClick={() => setMovingFiles(true)}
+              className={cn(
+                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium hover:bg-background/15",
+                FOCUS,
+              )}
+            >
+              Move to…
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => onDelete(selected)}
@@ -493,6 +718,50 @@ export function CloudFileManager({
             PNG, JPEG or WebP for chat; PDF, Office, CSV or text for schedules
           </p>
         </div>
+      ) : null}
+
+      {/* ── folder dialogs ──────────────────────────────── */}
+      {onMoveFiles ? (
+        <MoveToDialog
+          open={movingFiles}
+          onOpenChange={setMovingFiles}
+          folders={allFolders ?? folders}
+          movingLabel={
+            selected.length === 1
+              ? "1 file"
+              : `${selected.length} files`
+          }
+          onPick={(folderId) => onMoveFiles(selected, folderId)}
+        />
+      ) : null}
+      {onMoveFolder ? (
+        <MoveToDialog
+          open={movingFolder !== null}
+          onOpenChange={(next) => {
+            if (!next) setMovingFolder(null);
+          }}
+          folders={allFolders ?? folders}
+          movingLabel={movingFolder?.name ?? ""}
+          title="Move folder to…"
+          // The folder cannot become its own parent, nor be dropped inside its
+          // own subtree — the ladder greys those out instead of failing later.
+          excludeId={movingFolder?.id ?? null}
+          onPick={(parentId) => {
+            const target = movingFolder;
+            setMovingFolder(null);
+            if (target) onMoveFolder(target.id, parentId);
+          }}
+        />
+      ) : null}
+      {onDeleteFolder ? (
+        <ConfirmFolderDelete
+          folder={deletingFolder}
+          onCancel={() => setDeletingFolder(null)}
+          onConfirm={(folder) => {
+            setDeletingFolder(null);
+            onDeleteFolder(folder.id);
+          }}
+        />
       ) : null}
     </section>
   );
