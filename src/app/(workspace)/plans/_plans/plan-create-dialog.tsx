@@ -20,12 +20,12 @@ import type {
 } from "@/lib/queries/plans";
 
 /**
- * Start a plan by hand: a name and its first row.
+ * Start a schedule by hand: a name and its first row.
  *
- * A plan is never empty — its date range is derived from its items — so the
- * first row is part of creating one, and further rows are added from the plan's
- * own detail. That is one honest step instead of a plan that renders nowhere on
- * the calendar until something else is added.
+ * A schedule is never empty — its date range is derived from its rows — so the
+ * first row is part of creating one, and further rows are added from the
+ * schedule's own detail. That is one honest step instead of a schedule that
+ * renders nowhere on the calendar until something else is added.
  */
 export function PlanCreateDialog({
   open,
@@ -68,11 +68,11 @@ export function PlanCreateDialog({
 
   const submit = async () => {
     if (!title.trim()) {
-      setError("Give the plan a name.");
+      setError("Give the schedule a name.");
       return;
     }
     if (!itemTitle.trim()) {
-      setError("Add the first item — a plan needs at least one row.");
+      setError("Add the first row — a schedule needs at least one row.");
       return;
     }
     const item: PlanItemCreateInput = {
@@ -87,7 +87,7 @@ export function PlanCreateDialog({
       await onCreate({ title: title.trim(), items: [item] });
       onOpenChange(false);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Couldn't create the plan.");
+      setError(cause instanceof Error ? cause.message : "Couldn't create the schedule.");
     } finally {
       setSaving(false);
     }
@@ -97,7 +97,7 @@ export function PlanCreateDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="New plan"
+      title="New schedule"
       description="A schedule of your own — separate from the study plan and from personal tasks."
       size="md"
       dismissible={!saving}
@@ -107,14 +107,14 @@ export function PlanCreateDialog({
             Cancel
           </Button>
           <Button size="sm" loading={saving} onClick={() => void submit()}>
-            Create plan
+            Create schedule
           </Button>
         </div>
       )}
     >
       <div className="flex flex-col gap-4 py-1">
         <Input
-          label="Plan name"
+          label="Schedule name"
           value={title}
           maxLength={PLAN_LIMITS.title}
           onValueChange={setTitle}
@@ -122,7 +122,7 @@ export function PlanCreateDialog({
           placeholder="November institute schedule"
         />
         <Input
-          label="First item"
+          label="First row"
           value={itemTitle}
           maxLength={PLAN_LIMITS.itemTitle}
           onValueChange={setItemTitle}

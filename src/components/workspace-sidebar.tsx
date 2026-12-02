@@ -51,7 +51,7 @@ export const VIEW_META: Record<
 > = {
   dashboard: { label: "Dashboard", icon: "dashboard" },
   calendar: { label: "Study calendar", icon: "calendar" },
-  plans: { label: "Plans", icon: "notebookPen" },
+  plans: { label: "Custom schedules", icon: "calendarCheck" },
   tasks: { label: "My tasks", icon: "list" },
   plan: { label: "Daily plan", icon: "clipboardList" },
   history: { label: "Mock history", icon: "history" },
@@ -66,14 +66,30 @@ export const VIEW_META: Record<
 
 export const NAV_GROUPS: {
   label: string;
-  items: { view: AppView; label: string; href: string | (() => string) }[];
+  items: {
+    view: AppView;
+    label: string;
+    href: string | (() => string);
+    /**
+     * Demoted child row: expanded mode renders it as a compact, indented
+     * text row beneath the row above it (no icon, smaller type) — the
+     * folded rail keeps the plain icon button. "Custom schedules" rides
+     * under "Study calendar" this way: same workspace, quieter entry.
+     */
+    subtle?: boolean;
+  }[];
 }[] = [
   {
     label: "Study planner",
     items: [
       { view: "dashboard", label: "Dashboard", href: VIEW_HREF.dashboard },
       { view: "calendar", label: "Study calendar", href: VIEW_HREF.calendar },
-      { view: "plans", label: "Plans", href: VIEW_HREF.plans },
+      {
+        view: "plans",
+        label: "Custom schedules",
+        href: VIEW_HREF.plans,
+        subtle: true,
+      },
       { view: "plan", label: "Today's plan", href: planHref },
       { view: "tasks", label: "My tasks", href: VIEW_HREF.tasks },
     ],
@@ -117,12 +133,17 @@ function NavItem({
   expanded,
   onNavigate,
 }: {
-  item: { view: AppView; label: string; href: string };
+  item: { view: AppView; label: string; href: string; subtle?: boolean };
   active: boolean;
   expanded: boolean;
   onNavigate: () => void;
 }) {
   const isTodayPlan = item.view === "plan";
+  /* Demoted child row (expanded only): no icon, indented so its label sits
+     exactly under the parent row's label (px-3 + 16px icon + gap-2.5), one
+     step smaller and quieter. The folded rail ignores `subtle` — icon buttons
+     have no indent to express. */
+  const isSubtleRow = expanded === true && item.subtle === true;
 
   const link = (
     <AnimateIcon animateOnHover animateOnTap asChild>
@@ -132,24 +153,30 @@ function NavItem({
         onClick={onNavigate}
         data-liquid-nav={item.view}
         className={cn(
-          "group relative flex h-9 items-center rounded-xl text-[13px] outline-none transition-[color,background-color] duration-200 focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
-          expanded
-            ? "w-full justify-start gap-2.5 px-3"
-            : "mx-auto size-9 justify-center px-0",
+          "group relative flex items-center rounded-xl outline-none transition-[color,background-color] duration-200 focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
+          isSubtleRow
+            ? "h-8 w-full justify-start pl-[38px] pr-3 text-[12px]"
+            : expanded
+              ? "h-9 w-full justify-start gap-2.5 px-3 text-[13px]"
+              : "mx-auto size-9 justify-center px-0",
           // Active background is painted and animated by LiquidNav behind the list.
           active
             ? "font-semibold text-primary-foreground"
-            : "font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+            : isSubtleRow
+              ? "font-normal text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+              : "font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground",
         )}
       >
-        <span
-          className={cn(
-            "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
-            !active && "text-muted-foreground group-hover:text-foreground",
-          )}
-        >
-          <PlainIcon name={VIEW_META[item.view].icon} size={16} tone="current" />
-        </span>
+        {(!expanded || !item.subtle) && (
+          <span
+            className={cn(
+              "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
+              !active && "text-muted-foreground group-hover:text-foreground",
+            )}
+          >
+            <PlainIcon name={VIEW_META[item.view].icon} size={16} tone="current" />
+          </span>
+        )}
 
         {expanded && (
           <>
@@ -578,8 +605,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                         active={view === item.view}
                         expanded={expanded}
                         onNavigate={onNavigate}
-                      />
-                    </li>
+                      />                    </li>
                   ))}
 
                   {/* Mock-Logging Action CTA: Styled with a primary-tinted surface so it

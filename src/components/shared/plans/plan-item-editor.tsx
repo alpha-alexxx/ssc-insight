@@ -18,11 +18,11 @@ import {
 } from "@/lib/plans/model";
 
 /**
- * One plan item, edited in place — the dialog shared by the calendar's day
+ * One schedule row, edited in place — the dialog shared by the calendar's day
  * panel and the `/plans` workspace, so a row typed in either place behaves
  * identically.
  *
- * The form is deliberately plain: a plan item is a schedule line, not a task
+ * The form is deliberately plain: a schedule row is a dated line, not a task
  * record. Time is a real `<input type="time">` (a native picker on every
  * phone), stored as minutes after IST midnight; duration is a short preset
  * list because a 47-minute block is not a thing anyone schedules on purpose.
@@ -130,15 +130,15 @@ export function PlanItemEditor({
   const save = async () => {
     const title = draft.title.trim();
     if (!title) {
-      setTitleError("Give the item a title.");
+      setTitleError("Give the row a title.");
       return;
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date)) {
-      toast.error("Choose a date for this item");
+      toast.error("Choose a date for this row");
       return;
     }
     if (!destination) {
-      toast.error("Choose a plan first");
+      toast.error("Choose a schedule first");
       return;
     }
     setSaving(true);
@@ -154,11 +154,11 @@ export function PlanItemEditor({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={item ? "Edit plan item" : "Add to a plan"}
+      title={item ? "Edit schedule row" : "Add to a schedule"}
       description={
         item
           ? "A row of your own schedule — separate from the study plan and your personal tasks."
-          : "Plan rows appear on the calendar under My plans."
+          : "Schedule rows appear on the calendar under Custom schedules."
       }
       size="md"
       dismissible={!saving}
@@ -185,7 +185,7 @@ export function PlanItemEditor({
               Cancel
             </Button>
             <Button size="sm" loading={saving} onClick={() => void save()}>
-              {item ? "Save item" : "Add item"}
+              {item ? "Save row" : "Add row"}
             </Button>
           </div>
         </div>
@@ -194,7 +194,7 @@ export function PlanItemEditor({
       <div className="flex flex-col gap-4 py-1">
         {!item && plans.length > 1 && (
           <Select
-            label="Plan"
+            label="Schedule"
             options={planOptions}
             value={destination || null}
             onValueChange={(value) => {

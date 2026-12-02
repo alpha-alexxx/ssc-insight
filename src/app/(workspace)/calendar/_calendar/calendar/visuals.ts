@@ -50,7 +50,7 @@ export const LAYER_META: Record<
     tick: "bg-primary",
   },
   plans: {
-    label: "My plans",
+    label: "Custom schedules",
     icon: "book",
     /* Written in pencil: a dashed rule on the paper surface, no wash. */
     swatch: "bg-background border-l-2 border-dashed border-l-primary",

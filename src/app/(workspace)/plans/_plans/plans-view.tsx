@@ -26,16 +26,17 @@ import type { usePlansData } from "@/components/use-plans-data";
 import { PlanCreateDialog } from "./plan-create-dialog";
 
 /**
- * The plans workspace.
+ * The custom schedules workspace.
  *
- * A plan is a schedule document, not a task list: the table's rows are plans,
- * and a row opens into its dated items. Everything a person can do to a plan
- * lives in that detail — add a row, edit one, delete the plan — so the table
- * never grows a menu per row.
+ * A schedule is a dated plan document, not a task list: the table's rows are
+ * schedules, and a row opens into its dated items. Everything a person can do
+ * to a schedule lives in that detail — add a row, edit one, delete the
+ * schedule — so the table never grows a menu per row.
  *
- * The two ways to start a plan are deliberately separate buttons: **New plan**
- * for a hand-written schedule, **Import from a file** for a PDF/Word/Excel/CSV/
- * text document read by AI. Import is a review, never a silent write.
+ * The two ways to start a schedule are deliberately separate buttons:
+ * **New schedule** for a hand-written plan, **Import from a file** for a PDF/
+ * Word/Excel/CSV/text document read by AI. Import is a review, never a silent
+ * write.
  */
 export function PlansView({
   plansApi,
@@ -91,7 +92,7 @@ export function PlansView({
     () => [
       {
         key: "title",
-        header: "Plan",
+        header: "Schedule",
         sortable: true,
         searchable: true,
         card: "title",
@@ -150,15 +151,15 @@ export function PlansView({
         editor.item.id,
         values as PlanItemPatchInput,
       );
-      if (ok) toast.success("Plan item saved", { description: values.title });
+      if (ok) toast.success("Schedule row saved", { description: values.title });
       return ok;
     }
     try {
       await appendItems(targetPlanId, [values]);
-      toast.success("Item added", { description: values.title });
+      toast.success("Row added", { description: values.title });
       return true;
     } catch (cause) {
-      toast.error("Couldn't add the item", {
+      toast.error("Couldn't add the row", {
         description: cause instanceof Error ? cause.message : undefined,
       });
       return false;
@@ -168,21 +169,21 @@ export function PlansView({
   return (
     <div className="flex min-w-0 flex-col">
       <PageHeader
-        title="Plans"
+        title="Custom schedules"
         description="Schedules of your own — write one by hand or import a planning document. They sit beside the study plan on your calendar, never on top of it."
         icon={
           <span
             aria-hidden="true"
             className="hidden size-11 place-items-center rounded-2xl bg-primary/10 text-primary shadow-[inset_0_0_0_1px_var(--border)] sm:grid"
           >
-            <PlainIcon name="book" size={20} />
+            <PlainIcon name="calendarCheck" size={20} />
           </span>
         }
         meta={
           <>
             <span className="inline-flex items-center gap-1.5 tabular-nums">
               <PlainIcon name="layers" size={12} />
-              {totals.plans} {totals.plans === 1 ? "plan" : "plans"}
+              {totals.plans} {totals.plans === 1 ? "schedule" : "schedules"}
             </span>
             <span aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1.5 tabular-nums">
@@ -194,7 +195,7 @@ export function PlansView({
         actions={
           <>
             <Button size="sm" onClick={openCreate}>
-              <PlainIcon name="plus" size={13} /> New plan
+              <PlainIcon name="plus" size={13} /> New schedule
             </Button>
             <Button variant="outline" size="sm" onClick={openImport}>
               <PlainIcon name="upload" size={13} /> Import from a file
@@ -206,7 +207,7 @@ export function PlansView({
       {error && (
         <Alert
           tone="danger"
-          title="Your plans couldn't load"
+          title="Your schedules couldn't load"
           className="mt-4"
           action={
             <Button variant="outline" size="sm" onClick={() => void refresh()}>
@@ -222,15 +223,15 @@ export function PlansView({
         <div className="mt-6 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)] sm:p-8">
           <EmptyState
             scene="inbox"
-            title="No plans yet"
-            description="A plan is a dated schedule — a coaching institute's monthly sheet, a revision timetable, a test series. Write the first row by hand, or drop the PDF your institute sent."
+            title="No custom schedules yet"
+            description="A custom schedule is a dated timetable of your own — a coaching institute's monthly sheet, a revision plan, a test series. Write the first row by hand, or drop the PDF your institute sent."
           >
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Button size="sm" onClick={openImport}>
                 <PlainIcon name="upload" size={13} /> Import from a file
               </Button>
               <Button variant="outline" size="sm" onClick={openCreate}>
-                <PlainIcon name="plus" size={13} /> New plan
+                <PlainIcon name="plus" size={13} /> New schedule
               </Button>
             </div>
           </EmptyState>
@@ -240,10 +241,10 @@ export function PlansView({
           <DataTable
             columns={columns}
             rows={rows}
-            noun={["plan", "plans"]}
-            label="Your plans"
+            noun={["schedule", "schedules"]}
+            label="Your custom schedules"
             pageSize={10}
-            searchPlaceholder="Search plans"
+            searchPlaceholder="Search schedules"
             renderDetail={(plan) => (
               <PlanDetail
                 plan={plan}
@@ -253,7 +254,7 @@ export function PlansView({
                 onDeletePlan={() => setConfirm(plan)}
                 onDeleteItem={async (item) => {
                   await deleteItem(plan.id, item.id);
-                  toast.success("Item removed", { description: item.title });
+                  toast.success("Row removed", { description: item.title });
                 }}
               />
             )}
@@ -268,7 +269,7 @@ export function PlansView({
         date={todayIso()}
         onCreate={async (input) => {
           const plan = await createPlan(input);
-          toast.success("Plan created", { description: plan.title });
+          toast.success("Schedule created", { description: plan.title });
           return plan;
         }}
       />
@@ -296,7 +297,7 @@ export function PlansView({
         onSubmit={saveItem}
         onDelete={async (planId, itemId) => {
           await deleteItem(planId, itemId);
-          toast.success("Item removed");
+          toast.success("Row removed");
         }}
       />
 
@@ -305,7 +306,7 @@ export function PlansView({
         onOpenChange={(open) => {
           if (!open) setConfirm(null);
         }}
-        title="Delete this plan?"
+        title="Delete this schedule?"
         description="Its rows leave your calendar. This cannot be undone from the app."
         size="sm"
         dismissible={!deleting}
@@ -323,10 +324,10 @@ export function PlansView({
                 setDeleting(true);
                 try {
                   await deletePlan(confirm.id);
-                  toast.success("Plan deleted", { description: confirm.title });
+                  toast.success("Schedule deleted", { description: confirm.title });
                   close();
                 } catch (cause) {
-                  toast.error("Couldn't delete the plan", {
+                  toast.error("Couldn't delete the schedule", {
                     description: cause instanceof Error ? cause.message : undefined,
                   });
                 } finally {
@@ -334,7 +335,7 @@ export function PlansView({
                 }
               }}
             >
-              Delete plan
+              Delete schedule
             </Button>
           </div>
         )}
@@ -349,7 +350,7 @@ export function PlansView({
   );
 }
 
-/** One plan's items, grouped by date — the table row's open detail. */
+/** One schedule's rows, grouped by date — the table row's open detail. */
 function PlanDetail({
   plan,
   onOpenCalendar,
