@@ -37,7 +37,7 @@ const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(60),
   q: z.string().trim().max(120).optional(),
   kind: z.string().max(20).optional(),
-  source: z.enum(["chat", "schedule"]).optional(),
+  source: z.enum(["chat", "schedule", "library"]).optional(),
 });
 
 function requireStorage() {

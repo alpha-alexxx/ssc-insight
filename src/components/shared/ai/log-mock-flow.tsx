@@ -45,6 +45,11 @@ export type MockToolRun = {
   id: string;
   text: string;
   images: string[];
+  /**
+   * Cloud-storage screenshots by id, sent to the wire as ids — the server
+   * reads the bytes back, so a re-picked screenshot never uploads twice.
+   */
+  imageIds?: string[];
   signal?: AbortSignal;
 };
 
@@ -520,6 +525,7 @@ export function LogMockFlow({
           body: JSON.stringify({
             text: next.text,
             ...(next.images.length ? { images: next.images } : {}),
+            ...(next.imageIds?.length ? { imageIds: next.imageIds } : {}),
           }),
         },
         { onReasoning: (text) => setReasoning((prev) => prev + text) },

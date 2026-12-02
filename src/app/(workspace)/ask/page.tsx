@@ -1,5 +1,6 @@
 import type { Viewport } from "next";
 import { requireUser } from "@/lib/auth/require-user";
+import { isStorageEnabled } from "@/lib/storage/config";
 import { AskRoute } from "./_ask/ask-route";
 
 export const dynamic = "force-dynamic";
@@ -25,5 +26,10 @@ export const viewport: Viewport = {
  */
 export default async function AskPage() {
   const { name } = await requireUser();
-  return <AskRoute firstName={name ? name.split(/\s+/)[0] : undefined} />;
+  return (
+    <AskRoute
+      firstName={name ? name.split(/\s+/)[0] : undefined}
+      storageEnabled={isStorageEnabled()}
+    />
+  );
 }

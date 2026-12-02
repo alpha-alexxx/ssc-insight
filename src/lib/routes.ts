@@ -26,6 +26,7 @@ export const VIEW_PATH = {
   performance: "/performance",
   add: "/add",
   ask: "/ask",
+  files: "/files",
   errorLog: "/error-log",
   trash: "/trash",
   settings: "/settings",

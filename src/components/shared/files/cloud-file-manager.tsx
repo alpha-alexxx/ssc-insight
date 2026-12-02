@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Button } from "@/components/button";
+import { GrainReveal } from "@/components/grain-reveal";
 import { Icon, type IconName } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { cn } from "@/lib/utils";
@@ -376,6 +377,7 @@ export function CloudFileManager({
                 return (
                   <tr
                     key={file.id}
+                    data-file-id={file.id}
                     data-selected={selectedSet.has(file.id)}
                     className="border-b border-border/60 data-[selected=true]:bg-primary/5"
                   >
@@ -514,6 +516,7 @@ function FileCard({
   const thumbnail = file.kind === "image" && file.url;
   return (
     <div
+      data-file-id={file.id}
       data-selected={selected}
       className={cn(
         "group relative flex h-full flex-col overflow-hidden rounded-xl bg-card ring-1 ring-inset ring-border/70 transition-[box-shadow,transform] duration-200 motion-reduce:transition-none",
@@ -523,14 +526,20 @@ function FileCard({
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted/60">
         {thumbnail ? (
-          // Signed URLs point at the private bucket; the CSP already allows
-          // https images, and the URL expires rather than the object leaking.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          /* The tile gathers from its own grains on load (grain-reveal); the
+             data attributes are what let the surrounding image viewer find
+             and open it. Without bucket CORS the reveal sharpens from a blur
+             instead of reading pixels — it never fails. */
+          <GrainReveal
             src={file.url ?? ""}
-            alt=""
-            loading="lazy"
-            className="size-full object-cover"
+            status="ready"
+            alt={file.name}
+            imgProps={{
+              "data-zoom": "",
+              "data-full": file.url ?? undefined,
+              loading: "lazy",
+            }}
+            className="size-full"
           />
         ) : (
           <span className="grid size-full place-items-center text-muted-foreground">

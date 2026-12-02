@@ -93,7 +93,7 @@ function drawGather(ctx: CanvasRenderingContext2D, shot: Snapshot, grains: Grain
   ctx.globalAlpha = 1;
 }
 
-export function GrainReveal({ src, status, progress, alt, crossOrigin, onReady, onRetry, labels, className }: GrainRevealProps) {
+export function GrainReveal({ src, status, progress, alt, crossOrigin, onReady, onRetry, labels, className, imgProps }: GrainRevealProps) {
   const reduced = useReducedMotion();
   const { phase, onLoad, onError, imageRef, finish } = useArrival(src, status, onReady);
   const figure = React.useRef<HTMLElement>(null);
@@ -158,6 +158,7 @@ export function GrainReveal({ src, status, progress, alt, crossOrigin, onReady, 
           onLoad={onLoad}
           onError={onError}
           draggable={false}
+          {...imgProps}
           className="absolute inset-0 size-full object-cover"
           style={{
             opacity: shown ? 1 : 0,
