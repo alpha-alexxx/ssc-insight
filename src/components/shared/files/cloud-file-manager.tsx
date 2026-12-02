@@ -45,6 +45,9 @@ const KIND_ICON: Record<CloudFileView["kind"], IconName> = {
   doc: "file",
   sheet: "report",
   text: "clipboard",
+  video: "play",
+  audio: "mic",
+  archive: "folder",
   other: "file",
 };
 

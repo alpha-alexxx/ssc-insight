@@ -1,0 +1,12 @@
+-- A third upload origin: files the user adds on /files itself.
+--
+-- The allowlist is per source, and that split is load-bearing: `chat` is what
+-- the composer sends to a vision model (images only, because a model cannot
+-- read an mp4), `schedule` is what the plan importer parses (documents only),
+-- and `library` is a plain file store with no reader at the end, so it accepts
+-- images, documents, video, audio and archives.
+--
+-- Additive and idempotent, matching the 20261119000000_ai_protocols precedent;
+-- an app rollback after this migration keeps working because nothing else
+-- changes and no row is rewritten.
+ALTER TYPE "ssc_insight"."CloudFileSource" ADD VALUE IF NOT EXISTS 'library';

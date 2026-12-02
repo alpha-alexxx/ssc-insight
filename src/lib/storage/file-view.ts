@@ -63,5 +63,8 @@ export const CLOUD_KIND_LABELS: Record<CloudFileKind, string> = {
   doc: "Document",
   sheet: "Spreadsheet",
   text: "Text",
+  video: "Video",
+  audio: "Audio",
+  archive: "Archive",
   other: "File",
 };
