@@ -121,8 +121,18 @@ export function mimeForKind(kind: CloudFileKind): string {
  * ever misconfigured.
  */
 export function objectKey(userId: string, fileId: string): string {
+  return `${objectKeyPrefix(userId)}${fileId}`;
+}
+
+/**
+ * The full owner prefix including the `v1/` lead — the check `complete` runs
+ * to prove a presigned object key was issued by this server for THIS account,
+ * and is not a client-forged path into someone else's prefix. It must match
+ * `objectKey` exactly, or every legitimate claim fails.
+ */
+export function objectKeyPrefix(userId: string): string {
   const owner = createHash("sha256").update(userId, "utf8").digest("hex").slice(0, 16);
-  return `v1/${owner}/${fileId}`;
+  return `${OBJECT_KEY_PREFIX}${owner}/`;
 }
 
 /** Version tag of the key layout, so a layout change can be swept precisely. */

@@ -1,0 +1,78 @@
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { ok, readBody } from "@/lib/api";
+import { defineRoute } from "@/lib/route-handler";
+import { presignPutUrl } from "@/lib/storage/client";
+import { storageConfig } from "@/lib/storage/config";
+import { StorageError } from "@/lib/storage/errors";
+import { objectKey } from "@/lib/storage/keys-core";
+import { presignDecision } from "@/lib/storage/presign-core";
+import { usageFor } from "@/lib/storage/store";
+
+export const runtime = "nodejs";
+
+/**
+ * Step one of a large upload: ask for a URL.
+ *
+ * Files over the proxied ceiling (4 MiB) cannot ride the app's own API — the
+ * platform caps request bodies near 4.5 MB — so the browser PUTs them straight
+ * to the bucket with a URL signed for exactly one key, one content type and a
+ * bounded window. Every refusal that doesn't need the bytes happens HERE:
+ * type, size and quota, so a doomed upload never moves.
+ *
+ * No row exists yet; `POST /api/files/complete` claims it after the bytes land.
+ */
+const bodySchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  contentType: z.string().trim().min(3).max(120),
+  byteSize: z.number().int().positive(),
+  source: z.enum(["chat", "schedule", "library"]),
+});
+
+export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => {
+  const config = storageConfig();
+  if (!config.enabled)
+    throw new StorageError(
+      "STORAGE_UNCONFIGURED",
+      "Cloud storage is not configured on this deployment.",
+      503,
+    );
+
+  const body = bodySchema.parse(await readBody(request, 4 * 1024));
+  const usage = await usageFor(user.id);
+  const decision = presignDecision({
+    byteSize: body.byteSize,
+    contentType: body.contentType,
+    source: body.source,
+    usage,
+    limits: {
+      quotaBytes: config.quotaBytes,
+      quotaFiles: config.quotaFiles,
+      maxUploadBytes: config.maxUploadBytes,
+    },
+  });
+  if (!decision.ok)
+    throw new StorageError(
+      decision.code === "UNSUPPORTED"
+        ? "STORAGE_UNSUPPORTED_TYPE"
+        : decision.code === "QUOTA_BYTES"
+          ? "STORAGE_QUOTA_BYTES"
+          : decision.code === "QUOTA_FILES"
+            ? "STORAGE_QUOTA_FILES"
+            : "STORAGE_FILE_TOO_LARGE",
+      decision.message,
+      decision.code === "UNSUPPORTED" ? 415 : 413,
+    );
+
+  // The key is issued here, never accepted from the client: the browser cannot
+  // aim the upload into a foreign prefix, and `complete` re-checks the prefix.
+  const key = objectKey(user.id, randomUUID());
+  const { url, headers } = presignPutUrl(key, body.contentType);
+
+  return ok({
+    uploadUrl: url,
+    objectKey: key,
+    putHeaders: headers,
+    expiresInSeconds: config.presignTtlSeconds,
+  });
+});

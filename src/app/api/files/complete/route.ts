@@ -1,0 +1,91 @@
+import { z } from "zod";
+import { ok, readBody } from "@/lib/api";
+import { defineRoute } from "@/lib/route-handler";
+import { deleteObject, headObjectSize } from "@/lib/storage/client";
+import { storageConfig } from "@/lib/storage/config";
+import { StorageError } from "@/lib/storage/errors";
+import {
+  deleteAfterFor,
+} from "@/lib/storage/lifecycle-core";
+import { completeDecision } from "@/lib/storage/presign-core";
+import {
+  kindForMime,
+  objectKeyPrefix,
+  sanitiseFileName,
+} from "@/lib/storage/keys-core";
+import { insertFile } from "@/lib/storage/store";
+import { toFileView, toUsageView } from "@/lib/storage/view";
+
+export const runtime = "nodejs";
+
+/**
+ * Step three of a large upload: claim the row.
+ *
+ * The bytes are already in the bucket (or they are not, which is the first
+ * thing checked). This route proves the upload — key is ours, object exists,
+ * size matches the claim — and only then writes the row inside the same
+ * quota transaction the proxied path uses. A refused claim deletes the
+ * orphaned object, so a failed complete never leaks bytes into the bucket.
+ */
+const bodySchema = z.object({
+  objectKey: z.string().min(1).max(200),
+  name: z.string().trim().min(1).max(200),
+  contentType: z.string().trim().min(3).max(120),
+  byteSize: z.number().int().positive(),
+  /** The client's own hash of the bytes; dedupe uses it. */
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  source: z.enum(["chat", "schedule", "library"]),
+});
+
+export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => {
+  const config = storageConfig();
+  if (!config.enabled)
+    throw new StorageError(
+      "STORAGE_UNCONFIGURED",
+      "Cloud storage is not configured on this deployment.",
+      503,
+    );
+
+  const body = bodySchema.parse(await readBody(request, 4 * 1024));
+  const actual = await headObjectSize(body.objectKey);
+  const decision = completeDecision({
+    objectKey: body.objectKey,
+    expectedPrefix: objectKeyPrefix(user.id),
+    declaredSize: body.byteSize,
+    actualSize: actual,
+  });
+  if (!decision.ok) {
+    // An object that exists but fails its claim is deleted, not kept.
+    if (actual !== null) await deleteObject(body.objectKey).catch(() => undefined);
+    throw new StorageError(
+      decision.code === "FOREIGN_KEY" ? "STORAGE_NOT_FOUND" : "STORAGE_FILE_TOO_LARGE",
+      decision.message,
+      decision.code === "FOREIGN_KEY" ? 404 : 400,
+    );
+  }
+
+  try {
+    const result = await insertFile({
+      userId: user.id,
+      sha256: body.sha256,
+      objectKey: body.objectKey,
+      name: sanitiseFileName(body.name),
+      contentType: body.contentType,
+      kind: kindForMime(body.contentType),
+      byteSize: body.byteSize,
+      source: body.source,
+      deleteAfter: deleteAfterFor(body.source, new Date()),
+      extractionState: body.source === "schedule" ? "pending" : "not_applicable",
+      limits: { quotaBytes: config.quotaBytes, quotaFiles: config.quotaFiles },
+    });
+    return ok({
+      file: toFileView(result.record),
+      deduped: result.deduped,
+      usage: toUsageView(result.usage, config),
+    });
+  } catch (error) {
+    // The row was refused (quota, mostly): the object must not stay behind.
+    await deleteObject(body.objectKey).catch(() => undefined);
+    throw error;
+  }
+});

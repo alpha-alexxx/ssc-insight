@@ -397,6 +397,20 @@ AI is optional, **strictly read-only**, and server-only. It must fail closed wit
 
 ---
 
+## Cloud Storage
+
+Object storage for user files — Backblaze B2 by default, any S3-compatible provider by env: `STORAGE_ENDPOINT` (scheme optional; the B2 console prints a bare host), `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_KEY_ID`, `STORAGE_APPLICATION_KEY`. All five or none: absent hides the feature, partial reports `incomplete`, `STORAGE_DISABLED=true` is the kill switch. No S3 SDK — `src/lib/storage/` signs SigV4 by hand (`sigv4-core.ts`, tested against AWS's published signing-key vector).
+
+- **`CloudFile`** is the index, the quota ledger and the retention clock; bytes live in the bucket under `v1/<hash of userId>/<uuid>` — no user id, email or file name in a key. Dedupe is per owner on `sha256` (`@@unique([userId, sha256])`).
+- **Sources are allowlists, and the split is load-bearing**: `chat` takes images only (a vision model cannot read anything else), `schedule` documents only (the importer's parsers), `library` (uploads on `/files`) every storable kind — image, pdf, doc, sheet, text, video, audio, archive. `sniffMime` decides from magic bytes; ZIP is split by extension (`.zip` archive vs `.docx`/`.xlsx`) because OOXML is a ZIP container.
+- **Two upload paths**: ≤ 4 MiB proxies through `POST /api/files` (magic-byte sniffed server-side); larger files are presigned — `/api/files/presign` (type/size/quota refused before bytes move, key issued by the server) → browser PUT → `/api/files/complete`, which heads the object, checks the size claim and the server-issued key prefix, then inserts inside the quota transaction and deletes the object on refusal. Quota is 1 GB / 500 files. `/ask` always proxies (its images are downscaled first).
+- **Retention**: a chat image lives until deleted; a schedule document gets `deleteAfter = upload + 24h` written ONCE at upload (never re-based); Trash runs 15 days. `GET /api/cron/storage-cleanup` (`CRON_SECRET`, fails closed) is the ONLY job that deletes file rows AND their objects — `purgeExpiredTrash` deletes rows and would strand the bytes. A `pending` extraction protects its source for a 1-hour grace, and restoring a staged file clears its `deleteAfter` (an explicit "keep this").
+- **UI**: `/files` (subtle nav row under AI workspace, `VIEW_PATH.files`) renders `components/shared/files/cloud-file-manager.tsx` — adapted from Hyperblur's `app-file-manager` (registry original unimported in `components/hyperblur/`), token-painted, flat library, no folders, no upsell. Previews: `image-viewer` wraps the grid (`img[data-zoom]`, tiles render through `grain-reveal`), `video-player`, `track-player`, inline PDF iframe; archives/office get an honest "can't be opened here" card — this app never unzips. Delete plays `sand-away` and the toast's Undo restores from Trash for real. The composer's `+` menu offers Local Files / Cloud Storage; the picker sheet previews on click and seats up to 4 images per turn (2 on the inline-only path). Chat sends `imageIds` (server reads bytes back); `sendChat`'s extra params carry them and transcript-only previews.
+- **CSP**: `next.config.ts` adds `media-src`/`frame-src`/`connect-src`/`img-src blob:` for the storage origin only when the storage contract's own parser (`parseStorageConfig(process.env)`) reports `enabled` — next.config never touches `process.env.<NAME>` directly (the env layer's single-source rule), and the origin appears in the header manifest baked by `next build`, so storage variables must exist at build time. Unconfigured is byte-identical to the original policy. Bucket CORS (PUT/GET/HEAD from the app origin) is an ops requirement for large uploads and the video filmstrip.
+- Backups exclude cloud files entirely. Cloud files are never in the AI context.
+
+---
+
 ## Backup & Account Transfer
 
 `src/lib/backup.ts` is the client-safe format/planning layer; `src/lib/repository.ts` owns database export/import.
