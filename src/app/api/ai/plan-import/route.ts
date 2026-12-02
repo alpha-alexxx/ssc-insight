@@ -31,9 +31,9 @@ import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
 import {
   assertFileSize,
   extractDocumentText,
-  PLAN_IMPORT_MAX_BYTES,
 } from "@/lib/plans/documents";
-import { decodeBase64 } from "@/lib/plans/documents-core";
+import { getObject } from "@/lib/storage/client";
+import { getOwnedFile, setExtractionState } from "@/lib/storage/store";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -49,15 +49,15 @@ export const maxDuration = 120;
  * the generic database mapping in `apiError`.
  */
 
-/** Base64 is 4 characters per 3 bytes; the data-URL header is short. This lets
- * the route refuse an oversized upload before anything is decoded. */
-const MAX_DATA_CHARS = Math.ceil(PLAN_IMPORT_MAX_BYTES / 3) * 4 + 128;
-
+/**
+ * The document is uploaded to cloud storage FIRST (`POST /api/files` with
+ * `source=schedule`), so this route only carries an id. That keeps a 3 MB
+ * base64 blob out of the JSON body, and it is what gives the document its
+ * one-day retention: the row exists before the extraction starts and is swept
+ * a day later whether this ever runs again or not.
+ */
 const bodySchema = z.object({
-  fileName: z.string().trim().min(1).max(200),
-  mime: z.string().trim().max(120),
-  /** Raw base64 or a `data:<mime>;base64,…` URL. */
-  data: z.string().min(1).max(MAX_DATA_CHARS),
+  fileId: z.uuid(),
   /** The date the user says the plan starts; it is what turns a printed
    * "Day 12" into a real date. */
   planStartDate: z.iso.date().optional(),
@@ -100,32 +100,51 @@ export async function POST(request: Request) {
     );
     if (limit.outcome === "denied") throw aiRateLimited(limit.retryAfter);
 
-    const body = bodySchema.parse(await readBody(request, 4 * 1024 * 1024));
+    const body = bodySchema.parse(await readBody(request, 8 * 1024));
+
+    // Owner-scoped, live, and uploaded for a schedule. A foreign id is
+    // indistinguishable from a swept one, which is the correct answer to both.
+    const file = await getOwnedFile(userId, body.fileId);
+    if (!file || file.source !== "schedule")
+      throw new RequestError(
+        "That document is no longer available. Upload it again.",
+        404,
+      );
+
     let bytes: Uint8Array;
     try {
-      bytes = decodeBase64(body.data);
+      bytes = await getObject(file.objectKey);
     } catch {
       throw new RequestError(
-        "That file could not be read. Attach the document again.",
-        400,
+        "That document is no longer in cloud storage. Upload it again.",
+        404,
       );
     }
-    // The authoritative size check: the JSON body can carry whitespace the
-    // character cap above does not count.
+    // The sweep's one protection: while this is `pending` the source is not a
+    // candidate for deletion.
+    await setExtractionState(userId, file.id, "pending");
     assertFileSize(bytes.length);
 
     // Every parser failure is already a RequestError with a status the user can
     // act on (415 unsupported, 422 unreadable/empty, 413 too large).
-    const document = await extractDocumentText({
-      name: body.fileName,
-      mime: body.mime,
-      bytes,
-    });
-    if (!document.text.trim())
+    let document;
+    try {
+      document = await extractDocumentText({
+        name: file.name,
+        mime: file.contentType,
+        bytes,
+      });
+    } catch (error) {
+      await setExtractionState(userId, file.id, "failed");
+      throw error;
+    }
+    if (!document.text.trim()) {
+      await setExtractionState(userId, file.id, "failed");
       throw new RequestError(
         "This document has no readable text. Try a different copy of the file.",
         422,
       );
+    }
 
     const report: SanitizedReport = {
       text: document.text,
@@ -134,7 +153,7 @@ export async function POST(request: Request) {
     const planStartDate = body.planStartDate ?? null;
     const messages = planExtractionMessages({
       documentText: report,
-      fileName: body.fileName,
+      fileName: file.name,
       planStartDate,
     });
     const reservation = await reserveAiUsage(userId, {
@@ -178,6 +197,9 @@ export async function POST(request: Request) {
         providerCalls: 2,
         errorCode: code,
       });
+      // The source document is mine to account for: a failed read still counts
+      // as the extraction having finished, so the sweep can take it tomorrow.
+      await setExtractionState(userId, file.id, "failed");
       if (error instanceof AiError) throw error;
       console.error("AI plan extraction failed", {
         name: error instanceof Error ? error.name : "UnknownError",
@@ -194,6 +216,10 @@ export async function POST(request: Request) {
       tokensCharged: result.usage.totalTokens,
       providerCalls: result.providerCalls,
     });
+    // Extraction is done with the document; the row now waits out its day and
+    // is removed by the sweep rather than here, so a user reviewing rows can
+    // still re-open what they uploaded.
+    await setExtractionState(userId, file.id, "extracted");
 
     // A long document is read only up to the extractor's cap, and the review
     // surface must say so rather than quietly showing a partial plan.

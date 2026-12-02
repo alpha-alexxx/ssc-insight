@@ -32,6 +32,7 @@ import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
 import { aiRateLimited } from "@/lib/ai/errors";
 import { captureServerError } from "@/lib/error-capture";
 import type { AccountUser } from "@/lib/auth/session-policy";
+import { MAX_CLOUD_IMAGES, resolveImageIds } from "@/lib/storage/vision";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -47,6 +48,8 @@ const bodySchema = z
       .array(z.string().regex(IMAGE_DATA_URL, "Send a PNG, JPEG, or WebP image."))
       .max(2)
       .optional(),
+    /** Cloud-storage screenshots, by id — the same contract as chat. */
+    imageIds: z.array(z.uuid()).max(MAX_CLOUD_IMAGES).optional(),
     // The exam/tier the add form is scoped to; defaults to the active exam.
     examId: z.string().min(1).max(40).optional(),
     tierId: z.string().min(1).max(40).optional(),
@@ -54,10 +57,16 @@ const bodySchema = z
   // A screenshot alone is a complete input: the composer's field may be empty
   // and the scorecard may be the image. The length ceiling stays below, so an
   // over-long paste still answers 413 with its own actionable message.
-  .refine((body) => body.text.trim().length > 0 || (body.images?.length ?? 0) > 0, {
-    message: "Paste a scorecard or attach a screenshot.",
-    path: ["text"],
-  });
+  .refine(
+    (body) =>
+      body.text.trim().length > 0 ||
+      (body.images?.length ?? 0) > 0 ||
+      (body.imageIds?.length ?? 0) > 0,
+    {
+      message: "Paste a scorecard or attach a screenshot.",
+      path: ["text"],
+    },
+  );
 
 export async function POST(request: Request) {
   let user: AccountUser | null = null;
@@ -77,8 +86,17 @@ export async function POST(request: Request) {
     // Text may be short when a screenshot carries the scorecard, so the
     // transport limit must admit the images too (Vercel caps near 4.5 MB).
     const body = bodySchema.parse(await readBody(request, 4 * 1024 * 1024));
-    const images = body.images ?? [];
-    if (images.length) {
+    const inlineImages = body.images ?? [];
+    const imageIds = body.imageIds ?? [];
+    if (inlineImages.length + imageIds.length > MAX_CLOUD_IMAGES)
+      throw new AiError(
+        "AI_INPUT_TOO_LARGE",
+        `Attach up to ${MAX_CLOUD_IMAGES} images in one message.`,
+        400,
+        undefined,
+        "none",
+      );
+    if (inlineImages.length || imageIds.length) {
       if (!config.visionEnabled)
         throw new AiError(
           "AI_VISION_DISABLED",
@@ -87,14 +105,20 @@ export async function POST(request: Request) {
           undefined,
           "none",
         );
-      const imageChars = images.reduce((total, url) => total + url.length, 0);
-      if (imageChars > MAX_IMAGE_CHARS)
-        throw new AiError(
-          "AI_INPUT_TOO_LARGE",
-          "Those images are too large. Attach one or two screenshots.",
-          413,
-        );
     }
+    const imageChars = inlineImages.reduce((total, url) => total + url.length, 0);
+    if (imageChars > MAX_IMAGE_CHARS)
+      throw new AiError(
+        "AI_INPUT_TOO_LARGE",
+        "Those images are too large. Attach one or two screenshots.",
+        413,
+      );
+    // Cloud images are read after the cheap validation, so a bad request never
+    // costs a bucket round trip.
+    const images = [
+      ...(await resolveImageIds(userId, imageIds)),
+      ...inlineImages,
+    ];
     if (body.text.length > MAX_EXTRACT_CHARS)
       throw new AiError(
         "AI_INPUT_TOO_LARGE",

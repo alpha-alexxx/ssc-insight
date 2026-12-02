@@ -21,7 +21,13 @@ export const TRASH_EXPIRING_DAYS = 3;
 /** Cap on one bulk restore/purge request (body size + write budget). */
 export const TRASH_BULK_MAX = 200;
 
-export const TRASH_KINDS = ["attempt", "task", "exam", "group"] as const;
+export const TRASH_KINDS = [
+  "attempt",
+  "task",
+  "exam",
+  "group",
+  "file",
+] as const;
 export type TrashKind = (typeof TRASH_KINDS)[number];
 
 /** Display order and labels for the grouped list. */
@@ -33,6 +39,7 @@ export const TRASH_KIND_META: Record<
   exam: { label: "Custom exam", plural: "Custom exams", module: "Exams" },
   task: { label: "Task", plural: "Tasks", module: "Planner" },
   group: { label: "Task group", plural: "Task groups", module: "Planner" },
+  file: { label: "Cloud file", plural: "Cloud files", module: "Cloud storage" },
 };
 
 export const TRASH_KIND_ORDER: TrashKind[] = [...TRASH_KINDS];

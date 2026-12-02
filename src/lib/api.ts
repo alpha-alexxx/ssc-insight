@@ -3,6 +3,7 @@ import { ZodError } from "zod";
 import { AiError } from "./ai/errors";
 import { SessionError } from "./auth/session-policy";
 import { isSameOrigin, VARY_ORIGIN } from "./origin-core";
+import { StorageError } from "./storage/errors";
 export const privateHeaders = { "Cache-Control": "private, no-store" };
 
 function privateJson(
@@ -67,6 +68,13 @@ export function apiError(error: unknown) {
         },
       },
       { status: 400 },
+    );
+  // Bucket failures are not database failures: without this branch a storage
+  // outage would be reported as "Cannot reach the database".
+  if (error instanceof StorageError)
+    return privateJson(
+      { error: { code: error.code, message: error.message } },
+      { status: error.status },
     );
   if (error instanceof RequestError)
     return privateJson(

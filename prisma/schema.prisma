@@ -416,3 +416,64 @@ model PlanItem {
   @@index([planId, date])
   @@schema("ssc_insight")
 }
+
+enum CloudFileSource {
+  // An image attached in /ask. Storage: lives until the user deletes it.
+  chat
+  // A document uploaded for the custom-schedule importer. Staging: one day.
+  schedule
+
+  @@schema("ssc_insight")
+}
+
+enum CloudFileExtraction {
+  // Not a document — a chat image is never extracted.
+  not_applicable
+  // The importer is mid-parse. The sweep must not delete its source.
+  pending
+  extracted
+  failed
+
+  @@schema("ssc_insight")
+}
+
+// One row per unique object, owned by one account. The bytes live in an
+// S3-compatible bucket (Backblaze B2 by default); this table is the index, the
+// quota ledger and the retention clock.
+//
+// `sha256` is the dedupe identity: uploading the same screenshot twice stores
+// one object and returns the same id, so a re-pick costs nothing and the quota
+// counts each file once. `deleteAfter` is written ONCE at upload and only for
+// schedule staging: a chat attachment has no expiry, because re-picking a
+// weeks-old screenshot is the feature's reason to exist.
+model CloudFile {
+  id              String              @id @default(uuid())
+  userId          String
+  // Hex SHA-256 of the bytes. Unique per owner, never global: two accounts
+  // uploading the same screenshot still get their own row and their own object.
+  sha256          String              @db.VarChar(64)
+  // Bucket key: v1/<hash of userId>/<id>. No user id, email or file name.
+  objectKey       String              @db.VarChar(200)
+  // Display name, user-renameable, sanitised on write.
+  name            String              @db.VarChar(200)
+  contentType     String              @db.VarChar(120)
+  // image | pdf | doc | sheet | text | other (drives the icon and thumbnail).
+  kind            String              @db.VarChar(20)
+  byteSize        Int
+  source          CloudFileSource     @default(chat)
+  extractionState CloudFileExtraction @default(not_applicable)
+  // Null for chat attachments (kept until deleted). Set for schedule staging.
+  deleteAfter     DateTime?           @db.Timestamptz(3)
+  // Soft delete: a non-null value moves the file to Trash for 15 days, where
+  // the ordinary Trash purge removes the row AND its object.
+  deletedAt       DateTime?           @db.Timestamptz(3)
+  createdAt       DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime            @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, sha256])
+  @@index([userId, deletedAt, createdAt])
+  @@index([userId, source])
+  @@index([deleteAfter])
+  @@schema("ssc_insight")
+}
+

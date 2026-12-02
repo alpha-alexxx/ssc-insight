@@ -23,6 +23,7 @@ import { captureServerError } from "@/lib/error-capture";
 import type { AccountUser } from "@/lib/auth/session-policy";
 import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
 import { aiRateLimited } from "@/lib/ai/errors";
+import { MAX_CLOUD_IMAGES, resolveImageIds } from "@/lib/storage/vision";
 
 export const runtime = "nodejs";
 // Deep questions on thinking models can run for minutes; the platform clamps
@@ -52,6 +53,12 @@ const bodySchema = z
       .array(z.string().regex(IMAGE_DATA_URL, "Send a PNG, JPEG, or WebP image."))
       .max(2)
       .optional(),
+    /**
+     * Cloud-storage images, by id. The composer uploads once and every later
+     * turn costs a few hundred bytes instead of megabytes of base64; the server
+     * reads the bytes back and builds the data URLs itself.
+     */
+    imageIds: z.array(z.uuid()).max(MAX_CLOUD_IMAGES).optional(),
     context: z
       .object({
         // Derived from the shared list: a hand-maintained copy silently
@@ -81,8 +88,18 @@ export async function POST(request: Request) {
     const limit = await consumeRateLimit("ai", requestIdentity(userId, request), hasPersonalKey);
     if (limit.outcome === "denied") throw aiRateLimited(limit.retryAfter);
     const body = bodySchema.parse(await readBody(request, 4 * 1024 * 1024));
-    const images = body.images ?? [];
-    if (images.length) {
+    const inlineImages = body.images ?? [];
+    const imageIds = body.imageIds ?? [];
+    // One cap for the turn, whichever way the images arrived.
+    if (inlineImages.length + imageIds.length > MAX_CLOUD_IMAGES)
+      throw new AiError(
+        "AI_INPUT_TOO_LARGE",
+        `Attach up to ${MAX_CLOUD_IMAGES} images in one message.`,
+        400,
+        undefined,
+        "none",
+      );
+    if (inlineImages.length || imageIds.length) {
       if (!config.visionEnabled)
         throw new AiError(
           "AI_VISION_DISABLED",
@@ -91,14 +108,20 @@ export async function POST(request: Request) {
           undefined,
           "none",
         );
-      const imageChars = images.reduce((total, url) => total + url.length, 0);
-      if (imageChars > MAX_IMAGE_CHARS)
-        throw new AiError(
-          "AI_INPUT_TOO_LARGE",
-          "Those images are too large. Attach one or two screenshots.",
-          413,
-        );
     }
+    // Only the inline copy is bounded by characters; a stored image is bounded
+    // by its real byte size inside `resolveImageIds`.
+    const imageChars = inlineImages.reduce((total, url) => total + url.length, 0);
+    if (imageChars > MAX_IMAGE_CHARS)
+      throw new AiError(
+        "AI_INPUT_TOO_LARGE",
+        "Those images are too large. Attach one or two screenshots.",
+        413,
+      );
+    const images = [
+      ...(await resolveImageIds(userId, imageIds)),
+      ...inlineImages,
+    ];
     const historyChars = body.messages.reduce(
       (total, message) => total + message.content.length,
       0,

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
+import { DropdownMenu } from "./dropdown-menu";
 
 /* ─────────────────────────────────────────────────────────
  * PROMPT COMPOSER: where the conversation starts
@@ -17,9 +18,15 @@ import { NumberRoll } from "./number-roll";
  * Near the limit a counter opens in and rolls as you type;
  * attachments fold open above the field as the first one lands.
  *
- * status takes useChat's status as is. Files come in through the
- * paperclip, paste or drag and drop; render them as chips in the
- * attachments slot. The toolbar slot fits a mode switcher.
+ * status takes useChat's status as is. Files come in through the plus,
+ * paste or drag and drop; render them as chips in the attachments slot.
+ * The toolbar slot fits a mode switcher.
+ *
+ * The plus opens a two-item menu — Local Files (the device picker) and
+ * Cloud Storage (the account's library) — because there are now two places a
+ * file can come from and one button cannot say which. Cloud Storage is
+ * disabled with a reason when the deployment has no bucket configured, rather
+ * than hidden, so the menu never changes shape between deployments.
  *
  * One field serves every mode. `leading` folds a mode's own
  * controls open above the field (a date window), `attachments`
@@ -44,9 +51,13 @@ export interface PromptComposerProps extends Omit<React.FormHTMLAttributes<HTMLF
   disabled?: boolean;
   /** Shown above the input while disabled, e.g. "You've reached today's limit." */
   disabledReason?: React.ReactNode;
-  /** Enables the paperclip, paste and drop. */
+  /** Enables the plus menu, paste and drop. */
   onFilesSelected?: (files: File[]) => void;
   accept?: string;
+  /** Opens the Cloud Storage picker; absent disables that item of the menu. */
+  onOpenCloud?: () => void;
+  /** Why Cloud Storage is unavailable here, shown inside the menu. */
+  cloudDisabledReason?: string;
   /** Attachment chips, shown above the text. */
   attachments?: React.ReactNode;
   /**
@@ -118,6 +129,8 @@ export function PromptComposer({
   disabledReason,
   onFilesSelected,
   accept,
+  onOpenCloud,
+  cloudDisabledReason,
   attachments,
   leading,
   toolbar,
@@ -309,15 +322,48 @@ export function PromptComposer({
       <div className="flex min-h-11 items-center gap-2 px-2.5 pb-2 pt-1 sm:min-h-10 sm:pb-2">
         {onFilesSelected && (
           <>
-            <button
-              type="button"
-              aria-label="Attach files"
-              disabled={disabled}
-              onClick={() => fileRef.current?.click()}
-              className={`cursor-pointer disabled:cursor-default flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 sm:size-8 ${FOCUS}`}
-            >
-              <Icon name="paperclip" size={16} className="size-4" />
-            </button>
+            {/* The clip became a plus: two places a file can come from now, and
+                a single button cannot express a choice. Local Files is the old
+                behaviour exactly; Cloud Storage opens the picker sheet. */}
+            <DropdownMenu
+              label="Add files"
+              side="top"
+              align="start"
+              minWidth={208}
+              trigger={
+                <button
+                  type="button"
+                  aria-label="Add files"
+                  disabled={disabled}
+                  className={`cursor-pointer disabled:cursor-default flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 sm:size-8 ${FOCUS}`}
+                >
+                  <Icon name="plus" size={16} className="size-4" />
+                </button>
+              }
+              items={[
+                {
+                  id: "local",
+                  label: "Local Files",
+                  icon: <Icon name="upload" size={14} />,
+                  onSelect: () => fileRef.current?.click(),
+                },
+                {
+                  id: "cloud",
+                  label: "Cloud Storage",
+                  icon: <Icon name="cloud" size={14} />,
+                  disabled: !onOpenCloud,
+                  onSelect: onOpenCloud,
+                },
+                ...(cloudDisabledReason
+                  ? [
+                      {
+                        type: "label" as const,
+                        label: cloudDisabledReason,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
             <input
               ref={fileRef}
               type="file"

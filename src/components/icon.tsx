@@ -61,6 +61,7 @@ import {
   Brain01Icon,
   Calculator01Icon,
   CircleSlashIcon,
+  CloudIcon,
   CornerDownLeftIcon,
   FileCheckIcon,
   FileCodeIcon,
@@ -232,6 +233,8 @@ export type IconName =
   | "pinOff"
   | "flag"
   | "folder"
+  // cloud storage
+  | "cloud"
   // concepts
   | "target"
   | "book"
@@ -482,6 +485,9 @@ const STATIC_FALLBACKS: Partial<Record<IconName, IconSvgElement>> = {
   stop: SquareIcon,
   ban: BanIcon,
   circleSlash: CircleSlashIcon,
+  // Cloud storage has no animated slug in either registry; the static glyph
+  // keeps the nav row, the + menu and the picker on one symbol.
+  cloud: CloudIcon,
 };
 
 export type IconTone =

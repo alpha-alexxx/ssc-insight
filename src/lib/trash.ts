@@ -14,6 +14,8 @@ import {
   type StructureSignature,
 } from "./exam-pattern";
 import { pruneTargetsForExam } from "./target-settings";
+import { formatBytes } from "./storage/file-view";
+import { listTrashedFiles, purgeTrashedFile } from "./storage/store";
 import {
   TRASH_DAY_MS,
   TRASH_EXPIRING_DAYS,
@@ -59,6 +61,7 @@ const EMPTY_COUNTS: Record<TrashKind | "all", number> = {
   task: 0,
   exam: 0,
   group: 0,
+  file: 0,
 };
 
 function likePattern(query: string): string {
@@ -139,6 +142,17 @@ function branch(
                  WHERE t."groupId" = "TodoGroup"."id"
                    AND t."deletedAt" IS NULL) AS affected
         FROM "ssc_insight"."TodoGroup"
+        WHERE ${scope(Prisma.sql`"name"`)}`;
+    case "file":
+      // Subtitle is where the file came from (chat attachment vs schedule
+      // import); context is what it is, which is what the row's second line
+      // shows for every other kind too.
+      return Prisma.sql`
+        SELECT 'file'::text AS kind, "id", "name" AS title,
+               "source"::text AS subtitle,
+               "kind" AS context,
+               "deletedAt" AS deleted_at, NULL::bigint AS affected
+        FROM "ssc_insight"."CloudFile"
         WHERE ${scope(Prisma.sql`"name"`)}`;
   }
 }
@@ -230,10 +244,15 @@ async function trashedRecord(
               where: { id, userId, deletedAt: { not: null } },
               select: { deletedAt: true },
             })
-          : await db.todoGroup.findFirst({
-              where: { id, userId, deletedAt: { not: null } },
-              select: { deletedAt: true },
-            });
+          : kind === "group"
+            ? await db.todoGroup.findFirst({
+                where: { id, userId, deletedAt: { not: null } },
+                select: { deletedAt: true },
+              })
+            : await db.cloudFile.findFirst({
+                where: { id, userId, deletedAt: { not: null } },
+                select: { deletedAt: true },
+              });
   if (!row?.deletedAt) throw new RequestError("Item not found in Trash", 404);
   if (isTrashExpired(row.deletedAt))
     throw new RequestError(
@@ -440,6 +459,47 @@ export async function getTrashDetail(
     };
   }
 
+  if (kind === "file") {
+    const row = await db.cloudFile.findFirst({
+      where: { id, userId, deletedAt: { not: null } },
+      select: {
+        id: true,
+        name: true,
+        kind: true,
+        contentType: true,
+        byteSize: true,
+        source: true,
+        createdAt: true,
+      },
+    });
+    if (!row) throw new RequestError("Item not found in Trash", 404);
+    const fields = [
+      { label: "Type", value: row.contentType },
+      { label: "Size", value: formatBytes(row.byteSize) },
+      {
+        label: "Uploaded for",
+        value: row.source === "schedule" ? "A custom schedule" : "A chat message",
+      },
+      { label: "Created", value: longDate(istDateKey(row.createdAt)) },
+      ...head,
+    ];
+    return {
+      item: toItem(
+        {
+          kind,
+          id,
+          title: row.name,
+          subtitle: row.source,
+          context: row.kind,
+          deleted_at: deletedAt,
+          affected: null,
+        },
+        now,
+      ),
+      fields,
+    };
+  }
+
   const row = await db.todoGroup.findFirst({
     where: { id, userId, deletedAt: { not: null } },
     select: { id: true, name: true, createdAt: true },
@@ -471,7 +531,6 @@ export async function getTrashDetail(
     ],
   };
 }
-
 function failure(
   kind: TrashKind,
   id: string,
@@ -568,6 +627,27 @@ async function restoreOne(tx: Tx, userId: string, kind: TrashKind, id: string) {
       where: { id, userId, deletedAt: { not: null } },
       data: { deletedAt: null },
     });
+    return;
+  }
+  if (kind === "file") {
+    const row = await tx.cloudFile.findFirst({
+      where: { id, userId, deletedAt: { not: null } },
+      select: { deletedAt: true },
+    });
+    if (!row?.deletedAt) throw new RequestError("Item not found in Trash", 404);
+    if (isTrashExpired(row.deletedAt))
+      throw new RequestError(
+        "This item has passed its 15-day recovery window and can no longer be restored.",
+        409,
+      );
+    // Restoring is an explicit "keep this". A schedule document whose one-day
+    // staging window closed while it sat in Trash would otherwise be swept on
+    // the next run, which would read as the restore having failed.
+    const result = await tx.cloudFile.updateMany({
+      where: { id, userId, deletedAt: { not: null } },
+      data: { deletedAt: null, deleteAfter: null },
+    });
+    if (!result.count) throw new RequestError("Item not found in Trash", 404);
     return;
   }
   const row = await tx.todoGroup.findFirst({
@@ -674,9 +754,17 @@ export async function purgeTrash(
   const purgedExams: string[] = [];
   for (const item of uniqueSelection(items)) {
     try {
-      await database().$transaction((tx) =>
-        purgeOne(tx, userId, item.kind, item.id),
-      );
+      if (item.kind === "file") {
+        // A cloud file's bytes live in the bucket, so this kind cannot be
+        // removed inside a database transaction: the object goes first, then
+        // the row. `purgeOne` below therefore never sees it.
+        const purged = await purgeTrashedFile(userId, item.id);
+        if (!purged) throw new RequestError("Item not found in Trash", 404);
+      } else {
+        await database().$transaction((tx) =>
+          purgeOne(tx, userId, item.kind, item.id),
+        );
+      }
       if (item.kind === "exam") purgedExams.push(item.id);
       outcome.done += 1;
     } catch (error) {
@@ -692,6 +780,7 @@ export type EmptyTrashResult = {
   tasks: number;
   exams: number;
   groups: number;
+  files: number;
   total: number;
 };
 
@@ -703,6 +792,18 @@ export async function emptyTrash(userId: string): Promise<EmptyTrashResult> {
       select: { id: true },
     })
   ).map((row) => row.id);
+
+  // Objects first, then rows — and per file, so one unreachable object leaves
+  // only that file behind instead of aborting the whole empty.
+  let files = 0;
+  for (const file of await listTrashedFiles(userId)) {
+    try {
+      if (await purgeTrashedFile(userId, file.id)) files += 1;
+    } catch {
+      // Left for the storage sweep, which retries the same object delete.
+    }
+  }
+
   const [attempts, tasks, exams, groups] = await db.$transaction([
     db.mockAttempt.deleteMany({ where: { userId, deletedAt: { not: null } } }),
     db.personalTask.deleteMany({ where: { userId, deletedAt: { not: null } } }),
@@ -715,7 +816,8 @@ export async function emptyTrash(userId: string): Promise<EmptyTrashResult> {
     tasks: tasks.count,
     exams: exams.count,
     groups: groups.count,
-    total: attempts.count + tasks.count + exams.count + groups.count,
+    files,
+    total: attempts.count + tasks.count + exams.count + groups.count + files,
   };
 }
 
@@ -733,6 +835,10 @@ export type CleanupResult = {
  * Physical deletion of expired rows, across every account. The API already
  * refuses to restore or list an expired row, so a failed or delayed run can
  * never expose one — it only delays disk reclamation.
+ *
+ * Cloud files are deliberately absent: deleting their rows here would strand
+ * the objects in the bucket forever. `sweepDueFiles` in `lib/storage/sweep.ts`
+ * owns both halves of that deletion for the one kind that has a body.
  */
 export async function purgeExpiredTrash(
   batchSize = 500,

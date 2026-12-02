@@ -5,6 +5,9 @@ export type AiErrorCode =
   | "AI_RATE_LIMITED"
   | "AI_INPUT_TOO_LARGE"
   | "AI_VISION_DISABLED"
+  // A cloud-storage image the turn referenced is gone (swept, deleted, or not
+  // this account's). Raised before any provider call, so it never bills.
+  | "AI_IMAGE_UNAVAILABLE"
   | "AI_TIMEOUT"
   | "AI_PROVIDER_ERROR"
   | "AI_PROVIDER_AUTH"
