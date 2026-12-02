@@ -17,6 +17,7 @@ import {
   RATE_COST,
   type RateClass,
 } from "./rate-limit-core";
+import { serverEnv } from "./env";
 
 /**
  * Upstash L2 limiter — the cross-instance authority.
@@ -58,9 +59,8 @@ let aiLimiter: Ratelimit | null | undefined;
 
 /** True when both Upstash env vars are present. */
 export function redisConfigured(): boolean {
-  return Boolean(
-    process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN,
-  );
+  const env = serverEnv();
+  return Boolean(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN);
 }
 
 /**

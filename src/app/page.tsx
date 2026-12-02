@@ -56,10 +56,6 @@ export default async function LandingPage({
   }
   if (signedIn) redirect("/dashboard");
   return (
-    <Landing
-      authEnabled={process.env.GOOGLE_AUTH_ENABLED === "true"}
-      emailEnabled={process.env.EMAIL_AUTH_ENABLED === "true"}
-      errorCode={error}
-    />
+    <Landing errorCode={error} />
   );
 }

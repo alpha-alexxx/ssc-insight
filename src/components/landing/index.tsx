@@ -15,16 +15,7 @@ import { CtaBanner } from "@/components/hyperblur/cta-banner";
  * product story. Server code derives a small serializable payload; client
  * islands own the interactive previews and their motion lifecycle.
  */
-export function Landing({
-  authEnabled,
-  emailEnabled,
-  errorCode,
-}: {
-  authEnabled: boolean;
-  emailEnabled: boolean;
-  errorCode?: string;
-}) {
-  const authAvailable = authEnabled || emailEnabled;
+export function Landing({ errorCode }: { errorCode?: string }) {
   const sectionData = buildLandingSectionData(LANDING_PLAN);
   return (
     <div id="top" className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
@@ -32,12 +23,12 @@ export function Landing({
         Skip to main content
       </a>
       <LandingError errorCode={errorCode} />
-      <Masthead authAvailable={authAvailable} />
+      <Masthead />
       <SectionRail />
       <FloatingAsk />
 
       <main id="main-content" className="flex-1">
-        <Hero authAvailable={authAvailable} plan={LANDING_PLAN} />
+        <Hero plan={LANDING_PLAN} />
         <RedesignedSections data={sectionData} plan={LANDING_PLAN} />
         <PrivacySection />
         <FaqSection />
@@ -48,7 +39,6 @@ export function Landing({
           primary={{ label: "Start For Free", href: "/sign-up" }}
           secondary={{ label: "I already have an account", href: "/sign-in" }}
           accent="var(--primary)"
-          authAvailable={authAvailable}
         />
       </main>
 

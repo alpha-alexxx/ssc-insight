@@ -1,12 +1,14 @@
 import "server-only";
 import { createNeonAuth } from "@neondatabase/auth/next/server";
+import { serverEnv } from "../env";
 
 let instance: ReturnType<typeof createNeonAuth> | undefined;
 
 export function auth() {
   if (!instance) {
-    const baseUrl = process.env.NEON_AUTH_BASE_URL;
-    const secret = process.env.NEON_AUTH_COOKIE_SECRET;
+    const env = serverEnv();
+    const baseUrl = env.NEON_AUTH_BASE_URL;
+    const secret = env.NEON_AUTH_COOKIE_SECRET;
     if (!baseUrl || !secret || secret.length < 32) {
       throw new Error("AUTH_NOT_CONFIGURED");
     }

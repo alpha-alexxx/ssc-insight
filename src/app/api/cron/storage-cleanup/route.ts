@@ -4,6 +4,8 @@ import { RequestError } from "@/lib/api";
 import { audit } from "@/lib/audit";
 import { storageConfig } from "@/lib/storage/config";
 import { sweepDueFiles, type SweepResult } from "@/lib/storage/sweep";
+import { envTrimmed } from "@/lib/env-core";
+import { serverEnv } from "@/lib/env";
 
 export const runtime = "nodejs";
 /** The loop below is bounded by this, not by the batch count. */
@@ -64,7 +66,7 @@ export const GET = defineRoute(
     },
   },
   async ({ request, startedAt }) => {
-    const expected = (process.env.CRON_SECRET ?? "").trim();
+    const expected = envTrimmed(serverEnv(), "CRON_SECRET");
     // Fail closed. An unset secret must never mean "open to the internet".
     if (!expected)
       throw new RequestError("Cleanup is not configured on this deployment.", 503);

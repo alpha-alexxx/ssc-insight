@@ -1,4 +1,6 @@
 import "server-only";
+import { devBypassActive, envTrimmed } from "../env-core";
+import { serverEnv } from "../env";
 
 /**
  * Local development only. Neon Auth is a managed service and cannot be
@@ -6,16 +8,16 @@ import "server-only";
  * paths answer with a fixed Better Auth-shaped session instead of
  * contacting the managed service. Never active in production builds, and
  * never active unless the flag is explicitly set in the environment.
+ * The decision itself lives in the env contract (`env-core.ts`), so the
+ * env doctor and the auth paths can never disagree about when it applies.
  */
 export function devAuthBypassActive() {
-  return (
-    process.env.DEV_AUTH_BYPASS === "true" &&
-    process.env.NODE_ENV !== "production"
-  );
+  return devBypassActive(process.env);
 }
 
 export function devBypassUser() {
-  const userId = process.env.DEV_AUTH_USER_ID?.trim() || "local-dev-user";
+  const env = serverEnv();
+  const userId = envTrimmed(env, "DEV_AUTH_USER_ID") || "local-dev-user";
   return {
     id: userId,
     name: "Local Developer",

@@ -187,9 +187,21 @@ test("the auth copy stays honest about what the provider does", () => {
   );
   assert.match(timeoutHelper, /EmailAuthError\(\s*"unavailable"/);
 
-  // The Google path is still gated by its flag and the shared button.
+  // Both sign-in methods are always offered: availability is a property of
+  // the hosted Neon Auth project, never a build flag — a method the provider
+  // has not enabled fails honestly at the wire (`mapAuthWireError`), and no
+  // surface hides behind a disabled "Sign-in unavailable" notice.
   assert.match(signIn, /<GoogleSignInButton/);
   assert.match(signUp, /<GoogleSignInButton/);
-  assert.match(signIn, /googleEnabled/);
-  assert.match(signIn, /emailEnabled/);
+  for (const [name, text] of [
+    ...pages.map((p) => [p.path, p.text] as const),
+    ["sign-in-form", signIn],
+    ["sign-up-form", signUp],
+  ] as const) {
+    assert.doesNotMatch(
+      text,
+      /GOOGLE_AUTH_ENABLED|EMAIL_AUTH_ENABLED/,
+      `${name} must not gate auth on a build flag`,
+    );
+  }
 });

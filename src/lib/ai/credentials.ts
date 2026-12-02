@@ -1,5 +1,6 @@
 import "server-only";
 import { database } from "../db";
+import { serverEnv } from "../env";
 import {
   CredentialCryptoError,
   credentialKey,
@@ -64,7 +65,7 @@ export type AiCredentialSummary = {
 const HINT_PLACEHOLDER = "…";
 
 function encryptionKey() {
-  return credentialKey(process.env.AI_CREDENTIAL_SECRET);
+  return credentialKey(serverEnv().AI_CREDENTIAL_SECRET);
 }
 
 export function credentialStorageAvailable(): boolean {

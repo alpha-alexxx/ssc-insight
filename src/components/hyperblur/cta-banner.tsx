@@ -14,7 +14,6 @@ export interface CtaBannerProps
   primary?: CtaLink;
   secondary?: CtaLink;
   accent?: string;
-  authAvailable?: boolean;
 }
 
 const css = `
@@ -103,22 +102,6 @@ const css = `
   transform: translate3d(0, -2px, 0);
   border-color: var(--hb-cb-accent);
 }
-.hb-cb-unavailable {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 46px;
-  padding: 0 26px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--muted);
-  color: var(--muted-foreground);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  cursor: not-allowed;
-}
 @keyframes hb-cb-glow {
   from { opacity: .7; transform: translate(-50%, -50%) scale(.95); }
   to { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
@@ -140,7 +123,6 @@ export function CtaBanner({
   primary,
   secondary,
   accent,
-  authAvailable = true,
   className = "",
   style,
   ...rest
@@ -169,23 +151,15 @@ export function CtaBanner({
         )}
         {text && <p className="hb-cb-text">{text}</p>}
         <div className="hb-cb-actions">
-          {authAvailable ? (
-            <>
-              {primary && (
-                <a className="hb-cb-btn hb-cb-primary" href={primary.href}>
-                  {primary.label}
-                </a>
-              )}
-              {secondary && (
-                <a className="hb-cb-btn hb-cb-secondary" href={secondary.href}>
-                  {secondary.label}
-                </a>
-              )}
-            </>
-          ) : (
-            <button type="button" className="hb-cb-unavailable" disabled>
-              Sign-in unavailable
-            </button>
+          {primary && (
+            <a className="hb-cb-btn hb-cb-primary" href={primary.href}>
+              {primary.label}
+            </a>
+          )}
+          {secondary && (
+            <a className="hb-cb-btn hb-cb-secondary" href={secondary.href}>
+              {secondary.label}
+            </a>
           )}
         </div>
       </div>
