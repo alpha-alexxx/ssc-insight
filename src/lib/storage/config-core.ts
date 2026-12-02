@@ -75,9 +75,17 @@ function parseEndpoint(endpoint: string): {
   host: string;
   protocol: "http" | "https";
 } | null {
+  // Backblaze's console prints the S3 endpoint WITHOUT a scheme
+  // (`s3.us-west-004.backblazeb2.com`), and that is what everybody pastes, so a
+  // bare host is completed rather than reported as a configuration error. A
+  // value that already carries a scheme is used as given.
+  const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(endpoint)
+    ? endpoint
+    : `https://${endpoint}`;
+
   let url: URL;
   try {
-    url = new URL(endpoint);
+    url = new URL(candidate);
   } catch {
     return null;
   }
@@ -113,7 +121,8 @@ export function parseStorageConfig(
   const base: StorageConfig = {
     enabled: false,
     reason: "unconfigured",
-    endpoint,
+    // Normalised, so a caller never sees a scheme-less endpoint back.
+    endpoint: parsed ? `${parsed.protocol}://${parsed.host}` : endpoint,
     endpointHost: parsed?.host ?? "",
     endpointProtocol: parsed?.protocol ?? "https",
     region,

@@ -62,6 +62,23 @@ test("an endpoint the signer cannot address is incomplete too", () => {
   }
 });
 
+test("a scheme-less endpoint is completed, not rejected", () => {
+  // Backblaze's console prints the S3 endpoint without a scheme, and that is
+  // what gets pasted into .env. Treating it as a misconfiguration made a
+  // perfectly good deployment report `incomplete` and hide the whole feature.
+  const config = parseStorageConfig({
+    ...COMPLETE,
+    STORAGE_ENDPOINT: "S3.us-west-004.backblazeb2.com",
+  });
+  assert.equal(config.enabled, true);
+  assert.equal(config.reason, "ready");
+  assert.equal(config.endpointProtocol, "https");
+  // Host comparison is case-insensitive, so the stored form is lowercased.
+  assert.equal(config.endpointHost, "s3.us-west-004.backblazeb2.com");
+  // The normalised endpoint is what callers see back.
+  assert.equal(config.endpoint, "https://s3.us-west-004.backblazeb2.com");
+});
+
 test("trailing slashes on the endpoint are tolerated", () => {
   const config = parseStorageConfig({
     ...COMPLETE,
