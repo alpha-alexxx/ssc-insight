@@ -1,0 +1,96 @@
+import "server-only";
+import { RequestError } from "@/lib/api";
+import { StorageError } from "./errors";
+import {
+  allowedForSource,
+  kindForMime,
+  sanitiseFileName,
+  sniffMime,
+  type CloudFileKind,
+  type CloudFileSource,
+} from "./keys-core";
+
+/**
+ * Reading an upload off the wire, and refusing the ones we must not store.
+ *
+ * The order is deliberate and it is the whole point of this module:
+ *
+ *   size → magic bytes → allowed-for-this-flow → name
+ *
+ * A client-supplied `Content-Type` is never trusted; the bytes decide. That is
+ * what stops a `.png` that is really an HTML file from sitting in the bucket
+ * behind a signed URL, and what stops a vision request from being handed
+ * something that is not an image at all.
+ */
+
+export type AcceptedUpload = {
+  bytes: Uint8Array;
+  /** Decided by the bytes, not by the browser. */
+  mime: string;
+  kind: CloudFileKind;
+  /** Sanitised display name. */
+  name: string;
+  /** Which flow sent it; read from the same form, because a FormData can only
+   * be consumed once. */
+  source: CloudFileSource;
+};
+
+/** Slack for multipart boundaries, headers and the extra form fields. */
+const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
+
+export function parseSource(value: unknown): CloudFileSource {
+  return value === "schedule" ? "schedule" : "chat";
+}
+
+export async function readUpload(
+  request: Request,
+  maxFileBytes: number,
+): Promise<AcceptedUpload> {
+  // Reject an oversized body before the runtime buffers it into memory.
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxFileBytes + MULTIPART_OVERHEAD_BYTES)
+    throw new StorageError(
+      "STORAGE_FILE_TOO_LARGE",
+      `That file is too large. Upload something under ${Math.round(maxFileBytes / (1024 * 1024))} MB.`,
+      413,
+    );
+
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    throw new RequestError("Attach a file to upload.", 400);
+  }
+
+  const source = parseSource(form.get("source"));
+  const file = form.get("file");
+  if (!(file instanceof File)) throw new RequestError("Attach a file to upload.", 400);
+
+  if (file.size === 0) throw new RequestError("That file is empty.", 400);
+  if (file.size > maxFileBytes)
+    throw new StorageError(
+      "STORAGE_FILE_TOO_LARGE",
+      `That file is too large. Upload something under ${Math.round(maxFileBytes / (1024 * 1024))} MB.`,
+      413,
+    );
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const mime = sniffMime(bytes, file.name);
+  if (!mime || !allowedForSource(source, mime))
+    throw new StorageError(
+      "STORAGE_UNSUPPORTED_TYPE",
+      source === "chat"
+        ? "Only PNG, JPEG or WebP screenshots can be saved to cloud storage."
+        : "Only PDF, Word, Excel, CSV or text documents can be stored for a schedule import.",
+      415,
+    );
+
+  const kind = kindForMime(mime);
+  return {
+    bytes,
+    mime,
+    kind,
+    name: sanitiseFileName(file.name, kind),
+    source,
+  };
+}

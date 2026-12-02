@@ -1,0 +1,170 @@
+"use client";
+
+import * as React from "react";
+import { Sheet } from "@/components/sheet";
+import { Button } from "@/components/button";
+import { useCloudFiles } from "@/components/use-cloud-files";
+import type { CloudFileView } from "@/lib/storage/file-view";
+import {
+  CloudFileManager,
+  type CloudSourceFilter,
+} from "./cloud-file-manager";
+
+/**
+ * The composer's Cloud Storage picker.
+ *
+ * A sheet rather than a page because picking a screenshot is a detour of
+ * seconds, not a destination — and it can upload too, so "I have this file here"
+ * and "I have it already" are the same two clicks.
+ *
+ * Selection is capped by `maxSelect` (the turn's image budget) and the cap is
+ * stated before it is hit: the footer counts seats and the manager greys out a
+ * card that has no seat left.
+ */
+
+export interface CloudPickerSheetProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** How many files this turn can still take. */
+  seats: number;
+  /** Adds the chosen files to the composer. */
+  onAdd: (files: CloudFileView[]) => void;
+}
+
+export function CloudPickerSheet({
+  open,
+  onOpenChange,
+  seats,
+  onAdd,
+}: CloudPickerSheetProps) {
+  const cloud = useCloudFiles({ enabled: open });
+  const [selected, setSelected] = React.useState<string[]>([]);
+  const [query, setQuery] = React.useState("");
+  const [source, setSource] = React.useState<CloudSourceFilter>("all");
+  const [view, setView] = React.useState<"grid" | "list">("grid");
+  const [failure, setFailure] = React.useState<string | null>(null);
+
+  // A prop-driven reset, written as React's "adjust state when a prop changes":
+  // comparing the previous value in state (not a ref) so a re-render happens
+  // immediately, the sheet keeps its exit animation, and every opening starts
+  // clean — no effect, no stale selection carried into the next message.
+  const [prevOpen, setPrevOpen] = React.useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setSelected([]);
+      setQuery("");
+      setFailure(null);
+    }
+  }
+
+  const chosen = cloud.files.filter((file) => selected.includes(file.id));
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      side="right"
+      width={560}
+      title="Cloud storage"
+      description={`Pick what this message needs, or upload something new. ${seats} ${seats === 1 ? "image fits" : "images fit"} in this message.`}
+      footer={
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={selected.length === 0}
+            onClick={() => {
+              onAdd(chosen);
+              onOpenChange(false);
+            }}
+          >
+            {selected.length === 0
+              ? "Add to message"
+              : `Add ${selected.length} to message`}
+          </Button>
+        </div>
+      }
+    >
+      <div className="flex min-h-0 flex-1 flex-col gap-3">
+        {failure ? (
+          <p role="alert" className="text-[12.5px] text-destructive">
+            {failure}
+          </p>
+        ) : null}
+        {cloud.error ? (
+          <p role="status" className="text-[12.5px] text-muted-foreground">
+            Cloud storage is not reachable right now. You can still attach files
+            from this device.
+          </p>
+        ) : (
+          <CloudFileManager
+            className="min-h-0 flex-1"
+            files={cloud.files}
+            usage={cloud.usage}
+            loading={cloud.isLoading}
+            query={query}
+            onQueryChange={setQuery}
+            source={source}
+            onSourceChange={setSource}
+            view={view}
+            onViewChange={setView}
+            selected={selected}
+            onSelectedChange={setSelected}
+            maxSelection={seats}
+            uploading={cloud.uploading}
+            onUpload={(files) => {
+              setFailure(null);
+              void cloud
+                .upload(files, "chat")
+                .then((uploaded) => {
+                  // Uploading inside the picker means "use this now", so the
+                  // new files are seated immediately, up to the cap.
+                  const room = Math.max(0, seats - selected.length);
+                  setSelected((current) => [
+                    ...current,
+                    ...uploaded.slice(0, room).map((file) => file.id),
+                  ]);
+                })
+                .catch((error: unknown) => {
+                  setFailure(
+                    error instanceof Error
+                      ? error.message
+                      : "That upload did not go through. Try again.",
+                  );
+                });
+            }}
+            onDelete={(ids) => {
+              setSelected((current) => current.filter((id) => !ids.includes(id)));
+              void cloud.remove(ids).catch((error: unknown) => {
+                setFailure(
+                  error instanceof Error
+                    ? error.message
+                    : "Those files could not be deleted.",
+                );
+              });
+            }}
+            onOpen={(file) => {
+              setSelected((current) =>
+                current.includes(file.id)
+                  ? current.filter((id) => id !== file.id)
+                  : current.length >= seats
+                    ? current
+                    : [...current, file.id],
+              );
+            }}
+            emptyHint="Upload a screenshot here, or attach one straight from this device."
+          />
+        )}
+      </div>
+    </Sheet>
+  );
+}
