@@ -106,13 +106,7 @@ function StepHeading({
  * a reason or a countdown. A rate limit seeds the resend clock with the
  * server's own `Retry-After`.
  */
-export function SignInForm({
-  googleEnabled,
-  emailEnabled,
-}: {
-  googleEnabled: boolean;
-  emailEnabled: boolean;
-}) {
+export function SignInForm() {
   const router = useRouter();
   const reduced = useReducedMotion();
   // The Afterglow handle is state, not a ref: the submit handlers are
@@ -191,27 +185,22 @@ export function SignInForm({
 
                   <div className="flex flex-col gap-5">
                     <GoogleSignInButton
-                      enabled={googleEnabled}
                       label="Sign in with Google"
                       className="w-full justify-center"
                     />
 
-                    {emailEnabled ? (
-                      <>
-                        <OrWithEmailSeparator />
-                        <SignInCredentialsForm
-                          onDone={succeed}
-                          onTwoFactor={(email) => {
-                            leaveCodeStep();
-                            setStep({ step: "totp", email });
-                          }}
-                          onOtp={(email) => {
-                            leaveCodeStep();
-                            setStep({ step: "otp", stage: "request", email });
-                          }}
-                        />
-                      </>
-                    ) : null}
+                    <OrWithEmailSeparator />
+                    <SignInCredentialsForm
+                      onDone={succeed}
+                      onTwoFactor={(email) => {
+                        leaveCodeStep();
+                        setStep({ step: "totp", email });
+                      }}
+                      onOtp={(email) => {
+                        leaveCodeStep();
+                        setStep({ step: "otp", stage: "request", email });
+                      }}
+                    />
 
                     <p className="text-center text-[13px] leading-relaxed text-muted-foreground">
                       New here?{" "}

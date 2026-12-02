@@ -12,6 +12,8 @@ import {
 } from "./rate-limit-core";
 import { consumeUpstash, breakerOpen, redisConfigured } from "./rate-limit-upstash";
 import { istDateKey } from "./format";
+import { serverEnv } from "./env";
+import { envBoolTrue } from "./env-core";
 
 /**
  * In-memory token-bucket rate limiter.
@@ -123,10 +125,11 @@ export function rateLimitKey(opts: { userId?: string; ip?: string }) {
 
 /** Extract a best-effort client IP without trusting forwarded headers blindly. */
 export function clientIp(request: Request): string | undefined {
-  // In production behind a trusted proxy, set TRUSTED_PROXY=1 and forward via
-  // X-Forwarded-For set by the proxy. Locally we fall back to the socket peer.
+  // In production behind a trusted proxy, set TRUSTED_PROXY=true and forward
+  // via X-Forwarded-For set by the proxy. Locally we fall back to the socket
+  // peer. The flag is read through the env contract like every other variable.
   const xff = request.headers.get("x-forwarded-for");
-  if (process.env.TRUSTED_PROXY === "true" && xff) {
+  if (envBoolTrue(serverEnv(), "TRUSTED_PROXY") && xff) {
     return xff.split(",")[0]?.trim();
   }
   return undefined;

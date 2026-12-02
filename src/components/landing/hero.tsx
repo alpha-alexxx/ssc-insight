@@ -27,13 +27,7 @@ import type { LandingPlanData } from "./plan-facts";
  * copy and CTAs are still server-rendered HTML, so the page paints and reads
  * before hydration.
  */
-export function Hero({
-  authAvailable,
-  plan,
-}: {
-  authAvailable: boolean;
-  plan: LandingPlanData;
-}) {
+export function Hero({ plan }: { plan: LandingPlanData }) {
   const s = LANDING_SUMMARY;
   const sample = plan.sampleDay;
   const gap = LANDING_TARGET - s.latestScore;
@@ -118,7 +112,7 @@ export function Hero({
             your target, and the next test on a 50-day plan.
           </p>
 
-          <HeroCtas authAvailable={authAvailable} />
+          <HeroCtas />
 
           <p className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             <span>Private account</span>

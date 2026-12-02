@@ -8,8 +8,6 @@ import { GoogleGlyph } from "./google-glyph";
 
 /** Props for {@link GoogleSignInButton}. */
 export interface GoogleSignInButtonProps {
-  /** False when `GOOGLE_AUTH_ENABLED` is off; renders a disabled notice. */
-  enabled: boolean;
   /** Full label. `compactLabel` replaces it below `sm`. */
   label: string;
   compactLabel?: string;
@@ -30,11 +28,13 @@ export interface GoogleSignInButtonProps {
  *
  * The pages are server-gated to anonymous visitors, so this deliberately
  * does not call `useSession()` — that would only add a pending flash.
- * Failures surface as a toast, because a failed OAuth round trip returns
+ * The button is always rendered: whether Google sign-in actually works is a
+ * property of the hosted Neon Auth project, never a build flag, and an
+ * unconfigured provider surfaces as the failed OAuth round trip the pages
+ * announce. Failures surface as a toast, because a failed round trip returns
  * with `?error=oauth` and the button may be off-screen.
  */
 export function GoogleSignInButton({
-  enabled,
   label,
   compactLabel,
   ariaLabel,
@@ -47,19 +47,6 @@ export function GoogleSignInButton({
   const hairlineVariant: ButtonVariant =
     variant === "outline" ? "outline" : "secondary";
   const hairlineSize: ButtonSize = size === "sm" ? "sm" : "lg";
-
-  if (!enabled) {
-    return (
-      <Button
-        variant="outline"
-        size={hairlineSize}
-        disabled
-        className={className}
-      >
-        Sign-in unavailable
-      </Button>
-    );
-  }
 
   async function signIn() {
     setBusy(true);

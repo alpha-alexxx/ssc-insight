@@ -13,27 +13,16 @@ import { LINK_BUTTON } from "./atoms";
  * The CTAs stay real anchors (`/sign-up`, `/sign-in`, `#workspace`) so the
  * links, prefetch and middle-click behaviour are exactly what they were.
  */
-export function HeroCtas({ authAvailable }: { authAvailable: boolean }) {
+export function HeroCtas() {
   return (
     <div className="mt-8 flex flex-wrap items-center gap-3">
-      {authAvailable ? (
-        <>
-          <Link href="/sign-up" className={LINK_BUTTON.primary}>
-            <SparklesIcon size={16} animateOnHover animateOnTap aria-hidden />
-            Start For Free
-          </Link>
-          <Link href="/sign-in" className={LINK_BUTTON.ghost}>
-            I already have an account
-          </Link>
-        </>
-      ) : (
-        <span
-          aria-disabled="true"
-          className={`${LINK_BUTTON.primary} pointer-events-none opacity-45`}
-        >
-          Sign-in unavailable
-        </span>
-      )}
+      <Link href="/sign-up" className={LINK_BUTTON.primary}>
+        <SparklesIcon size={16} animateOnHover animateOnTap aria-hidden />
+        Start For Free
+      </Link>
+      <Link href="/sign-in" className={LINK_BUTTON.ghost}>
+        I already have an account
+      </Link>
       <a href="#workspace" className={LINK_BUTTON.outline}>
         See the workspace
         <span aria-hidden="true">↓</span>

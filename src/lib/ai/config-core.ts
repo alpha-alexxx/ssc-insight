@@ -8,6 +8,7 @@ import {
   type AiAuthMode,
   type AiProtocol,
 } from "./protocols";
+import { envInt } from "../env-core";
 
 export const DEFAULT_AI_BASE_URL = "https://api.openai.com/v1";
 
@@ -64,20 +65,6 @@ export type AiConfig = {
 };
 
 type Env = Record<string, string | undefined>;
-
-function integerEnv(
-  env: Env,
-  name: string,
-  fallback: number,
-  min: number,
-  max: number,
-) {
-  const raw = env[name]?.trim();
-  if (!raw) return fallback;
-  const value = Number(raw);
-  if (!Number.isFinite(value)) return fallback;
-  return Math.min(max, Math.max(min, Math.floor(value)));
-}
 
 function normaliseBaseUrl(value: string) {
   let url: URL;
@@ -156,28 +143,32 @@ export function readAiConfig(env: Env): AiConfig | null {
     jsonMode: env.AI_JSON_MODE?.trim().toLowerCase() !== "false",
     allowHttp: local && new URL(baseUrl).protocol === "http:",
     allowPrivate: local,
-    dailyRequestLimit: integerEnv(env, "AI_DAILY_REQUEST_LIMIT", 50, 1, 10_000),
-    dailyTokenLimit: integerEnv(
-      env,
-      "AI_DAILY_TOKEN_LIMIT",
-      800_000,
-      1_000,
-      100_000_000,
-    ),
+    dailyRequestLimit: envInt(env, "AI_DAILY_REQUEST_LIMIT", {
+      fallback: 50,
+      min: 1,
+      max: 10_000,
+    }),
+    dailyTokenLimit: envInt(env, "AI_DAILY_TOKEN_LIMIT", {
+      fallback: 800_000,
+      min: 1_000,
+      max: 100_000_000,
+    }),
     // The ceiling leaves room for thinking models, whose hidden reasoning
     // consumes wall-clock time before the answer arrives. Keep the configured
     // value within the deployment platform's function limit (60s on Vercel)
     // or raise maxDuration on the AI routes to match.
-    timeoutMs: integerEnv(env, "AI_TIMEOUT_MS", 120_000, 5_000, 180_000),
+    timeoutMs: envInt(env, "AI_TIMEOUT_MS", {
+      fallback: 120_000,
+      min: 5_000,
+      max: 180_000,
+    }),
     // Deliberately more generous than the stall window: the whole point is a
     // model that produces nothing visible for a long first stretch.
-    firstTokenTimeoutMs: integerEnv(
-      env,
-      "AI_FIRST_TOKEN_TIMEOUT_MS",
-      120_000,
-      5_000,
-      300_000,
-    ),
+    firstTokenTimeoutMs: envInt(env, "AI_FIRST_TOKEN_TIMEOUT_MS", {
+      fallback: 120_000,
+      min: 5_000,
+      max: 300_000,
+    }),
     // Unknown values degrade to the provider default rather than rejecting
     // the whole config: this is a preference, not a security boundary.
     thinking: isAiThinking(env.AI_THINKING?.trim().toLowerCase() ?? "")

@@ -98,7 +98,12 @@ test("proof cards are disclosed fictional workflows, never customer claims", () 
   const sections = source("src/components/landing/redesigned-sections.tsx");
   assert.match(sections, /score=""/);
   assert.match(sections, /cta=\{null\}/);
-  assert.match(source("src/components/landing/index.tsx"), /authAvailable=\{authAvailable\}/);
+  // No build flag gates the landing's CTAs any more: auth availability is
+  // always the hosted provider's property, never a prop or env read here.
+  assert.doesNotMatch(
+    source("src/components/landing/index.tsx"),
+    /authAvailable|authEnabled|emailEnabled/,
+  );
   assert.match(source("src/components/hyperblur/proof-tilted-wall.tsx"), /r.rating == null \? 0/);
 });
 
@@ -113,7 +118,13 @@ test("interactive blocks expose pause, reduced motion and honest auth behavior",
     assert.ok(text.includes(label), `${path} lost ${label}`);
     assert.match(text, /prefers-reduced-motion/);
   }
-  assert.match(source("src/components/hyperblur/cta-banner.tsx"), /Sign-in unavailable/);
+  // The CTA banner renders its links unconditionally: the build-flag-gated
+  // "Sign-in unavailable" fallback is gone, and an unconfigured auth method
+  // fails honestly at the wire instead of being hidden.
+  assert.doesNotMatch(
+    source("src/components/hyperblur/cta-banner.tsx"),
+    /Sign-in unavailable|authAvailable/,
+  );
   for (const path of ["diamond-grid.tsx", "noise-field.tsx"]) {
     const text = source(`src/components/aicanvas/${path}`);
     assert.match(text, /IntersectionObserver/);

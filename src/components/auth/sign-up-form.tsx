@@ -59,13 +59,7 @@ function StepPanel({ children }: { children: React.ReactNode }) {
  * `/dashboard?welcome=1`. The password is cleared before the light runs, so
  * the ghost copy of the old content never carries what was typed.
  */
-export function SignUpForm({
-  googleEnabled,
-  emailEnabled,
-}: {
-  googleEnabled: boolean;
-  emailEnabled: boolean;
-}) {
+export function SignUpForm() {
   const router = useRouter();
   const reduced = useReducedMotion();
   // The Afterglow handle is state, not a ref: the submit handlers are
@@ -135,84 +129,79 @@ export function SignUpForm({
 
                 <div className="flex flex-col gap-5">
                   <GoogleSignInButton
-                    enabled={googleEnabled}
                     label="Continue with Google"
                     className="w-full justify-center"
                   />
 
-                  {emailEnabled ? (
-                    <>
-                      <div className="flex items-center gap-3">
-                        <span className="h-px flex-1 bg-border" />
-                        <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                          or with email
-                        </span>
-                        <span className="h-px flex-1 bg-border" />
-                      </div>
-                      <form
-                        className="flex flex-col gap-4"
-                        onSubmit={form.handleSubmit(async (values) => {
-                          setFormError("");
-                          try {
-                            await withAuthTimeout(signUpEmail(values));
-                            succeed(values.email);
-                          } catch (error) {
-                            setFormError(
-                              error instanceof EmailAuthError
-                                ? authFailureCopy(
-                                    error.reason,
-                                    error.retryAfterSeconds,
-                                  )
-                                : "Could not create the account. Please retry.",
-                            );
-                          }
-                        })}
-                      >
-                        <Input
-                          id="signup-name"
-                          autoComplete="name"
-                          placeholder="How should we greet you?"
-                          label="Name"
-                          error={form.formState.errors.name?.message}
-                          {...form.register("name")}
-                        />
-                        <Input
-                          id="signup-email"
-                          type="email"
-                          autoComplete="email"
-                          placeholder="you@example.com"
-                          label="Email"
-                          hint="Used only to sign you in — never shared, never sold."
-                          error={form.formState.errors.email?.message}
-                          {...form.register("email")}
-                        />
-                        <PasswordInput
-                          id="signup-password"
-                          autoComplete="new-password"
-                          label="Password"
-                          hint={PASSWORD_HINT}
-                          error={form.formState.errors.password?.message}
-                          {...form.register("password")}
-                        />
-                        <AuthFieldError>{formError}</AuthFieldError>
-                        <Button
-                          type="submit"
-                          size="lg"
-                          disabled={form.formState.isSubmitting}
-                          loading={form.formState.isSubmitting}
-                          statusLabels={{ pending: "Creating account…" }}
-                          className="w-full justify-center"
-                        >
-                          Create account
-                        </Button>
-                        <p className="text-center text-[13px] leading-relaxed text-muted-foreground">
-                          A new email account starts empty. Your existing Google
-                          workspace stays a separate account — move data between
-                          them with a backup file.
-                        </p>
-                      </form>
-                    </>
-                  ) : null}
+                  <div className="flex items-center gap-3">
+                    <span className="h-px flex-1 bg-border" />
+                    <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      or with email
+                    </span>
+                    <span className="h-px flex-1 bg-border" />
+                  </div>
+                  <form
+                    className="flex flex-col gap-4"
+                    onSubmit={form.handleSubmit(async (values) => {
+                      setFormError("");
+                      try {
+                        await withAuthTimeout(signUpEmail(values));
+                        succeed(values.email);
+                      } catch (error) {
+                        setFormError(
+                          error instanceof EmailAuthError
+                            ? authFailureCopy(
+                                error.reason,
+                                error.retryAfterSeconds,
+                              )
+                            : "Could not create the account. Please retry.",
+                        );
+                      }
+                    })}
+                  >
+                    <Input
+                      id="signup-name"
+                      autoComplete="name"
+                      placeholder="How should we greet you?"
+                      label="Name"
+                      error={form.formState.errors.name?.message}
+                      {...form.register("name")}
+                    />
+                    <Input
+                      id="signup-email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      label="Email"
+                      hint="Used only to sign you in — never shared, never sold."
+                      error={form.formState.errors.email?.message}
+                      {...form.register("email")}
+                    />
+                    <PasswordInput
+                      id="signup-password"
+                      autoComplete="new-password"
+                      label="Password"
+                      hint={PASSWORD_HINT}
+                      error={form.formState.errors.password?.message}
+                      {...form.register("password")}
+                    />
+                    <AuthFieldError>{formError}</AuthFieldError>
+                    <Button
+                      type="submit"
+                      size="lg"
+                      disabled={form.formState.isSubmitting}
+                      loading={form.formState.isSubmitting}
+                      statusLabels={{ pending: "Creating account…" }}
+                      className="w-full justify-center"
+                    >
+                      Create account
+                    </Button>
+                    <p className="text-center text-[13px] leading-relaxed text-muted-foreground">
+                      A new email account starts empty. Your existing Google
+                      workspace stays a separate account — move data between
+                      them with a backup file.
+                    </p>
+                  </form>
 
                   <p className="text-center text-[13px] leading-relaxed text-muted-foreground">
                     Already have an account?{" "}

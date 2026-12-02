@@ -29,10 +29,7 @@ export default async function SignUpPage() {
   return (
     <AuthShell task="sign-up">
       <AuthErrorAnnouncer />
-      <SignUpForm
-        googleEnabled={process.env.GOOGLE_AUTH_ENABLED === "true"}
-        emailEnabled={process.env.EMAIL_AUTH_ENABLED === "true"}
-      />
+      <SignUpForm />
     </AuthShell>
   );
 }

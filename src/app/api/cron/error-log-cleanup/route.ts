@@ -2,6 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { defineRoute } from "@/lib/route-handler";
 import { RequestError } from "@/lib/api";
 import { purgeResolvedErrorLogs } from "@/lib/services/error-log";
+import { envTrimmed } from "@/lib/env-core";
+import { serverEnv } from "@/lib/env";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -34,7 +36,7 @@ function bearerToken(request: Request): string {
 export const GET = defineRoute(
   { auth: "public", rateLimit: false, kind: "read" },
   async ({ request }) => {
-    const expected = (process.env.CRON_SECRET ?? "").trim();
+    const expected = envTrimmed(serverEnv(), "CRON_SECRET");
     if (!expected)
       throw new RequestError("Cleanup is not configured on this deployment.", 503);
     if (!secretMatches(bearerToken(request), expected))

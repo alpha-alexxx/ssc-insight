@@ -37,10 +37,7 @@ export default async function SignInPage({
   return (
     <AuthShell task="sign-in">
       <AuthErrorAnnouncer errorCode={error} />
-      <SignInForm
-        googleEnabled={process.env.GOOGLE_AUTH_ENABLED === "true"}
-        emailEnabled={process.env.EMAIL_AUTH_ENABLED === "true"}
-      />
+      <SignInForm />
     </AuthShell>
   );
 }

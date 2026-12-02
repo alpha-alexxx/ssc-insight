@@ -91,8 +91,6 @@ Copy `.env.example` or use Neon's environment pull. **Never commit real values t
 | `DATABASE_URL_UNPOOLED` | Direct connection used *only* by Prisma migration commands. |
 | `NEON_AUTH_BASE_URL` | Managed Auth URL ending in `/auth`. |
 | `NEON_AUTH_COOKIE_SECRET` | Cryptographically random secret (≥32 characters). |
-| `GOOGLE_AUTH_ENABLED` | Set to `true` after configuring a production Google OAuth client. |
-| `EMAIL_AUTH_ENABLED` | `true` shows the landing's email sign-in/register affordances and the Sign-in & security settings section. |
 | `AI_BASE_URL` | Optional OpenAI-compatible base URL (defaults to `https://api.openai.com/v1`). |
 | `AI_API_KEY` | Server-only provider key. Blank disables AI. |
 | `AI_MODEL` | Provider model ID. Required to enable AI. |
@@ -111,6 +109,16 @@ Copy `.env.example` or use Neon's environment pull. **Never commit real values t
 
 > [!TIP]
 > Keep every variable server-side. None require a `NEXT_PUBLIC_` prefix. Missing Auth configuration fails closed; private records are never returned anonymously.
+
+### The env contract
+
+`src/lib/env-core.ts` is the single authoritative list of every variable this app reads — required vs optional, the shape each value must have, and which feature each one configures. Three surfaces verify a deployment against it:
+
+- `npm run check:env` — the doctor. Exits non-zero when a required variable is missing or invalid; `npm run check:env -- --warn-only` prints the same report without failing (this is what `npm run dev` runs automatically before starting).
+- `GET /api/health?deep=1` — includes an `env` section (names, statuses, warnings, feature availability — never values) and reports `degraded` while a required variable is missing.
+- `npm test` — keeps `.env.example` and the contract in sync and refuses any direct `process.env` read outside the env layer.
+
+Optional features (AI, cloud storage, Upstash, cron cleanup) degrade honestly when their variables are absent; a *partial* setup is always named as a warning instead of half-working.
 
 ---
 
@@ -141,7 +149,8 @@ Use Neon Auth's Google provider with your own Google OAuth **Web application** c
   .\scripts\configure-google-oauth.ps1
   ```
 - [ ] Configure Google consent screen (app name, support email, authorized domain). *Note: "Testing" status requires listed test users.*
-- [ ] Set `GOOGLE_AUTH_ENABLED=true` and rebuild/redeploy.
+
+No build flag gates Google sign-in: until the OAuth client is configured, the button renders and the sign-in attempt fails honestly at the wire.
 
 ### Sign-in pages, email sign-in, one-time codes, and two-factor
 
@@ -153,7 +162,8 @@ These flows **only succeed when the Neon Auth project has them enabled service-s
 
 - [ ] Enable email/password and email delivery for the Neon Auth project in the Neon console.
 - [ ] Enable the two-factor plugin if TOTP enrollment should work.
-- [ ] Set `EMAIL_AUTH_ENABLED=true` to show the affordances.
+
+No build flag gates the email affordances either: the pages always render them, and a method the Neon Auth project has not enabled answers with the honest "not enabled" message.
 
 ---
 

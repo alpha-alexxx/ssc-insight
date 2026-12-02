@@ -1,0 +1,363 @@
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+import {
+  AI_THINKING_LEVELS,
+  devBypassActive,
+  envBoolTrue,
+  envInt,
+  envTrimmed,
+  ENV_VARS,
+  formatEnvReport,
+  validateEnv,
+  type RawEnv,
+} from "../src/lib/env-core";
+import { AI_THINKING_VALUES } from "../src/lib/ai/config-core";
+
+/**
+ * The env contract (`src/lib/env-core.ts`).
+ *
+ * These tests pin three things the type system cannot:
+ *  1. `.env.example` and the contract declare the SAME variables — the
+ *     documented example can never drift from what the code reads.
+ *  2. `process.env` is read nowhere else (the single-source guarantee).
+ *  3. The validation verdicts: what blocks, what warns, what never leaks.
+ */
+
+const example = readFileSync(new URL("../.env.example", import.meta.url), "utf8");
+
+const REQUIRED = ENV_VARS.filter((v) => v.requirement === "required").map(
+  (v) => v.name,
+);
+
+/** A healthy production-shaped environment to mutate in each case. */
+function envWith(overrides: RawEnv): RawEnv {
+  return {
+    DATABASE_URL: "postgresql://user:pw@host-pooler/db?sslmode=require",
+    DATABASE_URL_UNPOOLED: "postgresql://user:pw@host/db?sslmode=require",
+    NEON_AUTH_BASE_URL: "https://branch.neonauth.example.region.aws.neon.build/db/auth",
+    NEON_AUTH_COOKIE_SECRET: "x".repeat(32),
+    NODE_ENV: "production",
+    ...overrides,
+  };
+}
+
+test("the contract pins exactly the required variables", () => {
+  assert.deepEqual(REQUIRED, [
+    "DATABASE_URL",
+    "NEON_AUTH_BASE_URL",
+    "NEON_AUTH_COOKIE_SECRET",
+  ]);
+});
+
+test("the contract and .env.example declare the same variables", () => {
+  const declared = new Set(ENV_VARS.map((v) => v.name as string));
+  const exampleKeys = [
+    ...example.matchAll(/^([A-Z0-9_]+)=/gm),
+  ].map((m) => m[1]);
+
+  for (const key of exampleKeys) {
+    assert.ok(
+      declared.has(key),
+      `${key} appears in .env.example but is not declared in env-core.ts`,
+    );
+  }
+  // Commented-out example lines are legitimate (optional-with-default vars,
+  // e.g. `# DATABASE_DRIVER=pg`), so the reverse direction only requires the
+  // name to appear — while an uncommented line must always be declared.
+  for (const name of declared) {
+    assert.ok(
+      example.includes(name),
+      `${name} is declared in env-core.ts but missing from .env.example`,
+    );
+  }
+});
+
+test("no auth availability flag remains anywhere user-facing", () => {
+  const files = [
+    ".env.example",
+    "src/app/page.tsx",
+    "src/app/sign-in/page.tsx",
+    "src/app/sign-up/page.tsx",
+    "src/components/auth/sign-in-form.tsx",
+    "src/components/auth/sign-up-form.tsx",
+    "src/components/google-sign-in-button.tsx",
+    "src/components/landing/index.tsx",
+    "src/components/landing/masthead.tsx",
+    "src/components/landing/hero-ctas.tsx",
+  ];
+  for (const file of files) {
+    const text = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+    assert.doesNotMatch(
+      text,
+      /GOOGLE_AUTH_ENABLED|EMAIL_AUTH_ENABLED/,
+      `${file} must not reference the removed auth flags`,
+    );
+    assert.doesNotMatch(
+      text,
+      /Sign-in unavailable/,
+      `${file} must not render a build-flag-gated dead end`,
+    );
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Single source: process.env is read only through the env layer
+// ---------------------------------------------------------------------------
+
+const SOURCE_EXTS = [".ts", ".tsx"];
+/** The env layer itself, and the build-time config (NODE_ENV only). */
+const ALLOWED_ENV_READERS = new Set([
+  "src/lib/env-core.ts",
+  "src/lib/env.ts",
+]);
+
+function walkSources(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walkSources(full));
+    else if (SOURCE_EXTS.some((ext) => entry.name.endsWith(ext))) out.push(full);
+  }
+  return out;
+}
+
+test("process.env is read only through the env layer", () => {
+  const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+  const offenders: string[] = [];
+
+  for (const full of walkSources(join(repoRoot, "src"))) {
+    const rel = relative(repoRoot, full).split(sep).join("/");
+    // Generated output is not app code; the env layer is the point.
+    if (rel.startsWith("src/generated/") || ALLOWED_ENV_READERS.has(rel))
+      continue;
+    const text = readFileSync(full, "utf8").replace(
+      /process\.env\.NODE_ENV/g,
+      "",
+    );
+    const matches = text.match(/process\.env\.\w+/g);
+    if (matches) offenders.push(`${rel}: ${[...new Set(matches)].join(", ")}`);
+  }
+
+  assert.deepEqual(
+    offenders,
+    [],
+    "every env read must go through src/lib/env.ts (declare it in env-core.ts first)",
+  );
+
+  const nextConfig = readFileSync(
+    join(repoRoot, "next.config.ts"),
+    "utf8",
+  ).replace(/process\.env\.NODE_ENV/g, "");
+  assert.doesNotMatch(
+    nextConfig,
+    /process\.env\.\w+/,
+    "next.config.ts may read NODE_ENV only",
+  );
+});
+
+// ---------------------------------------------------------------------------
+// validateEnv
+// ---------------------------------------------------------------------------
+
+test("a complete environment has no findings", () => {
+  const report = validateEnv(envWith({}));
+  assert.deepEqual(report.blocking, []);
+  assert.deepEqual(report.warnings, []);
+  assert.equal(report.devBypass, false);
+  assert.equal(report.vars.length, ENV_VARS.length);
+});
+
+test("an empty environment blocks on exactly the required variables", () => {
+  const report = validateEnv({});
+  assert.deepEqual(
+    report.blocking.map((v) => v.name),
+    REQUIRED,
+  );
+  // The recommended migration URL is a warning, never a block.
+  assert.ok(
+    report.warnings.some((w) => w.includes("DATABASE_URL_UNPOOLED")),
+    "missing unpooled URL must warn",
+  );
+});
+
+test("invalid required values block with the reason", () => {
+  const shortSecret = validateEnv(
+    envWith({ NEON_AUTH_COOKIE_SECRET: "short" }),
+  );
+  assert.ok(
+    shortSecret.blocking.some(
+      (v) => v.name === "NEON_AUTH_COOKIE_SECRET" && v.problems[0].includes("at least 32"),
+    ),
+  );
+
+  const wrongScheme = validateEnv(envWith({ DATABASE_URL: "mysql://user:pw@h/db" }));
+  assert.ok(
+    wrongScheme.blocking.some(
+      (v) => v.name === "DATABASE_URL" && v.problems[0].includes("postgresql://"),
+    ),
+  );
+
+  const badUrl = validateEnv(envWith({ NEON_AUTH_BASE_URL: "not a url" }));
+  assert.ok(
+    badUrl.blocking.some(
+      (v) => v.name === "NEON_AUTH_BASE_URL" && v.problems[0].includes("absolute URL"),
+    ),
+  );
+});
+
+test("invalid optional values warn instead of blocking", () => {
+  const report = validateEnv(
+    envWith({ AI_PROTOCOL: " Carrier-pigeon ", AI_CREDENTIAL_SECRET: "abc" }),
+  );
+  assert.deepEqual(report.blocking, []);
+  assert.ok(
+    report.warnings.some((w) => w.startsWith("AI_PROTOCOL is set but invalid")),
+    "unknown protocol must warn",
+  );
+  assert.ok(
+    report.warnings.some((w) => w.startsWith("AI_CREDENTIAL_SECRET is set but invalid")),
+    "weak credential secret must warn",
+  );
+});
+
+test("half-configured optional features are named, not silent", () => {
+  const storage = validateEnv(
+    envWith({ STORAGE_ENDPOINT: "https://s3.example.com" }),
+  );
+  assert.ok(
+    storage.warnings.some(
+      (w) => w.includes("partially configured") && w.includes("STORAGE_APPLICATION_KEY"),
+    ),
+  );
+
+  const upstash = validateEnv(envWith({ UPSTASH_REDIS_REST_URL: "https://cache.example.com" }));
+  assert.ok(
+    upstash.warnings.some((w) => w.includes("UPSTASH_REDIS_REST_TOKEN")),
+  );
+
+  const keyNoModel = validateEnv(envWith({ AI_API_KEY: "sk-test" }));
+  assert.ok(keyNoModel.warnings.some((w) => w.includes("AI_MODEL is empty")));
+  const modelNoKey = validateEnv(envWith({ AI_MODEL: "gpt-test" }));
+  assert.ok(modelNoKey.warnings.some((w) => w.includes("AI_API_KEY is empty")));
+  // A no-auth provider legitimately runs without a key.
+  const noAuth = validateEnv(
+    envWith({ AI_MODEL: "llama3", AI_AUTH_MODE: "none" }),
+  );
+  assert.ok(!noAuth.warnings.some((w) => w.includes("AI_API_KEY is empty")));
+});
+
+test("the dev bypass demotes the Neon Auth variables and says so", () => {
+  const relaxed = validateEnv(
+    envWith({
+      DEV_AUTH_BYPASS: "true",
+      NODE_ENV: "development",
+      NEON_AUTH_BASE_URL: undefined,
+      NEON_AUTH_COOKIE_SECRET: undefined,
+    }),
+  );
+  assert.deepEqual(relaxed.blocking, []);
+  assert.equal(relaxed.devBypass, true);
+  assert.ok(
+    relaxed.warnings.some((w) => w.includes("DEV_AUTH_BYPASS is active")),
+    "an active bypass must be announced",
+  );
+
+  // In production the bypass is ignored, so the auth variables block again.
+  const prod = validateEnv(
+    envWith({
+      DEV_AUTH_BYPASS: "true",
+      NEON_AUTH_BASE_URL: undefined,
+      NEON_AUTH_COOKIE_SECRET: undefined,
+    }),
+  );
+  assert.deepEqual(
+    prod.blocking.map((v) => v.name),
+    ["NEON_AUTH_BASE_URL", "NEON_AUTH_COOKIE_SECRET"],
+  );
+  assert.equal(prod.devBypass, false);
+  assert.ok(
+    prod.warnings.some((w) => w.includes("ignored in production")),
+  );
+});
+
+test("formatEnvReport names everything and leaks no value", () => {
+  const secret = "hunter2-super-secret-value";
+  const report = validateEnv(
+    envWith({
+      AI_API_KEY: "sk-live-abcdef123456",
+      DATABASE_URL: `postgresql://user:${secret}@host/db`,
+    }),
+  );
+  const text = formatEnvReport(report);
+  for (const name of ENV_VARS.map((v) => v.name)) {
+    assert.ok(text.includes(name), `report must name ${name}`);
+  }
+  assert.ok(!text.includes(secret), "report must never contain a value");
+  assert.ok(!text.includes("sk-live"), "report must never contain a value");
+});
+
+// ---------------------------------------------------------------------------
+// Primitives
+// ---------------------------------------------------------------------------
+
+test("envTrimmed trims and never returns undefined", () => {
+  assert.equal(envTrimmed({}, "X"), "");
+  assert.equal(envTrimmed({ X: undefined }, "X"), "");
+  assert.equal(envTrimmed({ X: "  hello  " }, "X"), "hello");
+});
+
+test("envBoolTrue accepts only an explicit true", () => {
+  assert.equal(envBoolTrue({ F: "true" }, "F"), true);
+  assert.equal(envBoolTrue({ F: " TRUE " }, "F"), true);
+  assert.equal(envBoolTrue({ F: "1" }, "F"), false);
+  assert.equal(envBoolTrue({ F: "yes" }, "F"), false);
+  assert.equal(envBoolTrue({ F: "false" }, "F"), false);
+  assert.equal(envBoolTrue({}, "F"), false);
+});
+
+test("envInt clamps by default and falls back on nonsense", () => {
+  const clamp = { fallback: 50, min: 1, max: 100 } as const;
+  assert.equal(envInt({}, "N", clamp), 50, "blank -> fallback");
+  assert.equal(envInt({ N: "abc" }, "N", clamp), 50, "unparseable -> fallback");
+  assert.equal(envInt({ N: "250" }, "N", clamp), 100, "above max clamps");
+  assert.equal(envInt({ N: "-5" }, "N", clamp), 1, "below min clamps");
+  assert.equal(envInt({ N: "10.9" }, "N", clamp), 10, "floors");
+});
+
+test("envInt nonPositive=default returns the fallback (storage policy)", () => {
+  const storage = {
+    fallback: 300,
+    min: 60,
+    max: 3600,
+    nonPositive: "default" as const,
+  };
+  assert.equal(envInt({}, "N", storage), 300);
+  assert.equal(envInt({ N: "0" }, "N", storage), 300, "zero -> default");
+  assert.equal(envInt({ N: "-5" }, "N", storage), 300, "negative -> default");
+  assert.equal(envInt({ N: "30" }, "N", storage), 60, "in-range but below min clamps");
+  assert.equal(envInt({ N: "600" }, "N", storage), 600);
+});
+
+test("devBypassActive is explicit-true outside production only", () => {
+  assert.equal(
+    devBypassActive({ DEV_AUTH_BYPASS: "true", NODE_ENV: "development" }),
+    true,
+  );
+  assert.equal(
+    devBypassActive({ DEV_AUTH_BYPASS: "TRUE", NODE_ENV: "test" }),
+    true,
+  );
+  assert.equal(
+    devBypassActive({ DEV_AUTH_BYPASS: "true", NODE_ENV: "production" }),
+    false,
+    "never in production",
+  );
+  assert.equal(devBypassActive({ NODE_ENV: "development" }), false);
+});
+
+test("the AI_THINKING list matches the AI config parser", () => {
+  assert.deepEqual([...AI_THINKING_LEVELS], [...AI_THINKING_VALUES]);
+});

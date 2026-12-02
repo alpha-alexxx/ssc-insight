@@ -162,12 +162,14 @@ test("landing phone bar keeps the hamburger reachable and puts auth in the drawe
   assert.match(mastheadSource, /flex shrink-0 items-center/);
   assert.match(mastheadSource, /className="shrink-0"/);
 
-  // The drawer carries both auth destinations and the disabled fallback.
+  // The drawer carries both auth destinations — always rendered, never gated
+  // by a build flag (a method the provider has not enabled fails honestly at
+  // the wire, so there is no disabled fallback to pin).
   assert.match(mastheadSource, /className=\{cn\(LINK_BUTTON\.primary, "w-full justify-center"\)\}/);
   assert.match(mastheadSource, /className=\{cn\(LINK_BUTTON\.ghost, "w-full justify-center"\)\}/);
   assert.match(mastheadSource, /href="\/sign-up"[\s\S]{0,200}Start For Free/);
   assert.match(mastheadSource, /href="\/sign-in"[\s\S]{0,220}I already have an account/);
-  assert.match(mastheadSource, /variant="outline" className="w-full justify-center" disabled/);
+  assert.doesNotMatch(mastheadSource, /Sign-in unavailable/);
 
   // Section links still close the sheet, and the section list is still shared.
   assert.match(mastheadSource, /onClick=\{close\}/);

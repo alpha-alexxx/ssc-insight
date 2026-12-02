@@ -46,7 +46,7 @@ const MOBILE_NAV_TRIGGER = (
  * not re-render on every frame; the progress rule is a transform driven by
  * the same scroll position at no layout cost.
  */
-export function Masthead({ authAvailable }: { authAvailable: boolean }) {
+export function Masthead() {
   const [scrolled, setScrolled] = useState(false);
   const [progress, setProgress] = useState(0);
   const { resolvedTheme, setTheme } = useTheme();
@@ -116,21 +116,15 @@ export function Masthead({ authAvailable }: { authAvailable: boolean }) {
               bar is logo · theme · hamburger and the trigger can never be
               pushed off the viewport the way it was at 360px and 320px. */}
           <div className="hidden items-center gap-3 sm:flex">
-            {authAvailable ? (
-              <>
-                {/* The nav pair: ghost for the known, filled for the new. */}
-                <Link href="/sign-in" aria-label="Log in" className={LINK_BUTTON.smGhost}>
-                  Log in
-                </Link>
-                <Link href="/sign-up" aria-label="Sign up" className={LINK_BUTTON.smPrimary}>
-                  Sign up
-                </Link>
-              </>
-            ) : (
-              <Button variant="outline" size="sm" disabled>
-                Sign-in unavailable
-              </Button>
-            )}
+            {/* The nav pair: ghost for the known, filled for the new. Sign-in
+                is never gated by a build flag — an auth method the provider
+                has not enabled fails honestly at the wire, not here. */}
+            <Link href="/sign-in" aria-label="Log in" className={LINK_BUTTON.smGhost}>
+              Log in
+            </Link>
+            <Link href="/sign-up" aria-label="Sign up" className={LINK_BUTTON.smPrimary}>
+              Sign up
+            </Link>
           </div>
           <Sheet
             side="right"
@@ -171,28 +165,20 @@ export function Masthead({ authAvailable }: { authAvailable: boolean }) {
                     vocabulary and targets as the hero, so the two surfaces
                     never disagree about what signing up is called. */}
                 <div className="mt-6 flex flex-col gap-2.5">
-                  {authAvailable ? (
-                    <>
-                      <Link
-                        href="/sign-up"
-                        onClick={close}
-                        className={cn(LINK_BUTTON.primary, "w-full justify-center")}
-                      >
-                        Start For Free
-                      </Link>
-                      <Link
-                        href="/sign-in"
-                        onClick={close}
-                        className={cn(LINK_BUTTON.ghost, "w-full justify-center")}
-                      >
-                        I already have an account
-                      </Link>
-                    </>
-                  ) : (
-                    <Button variant="outline" className="w-full justify-center" disabled>
-                      Sign-in unavailable
-                    </Button>
-                  )}
+                  <Link
+                    href="/sign-up"
+                    onClick={close}
+                    className={cn(LINK_BUTTON.primary, "w-full justify-center")}
+                  >
+                    Start For Free
+                  </Link>
+                  <Link
+                    href="/sign-in"
+                    onClick={close}
+                    className={cn(LINK_BUTTON.ghost, "w-full justify-center")}
+                  >
+                    I already have an account
+                  </Link>
                 </div>
               </div>
             )}

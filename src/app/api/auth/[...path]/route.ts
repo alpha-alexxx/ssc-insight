@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth/server";
 import { devAuthBypassActive, devSessionPayload } from "@/lib/auth/dev-bypass";
 import { RequestError, readBody, apiError } from "@/lib/api";
+import { serverEnv } from "@/lib/env";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ path: string[] }> };
@@ -76,7 +77,7 @@ async function handle(request: Request, context: Context) {
  * GETs skip the check upstream and pass through untouched.
  */
 function withServiceOrigin(request: Request): Request {
-  const baseUrl = process.env.NEON_AUTH_BASE_URL;
+  const baseUrl = serverEnv().NEON_AUTH_BASE_URL;
   if (!baseUrl) return request;
   const headers = new Headers(request.headers);
   headers.set("Origin", new URL(baseUrl).origin);
