@@ -4,13 +4,24 @@ import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   FILES_KEY,
+  FOLDERS_KEY,
+  createCloudFolder,
   deleteCloudFiles,
+  deleteCloudFolder,
   filesListQuery,
+  folderTreeQuery,
+  moveCloudFiles,
+  moveCloudFolder,
   renameCloudFile,
+  renameCloudFolder,
   uploadCloudFile,
   uploadLargeCloudFile,
 } from "@/lib/queries/files";
-import type { CloudFileView, CloudUsageView } from "@/lib/storage/file-view";
+import type {
+  CloudFileView,
+  CloudFolderView,
+  CloudUsageView,
+} from "@/lib/storage/file-view";
 
 /**
  * The proxied-upload ceiling: `STORAGE_MAX_FILE_BYTES_CAP` server-side. A file
@@ -19,22 +30,43 @@ import type { CloudFileView, CloudUsageView } from "@/lib/storage/file-view";
  */
 const PROXIED_CEILING = 4 * 1024 * 1024;
 
+type FolderCrumb = { id: string; name: string; parentId: string | null };
+
 /**
  * The one owner of the cloud library's client state.
  *
  * Both surfaces read through it, so a delete in the composer's sheet is already
- * gone from `/files` and the storage meter agrees with itself. Every mutation
- * invalidates the single `["files"]` entry rather than patching a local copy:
- * the server owns the usage totals and the expiry clock, and a hand-patched
- * cache would drift from both.
+ * gone from `/storage` and the storage meter agrees with itself. Every mutation
+ * invalidates the `["files"]` family rather than patching a local copy: the
+ * server owns the usage totals, the folder counts and the expiry clock, and a
+ * hand-patched cache would drift from all three.
+ *
+ * `folder` scopes the listing to one level; `everywhere` spans all of them
+ * (the picker's flat list). A search always spans the library server-side,
+ * whatever is set here.
  */
 
 export type CloudFilesState = {
   files: CloudFileView[];
+  /** The open level's children. */
+  folders: CloudFolderView[];
+  /** Ancestors of the open folder, root first — the breadcrumb. */
+  path: FolderCrumb[];
+  /** Every live folder, flat — the "Move to…" ladder picks a target from it. */
+  allFolders: CloudFolderView[];
+  /** The folder this listing is scoped to; null is the root. */
+  folderId: string | null;
   usage: CloudUsageView | null;
   nextCursor: string | null;
   isLoading: boolean;
   error: Error | null;
+  /**
+   * The server's error code, when it gave one (`STORAGE_UNCONFIGURED`,
+   * `STORAGE_UNAVAILABLE`, …). The UI names the actual reason instead of
+   * "not reachable" for everything — a 503 because a variable is missing and
+   * a transient network failure are different problems with different fixes.
+   */
+  errorCode: string | null;
   /** Uploads in flight; the manager shows a real progress state, not a spinner. */
   uploading: number;
   upload: (
@@ -43,21 +75,40 @@ export type CloudFilesState = {
   ) => Promise<CloudFileView[]>;
   remove: (ids: string[]) => Promise<void>;
   rename: (id: string, name: string) => Promise<void>;
+  /** Move files into a folder, or back to the root with null. */
+  move: (ids: string[], folderId: string | null) => Promise<void>;
+  createFolder: (name: string, parentId: string | null) => Promise<void>;
+  renameFolder: (id: string, name: string) => Promise<void>;
+  moveFolder: (id: string, parentId: string | null) => Promise<void>;
+  /** Soft-deletes the subtree; files inside go to Trash with it. */
+  deleteFolder: (id: string) => Promise<{ folders: number; files: number }>;
   refresh: () => void;
 };
 
-export function useCloudFiles({ enabled = true }: { enabled?: boolean } = {}): CloudFilesState {
+export function useCloudFiles({
+  enabled = true,
+  folder = null,
+  everywhere = false,
+}: {
+  enabled?: boolean;
+  folder?: string | null;
+  everywhere?: boolean;
+} = {}): CloudFilesState {
   const client = useQueryClient();
   const query = useQuery({
-    ...filesListQuery(),
+    ...filesListQuery({ folder, everywhere }),
     enabled,
     // A deployment without storage credentials must not poll a 503 forever.
     retry: false,
   });
+  // The whole tree is needed for breadcrumbs and "Move to…"; it is skipped
+  // entirely when storage is off, or when the caller only wants a flat list.
+  const tree = useQuery({ ...folderTreeQuery(), enabled: enabled && !everywhere });
   const [uploading, setUploading] = React.useState(0);
 
   const invalidate = React.useCallback(() => {
     void client.invalidateQueries({ queryKey: FILES_KEY });
+    void client.invalidateQueries({ queryKey: FOLDERS_KEY });
   }, [client]);
 
   const remove = useMutation({
@@ -71,6 +122,35 @@ export function useCloudFiles({ enabled = true }: { enabled?: boolean } = {}): C
     onSuccess: invalidate,
   });
 
+  const move = useMutation({
+    mutationFn: ({ ids, folderId }: { ids: string[]; folderId: string | null }) =>
+      moveCloudFiles(ids, folderId),
+    onSuccess: invalidate,
+  });
+
+  const create = useMutation({
+    mutationFn: ({ name, parentId }: { name: string; parentId: string | null }) =>
+      createCloudFolder({ name, parentId }),
+    onSuccess: invalidate,
+  });
+
+  const renameFolder = useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) =>
+      renameCloudFolder(id, name),
+    onSuccess: invalidate,
+  });
+
+  const moveFolderMutation = useMutation({
+    mutationFn: ({ id, parentId }: { id: string; parentId: string | null }) =>
+      moveCloudFolder(id, parentId),
+    onSuccess: invalidate,
+  });
+
+  const deleteFolderMutation = useMutation({
+    mutationFn: (id: string) => deleteCloudFolder(id),
+    onSuccess: invalidate,
+  });
+
   const upload = React.useCallback(
     async (files: File[], source: "chat" | "schedule" | "library" = "chat") => {
       const uploaded: CloudFileView[] = [];
@@ -78,12 +158,13 @@ export function useCloudFiles({ enabled = true }: { enabled?: boolean } = {}): C
       try {
         // Sequential on purpose: the quota check is per upload, and a burst
         // would race itself into a 413 halfway through a batch. Big files
-        // take the presigned path; small ones ride the app's own API.
+        // take the presigned path; small ones ride the app's own API. Both
+        // carry the open folder, so an upload lands where the user is.
         for (const file of files) {
           const result =
             file.size > PROXIED_CEILING
-              ? await uploadLargeCloudFile({ file, source })
-              : await uploadCloudFile({ file, source });
+              ? await uploadLargeCloudFile({ file, source, folderId: folder })
+              : await uploadCloudFile({ file, source, folderId: folder });
           uploaded.push(result.file);
         }
       } finally {
@@ -92,16 +173,33 @@ export function useCloudFiles({ enabled = true }: { enabled?: boolean } = {}): C
       invalidate();
       return uploaded;
     },
-    [invalidate],
+    [folder, invalidate],
   );
+
+  const busy =
+    remove.isPending ||
+    rename.isPending ||
+    move.isPending ||
+    create.isPending ||
+    renameFolder.isPending ||
+    moveFolderMutation.isPending ||
+    deleteFolderMutation.isPending;
 
   return {
     files: query.data?.files ?? [],
+    folders: query.data?.folders ?? [],
+    // The listing carries the ancestors, so a breadcrumb never costs a second
+    // request; the flat tree below is only for the "Move to…" ladder.
+    path: query.data?.path ?? [],
+    folderId: query.data?.folderId ?? folder,
+    allFolders: tree.data?.folders ?? [],
     usage: query.data?.usage ?? null,
     nextCursor: query.data?.nextCursor ?? null,
     isLoading: query.isLoading,
     error: (query.error as Error | null) ?? null,
-    uploading: uploading + (remove.isPending || rename.isPending ? 1 : 0),
+    errorCode:
+      (query.error as (Error & { code?: string }) | null)?.code ?? null,
+    uploading: uploading + (busy ? 1 : 0),
     upload,
     remove: async (ids) => {
       await remove.mutateAsync(ids);
@@ -109,6 +207,19 @@ export function useCloudFiles({ enabled = true }: { enabled?: boolean } = {}): C
     rename: async (id, name) => {
       await rename.mutateAsync({ id, name });
     },
+    move: async (ids, folderId) => {
+      await move.mutateAsync({ ids, folderId });
+    },
+    createFolder: async (name, parentId) => {
+      await create.mutateAsync({ name, parentId });
+    },
+    renameFolder: async (id, name) => {
+      await renameFolder.mutateAsync({ id, name });
+    },
+    moveFolder: async (id, parentId) => {
+      await moveFolderMutation.mutateAsync({ id, parentId });
+    },
+    deleteFolder: async (id) => (await deleteFolderMutation.mutateAsync(id)).deleted,
     refresh: () => void query.refetch(),
   };
 }

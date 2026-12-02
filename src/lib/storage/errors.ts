@@ -13,7 +13,9 @@ export type StorageErrorCode =
   | "STORAGE_UNSUPPORTED_TYPE"
   | "STORAGE_QUOTA_FILES"
   | "STORAGE_QUOTA_BYTES"
-  | "STORAGE_NOT_FOUND";
+  | "STORAGE_NOT_FOUND"
+  /** A folder id that is not this account's, or that has been trashed. */
+  | "STORAGE_FOLDER_NOT_FOUND";
 
 export class StorageError extends Error {
   constructor(

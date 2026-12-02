@@ -38,6 +38,7 @@ const FILE_SELECT = {
   createdAt: true,
   objectKey: true,
   sha256: true,
+  folderId: true,
 } as const;
 
 export type CloudFileRecord = Prisma.CloudFileGetPayload<{
@@ -52,12 +53,12 @@ export function quotaErrorFor(
   return decision.code === "QUOTA_FILES"
     ? new StorageError(
         "STORAGE_QUOTA_FILES",
-        `Cloud storage holds ${decision.limits.quotaFiles} files per account and you are using all ${decision.usage.usedFiles}. Delete something on the Files page to make room.`,
+        `Cloud storage holds ${decision.limits.quotaFiles} files per account and you are using all ${decision.usage.usedFiles}. Delete something on the Storage page to make room.`,
         413,
       )
     : new StorageError(
         "STORAGE_QUOTA_BYTES",
-        `This file does not fit: you are using ${used} of ${limit}. Delete something on the Files page to make room.`,
+        `This file does not fit: you are using ${used} of ${limit}. Delete something on the Storage page to make room.`,
         413,
       );
 }
@@ -101,6 +102,8 @@ export type InsertFileInput = {
   source: CloudFileSource;
   deleteAfter: Date | null;
   extractionState: CloudFileExtraction;
+  /** The folder the user was standing in when they uploaded (null = root). */
+  folderId?: string | null;
   limits: StorageLimits;
 };
 
@@ -117,14 +120,23 @@ export async function insertFile(
   const existing = await findFileByHash(input.userId, input.sha256);
   if (existing) {
     // A trashed row with these bytes is restored instead of re-created, which
-    // also means the object never has to be written twice.
-    const record = existing.deletedAt
-      ? await db.cloudFile.update({
-          where: { id: existing.id },
-          data: { deletedAt: null, deleteAfter: input.deleteAfter },
-          select: FILE_SELECT,
-        })
-      : existing;
+    // also means the object never has to be written twice. Uploading inside a
+    // folder is an explicit "I want it here", so the row is moved to it — the
+    // alternative would hand back a file the user cannot see where they are.
+    const record =
+      existing.deletedAt || input.folderId !== undefined
+        ? await db.cloudFile.update({
+            where: { id: existing.id },
+            data: {
+              deletedAt: null,
+              deleteAfter: input.deleteAfter,
+              ...(input.folderId !== undefined
+                ? { folderId: input.folderId }
+                : {}),
+            },
+            select: FILE_SELECT,
+          })
+        : existing;
     return { record, usage: await usageFor(input.userId), deduped: true };
   }
 
@@ -161,6 +173,7 @@ export async function insertFile(
           source: input.source,
           deleteAfter: input.deleteAfter,
           extractionState: input.extractionState,
+          ...(input.folderId ? { folderId: input.folderId } : {}),
         },
         select: FILE_SELECT,
       });
@@ -185,6 +198,15 @@ export type FileQuery = {
   query: string;
   kind: string | null;
   source: CloudFileSource | null;
+  /**
+   * Which level to list. `null` is the root — NOT "all folders".
+   *
+   * A search (`query`) deliberately ignores this: a search box that only saw
+   * the open folder would hide the very file the user is looking for.
+   */
+  folderId: string | null;
+  /** True when the listing should span every folder (search / picker). */
+  everywhere: boolean;
 };
 
 function decodeCursor(cursor: string | null): { at: Date; id: string } | null {
@@ -206,9 +228,13 @@ export async function listFiles(
   query: FileQuery,
 ): Promise<{ records: CloudFileRecord[]; nextCursor: string | null }> {
   const cursor = decodeCursor(query.cursor);
+  // Search spans the whole library, so a hit is never hidden by the folder the
+  // user happens to be standing in. Everything else is one level.
+  const scopedToOneLevel = !query.query && !query.everywhere;
   const where: Prisma.CloudFileWhereInput = {
     userId,
     deletedAt: null,
+    ...(scopedToOneLevel ? { folderId: query.folderId } : {}),
     ...(query.source ? { source: query.source } : {}),
     ...(query.kind ? { kind: query.kind } : {}),
     ...(query.query
@@ -338,3 +364,244 @@ export async function purgeTrashedFile(
   });
   return result.count > 0;
 }
+
+// ---------------------------------------------------------------------------
+// Folders — a tree that exists only in Postgres
+// ---------------------------------------------------------------------------
+
+const FOLDER_SELECT = {
+  id: true,
+  name: true,
+  parentId: true,
+} as const;
+
+export type FolderRecord = Prisma.CloudFolderGetPayload<{
+  select: typeof FOLDER_SELECT;
+}>;
+
+export type FolderWithCounts = FolderRecord & {
+  fileCount: number;
+  folderCount: number;
+};
+
+/**
+ * Every live folder the caller owns, flat.
+ *
+ * The whole tree is small by construction (capped at 500 names per account),
+ * one query is cheaper than a recursive walk, and the pure rules in
+ * `folders-core.ts` do the arranging on both sides.
+ */
+export async function listFolders(userId: string): Promise<FolderRecord[]> {
+  return database().cloudFolder.findMany({
+    where: { userId, deletedAt: null },
+    select: FOLDER_SELECT,
+    orderBy: [{ name: "asc" }],
+  });
+}
+
+/** The children of one level, with how many live files each one holds. */
+export async function listFolderChildren(
+  userId: string,
+  parentId: string | null,
+): Promise<FolderWithCounts[]> {
+  const db = database();
+  const folders = await db.cloudFolder.findMany({
+    where: { userId, parentId, deletedAt: null },
+    select: FOLDER_SELECT,
+    orderBy: [{ name: "asc" }],
+  });
+  if (!folders.length) return [];
+
+  const ids = folders.map((folder) => folder.id);
+  const [fileCounts, childCounts] = await Promise.all([
+    db.cloudFile.groupBy({
+      by: ["folderId"],
+      where: { userId, folderId: { in: ids }, deletedAt: null },
+      _count: { _all: true },
+    }),
+    db.cloudFolder.groupBy({
+      by: ["parentId"],
+      where: { userId, parentId: { in: ids }, deletedAt: null },
+      _count: { _all: true },
+    }),
+  ]);
+
+  const files = new Map(
+    fileCounts.map((row) => [row.folderId ?? "", row._count._all]),
+  );
+  const children = new Map(
+    childCounts.map((row) => [row.parentId ?? "", row._count._all]),
+  );
+
+  return folders.map((folder) => ({
+    ...folder,
+    fileCount: files.get(folder.id) ?? 0,
+    folderCount: children.get(folder.id) ?? 0,
+  }));
+}
+
+export async function getOwnedFolder(
+  userId: string,
+  id: string,
+): Promise<FolderRecord | null> {
+  return database().cloudFolder.findFirst({
+    where: { id, userId, deletedAt: null },
+    select: FOLDER_SELECT,
+  });
+}
+
+/** How many live folders the account holds — the cap reference. */
+export async function folderCountFor(userId: string): Promise<number> {
+  return database().cloudFolder.count({ where: { userId, deletedAt: null } });
+}
+
+/** The names already used at one level, so a caller can pick a free one. */
+export async function folderNamesAt(
+  userId: string,
+  parentId: string | null,
+): Promise<string[]> {
+  const rows = await database().cloudFolder.findMany({
+    where: { userId, parentId, deletedAt: null },
+    select: { name: true },
+  });
+  return rows.map((row) => row.name);
+}
+
+export async function createFolder(input: {
+  userId: string;
+  name: string;
+  parentId: string | null;
+}): Promise<FolderRecord> {
+  return database().cloudFolder.create({
+    data: {
+      userId: input.userId,
+      name: input.name,
+      parentId: input.parentId,
+    },
+    select: FOLDER_SELECT,
+  });
+}
+
+export async function renameFolder(
+  userId: string,
+  id: string,
+  name: string,
+): Promise<boolean> {
+  const result = await database().cloudFolder.updateMany({
+    where: { id, userId, deletedAt: null },
+    data: { name },
+  });
+  return result.count > 0;
+}
+
+export async function moveFolder(
+  userId: string,
+  id: string,
+  parentId: string | null,
+): Promise<boolean> {
+  const result = await database().cloudFolder.updateMany({
+    where: { id, userId, deletedAt: null },
+    data: { parentId },
+  });
+  return result.count > 0;
+}
+
+/**
+ * Move files into a folder (or to the root with `null`).
+ *
+ * One UPDATE regardless of how many rows: the tree is a pointer, so a move
+ * never copies bytes, never re-signs a key and never touches dedupe.
+ */
+export async function moveFiles(
+  userId: string,
+  ids: readonly string[],
+  folderId: string | null,
+): Promise<number> {
+  if (!ids.length) return 0;
+  const result = await database().cloudFile.updateMany({
+    where: { id: { in: [...ids] }, userId, deletedAt: null },
+    data: { folderId },
+  });
+  return result.count;
+}
+
+export type DeleteFolderResult = {
+  folders: number;
+  files: number;
+};
+
+/**
+ * Soft-delete a folder, its whole subtree, and every file inside it.
+ *
+ * Nothing is destroyed here: folders and files all land in Trash, which is why
+ * Undo can restore the shape of the tree rather than a pile of loose files.
+ * Objects are untouched — the storage cron remains the only thing that deletes
+ * bytes, exactly as it is for a single file.
+ */
+export async function softDeleteFolderTree(
+  userId: string,
+  folderId: string,
+  subtreeIds: ReadonlySet<string>,
+): Promise<DeleteFolderResult> {
+  const ids = [...subtreeIds];
+  if (!ids.includes(folderId)) ids.push(folderId);
+  const db = database();
+  const now = new Date();
+  const [files, folders] = await db.$transaction(
+    async (tx) => {
+      const moved = await tx.cloudFile.updateMany({
+        where: { userId, folderId: { in: ids }, deletedAt: null },
+        data: { deletedAt: now },
+      });
+      const marked = await tx.cloudFolder.updateMany({
+        where: { userId, id: { in: ids }, deletedAt: null },
+        data: { deletedAt: now },
+      });
+      return [moved.count, marked.count] as const;
+    },
+    { maxWait: 10_000, timeout: 15_000 },
+  );
+  return { folders, files };
+}
+
+/**
+ * Restore a folder with its whole subtree.
+ *
+ * Scoped twice on purpose: the rows must be inside this subtree AND carry the
+ * same deletion stamp as the folder itself. Matching the stamp alone would
+ * resurrect a file the user trashed separately, and matching the subtree alone
+ * would resurrect one trashed earlier inside a folder that happens to be
+ * deleted now. `parentId` is never rewritten — the tree comes back as it was.
+ */
+export async function restoreFolderTree(
+  userId: string,
+  folderId: string,
+  subtreeIds: ReadonlySet<string>,
+): Promise<boolean> {
+  const db = database();
+  const root = await db.cloudFolder.findFirst({
+    where: { id: folderId, userId, deletedAt: { not: null } },
+    select: { id: true, deletedAt: true },
+  });
+  if (!root?.deletedAt) return false;
+  const stamp = root.deletedAt;
+  const ids = [...subtreeIds];
+  if (!ids.includes(folderId)) ids.push(folderId);
+
+  const restoredFolders = await db.$transaction(
+    async (tx) => {
+      const folders = await tx.cloudFolder.updateMany({
+        where: { userId, id: { in: ids }, deletedAt: stamp },
+        data: { deletedAt: null },
+      });
+      await tx.cloudFile.updateMany({
+        where: { userId, folderId: { in: ids }, deletedAt: stamp },
+        data: { deletedAt: null },
+      });
+      return folders.count;
+    },
+    { maxWait: 10_000, timeout: 15_000 },
+  );
+  return restoredFolders > 0;
+}
+

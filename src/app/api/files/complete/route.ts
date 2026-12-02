@@ -13,7 +13,7 @@ import {
   objectKeyPrefix,
   sanitiseFileName,
 } from "@/lib/storage/keys-core";
-import { insertFile } from "@/lib/storage/store";
+import { insertFile, getOwnedFolder } from "@/lib/storage/store";
 import { toFileView, toUsageView } from "@/lib/storage/view";
 
 export const runtime = "nodejs";
@@ -35,6 +35,8 @@ const bodySchema = z.object({
   /** The client's own hash of the bytes; dedupe uses it. */
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   source: z.enum(["chat", "schedule", "library"]),
+  /** The folder the uploader was standing in; absent = the root. */
+  folderId: z.uuid().nullable().optional(),
 });
 
 export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => {
@@ -47,6 +49,16 @@ export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => 
     );
 
   const body = bodySchema.parse(await readBody(request, 4 * 1024));
+  // The folder is re-checked here as well as at presign: the two steps are
+  // seconds apart, and a folder could have been trashed in between.
+  if (body.folderId && !(await getOwnedFolder(user.id, body.folderId))) {
+    await deleteObject(body.objectKey).catch(() => undefined);
+    throw new StorageError(
+      "STORAGE_FOLDER_NOT_FOUND",
+      "That folder was deleted while the upload was running.",
+      404,
+    );
+  }
   const actual = await headObjectSize(body.objectKey);
   const decision = completeDecision({
     objectKey: body.objectKey,
@@ -76,6 +88,7 @@ export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => 
       source: body.source,
       deleteAfter: deleteAfterFor(body.source, new Date()),
       extractionState: body.source === "schedule" ? "pending" : "not_applicable",
+      folderId: body.folderId ?? null,
       limits: { quotaBytes: config.quotaBytes, quotaFiles: config.quotaFiles },
     });
     return ok({

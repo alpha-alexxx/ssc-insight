@@ -39,6 +39,7 @@ export function toFileView(
     createdAt: record.createdAt.toISOString(),
     deleteAfter: record.deleteAfter ? record.deleteAfter.toISOString() : null,
     hoursLeft: hoursUntil(record.deleteAfter, now),
+    folderId: record.folderId ?? null,
     url,
     downloadUrl,
   };

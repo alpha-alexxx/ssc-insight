@@ -7,7 +7,7 @@ import { storageConfig } from "@/lib/storage/config";
 import { StorageError } from "@/lib/storage/errors";
 import { objectKey } from "@/lib/storage/keys-core";
 import { presignDecision } from "@/lib/storage/presign-core";
-import { usageFor } from "@/lib/storage/store";
+import { usageFor, getOwnedFolder } from "@/lib/storage/store";
 
 export const runtime = "nodejs";
 
@@ -27,6 +27,8 @@ const bodySchema = z.object({
   contentType: z.string().trim().min(3).max(120),
   byteSize: z.number().int().positive(),
   source: z.enum(["chat", "schedule", "library"]),
+  /** The folder the uploader is standing in; absent = the root. */
+  folderId: z.uuid().nullable().optional(),
 });
 
 export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => {
@@ -39,6 +41,14 @@ export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => 
     );
 
   const body = bodySchema.parse(await readBody(request, 4 * 1024));
+  // A folder claim is refused before the upload URL exists, so a large upload
+  // can never be aimed at a folder the caller does not own.
+  if (body.folderId && !(await getOwnedFolder(user.id, body.folderId)))
+    throw new StorageError(
+      "STORAGE_FOLDER_NOT_FOUND",
+      "That folder is gone.",
+      404,
+    );
   const usage = await usageFor(user.id);
   const decision = presignDecision({
     byteSize: body.byteSize,
