@@ -191,6 +191,64 @@ test("an expired-looking window is clamped to at least one second", () => {
   assert.equal(new URLSearchParams(query).get("X-Amz-Expires"), "1");
 });
 
+test("a presigned request signs exactly the headers the URL advertises", () => {
+  // The bug this pins: presigning must NOT reuse the header-signed canonical
+  // request. That one folds `x-amz-content-sha256` and `x-amz-date` into the
+  // header block, so the URL said `SignedHeaders=host` while the signature
+  // committed to three headers — and every bucket answered
+  // `SignatureDoesNotMatch` with no further explanation.
+  const signed = presignPath({
+    method: "PUT",
+    host: FIXTURE.host,
+    path: "/v1/abc/def.png",
+    expiresSeconds: 900,
+    accessKeyId: FIXTURE.accessKeyId,
+    secretAccessKey: FIXTURE.secretAccessKey,
+    region: FIXTURE.region,
+    now: FIXTURE.now,
+  });
+
+  const advertised = new URLSearchParams(signed.query).get("X-Amz-SignedHeaders");
+  const lines = signed.canonical.split("\n");
+  const headerLines = lines.slice(3, 3 + (advertised?.split(";").length ?? 0));
+  const names = headerLines.map((line) => line.split(":")[0]);
+
+  assert.equal(advertised, "host");
+  assert.deepEqual(names, ["host"], "only the advertised header is signed");
+  assert.ok(!signed.canonical.includes("x-amz-date:"), "date lives in the query");
+  assert.ok(
+    !signed.canonical.includes("x-amz-content-sha256:"),
+    "the payload placeholder lives in the final line, not as a header",
+  );
+  assert.equal(lines.at(-1), UNSIGNED_PAYLOAD);
+  // The query string is signed sorted, with X-Amz-Signature never among the
+  // inputs.
+  const queryLine = lines[2];
+  assert.ok(queryLine.startsWith("X-Amz-Algorithm="));
+  assert.ok(!queryLine.includes("X-Amz-Signature"));
+});
+
+test("presigning a PUT and a GET differ only where the method does", () => {
+  const base = {
+    host: FIXTURE.host,
+    path: "/v1/abc/def.png",
+    expiresSeconds: 900,
+    accessKeyId: FIXTURE.accessKeyId,
+    secretAccessKey: FIXTURE.secretAccessKey,
+    region: FIXTURE.region,
+    now: FIXTURE.now,
+  };
+  const put = presignPath({ ...base, method: "PUT" });
+  const get = presignPath({ ...base, method: "GET" });
+  assert.notEqual(
+    new URLSearchParams(put.query).get("X-Amz-Signature"),
+    new URLSearchParams(get.query).get("X-Amz-Signature"),
+    "the method is part of the canonical request",
+  );
+  assert.ok(put.canonical.startsWith("PUT\n"));
+  assert.ok(get.canonical.startsWith("GET\n"));
+});
+
 test("an empty body hashes to the canonical empty SHA-256", () => {
   assert.equal(sha256Hex(new Uint8Array()), EMPTY_SHA256);
 });

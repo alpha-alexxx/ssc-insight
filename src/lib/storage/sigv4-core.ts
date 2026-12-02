@@ -198,10 +198,17 @@ export function signHeaders(input: SignInput): Record<string, string> {
  *
  * Returns the path and its query separately; composing an absolute URL is the
  * caller's job, so this module never has to guess a protocol.
+ *
+ * **The canonical request here is NOT the header-signed one.** SigV4 presigning
+ * signs only the headers named in `X-Amz-SignedHeaders`, and `x-amz-date` /
+ * `x-amz-content-sha256` travel in the query string instead of as headers. It
+ * therefore cannot reuse `canonicalRequest()`, which always folds those two
+ * headers in: doing so signed three headers while advertising `SignedHeaders=host`
+ * and every B2 PUT answered `SignatureDoesNotMatch`.
  */
 export function presignPath(
   input: Omit<SignInput, "payloadHash"> & { expiresSeconds: number },
-): { path: string; query: string } {
+): { path: string; query: string; canonical: string } {
   const service = input.service ?? "s3";
   const scope = credentialScope(input.now, input.region, service);
   const signed = canonicalHeaders({
@@ -217,16 +224,37 @@ export function presignPath(
     "X-Amz-SignedHeaders": signed.signed,
   };
 
-  const asSignInput: SignInput = {
-    ...input,
-    query,
-    headers: input.headers,
-    payloadHash: UNSIGNED_PAYLOAD,
-  };
-  const { request } = canonicalRequest(asSignInput);
-  const signatureHex = signature(asSignInput, request);
+  // Exactly the signed headers, in the canonical order `signed.serialised`
+  // already produced — plus UNSIGNED-PAYLOAD as the final line.
+  const canonical = [
+    input.method.toUpperCase(),
+    input.path,
+    canonicalQuery(query),
+    signed.serialised,
+    signed.signed,
+    UNSIGNED_PAYLOAD,
+  ].join("\n");
+
+  const stringToSignValue = [
+    ALGORITHM,
+    amzDate(input.now),
+    scope,
+    sha256Hex(canonical),
+  ].join("\n");
+
+  const signatureHex = createHmac(
+    "sha256",
+    signingKey(input.secretAccessKey, dateStamp(input.now), input.region, service),
+  )
+    .update(stringToSignValue, "utf8")
+    .digest("hex");
+
   return {
     path: input.path,
     query: canonicalQuery({ ...query, "X-Amz-Signature": signatureHex }),
+    // Returned so a test can assert the one thing that cannot be seen from the
+    // URL alone: that the canonical request signs EXACTLY the headers the URL
+    // advertises in `X-Amz-SignedHeaders`.
+    canonical,
   };
 }
