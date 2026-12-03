@@ -471,6 +471,8 @@ model CloudFile {
   // organization targets). Purely a tree pointer — never part of `objectKey`.
   folderId        String?
   folder          CloudFolder?        @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  // The public view link, if one exists. Zero or one, never many.
+  share           CloudShare?
   // Soft delete: a non-null value moves the file to Trash for 15 days, where
   // the ordinary Trash purge removes the row AND its object.
   deletedAt       DateTime?           @db.Timestamptz(3)
@@ -483,6 +485,41 @@ model CloudFile {
   @@index([deleteAfter])
   // One folder's contents, newest first — the only listing the manager opens.
   @@index([userId, folderId, deletedAt, createdAt])
+  @@schema("ssc_insight")
+}
+
+// A public view link for one file.
+//
+// One live link per file: `@@unique([fileId])` is what makes revoking and
+// re-sharing a single well-defined operation — a new token can never sit beside
+// an old one, and "is this file shared?" is one lookup rather than a list. The
+// link is not a session: possession of the token IS the authorisation, scoped to
+// one object and (optionally) one expiry instant.
+//
+// `token` is random, not derived from the file: it is safe to paste anywhere and
+// leaking it never reveals an id, a name or an object key. `expiresAt` null
+// means the link lives until revoked. A share NEVER grants write access — the
+// public surface reads bytes and nothing else.
+//
+// A trashed or purged file hides its link automatically because every public
+// read joins through `CloudFile.deletedAt: null`; a file that goes to Trash and
+// comes back has its link back, which is the behaviour Undo promises.
+model CloudShare {
+  id        String    @id @default(uuid())
+  // One link per file, and deleting the file deletes its link with it.
+  fileId    String    @unique
+  file      CloudFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  // Denormalised owner, so a public read never needs the file's userId and an
+  // account-wide revoke is one UPDATE.
+  userId    String
+  // URL-safe random token (never the uuid): the only thing a link carries.
+  token     String    @unique @db.VarChar(64)
+  expiresAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
   @@schema("ssc_insight")
 }
 
@@ -510,6 +547,37 @@ model CloudFolder {
   // Both a scope and the level listing: one account's live folder at a level.
   @@index([userId, parentId, deletedAt])
   @@index([userId, deletedAt])
+  @@schema("ssc_insight")
+}
+
+// API status history — a DAILY AGGREGATE, not a firehose.
+//
+// The /status panel sweeps every route on demand. Storing one row per check
+// would grow by (routes × checks) and buy nothing: the panel only ever draws
+// ninety days a route, so one row per (owner, route, IST day) is the whole
+// requirement. Counters are incremented by the sweep in a single transaction
+// and the row older than the retention window is pruned there too, so this
+// table's size is bounded by routes × 90 with no extra cron.
+model ApiCheckDay {
+  id         String   @id @default(uuid())
+  userId     String
+  /// "<METHOD> <path>" from src/lib/status/api-catalog.ts.
+  routeKey   String   @db.VarChar(120)
+  /// IST calendar day, "YYYY-MM-DD" — the same day key AiUsage uses.
+  day        String   @db.VarChar(10)
+  checks     Int      @default(0)
+  ok         Int      @default(0)
+  degraded   Int      @default(0)
+  failed     Int      @default(0)
+  lastStatus String   @db.VarChar(20)
+  lastNote   String?  @db.VarChar(300)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  // One row per route per day: the upsert identity.
+  @@unique([userId, routeKey, day])
+  // The history read: one account, a window of days.
+  @@index([userId, day])
   @@schema("ssc_insight")
 }
 

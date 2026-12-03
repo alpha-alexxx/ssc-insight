@@ -28,6 +28,7 @@ export const VIEW_PATH = {
   ask: "/ask",
   storage: "/storage",
   errorLog: "/error-log",
+  status: "/status",
   trash: "/trash",
   settings: "/settings",
 } as const;
