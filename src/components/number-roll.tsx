@@ -133,25 +133,16 @@ const Digit = React.memo(function Digit({ digit, trend, duration, reduced, rollI
   };
 
   return (
-    // Baseline carrier stays overflow-visible: an inline-block with hidden
-    // overflow puts its baseline on its bottom edge, which made every rolled
-    // digit sit a descent above the "s"/"%"/"K" it is stacked with. The
-    // invisible digit stays in flow and carries the real text baseline; the
-    // clipping lives on an absolutely-positioned wrapper so it cannot touch
-    // that baseline. overflow-hidden (not just clip-path) on the clipper: a
-    // clipped absolute strip still contributes to an ancestor scroller's
-    // scrollHeight, which left phantom blank space below short answers.
-    <span className="relative inline-block">
+    <span className="relative inline-block [clip-path:inset(0)]">
       <span className="invisible">{digit}</span>
-      <span aria-hidden="true" className="absolute inset-0 overflow-hidden [clip-path:inset(0)]">
-        <span
-          ref={stripRef}
-          onTransitionEnd={settle}
-          className="absolute inset-x-0 top-0 block whitespace-pre text-center"
-          style={{ transform: `translateY(${(-start * 100) / (SETS * 10)}%)` }}
-        >
-          {STRIP}
-        </span>
+      <span
+        ref={stripRef}
+        aria-hidden="true"
+        onTransitionEnd={settle}
+        className="absolute inset-x-0 top-0 block whitespace-pre text-center"
+        style={{ transform: `translateY(${(-start * 100) / (SETS * 10)}%)` }}
+      >
+        {STRIP}
       </span>
     </span>
   );

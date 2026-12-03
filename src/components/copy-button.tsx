@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Icon } from "./icon";
+import { Copy } from "lucide-react";
 import { TextMorph } from "./text-morph";
 import { EASE_OUT, INTERACTION_FOCUS, INTERACTION_PRESS, interactionIcon, useInteractionReducedMotion } from "./ui-interaction-motion";
 
@@ -54,7 +54,7 @@ const TONES = {
 };
 
 const ERROR_TONE =
-  "bg-destructive/10 text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_30%,transparent)]";
+  "bg-red-500/10 text-red-600 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-red-500)_30%,transparent)] dark:text-red-400";
 
 function writeClipboard(text: string): Promise<void> {
   if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
@@ -175,9 +175,9 @@ export function CopyButton({
       >
         <span aria-hidden="true" className="relative shrink-0" style={{ width: s.icon, height: s.icon }}>
           <span className="absolute inset-0 flex items-center justify-center" style={interactionIcon(state === "idle", reduced)}>
-            <Icon name="copy" size={s.icon} strokeWidth={1.75} />
+            <Copy size={s.icon} strokeWidth={1.75} />
           </span>
-          <span className="absolute inset-0 text-success" style={interactionIcon(state === "copied", reduced)}>
+          <span className="absolute inset-0 text-emerald-600 dark:text-emerald-400" style={interactionIcon(state === "copied", reduced)}>
             <Check drawn={state === "copied"} reduced={reduced} />
           </span>
           <span className="absolute inset-0" style={interactionIcon(state === "error", reduced)}>

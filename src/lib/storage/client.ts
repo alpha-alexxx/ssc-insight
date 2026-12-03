@@ -2,6 +2,7 @@ import "server-only";
 import { storageConfig } from "./config";
 import { storageTarget } from "./config-core";
 import { StorageError } from "./errors";
+import { classifyStorageFailure } from "./s3-error";
 import {
   EMPTY_SHA256,
   presignPath,
@@ -60,6 +61,25 @@ function unavailable(cause: unknown, status?: number): StorageError {
     "Cloud storage is not responding right now. Try again shortly.",
     503,
   );
+}
+
+/**
+ * What a failed response actually means.
+ *
+ * A 403 `SignatureDoesNotMatch` is not "the provider is down" — it is "these
+ * credentials are not valid", and the operator fixes it in a different place
+ * entirely. The body is read (bounded) for the provider's own error code and
+ * classified by `s3-error.ts`.
+ */
+async function failedResponse(response: Response): Promise<StorageError> {
+  const body = await response.text().catch(() => "");
+  const failure = classifyStorageFailure({ status: response.status, body });
+  console.error("Cloud storage request failed", {
+    status: response.status,
+    providerCode: failure.providerCode,
+    code: failure.code,
+  });
+  return new StorageError(failure.code, failure.message, failure.status);
 }
 
 /**
@@ -132,7 +152,7 @@ export async function putObject(
   contentType: string,
 ): Promise<void> {
   const response = await send("PUT", key, { body: bytes, contentType });
-  if (!response.ok) throw unavailable(undefined, response.status);
+  if (!response.ok) throw await failedResponse(response);
 }
 
 /** The bytes, for the vision path and the document parsers. */
@@ -144,7 +164,7 @@ export async function getObject(key: string): Promise<Uint8Array> {
       "That file is no longer in cloud storage. Attach it again.",
       404,
     );
-  if (!response.ok) throw unavailable(undefined, response.status);
+  if (!response.ok) throw await failedResponse(response);
   try {
     return new Uint8Array(await response.arrayBuffer());
   } catch (error) {
@@ -156,13 +176,13 @@ export async function getObject(key: string): Promise<Uint8Array> {
 export async function deleteObject(key: string): Promise<void> {
   const response = await send("DELETE", key);
   if (!response.ok && response.status !== 404)
-    throw unavailable(undefined, response.status);
+    throw await failedResponse(response);
 }
 
 export async function objectExists(key: string): Promise<boolean> {
   const response = await send("HEAD", key);
   if (response.status === 404) return false;
-  if (!response.ok) throw unavailable(undefined, response.status);
+  if (!response.ok) throw await failedResponse(response);
   return true;
 }
 
@@ -175,7 +195,7 @@ export async function objectExists(key: string): Promise<boolean> {
 export async function headObjectSize(key: string): Promise<number | null> {
   const response = await send("HEAD", key);
   if (response.status === 404) return null;
-  if (!response.ok) throw unavailable(undefined, response.status);
+  if (!response.ok) throw await failedResponse(response);
   const length = response.headers.get("content-length");
   const parsed = Number(length);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
