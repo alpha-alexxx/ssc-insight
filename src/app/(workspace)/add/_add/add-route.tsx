@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useCallback } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/toast-stack";
@@ -9,19 +9,19 @@ import { attemptKeys } from "@/lib/queries/attempts";
 import { planKeys } from "@/lib/queries/plan";
 import { analyticsKeys } from "@/lib/queries/analytics";
 import { useQuery } from "@tanstack/react-query";
-import { useUiStore } from "@/stores/ui-store";
+import { clearMockHandoff, readMockHandoff } from "@/lib/ai/mock-handoff";
 import { useAllAttempts } from "@/components/shared/use-analytics-data";
 import { attemptDetailQueryOptions } from "@/lib/queries/attempts";
 import { AddMockView } from "./add-mock-view";
-import type { LogMockPayload } from "@/components/shared/ai/log-mock-flow";
 
 /**
  * Client shell for `/add`.
  *
  * The form stays the sole save path. Two ways in:
  * - `/add?id=<attemptId>` edits a saved attempt (the detail dialog's Edit).
- * - The AI panel's reviewed draft arrives through the UI store, applied once and
- *   then consumed, so navigating away and back does not resurrect a stale draft.
+ * - The AI panel's reviewed draft arrives through this device's storage
+ *   (`lib/ai/mock-handoff.ts`), applied once by `MockFormV2` and then cleared,
+ *   so navigating away and back does not resurrect a stale draft.
  */
 export function AddRoute() {
   return (
@@ -43,18 +43,14 @@ function AddRouteInner() {
   const params = useSearchParams();
   const queryClient = useQueryClient();
   const knownAttempts = useAllAttempts();
-  // The AI draft is SUBSCRIBED to, not read once in an initializer:
-  //  - the sheet's Log tab is reachable while already on /add, and pushing the
-  //    current path does not remount this component, so an initializer would
-  //    never see the second draft and it would leak into a later visit;
-  //  - the store is cleared only in `onPrefillApplied`, i.e. after MockForm has
-  //    actually merged it. Clearing earlier lost the draft irrecoverably if the
-  //    form never got that far (a Suspense re-mount, a load error).
-  const prefillDraft = useUiStore((s) => s.mockPrefill);
-  const consumePrefill = useUiStore((s) => s.consumeMockPrefill);
-  const clearPrefill = useCallback(() => {
-    consumePrefill();
-  }, [consumePrefill]);
+  // The AI draft is read ONCE, in a lazy initializer, and only in the browser.
+  // A lazy initializer is right here where the old store needed a subscription:
+  // the writer navigates in the same tick it writes, so a draft can never
+  // arrive while this component is already mounted. `MockFormV2` clears it via
+  // `onConsumePrefill` only after it has actually merged it — clearing earlier
+  // lost the draft irrecoverably if the form never got that far (a Suspense
+  // re-mount, a load error).
+  const [prefill] = useState(() => readMockHandoff());
 
   const editId = params.get("id") ?? "";
   const detail = useQuery({ ...attemptDetailQueryOptions(editId), enabled: !!editId });
@@ -65,8 +61,8 @@ function AddRouteInner() {
         key={editId || "new"}
         attempt={detail.data}
         knownAttempts={knownAttempts}
-        prefill={(prefillDraft as LogMockPayload | null) ?? null}
-        onConsumePrefill={clearPrefill}
+        prefill={prefill}
+        onConsumePrefill={clearMockHandoff}
         onClose={() => router.push("/dashboard")}
         onSaved={async () => {
           // Every affected family, so the dashboard, history, charts and the
