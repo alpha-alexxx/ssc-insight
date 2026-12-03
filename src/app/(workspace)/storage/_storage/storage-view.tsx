@@ -9,9 +9,11 @@ import { toast } from "@/components/toast-stack";
 import { sandAway, undoAway } from "@/components/sand-away";
 import { api } from "@/lib/api-client";
 import type { CloudFileView } from "@/lib/storage/file-view";
-import { CloudFileManager, type CloudSourceFilter } from "@/components/shared/files/cloud-file-manager";
+import { CloudFileManager, type CloudSourceFilter, type CloudKindFilter, type CloudSortId } from "@/components/shared/files/cloud-file-manager";
 import { FileStage } from "@/components/shared/files/file-stage";
+import { ShareDialog } from "@/components/shared/files/share-dialog";
 import type { CloudFilesState } from "@/components/use-cloud-files";
+import { StorageStatusStrip } from "./storage-status";
 
 /**
  * `/storage` — the cloud library, composed.
@@ -61,10 +63,25 @@ export function StorageView({
   const rootRef = React.useRef<HTMLDivElement>(null);
   const [query, setQuery] = React.useState("");
   const [source, setSource] = React.useState<CloudSourceFilter>("all");
+  const [kind, setKind] = React.useState<CloudKindFilter>("all");
+  const [sort, setSort] = React.useState<CloudSortId>("newest");
   const [view, setView] = React.useState<"grid" | "list">("grid");
   const [selected, setSelected] = React.useState<string[]>([]);
   const [stageFile, setStageFile] = React.useState<CloudFileView | null>(null);
+  const [sharing, setSharing] = React.useState<CloudFileView | null>(null);
   const [uploadingCount, setUploadingCount] = React.useState(0);
+
+  /**
+   * The visible rows after the client-side filters.
+   *
+   * A search spans the library server-side, so a `kind` filter narrows what is
+   * already on screen — which is why the count in the empty state is honest
+   * about "nothing here matches" rather than refetching a second listing.
+   */
+  const visibleFiles = React.useMemo(
+    () => (kind === "all" ? cloud.files : cloud.files.filter((file) => file.kind === kind)),
+    [cloud.files, kind],
+  );
 
   const navigate = React.useCallback(
     (next: string | null) => {
@@ -294,10 +311,11 @@ export function StorageView({
         }
       />
 
-      <div className="mt-6">
+      <div className="mt-6 flex flex-col gap-3">
+        <StorageStatusStrip enabled={storageEnabled} />
         <ImageViewer selector="img[data-zoom]">
           <CloudFileManager
-            files={cloud.files}
+            files={visibleFiles}
             folders={cloud.folders}
             path={cloud.path}
             allFolders={cloud.allFolders}
@@ -307,6 +325,10 @@ export function StorageView({
             onQueryChange={setQuery}
             source={source}
             onSourceChange={setSource}
+            kind={kind}
+            onKindChange={setKind}
+            sort={sort}
+            onSortChange={setSort}
             view={view}
             onViewChange={setView}
             selected={selected}
@@ -314,6 +336,7 @@ export function StorageView({
             uploading={uploadingCount + cloud.uploading}
             onUpload={(files) => void uploadFiles(files)}
             onDelete={(ids) => void removeFiles(ids)}
+            onShare={setSharing}
             onRename={(id, name) => void cloud.rename(id, name)}
             onOpen={openFile}
             onOpenFolder={navigate}
@@ -325,9 +348,11 @@ export function StorageView({
             emptyHint={
               uploadingCount + cloud.uploading > 0
                 ? undefined
-                : folder
-                  ? "This folder is empty. Upload something, or create a folder inside it."
-                  : "Drop files here, or use Upload. Screenshots attached in a chat land here too."
+                : kind !== "all" && visibleFiles.length === 0 && cloud.files.length > 0
+                  ? "No files of that type here. Switch the type filter to “Any type” to see everything."
+                  : folder
+                    ? "This folder is empty. Upload something, or create a folder inside it."
+                    : "Drop files here, or use Upload. Screenshots attached in a chat land here too."
             }
           />
         </ImageViewer>
@@ -346,6 +371,14 @@ export function StorageView({
         onClose={() => setStageFile(null)}
         onRename={(id, name) => void cloud.rename(id, name)}
         onDelete={(ids) => void removeFiles(ids)}
+      />
+
+      <ShareDialog
+        file={sharing}
+        open={sharing !== null}
+        onOpenChange={(next) => {
+          if (!next) setSharing(null);
+        }}
       />
     </div>
   );

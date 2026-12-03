@@ -56,6 +56,11 @@ export function classifyPath(pathname: string): RouteClass {
     return { area: "api", route: "health" };
   if (pathname.startsWith("/api/auth/"))
     return { area: "api", route: "auth" };
+  // The deliberately public API surface: a share link must answer a recipient
+  // who has never signed in. Nothing else lives under this prefix, and each
+  // route under it is a read of one token-scoped object.
+  if (pathname === "/api/public" || pathname.startsWith("/api/public/"))
+    return { area: "api", route: "public" };
   if (pathname.startsWith("/api/"))
     return { area: "api", route: "private" };
 
@@ -68,6 +73,10 @@ export function classifyPath(pathname: string): RouteClass {
   // route.
   if (isAuthPage(pathname)) return { area: "page", route: "public" };
   if (pathname === "/") return { area: "page", route: "public" };
+  // A shared file's landing page. The token in the path IS the authorisation,
+  // so gating it behind a session would defeat the link a recipient was sent.
+  if (pathname === "/s" || pathname.startsWith("/s/"))
+    return { area: "page", route: "public" };
   if (pathname === "/maintenance" || pathname.startsWith("/maintenance/"))
     return { area: "page", route: "public" };
 
@@ -137,6 +146,13 @@ export function bypassesMaintenance(pathname: string): boolean {
     pathname === "/auth/complete" ||
     pathname.startsWith("/auth/complete/") ||
     isAuthPage(pathname) ||
+    // A share link that was already handed out keeps working while the app is
+    // offline for maintenance: the recipient has no session to fall back on and
+    // did nothing wrong.
+    pathname === "/s" ||
+    pathname.startsWith("/s/") ||
+    pathname === "/api/public" ||
+    pathname.startsWith("/api/public/") ||
     pathname === "/"
   );
 }

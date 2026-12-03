@@ -64,8 +64,45 @@ export type CloudFileUploadResult = {
   usage: CloudUsageView;
 };
 
-/** Human-readable size, for chips, rows and quota messages. */
-export function formatBytes(bytes: number): string {
+/**
+ * A file's public link, as the browser may see it.
+ *
+ * Carries the absolute URL because that is what the user copies and what the QR
+ * encodes; carries the expiry instant because the dialog has to say whether it
+ * is still good. It never carries the object key, the sha256 or the owner id —
+ * the token in the URL is the only secret, and it grants read access to exactly
+ * one object.
+ */
+export type CloudShareView = {
+  /** The file this link belongs to. */
+  fileId: string;
+  /** The opaque, URL-safe token. */
+  token: string;
+  /** The absolute address to copy and to encode as a QR. */
+  url: string;
+  /** ISO instant, or null for a link that lives until revoked. */
+  expiresAt: string | null;
+  /** ISO instant. */
+  createdAt: string;
+};
+
+/** What the public `/s/<token>` page renders. No key, no owner, no ids. */
+export type CloudSharePublicView = {
+  token: string;
+  name: string;
+  kind: string;
+  contentType: string;
+  byteSize: number;
+  /** ISO instant. */
+  createdAt: string;
+  /** ISO instant, or null when the link never expires. */
+  expiresAt: string | null;
+  /** A signed GET for the preview, and one that forces a download. */
+  url: string;
+  downloadUrl: string;
+};
+
+/** Human-readable size, for chips, rows and quota messages. */export function formatBytes(bytes: number): string {
   if (bytes >= 1024 * 1024 * 1024)
     return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;

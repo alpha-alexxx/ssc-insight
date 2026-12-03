@@ -9,6 +9,15 @@
 export type StorageErrorCode =
   | "STORAGE_UNCONFIGURED"
   | "STORAGE_UNAVAILABLE"
+  /**
+   * The bucket answered, and refused us: a bad signature, an unknown key, a
+   * revoked key, or a key without the capability. Deliberately NOT
+   * `STORAGE_UNAVAILABLE` — "not responding" sends an operator to look at the
+   * network when the fix is in the credentials.
+   */
+  | "STORAGE_CREDENTIALS_REJECTED"
+  /** The bucket or region named by the environment does not exist. */
+  | "STORAGE_BUCKET_NOT_FOUND"
   | "STORAGE_FILE_TOO_LARGE"
   | "STORAGE_UNSUPPORTED_TYPE"
   | "STORAGE_QUOTA_FILES"

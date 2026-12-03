@@ -76,6 +76,62 @@ const SOURCE_FILTERS = [
 
 export type CloudSourceFilter = (typeof SOURCE_FILTERS)[number]["id"];
 
+/** The kinds the filter bar offers. Only the ones a file can actually be. */
+const KIND_FILTERS = [
+  { id: "all", label: "Any type" },
+  { id: "image", label: "Image" },
+  { id: "pdf", label: "PDF" },
+  { id: "doc", label: "Document" },
+  { id: "sheet", label: "Spreadsheet" },
+  { id: "text", label: "Text" },
+  { id: "video", label: "Video" },
+  { id: "audio", label: "Audio" },
+  { id: "archive", label: "Archive" },
+] as const;
+
+export type CloudKindFilter = (typeof KIND_FILTERS)[number]["id"];
+
+/**
+ * How the level is ordered.
+ *
+ * Sorting is client-side on the page already loaded: the server returns the
+ * newest-first page the manager opens, and re-ordering 60 rows in memory is
+ * instant where a round trip would be a visible stall. "Newest first" stays the
+ * default because it is the server's own order, so an unsorted view never
+ * disagrees with a refetch.
+ */
+const SORT_OPTIONS = [
+  { id: "newest", label: "Newest first" },
+  { id: "oldest", label: "Oldest first" },
+  { id: "name", label: "Name A–Z" },
+  { id: "nameDesc", label: "Name Z–A" },
+  { id: "largest", label: "Largest first" },
+  { id: "smallest", label: "Smallest first" },
+] as const;
+
+export type CloudSortId = (typeof SORT_OPTIONS)[number]["id"];
+
+function sortFiles(files: CloudFileView[], sort: CloudSortId): CloudFileView[] {
+  if (sort === "newest") return files;
+  const ordered = [...files];
+  switch (sort) {
+    case "oldest":
+      return ordered.sort(
+        (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt),
+      );
+    case "name":
+      return ordered.sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
+    case "nameDesc":
+      return ordered.sort((a, b) => b.name.localeCompare(a.name, "en-IN"));
+    case "largest":
+      return ordered.sort((a, b) => b.byteSize - a.byteSize);
+    case "smallest":
+      return ordered.sort((a, b) => a.byteSize - b.byteSize);
+    default:
+      return files;
+  }
+}
+
 export interface CloudFileManagerProps {
   files: CloudFileView[];
   usage: CloudUsageView | null;
@@ -91,6 +147,14 @@ export interface CloudFileManagerProps {
   onUpload: (files: File[]) => void;
   onDelete: (ids: string[]) => void;
   onRename?: (id: string, name: string) => void;
+  /** Opens the share dialog for one file. Omit to hide every share affordance. */
+  onShare?: (file: CloudFileView) => void;
+  /** The kind filter, owned by the page so a search can span the library. */
+  kind?: CloudKindFilter;
+  onKindChange?: (kind: CloudKindFilter) => void;
+  /** The level's ordering. Client-side; the page owns it so it survives a refetch. */
+  sort?: CloudSortId;
+  onSortChange?: (sort: CloudSortId) => void;
   /** Clicking a card body. In the picker this chooses the file; on the page it
    * downloads it. */
   onOpen?: (file: CloudFileView) => void;
@@ -134,6 +198,11 @@ export function CloudFileManager({
   onUpload,
   onDelete,
   onRename,
+  onShare,
+  kind = "all",
+  onKindChange,
+  sort = "newest",
+  onSortChange,
   onOpen,
   maxSelection,
   uploading = 0,
@@ -174,6 +243,17 @@ export function CloudFileManager({
   const selectedSet = React.useMemo(() => new Set(selected), [selected]);
   const seatsLeft =
     maxSelection === undefined ? Infinity : maxSelection - selected.length;
+  // The server returns newest-first; anything else re-orders the page in memory.
+  const visibleFiles = React.useMemo(
+    () => sortFiles(files, sort),
+    [files, sort],
+  );
+  // The one file a share action can act on: a selection of exactly one, which is
+  // what makes "Share" a per-file verb rather than a bulk operation.
+  const shareTarget =
+    selected.length === 1
+      ? (files.find((file) => file.id === selected[0]) ?? null)
+      : null;
 
   const toggle = (id: string) => {
     if (selectedSet.has(id)) {
@@ -310,6 +390,54 @@ export function CloudFileManager({
             </button>
           ))}
         </div>
+
+        {onKindChange ? (
+          <label className="flex h-9 items-center gap-1.5 rounded-lg bg-muted/60 px-2 text-[12px] text-muted-foreground">
+            <Icon name="filter" size={13} className="shrink-0" />
+            <span className="sr-only">Filter by type</span>
+            <select
+              value={kind}
+              onChange={(event) =>
+                onKindChange(event.target.value as CloudKindFilter)
+              }
+              aria-label="Filter by type"
+              className={cn(
+                "cursor-pointer bg-transparent text-[12px] font-medium text-foreground outline-none",
+                FOCUS,
+              )}
+            >
+              {KIND_FILTERS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+
+        {onSortChange ? (
+          <label className="flex h-9 items-center gap-1.5 rounded-lg bg-muted/60 px-2 text-[12px] text-muted-foreground">
+            <Icon name="list" size={13} className="shrink-0" />
+            <span className="sr-only">Sort by</span>
+            <select
+              value={sort}
+              onChange={(event) =>
+                onSortChange(event.target.value as CloudSortId)
+              }
+              aria-label="Sort files by"
+              className={cn(
+                "cursor-pointer bg-transparent text-[12px] font-medium text-foreground outline-none",
+                FOCUS,
+              )}
+            >
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
 
         <div
           role="radiogroup"
@@ -546,7 +674,7 @@ export function CloudFileManager({
           </div>
         ) : view === "grid" ? (
           <ul className="grid grid-cols-2 gap-3 pb-16 sm:grid-cols-3 lg:grid-cols-4">
-            {files.map((file) => (
+            {visibleFiles.map((file) => (
               <li key={file.id} className="min-w-0">
                 <FileCard
                   file={file}
@@ -554,6 +682,7 @@ export function CloudFileManager({
                   full={seatsLeft <= 0 && !selectedSet.has(file.id)}
                   onToggle={() => toggle(file.id)}
                   onOpen={() => onOpen?.(file)}
+                  onShare={onShare ? () => onShare(file) : undefined}
                   onRename={
                     onRename
                       ? () => {
@@ -585,7 +714,7 @@ export function CloudFileManager({
               </tr>
             </thead>
             <tbody>
-              {files.map((file) => {
+              {visibleFiles.map((file) => {
                 const isRenaming = renaming === file.id;
                 return (
                   <tr
@@ -669,6 +798,18 @@ export function CloudFileManager({
             {maxSelection !== undefined ? ` of ${maxSelection}` : ""}
           </span>
           <span className="flex-1" />
+          {onShare && shareTarget ? (
+            <button
+              type="button"
+              onClick={() => onShare(shareTarget)}
+              className={cn(
+                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium hover:bg-background/15",
+                FOCUS,
+              )}
+            >
+              Share
+            </button>
+          ) : null}
           {onMoveFiles ? (
             <button
               type="button"
@@ -774,6 +915,7 @@ function FileCard({
   onToggle,
   onOpen,
   onRename,
+  onShare,
 }: {
   file: CloudFileView;
   selected: boolean;
@@ -781,6 +923,7 @@ function FileCard({
   onToggle: () => void;
   onOpen: () => void;
   onRename?: () => void;
+  onShare?: () => void;
 }) {
   const thumbnail = file.kind === "image" && file.url;
   return (
@@ -843,6 +986,19 @@ function FileCard({
           >
             {file.name}
           </button>
+          {onShare ? (
+            <button
+              type="button"
+              onClick={onShare}
+              aria-label={`Share ${file.name}`}
+              className={cn(
+                "shrink-0 cursor-pointer rounded p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100",
+                FOCUS,
+              )}
+            >
+              <Icon name="share" size={11} />
+            </button>
+          ) : null}
           {onRename ? (
             <button
               type="button"
