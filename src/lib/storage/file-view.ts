@@ -45,6 +45,27 @@ export type CloudUsageView = {
   quotaFiles: number;
 };
 
+/**
+ * One stored kind, counted across the whole library.
+ *
+ * The overview's category tiles say "24 documents · 12.4 MB", and those
+ * numbers must describe the library rather than the page of sixty rows that
+ * happens to be loaded — otherwise a tile promises a list it cannot show.
+ * The server computes them in one grouped query; `bytes` is what the stacked
+ * usage bar divides.
+ */
+export type CloudKindSummary = {
+  kind: CloudFileKind;
+  count: number;
+  bytes: number;
+};
+
+/** What the Trash can give back if the user empties it. */
+export type CloudTrashView = {
+  files: number;
+  bytes: number;
+};
+
 export type CloudFileList = {
   files: CloudFileView[];
   usage: CloudUsageView;
@@ -55,6 +76,19 @@ export type CloudFileList = {
   folderId: string | null;
   /** Ancestors of the open folder, root first — the breadcrumb. */
   path: { id: string; name: string; parentId: string | null }[];
+  /**
+   * Library-wide totals by kind.
+   *
+   * Present only on the overview listing (root, no search, no kind filter);
+   * empty everywhere else, because the picker and a folder level would pay a
+   * grouped query for figures they never draw. Always an array, never absent,
+   * so a client type never branches on `undefined`.
+   */
+  summary: CloudKindSummary[];
+  /** The newest rows from every folder — the overview's Recent strip. */
+  recent: CloudFileView[];
+  /** Reclaimable bytes, for the ledger's "Free up space" affordance. */
+  trash: CloudTrashView;
 };
 
 export type CloudFileUploadResult = {

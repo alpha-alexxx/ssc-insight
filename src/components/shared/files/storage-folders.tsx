@@ -6,6 +6,7 @@ import { Icon } from "@/components/icon";
 import { MODAL_ROOT, SCRIM, useModal } from "@/components/modal";
 import { cn } from "@/lib/utils";
 import type { CloudFolderView } from "@/lib/storage/file-view";
+import { FOLDER_TINT } from "./kind-tint";
 
 /**
  * Folder pieces for the cloud file manager.
@@ -53,7 +54,7 @@ export function FolderBreadcrumb({
       <ol className="flex flex-wrap items-center gap-1 text-[12.5px]">
         <li className="min-w-0">
           <CrumbButton
-            label="All files"
+            label="Library"
             current={path.length === 0}
             onClick={() => onNavigate(null)}
             over={over === "root"}
@@ -248,27 +249,30 @@ export function FolderCard({
       onDragLeave={() => setOver(false)}
       onDrop={handleDrop}
       className={cn(
-        "group/folder relative flex min-w-0 items-center gap-2.5 rounded-xl px-3 py-2.5",
-        "bg-card shadow-[inset_0_0_0_1px_var(--border)] transition-colors",
-        selected && "bg-primary/8 shadow-[inset_0_0_0_1px_var(--primary)]",
-        over && "bg-primary/15 shadow-[inset_0_0_0_2px_var(--primary)]",
+        "group/folder relative flex min-w-0 items-center gap-3 rounded-xl bg-card px-3 py-3",
+        "ring-1 ring-inset ring-border/70 transition-[box-shadow,transform,background-color] duration-200 ease-out motion-reduce:transition-none",
+        "hover:-translate-y-px hover:ring-border",
+        selected && "bg-primary/5 ring-primary/60",
+        over && "bg-primary/10 ring-2 ring-primary/60",
       )}
     >
+      <span
+        aria-hidden="true"
+        className="grid size-10 shrink-0 place-items-center rounded-lg"
+        style={{ backgroundColor: FOLDER_TINT.wash }}
+      >
+        <Icon name="folder" size={18} style={{ color: FOLDER_TINT.ink }} />
+      </span>
       <button
         type="button"
         onClick={onOpen}
         aria-label={`Open ${folder.name}`}
         className={cn(
-          "flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg text-left",
+          "flex min-w-0 flex-1 cursor-pointer flex-col items-start rounded-lg text-left",
           FOCUS,
         )}
       >
-        <Icon
-          name="folder"
-          size={18}
-          className="shrink-0 text-muted-foreground"
-        />
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 w-full">
           <span
             className="block truncate text-[13px] font-medium text-foreground"
             title={folder.name}
@@ -281,7 +285,7 @@ export function FolderCard({
         </span>
       </button>
       {onRename || onDelete || onMove ? (
-        <span className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/folder:opacity-100 focus-within:opacity-100">
+        <span className="flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity focus-within:opacity-100 sm:opacity-0 sm:group-hover/folder:opacity-100">
           {onMove ? (
             <button
               type="button"
@@ -324,6 +328,98 @@ export function FolderCard({
           ) : null}
         </span>
       ) : null}
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────
+ * New folder
+ * ───────────────────────────────────────────────────────── */
+
+/**
+ * The create affordance as a tile, not a dialog.
+ *
+ * A folder is one word and one click, and a modal for that is a tax. The same
+ * tile sits in the manager's folder grid and in the overview's Folders section
+ * — controlled by whoever owns the "is the input open" state, so the toolbar's
+ * New folder button and the tile cannot disagree.
+ */
+export function NewFolderTile({
+  open,
+  onOpenChange,
+  onCreate,
+  className,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCreate: (name: string) => void;
+  className?: string;
+}) {
+  const [name, setName] = React.useState("");
+  const [wasOpen, setWasOpen] = React.useState(open);
+
+  // Reset the draft when the tile opens. Written as React's "adjust state when
+  // a prop changes" rather than an effect: the toggle is the only transition,
+  // and a stale draft must never reappear on the next open.
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setName("");
+  }
+
+  const commit = () => {
+    const trimmed = name.trim();
+    onOpenChange(false);
+    if (trimmed) onCreate(trimmed);
+  };
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => onOpenChange(true)}
+        className={cn(
+          "flex min-h-[64px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border px-3 text-[12.5px] font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground",
+          FOCUS,
+          className,
+        )}
+      >
+        <Icon name="plus" size={14} />
+        New folder
+      </button>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "flex min-h-[64px] items-center gap-3 rounded-xl bg-card px-3 py-3 ring-1 ring-inset ring-primary",
+        className,
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className="grid size-10 shrink-0 place-items-center rounded-lg"
+        style={{ backgroundColor: FOLDER_TINT.wash }}
+      >
+        <Icon name="folder" size={18} style={{ color: FOLDER_TINT.ink }} />
+      </span>
+      <input
+        autoFocus
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") commit();
+          if (event.key === "Escape") {
+            onOpenChange(false);
+            setName("");
+          }
+        }}
+        aria-label="New folder name"
+        placeholder="Folder name"
+        maxLength={80}
+        className="min-w-0 flex-1 rounded-md bg-background px-2 py-1.5 text-[13px] outline-none ring-1 ring-ring/40 placeholder:text-muted-foreground focus-visible:ring-2"
+      />
     </div>
   );
 }
@@ -378,7 +474,7 @@ export function MoveToDialog({
       }
     }
     const out: { id: string | null; name: string; depth: number; blocked: boolean }[] =
-      [{ id: null, name: "All files", depth: 0, blocked: false }];
+      [{ id: null, name: "No folder (library root)", depth: 0, blocked: false }];
     const walk = (parentId: string | null, depth: number) => {
       for (const folder of (byParent.get(parentId) ?? []).sort((a, b) =>
         a.name.localeCompare(b.name),
