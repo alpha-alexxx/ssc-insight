@@ -177,6 +177,59 @@ test("tool files contain no parent approval, receipt, or navigation logic", () =
   }
 });
 
+test("the reviewed mock draft crosses through device storage, not the flow", () => {
+  // The hand-off belongs to the parent: the flow reports the draft, and the
+  // view stores it and navigates. Keeping the write out of `log-mock-flow.tsx`
+  // is what stops the tool growing a second navigation path.
+  assert.ok(
+    !/localStorage|writeMockHandoff|sessionStorage/.test(mock),
+    "the tool never touches storage itself",
+  );
+  assert.match(
+    parent,
+    /writeMockHandoff\(draft\)/,
+    "the view stores the reviewed draft before it navigates",
+  );
+  assert.match(
+    parent,
+    /import \{ writeMockHandoff \} from "@\/lib\/ai\/mock-handoff"/,
+    "through the one hand-off module",
+  );
+  assert.ok(
+    !/requestMockPrefill/.test(parent),
+    "the in-memory store hand-off is retired",
+  );
+  // Order matters: store first, then clean the mode, then navigate.
+  const handoff = parent.slice(parent.indexOf("onLogMock={(draft) => {"));
+  const writeAt = handoff.indexOf("writeMockHandoff(draft)");
+  const navigateAt = handoff.indexOf('router.push("/add")');
+  assert.ok(writeAt >= 0 && navigateAt > writeAt, "the write precedes the push");
+});
+
+test("the page-side hand-off is read once and cleared only after the merge", () => {
+  const addRoute = code(source("src/app/(workspace)/add/_add/add-route.tsx"));
+  assert.match(
+    addRoute,
+    /import \{ clearMockHandoff, readMockHandoff \} from "@\/lib\/ai\/mock-handoff"/,
+    "the page reads the same module the view wrote",
+  );
+  assert.match(
+    addRoute,
+    /useState\(\(\) => readMockHandoff\(\)\)/,
+    "the draft is read once, in a lazy initializer",
+  );
+  assert.match(addRoute, /prefill=\{prefill\}/, "and handed to the form");
+  assert.match(
+    addRoute,
+    /onConsumePrefill=\{clearMockHandoff\}/,
+    "cleared only through the form's applied callback",
+  );
+  assert.ok(
+    !/useUiStore|mockPrefill/.test(addRoute),
+    "the Zustand prefill path is gone",
+  );
+});
+
 test("both tool runs show a live reasoning trace while the model thinks", () => {
   for (const [name, flow] of [["todos", todos], ["mock", mock]] as const) {
     assert.match(

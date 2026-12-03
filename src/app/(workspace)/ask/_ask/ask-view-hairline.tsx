@@ -43,7 +43,7 @@ import {
 } from "@/components/shared/tasks/ai-composer";
 import { MAX_TODO_PROMPT_CHARS } from "@/lib/ai/client-types";
 import { MAX_EXTRACT_CHARS } from "@/lib/ai/extraction";
-import { useUiStore } from "@/stores/ui-store";
+import { writeMockHandoff } from "@/lib/ai/mock-handoff";
 import type { TaskSuggestion } from "@/lib/ai/task-suggestion";
 import { cn } from "@/lib/utils";
 import { istTodayIso } from "@/lib/plan/view-model";
@@ -831,7 +831,9 @@ export function AskViewHairline({
         onDirtyChange={setToolDirty}
         onLogMock={(draft) => {
           // The reviewed draft goes to the one save path; no second approval.
-          useUiStore.getState().requestMockPrefill(draft);
+          // It crosses in this device's storage, so a hard refresh of the form
+          // still finds it, and `/add` consumes it once it has merged it.
+          writeMockHandoff(draft);
           changeMode("chat");
           router.push("/add");
         }}
