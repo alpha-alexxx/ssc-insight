@@ -61,6 +61,7 @@ export const VIEW_META: Record<
   ask: { label: "AI workspace", icon: "sparkles" },
   storage: { label: "Cloud storage", icon: "cloud" },
   errorLog: { label: "Error log", icon: "warning" },
+  status: { label: "API status", icon: "activity" },
   trash: { label: "Trash", icon: "trash" },
   settings: { label: "Settings", icon: "settings" },
 };
@@ -109,6 +110,11 @@ export const NAV_GROUPS: {
         view: "errorLog",
         label: "Error log",
         href: VIEW_HREF.errorLog,
+      },
+      {
+        view: "status",
+        label: "API status",
+        href: VIEW_HREF.status,
       },
     ],
   },
