@@ -5,7 +5,12 @@ import { database } from "@/lib/db";
 import { deleteObject } from "./client";
 import { StorageError } from "./errors";
 import type { CloudFileKind } from "./keys-core";
-import { formatBytes as formatBytesCore } from "./file-view";
+import {
+  formatBytes as formatBytesCore,
+  type CloudKindSummary,
+  type CloudTrashView,
+} from "./file-view";
+import { summariseKinds } from "./kind-buckets";
 import {
   quotaDecision,
   type QuotaDecision,
@@ -76,6 +81,71 @@ export async function usageFor(userId: string): Promise<StorageUsage> {
   return {
     usedBytes: aggregate._sum.byteSize ?? 0,
     usedFiles: aggregate._count._all,
+  };
+}
+
+/**
+ * Library-wide totals by stored kind — the only source of the category
+ * tiles' counts and of the stacked usage bar.
+ *
+ * One grouped query on the owner's live rows. It runs on the overview listing
+ * only, so the picker's flat list and a folder level never pay for figures
+ * they do not draw.
+ */
+export async function kindTotalsFor(
+  userId: string,
+): Promise<CloudKindSummary[]> {
+  const rows = await database().cloudFile.groupBy({
+    by: ["kind"],
+    where: { userId, deletedAt: null },
+    _count: { _all: true },
+    _sum: { byteSize: true },
+  });
+  return summariseKinds(
+    rows.map((row) => ({
+      kind: row.kind,
+      count: row._count._all,
+      bytes: row._sum.byteSize ?? 0,
+    })),
+  );
+}
+
+/**
+ * The newest live rows from every folder.
+ *
+ * The overview's Recent strip is library-wide on purpose: a file the user
+ * uploaded into a folder is exactly the file they are looking for, and a
+ * root-only "recent" would hide it. One indexed `findMany` (the
+ * `(userId, deletedAt, createdAt)` index leads with the scope).
+ */
+export async function recentFilesFor(
+  userId: string,
+  limit = 6,
+): Promise<CloudFileRecord[]> {
+  return database().cloudFile.findMany({
+    where: { userId, deletedAt: null },
+    select: FILE_SELECT,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit,
+  });
+}
+
+/**
+ * What emptying Trash would give back.
+ *
+ * Deliberately counts only the owner's trashed rows and not the retention
+ * clock: the ledger says how much space Trash holds, and /trash remains the
+ * place that acts on it.
+ */
+export async function trashUsageFor(userId: string): Promise<CloudTrashView> {
+  const aggregate = await database().cloudFile.aggregate({
+    where: { userId, deletedAt: { not: null } },
+    _sum: { byteSize: true },
+    _count: { _all: true },
+  });
+  return {
+    files: aggregate._count._all,
+    bytes: aggregate._sum.byteSize ?? 0,
   };
 }
 
@@ -196,7 +266,13 @@ export type FileQuery = {
   limit: number;
   cursor: string | null;
   query: string;
-  kind: string | null;
+  /**
+   * The kinds a listing may include, already expanded from the URL token by
+   * `kindFilterKinds`. `null` is every kind; a bucket arrives here as the
+   * several kinds it stands for, so the database never has to know what a
+   * "document" is.
+   */
+  kinds: CloudFileKind[] | null;
   source: CloudFileSource | null;
   /**
    * Which level to list. `null` is the root — NOT "all folders".
@@ -236,7 +312,7 @@ export async function listFiles(
     deletedAt: null,
     ...(scopedToOneLevel ? { folderId: query.folderId } : {}),
     ...(query.source ? { source: query.source } : {}),
-    ...(query.kind ? { kind: query.kind } : {}),
+    ...(query.kinds?.length ? { kind: { in: query.kinds } } : {}),
     ...(query.query
       ? { name: { contains: query.query, mode: "insensitive" } }
       : {}),

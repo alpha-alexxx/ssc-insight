@@ -37,7 +37,9 @@ export type FilesQuery = {
 function listUrl(query: FilesQuery): string {
   const params = new URLSearchParams();
   if (query.q) params.set("q", query.q);
-  if (query.kind) params.set("kind", query.kind);
+  // "all" is the absence of a filter; sending it would split the cache entry
+  // between the picker and the page for the same listing.
+  if (query.kind && query.kind !== "all") params.set("kind", query.kind);
   if (query.source) params.set("source", query.source);
   if (query.cursor) params.set("cursor", query.cursor);
   if (query.folder) params.set("folder", query.folder);
@@ -57,7 +59,9 @@ function listUrl(query: FilesQuery): string {
 function normaliseFilesQuery(query: FilesQuery): FilesQuery {
   return {
     q: query.q ?? "",
-    kind: query.kind ?? "",
+    // A canonical "all" (never "") is what lets the page's All-files listing
+    // and the picker's flat listing share one cache entry.
+    kind: query.kind ?? "all",
     source: query.source ?? undefined,
     cursor: query.cursor ?? null,
     folder: query.folder ?? null,

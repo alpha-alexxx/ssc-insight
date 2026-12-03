@@ -20,6 +20,8 @@ import {
 import type {
   CloudFileView,
   CloudFolderView,
+  CloudKindSummary,
+  CloudTrashView,
   CloudUsageView,
 } from "@/lib/storage/file-view";
 
@@ -54,9 +56,24 @@ export type CloudFilesState = {
   path: FolderCrumb[];
   /** Every live folder, flat — the "Move to…" ladder picks a target from it. */
   allFolders: CloudFolderView[];
+  /**
+   * True once the folder tree has answered. The masthead hides its folder
+   * count until then: showing "0 folders" while the tree is still loading is
+   * a wrong number flashing beside a section that already lists four.
+   */
+  foldersKnown: boolean;
   /** The folder this listing is scoped to; null is the root. */
   folderId: string | null;
   usage: CloudUsageView | null;
+  /**
+   * Library-wide totals by kind, and the newest six rows from every folder.
+   * Both are empty unless this is the overview listing (root, no search, no
+   * kind filter) — the server decides, the client never guesses.
+   */
+  summary: CloudKindSummary[];
+  recent: CloudFileView[];
+  /** What Trash is holding, for the ledger's free-up-space line. */
+  trash: CloudTrashView;
   nextCursor: string | null;
   isLoading: boolean;
   error: Error | null;
@@ -89,21 +106,31 @@ export function useCloudFiles({
   enabled = true,
   folder = null,
   everywhere = false,
+  kind = "all",
+  withTree = !everywhere,
 }: {
   enabled?: boolean;
   folder?: string | null;
   everywhere?: boolean;
+  /** A canonical filter token: `all`, a bucket id, or one kind. */
+  kind?: string;
+  /**
+   * Load the whole flat tree. Needed for breadcrumbs, the "Move to…" ladder
+   * and the masthead's folder count; the picker (flat and folder-less) skips
+   * it by default, while a library-wide page view asks for it explicitly.
+   */
+  withTree?: boolean;
 } = {}): CloudFilesState {
   const client = useQueryClient();
   const query = useQuery({
-    ...filesListQuery({ folder, everywhere }),
+    ...filesListQuery({ folder, everywhere, kind }),
     enabled,
     // A deployment without storage credentials must not poll a 503 forever.
     retry: false,
   });
   // The whole tree is needed for breadcrumbs and "Move to…"; it is skipped
-  // entirely when storage is off, or when the caller only wants a flat list.
-  const tree = useQuery({ ...folderTreeQuery(), enabled: enabled && !everywhere });
+  // when storage is off or when the caller only wants a flat list.
+  const tree = useQuery({ ...folderTreeQuery(), enabled: enabled && withTree });
   const [uploading, setUploading] = React.useState(0);
 
   const invalidate = React.useCallback(() => {
@@ -193,7 +220,11 @@ export function useCloudFiles({
     path: query.data?.path ?? [],
     folderId: query.data?.folderId ?? folder,
     allFolders: tree.data?.folders ?? [],
+    foldersKnown: tree.data !== undefined,
     usage: query.data?.usage ?? null,
+    summary: query.data?.summary ?? [],
+    recent: query.data?.recent ?? [],
+    trash: query.data?.trash ?? { files: 0, bytes: 0 },
     nextCursor: query.data?.nextCursor ?? null,
     isLoading: query.isLoading,
     error: (query.error as Error | null) ?? null,

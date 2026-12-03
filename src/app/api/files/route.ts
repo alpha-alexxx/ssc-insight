@@ -6,7 +6,7 @@ import { deleteObject, putObject } from "@/lib/storage/client";
 import { storageConfig } from "@/lib/storage/config";
 import { StorageError } from "@/lib/storage/errors";
 import { contentHash, objectKey } from "@/lib/storage/keys-core";
-import { resolvePath, type FolderNode } from "@/lib/storage/folders-core";
+import { loadFileList } from "@/lib/storage/listing";
 import {
   deleteAfterFor,
   quotaDecision,
@@ -15,9 +15,6 @@ import {
   findFileByHash,
   getOwnedFolder,
   insertFile,
-  listFiles,
-  listFolderChildren,
-  listFolders,
   moveFiles,
   quotaErrorFor,
   usageFor,
@@ -90,35 +87,23 @@ export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => {
   const folderId = await resolveFolderScope(user.id, parsed.folder);
   const everywhere = parsed.everywhere !== undefined;
 
-  const [{ records, nextCursor }, usage, folders, tree] = await Promise.all([
-    listFiles(user.id, {
-      limit: parsed.limit,
-      cursor: parsed.cursor ?? null,
-      query: parsed.q ?? "",
-      kind: parsed.kind ?? null,
-      source: parsed.source ?? null,
-      folderId,
-      // The picker wants everything; the manager wants this level. A search
-      // always spans the library (see `listFiles`).
-      everywhere,
-    }),
-    usageFor(user.id),
-    // A listing always carries the open level's children, so one round trip
-    // paints the folder tiles and the files together.
-    everywhere ? Promise.resolve([]) : listFolderChildren(user.id, folderId),
-    // The breadcrumb needs the ancestors of the open folder.
-    everywhere ? Promise.resolve([]) : listFolders(user.id),
-  ]);
-
-  const now = new Date();
-  return ok({
-    files: records.map((record) => toFileView(record, now)),
-    usage: toUsageView(usage, config),
-    nextCursor,
-    folders,
-    folderId,
-    path: resolvePath(tree as FolderNode[], folderId),
-  });
+  // One builder assembles the document for this route AND for the page's
+  // prefetch, so the two can never disagree about a field.
+  return ok(
+    await loadFileList(
+      user.id,
+      {
+        limit: parsed.limit,
+        cursor: parsed.cursor ?? null,
+        q: parsed.q ?? "",
+        kind: parsed.kind ?? null,
+        source: parsed.source ?? null,
+        folderId,
+        everywhere,
+      },
+      config,
+    ),
+  );
 });
 
 export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => {
