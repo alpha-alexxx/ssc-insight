@@ -5,7 +5,8 @@ import { requireUser } from "@/lib/auth/require-user";
 import { isStorageEnabled, storageConfig } from "@/lib/storage/config";
 import { getOwnedFolder } from "@/lib/storage/store";
 import { loadFileList } from "@/lib/storage/listing";
-import { resolveStorageLocation } from "@/lib/storage/view-state";
+import { listingScope } from "@/lib/storage/list-query";
+import { resolveStorageUrl } from "@/lib/storage/view-state";
 import { filesListQuery } from "@/lib/queries/files";
 import { StorageRoute } from "./_storage/storage-route";
 
@@ -19,9 +20,9 @@ const UUID =
  * categories and folders that say what is in it, then a listing.
  *
  * The page is one route with four presentations (`overview`, `all`, `recent`,
- * `folder`), resolved from the URL by `resolveStorageLocation` — the same pure
- * reader the client shell uses, so a deep link, a breadcrumb and a view switch
- * can never disagree about where the user is.
+ * `folder`), resolved from the URL by `resolveStorageUrl` — the same pure
+ * reader the client shell uses, so a deep link, a breadcrumb, a chip and a view
+ * switch can never disagree about where the user is or what is filtered.
  *
  * The page seeds exactly the query key the client hook reads, through the same
  * `loadFileList` builder the API uses, so an upload here is already in the
@@ -41,59 +42,61 @@ const UUID =
 export default async function StoragePage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    folder?: string | string[];
-    view?: string | string[];
-    kind?: string | string[];
-  }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id: userId } = await requireUser();
   const config = storageConfig();
   const queryClient = getQueryClient();
   const params = await searchParams;
 
-  const claimedFolder =
+  const claimed =
     typeof params.folder === "string" && UUID.test(params.folder)
       ? params.folder
       : null;
 
   const folder =
-    claimedFolder && config.enabled
-      ? ((await getOwnedFolder(userId, claimedFolder))?.id ?? null)
+    claimed && config.enabled
+      ? ((await getOwnedFolder(userId, claimed))?.id ?? null)
       : null;
 
-  const location = resolveStorageLocation({
-    folder,
-    view: typeof params.view === "string" ? params.view : null,
-    kind: typeof params.kind === "string" ? params.kind : null,
-  });
-
-  const scope = {
-    // The folder presentation lists one level; the flat presentations span
-    // every folder, and the overview lists the root but draws its own blocks.
-    folder: location.view === "folder" ? location.folder : null,
-    kind: location.kind,
-    everywhere: location.view === "all" || location.view === "recent",
-  };
+  const location = resolveStorageUrl({ ...params, folder });
+  const scope = listingScope(location);
+  /**
+   * Where a search looks, as the shared hook sees it.
+   *
+   * The page searches inside an open folder; the picker searches everywhere.
+   * The hook derives this from its own `folder`/`everywhere` arguments, so the
+   * KEY here must match what it computes — not what the server happens to do.
+   */
+  const searchScope = scope.folder ? ("folders" as const) : undefined;
 
   if (config.enabled) {
+    const listing = {
+      limit: 60,
+      cursor: null,
+      q: location.query.q,
+      kind: location.query.kind.join(","),
+      kindNot: location.query.kindNot.join(","),
+      source: location.query.source[0] ?? null,
+      sourceNot: location.query.sourceNot[0] ?? null,
+      sort: location.query.sort,
+      folderId: scope.folder,
+      everywhere: scope.everywhere,
+    };
     await prefetchInto(queryClient, [
       {
-        key: filesListQuery(scope).queryKey,
-        load: () =>
-          loadFileList(
-            userId,
-            {
-              limit: 60,
-              cursor: null,
-              q: "",
-              kind: location.kind,
-              source: null,
-              folderId: scope.folder,
-              everywhere: scope.everywhere,
-            },
-            config,
-          ),
+        key: filesListQuery({
+          folder: scope.folder,
+          everywhere: scope.everywhere,
+          kind: listing.kind,
+          kindNot: listing.kindNot,
+          source: listing.source ?? undefined,
+          sourceNot: listing.sourceNot ?? undefined,
+          sort: listing.sort,
+          q: listing.q,
+          scope: searchScope,
+        }).queryKey,
+        load: () => loadFileList(userId, listing, config),
       },
     ]);
   }

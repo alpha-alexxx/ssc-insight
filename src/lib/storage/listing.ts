@@ -4,7 +4,8 @@ import type { StorageConfig } from "./config-core";
 import { storageConfig } from "./config";
 import type { CloudFileList } from "./file-view";
 import { resolvePath, type FolderNode } from "./folders-core";
-import { kindFilterKinds } from "./kind-buckets";
+import { kindsForTokens } from "./kind-buckets";
+import { isFileSort, type FileSort } from "./store";
 import {
   kindTotalsFor,
   listFiles,
@@ -25,6 +26,10 @@ import { toFileView, toUsageView } from "./view";
  * today, the library summary tomorrow. This is the single builder; the route
  * parses the request, the Server Component passes its resolved params, and
  * both get the same shape.
+ *
+ * Filters are canonical tokens here too: the include/exclude CSV lists are
+ * expanded to kind sets with `kindsForTokens`, so the query the route runs and
+ * the query the page prefetches are literally the same expression.
  */
 
 export type FileListingInput = {
@@ -32,11 +37,16 @@ export type FileListingInput = {
   cursor: string | null;
   /** The search text. A search always spans the library. */
   q: string;
-  /** A canonical filter token: `all`, a bucket id, or one kind. */
+  /** Include tokens (a bucket id or one kind each), CSV-expanded already. */
   kind: string | null;
+  /** Exclude tokens, applied after `kind`. */
+  kindNot?: string | null;
   source: CloudFileSource | null;
+  sourceNot?: CloudFileSource | null;
   folderId: string | null;
   everywhere: boolean;
+  /** The listing's order; an unknown value means newest first. */
+  sort?: string | null;
 };
 
 export async function loadFileList(
@@ -45,9 +55,13 @@ export async function loadFileList(
   config: StorageConfig = storageConfig(),
 ): Promise<CloudFileList> {
   // A bucket token ("documents") expands to the kinds it stands for, so the
-  // category tiles, the toolbar filter and a deep link all filter on the
-  // server — which is what makes the counts on a tile describe what it opens.
-  const kinds = kindFilterKinds(input.kind);
+  // category tiles, the filter chips and a deep link all filter on the server —
+  // which is what makes the counts on a tile describe what it opens.
+  const split = (value: string | null | undefined) =>
+    value ? value.split(",").filter(Boolean) : [];
+  const kinds = kindsForTokens(split(input.kind));
+  const kindsNot = kindsForTokens(split(input.kindNot));
+  const sort: FileSort = isFileSort(input.sort) ? input.sort : "newest";
 
   /**
    * The overview listing is the root, unfiltered and unsearched. It is the one
@@ -56,7 +70,13 @@ export async function loadFileList(
    * and must not pay for a summary it never draws.
    */
   const overview =
-    !input.everywhere && !input.q && input.folderId === null && kinds === null;
+    !input.everywhere &&
+    !input.q &&
+    input.folderId === null &&
+    kinds === null &&
+    !kindsNot &&
+    !input.source &&
+    !input.sourceNot;
 
   const [
     { records, nextCursor },
@@ -67,17 +87,23 @@ export async function loadFileList(
     recent,
     trash,
   ] = await Promise.all([
-    listFiles(userId, {
-      limit: input.limit,
-      cursor: input.cursor,
-      query: input.q,
-      kinds,
-      source: input.source,
-      folderId: input.folderId,
-      // The picker wants everything; the manager wants this level. A search
-      // always spans the library (see `listFiles`).
-      everywhere: input.everywhere,
-    }),
+    listFiles(
+      userId,
+      {
+        limit: input.limit,
+        cursor: input.cursor,
+        query: input.q,
+        kinds,
+        kindsNot,
+        source: input.source,
+        sourceNot: input.sourceNot ?? null,
+        folderId: input.folderId,
+        // The picker wants everything; the manager wants this level. A search
+        // always spans the library (see `listFiles`).
+        everywhere: input.everywhere,
+      },
+      sort,
+    ),
     usageFor(userId),
     // A listing always carries the open level's children, so one round trip
     // paints the folder tiles and the files together.

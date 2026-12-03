@@ -9,12 +9,8 @@ import { toast } from "@/components/toast-stack";
 import { sandAway, undoAway } from "@/components/sand-away";
 import { api } from "@/lib/api-client";
 import type { CloudFileView } from "@/lib/storage/file-view";
-import type { StorageLocation } from "@/lib/storage/view-state";
-import {
-  CloudFileManager,
-  type CloudSortId,
-  type CloudSourceFilter,
-} from "@/components/shared/files/cloud-file-manager";
+import type { StorageUrlState } from "@/lib/storage/view-state";
+import { CloudFileManager } from "@/components/shared/files/cloud-file-manager";
 import { FolderSection } from "@/components/shared/files/folder-section";
 import { useFileDrop } from "@/components/shared/files/use-file-drop";
 import { FileStage } from "@/components/shared/files/file-stage";
@@ -23,6 +19,7 @@ import type { CloudFilesState } from "@/components/use-cloud-files";
 import { StorageMasthead } from "./storage-masthead";
 import { StorageLedger } from "./storage-ledger";
 import { StorageCategories } from "./storage-categories";
+import { StorageFilterBand } from "./storage-filter-band";
 import { StorageRecent } from "./storage-recent";
 import { StorageStatusPill } from "./storage-status";
 
@@ -75,17 +72,18 @@ export function StorageView({
   storageReason,
 }: {
   cloud: CloudFilesState;
-  /** The resolved view, folder and kind filter. */
-  location: StorageLocation;
-  onNavigate: (next: StorageLocation) => void;
+  /** The resolved place, filters and order. */
+  location: StorageUrlState;
+  onNavigate: (next: StorageUrlState) => void;
   storageEnabled: boolean;
   storageReason: string;
 }) {
   const rootRef = React.useRef<HTMLDivElement>(null);
   const uploadRef = React.useRef<HTMLInputElement>(null);
-  const [query, setQuery] = React.useState("");
-  const [source, setSource] = React.useState<CloudSourceFilter>("all");
-  const [sort, setSort] = React.useState<CloudSortId>("newest");
+  // Search and filters are part of the location (the URL), with one exception:
+  // the search field edits its local draft and commits after a pause, so a
+  // request is not fired on every keystroke.
+  const [searchDraft, setSearchDraft] = React.useState(location.query.q);
   const [view, setView] = React.useState<"grid" | "list">("grid");
   const [selected, setSelected] = React.useState<string[]>([]);
   const [stageFile, setStageFile] = React.useState<CloudFileView | null>(null);
@@ -94,55 +92,121 @@ export function StorageView({
   const [creatingOverviewFolder, setCreatingOverviewFolder] =
     React.useState(false);
 
+  // The committed search is the location's; keep the draft in step when the
+  // URL changes underneath it (Back is not used, but a chip edit can clear it).
+  const [seenQuery, setSeenQuery] = React.useState(location.query.q);
+  if (location.query.q !== seenQuery) {
+    setSeenQuery(location.query.q);
+    setSearchDraft(location.query.q);
+  }
+
   const isOverview = location.view === "overview";
   const folder = location.view === "folder" ? location.folder : null;
 
-  /** Every move between views drops the transient selection and filters. */
-  const navigate = React.useCallback(
-    (next: StorageLocation) => {
+  /**
+   * Every change of place, filter or order is one navigation.
+   *
+   * `replace` keeps the current query when the caller is editing a filter;
+   * a place change (a tab, a folder, a tile) starts clean.
+   */
+  const go = React.useCallback(
+    (next: StorageUrlState) => {
       setSelected([]);
-      setQuery("");
-      setSource("all");
       onNavigate(next);
     },
     [onNavigate],
   );
 
+  const withQuery = React.useCallback(
+    (query: StorageUrlState["query"]) =>
+      go({
+        view:
+          location.view === "folder"
+            ? "folder"
+            : location.view === "recent"
+              ? "recent"
+              : "all",
+        folder: location.view === "folder" ? location.folder : null,
+        kind: query.kind.length === 1 ? query.kind[0] : "all",
+        query,
+      }),
+    [go, location.folder, location.view],
+  );
+
+  // Debounced commit of the search draft.
+  React.useEffect(() => {
+    const trimmed = searchDraft.trim().slice(0, 120);
+    if (trimmed === location.query.q) return;
+    const timer = window.setTimeout(() => {
+      withQuery({ ...location.query, q: trimmed });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchDraft, location.query, withQuery]);
+
+  const resetQuery = (): StorageUrlState["query"] => ({
+    ...location.query,
+    q: "",
+    kind: [],
+    kindNot: [],
+    source: [],
+    sourceNot: [],
+  });
+
   const goView = React.useCallback(
     (next: "overview" | "all" | "recent") =>
-      navigate({ view: next, folder: null, kind: "all" }),
-    [navigate],
+      go({
+        view: next,
+        folder: null,
+        kind: "all",
+        query: { ...resetQuery(), q: location.query.q, sort: location.query.sort },
+      }),
+    // resetQuery reads location.query; the dependency list is the same value.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [go, location.query],
   );
 
   /** A breadcrumb root (null) means the library-wide listing. */
   const goFolder = React.useCallback(
     (id: string | null) =>
-      id
-        ? navigate({ view: "folder", folder: id, kind: "all" })
-        : navigate({ view: "all", folder: null, kind: "all" }),
-    [navigate],
+      go(
+        id
+          ? {
+              view: "folder",
+              folder: id,
+              kind: "all",
+              query: {
+                q: "",
+                kind: [],
+                kindNot: [],
+                source: [],
+                sourceNot: [],
+                sort: location.query.sort,
+              },
+            }
+          : {
+              view: "all",
+              folder: null,
+              kind: "all",
+              query: {
+                q: "",
+                kind: [],
+                kindNot: [],
+                source: [],
+                sourceNot: [],
+                sort: location.query.sort,
+              },
+            },
+      ),
+    [go, location.query.sort],
   );
 
+  /** A category tile toggles one token in the include chip. */
   const pickKind = React.useCallback(
     (token: string) => {
-      const next = location.kind === token ? "all" : token;
-      navigate({
-        view: location.view === "folder" ? "folder" : "all",
-        folder: location.view === "folder" ? location.folder : null,
-        kind: next,
-      });
+      const active = location.query.kind.length === 1 && location.query.kind[0] === token;
+      withQuery({ ...location.query, kind: active ? [] : [token] });
     },
-    [location, navigate],
-  );
-
-  const changeKind = React.useCallback(
-    (token: string) =>
-      navigate({
-        view: location.view === "folder" ? "folder" : "all",
-        folder: location.view === "folder" ? location.folder : null,
-        kind: token,
-      }),
-    [location, navigate],
+    [location.query, withQuery],
   );
 
   const openFile = React.useCallback((file: CloudFileView) => {
@@ -452,14 +516,13 @@ export function StorageView({
               showFolders={location.view === "folder"}
               showBreadcrumb={location.view === "folder"}
               loading={cloud.isLoading && cloud.files.length === 0}
-              query={query}
-              onQueryChange={setQuery}
-              source={source}
-              onSourceChange={setSource}
-              kind={location.kind}
-              onKindChange={changeKind}
-              sort={sort}
-              onSortChange={setSort}
+              query={searchDraft}
+              onQueryChange={setSearchDraft}
+              // The source is a chip in the band now; the manager's own compact
+              // control is the picker's, so the page always reports "all".
+              source="all"
+              onSourceChange={() => undefined}
+              sort={location.query.sort}
               view={view}
               onViewChange={setView}
               selected={selected}
@@ -476,6 +539,20 @@ export function StorageView({
               onDeleteFolder={(id) => void deleteFolder(id)}
               onMoveFolder={(id, parentId) => void moveFolder(id, parentId)}
               onMoveFiles={(ids, folderId) => void moveFiles(ids, folderId)}
+              filters={
+                <StorageFilterBand
+                  view={location.query}
+                  onChange={withQuery}
+                  onClearSearch={() => {
+                    setSearchDraft("");
+                    withQuery({ ...location.query, q: "" });
+                  }}
+                />
+              }
+              hasMore={location.view !== "recent" && cloud.nextCursor !== null}
+              loadingMore={cloud.loadingMore}
+              pageError={cloud.pageError}
+              onLoadMore={cloud.loadMore}
               filesLabel={
                 location.view === "recent"
                   ? "Recently added"
@@ -486,8 +563,8 @@ export function StorageView({
               emptyHint={
                 uploadingCount + cloud.uploading > 0
                   ? undefined
-                  : location.kind !== "all" && cloud.files.length === 0
-                    ? "No files of that type here. Clear the type filter to see everything."
+                  : location.kind !== "all" || location.query.q
+                    ? "Nothing matches these filters. Clear a chip or the search to see everything."
                     : location.view === "folder"
                       ? "This folder is empty. Upload something, or create a folder inside it."
                       : "Drop files here, or use Upload. Screenshots attached in a chat land here too."

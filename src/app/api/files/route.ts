@@ -38,12 +38,24 @@ const listQuery = z.object({
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(60),
   q: z.string().trim().max(120).optional(),
-  kind: z.string().max(20).optional(),
+  /**
+   * Canonical filter tokens, CSV. `kind` includes (a bucket id or a kind) and
+   * `kindNot` excludes; both expand server-side, so the client never has to
+   * know which kinds a "document" is.
+   */
+  kind: z.string().max(200).optional(),
+  kindNot: z.string().max(200).optional(),
   source: z.enum(["chat", "schedule", "library"]).optional(),
+  sourceNot: z.enum(["chat", "schedule", "library"]).optional(),
   /** Which folder to list. Absent = the root, never "every folder". */
   folder: z.uuid().optional(),
   /** Opt in to a library-wide listing — the picker and a search need it. */
   everywhere: z.enum(["1", "true"]).optional(),
+  /** `folders` opts that location's own files into a folder-wide search. */
+  scope: z.enum(["folders"]).optional(),
+  sort: z
+    .enum(["newest", "oldest", "name", "nameDesc", "largest", "smallest"])
+    .optional(),
 });
 
 /**
@@ -75,17 +87,32 @@ function requireStorage() {
 
 export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => {
   const config = requireStorage();
+  const params = request.nextUrl.searchParams;
   const parsed = listQuery.parse({
-    cursor: request.nextUrl.searchParams.get("cursor") ?? undefined,
-    limit: request.nextUrl.searchParams.get("limit") ?? undefined,
-    q: request.nextUrl.searchParams.get("q") ?? undefined,
-    kind: request.nextUrl.searchParams.get("kind") ?? undefined,
-    source: request.nextUrl.searchParams.get("source") ?? undefined,
-    folder: request.nextUrl.searchParams.get("folder") ?? undefined,
-    everywhere: request.nextUrl.searchParams.get("everywhere") ?? undefined,
+    cursor: params.get("cursor") ?? undefined,
+    limit: params.get("limit") ?? undefined,
+    q: params.get("q") ?? undefined,
+    kind: params.get("kind") ?? undefined,
+    kindNot: params.get("kindNot") ?? undefined,
+    source: params.get("source") ?? undefined,
+    sourceNot: params.get("sourceNot") ?? undefined,
+    folder: params.get("folder") ?? undefined,
+    everywhere: params.get("everywhere") ?? undefined,
+    scope: params.get("scope") ?? undefined,
+    sort: params.get("sort") ?? undefined,
   });
   const folderId = await resolveFolderScope(user.id, parsed.folder);
   const everywhere = parsed.everywhere !== undefined;
+  /**
+   * Where a search looks.
+   *
+   * Historically a search always spanned the library; that stays the default
+   * for an API caller. The page sends `scope=folders` while an open folder is
+   * the place being searched, so "find this inside this folder" means exactly
+   * that. `everywhere` still wins: the picker always spans every folder.
+   */
+  const searchEverywhere =
+    everywhere || parsed.scope !== "folders" || folderId === null;
 
   // One builder assembles the document for this route AND for the page's
   // prefetch, so the two can never disagree about a field.
@@ -97,9 +124,12 @@ export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => {
         cursor: parsed.cursor ?? null,
         q: parsed.q ?? "",
         kind: parsed.kind ?? null,
+        kindNot: parsed.kindNot ?? null,
         source: parsed.source ?? null,
+        sourceNot: parsed.sourceNot ?? null,
         folderId,
-        everywhere,
+        everywhere: searchEverywhere,
+        sort: parsed.sort ?? null,
       },
       config,
     ),
