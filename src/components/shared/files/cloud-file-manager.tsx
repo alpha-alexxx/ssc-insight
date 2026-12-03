@@ -124,26 +124,6 @@ const SORT_OPTIONS = [
 
 export type CloudSortId = (typeof SORT_OPTIONS)[number]["id"];
 
-function sortFiles(files: CloudFileView[], sort: CloudSortId): CloudFileView[] {
-  if (sort === "newest") return files;
-  const ordered = [...files];
-  switch (sort) {
-    case "oldest":
-      return ordered.sort(
-        (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt),
-      );
-    case "name":
-      return ordered.sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
-    case "nameDesc":
-      return ordered.sort((a, b) => b.name.localeCompare(a.name, "en-IN"));
-    case "largest":
-      return ordered.sort((a, b) => b.byteSize - a.byteSize);
-    case "smallest":
-      return ordered.sort((a, b) => a.byteSize - b.byteSize);
-    default:
-      return files;
-  }
-}
 
 export interface CloudFileManagerProps {
   files: CloudFileView[];
@@ -165,7 +145,7 @@ export interface CloudFileManagerProps {
   /** The kind filter, owned by the page so a search can span the library. */
   kind?: string;
   onKindChange?: (kind: string) => void;
-  /** The level's ordering. Client-side; the page owns it so it survives a refetch. */
+  /** The level's ordering. Server-side on the page; client-side in the picker. */
   sort?: CloudSortId;
   onSortChange?: (sort: CloudSortId) => void;
   /** Clicking a card body. In the picker this chooses the file; on the page it
@@ -185,6 +165,32 @@ export interface CloudFileManagerProps {
   showFolders?: boolean;
   /** Render the breadcrumb. Only a folder level has a path. */
   showBreadcrumb?: boolean;
+  /**
+   * The filter band, rendered between the toolbar and the list.
+   *
+   * The page owns it (it is the route-private FilterBar over the query state);
+   * the picker passes none and keeps its own compact source control. A slot
+   * rather than props keeps this shared component free of both the filter
+   * model and the route's chip vocabulary.
+   */
+  filters?: React.ReactNode;
+  /** The cursor of the next page, when the listing has one. */
+  hasMore?: boolean;
+  /** True while the next page is in flight. */
+  loadingMore?: boolean;
+  /** A failed next page, in the server's own words. */
+  pageError?: string | null;
+  onLoadMore?: () => void;
+  /**
+   * Which of the manager's compact controls a caller still needs.
+   *
+   * The page passes a FilterBar in `filters`, which owns type AND source, so
+   * its own segmented source control is hidden — two source switches on one
+   * screen are two truths. The picker has no band and keeps both.
+   */
+  showSourceFilter?: boolean;
+  showKindFilter?: boolean;
+  showSort?: boolean;
 
   // ── folders (omitted entirely by the picker, which stays flat) ──────────
   /** The open level's children. */
@@ -242,7 +248,22 @@ export function CloudFileManager({
   onDeleteFolder,
   onMoveFolder,
   onMoveFiles,
+  filters,
+  hasMore = false,
+  loadingMore = false,
+  pageError = null,
+  onLoadMore,
+  showSourceFilter,
+  showKindFilter,
+  showSort,
 }: CloudFileManagerProps) {
+  // Defaults keep every existing caller exactly as it was: the picker paints
+  // what it always did, and only the page, which supplies a band, switches its
+  // duplicated controls off.
+  const sourceFilterVisible =
+    showSourceFilter ?? filters === undefined;
+  const kindFilterVisible = showKindFilter ?? (onKindChange !== undefined && filters === undefined);
+  const sortVisible = showSort ?? (onSortChange !== undefined && filters === undefined);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [renaming, setRenaming] = React.useState<string | null>(null);
   const [draft, setDraft] = React.useState("");
@@ -259,11 +280,15 @@ export function CloudFileManager({
   const selectedSet = React.useMemo(() => new Set(selected), [selected]);
   const seatsLeft =
     maxSelection === undefined ? Infinity : maxSelection - selected.length;
-  // The server returns newest-first; anything else re-orders the page in memory.
-  const visibleFiles = React.useMemo(
-    () => sortFiles(files, sort),
-    [files, sort],
-  );
+  /**
+   * Ordering is the SERVER's, always.
+   *
+   * All files spans the whole library and arrives page by page, so re-sorting
+   * in memory would only reorder the slice that happens to be loaded while
+   * page two continued the server's order. Sorting is part of the query now;
+   * the caller's `sort` just labels the control.
+   */
+  const visibleFiles = files;
   // The one file a share action can act on: a selection of exactly one, which is
   // what makes "Share" a per-file verb rather than a bulk operation.
   const shareTarget =
@@ -342,32 +367,34 @@ export function CloudFileManager({
           ) : null}
         </label>
 
-        <div
-          role="radiogroup"
-          aria-label="Where the file came from"
-          className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5"
-        >
-          {SOURCE_FILTERS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              role="radio"
-              aria-checked={source === option.id}
-              onClick={() => onSourceChange(option.id)}
-              className={cn(
-                "h-8 cursor-pointer rounded-md px-2.5 text-[12px] font-medium transition-colors",
-                source === option.id
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-                FOCUS,
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+        {sourceFilterVisible ? (
+          <div
+            role="radiogroup"
+            aria-label="Where the file came from"
+            className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5"
+          >
+            {SOURCE_FILTERS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                role="radio"
+                aria-checked={source === option.id}
+                onClick={() => onSourceChange(option.id)}
+                className={cn(
+                  "h-8 cursor-pointer rounded-md px-2.5 text-[12px] font-medium transition-colors",
+                  source === option.id
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                  FOCUS,
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
 
-        {onKindChange ? (
+        {kindFilterVisible && onKindChange ? (
           <label className="flex h-9 items-center gap-1.5 rounded-lg bg-muted/60 px-2 text-[12px] text-muted-foreground">
             <Icon name="filter" size={13} className="shrink-0" />
             <span className="sr-only">Filter by type</span>
@@ -394,7 +421,7 @@ export function CloudFileManager({
           </label>
         ) : null}
 
-        {onSortChange ? (
+        {sortVisible && onSortChange ? (
           <label className="flex h-9 items-center gap-1.5 rounded-lg bg-muted/60 px-2 text-[12px] text-muted-foreground">
             <Icon name="list" size={13} className="shrink-0" />
             <span className="sr-only">Sort by</span>
@@ -476,6 +503,9 @@ export function CloudFileManager({
           }}
         />
       </div>
+
+      {/* ── filter band (the page's FilterBar; absent in the picker) ── */}
+      {filters ? <div className="min-w-0">{filters}</div> : null}
 
       {/* ── storage meter (the picker's compact one) ────── */}
       {showUsage && usage ? (
@@ -563,7 +593,7 @@ export function CloudFileManager({
             ) : null}
           </div>
         ) : view === "grid" ? (
-          <ul className="grid grid-cols-2 gap-3 pb-16 sm:grid-cols-3 lg:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {visibleFiles.map((file) => (
               <li key={file.id} className="min-w-0">
                 <FileCard
@@ -630,32 +660,44 @@ export function CloudFileManager({
                           showExtension={false}
                           className="size-8 shrink-0 rounded-md"
                         />
-                        {isRenaming ? (
-                          <input
-                            autoFocus
-                            value={draft}
-                            onChange={(event) => setDraft(event.target.value)}
-                            onBlur={commitRename}
-                            onKeyDown={(event) => {
-                              if (event.key === "Enter") commitRename();
-                              if (event.key === "Escape") setRenaming(null);
-                            }}
-                            aria-label="New name"
-                            className="min-w-0 flex-1 rounded bg-background px-1.5 py-1 text-[13px] outline-none ring-1 ring-ring/40"
-                          />
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => onOpen?.(file)}
-                            title={file.name}
-                            className={cn(
-                              "min-w-0 cursor-pointer truncate text-left hover:underline",
-                              FOCUS,
-                            )}
-                          >
-                            {file.name}
-                          </button>
-                        )}
+                        <span className="min-w-0 flex-1">
+                          {isRenaming ? (
+                            <input
+                              autoFocus
+                              value={draft}
+                              onChange={(event) => setDraft(event.target.value)}
+                              onBlur={commitRename}
+                              onKeyDown={(event) => {
+                                if (event.key === "Enter") commitRename();
+                                if (event.key === "Escape") setRenaming(null);
+                              }}
+                              aria-label="New name"
+                              className="w-full min-w-0 rounded bg-background px-1.5 py-1 text-[13px] outline-none ring-1 ring-ring/40"
+                            />
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => onOpen?.(file)}
+                              title={file.name}
+                              className={cn(
+                                "block max-w-full cursor-pointer truncate text-left hover:underline",
+                                FOCUS,
+                              )}
+                            >
+                              {file.name}
+                            </button>
+                          )}
+                          <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground sm:hidden">
+                            <span className="tabular-nums">
+                              {formatBytes(file.byteSize)}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="tabular-nums">
+                              {shortDay(file.createdAt)}
+                            </span>
+                          </span>
+                        </span>
+                        {isRenaming ? null : null}
                         {file.hoursLeft !== null ? (
                           <span className="shrink-0 rounded-full bg-warning/12 px-1.5 py-0.5 text-[10.5px] text-warning">
                             deletes in {file.hoursLeft}h
@@ -675,6 +717,38 @@ export function CloudFileManager({
             </tbody>
           </table>
         )}
+
+        {/* ── the rest of the listing ─────────────────────────────
+            A library-wide listing arrives page by page. The button is the
+            only way the next page loads, so a slow network cannot turn a
+            scroll into a request storm, and it is hidden when the server
+            said there is nothing left. */}
+        {onLoadMore && (hasMore || pageError) ? (
+          <div className="flex flex-col items-center gap-2 pb-16 pt-4">
+            {pageError ? (
+              <p
+                role="alert"
+                className="max-w-[52ch] text-center text-[12px] leading-snug text-destructive"
+              >
+                {pageError}
+              </p>
+            ) : null}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              loading={loadingMore}
+              onClick={onLoadMore}
+            >
+              {pageError ? "Try again" : "Load more"}
+            </Button>
+            {hasMore && !loadingMore ? (
+              <p className="text-[11px] text-muted-foreground">
+                {visibleFiles.length} loaded so far
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {/* ── bulk bar ────────────────────────────────────── */}

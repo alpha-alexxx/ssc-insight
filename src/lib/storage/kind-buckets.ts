@@ -109,6 +109,25 @@ export function kindFilterKinds(value: string | null | undefined): CloudFileKind
   return null;
 }
 
+/**
+ * Several filter tokens at once, deduplicated, in canonical order.
+ *
+ * A chip can name a category and an exact type ("Documents, PDF"), and the two
+ * overlap: `documents` already stands for `pdf`. The union is computed here so
+ * the database gets a set of kinds, never a token it would have to interpret.
+ * Unknown tokens are dropped rather than guessed — the same policy as
+ * `kindFilterKinds`, so a stale bookmark can never widen a filter by accident.
+ */
+export function kindsForTokens(tokens: readonly string[]): CloudFileKind[] | null {
+  if (!tokens.length) return null;
+  const included = new Set<CloudFileKind>();
+  for (const token of tokens) {
+    const kinds = kindFilterKinds(token);
+    if (kinds) for (const kind of kinds) included.add(kind);
+  }
+  return included.size ? BUCKETED_KINDS.filter((kind) => included.has(kind)) : null;
+}
+
 export type BucketTotals = Record<CloudBucket, { count: number; bytes: number }>;
 
 /** Zero-filled totals per bucket, so a tile never has to branch on a missing row. */

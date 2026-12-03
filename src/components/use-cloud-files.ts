@@ -9,6 +9,7 @@ import {
   deleteCloudFiles,
   deleteCloudFolder,
   filesListQuery,
+  filesPageQuery,
   folderTreeQuery,
   moveCloudFiles,
   moveCloudFolder,
@@ -16,8 +17,10 @@ import {
   renameCloudFolder,
   uploadCloudFile,
   uploadLargeCloudFile,
+  type FilesQuery,
 } from "@/lib/queries/files";
 import type {
+  CloudFileList,
   CloudFileView,
   CloudFolderView,
   CloudKindSummary,
@@ -43,9 +46,11 @@ type FolderCrumb = { id: string; name: string; parentId: string | null };
  * server owns the usage totals, the folder counts and the expiry clock, and a
  * hand-patched cache would drift from all three.
  *
- * `folder` scopes the listing to one level; `everywhere` spans all of them
- * (the picker's flat list). A search always spans the library server-side,
- * whatever is set here.
+ * The listing itself — search, type and source filters, order — is part of the
+ * QUERY, not of component memory, because All files now spans the whole library
+ * and can be paged: page two must be the continuation of exactly the listing
+ * page one came from. `files` is therefore every page loaded so far, in order
+ * and deduplicated by id, while `nextCursor` is the cursor of the last one.
  */
 
 export type CloudFilesState = {
@@ -68,13 +73,20 @@ export type CloudFilesState = {
   /**
    * Library-wide totals by kind, and the newest six rows from every folder.
    * Both are empty unless this is the overview listing (root, no search, no
-   * kind filter) — the server decides, the client never guesses.
+   * filter) — the server decides, the client never guesses.
    */
   summary: CloudKindSummary[];
   recent: CloudFileView[];
   /** What Trash is holding, for the ledger's free-up-space line. */
   trash: CloudTrashView;
+  /** The next page's cursor, or null when this listing is complete. */
   nextCursor: string | null;
+  /** True while a further page is in flight. */
+  loadingMore: boolean;
+  /** A failed "Load more", with the server's own sentence where it gave one. */
+  pageError: string | null;
+  /** Fetch the next page of the same listing. Safe to call twice. */
+  loadMore: () => void;
   isLoading: boolean;
   error: Error | null;
   /**
@@ -106,14 +118,28 @@ export function useCloudFiles({
   enabled = true,
   folder = null,
   everywhere = false,
-  kind = "all",
+  /** Include tokens (CSV); empty or "all" means every type. */
+  kind = "",
+  kindNot = "",
+  /** Include sources (CSV); empty means every source. */
+  source = "",
+  sourceNot = "",
+  sort = "newest",
+  q = "",
+  scope,
   withTree = !everywhere,
 }: {
   enabled?: boolean;
   folder?: string | null;
   everywhere?: boolean;
-  /** A canonical filter token: `all`, a bucket id, or one kind. */
   kind?: string;
+  kindNot?: string;
+  source?: string;
+  sourceNot?: string;
+  sort?: string;
+  q?: string;
+  /** Search only the open folder's own files (`folders`). */
+  scope?: "folders";
   /**
    * Load the whole flat tree. Needed for breadcrumbs, the "Move to…" ladder
    * and the masthead's folder count; the picker (flat and folder-less) skips
@@ -122,8 +148,19 @@ export function useCloudFiles({
   withTree?: boolean;
 } = {}): CloudFilesState {
   const client = useQueryClient();
+  const listing: FilesQuery = {
+    folder,
+    everywhere,
+    kind,
+    kindNot,
+    source,
+    sourceNot,
+    sort,
+    q,
+    scope,
+  };
   const query = useQuery({
-    ...filesListQuery({ folder, everywhere, kind }),
+    ...filesListQuery(listing),
     enabled,
     // A deployment without storage credentials must not poll a 503 forever.
     retry: false,
@@ -132,6 +169,74 @@ export function useCloudFiles({
   // when storage is off or when the caller only wants a flat list.
   const tree = useQuery({ ...folderTreeQuery(), enabled: enabled && withTree });
   const [uploading, setUploading] = React.useState(0);
+
+  /**
+   * The loaded pages, as cursors in order.
+   *
+   * The first page comes from the main query; each "Load more" appends the
+   * cursor it asked for. `pageQuery` below reads only the last one, so one
+   * request is in flight at a time and the list grows strictly downwards.
+   * The key carries the listing, so a filter or order change starts over with
+   * an empty array rather than appending strangers to the old list.
+   */
+  const listingKey = JSON.stringify(listing);
+  const [paging, setPaging] = React.useState<{ key: string; cursors: string[] }>(
+    { key: listingKey, cursors: [] },
+  );
+  if (paging.key !== listingKey) {
+    // React's "adjust state when a prop changes": the listing changed, so the
+    // page trail belongs to the previous one and is dropped immediately.
+    setPaging({ key: listingKey, cursors: [] });
+  }
+  const wantedCursor =
+    paging.key === listingKey && paging.cursors.length
+      ? paging.cursors[paging.cursors.length - 1]
+      : null;
+
+  const pageQuery = useQuery({
+    ...filesPageQuery(listing, wantedCursor ?? ""),
+    enabled: enabled && wantedCursor !== null,
+    retry: false,
+  });
+
+  const nextCursor = pageQuery.data?.nextCursor ?? query.data?.nextCursor ?? null;
+  const loadingMore = wantedCursor !== null && pageQuery.isFetching;
+
+  const loadMore = () => {
+    if (!nextCursor || loadingMore) return;
+    // The updater re-checks the listing it is appending to, so a click that
+    // lands after a filter change starts the new listing instead of extending
+    // the old one.
+    setPaging((current) =>
+      current.key !== listingKey
+        ? { key: listingKey, cursors: [nextCursor] }
+        : { key: listingKey, cursors: [...current.cursors, nextCursor] },
+    );
+  };
+
+  /** Every loaded page, in order, without a row appearing twice. */
+  const loadedPages = React.useMemo<CloudFileList[]>(() => {
+    const pages: CloudFileList[] = [];
+    if (query.data) pages.push(query.data);
+    // Only the pages whose cursor was actually consumed are walked. An emptied
+    // page still counts (it is what records "the listing ends here").
+    if (paging.key === listingKey && pageQuery.data && wantedCursor !== null)
+      pages.push(pageQuery.data);
+    return pages;
+  }, [listingKey, pageQuery.data, paging.key, query.data, wantedCursor]);
+
+  const files = React.useMemo(() => {
+    const seen = new Set<string>();
+    const rows: CloudFileView[] = [];
+    for (const page of loadedPages) {
+      for (const file of page.files) {
+        if (seen.has(file.id)) continue;
+        seen.add(file.id);
+        rows.push(file);
+      }
+    }
+    return rows;
+  }, [loadedPages]);
 
   const invalidate = React.useCallback(() => {
     void client.invalidateQueries({ queryKey: FILES_KEY });
@@ -213,7 +318,7 @@ export function useCloudFiles({
     deleteFolderMutation.isPending;
 
   return {
-    files: query.data?.files ?? [],
+    files,
     folders: query.data?.folders ?? [],
     // The listing carries the ancestors, so a breadcrumb never costs a second
     // request; the flat tree below is only for the "Move to…" ladder.
@@ -225,7 +330,11 @@ export function useCloudFiles({
     summary: query.data?.summary ?? [],
     recent: query.data?.recent ?? [],
     trash: query.data?.trash ?? { files: 0, bytes: 0 },
-    nextCursor: query.data?.nextCursor ?? null,
+    nextCursor,
+    loadingMore,
+    pageError:
+      pageQuery.error instanceof Error ? pageQuery.error.message : null,
+    loadMore,
     isLoading: query.isLoading,
     error: (query.error as Error | null) ?? null,
     errorCode:

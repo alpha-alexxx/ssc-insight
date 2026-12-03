@@ -25,13 +25,23 @@ export const FOLDERS_KEY = ["folders"] as const;
 
 export type FilesQuery = {
   q?: string;
+  /** Include tokens, CSV (a bucket id or one kind each). */
   kind?: string;
-  source?: "chat" | "schedule" | "library";
+  /** Exclude tokens, CSV. Applied after `kind`. */
+  kindNot?: string;
+  /** Include sources, CSV. */
+  source?: string;
+  /** Exclude sources, CSV. */
+  sourceNot?: string;
+  /** `newest | oldest | name | nameDesc | largest | smallest`. */
+  sort?: string;
   cursor?: string | null;
   /** Which folder to list. Absent = the root. */
   folder?: string | null;
   /** Span every folder — the picker's flat list and a library-wide search. */
   everywhere?: boolean;
+  /** Search only the open folder's own files instead of the whole library. */
+  scope?: "folders";
 };
 
 function listUrl(query: FilesQuery): string {
@@ -40,10 +50,14 @@ function listUrl(query: FilesQuery): string {
   // "all" is the absence of a filter; sending it would split the cache entry
   // between the picker and the page for the same listing.
   if (query.kind && query.kind !== "all") params.set("kind", query.kind);
+  if (query.kindNot) params.set("kindNot", query.kindNot);
   if (query.source) params.set("source", query.source);
+  if (query.sourceNot) params.set("sourceNot", query.sourceNot);
+  if (query.sort && query.sort !== "newest") params.set("sort", query.sort);
   if (query.cursor) params.set("cursor", query.cursor);
   if (query.folder) params.set("folder", query.folder);
   if (query.everywhere) params.set("everywhere", "1");
+  if (query.scope) params.set("scope", query.scope);
   const qs = params.toString();
   return `/api/files${qs ? `?${qs}` : ""}`;
 }
@@ -54,7 +68,9 @@ function listUrl(query: FilesQuery): string {
  * The Server Component prefetches with `{ folder }` while the hook passes
  * `{ folder, everywhere: false }`; if either undefined-vs-false difference
  * reached the key the prefetch would silently never hydrate. Normalising here
- * is what makes the two call sites the same cache entry.
+ * is what makes the two call sites the same cache entry. The first page never
+ * carries a cursor: later pages are fetched by the listing, not by a query
+ * variant, so a filter change cannot leave a stale second page in the cache.
  */
 function normaliseFilesQuery(query: FilesQuery): FilesQuery {
   return {
@@ -62,10 +78,14 @@ function normaliseFilesQuery(query: FilesQuery): FilesQuery {
     // A canonical "all" (never "") is what lets the page's All-files listing
     // and the picker's flat listing share one cache entry.
     kind: query.kind ?? "all",
-    source: query.source ?? undefined,
-    cursor: query.cursor ?? null,
+    kindNot: query.kindNot ?? "",
+    source: query.source ?? "",
+    sourceNot: query.sourceNot ?? "",
+    sort: query.sort ?? "newest",
+    cursor: null,
     folder: query.folder ?? null,
     everywhere: query.everywhere === true,
+    scope: query.scope,
   };
 }
 
@@ -76,6 +96,16 @@ export const filesListQuery = (input: FilesQuery = {}) => {
     queryFn: () => api<CloudFileList>(listUrl(query)),
     staleTime: 60_000,
     refetchOnWindowFocus: true,
+  });
+};
+
+/** A later page of one listing — fetched by the listing, keyed by its cursor. */
+export const filesPageQuery = (input: FilesQuery, cursor: string) => {
+  const query = normaliseFilesQuery(input);
+  return queryOptions({
+    queryKey: [...FILES_KEY, "page", query, cursor] as const,
+    queryFn: () => api<CloudFileList>(listUrl({ ...query, cursor })),
+    staleTime: 60_000,
   });
 };
 

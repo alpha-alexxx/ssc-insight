@@ -267,43 +267,167 @@ export type FileQuery = {
   cursor: string | null;
   query: string;
   /**
-   * The kinds a listing may include, already expanded from the URL token by
-   * `kindFilterKinds`. `null` is every kind; a bucket arrives here as the
+   * The kinds a listing may include, already expanded from the URL tokens by
+   * `kindsForTokens`. Empty or null is every kind; a bucket arrives here as the
    * several kinds it stands for, so the database never has to know what a
    * "document" is.
    */
-  kinds: CloudFileKind[] | null;
+  kinds: readonly CloudFileKind[] | null;
+  /** Kinds to exclude, applied after `kinds` — an exclusion always wins. */
+  kindsNot?: readonly CloudFileKind[] | null;
   source: CloudFileSource | null;
+  /** Sources to exclude, applied after `source`. */
+  sourceNot?: CloudFileSource | null;
   /**
    * Which level to list. `null` is the root — NOT "all folders".
    *
    * A search (`query`) deliberately ignores this: a search box that only saw
    * the open folder would hide the very file the user is looking for.
+   * `everywhere` spans every folder explicitly (the picker, All files).
    */
   folderId: string | null;
   /** True when the listing should span every folder (search / picker). */
   everywhere: boolean;
 };
 
-function decodeCursor(cursor: string | null): { at: Date; id: string } | null {
-  if (!cursor) return null;
-  const [stamp, id] = Buffer.from(cursor, "base64url").toString("utf8").split("|");
-  const at = new Date(Number(stamp));
-  if (!id || Number.isNaN(at.getTime())) return null;
-  return { at, id };
+/** The orderings a listing can ask for. Every one ends on the row id. */
+export const FILE_SORT_IDS = [
+  "newest",
+  "oldest",
+  "name",
+  "nameDesc",
+  "largest",
+  "smallest",
+] as const;
+
+export type FileSort = (typeof FILE_SORT_IDS)[number];
+
+export function isFileSort(value: unknown): value is FileSort {
+  return typeof value === "string" && (FILE_SORT_IDS as readonly string[]).includes(value);
 }
 
-function encodeCursor(row: CloudFileRecord): string {
-  return Buffer.from(`${row.createdAt.getTime()}|${row.id}`, "utf8").toString(
-    "base64url",
-  );
+/**
+ * The cursor position for one sort.
+ *
+ * A keyset cursor must carry exactly the value the ordering sorts by, or the
+ * next page can skip or repeat rows: `newest`/`oldest`/`largest`/`smallest` are
+ * total on their numeric value plus the id, while `name` needs a case-folded
+ * string. The legacy newest cursor stays `base64url("<ms>|<id>")`, so links and
+ * clients minted before this existed keep working.
+ */
+type CursorValue =
+  | { sort: "newest" | "oldest"; at: Date; id: string }
+  | { sort: "largest" | "smallest"; size: number; id: string }
+  | { sort: "name" | "nameDesc"; key: string; id: string };
+
+function decodeCursor(cursor: string | null, sort: FileSort): CursorValue | null {
+  if (!cursor) return null;
+  const raw = Buffer.from(cursor, "base64url").toString("utf8");
+  const [head, id] = raw.split("|");
+  if (!id) return null;
+  if (sort === "newest" || sort === "oldest") {
+    const at = new Date(Number(head));
+    if (Number.isNaN(at.getTime())) return null;
+    return { sort, at, id };
+  }
+  if (sort === "largest" || sort === "smallest") {
+    const size = Number(head);
+    if (!Number.isFinite(size)) return null;
+    return { sort, size, id };
+  }
+  // A name cursor encodes the name in base64url, keeping the "|" separator
+  // unambiguous for a name that contains one.
+  const key = Buffer.from(head, "base64url").toString("utf8");
+  if (!key) return null;
+  return { sort, key, id };
+}
+
+function encodeCursor(row: CloudFileRecord, sort: FileSort): string {
+  if (sort === "newest" || sort === "oldest")
+    return Buffer.from(`${row.createdAt.getTime()}|${row.id}`, "utf8").toString("base64url");
+  if (sort === "largest" || sort === "smallest")
+    return Buffer.from(`${row.byteSize}|${row.id}`, "utf8").toString("base64url");
+  const name = Buffer.from(row.name, "utf8").toString("base64url");
+  return Buffer.from(`${name}|${row.id}`, "utf8").toString("base64url");
+}
+
+/**
+ * The "strictly after the cursor" predicate for one ordering.
+ *
+ * Each branch is the same shape: a primary comparison, then the id tie-break
+ * on the boundary value. The id is unique per row, which is what makes the
+ * ordering total and the pagination exact.
+ */
+function afterCursor(cursor: CursorValue): Prisma.CloudFileWhereInput {
+  switch (cursor.sort) {
+    case "newest":
+      return {
+        OR: [
+          { createdAt: { lt: cursor.at } },
+          { createdAt: cursor.at, id: { lt: cursor.id } },
+        ],
+      };
+    case "oldest":
+      return {
+        OR: [
+          { createdAt: { gt: cursor.at } },
+          { createdAt: cursor.at, id: { gt: cursor.id } },
+        ],
+      };
+    case "largest":
+      return {
+        OR: [
+          { byteSize: { lt: cursor.size } },
+          { byteSize: cursor.size, id: { lt: cursor.id } },
+        ],
+      };
+    case "smallest":
+      return {
+        OR: [
+          { byteSize: { gt: cursor.size } },
+          { byteSize: cursor.size, id: { gt: cursor.id } },
+        ],
+      };
+    case "name":
+      return {
+        OR: [
+          { name: { gt: cursor.key, mode: "insensitive" } },
+          { name: cursor.key, id: { gt: cursor.id } },
+        ],
+      };
+    case "nameDesc":
+      return {
+        OR: [
+          { name: { lt: cursor.key, mode: "insensitive" } },
+          { name: cursor.key, id: { lt: cursor.id } },
+        ],
+      };
+  }
+}
+
+function orderBy(sort: FileSort): Prisma.CloudFileOrderByWithRelationInput[] {
+  switch (sort) {
+    case "newest":
+      return [{ createdAt: "desc" }, { id: "desc" }];
+    case "oldest":
+      return [{ createdAt: "asc" }, { id: "asc" }];
+    case "largest":
+      return [{ byteSize: "desc" }, { id: "desc" }];
+    case "smallest":
+      return [{ byteSize: "asc" }, { id: "asc" }];
+    case "name":
+      return [{ name: "asc" }, { id: "asc" }];
+    case "nameDesc":
+      return [{ name: "desc" }, { id: "desc" }];
+  }
 }
 
 export async function listFiles(
   userId: string,
   query: FileQuery,
+  sort: FileSort = "newest",
 ): Promise<{ records: CloudFileRecord[]; nextCursor: string | null }> {
-  const cursor = decodeCursor(query.cursor);
+  const cursor = decodeCursor(query.cursor, sort);
   // Search spans the whole library, so a hit is never hidden by the folder the
   // user happens to be standing in. Everything else is one level.
   const scopedToOneLevel = !query.query && !query.everywhere;
@@ -312,32 +436,27 @@ export async function listFiles(
     deletedAt: null,
     ...(scopedToOneLevel ? { folderId: query.folderId } : {}),
     ...(query.source ? { source: query.source } : {}),
-    ...(query.kinds?.length ? { kind: { in: query.kinds } } : {}),
+    ...(query.sourceNot ? { source: { not: query.sourceNot } } : {}),
+    ...(query.kinds?.length ? { kind: { in: [...query.kinds] } } : {}),
+    ...(query.kindsNot?.length ? { kind: { notIn: [...query.kindsNot] } } : {}),
     ...(query.query
       ? { name: { contains: query.query, mode: "insensitive" } }
       : {}),
-    // Keyset pagination on the same pair the ordering uses, so a file added
+    // Keyset pagination on the same values the ordering uses, so a file added
     // between two pages can never shift an unwatched row out of the page.
-    ...(cursor
-      ? {
-          OR: [
-            { createdAt: { lt: cursor.at } },
-            { createdAt: cursor.at, id: { lt: cursor.id } },
-          ],
-        }
-      : {}),
+    ...(cursor ? afterCursor(cursor) : {}),
   };
 
   const rows = await database().cloudFile.findMany({
     where,
     select: FILE_SELECT,
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    orderBy: orderBy(sort),
     take: query.limit + 1,
   });
   const page = rows.slice(0, query.limit);
   return {
     records: page,
-    nextCursor: rows.length > query.limit ? encodeCursor(page[page.length - 1]) : null,
+    nextCursor: rows.length > query.limit ? encodeCursor(page[page.length - 1], sort) : null,
   };
 }
 
