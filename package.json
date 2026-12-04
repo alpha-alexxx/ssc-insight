@@ -18,7 +18,7 @@
     "verify:neon": "node scripts/verify-neon.mjs"
   },
   "dependencies": {
-    "@animate-ui/react": "^2.4.6",
+    "@animateicons/react": "^0.13.1",
     "@base-ui/react": "^1.9.0",
     "@fontsource-variable/dm-sans": "^5.3.0",
     "@fontsource-variable/roboto": "^5.3.0",
@@ -27,6 +27,7 @@
     "@hookform/resolvers": "^5.9.2",
     "@hugeicons/core-free-icons": "^4.4.0",
     "@hugeicons/react": "^1.1.10",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@neon/config": "^1.9.3",
     "@neon/env": "^1.6.4",
     "@neondatabase/auth": "0.7.0-beta",

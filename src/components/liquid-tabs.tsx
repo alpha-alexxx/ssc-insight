@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AnimateIcon } from "@animate-ui/react/icons";
+import { useIconDrive } from "./icon-drive";
 import {
   INTERACTION_FOCUS,
   MATERIAL_RECESS,
@@ -148,6 +148,81 @@ export function liquidPath(
 }
 
 const colorOf = (tab?: LiquidTab) => tab?.color ?? "var(--primary)";
+
+/**
+ * One tab control. Hooks can't live in a loop, so the control is its own
+ * component: it owns the icon drive that plays the tab's icon when the
+ * whole control is hovered or tapped.
+ */
+function LiquidTabControl({
+  tab,
+  on,
+  cell,
+  hovered,
+  setHovered,
+  pick,
+}: {
+  tab: LiquidTab;
+  on: boolean;
+  cell: string;
+  hovered: string | null;
+  setHovered: (value: string | null) => void;
+  pick: (value: string) => void;
+}) {
+  const { triggers, Scope } = useIconDrive();
+  const shared = {
+    "data-liquid-tab": tab.value,
+    onPointerMove: (event: React.PointerEvent) => {
+      if (
+        event.pointerType === "mouse" &&
+        !tab.disabled &&
+        hovered !== tab.value
+      )
+        setHovered(tab.value);
+    },
+    onPointerLeave: () => setHovered(null),
+    className: `${cell} cursor-pointer text-transparent aria-disabled:cursor-default ${INTERACTION_FOCUS} [&_svg]:opacity-0`,
+  };
+  // Tap drives the icon too, then picks the tab.
+  const onClick = () => {
+    triggers.onClick?.();
+    if (!tab.disabled) pick(tab.value);
+  };
+  return (
+    <Scope>
+      {tab.href ? (
+        <a
+          {...shared}
+          {...triggers}
+          href={tab.disabled ? undefined : tab.href}
+          aria-current={on ? "page" : undefined}
+          aria-label={tab.ariaLabel}
+          aria-disabled={tab.disabled || undefined}
+          onClick={onClick}
+        >
+          {tab.icon}
+          {tab.label}
+        </a>
+      ) : (
+        <button
+          {...shared}
+          {...triggers}
+          type="button"
+          role="tab"
+          aria-selected={on}
+          aria-label={tab.ariaLabel}
+          aria-controls={tab.panelId}
+          aria-disabled={tab.disabled || undefined}
+          tabIndex={on ? 0 : -1}
+          onClick={onClick}
+        >
+          {tab.icon}
+          {tab.label}
+        </button>
+      )}
+    </Scope>
+  );
+}
 
 type Mark = { x: number; w: number };
 
@@ -493,54 +568,17 @@ export function LiquidTabs({
 
           {/* The real controls, on top, invisible: their own text keeps the sizes and the names, and their focus ring shows over the highlight. */}
           <div className={`${row} relative [grid-area:1/1]`}>
-            {tabs.map((tab) => {
-              const on = tab.value === current;
-              const shared = {
-                "data-liquid-tab": tab.value,
-                onPointerMove: (event: React.PointerEvent) => {
-                  if (
-                    event.pointerType === "mouse" &&
-                    !tab.disabled &&
-                    hovered !== tab.value
-                  )
-                    setHovered(tab.value);
-                },
-                onPointerLeave: () => setHovered(null),
-                className: `${cell} cursor-pointer text-transparent aria-disabled:cursor-default ${INTERACTION_FOCUS} [&_svg]:opacity-0`,
-              };
-              return tab.href ? (
-                <AnimateIcon key={tab.value} animateOnHover animateOnTap asChild>
-                  <a
-                    {...shared}
-                    href={tab.disabled ? undefined : tab.href}
-                    aria-current={on ? "page" : undefined}
-                    aria-label={tab.ariaLabel}
-                    aria-disabled={tab.disabled || undefined}
-                    onClick={() => !tab.disabled && pick(tab.value)}
-                  >
-                    {tab.icon}
-                    {tab.label}
-                  </a>
-                </AnimateIcon>
-              ) : (
-                <AnimateIcon key={tab.value} animateOnHover animateOnTap asChild>
-                  <button
-                    {...shared}
-                    type="button"
-                    role="tab"
-                    aria-selected={on}
-                    aria-label={tab.ariaLabel}
-                    aria-controls={tab.panelId}
-                    aria-disabled={tab.disabled || undefined}
-                    tabIndex={on ? 0 : -1}
-                    onClick={() => !tab.disabled && pick(tab.value)}
-                  >
-                    {tab.icon}
-                    {tab.label}
-                  </button>
-                </AnimateIcon>
-              );
-            })}
+            {tabs.map((tab) => (
+              <LiquidTabControl
+                key={tab.value}
+                tab={tab}
+                on={tab.value === current}
+                cell={cell}
+                hovered={hovered}
+                setHovered={setHovered}
+                pick={pick}
+              />
+            ))}
           </div>
         </div>
       </div>

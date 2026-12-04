@@ -1,11 +1,8 @@
 "use client";
 import Link from "next/link";
 import { Button } from "@/components/button";
-import { PlainIcon } from "@/components/icon";
+import { Icon, PlainIcon } from "@/components/icon";
 import { NumberRoll } from "@/components/number-roll";
-import { ArrowLeft01 } from "@/components/animate-ui/icons/hugeicons/arrow-left-01";
-import { ArrowRight01 } from "@/components/animate-ui/icons/hugeicons/arrow-right-01";
-import { PlusSign } from "@/components/animate-ui/icons/hugeicons/plus-sign";
 import { ProgressRule } from "@/components/shared/plan/plan-shared";
 import { dayTypeLabel } from "@/lib/plan/view-model";
 import { cn } from "@/lib/utils";
@@ -69,7 +66,7 @@ export function DayMasthead({
               className="inline-flex min-h-9 items-center gap-1 px-3 text-[12px] font-medium text-foreground transition-colors hover:bg-accent sm:min-h-8"
               title={`Day ${previous.day}`}
             >
-              <ArrowLeft01 size={13} animateOnHover />
+              <Icon name="arrowLeft" size={13} />
               Day {previous.day}
             </Link>
           ) : (
@@ -77,7 +74,7 @@ export function DayMasthead({
               aria-disabled="true"
               className="inline-flex min-h-9 items-center gap-1 px-3 text-[12px] font-medium text-muted-foreground opacity-45 sm:min-h-8"
             >
-              <ArrowLeft01 size={13} />
+              <Icon name="arrowLeft" size={13} />
               Day 1
             </span>
           )}
@@ -89,7 +86,7 @@ export function DayMasthead({
               title={`Day ${next.day}`}
             >
               Day {next.day}
-              <ArrowRight01 size={13} animateOnHover />
+              <Icon name="arrowRight" size={13} />
             </Link>
           ) : (
             <span
@@ -97,7 +94,7 @@ export function DayMasthead({
               className="inline-flex min-h-9 items-center gap-1 px-3 text-[12px] font-medium text-muted-foreground opacity-45 sm:min-h-8"
             >
               Day {totalDays}
-              <ArrowRight01 size={13} />
+              <Icon name="arrowRight" size={13} />
             </span>
           )}
         </div>
@@ -119,7 +116,7 @@ export function DayMasthead({
           className="ml-auto w-full sm:w-auto"
           onClick={onAddMock}
         >
-          <PlusSign size={13} animateOnHover />
+          <Icon name="plus" size={13} />
           Add mock record
         </Button>
       </div>

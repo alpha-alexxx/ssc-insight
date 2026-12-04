@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { SparklesIcon } from "@/components/animate-ui/icons/hugeicons/sparkles";
+import { Icon } from "@/components/icon";
+import { useIconDrive } from "@/components/icon-drive";
 import { LINK_BUTTON } from "./atoms";
 
 /**
@@ -14,19 +15,24 @@ import { LINK_BUTTON } from "./atoms";
  * links, prefetch and middle-click behaviour are exactly what they were.
  */
 export function HeroCtas() {
+  // The primary link owns the gesture, so hovering the whole CTA plays the
+  // sparkles — not just the glyph's own 16px box.
+  const { triggers, Scope } = useIconDrive();
   return (
-    <div className="mt-8 flex flex-wrap items-center gap-3">
-      <Link href="/sign-up" className={LINK_BUTTON.primary}>
-        <SparklesIcon size={16} animateOnHover animateOnTap aria-hidden />
-        Start For Free
-      </Link>
-      <Link href="/sign-in" className={LINK_BUTTON.ghost}>
-        I already have an account
-      </Link>
-      <a href="#workspace" className={LINK_BUTTON.outline}>
-        See the workspace
-        <span aria-hidden="true">↓</span>
-      </a>
-    </div>
+    <Scope>
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <Link href="/sign-up" {...triggers} className={LINK_BUTTON.primary}>
+          <Icon name="sparkles" size={16} />
+          Start For Free
+        </Link>
+        <Link href="/sign-in" className={LINK_BUTTON.ghost}>
+          I already have an account
+        </Link>
+        <a href="#workspace" className={LINK_BUTTON.outline}>
+          See the workspace
+          <span aria-hidden="true">↓</span>
+        </a>
+      </div>
+    </Scope>
   );
 }

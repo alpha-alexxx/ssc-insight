@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
-import { PanelLeftIcon } from "@/components/animate-ui/icons/hugeicons/panel-left";
 import { Sheet } from "@/components/sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Tooltip } from "@/components/tooltip";
@@ -225,7 +224,7 @@ export function AppHeader({
           aria-label="Open navigation"
           className="size-11"
         >
-          <PanelLeftIcon size={16} animateOnHover animateOnTap />
+          <Icon name="panelLeft" size={16} />
         </Button>
       ) : (
         <Tooltip
@@ -238,7 +237,7 @@ export function AppHeader({
             aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
             className="size-8"
           >
-            <PanelLeftIcon size={16} animateOnHover animateOnTap />
+            <Icon name="panelLeft" size={16} />
           </Button>
         </Tooltip>
       )}

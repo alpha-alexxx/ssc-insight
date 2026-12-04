@@ -4,7 +4,7 @@ Status: **migration COMPLETE** (branch `ui/hairline`). The rebuild is done:
 - Token system: six OKLCH palettes × light/dark via `data-theme` + `.dark`,
   graphite default, WCAG AA gate (`scripts/check-contrast.ts`, 216 pairs PASS).
 - Chrome, all 13 workspace pages, landing, auth pages, AI surfaces, system
-  pages rebuilt on Hairline UI (+ Animate UI animated Hugeicons, static
+  pages rebuilt on Hairline UI (+ animated icons from @animateicons/react, static
   Hugeicons fallback).
 - Legacy removed: `components/ui/*` (shadcn primitives), sonner, radix,
   cmdk, recharts; hard-color gate `scripts/check-ui-tokens.ts` PASS.
@@ -21,7 +21,7 @@ Status: **migration COMPLETE** (branch `ui/hairline`). The rebuild is done:
    Theme axes are exactly two: `class="dark"` (next-themes) + `data-theme`
    palette (six, default **Graphite**).
 3. **shadcn is fully replaced.** No shadcn core components remain; the shadcn
-   CLI is used only as the installer for Hairline (and @animate-ui icons).
+   CLI is used only as the installer for Hairline.
    Hairline provides everything else.
 
 ---
@@ -34,7 +34,7 @@ Status: **migration COMPLETE** (branch `ui/hairline`). The rebuild is done:
 | Framework | Next.js **16.4.6** (App Router, `--webpack` dev server), React **19.2** |
 | Styling | Tailwind CSS **v4** (`@tailwindcss/postcss`; no `tailwind.config.*`) |
 | Package manager | **npm** (`package-lock.json` is the repo's lockfile; a stray `bun.lock` from the sandbox is also present/tracked) — commands will use `npm`/`npx` |
-| Existing UI folders | `src/components/ui/` (35 shadcn-style primitives — TO BE DESTROYED), `src/components/animate-ui/` (2 Animate-UI components from the previous iteration — to be re-fetched as icons), `src/components/icon.tsx` + `ui/icons.tsx` (Hugeicons system), plus ~40 app components (all to be replaced) |
+| Existing UI folders | `src/components/ui/` (35 shadcn-style primitives — TO BE DESTROYED), `src/components/icon.tsx` + `ui/icons.tsx` (Hugeicons system), plus ~40 app components (all to be replaced) |
 | Routes/pages | 19 pages total (see §4) |
 | AI/chat features | **Yes** — `/ask` (full chat: transcript, composer, conversation list, usage), `/dashboard` (AI coach card), `/settings` (AI provider form), `/my-tasks` (AI plan sheet + composer), `/add` (AI extraction review); global AI sheet in the workspace chrome; `/api/ai/*` (9 route files — untouched) |
 | Git state | **NOT CLEAN** — see §8 |
@@ -304,15 +304,14 @@ infrastructure only.**
   reasoning english ga computer` incl. subjects, tones, statuses) consumed by
   ~25 call sites.
 
-**Target (per task §5):** Animate UI animated Hugeicons,
-`npx shadcn@latest add @animate-ui/icons-hugeicons-<slug>` (lands in
-`components/animate-ui/icons/`; first install pulls `@animate-ui/react/icons`
-core). Slugs must be looked up on the docs page / MCP — **not guessed**.
-Per-icon table (icon | slug | path | used-at) is produced during migration; every
-name above gets either an animated equivalent or a recorded static
-`HugeiconsIcon` fallback. Density rule: static Hugeicons in dense lists/tables;
-animated on interactive (hover+tap), few hero icons (`animateOnViewOnce`),
-`loop` only for progress. Sizes from one scale: 16 / 20 / 24.
+**Delivered (final state):** `@animateicons/react`, imported once from its
+`huge` and `lucide` barrels inside `icon.tsx` (installed with `npm install
+@animateicons/react`). Slugs were verified against the installed package and
+its MCP — **never guessed**. Per-icon mapping (name | library | file | used-at)
+lives in the inventory comment of `src/components/icon.tsx`; every name above
+got an animated equivalent or a recorded static `HugeiconsIcon` fallback.
+Density rule: every icon animates on hover/tap; `static` only where no animated
+glyph exists; `loading` loops via CSS spin. Sizes from one scale: 14 / 16 / 20 / 24.
 
 **Icons inside Hairline components (lucide-react in 109 components):** replaced
 through each component's real icon slots (Button `icon`/`trailingIcon`, Input
@@ -330,8 +329,8 @@ Google "G" brand glyph stays inline SVG (brand mark).
 | Package | Current | Plan |
 |---|---|---|
 | `@hugeicons/react`, `@hugeicons/core-free-icons` | ✓ | **keep** (static fallback + Hairline icon-slot replacement) |
-| `@animate-ui/react` | ✓ | **keep** (runtime for animated icons; first icon install adds `@animate-ui/react/icons`) |
-| `motion` ^14 | ✓ | **keep** (peer dep of animate-ui icons) |
+| `@animateicons/react` | ✓ | **keep** (runtime for every animated icon; barrel imports from `huge` / `lucide` inside `icon.tsx` only) |
+| `motion` ^14 | ✓ | **keep** (peer dep of the animated icons and used directly by app motion) |
 | `lucide-react` | ✗ (removed last session) | **will return transitively** via Hairline installs (109 components need it) → replaced slot-by-slot; stays as a dependency only while Hairline's installed components import it internally |
 | `sonner` | ✓ | **remove** (→ `toast-stack`) |
 | `radix-ui` | ✓ | **remove** (no shadcn primitives allowed; Hairline self-contains) |
@@ -354,7 +353,7 @@ Google "G" brand glyph stays inline SVG (brand mark).
 2. **react-markdown + remark-gfm** — AI answers render GFM; `StreamingText`
    accepts a custom renderer as children.
 3. **next-themes** — task §4b mandates it for light/dark.
-4. **motion + @animate-ui/react** — runtime required by Animate UI icons.
+4. **motion + @animateicons/react** — runtime required by the animated icons.
 5. **@hugeicons/react + @hugeicons/core-free-icons** — static fallback per task §5.
 6. **culori (new)** — for `scripts/check-contrast.ts` WCAG gate (task §4b).
 7. **clsx / tailwind-merge / cva** — `cn` helper + variant authoring for the
@@ -403,7 +402,7 @@ to verify on install (policy: remap or wrap, never blind-fork):
 1. **MCP server**: no `.mcp.json` exists in the repo and I cannot confirm a
    connected shadcn MCP from this environment (task §2 requires it for
    registry search). Fallback: the uploaded `llms-full.txt` (complete) +
-   `hairlineui.com/r/registry.json` + `animate-ui.com/r/registry.json` are
+   `hairlineui.com/r/registry.json` are
    the same data. Flag for your decision at setup.
 2. **Sidebar** is the largest composed surface (no Hairline sidebar).
 3. **Month calendar grid** (current /calendar) — `week-calendar` covers

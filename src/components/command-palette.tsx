@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { AnimateIcon } from "@animate-ui/react/icons";
+import { useIconDrive } from "./icon-drive";
 import { TextMorph } from "./text-morph";
 
 /* ─────────────────────────────────────────────────────────
@@ -268,6 +268,131 @@ function Check({ drawn, reduced }: { drawn: boolean; reduced: boolean }) {
   );
 }
 
+/**
+ * One palette row. Its own component so it can own its icon drive (hooks
+ * can't live in the results map): hovering or tapping anywhere in the row
+ * plays the animated icons inside it.
+ */
+function PaletteRow({
+  row,
+  index,
+  active,
+  run,
+  reduced,
+  optionId,
+  setActive,
+  choose,
+  rowRef,
+  heading,
+}: {
+  row: Row;
+  index: number;
+  active: number;
+  run: RunState | null;
+  reduced: boolean;
+  optionId?: (i: number) => string;
+  setActive?: (i: number) => void;
+  choose?: (i: number) => void;
+  /** Assigns this row's element in the caller, so no prop is mutated here. */
+  rowRef?: (el: HTMLDivElement | null) => void;
+  heading: string | null;
+}) {
+  const { triggers, Scope } = useIconDrive();
+  const { item } = row;
+  const running = run?.id === item.id;
+  const state = running ? run.state : null;
+  const onRowClick = () => {
+    triggers.onClick?.();
+    choose?.(index);
+  };
+  return (
+    <>
+      {heading && (
+        <div
+          role="presentation"
+          className="px-3 pb-1 pt-2.5 text-[11.5px] font-medium text-muted-foreground first:pt-1"
+        >
+          {heading}
+        </div>
+      )}
+      <Scope>
+        <div
+          {...triggers}
+          ref={rowRef}
+          id={optionId?.(index)}
+          role="option"
+          aria-selected={index === active}
+          aria-disabled={Boolean(run) || undefined}
+          onPointerMove={() => index !== active && setActive?.(index)}
+          onClick={onRowClick}
+          className="relative flex cursor-pointer items-center gap-3 rounded-xl px-3 text-[13.5px] text-foreground/80"
+          style={{ height: ROW }}
+        >
+          {item.icon && (
+            <span
+              aria-hidden="true"
+              className="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-4 [&_svg]:stroke-[1.7]"
+            >
+              {item.icon}
+            </span>
+          )}
+          <span className="min-w-0 truncate">
+            <Marked text={item.label} marks={row.marks} />
+            {item.items && <span className="text-muted-foreground">…</span>}
+          </span>
+          {item.description && (
+            <span className="hidden min-w-0 flex-1 truncate text-[12px] text-muted-foreground sm:block">
+              {item.description}
+            </span>
+          )}
+          {/* The right edge: shortcut or chevron, which blurs into a spinner and then a check while it runs. */}
+          <span className="relative ml-auto flex h-5 shrink-0 items-center justify-end">
+            <span
+              className="flex items-center gap-1"
+              style={swap(!state, reduced)}
+            >
+              {item.items ? (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 12 12"
+                  className="size-3 text-muted-foreground"
+                >
+                  <path
+                    d="m4.5 2.5 3.5 3.5-3.5 3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              ) : (
+                item.shortcut?.map((k) => <Kbd key={k}>{k}</Kbd>)
+              )}
+            </span>
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-0 right-0 flex items-center"
+              style={swap(state === "pending", reduced)}
+            >
+              <span
+                className={`size-3.5 rounded-full border-[1.5px] border-border border-t-foreground/70 motion-reduce:animate-none ${state === "pending" ? "animate-spin" : ""}`}
+              />
+            </span>
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-0 right-0 flex items-center text-success"
+              style={swap(state === "done", reduced)}
+            >
+              <Check drawn={state === "done"} reduced={reduced} />
+            </span>
+          </span>
+        </div>
+      </Scope>
+    </>
+  );
+}
+
 /** One page of results. Kept as its own piece so the page you leave can slide out while the next slides in. */
 function Results({
   rows,
@@ -296,102 +421,27 @@ function Results({
       role={listId ? "listbox" : undefined}
       aria-label={listId ? "Commands" : undefined}
     >
-      {rows.map((row, i) => {
-        const { item } = row;
-        const heading =
-          item.group && item.group !== rows[i - 1]?.item.group
-            ? item.group
-            : null;
-        const running = run?.id === item.id;
-        const state = running ? run.state : null;
-        return (
-          <React.Fragment key={item.id}>
-            {heading && (
-              <div
-                role="presentation"
-                className="px-3 pb-1 pt-2.5 text-[11.5px] font-medium text-muted-foreground first:pt-1"
-              >
-                {heading}
-              </div>
-            )}
-            <AnimateIcon animateOnHover animateOnTap asChild>
-              <div
-                ref={(el) => {
-                  if (rowRefs) rowRefs.current[i] = el;
-                }}
-                id={optionId?.(i)}
-                role="option"
-                aria-selected={i === active}
-                aria-disabled={Boolean(run) || undefined}
-                onPointerMove={() => i !== active && setActive?.(i)}
-                onClick={() => choose?.(i)}
-                className="relative flex cursor-pointer items-center gap-3 rounded-xl px-3 text-[13.5px] text-foreground/80"
-                style={{ height: ROW }}
-              >
-                {item.icon && (
-                  <span
-                    aria-hidden="true"
-                    className="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-4 [&_svg]:stroke-[1.7]"
-                  >
-                    {item.icon}
-                  </span>
-                )}
-                <span className="min-w-0 truncate">
-                  <Marked text={item.label} marks={row.marks} />
-                  {item.items && <span className="text-muted-foreground">…</span>}
-                </span>
-                {item.description && (
-                  <span className="hidden min-w-0 flex-1 truncate text-[12px] text-muted-foreground sm:block">
-                    {item.description}
-                  </span>
-                )}
-                {/* The right edge: shortcut or chevron, which blurs into a spinner and then a check while it runs. */}
-                <span className="relative ml-auto flex h-5 shrink-0 items-center justify-end">
-                  <span
-                    className="flex items-center gap-1"
-                    style={swap(!state, reduced)}
-                  >
-                    {item.items ? (
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 12 12"
-                        className="size-3 text-muted-foreground"
-                      >
-                        <path
-                          d="m4.5 2.5 3.5 3.5-3.5 3.5"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.4"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    ) : (
-                      item.shortcut?.map((k) => <Kbd key={k}>{k}</Kbd>)
-                    )}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-y-0 right-0 flex items-center"
-                    style={swap(state === "pending", reduced)}
-                  >
-                    <span
-                      className={`size-3.5 rounded-full border-[1.5px] border-border border-t-foreground/70 motion-reduce:animate-none ${state === "pending" ? "animate-spin" : ""}`}
-                    />
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-y-0 right-0 flex items-center text-success"
-                    style={swap(state === "done", reduced)}
-                  >
-                    <Check drawn={state === "done"} reduced={reduced} />
-                  </span>
-                </span>
-              </div>
-            </AnimateIcon>
-          </React.Fragment>
-        );
-      })}
+      {rows.map((row, i) => (
+        <PaletteRow
+          key={row.item.id}
+          row={row}
+          index={i}
+          active={active}
+          run={run}
+          reduced={reduced}
+          optionId={optionId}
+          setActive={setActive}
+          choose={choose}
+          rowRef={(el) => {
+            if (rowRefs) rowRefs.current[i] = el;
+          }}
+          heading={
+            row.item.group && row.item.group !== rows[i - 1]?.item.group
+              ? row.item.group
+              : null
+          }
+        />
+      ))}
     </div>
   );
 }

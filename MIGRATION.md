@@ -22,12 +22,19 @@
   `theme-toggle` (Hairline's, driven by next-themes). READ these for the
   established patterns before writing your own.
 - **Icons**: `src/components/icon.tsx` exports `Icon`, `PlainIcon`,
-  `IconName` vocabulary and tone system. Static Hugeicons everywhere
-  (density rule). Animated icons exist at
-  `@/components/animate-ui/icons/hugeicons/<slug>` — import DIRECTLY, only
-  for genuinely interactive surfaces (CTAs, toggles), never in dense lists.
-  Never import `lucide-react` in app code (Hairline internals use it; that
-  stays).
+  `IconName` vocabulary and tone system, and is the ONE importer of the
+  animated glyphs. Use `<Icon name="…" />` everywhere — never import an icon
+  file directly. Icons animate on hover and on tap by default; pass
+  `animated={false}` only where motion is wrong. When a whole row/button
+  should drive its icons (hovering anywhere in the control plays them), use
+  `useIconDrive()` from `src/components/icon-drive.tsx` and spread
+  `triggers` on that element inside its `Scope`. Animated glyphs come from
+  `@animateicons/react` (`huge` first, `lucide` for meanings Huge lacks) —
+  imported by `icon.tsx` only, never from your own file;
+  the exact mapping is documented in `icon.tsx`'s inventory comment — add a
+  name there, never guess a slug. Static Hugeicons glyphs remain only for
+  meanings with no animated equivalent. Never import `lucide-react` in app
+  code (Hairline internals use it; that stays).
 - **Toast**: `import { toast } from "@/components/toast-stack"` —
   `toast("Title")`, `toast.success/error/warning/info("Title", { description })`,
   `toast.promise(p, { loading, success, error })`, `toast.dismiss(id?)`.

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
-import { PlainIcon } from "@/components/icon";
+import { PlainIcon, Icon } from "@/components/icon";
 import { Input } from "@/components/input";
 import { Select, type SelectOption } from "@/components/select";
 import { Checkbox } from "@/components/checkbox";
@@ -11,7 +11,6 @@ import { SegmentedControl } from "@/components/segmented-control";
 import { StepperInput } from "@/components/stepper-input";
 import { Alert } from "@/components/alert";
 import { Collapsible } from "@/components/collapsible";
-import { Add01Icon } from "@/components/animate-ui/icons/hugeicons/add-01";
 import {
   attemptSchemaFor,
   sectionForSubjects,
@@ -1066,11 +1065,10 @@ export function MockForm({
                 loading={busy}
                 statusLabels={{ pending: "Saving…" }}
                 icon={
-                  <Add01Icon
+                  <Icon
+                    name="add"
                     size={16}
-                    color="var(--primary-foreground)"
-                    animateOnHover
-                    animateOnTap
+                    style={{ color: "var(--primary-foreground)" }}
                   />
                 }
               >
