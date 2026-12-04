@@ -248,6 +248,34 @@ curl -s https://<your-app>/api/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
+### Connecting a client
+
+The URL takes **no trailing slash and no API key field** — the only credential is the bearer header. Every one of these clients wants the same two values:
+
+```json
+{
+  "mcpServers": {
+    "ssc-insight": {
+      "type": "http",
+      "url": "https://ssc-insight.vercel.app/api/mcp",
+      "headers": { "Authorization": "Bearer ssc_mcp_REPLACE_WITH_YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+Claude Desktop does not accept a plain HTTP server in `claude_desktop_config.json`; use a client that supports Streamable HTTP (Cursor, VS Code, Claude Code, most scripts).
+
+Check a token before blaming the client:
+
+```bash
+SSC_MCP_TOKEN=ssc_mcp_… node scripts/mcp-check.mjs
+```
+
+It runs `initialize` → `tools/list` → two read tools and prints the server's own error when one fails.
+
+> A `401` is the endpoint working: it means that request carried no valid token. A `200 text/html` instead means the request never reached the route — check the host, and that Vercel **Deployment Protection** is not intercepting it. A case slip (`/api/MCP`) is redirected to `/api/mcp`.
+
 ### What it can do
 
 **21 tools — 14 reads, 7 writes.**
@@ -310,6 +338,8 @@ Routes retain `{data}` / `{error: {code, message}}` response envelopes, validati
 | `/api/trash/restore` | POST | Restore selected records (409 if past 15-day window) |
 | `/api/cron/trash-cleanup`| GET | Scheduled physical removal. Requires `Authorization: Bearer $CRON_SECRET` |
 | `/api/mcp` | POST | Remote MCP endpoint (Streamable HTTP, stateless). `Authorization: Bearer ssc_mcp_…` |
+| `/api/share` | GET, POST, DELETE | A file's public link: read, mint (rotates the token), or revoke |
+| `/api/public/share/:token` | GET | Unauthenticated share link — metadata plus a short-lived signed GET |
 | `/api/connections` | GET, POST | List MCP tokens (hint only); mint one, returning its secret once |
 | `/api/connections/:id` | DELETE | Revoke one MCP token |
 

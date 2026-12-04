@@ -5,6 +5,7 @@ import { accessLog } from "@/lib/access-log";
 import { publicOrigin } from "@/lib/public-url";
 import {
   bypassesMaintenance,
+  canonicalCasePath,
   classifyPath,
   isCronPath,
   maintenanceActive,
@@ -159,6 +160,18 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
       NextResponse.next({ request: { headers: downstreamHeaders } }),
       note,
     );
+
+  // ── 0. Case slips on a verbatim route ──────────────────────────────────
+  // `/api/MCP` matches no route, so it falls through to the app shell and
+  // answers `200 text/html`. To an MCP client that is indistinguishable from
+  // the server being down. 308 (not 307) preserves the method AND the body, so
+  // the client's own POST reaches the real endpoint.
+  const canonical = canonicalCasePath(pathname);
+  if (canonical) {
+    const target = new URL(canonical, forwarded.url);
+    target.search = forwarded.nextUrl.search;
+    return gate(NextResponse.redirect(target, 308), "case-canonical");
+  }
 
   // ── 1. Maintenance gate ────────────────────────────────────────────────
   if (maintenanceActive() && !bypassesMaintenance(pathname)) {

@@ -34,10 +34,28 @@ export interface StatusRow {
   expected: number[];
   note: string | null;
   purpose: string;
+  /**
+   * A route-specific line the detail shows above the probe meaning. Only used
+   * where the generic explanation would mislead — an endpoint that is *supposed*
+   * to answer 401 to a monitor is the one case worth spelling out.
+   */
+  hint: string | null;
 }
 
 /**
- * One row per catalogued route, highest risk first.
+ * Route-specific guidance, keyed by `ApiRouteSpec.key`.
+ *
+ * `/api/mcp` is the only row whose healthy answer looks like a failure: the
+ * sweep method-checks it, and the endpoint itself refuses every caller without a
+ * personal token. Without this line, "High 44 · Healthy" next to an endpoint a
+ * user's bot cannot reach is the least useful thing the panel could say.
+ */
+const ROUTE_HINTS: Record<string, string> = {
+  "POST /api/mcp":
+    "This row proves the module is mounted; it is not an auth test. The endpoint only answers a request carrying Authorization: Bearer ssc_mcp_… — any other caller gets a 401 JSON-RPC error, which is working as designed. Mint a token in Settings → Connections, then send it to https://<your-app>/api/mcp (POST only, Accept: application/json, text/event-stream).",
+};
+
+/** One row per catalogued route, highest risk first.
  *
  * Results are matched by `key`, so a route that a sweep never reached still
  * appears — reading `unknown` — instead of silently vanishing from the table.
@@ -63,6 +81,7 @@ export function buildStatusRows(
       expected: result ? result.expected : expectedStatuses(spec),
       note: result?.note ?? null,
       purpose: spec.note,
+      hint: ROUTE_HINTS[spec.key] ?? null,
     };
   });
 }

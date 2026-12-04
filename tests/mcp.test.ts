@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { RequestError } from "../src/lib/api";
 import { StorageError } from "../src/lib/storage/errors";
-import { classifyPath } from "../src/lib/middleware-utils";
+import { canonicalCasePath, classifyPath } from "../src/lib/middleware-utils";
 import {
   CONFIRM_PHRASE,
   canonicalJson,
@@ -413,6 +413,28 @@ test("/api/mcp is public to the proxy, its neighbours are not", () => {
   assert.deepEqual(classifyPath("/api/mcpfoo"), { area: "api", route: "private" });
   // Token management stays behind the session.
   assert.deepEqual(classifyPath("/api/connections"), { area: "api", route: "private" });
+});
+
+test("a case slip in the MCP URL is redirected to the real endpoint", () => {
+  // `/api/MCP` matches no route and would otherwise render `200 text/html`,
+  // which an MCP client reports as a transport failure indistinguishable from
+  // the server being down.
+  for (const slip of ["/api/MCP", "/api/Mcp", "/API/MCP", "/Api/mcp"])
+    assert.equal(canonicalCasePath(slip), "/api/mcp", slip);
+
+  // The canonical path is never redirected, or the proxy would loop.
+  assert.equal(canonicalCasePath("/api/mcp"), null);
+  // Exact segment only: sub-paths are not routes and must keep 404ing.
+  for (const other of ["/api/mcp/tokens", "/api/mcpv2", "/api/connections"])
+    assert.equal(canonicalCasePath(other), null, other);
+
+  // And the proxy must actually apply it, with a body-preserving status.
+  const proxy = readFileSync(
+    join(process.cwd(), "src/proxy.ts"),
+    "utf8",
+  );
+  assert.match(proxy, /canonicalCasePath\(pathname\)/);
+  assert.match(proxy, /NextResponse\.redirect\(target, 308\)/);
 });
 
 test("the token cap is a live-row cap, not a lifetime one", () => {
