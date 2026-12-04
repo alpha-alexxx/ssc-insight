@@ -2,20 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
 import { Dialog } from "@/components/dialog";
 import { DropdownMenu, type MenuEntry } from "@/components/dropdown-menu";
 import { useExamScope } from "@/components/exam-context";
-import { PlainIcon } from "@/components/icon";
+import { Icon, PlainIcon } from "@/components/icon";
+import { useIconDrive } from "./icon-drive";
+import { ChevronsUpDownIcon } from "@animateicons/react/lucide";
+import type { IconHandle } from "@animateicons/react";
 import { LiquidNav } from "@/components/liquid-nav";
 import { Tooltip } from "@/components/tooltip";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { AnimateIcon } from "@animate-ui/react/icons";
-import { PlusSignIcon } from "@/components/animate-ui/icons/hugeicons/plus-sign";
-import { ChevronUpDown } from "@/components/animate-ui/icons/chevron-up-down";
 import { useInteractionReducedMotion } from "./ui-interaction-motion";
 import { authClient } from "@/lib/auth/client";
 import { istTodayIso } from "@/lib/plan/view-model";
@@ -154,12 +154,21 @@ function NavItem({
      have no indent to express. */
   const isSubtleRow = expanded === true && item.subtle === true;
 
+  // The row owns the gesture: hovering or tapping anywhere in it plays the
+  // animated icon inside.
+  const { triggers, Scope } = useIconDrive();
+  const onLinkClick = () => {
+    triggers.onClick?.();
+    onNavigate();
+  };
+
   const link = (
-    <AnimateIcon animateOnHover animateOnTap asChild>
+    <Scope>
       <Link
+        {...triggers}
         href={item.href}
         aria-current={active ? "page" : undefined}
-        onClick={onNavigate}
+        onClick={onLinkClick}
         data-liquid-nav={item.view}
         className={cn(
           "group relative flex items-center rounded-lg outline-none transition-[color,background-color] duration-200 focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
@@ -207,7 +216,7 @@ function NavItem({
           </>
         )}
       </Link>
-    </AnimateIcon>
+    </Scope>
   );
 
   if (expanded) return link;
@@ -241,12 +250,20 @@ function CoachRow({
   variant: "desktop" | "mobile";
   onNavigate: () => void;
 }) {
+  // Same grammar as every other row: the row owns the gesture.
+  const { triggers, Scope } = useIconDrive();
+  const onLinkClick = () => {
+    triggers.onClick?.();
+    onNavigate();
+  };
+
   const link = (
-    <AnimateIcon animateOnHover animateOnTap asChild>
+    <Scope>
       <Link
+        {...triggers}
         href={AI_COACH_ITEM.href}
         aria-current={active ? "page" : undefined}
-        onClick={onNavigate}
+        onClick={onLinkClick}
         data-liquid-nav={AI_COACH_ITEM.view}
         className={cn(
           "group relative flex items-center rounded-lg border outline-none transition-[color,background-color,border-color] duration-200 focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
@@ -272,7 +289,7 @@ function CoachRow({
           <span className="min-w-0 flex-1 truncate">{AI_COACH_ITEM.label}</span>
         )}
       </Link>
-    </AnimateIcon>
+    </Scope>
   );
 
   if (expanded) return link;
@@ -346,6 +363,15 @@ export function SidebarUserMenu({
   const scope = useExamScope();
   const queryClient = useQueryClient();
 
+  // The menu chevron plays while the menu is open and rests when it closes —
+  // a state-driven animation, so the icon is ref-controlled rather than
+  // hover-triggered (the package persists the end state until stopAnimation).
+  const chevronRef = useRef<IconHandle | null>(null);
+  useEffect(() => {
+    if (!reduced && menuOpen) chevronRef.current?.startAnimation();
+    else chevronRef.current?.stopAnimation();
+  }, [menuOpen, reduced]);
+
   const signOut = () => {
     setSigningOut(true);
     void authClient.signOut({ callbackURL: "/" });
@@ -410,9 +436,10 @@ export function SidebarUserMenu({
             </span>
           </span>
           <span className="shrink-0 pr-0.5 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100">
-            <ChevronUpDown
+            <ChevronsUpDownIcon
+              ref={chevronRef}
               size={14}
-              animate={!reduced && menuOpen ? "default" : false}
+              isAnimated={false}
             />
           </span>
         </>
@@ -721,15 +748,14 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                               "border-primary/25 bg-primary/6 font-semibold text-primary shadow-none hover:border-primary/40 hover:bg-primary/12",
                           )}
                         >
-                          <PlusSignIcon
+                          <Icon
+                            name="plus"
                             size={14}
-                            color={
-                              isAddActive
+                            style={{
+                              color: isAddActive
                                 ? "var(--primary-foreground)"
-                                : "var(--primary)"
-                            }
-                            animateOnHover
-                            animateOnTap
+                                : "var(--primary)",
+                            }}
                           />
                           <span className="truncate">Log a mock</span>
                         </Button>
@@ -747,14 +773,14 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                                 "border-primary/25 bg-primary/6 text-primary shadow-none hover:border-primary/40 hover:bg-primary/12",
                             )}
                           >
-                            <PlusSignIcon
+                            <Icon
+                              name="plus"
                               size={14}
-                              color={
-                                isAddActive
+                              style={{
+                                color: isAddActive
                                   ? "var(--primary-foreground)"
-                                  : "var(--primary)"
-                              }
-                              animateOnTap
+                                  : "var(--primary)",
+                              }}
                             />
                           </Button>
                         </Tooltip>

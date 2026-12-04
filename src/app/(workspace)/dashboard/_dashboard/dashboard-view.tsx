@@ -1,12 +1,11 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import { Panel } from "@/components/dashboard-panels";
-import { PlainIcon } from "@/components/icon";
+import { Icon, PlainIcon } from "@/components/icon";
 import { Button } from "@/components/button";
 import { Skeleton } from "@/components/skeleton";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Swap } from "@/components/motion-swap";
-import { PlusSignIcon } from "@/components/animate-ui/icons/hugeicons/plus-sign";
 import { DashboardOverview } from "@/components/dashboard-overview";
 import { AttemptRecordCard } from "@/components/attempt-outcome-card";
 import { PerformancePreview } from "@/components/performance-preview";
@@ -269,7 +268,7 @@ function RecentAttemptsPanel({
               <Button
                 size="sm"
                 onClick={onAdd}
-                icon={<PlusSignIcon size={13} animateOnHover animateOnTap />}
+                icon={<Icon name="plus" size={13} />}
               >
                 Log a mock
               </Button>

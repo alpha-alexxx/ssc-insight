@@ -136,7 +136,7 @@ test("landing mobile menu trigger composes the shared ghost icon Button", () => 
   assert.match(trigger, /type="button"/);
   assert.match(trigger, /aria-label="Open navigation"/);
   assert.match(trigger, /md:hidden/);
-  assert.match(trigger, /Menu01Icon/);
+  assert.match(trigger, /<Icon name="menu"/);
   assert.doesNotMatch(trigger, /\bsize-9\b/);
   assert.doesNotMatch(trigger, /<button\b/);
 });

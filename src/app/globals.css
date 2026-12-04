@@ -787,3 +787,14 @@
     }
   }
 }
+
+/* ============================================================
+   Animated icons (@animateicons/react)
+   The package hardcodes `stroke-width="2"` as an SVG presentation
+   attribute; a CSS rule overrides it, so `Icon`'s `strokeWidth` prop
+   keeps working through this custom property (CSS beats presentation
+   attributes; SVG properties inherit to the child paths).
+   ============================================================ */
+.animated-icon > svg {
+  stroke-width: var(--icon-sw, 2);
+}

@@ -47,7 +47,7 @@ holds all rebuild work. (A sandbox auto-snapshot process periodically checks out
 | Registry | Status | Usage |
 |---|---|---|
 | **shadcn core** | ✅ configured (`components.json`: new-york/slate, cssVariables) | 34 primitives in `src/components/ui/` |
-| **@animate-ui** | ✅ installed (`@animate-ui/react@2.4.6`, motion upgraded 12→14) | `buttons/liquid.tsx` integrated on landing FinalCta; `components/page-transition.tsx` available |
+| **@animateicons** | ✅ installed (`@animateicons/react@0.13.1`, barrel `huge` + `lucide` imports) | Every animated icon app-wide, through `components/icon.tsx` (see §6) |
 | **@hairline** | ✅ installed via `npx shadcn add https://hairlineui.com/r/<name>.json` | `liquid-tabs.tsx` + `ui-interaction-motion.ts` available |
 | **Hugeicons** | ✅ installed (`@hugeicons/react@1.1.10`, `@hugeicons/core-free-icons@4.4.0`) | All icons app-wide (see §6) |
 
@@ -113,13 +113,12 @@ override), switched via `data-style` on `<html>`, is treated as the two styles
 | Model selector | shadcn-composed (Settings only) | `ai-settings-form.tsx` | kept |
 | Tool-call / citation chips | — | — | **deferred** (see §7) |
 
-### Motion (animate-ui)
+### Motion (animateicons + hairline)
 
 | Component | Source | Path | Used at |
 |---|---|---|---|
-| LiquidButton | @animate-ui | `src/components/animate-ui/buttons/liquid.tsx` | landing FinalCta "Start For Free" |
-| PageTransition | @animate-ui | `src/components/animate-ui/components/page-transition.tsx` | available (not wired) |
-| LiquidTabs | @hairline | `src/components/liquid-tabs.tsx` | available (not wired) |
+| LiquidTabs | @hairline | `src/components/liquid-tabs.tsx` | dashboard scope tabs |
+| Animated icons | @animateicons | `src/components/icon.tsx` + `src/components/icon-drive.tsx` | everywhere (see §6) |
 
 ### Icons
 
@@ -213,7 +212,7 @@ layer colors via props). One consistent stroke style + size scale
 | Tool-call / tool-result cards + citation chips | deferred | Not built in the original app (audit §6). Adding them requires AI provider/tool-call protocol work (business logic) which the task constraints exclude ("do not change business logic"). |
 | In-chat model selector | deferred | Settings-only by design (audit §6). Moving it into the chat header is a UX decision beyond the UI-rebuild scope. |
 | Hand-rolled SVG charts → recharts (`breakdown-donut`, `sparkline`, `score-band`, `attempt-outcome-card` CSS module) | deferred | These render correctly and are consistent with the paper chart system. Replacing them with recharts `PieChart`/`LineChart` via `ui/chart` is polish; the `attempt-outcome-card.module.css` (the repo's only CSS module) stays until that swap. |
-| `@animate-ui` primitive wrappers (accordion/tabs/dialog/card/list) | not adopted | The @animate-ui registry ships animated backgrounds/buttons/page-transitions/icon-text (789 items), not drop-in animated Radix primitive replacements matching the existing `ui/*` API. Adopting its motion primitives would duplicate the working `ui/*` set. `LiquidButton` + `PageTransition` were adopted where they fit. |
+| Registry motion primitives (accordion/tabs/dialog/card/list) | not adopted | The icon registries ship animated glyphs, not drop-in animated Radix primitive replacements matching the existing `ui/*` API. Adopting their motion primitives would duplicate the working `ui/*` set. Animated icons were adopted app-wide. |
 | `@hairline` liquid-tabs wired into `ai-chat-sheet` / `scope-filters` | available, not wired | Installed and available; the existing `ui/tabs` (segment-group) + `ui/toggle-group` already serve those surfaces on paper tokens. Wiring liquid-tabs in is a follow-up polish. |
 | Per-route screenshots under `docs/ui-screenshots/` | deferred | The sandbox dev server hit a JS heap OOM compiling heavy routes under the default Node heap; verification was done via `curl` (all 15 routes HTTP 200 with `NODE_OPTIONS=--max-old-space-size=3584`) rather than a browser screenshot tool. |
 
@@ -242,9 +241,9 @@ All changes are presentational:
 |---|---|---|
 | `@hugeicons/react` | ^1.1.10 | Icon component (`HugeiconsIcon`) |
 | `@hugeicons/core-free-icons` | ^4.4.0 | 6105 free icon-data glyphs |
-| `@animate-ui/react` | ^2.4.6 | Animate-UI motion primitives (LiquidButton, PageTransition) |
+| `@animateicons/react` | ^0.13.1 | Animated icons (huge + lucide sets), barrel imports |
 | `sonner` | ^2.0.8 | Toast registry (shadcn-recommended) |
-| `motion` | ^14.0.0 (upgraded from ^12) | Required by `@animate-ui/react`; existing usage compatible |
+| `motion` | ^14.0.0 | Peer dep of `@animateicons/react`; used directly by app motion |
 
 **Removed:** `lucide-react`, `@duo-icons/react`.
 

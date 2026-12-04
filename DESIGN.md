@@ -1,6 +1,6 @@
 # Design System — ssc-insight rebuild
 
-This document defines the design system for the shadcn/ui + Animate-UI + Hairline
+This document defines the design system for the shadcn/ui + @animateicons/react + Hairline
 + Hugeicons rebuild. It is the source of truth for the six brand colors, the two
 styles, the shadcn semantic token bridge, typography, and the radius/density/
 motion scales. All values are read from `src/app/globals.css` (3007 lines,
@@ -250,7 +250,7 @@ all shadcn semantics + sidebar; `--radius-*` (self-referencing, flip with
 ## 7. Component decision table
 
 Filled in per layer as migration proceeds. Format: `component | source
-(shadcn / animate-ui / hairline / shadcn-composed / custom) | file path`.
+(shadcn / animateicons / hairline / shadcn-composed / custom) | file path`.
 
 | Component | Source | Path | Notes |
 |---|---|---|---|
@@ -289,4 +289,4 @@ Filled in per layer as migration proceeds. Format: `component | source
   workspace (`workspace-chrome.tsx`); CSS `prefers-reduced-motion: reduce` block
   forces `animation/opacity/translate/transition: none/1/none/none !important`.
 - Do not animate layout-critical content in a way that delays interaction.
-- Animate-UI components are Motion-based and inherit the `MotionConfig`.
+- Animated icons (`@animateicons/react`) are Motion-based and inherit the `MotionConfig`.

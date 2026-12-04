@@ -5,7 +5,7 @@ import { useTheme } from "next-themes";
 import { Button } from "@/components/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Sheet } from "@/components/sheet";
-import { Menu01Icon } from "@/components/animate-ui/icons/hugeicons/menu-01";
+import { Icon } from "@/components/icon";
 import { LINK_BUTTON } from "./atoms";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +30,7 @@ const MOBILE_NAV_TRIGGER = (
     aria-label="Open navigation"
     className="size-11 md:hidden"
   >
-    <Menu01Icon size={16} animateOnHover animateOnTap />
+    <Icon name="menu" size={16} />
   </Button>
 );
 

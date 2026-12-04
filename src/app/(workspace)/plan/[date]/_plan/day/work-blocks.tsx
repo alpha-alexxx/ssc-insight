@@ -2,9 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Button } from "@/components/button";
-import { PlainIcon } from "@/components/icon";
-import { CircleCheckBig } from "@/components/animate-ui/icons/hugeicons/circle-check-big";
-import { TrendingUp } from "@/components/animate-ui/icons/hugeicons/trending-up";
+import { Icon, PlainIcon } from "@/components/icon";
 import { CategoryChip, ResultLine, STATUS_META, statusOf } from "@/components/shared/plan/plan-shared";
 import { taskIcon, taskTile } from "@/components/shared/plan/plan-task-row";
 import { TaskStatusButton } from "@/components/shared/tasks/task-status-button";
@@ -95,11 +93,7 @@ export function PlanBlock({
               </span>
               <ResultLine task={task} />
               {task.completed ? (
-                <CircleCheckBig
-                  size={13}
-                  animateOnHover
-                  className="text-success"
-                />
+                <Icon name="success" size={13} className="text-success" />
               ) : null}
             </>
           ),
@@ -126,7 +120,7 @@ export function PlanBlock({
                   aria-expanded={openResultKey === task.key}
                   onClick={() => onToggleResult(task.key)}
                 >
-                  <TrendingUp size={12} animateOnHover />
+                  <Icon name="trend" size={12} />
                   {task.score != null ? "Edit result" : "Record result"}
                 </Button>
               ) : null}
@@ -377,7 +371,7 @@ function BlockFrame({
         <span className="inline-flex items-center gap-1.5 text-[11px] tabular-nums text-muted-foreground">
           {count}
           {done ? (
-            <CircleCheckBig size={13} animate className="text-success" />
+            <Icon name="success" size={13} className="text-success" />
           ) : null}
         </span>
         {action ? <div className="ml-auto min-w-0">{action}</div> : null}

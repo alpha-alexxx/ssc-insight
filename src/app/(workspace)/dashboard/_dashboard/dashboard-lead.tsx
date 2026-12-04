@@ -1,10 +1,9 @@
 "use client";
 import type { ReactNode } from "react";
 import { Button } from "@/components/button";
-import { PlainIcon } from "@/components/icon";
+import { Icon, PlainIcon } from "@/components/icon";
 import { Tooltip } from "@/components/tooltip";
 import { ProgressRing } from "@/components/progress-ring";
-import { PlusSignIcon } from "@/components/animate-ui/icons/hugeicons/plus-sign";
 import { longDate, shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -169,7 +168,7 @@ export function DashboardLead({
             <Button
               size="sm"
               onClick={onAdd}
-              icon={<PlusSignIcon size={13} animateOnHover animateOnTap />}
+              icon={<Icon name="plus" size={13} />}
             >
               Log a mock
             </Button>

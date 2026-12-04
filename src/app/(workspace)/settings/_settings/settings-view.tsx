@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/icon";
-import { Settings02Icon } from "@/components/animate-ui/icons/hugeicons/settings-02";
 import { Button } from "@/components/button";
 import { Dialog } from "@/components/dialog";
 import { LiquidTabs } from "@/components/liquid-tabs";
@@ -26,6 +25,7 @@ import { RemindersPanel } from "./reminders-panel";
 import { DataPanel } from "./data-panel";
 import { AboutPanel } from "./about-panel";
 import { SecurityPanel } from "./security-panel";
+import { ConnectionsPanel } from "./connections-panel";
 import { AppearancePanel } from "@/components/appearance-panel";
 import { AiSettingsForm } from "@/components/ai-settings-form";
 
@@ -198,6 +198,7 @@ function SettingsBody({
             {section === "security" && (
               <SecurityPanel userName={userName} userEmail={userEmail} />
             )}
+            {section === "connections" && <ConnectionsPanel />}
             {section === "data" && (
               <DataPanel
                 onDownload={onDownload}
@@ -523,9 +524,7 @@ function SaveBar({ activeSectionLabel }: { activeSectionLabel: string }) {
                 size="sm"
                 loading={saving}
                 disabled={saving}
-                icon={
-                  <Settings02Icon size={14} animateOnView animateOnViewOnce />
-                }
+                icon={<Icon name="settings" size={14} />}
                 onClick={() => void save()}
               >
                 Save changes

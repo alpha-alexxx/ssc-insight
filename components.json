@@ -17,7 +17,7 @@
   },
   "iconLibrary": "lucide",
   "registries": {
-    "@animate-ui": "https://animate-ui.com/r/{name}.json",
+    "@animateicons": "https://animateicons.in/r/{name}.json",
     "@hairline": "https://hairlineui.com/r/{name}.json",
     "@dashboardblocks": "https://www.dashboardblocks.com/r/{style}/{name}.json"
   }

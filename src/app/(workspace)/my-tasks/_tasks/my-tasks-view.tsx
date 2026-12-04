@@ -2,12 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Add01Icon } from "@/components/animate-ui/icons/hugeicons/add-01";
 import { Button } from "@/components/button";
 import { Dialog } from "@/components/dialog";
 import { DatePicker } from "@/components/date-picker";
 import { PageHeader } from "@/components/page-header";
-import { PlainIcon } from "@/components/icon";
+import { Icon, PlainIcon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Skeleton } from "@/components/skeleton";
 import { toast } from "@/components/toast-stack";
@@ -696,7 +695,7 @@ export function MyTasksView() {
               </Button>
             )}
             <Button type="button" onClick={() => setCreating(true)}>
-              <Add01Icon size={14} /> Add task
+              <Icon name="add" size={14} /> Add task
             </Button>
           </>
         }
