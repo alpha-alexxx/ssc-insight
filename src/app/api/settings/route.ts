@@ -18,6 +18,7 @@ import {
   applyTargetEdits,
   type TargetEdit,
 } from "@/lib/target-settings";
+import { targetPatchSchema } from "@/lib/target-edits";
 import { readBody, RequestError } from "@/lib/api";
 import { database } from "@/lib/db";
 import { defineRoute } from "@/lib/route-handler";
@@ -63,29 +64,6 @@ const settingsSchema = z
     enabledTiers: z.array(z.string().min(3).max(81)).max(120),
     preferences: preferencesSchema.optional(),
   })
-  .strict();
-
-const targetEditSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("inherit"), tierKey: z.string().min(3).max(81) }),
-  z.object({
-    kind: z.literal("override"),
-    tierKey: z.string().min(3).max(81),
-    marks: z.number().finite().min(0).max(100_000).nullable(),
-  }),
-  z.object({
-    kind: z.literal("default"),
-    signature: z.string().min(8).max(400),
-    marks: z.number().finite().min(0).max(100_000).nullable(),
-  }),
-  z.object({
-    kind: z.literal("percentile"),
-    examId: z.string().min(1).max(40),
-    percentile: z.number().finite().min(0).max(100).nullable(),
-  }),
-]);
-
-const targetPatchSchema = z
-  .object({ edits: z.array(targetEditSchema).min(1).max(50) })
   .strict();
 
 export const runtime = "nodejs";

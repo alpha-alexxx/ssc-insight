@@ -61,6 +61,14 @@ export function classifyPath(pathname: string): RouteClass {
   // route under it is a read of one token-scoped object.
   if (pathname === "/api/public" || pathname.startsWith("/api/public/"))
     return { area: "api", route: "public" };
+  // The remote MCP endpoint authorises with a personal bearer token, not a
+  // browser session, so the Neon Auth middleware must never intercept it — a
+  // redirect to /sign-in would be handed to an MCP client as a JSON-RPC
+  // transport error. `resolveMcpToken()` in the route is the actual gate; this
+  // is a routing decision only, and it grants nothing. Exact match: no
+  // sub-routes exist under /api/mcp, and a future one must be classified on
+  // purpose rather than inherit this.
+  if (pathname === "/api/mcp") return { area: "api", route: "public" };
   if (pathname.startsWith("/api/"))
     return { area: "api", route: "private" };
 

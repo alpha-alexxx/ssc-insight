@@ -581,3 +581,44 @@ model ApiCheckDay {
   @@schema("ssc_insight")
 }
 
+// Remote MCP access: how a bot authenticates without a browser session.
+//
+// `/api/mcp` is the one API surface that cannot use the Neon Auth cookie —
+// an MCP client is not a browser. A token is therefore the whole authorisation
+// for that endpoint, and it is stored as a SHA-256 digest: the secret itself is
+// shown once at creation and never again, so a leaked database cannot be
+// replayed against the API. `hint` keeps the last four characters only, enough
+// for a person to tell two tokens apart in the list.
+//
+// `scope` is the first of the three control layers: a `read` token is refused
+// on every write tool before a handler runs. Revoking sets `revokedAt` rather
+// than deleting, so an audit line referencing the token always resolves to a
+// real row.
+enum McpTokenScope {
+  read
+  write
+
+  @@schema("ssc_insight")
+}
+
+model McpToken {
+  id         String        @id @default(uuid())
+  userId     String
+  /// Human label — "Claude Desktop", "study bot".
+  name       String        @db.VarChar(80)
+  /// SHA-256 hex of the secret. The plaintext is shown once, at creation.
+  tokenHash  String        @unique @db.VarChar(64)
+  /// Last four characters, for display only.
+  hint       String        @db.VarChar(8)
+  scope      McpTokenScope @default(read)
+  lastUsedAt DateTime?     @db.Timestamptz(3)
+  revokedAt  DateTime?     @db.Timestamptz(3)
+  /// Optional expiry; null means "until revoked".
+  expiresAt  DateTime?     @db.Timestamptz(3)
+  createdAt  DateTime      @default(now()) @db.Timestamptz(3)
+
+  // The owner's list, and the live-token count behind the ten-token cap.
+  @@index([userId, revokedAt])
+  @@schema("ssc_insight")
+}
+
