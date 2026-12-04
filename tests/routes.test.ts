@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { AI_VIEWS } from "../src/lib/ai/client-types";
-import { VIEW_META } from "../src/components/app-shell";
+import { AI_COACH_ITEM, NAV_GROUPS, VIEW_META } from "../src/components/app-shell";
 import {
   APP_VIEWS,
   PATH_VIEW,
@@ -62,7 +62,32 @@ test("every view has display metadata", () => {
   }
 });
 
-test("every AI screen-context view is a real workspace view", () => {
+test("sidebar navigation separates planner, results, system, and the pinned AI coach", () => {
+  assert.deepEqual(
+    NAV_GROUPS.map(({ label }) => label),
+    ["Study planner", "Results", "System"],
+  );
+  assert.deepEqual(
+    NAV_GROUPS.map(({ items }) => items.map(({ view }) => view)),
+    [
+      ["dashboard", "calendar", "plans", "plan", "tasks"],
+      ["history", "compare", "performance"],
+      ["storage", "errorLog", "status", "trash"],
+    ],
+  );
+  assert.deepEqual(
+    [AI_COACH_ITEM.view, AI_COACH_ITEM.label, AI_COACH_ITEM.href],
+    ["ask", "AI Coach", "/ask"],
+  );
+  assert.equal(VIEW_META.ask.label, "AI Coach");
+  assert.equal(VIEW_META.ask.icon, "coach");
+  assert.equal(VIEW_META.plan.label, "Today's plan");
+  assert.equal(VIEW_META.plan.icon, "todayPlan");
+  assert.equal(VIEW_META.storage.label, "Storage");
+  assert.equal(VIEW_META.storage.icon, "storage");
+});
+
+ test("every AI screen-context view is a real workspace view", () => {
   // The interesting direction is this one: AI_VIEWS feeds the chat route's
   // zod schema, so a stale entry there would advertise a view that no longer
   // exists. The reverse (every view being an AI view) is NOT required — the

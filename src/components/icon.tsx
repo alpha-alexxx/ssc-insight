@@ -65,10 +65,13 @@ import {
   CornerDownLeftIcon,
   FileCheckIcon,
   FileCodeIcon,
-  GitCompareArrowsIcon,
   SquareIcon,
   TextWrapIcon,
 } from "@hugeicons/core-free-icons";
+
+import type { IconProps as AICanvasIconProps } from "@/components/icons/IconBase";
+import { Database } from "@/components/icons/database";
+import { GitCompare } from "@/components/icons/git-compare";
 
 // Hugeicons animated (see the inventory above for the full path list).
 import { Activity01 } from "@/components/animate-ui/icons/hugeicons/activity-01";
@@ -79,10 +82,12 @@ import { ArrowRight01 } from "@/components/animate-ui/icons/hugeicons/arrow-righ
 import { ArrowUp01 } from "@/components/animate-ui/icons/hugeicons/arrow-up-01";
 import { Attachment01 } from "@/components/animate-ui/icons/hugeicons/attachment-01";
 import { BatteryMedium01 } from "@/components/animate-ui/icons/hugeicons/battery-medium-01";
+import { Bot } from "@/components/animate-ui/icons/hugeicons/bot";
 import { BellRing } from "@/components/animate-ui/icons/hugeicons/bell-ring";
 import { Bookmark } from "@/components/animate-ui/icons/hugeicons/bookmark";
 import { Calendar } from "@/components/animate-ui/icons/hugeicons/calendar";
 import { CalendarCheck } from "@/components/animate-ui/icons/hugeicons/calendar-check";
+import { CalendarClock } from "@/components/animate-ui/icons/hugeicons/calendar-clock";
 import { CalendarPlus } from "@/components/animate-ui/icons/hugeicons/calendar-plus";
 import { Cancel01 } from "@/components/animate-ui/icons/hugeicons/cancel-01";
 import { ChartBarIncreasing } from "@/components/animate-ui/icons/hugeicons/chart-bar-increasing";
@@ -179,6 +184,7 @@ import { NotebookPen } from "@/components/animate-ui/icons/notebook-pen";
 export type IconName =
   // navigation & views
   | "dashboard"
+  | "coach"
   | "history"
   | "compare"
   | "settings"
@@ -235,6 +241,7 @@ export type IconName =
   | "folder"
   // cloud storage
   | "cloud"
+  | "storage"
   // concepts
   | "target"
   | "book"
@@ -249,6 +256,7 @@ export type IconName =
   | "calendar"
   | "calendarPlus"
   | "calendarCheck"
+  | "todayPlan"
   | "award"
   | "layers"
   | "shield"
@@ -338,6 +346,7 @@ const toIcon = (C: unknown) => C as AnimatedComponent;
 const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   // navigation & views
   dashboard: toIcon(LayoutDashboard),
+  coach: toIcon(Bot),
   // No animated `history` slug exists in either library, so this is the
   // counter-clockwise arrow the Hugeicons history glyph is drawn from —
   // animated, and the same silhouette as the static original.
@@ -404,6 +413,7 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   calendar: toIcon(Calendar),
   calendarPlus: toIcon(CalendarPlus),
   calendarCheck: toIcon(CalendarCheck),
+  todayPlan: toIcon(CalendarClock),
   award: toIcon(Trophy),
   layers: toIcon(Layers01),
   shield: toIcon(ShieldCheck),
@@ -457,12 +467,17 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   computer: toIcon(ComputerTerminal01),
 };
 
-/**
- * The static fallbacks — names with NO animated slug in the Animate UI
- * registry (checked against registry.json, never guessed). They keep the
- * Hugeicons glyph so the vocabulary stays whole.
+const STATIC_COMPONENTS: Partial<
+  Record<IconName, React.ComponentType<AICanvasIconProps>>
+> = {
+  compare: GitCompare,
+  storage: Database,
+};
+
+/*
+ * Hugeicons static fallbacks for names with no animated slug. Comparison and
+ * storage use the AI Canvas line components in `STATIC_COMPONENTS` above.
  *
- *   compare      no `git-compare-arrows` in either library
  *   book/english no `book` animated variant (use `notebookPen` where an
  *                authored plan is meant — that one IS animated)
  *   quant        no `calculator` animated variant
@@ -473,7 +488,6 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
  *                no animated variants at all
  */
 const STATIC_FALLBACKS: Partial<Record<IconName, IconSvgElement>> = {
-  compare: GitCompareArrowsIcon,
   book: Book01Icon,
   english: Book01Icon,
   quant: Calculator01Icon,
@@ -627,6 +641,19 @@ export function Icon({
         animateOnHover={hover}
         animateOnTap={tap}
         loop={loopOnly ? true : undefined}
+        {...a11y}
+      />
+    );
+  }
+
+  const StaticComponent = STATIC_COMPONENTS[name];
+  if (StaticComponent) {
+    return (
+      <StaticComponent
+        size={size}
+        className={cls}
+        style={{ ...style, ...toneStyle }}
+        fill={fill}
         {...a11y}
       />
     );
