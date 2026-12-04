@@ -53,7 +53,14 @@ export type ApiProbe =
    */
   | { kind: "self" };
 
-export type ApiSurface = "core" | "writes" | "ai" | "storage" | "cron" | "auth";
+export type ApiSurface =
+  | "core"
+  | "writes"
+  | "ai"
+  | "storage"
+  | "cron"
+  | "auth"
+  | "mcp";
 
 export const API_SURFACE_LABEL: Record<ApiSurface, string> = {
   core: "Core reads",
@@ -62,6 +69,7 @@ export const API_SURFACE_LABEL: Record<ApiSurface, string> = {
   storage: "Cloud storage",
   cron: "Background jobs",
   auth: "Auth & edge",
+  mcp: "MCP & connections",
 };
 
 export const API_SURFACE_ORDER: ApiSurface[] = [
@@ -71,6 +79,7 @@ export const API_SURFACE_ORDER: ApiSurface[] = [
   "storage",
   "cron",
   "auth",
+  "mcp",
 ];
 
 export interface ApiRouteSpec {
@@ -702,6 +711,42 @@ const SPECS: ApiRouteSpec[] = [
     surface: "storage",
     factors: ["destructive", "mutating", "external-dependency"],
     note: "Rename, move, or delete a folder and everything under it.",
+  },
+
+  // ── MCP & connections ───────────────────────────────────────────────────
+  {
+    key: "POST /api/mcp",
+    path: "/api/mcp",
+    methods: ["POST"],
+    // The route exports POST only, so every other method answers Next's own
+    // 405 before the handler runs. That proves the module is mounted and its
+    // method surface is exact without issuing a call that reads or writes.
+    probe: { kind: "method" },
+    auth: "public",
+    surface: "mcp",
+    factors: ["mutating", "public", "privileged"],
+    note: "Remote MCP endpoint (stateless Streamable HTTP). A personal bearer token is the only credential; reads and confirmed writes for this account.",
+  },
+  {
+    key: "GET /api/connections",
+    path: "/api/connections",
+    methods: ["GET", "POST"],
+    probe: { kind: "live", expect: [200] },
+    auth: "session",
+    surface: "mcp",
+    factors: ["mutating"],
+    note: "Lists this account's MCP tokens (name, scope, last four characters) and mints a new one, whose secret is returned once.",
+  },
+  {
+    key: "DELETE /api/connections/[id]",
+    path: "/api/connections/[id]",
+    probePath: "/api/connections/ssc-status-probe",
+    methods: ["DELETE"],
+    probe: { kind: "method" },
+    auth: "session",
+    surface: "mcp",
+    factors: ["mutating"],
+    note: "Revokes one MCP token. The row is kept (soft revoke) so an audit line written against it still resolves.",
   },
 ];
 

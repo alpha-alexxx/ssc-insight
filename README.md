@@ -29,6 +29,7 @@
 - [📊 Tracker Behavior](#-tracker-behavior)
 - [🤖 AI Coach & Assisted Entry](#-ai-coach--assisted-entry)
 - [✅ Personal Todos](#-personal-todos)
+- [🔌 MCP Server](#-mcp-server)
 - [💾 Backup & Account Transfer](#-backup--account-transfer)
 - [⚙️ Client Data Layer](#️-client-data-layer)
 - [🌐 API Reference](#-api-reference)
@@ -231,6 +232,45 @@ Server environment variables: `AI_PROTOCOL`, `AI_AUTH_MODE` (`bearer` \| `anthro
 
 ---
 
+## 🔌 MCP Server
+
+A remote [Model Context Protocol](https://modelcontextprotocol.io) endpoint lets your own bots — Claude Desktop, Cursor, a script — read the tracker and make **confirmed, non-destructive** changes. One URL, one personal token: no OAuth, no local bridge process.
+
+- **Endpoint**: `POST https://<your-app>/api/mcp`. MCP **Streamable HTTP**, stateless, `POST` only (`GET` answers `405`). Works on the same deployment as the app.
+- **Tokens**: Settings → **Connections** → *New token*. Pick **Read only** or **Read & write**, name it per client, and copy the secret — it is shown **once**; the server stores only its SHA-256 digest. Up to 10 live tokens, each revocable without disturbing the others.
+- **Header**: `Authorization: Bearer ssc_mcp_…`
+
+```bash
+curl -s https://<your-app>/api/mcp \
+  -H "Authorization: Bearer $SSC_MCP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+### What it can do
+
+**21 tools — 14 reads, 7 writes.**
+
+Reads cover performance analytics and the measured findings, saved mocks (list and one in full), a day of the built-in plan and overall progress, the four-layer calendar, personal tasks, custom schedules, targets and the exam catalog, and the cloud library (metadata; signed links minted per file on request).
+
+Writes are deliberately narrow: `log_mock_attempt`, `create_task`, `update_task`, `set_plan_task`, `set_plan_revision`, `append_schedule_items`, `set_targets`. **There is no delete**, no Trash purge and no backup replace — and a read-only token cannot write at all.
+
+### Every write needs you to say so
+
+A write takes two calls. The first returns `status: "confirmation_required"` with a human summary, the exact payload hash and a token valid for five minutes — nothing is saved. Show that summary to the person asking, and only on their approval repeat the call with the identical arguments plus:
+
+```json
+{ "confirm": "I confirm to Do it", "confirmationToken": "<from the first response>" }
+```
+
+The token is bound to that exact payload, so changing one value — a score, a date, a task id — invalidates it (`CONFIRMATION_INVALID`) and the change must be approved again. Expiry, a different tool, or a different account invalidates it too. The phrase is case- and spacing-insensitive: it forces a human-facing step, while the payload binding is what actually prevents a swap.
+
+> [!NOTE]
+> The endpoint answers `401` for any missing, unknown, revoked or expired token — one sentence, no oracle. Reads and writes are rate-limited on the same two-layer budget as the rest of the API, keyed by the token's account. During `MAINTENANCE_MODE` it answers the normal JSON `503`.
+
+---
+
 ## 💾 Backup & Account Transfer
 - **JSON Backup (v5)**: Portable, restorable file containing all mocks, results, settings, custom exams, and planner work. Contains **no** email, `userId`, or auth credentials.
 - **CSV**: Read-only per-subject export for spreadsheets (cannot be imported).
@@ -269,6 +309,9 @@ Routes retain `{data}` / `{error: {code, message}}` response envelopes, validati
 | `/api/trash` | GET | Owner-scoped deleted records with search/filters |
 | `/api/trash/restore` | POST | Restore selected records (409 if past 15-day window) |
 | `/api/cron/trash-cleanup`| GET | Scheduled physical removal. Requires `Authorization: Bearer $CRON_SECRET` |
+| `/api/mcp` | POST | Remote MCP endpoint (Streamable HTTP, stateless). `Authorization: Bearer ssc_mcp_…` |
+| `/api/connections` | GET, POST | List MCP tokens (hint only); mint one, returning its secret once |
+| `/api/connections/:id` | DELETE | Revoke one MCP token |
 
 > [!IMPORTANT]
 > **Trash & Retention**: Every read filters `deletedAt: null`. The 15-day window is enforced twice: `GET /api/trash` hides expired rows, and `POST /api/trash/restore` rejects them with `409`. The daily cron route only reclaims storage; a missed run costs disk space, never correctness.

@@ -50,6 +50,12 @@ export const SETTINGS_SECTIONS = [
     icon: "ai" as IconName,
   },
   {
+    id: "connections",
+    label: "Connections",
+    hint: "MCP access tokens",
+    icon: "key" as IconName,
+  },
+  {
     id: "security",
     label: "Sign-in & security",
     hint: "Password, 2FA and sessions",
@@ -80,7 +86,7 @@ export const SECTION_GROUPS: {
   items: readonly SettingsSection[];
 }[] = [
   { title: "Study & Prep", items: ["exams", "targets", "reminders"] },
-  { title: "Workspace", items: ["appearance", "ai"] },
+  { title: "Workspace", items: ["appearance", "ai", "connections"] },
   { title: "Account & System", items: ["security", "data", "about"] },
 ];
 
