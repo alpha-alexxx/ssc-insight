@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/empty-state";
 import { PlainIcon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { StatusBars } from "@/components/status-bars";
-import { probeKindCounts } from "@/lib/status/api-catalog";
+import { probeKindCounts, API_SURFACES } from "@/lib/status/api-catalog";
 import type {
   StatusHistoryPayload,
   SweepCheckStatus,
@@ -74,6 +74,21 @@ export const StatusView = memo(function StatusView({
   const rows = useMemo(() => buildStatusRows(report?.routes), [report]);
   const counts = useMemo(() => probeKindCounts(), []);
   const summary = report?.summary;
+
+  /**
+   * One "surface ok/total" token per lane, in `API_SURFACE_ORDER`. This is the
+   * only place the panel summarises a whole surface, and it exists because a
+   * route buried in a risk-ranked table is easy to conclude is absent.
+   */
+  const surfaceLines = useMemo(() => {
+    const byId = new Map(rows.map((row) => [row.key, row.state]));
+    return API_SURFACES.map((group) => ({
+      id: group.surface,
+      name: group.label,
+      total: group.routes.length,
+      ok: group.routes.filter((spec) => byId.get(spec.key) === "ok").length,
+    }));
+  }, [rows]);
 
   const totals = [
     {
@@ -155,6 +170,16 @@ export const StatusView = memo(function StatusView({
             <span>Run a check to see the live state of each route.</span>
           )}
         </p>
+        {report ? (
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-relaxed text-muted-foreground">
+            <span className="font-medium text-foreground">By surface:</span>
+            {surfaceLines.map((line) => (
+              <span key={line.id} className="tabular-nums">
+                {line.name} {line.ok}/{line.total}
+              </span>
+            ))}
+          </p>
+        ) : null}
       </section>
 
       {sweepError ? (

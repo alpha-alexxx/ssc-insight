@@ -712,6 +712,50 @@ const SPECS: ApiRouteSpec[] = [
     factors: ["destructive", "mutating", "external-dependency"],
     note: "Rename, move, or delete a folder and everything under it.",
   },
+  {
+    key: "GET /api/share",
+    path: "/api/share",
+    methods: ["GET", "POST", "DELETE"],
+    // Exports GET, so a `method` probe would run the handler. The auth gate is
+    // the honest check: an anonymous caller is refused before any share is read.
+    probe: { kind: "auth-gate", method: "GET", expect: [401, 403, 307] },
+    auth: "session",
+    surface: "storage",
+    // Not destructive: revoking a link never touches the file itself.
+    factors: ["mutating", "external-dependency"],
+    note: "A file's public link: read the current one, mint a fresh token (which invalidates the previous address), or revoke it.",
+  },
+  {
+    key: "GET /api/public/share/[token]",
+    path: "/api/public/share/[token]",
+    probePath: `/api/public/share/${ABSENT_ID}`,
+    methods: ["GET"],
+    // Genuinely probeable without a session: this is the one prefix the proxy
+    // classifies public, so the sweep exercises the real handler. A refused
+    // token is the proof — the route mounted, validated it, and answered its own
+    // 404 without reading a file. Missing, revoked, expired and trashed all
+    // collapse to that one answer, so nothing is disclosed.
+    probe: { kind: "live", expect: REFUSED_ID, skip: [503] },
+    auth: "public",
+    surface: "storage",
+    factors: ["external-dependency", "public"],
+    note: "The public half of a share link — the only unauthenticated route that answers with file metadata, and then only a short-lived signed GET.",
+  },
+  {
+    key: "GET /api/storage/status",
+    path: "/api/storage/status",
+    methods: ["GET"],
+    // Session-guarded like every other private API: an anonymous GET is bounced
+    // to /sign-in by the proxy (307) before the handler exists on the stack, so
+    // the honest probe is the auth gate, not a live call.
+    probe: { kind: "auth-gate", method: "GET", expect: [401, 403, 307] },
+    auth: "session",
+    surface: "storage",
+    // Unconfigured storage still answers 200 with its own honest state, so a
+    // probe that refuses it for that reason would hide a genuine 5xx.
+    factors: ["external-dependency"],
+    note: "The /storage connection indicator: one signed HEAD against the bucket, read live and never cached.",
+  },
 
   // ── MCP & connections ───────────────────────────────────────────────────
   {

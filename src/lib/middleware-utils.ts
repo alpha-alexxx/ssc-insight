@@ -165,6 +165,22 @@ export function bypassesMaintenance(pathname: string): boolean {
   );
 }
 
+/**
+ * The canonical path for a request whose pathname differs only in letter case
+ * from a route that must be reached verbatim, or null.
+ *
+ * Only `/api/mcp` qualifies. It is a JSON-RPC endpoint: a client that types
+ * `/api/MCP` lands on the app shell and receives a `200 text/html` page, which
+ * every MCP client reports as a transport failure that looks exactly like "the
+ * server is down". Redirecting the case slip to the real address turns a silent
+ * HTML answer into the endpoint's own JSON-RPC error. Exact-segment match only —
+ * `/api/mcp/anything` is not a route and must keep 404ing on its own.
+ */
+export function canonicalCasePath(pathname: string): string | null {
+  if (pathname === "/api/mcp") return null;
+  return pathname.toLowerCase() === "/api/mcp" ? "/api/mcp" : null;
+}
+
 const NEXT_PARAM_MAX = 512;
 
 /**

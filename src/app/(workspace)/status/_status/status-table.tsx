@@ -165,6 +165,11 @@ function Detail({ row }: { row: StatusRow }) {
               {row.observedStatus !== null ? ` (HTTP ${row.observedStatus})` : ""}
             </p>
           ) : null}
+          {row.hint ? (
+            <p className="mt-2 rounded-[var(--radius-panel)] border border-border px-2.5 py-2 text-[12.5px] leading-relaxed text-foreground">
+              {row.hint}
+            </p>
+          ) : null}
         </div>
       </div>
     </div>
