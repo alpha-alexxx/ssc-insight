@@ -8,6 +8,7 @@ import {
   countOn,
   entriesFor,
   heatmapValues,
+  type CalendarEntry,
 } from "@/lib/plan/calendar-entries";
 import { getPlanPayload, listPersonalTasks } from "@/lib/plan/progress";
 import {
@@ -33,6 +34,20 @@ import type { ToolContext, ToolDefinition } from "../types";
 
 const MAX_SPAN_DAYS = 62;
 
+// Entries from the UI index carry their whole parent for click-through. On the
+// wire that repeats every task/row for every sibling and clips ordinary weeks.
+function projectEntry(entry: CalendarEntry) {
+  if (entry.kind === "plan-task" || entry.kind === "revision") {
+    const { day, date, weekday, phase, dayType } = entry.day;
+    return { ...entry, day: { day, date, weekday, phase, dayType } };
+  }
+  if (entry.kind === "plan-item") {
+    const { id, title, source, startDate, endDate } = entry.plan;
+    return { ...entry, plan: { id, title, source, startDate, endDate } };
+  }
+  return entry;
+}
+
 const schema = z.object({
   from: z.iso.date().optional().describe("Inclusive start date; defaults to the current week's Monday."),
   to: z.iso.date().optional().describe("Inclusive end date; defaults to the current week's Sunday."),
@@ -42,7 +57,7 @@ export const getCalendar = {
   name: "get_calendar",
   title: "Study calendar",
   description:
-    "The four-layer calendar for a date window: per-day entry counts (plan assignments, revisions, schedule rows, personal tasks, logged mocks), the entries themselves, and the activity heatmap. Defaults to the current week (IST) and refuses a span over 62 days.",
+    "The four-layer calendar: per-day entry counts (plan assignments, revisions, schedule rows, personal tasks, logged mocks) and the entries themselves for the requested window, plus account-wide totals, date range and the activity heatmap. Defaults to the current week (IST) and refuses a span over 62 days. `days` covers only the window; `totals`, `range` and `heatmap` cover the whole ledger.",
   scope: "read",
   schema,
   async handle(ctx: ToolContext, input: z.infer<typeof schema>) {
@@ -75,10 +90,9 @@ export const getCalendar = {
       days: plan.days,
       plans,
       personalTasks,
-      attempts: (attempts ?? []).filter((attempt) => {
-        const date = attempt.completedAt.slice(0, 10);
-        return date >= from && date <= to;
-      }),
+      // The shared index buckets timestamps in IST. Keep its global totals and
+      // heatmap consistent across all layers; only the detail rows are windowed.
+      attempts: attempts ?? [],
       todayIso: today,
     });
 
@@ -86,7 +100,7 @@ export const getCalendar = {
       date: string;
       counts: ReturnType<typeof countOn>;
       planDay: { day: number; dayType: string; phase: number } | null;
-      entries: ReturnType<typeof entriesFor>;
+      entries: ReturnType<typeof projectEntry>[];
       entriesTruncated: boolean;
     }[] = [];
     for (let date = from; date <= to; date = addIsoDays(date, 1)) {
@@ -98,7 +112,7 @@ export const getCalendar = {
         planDay: planDay
           ? { day: planDay.day, dayType: planDay.dayType, phase: planDay.phase }
           : null,
-        entries: all.slice(0, 25),
+        entries: all.slice(0, 25).map(projectEntry),
         entriesTruncated: all.length > 25,
       });
     }

@@ -46,6 +46,11 @@ function clip(text: string): string {
   return `${text.slice(0, TEXT_LIMIT)}\n\n[truncated: the structured result carries the complete value]`;
 }
 
+function jsonBlock(value: unknown): string {
+  const json = JSON.stringify(value, null, 2);
+  return ["```json", json ?? "null", "```"].join("\n");
+}
+
 /** Structured content must be an object; an array or scalar is wrapped. */
 function asStructured(value: unknown): Record<string, unknown> {
   if (value && typeof value === "object" && !Array.isArray(value))
@@ -73,21 +78,36 @@ function render(result: ToolResult): CallToolResult {
               "",
               result.prompt.instruction,
               `Expires: ${result.prompt.expiresAt}`,
+              "",
+              "Confirmation data (JSON):",
+              jsonBlock(result.prompt),
             ].join("\n"),
           },
         ],
         structuredContent: { ...result.prompt },
       };
-    case "error":
+    case "error": {
+      const structuredContent = {
+        code: result.code,
+        message: result.message,
+        ...(result.details === undefined ? {} : { details: result.details }),
+      };
       return {
         isError: true,
-        content: [{ type: "text", text: result.message }],
-        structuredContent: {
-          code: result.code,
-          message: result.message,
-          ...(result.details === undefined ? {} : { details: result.details }),
-        },
+        content: [
+          {
+            type: "text",
+            text: [
+              result.message,
+              "",
+              "Error details (JSON):",
+              jsonBlock(structuredContent),
+            ].join("\n"),
+          },
+        ],
+        structuredContent,
       };
+    }
   }
 }
 

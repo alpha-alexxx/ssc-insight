@@ -124,8 +124,9 @@ export const getPlanProgress = {
   schema: progressSchema,
   async handle(ctx: ToolContext, input: z.infer<typeof progressSchema>) {
     const todayIso = istTodayIso();
+    const reportedFor = input.date ?? todayIso;
     const payload = await getPlanPayload(ctx.userId);
-    const queue = revisionQueue(payload.days, todayIso);
+    const queue = revisionQueue(payload.days, reportedFor);
     const revision = tail(queue.items, 25);
     return {
       plan: {
@@ -133,11 +134,11 @@ export const getPlanProgress = {
         startDate: payload.startDate,
         endDate: payload.endDate,
         today: todayIso,
-        reportedFor: input.date ?? todayIso,
+        reportedFor,
       },
       progress: planProgressStats(payload.days),
-      nextAction: nextRecommendedAction(payload.days, todayIso),
-      upcomingMocks: upcomingMocks(payload.days, todayIso, 5),
+      nextAction: nextRecommendedAction(payload.days, reportedFor),
+      upcomingMocks: upcomingMocks(payload.days, reportedFor, 5),
       revisionQueue: revision.items,
       revisionTruncated: revision.truncated,
       revisionCounts: {

@@ -74,7 +74,21 @@ async function rpc(method, params) {
     );
   }
   if (!response.ok) throw new Error(`${method}: HTTP ${response.status}`);
-  return body.result;
+
+  const result = body.result;
+  if (result?.isError === true) {
+    const code = result.structuredContent?.code;
+    const message = Array.isArray(result.content)
+      ? result.content
+          .filter((item) => item?.type === "text" && typeof item.text === "string")
+          .map((item) => item.text)
+          .join("\n")
+      : "";
+    throw new Error(
+      `${method}: ${code ?? "MCP_TOOL_ERROR"} — ${message || "The MCP tool returned an error."}`,
+    );
+  }
+  return result;
 }
 
 /** A step prints its own one-line result, so a failure is attributable. */
