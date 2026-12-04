@@ -5,10 +5,10 @@
 // name in `IconName` resolves to a component imported from the package's
 // `huge` or `lucide` barrel (installed via `npm install @animateicons/react`)
 // and animates on hover and on tap. Huge is the house set; lucide fills only
-// the meanings Huge's curated catalog does not carry. Names with no adequate
-// animated match in either library fall back to the STATIC Hugeicons glyph of
-// the same meaning — that is the only exception, and each one is listed in
-// `STATIC_FALLBACKS` below with its reason.
+// the meanings Huge's curated catalog does not carry. Every one of the 123
+// `IconName`s now resolves to an animated glyph — there is no static render
+// path in this file, and a name with no animated match must not be added.
+// HUGE (from the `@animateicons/react/huge` barrel):
 //
 // Why every consumer animates for free:
 //   `Icon` is the single importer of the animated modules, so webpack keeps
@@ -62,15 +62,9 @@
 //   `compare` (GitCompare) and `storage` (Database).
 
 import * as React from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import type { IconSvgElement } from "@hugeicons/react";
 import type { IconHandle } from "@animateicons/react";
-import { BanIcon, CircleSlashIcon, Activity01Icon } from "@hugeicons/core-free-icons";
 
 import { IconDriveContext } from "@/components/icon-drive";
-import type { IconProps as AICanvasIconProps } from "@/components/icons/IconBase";
-import { Database } from "@/components/icons/database";
-import { GitCompare } from "@/components/icons/git-compare";
 
 // Huge — the house set. Imported from the package barrel, not per file: the
 // facade owns every animated glyph, so per-file splitting would buy nothing,
@@ -102,6 +96,7 @@ import {
   Compass01Icon,
   CopyIcon,
   CornerDownLeftIcon,
+  Database01,
   Delete02Icon,
   DownloadIcon,
   Edit02Icon,
@@ -160,6 +155,7 @@ import {
 
 // Lucide — meanings Huge's catalog does not carry.
 import {
+  BanIcon,
   BatteryMediumIcon,
   BrainIcon,
   CalendarClockIcon,
@@ -167,6 +163,7 @@ import {
   ChartColumnIcon,
   CircleCheckBigIcon,
   CircleQuestionMarkIcon,
+  CircleSlashIcon,
   ClipboardCheckIcon,
   ClipboardIcon,
   ClipboardListIcon,
@@ -175,6 +172,7 @@ import {
   FileTextIcon,
   FolderOpenIcon,
   GaugeIcon,
+  GitCompareArrowsIcon,
   ListIcon,
   MessageSquarePlusIcon,
   MessageSquareTextIcon,
@@ -479,30 +477,10 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   chevronDown: toIcon(ChevronDownIcon),
   chevronLeft: toIcon(ChevronLeftIcon),
   wrapText: toIcon(WrapTextIcon),
-};
-
-const STATIC_COMPONENTS: Partial<
-  Record<IconName, React.ComponentType<AICanvasIconProps>>
-> = {
-  compare: GitCompare,
-  storage: Database,
-};
-
-/*
- * Hugeicons static fallbacks for names with no animated match in either
- * library. Comparison and storage use the AI Canvas line components in
- * `STATIC_COMPONENTS` above.
- *
- *   ban         no animated ban glyph exists
- *   circleSlash no animated circle-slash glyph exists
- *
- * Everything that used to be static here (book, calculator, brain,
- * file-check, file-code, wrap-text, stop, corner-down-left, cloud) gained
- * an animated @animateicons/react equivalent and moved into `ANIMATED`.
- */
-const STATIC_FALLBACKS: Partial<Record<IconName, IconSvgElement>> = {
-  ban: BanIcon,
-  circleSlash: CircleSlashIcon,
+  compare: toIcon(GitCompareArrowsIcon),
+  storage: toIcon(Database01),
+  ban: toIcon(BanIcon),
+  circleSlash: toIcon(CircleSlashIcon),
 };
 
 export type IconTone =
@@ -558,7 +536,8 @@ export function Icon({
   animateOnHover,
   animateOnTap,
   style,
-  fill,
+  // `fill` is intentionally not destructured: every glyph is animated and owns
+  // its own fills. The prop stays in the type so existing callers compile.
 }: {
   name: IconName;
   /** One of 14/16/20/24 in practice; no hard enum so compose stays flexible. */
@@ -578,7 +557,10 @@ export function Icon({
   animateOnTap?: boolean;
   /** Merged under the tone colour, so a caller can rotate or ease the glyph. */
   style?: React.CSSProperties;
-  /** Static glyphs only — the animated SVG owns its own fills. */
+  /**
+   * Ignored: animated glyphs own their own fills. Kept so existing callers
+   * that still pass it keep compiling.
+   */
   fill?: string;
 }) {
   const drive = React.useContext(IconDriveContext);
@@ -603,8 +585,7 @@ export function Icon({
   // `animated={false}`, `loading` and `active` are states rather than
   // gestures, so they keep their own controls and override the parent.
   const ownsState = still || loopOnly || active !== undefined;
-  const drivenByParent =
-    Animated !== undefined && drive !== null && !ownsState;
+  const drivenByParent = Animated !== undefined && drive !== null && !ownsState;
   const ownTrigger =
     Animated !== undefined && !still && !loopOnly && !drivenByParent;
 
@@ -670,31 +651,13 @@ export function Icon({
     return glyph;
   }
 
-  const StaticComponent = STATIC_COMPONENTS[name];
-  if (StaticComponent) {
-    return (
-      <StaticComponent
-        size={size}
-        className={`shrink-0 ${className}`.trim()}
-        style={{ ...style, ...toneStyle }}
-        fill={fill}
-        {...a11y}
-      />
-    );
-  }
-
-  return (
-    <HugeiconsIcon
-      icon={STATIC_FALLBACKS[name] ?? Activity01Icon}
-      size={size}
-      strokeWidth={strokeWidth}
-      primaryColor={color}
-      style={{ ...style, ...toneStyle }}
-      className={`shrink-0 ${className}`.trim()}
-      fill={fill}
-      {...a11y}
-    />
-  );
+  // Every `IconName` resolves to an animated glyph, so there is no static
+  // render path left. The return below is unreachable at the type level but
+  // keeps the component total: an unknown name renders nothing rather than
+  // crashing a caller. It deliberately does NOT fall back to a static glyph —
+  // shipping a still icon where an animated one exists is the bug this file
+  // exists to avoid.
+  return null;
 }
 
 /** Kept as the historical name; renders the same animated glyph as `Icon`. */
