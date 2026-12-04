@@ -1,0 +1,40 @@
+{
+  "mcpServers": {
+    "aicanvas": {
+      "command": "npx",
+      "args": ["-y", "@aicanvas/mcp"],
+      "env": {
+        "AICANVAS_TOKEN": "${AICANVAS_TOKEN}"
+      },
+      "description": "AI Canvas generative visuals: diamond grids, noise fields and decorative backgrounds"
+    },
+    "animateicons": {
+      "command": "npx",
+      "args": ["-y", "@animateicons/mcp"],
+      "description": "Browse and install animated icon components (Lottie/Rive/animated SVG) for the project"
+    },
+    "backblaze-b2": {
+      "command": "npx",
+      "args": ["-y", "@backblaze-labs/b2-mcp"],
+      "env": {
+        "B2_APPLICATION_KEY_ID": "${B2_APPLICATION_KEY_ID}",
+        "B2_APPLICATION_KEY": "${B2_APPLICATION_KEY}"
+      },
+      "description": "Backblaze B2 object storage management (buckets, files, keys)"
+    },
+    "hairline-ui": {
+      "url": "https://hairlineui.com/api/mcp",
+      "description": "Hairline UI registry: chat, composer, status and data components"
+    },
+    "next-devtools": {
+      "command": "npx",
+      "args": ["-y", "next-devtools-mcp@latest"],
+      "description": "Next.js devtools: docs lookup, route inspection and runtime diagnostics"
+    },
+    "shadcn": {
+      "command": "npx",
+      "args": ["shadcn@latest", "mcp"],
+      "description": "shadcn/ui registry: search components, add them, and get usage docs"
+    }
+  }
+}

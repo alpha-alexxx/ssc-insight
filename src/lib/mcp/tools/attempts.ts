@@ -157,7 +157,7 @@ const subjectInput = z.object({
 
 const logSchema = writeInput({
   type: z.enum(["full", "subject", "sectional"]).describe("The kind of sitting."),
-  completedAt: z.iso.datetime().describe("ISO 8601 timestamp of the sitting."),
+  completedAt: z.iso.datetime({ offset: true }).describe("ISO 8601 timestamp of the sitting, with Z or an explicit timezone offset."),
   subjects: z.array(subjectInput).min(1).max(5),
   examId: z
     .string()
@@ -217,7 +217,7 @@ export const logMockAttempt = {
     const candidate = {
       name: input.name ?? `${resolved.examId.toUpperCase()} ${input.type} mock`,
       platform: input.platform ?? "Manual",
-      completedAt: input.completedAt,
+      completedAt: new Date(input.completedAt).toISOString(),
       type: input.type,
       examId: resolved.examId,
       tierId: resolved.tier.id,

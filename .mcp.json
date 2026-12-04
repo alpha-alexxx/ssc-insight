@@ -1,15 +1,35 @@
 {
   "mcpServers": {
+    "aicanvas": {
+      "command": "npx",
+      "args": ["-y", "@aicanvas/mcp"],
+      "env": {
+        "AICANVAS_TOKEN": "${AICANVAS_TOKEN}"
+      }
+    },
     "animateicons": {
       "command": "npx",
       "args": ["-y", "@animateicons/mcp"]
     },
+    "backblaze-b2": {
+      "command": "npx",
+      "args": ["-y", "@backblaze-labs/b2-mcp"],
+      "env": {
+        "B2_APPLICATION_KEY_ID": "${B2_APPLICATION_KEY_ID}",
+        "B2_APPLICATION_KEY": "${B2_APPLICATION_KEY}"
+      }
+    },
+    "hairline-ui": {
+      "type": "http",
+      "url": "https://hairlineui.com/api/mcp"
+    },
+    "next-devtools": {
+      "command": "npx",
+      "args": ["-y", "next-devtools-mcp@latest"]
+    },
     "shadcn": {
       "command": "npx",
-      "args": [
-        "shadcn@latest",
-        "mcp"
-      ]
+      "args": ["shadcn@latest", "mcp"]
     }
   }
 }

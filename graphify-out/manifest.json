@@ -1584,9 +1584,9 @@
     "semantic_hash": "1947219448bd14f343d802501c2edbba"
   },
   "src/components/icon.tsx": {
-    "mtime": 1796416741.315522,
-    "seen": 1796416830.624081,
-    "ast_hash": "c86fd1a25e2d551cc161dae8c61f1a9e",
+    "mtime": 1796417396.755716,
+    "seen": 1796422468.081286,
+    "ast_hash": "c7a5d34fd8d06796ba647a67c1b274a4",
     "semantic_hash": ""
   },
   "src/components/input.tsx": {
@@ -3276,15 +3276,15 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1796416540.3246562,
-    "seen": 1796416830.7468212,
-    "ast_hash": "579996a2599337d03d031efe708cd71b",
+    "mtime": 1796422218.909839,
+    "seen": 1796422468.1715379,
+    "ast_hash": "859cf4b8a1afc92eedf7ab341ac22cb8",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1796416540.3276577,
-    "seen": 1796416830.747212,
-    "ast_hash": "34035fe3220c6d826d6cd083303cb3d5",
+    "mtime": 1796422238.9546864,
+    "seen": 1796422468.1717284,
+    "ast_hash": "2d971c25c0dbb7a7bf35b8029a518f5d",
     "semantic_hash": ""
   },
   "DESIGN.md": {
@@ -5220,9 +5220,9 @@
     "semantic_hash": ""
   },
   "src/lib/mcp/server.ts": {
-    "mtime": 1796411704.9607291,
-    "seen": 1796416830.686743,
-    "ast_hash": "e862c92cdeddc5206bc686efc2c4da09",
+    "mtime": 1796420480.9479737,
+    "seen": 1796422468.1327395,
+    "ast_hash": "e77b2937d00e53b92eb97edb235822cd",
     "semantic_hash": ""
   },
   "src/lib/mcp/token-core.ts": {
@@ -5244,15 +5244,15 @@
     "semantic_hash": ""
   },
   "src/lib/mcp/tools/attempts.ts": {
-    "mtime": 1796411705.0207343,
-    "seen": 1796416830.686754,
-    "ast_hash": "a20f04a83a865328eee519b32e19b02b",
+    "mtime": 1796420398.3197126,
+    "seen": 1796422468.1333907,
+    "ast_hash": "12167ca55fe1c69713928aeac839f4ee",
     "semantic_hash": ""
   },
   "src/lib/mcp/tools/calendar.ts": {
-    "mtime": 1796411705.0227695,
-    "seen": 1796416830.6867561,
-    "ast_hash": "4c101b20ca8ba4bfb889e5559809dec2",
+    "mtime": 1796421822.9664755,
+    "seen": 1796422468.133394,
+    "ast_hash": "9de5444b5512fd651e57bc8c250aa5e1",
     "semantic_hash": ""
   },
   "src/lib/mcp/tools/files.ts": {
@@ -5268,9 +5268,9 @@
     "semantic_hash": ""
   },
   "src/lib/mcp/tools/plan.ts": {
-    "mtime": 1796411705.0597315,
-    "seen": 1796416830.6867642,
-    "ast_hash": "e99e041ec3f13202c6558b27294f99f3",
+    "mtime": 1796420383.7724295,
+    "seen": 1796422468.1338332,
+    "ast_hash": "260018eac1ba1f7abee1f864f31aac24",
     "semantic_hash": ""
   },
   "src/lib/mcp/tools/schedules.ts": {
@@ -5316,9 +5316,9 @@
     "semantic_hash": ""
   },
   "tests/mcp.test.ts": {
-    "mtime": 1796416540.334658,
-    "seen": 1796416830.7294257,
-    "ast_hash": "093adb9013f1a9e2ee230303e4350006",
+    "mtime": 1796422083.9744275,
+    "seen": 1796422468.161746,
+    "ast_hash": "02773e68bca1c4c842ed8206c6dd28d0",
     "semantic_hash": ""
   },
   ".pi/mcp.json": {
@@ -5328,9 +5328,21 @@
     "semantic_hash": ""
   },
   "scripts/mcp-check.mjs": {
-    "mtime": 1796416181.306614,
-    "seen": 1796416830.5005767,
-    "ast_hash": "d99ac22b79832756b42fe309e6216155",
+    "mtime": 1796420426.9077816,
+    "seen": 1796422468.00235,
+    "ast_hash": "181110ab61f47ab2acd56a01f92946b6",
+    "semantic_hash": ""
+  },
+  "tests/mcp-check.test.ts": {
+    "mtime": 1796420752.3205414,
+    "seen": 1796422468.1617396,
+    "ast_hash": "b09fe20378a36e691d286e14f6476b94",
+    "semantic_hash": ""
+  },
+  "tests/mcp-tools.test.ts": {
+    "mtime": 1796421769.4921806,
+    "seen": 1796422468.1617427,
+    "ast_hash": "e5616c78091318c5234bb62d9a604ab0",
     "semantic_hash": ""
   },
   "package-lock.json": {

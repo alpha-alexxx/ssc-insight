@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { runInNewContext } from "node:vm";
+import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
 import { z } from "zod";
 
 import { RequestError } from "../src/lib/api";
@@ -304,6 +306,113 @@ test("an unknown failure says so once and never leaks internals", () => {
   assert.equal(result.kind === "error" ? result.code : "", "TOOL_FAILED");
   assert.ok(!message.includes(secret));
   assert.ok(!/at .*\(.*:\d+:\d+\)/.test(message), "no stack frames");
+});
+
+async function renderWithFakeMcpServer(toolResult: Record<string, unknown>) {
+  type Handler = (args: Record<string, unknown>) => Promise<unknown>;
+  let handler: Handler | undefined;
+
+  class FakeMcpServer {
+    // The real constructor takes (info, options); the fake ignores both.
+    registerTool(_name: string, _config: unknown, callback: Handler) {
+      handler = callback;
+    }
+  }
+
+  const source = READ("src/lib/mcp/server.ts");
+  const compiled = transpileModule(source, {
+    compilerOptions: {
+      module: ModuleKind.CommonJS,
+      target: ScriptTarget.ES2022,
+    },
+  }).outputText;
+  const moduleObject = { exports: {} as Record<string, unknown> };
+  const fakeRequire = (specifier: string) => {
+    if (specifier === "server-only") return {};
+    if (specifier === "@modelcontextprotocol/sdk/server/mcp.js")
+      return { McpServer: FakeMcpServer };
+    if (specifier === "./registry")
+      return {
+        MCP_TOOLS: [
+          {
+            name: "probe",
+            title: "Probe",
+            description: "Probe tool for result rendering tests.",
+            scope: "write",
+            schema: { shape: {} },
+          },
+        ],
+      };
+    if (specifier === "./run")
+      return { runTool: async () => toolResult };
+    throw new Error(`Unexpected server.ts dependency: ${specifier}`);
+  };
+
+  runInNewContext(compiled, {
+    exports: moduleObject.exports,
+    module: moduleObject,
+    require: fakeRequire,
+  });
+
+  const createMcpServer = moduleObject.exports.createMcpServer as
+    | ((ctx: ToolContext) => unknown)
+    | undefined;
+  assert.equal(typeof createMcpServer, "function");
+  createMcpServer!(FULL_CTX);
+  assert.ok(handler, "the fake tool handler was not registered");
+  return handler!({});
+}
+
+test("confirmation text includes the complete prompt for text-only clients", async () => {
+  const prompt = {
+    status: "confirmation_required",
+    tool: "set_plan_task",
+    summary: "Mark the assignment complete.",
+    payloadHash: "a".repeat(64),
+    confirmationToken: "signed-confirmation-token",
+    expiresAt: "2026-12-05T00:05:00.000Z",
+    instruction:
+      'Show this summary to the user. Only if they approve, call this tool again with the SAME arguments plus confirm: "I confirm to Do it" and the confirmationToken from this response.',
+  };
+  const rendered = (await renderWithFakeMcpServer({
+    kind: "confirmation",
+    prompt,
+  })) as {
+    content: Array<{ type: string; text?: string }>;
+    structuredContent: Record<string, unknown>;
+  };
+  const text = rendered.content.map((item) => item.text ?? "").join("\n");
+  const jsonBlock = text.match(/```json\n([\s\S]*?)\n```/);
+
+  assert.ok(text.includes(prompt.confirmationToken));
+  assert.ok(text.includes("I confirm to Do it"));
+  assert.ok(jsonBlock, "the text result should carry a fenced JSON prompt block");
+  assert.deepEqual(JSON.parse(jsonBlock[1]), prompt);
+  assert.equal(rendered.structuredContent.confirmationToken, prompt.confirmationToken);
+});
+
+test("tool error text preserves its stable code and details for text-only clients", async () => {
+  const error = {
+    code: "VALIDATION_ERROR",
+    message: "score: Expected number",
+    details: { issues: [{ path: "score", message: "Expected number" }] },
+  };
+  const rendered = (await renderWithFakeMcpServer({
+    kind: "error",
+    ...error,
+  })) as {
+    content: Array<{ type: string; text?: string }>;
+    structuredContent: Record<string, unknown>;
+  };
+  const text = rendered.content.map((item) => item.text ?? "").join("\n");
+  const jsonBlock = text.match(/```json\n([\s\S]*?)\n```/);
+
+  assert.ok(jsonBlock, "the text result should carry a fenced JSON error block");
+  assert.deepEqual(JSON.parse(jsonBlock[1]), error);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(rendered.structuredContent)),
+    error,
+  );
 });
 
 /* ── the catalogue's structural guarantees ──────────────────────────────── */
