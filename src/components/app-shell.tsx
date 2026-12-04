@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 export { PATH_VIEW, VIEW_HREF, VIEW_PATH, viewForPathname } from "@/lib/routes";
 export type { AppView } from "@/lib/routes";
 export {
+  AI_COACH_ITEM,
   NAV_GROUPS,
   VIEW_META,
   planHref,
@@ -99,7 +100,7 @@ export function AppFrame({
     ],
     [view],
   );
-  const go = (next: "settings" | "trash") => {
+  const go = (next: "settings") => {
     router.push(VIEW_HREF[next]);
     setMobileOpen(false);
   };
@@ -114,7 +115,7 @@ export function AppFrame({
       <aside
         className={cn(
           "fixed inset-y-0 left-0 z-30 hidden shrink-0 border-r border-sidebar-border transition-[width] duration-200 md:block",
-          expanded ? "w-60" : "w-14",
+          expanded ? "w-48" : "w-11",
         )}
       >
         <WorkspaceSidebarBody
@@ -135,7 +136,7 @@ export function AppFrame({
         onOpenChange={setMobileOpen}
         side="left"
         title="Navigation"
-        width={272}
+        width={240}
         headerless
         flush
         className="bg-sidebar text-sidebar-foreground"
@@ -162,7 +163,7 @@ export function AppFrame({
       <div
         className={cn(
           "flex min-h-dvh flex-col transition-[padding] duration-200",
-          expanded ? "md:pl-60" : "md:pl-14",
+          expanded ? "md:pl-48" : "md:pl-11",
         )}
       >
         <AppHeader

@@ -14,7 +14,6 @@ import { LiquidNav } from "@/components/liquid-nav";
 import { Tooltip } from "@/components/tooltip";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { AnimateIcon } from "@animate-ui/react/icons";
-import { PanelLeftIcon } from "@/components/animate-ui/icons/hugeicons/panel-left";
 import { PlusSignIcon } from "@/components/animate-ui/icons/hugeicons/plus-sign";
 import { ChevronUpDown } from "@/components/animate-ui/icons/chevron-up-down";
 import { useInteractionReducedMotion } from "./ui-interaction-motion";
@@ -53,18 +52,24 @@ export const VIEW_META: Record<
   calendar: { label: "Study calendar", icon: "calendar" },
   plans: { label: "Custom schedules", icon: "calendarCheck" },
   tasks: { label: "My tasks", icon: "list" },
-  plan: { label: "Daily plan", icon: "clipboardList" },
+  plan: { label: "Today's plan", icon: "todayPlan" },
   history: { label: "Mock history", icon: "history" },
   compare: { label: "Compare mocks", icon: "compare" },
   performance: { label: "Performance", icon: "chart" },
   add: { label: "Log a mock", icon: "add" },
-  ask: { label: "AI workspace", icon: "sparkles" },
-  storage: { label: "Cloud storage", icon: "cloud" },
+  ask: { label: "AI Coach", icon: "coach" },
+  storage: { label: "Storage", icon: "storage" },
   errorLog: { label: "Error log", icon: "warning" },
   status: { label: "API status", icon: "activity" },
   trash: { label: "Trash", icon: "trash" },
   settings: { label: "Settings", icon: "settings" },
 };
+
+export const AI_COACH_ITEM = {
+  view: "ask",
+  label: "AI Coach",
+  href: VIEW_HREF.ask,
+} as const;
 
 export const NAV_GROUPS: {
   label: string;
@@ -106,33 +111,20 @@ export const NAV_GROUPS: {
         label: "Performance",
         href: VIEW_HREF.performance,
       },
-      {
-        view: "errorLog",
-        label: "Error log",
-        href: VIEW_HREF.errorLog,
-      },
-      {
-        view: "status",
-        label: "API status",
-        href: VIEW_HREF.status,
-      },
     ],
   },
   {
-    label: "Coach",
+    label: "System",
     items: [
-      { view: "ask", label: "AI workspace", href: VIEW_HREF.ask },
-      {
-        view: "storage",
-        label: "Cloud storage",
-        href: VIEW_HREF.storage,
-        subtle: true,
-      },
+      { view: "storage", label: "Storage", href: VIEW_HREF.storage },
+      { view: "errorLog", label: "Error log", href: VIEW_HREF.errorLog },
+      { view: "status", label: "API status", href: VIEW_HREF.status },
+      { view: "trash", label: "Trash", href: VIEW_HREF.trash },
     ],
   },
 ];
 
-const FOOTER_UTILITIES = ["settings", "trash"] as const;
+const FOOTER_UTILITIES = ["settings"] as const;
 
 function resolveHref(href: string | (() => string)): string {
   return typeof href === "function" ? href() : href;
@@ -146,16 +138,18 @@ function NavItem({
   item,
   active,
   expanded,
+  variant,
   onNavigate,
 }: {
   item: { view: AppView; label: string; href: string; subtle?: boolean };
   active: boolean;
   expanded: boolean;
+  variant: "desktop" | "mobile";
   onNavigate: () => void;
 }) {
   const isTodayPlan = item.view === "plan";
   /* Demoted child row (expanded only): no icon, indented so its label sits
-     exactly under the parent row's label (px-3 + 16px icon + gap-2.5), one
+     exactly under the parent row's label (px-2 + 14px icon + gap-2), one
      step smaller and quieter. The folded rail ignores `subtle` — icon buttons
      have no indent to express. */
   const isSubtleRow = expanded === true && item.subtle === true;
@@ -168,12 +162,14 @@ function NavItem({
         onClick={onNavigate}
         data-liquid-nav={item.view}
         className={cn(
-          "group relative flex items-center rounded-xl outline-none transition-[color,background-color] duration-200 focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
+          "group relative flex items-center rounded-lg outline-none transition-[color,background-color] duration-200 focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
           isSubtleRow
-            ? "h-8 w-full justify-start pl-[38px] pr-3 text-[12px]"
-            : expanded
-              ? "h-9 w-full justify-start gap-2.5 px-3 text-[13px]"
-              : "mx-auto size-9 justify-center px-0",
+            ? "h-7 w-full justify-start pl-[32px] pr-2 text-[11px]"
+            : variant === "mobile"
+              ? "h-11 w-full justify-start gap-2 px-2 text-[13px]"
+              : expanded
+                ? "h-8 w-full justify-start gap-2 px-2 text-[12px]"
+                : "mx-auto size-8 justify-center px-0",
           // Active background is painted and animated by LiquidNav behind the list.
           active
             ? "font-semibold text-primary-foreground"
@@ -189,7 +185,7 @@ function NavItem({
               !active && "text-muted-foreground group-hover:text-foreground",
             )}
           >
-            <PlainIcon name={VIEW_META[item.view].icon} size={16} tone="current" />
+            <PlainIcon name={VIEW_META[item.view].icon} size={14} tone="current" />
           </span>
         )}
 
@@ -199,7 +195,7 @@ function NavItem({
             {isTodayPlan && (
               <span
                 className={cn(
-                  "shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-tight transition-colors duration-200",
+                  "shrink-0 rounded px-1 py-px text-[10px] font-semibold tracking-tight transition-colors duration-200",
                   active
                     ? "bg-primary-foreground/20 text-primary-foreground"
                     : " bg-primary/10 text-primary ring-1 ring-primary/20 group-hover:bg-primary/15",
@@ -218,6 +214,71 @@ function NavItem({
 
   return (
     <Tooltip content={item.label} side="right">
+      <span className="flex w-full justify-center">{link}</span>
+    </Tooltip>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Pinned AI Coach                                                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * AI Coach is one destination, pinned above the planner/results/system groups
+ * rather than buried in one of them. It keeps the same link grammar and the
+ * same liquid-drop measurement as every other row; only its resting surface
+ * is tinted, mirroring the Log-a-mock CTA so it reads as an entry point and
+ * never collides with the active drop.
+ */
+function CoachRow({
+  active,
+  expanded,
+  variant,
+  onNavigate,
+}: {
+  active: boolean;
+  expanded: boolean;
+  variant: "desktop" | "mobile";
+  onNavigate: () => void;
+}) {
+  const link = (
+    <AnimateIcon animateOnHover animateOnTap asChild>
+      <Link
+        href={AI_COACH_ITEM.href}
+        aria-current={active ? "page" : undefined}
+        onClick={onNavigate}
+        data-liquid-nav={AI_COACH_ITEM.view}
+        className={cn(
+          "group relative flex items-center rounded-lg border outline-none transition-[color,background-color,border-color] duration-200 focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
+          variant === "mobile"
+            ? "h-11 w-full justify-start gap-2 px-2 text-[13px]"
+            : expanded
+              ? "h-8 w-full justify-start gap-2 px-2 text-[12px]"
+              : "mx-auto size-8 justify-center px-0",
+          active
+            ? "border-transparent bg-transparent font-semibold text-primary-foreground"
+            : "border-primary/25 bg-primary/6 font-semibold text-primary hover:border-primary/40 hover:bg-primary/12",
+        )}
+      >
+        <span
+          className={cn(
+            "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
+            !active && "text-primary",
+          )}
+        >
+          <PlainIcon name={VIEW_META.ask.icon} size={14} tone="current" />
+        </span>
+        {expanded && (
+          <span className="min-w-0 flex-1 truncate">{AI_COACH_ITEM.label}</span>
+        )}
+      </Link>
+    </AnimateIcon>
+  );
+
+  if (expanded) return link;
+
+  return (
+    <Tooltip content={AI_COACH_ITEM.label} side="right">
       <span className="flex w-full justify-center">{link}</span>
     </Tooltip>
   );
@@ -246,9 +307,9 @@ function ActiveExamLine({ expanded }: { expanded: boolean }) {
       <Tooltip content={label} side="right">
         <span
           aria-label={`Active exam: ${label}`}
-          className="grid size-9 place-items-center rounded-xl text-muted-foreground"
+          className="grid size-8 place-items-center rounded-lg text-muted-foreground"
         >
-          <PlainIcon name="target" size={15} tone="current" />
+          <PlainIcon name="target" size={13} tone="current" />
         </span>
       </Tooltip>
     );
@@ -256,9 +317,9 @@ function ActiveExamLine({ expanded }: { expanded: boolean }) {
   return (
     <div
       aria-label={`Active exam: ${label}`}
-      className="flex min-w-0 items-center gap-2 px-1.5 py-1 text-[11px] text-muted-foreground"
+      className="flex min-w-0 items-center gap-1.5 px-1 py-0.5 text-[11px] text-muted-foreground"
     >
-      <PlainIcon name="target" size={13} tone="primary" className="shrink-0" />
+      <PlainIcon name="target" size={12} tone="primary" className="shrink-0" />
       <span className="min-w-0 truncate">{label}</span>
     </div>
   );
@@ -275,7 +336,7 @@ export function SidebarUserMenu({
   email: string;
   imageUrl: string;
   expanded: boolean;
-  onGoTo: (next: "settings" | "trash") => void;
+  onGoTo: (next: "settings") => void;
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -325,10 +386,10 @@ export function SidebarUserMenu({
       type="button"
       aria-label="Account and exam scope menu"
       className={cn(
-        "group flex items-center rounded-xl border border-transparent text-left transition-all duration-150 hover:border-sidebar-border/80 hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+        "group flex items-center rounded-lg border border-transparent text-left transition-all duration-150 hover:border-sidebar-border/80 hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
         expanded
-          ? "w-full justify-start gap-2.5 p-1.5"
-          : "mx-auto size-9 justify-center p-0",
+          ? "w-full justify-start gap-2 p-1"
+          : "mx-auto size-8 justify-center p-0",
       )}
     >
       <Avatar
@@ -519,7 +580,7 @@ export interface WorkspaceSidebarProps {
   userImage: string;
   expanded: boolean;
   onAddMock: () => void;
-  onGoTo: (next: "settings" | "trash") => void;
+  onGoTo: (next: "settings") => void;
   onNavigate?: () => void;
   /** Desktop only: fold or expand the sidebar rail. */
   onToggleSidebar?: () => void;
@@ -538,14 +599,12 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
     onAddMock,
     onGoTo,
     onNavigate = () => undefined,
-    onToggleSidebar,
     variant = "desktop",
   } = props;
 
   // Subscribes to route transitions so dynamic hrefs (e.g., today's plan in IST) stay fresh.
   usePathname();
 
-  const pad = variant === "mobile" ? "px-2" : "px-2.5";
   const isAddActive = view === "add";
 
   return (
@@ -553,10 +612,10 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
       {/* ── Brand Header ── */}
       <div
         className={cn(
-          "group/brand relative flex h-14 shrink-0 items-center border-b border-sidebar-border/80",
-          expanded ? "justify-between gap-2 px-3.5" : "justify-center px-0",
+          "group/brand relative flex h-11 shrink-0 items-center border-b border-sidebar-border/80",
+          expanded ? "justify-between gap-2 px-2.5" : "justify-center px-0",
           // Keep the wordmark clear of the mobile Sheet's floating close button.
-          expanded && variant === "mobile" && "pr-12",
+          expanded && variant === "mobile" && "pr-11",
         )}
       >
         <Link
@@ -564,20 +623,20 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
           aria-label="SSC Insight dashboard"
           onClick={onNavigate}
           className={cn(
-            "group/logo flex min-w-0 items-center gap-2.5 rounded-xl transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+            "group/logo flex min-w-0 items-center gap-2 rounded-lg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
             expanded ? "flex-1" : "justify-center",
           )}
         >
-          <span className="relative grid size-8 shrink-0 place-items-center rounded-xl border border-sidebar-border bg-background shadow-2xs ring-1 ring-primary/10 transition-transform duration-150 group-hover/logo:scale-[1.03]">
-            <PlainIcon name="book" size={16} tone="primary" />
+          <span className="relative grid size-7 shrink-0 place-items-center rounded-lg border border-sidebar-border bg-background shadow-2xs ring-1 ring-primary/10 transition-transform duration-150 group-hover/logo:scale-[1.03]">
+            <PlainIcon name="book" size={14} tone="primary" />
           </span>
 
           {expanded && (
             <span className="grid min-w-0 flex-1 text-left">
-              <span className="truncate font-serif text-[1.1875rem] font-semibold leading-none tracking-[-0.035em] text-foreground">
+              <span className="truncate font-serif text-[0.9375rem] font-semibold leading-none tracking-[-0.035em] text-foreground">
                 ssc<span className="text-primary">insight.</span>
               </span>
-              <span className="mt-1 truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">
+              <span className="mt-0.5 truncate text-[8px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">
                 Mock workspace
               </span>
             </span>
@@ -587,16 +646,33 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
 
       {/* ── Primary Navigation ── */}
       <ScrollArea className="min-h-0 flex-1">
-        <nav aria-label="Workspace" className="pb-3 pt-2.5">
+        <nav aria-label="Workspace" className="pb-2 pt-2">
           <LiquidNav
             active={view}
-            className={expanded ? pad : "px-1.5"}
-            contentClassName={expanded ? "space-y-5" : "space-y-3"}
+            className={expanded ? "px-2" : "px-1"}
+            contentClassName={expanded ? "space-y-3" : "space-y-2"}
           >
+            {/* AI Coach is a destination of its own, pinned above the groups. */}
+            <ul>
+              <li>
+                <CoachRow
+                  active={view === AI_COACH_ITEM.view}
+                  expanded={expanded}
+                  variant={variant}
+                  onNavigate={onNavigate}
+                />
+              </li>
+            </ul>
+
+            <div
+              className="mx-1 h-px bg-sidebar-border/70"
+              aria-hidden="true"
+            />
+
             {NAV_GROUPS.map((group, groupIdx) => (
               <div key={group.label}>
                 {expanded ? (
-                  <p className="mb-1.5 flex items-center gap-2 px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
+                  <p className="mb-1 flex items-center gap-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
                     <span>{group.label}</span>
                     <span
                       className="h-px flex-1 bg-sidebar-border/70"
@@ -606,7 +682,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                 ) : (
                   groupIdx > 0 && (
                     <div
-                      className="mx-auto mb-2.5 h-px w-5 bg-sidebar-border/80"
+                      className="mx-auto mb-2 h-px w-5 bg-sidebar-border/80"
                       aria-hidden="true"
                     />
                   )
@@ -619,8 +695,10 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                         item={{ ...item, href: resolveHref(item.href) }}
                         active={view === item.view}
                         expanded={expanded}
+                        variant={variant}
                         onNavigate={onNavigate}
-                      />                    </li>
+                      />
+                    </li>
                   ))}
 
                   {/* Mock-Logging Action CTA: Styled with a primary-tinted surface so it
@@ -628,7 +706,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                   {group.label === "Results" && (
                     <li
                       className={
-                        expanded ? "pt-1.5" : "flex justify-center pt-1.5"
+                        expanded ? "pt-1" : "flex justify-center pt-1"
                       }
                     >
                       {expanded ? (
@@ -638,13 +716,13 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                           onClick={onAddMock}
                           aria-current={isAddActive ? "page" : undefined}
                           className={cn(
-                            "h-9 w-full justify-start gap-2.5 rounded-xl px-3 text-[13px] transition-all",
+                            "h-8 w-full justify-start gap-2 rounded-lg px-2 text-[12px] transition-all",
                             !isAddActive &&
                               "border-primary/25 bg-primary/6 font-semibold text-primary shadow-none hover:border-primary/40 hover:bg-primary/12",
                           )}
                         >
                           <PlusSignIcon
-                            size={16}
+                            size={14}
                             color={
                               isAddActive
                                 ? "var(--primary-foreground)"
@@ -664,13 +742,13 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                             aria-label="Log a mock"
                             aria-current={isAddActive ? "page" : undefined}
                             className={cn(
-                              "size-9 rounded-xl transition-all",
+                              "size-8 rounded-lg transition-all",
                               !isAddActive &&
                                 "border-primary/25 bg-primary/6 text-primary shadow-none hover:border-primary/40 hover:bg-primary/12",
                             )}
                           >
                             <PlusSignIcon
-                              size={16}
+                              size={14}
                               color={
                                 isAddActive
                                   ? "var(--primary-foreground)"
@@ -697,18 +775,13 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
           "flex shrink-0 flex-col border-t border-sidebar-border/80 bg-sidebar/60",
           expanded
             ? variant === "mobile"
-              ? "gap-1.5 p-2"
-              : "gap-2 p-2.5"
-            : "items-center gap-1.5 px-1.5 py-2.5",
+              ? "gap-1 p-1.5"
+              : "gap-1.5 p-2"
+            : "items-center gap-1 px-1 py-2",
         )}
       >
         {expanded ? (
-          <div
-            className={cn(
-              "grid grid-cols-2 gap-1 rounded-xl border border-sidebar-border/60 bg-background/40 p-0.5",
-              variant === "mobile" && "rounded-lg",
-            )}
-          >
+          <div className="grid gap-1 rounded-lg border border-sidebar-border/60 bg-background/40 p-0.5">
             {FOOTER_UTILITIES.map((target) => {
               const active = view === target;
               return (
@@ -719,7 +792,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                   aria-current={active ? "page" : undefined}
                   onClick={() => onGoTo(target)}
                   className={cn(
-                    "group relative h-7 justify-center gap-1.5 rounded-lg px-2 text-xs transition-all",
+                    "group relative h-7 justify-start gap-1.5 rounded-md px-2 text-[11px] transition-all",
                     active
                       ? "bg-accent font-semibold text-accent-foreground shadow-2xs ring-1 ring-sidebar-border/80"
                       : "font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground",
@@ -741,7 +814,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                   >
                     <PlainIcon
                       name={VIEW_META[target].icon}
-                      size={14}
+                      size={13}
                       tone={active ? "primary" : "current"}
                     />
                   </span>
@@ -767,7 +840,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                     aria-current={active ? "page" : undefined}
                     onClick={() => onGoTo(target)}
                     className={cn(
-                      "group relative size-9 rounded-xl transition-all",
+                      "group relative size-8 rounded-lg transition-all",
                       active
                         ? "bg-accent font-semibold text-accent-foreground shadow-2xs ring-1 ring-sidebar-border/80"
                         : "font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground",
@@ -776,7 +849,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                     {active && (
                       <span
                         aria-hidden="true"
-                        className="absolute left-0 top-2.5 bottom-2.5 w-0.5 rounded-r-full bg-primary"
+                        className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r-full bg-primary"
                       />
                     )}
                     <span
@@ -789,7 +862,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                     >
                       <PlainIcon
                         name={VIEW_META[target].icon}
-                        size={16}
+                        size={14}
                         tone={active ? "primary" : "current"}
                       />
                     </span>

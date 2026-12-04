@@ -13,7 +13,7 @@ import {
   useSearch,
 } from "@/components/search/use-search";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { NAV_GROUPS, VIEW_META, planHref } from "@/components/workspace-sidebar";
+import { AI_COACH_ITEM, NAV_GROUPS, VIEW_META, planHref } from "@/components/workspace-sidebar";
 import { cn } from "@/lib/utils";
 
 /**
@@ -156,6 +156,17 @@ export function WorkspaceCommandPalette({
   // they first appear, which is the order Hairline draws the headings in.
   const staticItems = useMemo<CommandItem[]>(() => {
     const rows: CommandItem[] = [];
+    // The pinned coach row is not part of NAV_GROUPS, so it is added here —
+    // otherwise the one destination promoted to the top of the sidebar would
+    // be the only page missing from the palette.
+    rows.push({
+      id: `page:${AI_COACH_ITEM.view}:${AI_COACH_ITEM.label}`,
+      label: AI_COACH_ITEM.label,
+      group: "Go to",
+      icon: <Icon name={VIEW_META[AI_COACH_ITEM.view].icon} />,
+      keywords: [AI_COACH_ITEM.label, "Coach", "AI workspace", "ask ai"],
+      onSelect: () => router.push(AI_COACH_ITEM.href),
+    });
     for (const group of NAV_GROUPS) {
       for (const item of group.items) {
         const { label, icon } = VIEW_META[item.view];
@@ -171,6 +182,9 @@ export function WorkspaceCommandPalette({
                schedules"; keep the old word (and "schedules") searchable so
                muscle memory and existing names still find it. */
             ...(item.view === "plans" ? ["schedules", "schedule", "plans"] : []),
+            /* Storage dropped "Cloud" from its label when it joined the
+               System group; keep the old phrase searchable. */
+            ...(item.view === "storage" ? ["cloud storage", "cloud", "files"] : []),
           ],
           onSelect: () =>
             router.push(

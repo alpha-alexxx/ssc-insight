@@ -147,6 +147,16 @@ test("the pill keeps its label on phones and hides only the keyboard hint", () =
   }
 });
 
+test("the compact sidebar keeps touch targets usable on mobile", () => {
+  assert.match(shell, /expanded \? "w-48" : "w-11"/);
+  assert.match(shell, /expanded \? "md:pl-48" : "md:pl-11"/);
+  assert.match(shell, /width=\{240\}/);
+  assert.match(
+    navItem,
+    /variant === "mobile"\s*\?\s*"h-11 w-full[^"]*"\s*:\s*expanded[\s\S]{0,160}?\?\s*"h-8 w-full/,
+  );
+});
+
 test("the active nav row defers its fill to the liquid drop", () => {
   assert.match(
     sidebar,
@@ -195,7 +205,7 @@ test("Custom schedules is a demoted child row of Study calendar", () => {
   );
   assert.match(
     sidebar,
-    /isSubtleRow[\s\S]{0,400}pl-\[38px\][\s\S]{0,200}text-\[12px\]/,
+    /isSubtleRow[\s\S]{0,400}pl-\[32px\][\s\S]{0,200}text-\[11px\]/,
     "the subtle row is indented under the parent label and one step smaller",
   );
   assert.match(
@@ -268,7 +278,7 @@ test("the phone nav sheet is flush, not a floating card", () => {
 test("the sheet's floating close button clears the wordmark", () => {
   assert.match(
     sidebar,
-    /expanded && variant === "mobile" && "pr-12"/,
+    /expanded && variant === "mobile" && "pr-11"/,
     "the mobile brand row must keep clear of the sheet's close button",
   );
 });
@@ -310,7 +320,7 @@ test("the chrome keeps the shell's route callbacks wired", () => {
   }
   assert.match(shell, /onAddMock: \(\) => void;/, "the shell owns the Log-a-mock action");
   assert.doesNotMatch(shell, /onOpenSettings|onOpenTrash/, "Settings/Trash route through the shell's own go()");
-  assert.match(sidebar, /onGoTo: \(next: "settings" \| "trash"\) => void;/, "the sidebar routes Settings/Trash");
+  assert.match(sidebar, /onGoTo: \(next: "settings"\) => void;/, "Trash joined the System group; the footer routes Settings only");
 });
 
 test("the app header carries the universal two-crumb trail", () => {
