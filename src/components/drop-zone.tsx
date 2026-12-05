@@ -140,7 +140,7 @@ export function DropZone({
 
       {rows.length > 0 && (
         <ul aria-label="Files" className="mt-3 min-w-0">
-          {rows.map((row) => <DropZoneFileRow key={row.id} row={row} disabled={disabled} onRemove={() => remove(row.id)} onRetry={() => retry(row.id)} />)}
+          {rows.map((row) => <DropZoneFileRow key={row.id} row={row} total={rows.length} disabled={disabled} onRemove={() => remove(row.id)} onRetry={() => retry(row.id)} />)}
         </ul>
       )}
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">{announcement}</p>

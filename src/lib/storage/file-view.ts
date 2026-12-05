@@ -79,10 +79,10 @@ export type CloudFileList = {
   /**
    * Library-wide totals by kind.
    *
-   * Present only on the overview listing (root, no search, no kind filter);
-   * empty everywhere else, because the picker and a folder level would pay a
-   * grouped query for figures they never draw. Always an array, never absent,
-   * so a client type never branches on `undefined`.
+   * Unfiltered and identical on every listing — the listing's storage meter
+   * divides its split against the quota, and a filtered total would make that
+   * split disagree with the meter it sits inside. Always an array, never
+   * absent, so a client type never branches on `undefined`.
    */
   summary: CloudKindSummary[];
   /** The newest rows from every folder — the overview's Recent strip. */

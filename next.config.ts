@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { parseStorageConfig } from "./src/lib/storage/config-core";
+import { parseStorageConfig, storageImageHost } from "./src/lib/storage/config-core";
 
 /**
  * Production-grade security headers. Next.js 16 dev mode requires
@@ -87,7 +87,43 @@ const productionHeaders = [
   { key: "Content-Security-Policy", value: isDev ? cspDev : cspProduction },
 ];
 
+/**
+ * The thumbnail origin, for `next/image`.
+ *
+ * The library's grid renders every image through the optimizer at a low
+ * quality, so exactly one remote host has to be allow-listed. `storageImageHost`
+ * resolves it from the same parsed contract as the CSP above — including the
+ * virtual-hosted/path-style split, which decides whether the bucket sits in the
+ * hostname or in the path. Unconfigured means an empty allowlist, which is the
+ * framework default: nothing is loosened on a deployment without a bucket.
+ *
+ * `qualities` is required in Next 16 (it defaults to `[75]`, and a `quality`
+ * outside the list is silently coerced with only a dev warning). 40 is the
+ * grid's thumbnail quality; 75 stays for anything that needs detail.
+ *
+ * `dangerouslyAllowLocalIP` is switched on ONLY for a private-network endpoint
+ * (MinIO in development). It is what makes a `http://localhost:9000` bucket
+ * optimizable instead of a 400 — and it is never set for a real deployment,
+ * because it would let a crafted URL reach the internal network.
+ */
+const storageImage = (() => {
+  const host = storageImageHost(parseStorageConfig(process.env));
+  if (!host) return { qualities: [40, 75], remotePatterns: [], dangerousLocalIp: false };
+  return {
+    qualities: [40, 75],
+    remotePatterns: [
+      { protocol: host.protocol, hostname: host.hostname, ...(host.port ? { port: String(host.port) } : {}), pathname: "/**" },
+    ],
+    dangerousLocalIp: host.local,
+  };
+})();
+
 const nextConfig: NextConfig = {
+  images: {
+    qualities: storageImage.qualities,
+    remotePatterns: storageImage.remotePatterns,
+    ...(storageImage.dangerousLocalIp ? { dangerouslyAllowLocalIP: true } : {}),
+  },
   // Node-only document parsers used by a route handler. They ship pdf.js, a
   // zip reader and native-ish streaming helpers that webpack cannot bundle for
   // the server build, so Next loads them with `require` at runtime instead.
@@ -103,10 +139,13 @@ const nextConfig: NextConfig = {
     removeConsole: { exclude: ["warn", "error"] },
   },
   // Development only: allow the sandbox preview host to load dev assets.
-  // Has no effect on production builds.
+  // Has no effect on production builds. `127.0.0.1` is the loopback form an
+  // automated browser opens; without it the HMR client is refused and a
+  // screenshot can catch the page before React has painted.
   allowedDevOrigins: [
     "preview-chat-a19176ee-6be0-49ad-af6d-08a36c117cb1.space-z.ai",
     "*.space-z.ai",
+    "127.0.0.1",
   ],
   async redirects() {
     // Legacy/alias paths keep old links working. Real-world apps centralize

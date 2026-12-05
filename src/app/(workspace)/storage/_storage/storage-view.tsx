@@ -22,6 +22,8 @@ import { StorageCategories } from "./storage-categories";
 import { StorageFilterBand } from "./storage-filter-band";
 import { StorageRecent } from "./storage-recent";
 import { StorageStatusPill } from "./storage-status";
+import { StorageMeterCard } from "./storage-meter-card";
+import { UploadDock, type UploadQueue } from "./upload-dock";
 
 /**
  * `/storage` — the cloud library, composed.
@@ -79,7 +81,10 @@ export function StorageView({
   storageReason: string;
 }) {
   const rootRef = React.useRef<HTMLDivElement>(null);
-  const uploadRef = React.useRef<HTMLInputElement>(null);
+  // Every Upload button and every page-level drop goes through this one queue
+  // (the upload dock's own `DropZone`), so a file can never be queued twice.
+  const queue = React.useRef<UploadQueue | null>(null);
+  const [freshIds, setFreshIds] = React.useState<string[]>([]);
   // Search and filters are part of the location (the URL), with one exception:
   // the search field edits its local draft and commits after a pause, so a
   // request is not fired on every keystroke.
@@ -88,7 +93,6 @@ export function StorageView({
   const [selected, setSelected] = React.useState<string[]>([]);
   const [stageFile, setStageFile] = React.useState<CloudFileView | null>(null);
   const [sharing, setSharing] = React.useState<CloudFileView | null>(null);
-  const [uploadingCount, setUploadingCount] = React.useState(0);
   const [creatingOverviewFolder, setCreatingOverviewFolder] =
     React.useState(false);
 
@@ -223,30 +227,68 @@ export function StorageView({
     setStageFile(file);
   }, []);
 
-  const uploadFiles = React.useCallback(
-    async (files: File[]) => {
-      setUploadingCount(files.length);
-      try {
-        await cloud.upload(files, "library");
-      } catch (error) {
-        toast("That upload didn't go through", {
-          type: "error",
-          description:
-            error instanceof Error ? error.message : "Try again in a moment.",
-        });
-      } finally {
-        setUploadingCount(0);
-      }
+  /** Every entry point into the queue: the masthead, the manager, a page drop. */
+  const browse = React.useCallback(() => queue.current?.browse(), []);
+  const enqueue = React.useCallback((files: File[]) => {
+    if (files.length) queue.current?.add(files);
+  }, []);
+
+  /**
+   * One file, one row in the dock.
+   *
+   * The dock's `DropZone` already gives each row its own `progress` writer and
+   * abort controller; this hands both to the upload path (XHR in the wire
+   * layer, which is the only transport that can report bytes) and returns the
+   * stored file so the page can flag it as new. A cancelled row rejects, which
+   * is exactly what the zone shows as a stopped row.
+   */
+  const uploadOne = React.useCallback(
+    async (
+      file: File,
+      context: { progress: (fraction: number) => void; signal: AbortSignal },
+    ) => {
+      const [stored] = await cloud.upload([file], "library", {
+        onProgress: context.progress,
+        signal: context.signal,
+      });
+      return stored;
     },
     [cloud],
   );
 
-  // The overview is its own drop surface; inside a listing the manager owns
-  // the drop, and two live targets would upload the same file twice.
-  const { dragging, dropHandlers } = useFileDrop(
-    (files) => void uploadFiles(files),
-    { enabled: isOverview },
-  );
+  /** A file just landed: flag its card, and retire the flag once it is seen. */
+  const markFresh = React.useCallback((file: CloudFileView) => {
+    setFreshIds((current) =>
+      current.includes(file.id) ? current : [...current, file.id],
+    );
+  }, []);
+
+  React.useEffect(() => {
+    if (!freshIds.length) return;
+    const timer = window.setTimeout(() => setFreshIds([]), 1800);
+    return () => window.clearTimeout(timer);
+  }, [freshIds]);
+
+  const emptyTrash = React.useCallback(async () => {
+    try {
+      await api("/api/trash/purge", { method: "POST" });
+      cloud.refresh();
+      toast("Trash emptied", {
+        description: "The space is free again — the figures above have moved.",
+      });
+    } catch (error) {
+      toast("Couldn't empty Trash", {
+        type: "error",
+        description:
+          error instanceof Error ? error.message : "Try again in a moment.",
+      });
+      throw error;
+    }
+  }, [cloud]);
+
+  // The page is one drop surface; the manager paints its own overlay inside a
+  // listing, but the files themselves always go to the same queue.
+  const { dragging, dropHandlers } = useFileDrop(enqueue);
 
   const removeFiles = React.useCallback(
     async (ids: string[]) => {
@@ -423,11 +465,7 @@ export function StorageView({
   }
 
   return (
-    <div
-      className="min-w-0"
-      ref={rootRef}
-      {...(isOverview ? dropHandlers : {})}
-    >
+    <div className="min-w-0" ref={rootRef} {...dropHandlers}>
       <StorageMasthead
         files={cloud.usage?.usedFiles ?? 0}
         folders={cloud.foldersKnown ? cloud.allFolders.length : null}
@@ -435,31 +473,37 @@ export function StorageView({
         onViewChange={goView}
         status={<StorageStatusPill enabled />}
         actions={
-          isOverview ? (
-            <>
-              <Button
-                type="button"
-                size="sm"
-                variant="primary"
-                onClick={() => uploadRef.current?.click()}
-              >
-                <Icon name="upload" size={13} />
-                Upload
-              </Button>
-              <input
-                ref={uploadRef}
-                type="file"
-                multiple
-                className="hidden"
-                onChange={(event) => {
-                  const chosen = Array.from(event.target.files ?? []);
-                  event.target.value = "";
-                  if (chosen.length) void uploadFiles(chosen);
-                }}
-              />
-            </>
-          ) : undefined
+          <>
+            <Button
+              type="button"
+              size="sm"
+              variant={isOverview ? "primary" : "outline"}
+              onClick={browse}
+            >
+              <Icon name="upload" size={13} />
+              Upload
+            </Button>
+          </>
         }
+      />
+
+      {/* The page's one upload queue: footer on the overview, above the files in
+          a listing — where a person is actually looking. */}
+      <UploadDock
+        className={isOverview ? "mt-5" : "mt-4"}
+        remaining={
+          cloud.usage
+            ? {
+                bytes: Math.max(0, cloud.usage.quotaBytes - cloud.usage.usedBytes),
+                files: Math.max(0, cloud.usage.quotaFiles - cloud.usage.usedFiles),
+              }
+            : null
+        }
+        uploadOne={uploadOne}
+        onUploaded={markFresh}
+        onReady={(next) => {
+          queue.current = next;
+        }}
       />
 
       <ImageViewer selector="img[data-zoom]">
@@ -513,6 +557,19 @@ export function StorageView({
               allFolders={cloud.allFolders}
               usage={cloud.usage}
               showUsage={false}
+              // The listing's own meter: the compact storage card sits between
+              // the filter band and the files, which is where a person looking
+              // at a folder asks "how full am I". Overview keeps its ledger.
+              meter={
+                cloud.usage ? (
+                  <StorageMeterCard
+                    usage={cloud.usage}
+                    summary={cloud.summary}
+                    trash={cloud.trash}
+                    onCleanUp={emptyTrash}
+                  />
+                ) : null
+              }
               showFolders={location.view === "folder"}
               showBreadcrumb={location.view === "folder"}
               loading={cloud.isLoading && cloud.files.length === 0}
@@ -527,8 +584,9 @@ export function StorageView({
               onViewChange={setView}
               selected={selected}
               onSelectedChange={setSelected}
-              uploading={uploadingCount + cloud.uploading}
-              onUpload={(files) => void uploadFiles(files)}
+              uploading={cloud.uploading}
+              freshIds={freshIds}
+              onUpload={enqueue}
               onDelete={(ids) => void removeFiles(ids)}
               onShare={setSharing}
               onRename={(id, name) => void cloud.rename(id, name)}
@@ -561,7 +619,7 @@ export function StorageView({
                     : "All files"
               }
               emptyHint={
-                uploadingCount + cloud.uploading > 0
+                cloud.uploading > 0
                   ? undefined
                   : location.kind !== "all" || location.query.q
                     ? "Nothing matches these filters. Clear a chip or the search to see everything."
@@ -586,8 +644,9 @@ export function StorageView({
         </p>
       ) : null}
 
-      {/* The overview's own drop target; the manager paints its own inside a
-          listing, and the two are never enabled at once. */}
+      {/* The page's drop target. Inside a listing the manager paints its own
+          over the files; both feed the same queue, so only the overlay differs
+          here — the overview has no listing to outline. */}
       {isOverview && dragging ? (
         <div
           aria-hidden="true"
@@ -600,7 +659,7 @@ export function StorageView({
             Drop to upload
           </p>
           <p className="text-[12px] text-muted-foreground">
-            PNG, JPEG or WebP for chat; PDF, Office, CSV or text for schedules
+            Images, PDFs, Office files, CSV, text, media and archives
           </p>
         </div>
       ) : null}

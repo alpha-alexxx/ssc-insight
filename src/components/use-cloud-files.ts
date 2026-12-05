@@ -37,6 +37,14 @@ const PROXIED_CEILING = 4 * 1024 * 1024;
 
 type FolderCrumb = { id: string; name: string; parentId: string | null };
 
+/** What a single upload can report and honour. */
+export type UploadOptions = {
+  /** How far the bytes have got (0–1); the dock draws one bar per file. */
+  onProgress?: (fraction: number) => void;
+  /** Cancels the transfer in flight; the dock's Cancel button uses it. */
+  signal?: AbortSignal;
+};
+
 /**
  * The one owner of the cloud library's client state.
  *
@@ -101,6 +109,7 @@ export type CloudFilesState = {
   upload: (
     files: File[],
     source?: "chat" | "schedule" | "library",
+    options?: UploadOptions,
   ) => Promise<CloudFileView[]>;
   remove: (ids: string[]) => Promise<void>;
   rename: (id: string, name: string) => Promise<void>;
@@ -284,19 +293,32 @@ export function useCloudFiles({
   });
 
   const upload = React.useCallback(
-    async (files: File[], source: "chat" | "schedule" | "library" = "chat") => {
+    async (
+      files: File[],
+      source: "chat" | "schedule" | "library" = "chat",
+      options: UploadOptions = {},
+    ) => {
       const uploaded: CloudFileView[] = [];
       setUploading((n) => n + files.length);
       try {
         // Sequential on purpose: the quota check is per upload, and a burst
         // would race itself into a 413 halfway through a batch. Big files
         // take the presigned path; small ones ride the app's own API. Both
-        // carry the open folder, so an upload lands where the user is.
+        // carry the open folder, so an upload lands where the user is, and
+        // both report progress and honour the caller's abort signal.
         for (const file of files) {
+          if (options.signal?.aborted) break;
+          const transfer = {
+            file,
+            source,
+            folderId: folder,
+            onProgress: options.onProgress,
+            signal: options.signal,
+          };
           const result =
             file.size > PROXIED_CEILING
-              ? await uploadLargeCloudFile({ file, source, folderId: folder })
-              : await uploadCloudFile({ file, source, folderId: folder });
+              ? await uploadLargeCloudFile(transfer)
+              : await uploadCloudFile(transfer);
           uploaded.push(result.file);
         }
       } finally {
