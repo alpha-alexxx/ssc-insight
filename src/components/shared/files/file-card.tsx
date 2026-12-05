@@ -114,6 +114,14 @@ export interface FileCardProps {
   full?: boolean;
   /** False renders a read-only tile — the overview's Recent strip. */
   selectable?: boolean;
+  /**
+   * A selection is already underway.
+   *
+   * Selection is then no longer a hover secret: every tile shows its own box,
+   * so the user can see what is chosen and what is not before clicking. It is
+   * also what makes a finger work — see the reveal rules on the chip itself.
+   */
+  selecting?: boolean;
   /** Just uploaded: the card carries a highlight that fades as the flag clears. */
   fresh?: boolean;
   onToggle?: () => void;
@@ -128,6 +136,7 @@ export function FileCard({
   selected = false,
   full = false,
   selectable = true,
+  selecting = false,
   fresh = false,
   onToggle,
   onOpen,
@@ -136,6 +145,21 @@ export function FileCard({
   className,
 }: FileCardProps) {
   const thumbnail = file.kind === "image" && file.url;
+  /**
+   * When the select chip is painted.
+   *
+   * Three rules, one opacity — the input is never `hidden`, so it stays a real
+   * checkbox in the tab order and to a screen reader:
+   *  - `selected` / a selection already underway: always visible;
+   *  - hover or focus inside the tile, for a pointer that can hover;
+   *  - `pointer-coarse:` a touch device gets it unconditionally, because
+   *    Tailwind gates `hover:` behind `@media (hover: hover)` — on a phone the
+   *    hover rule alone leaves selection with no visible affordance at all.
+   */
+  const chipVisible =
+    selected || selecting
+      ? "opacity-100"
+      : "opacity-0 group-hover/file:opacity-100 group-focus-within/file:opacity-100 pointer-coarse:opacity-100";
 
   return (
     <div
@@ -185,7 +209,21 @@ export function FileCard({
         )}
 
         {selectable ? (
-          <label className="absolute inset-x-0 top-0 flex items-start p-2">
+          /* A chip, not a strip.
+             This used to be a full-width label across the top of the
+             thumbnail, which silently made the top 32 px of every image a
+             select target while the rest of it zoomed — the same gesture with
+             two outcomes. The label is now sized to the box it holds, on its
+             own backdrop so it reads over a light photo, and its 24 px target
+             meets the minimum a pointer needs. */
+          <label
+            className={cn(
+              "absolute left-2 top-2 inline-flex cursor-pointer items-center justify-center rounded-md p-0.5",
+              "bg-background/85 shadow-sm ring-1 ring-inset ring-border/70 backdrop-blur-sm",
+              "transition-opacity duration-150 motion-reduce:transition-none",
+              chipVisible,
+            )}
+          >
             <input
               type="checkbox"
               checked={selected}
@@ -193,17 +231,29 @@ export function FileCard({
               onChange={onToggle}
               aria-label={`Select ${file.name}`}
               className={cn(
-                "size-4 cursor-pointer accent-[var(--primary)] transition-opacity",
-                selected
-                  ? "opacity-100"
-                  : "opacity-0 group-hover/file:opacity-100 group-focus-within/file:opacity-100",
+                "size-5 cursor-pointer rounded-sm accent-[var(--primary)]",
+                FOCUS,
               )}
             />
           </label>
         ) : null}
 
         {onShare || onRename ? (
-          <span className="absolute right-1.5 top-1.5 flex items-center gap-0.5 rounded-md bg-background/80 p-0.5 opacity-0 shadow-sm backdrop-blur-sm transition-opacity group-hover/file:opacity-100 group-focus-within/file:opacity-100">
+          /* Revealed by the same rules as the chip, and — the important half —
+             `pointer-events-none` while faded out. These buttons used to sit
+             invisible but clickable over the top-right of every thumbnail, so
+             that corner silently did not zoom, and on a touch device they were
+             never visible at all. Invisible now also means untouchable. */
+          <span
+            className={cn(
+              "absolute right-1.5 top-1.5 flex items-center gap-0.5 rounded-md bg-background/85 p-0.5",
+              "shadow-sm ring-1 ring-inset ring-border/70 backdrop-blur-sm transition-opacity duration-150 motion-reduce:transition-none",
+              "opacity-0 pointer-events-none",
+              "group-hover/file:opacity-100 group-hover/file:pointer-events-auto",
+              "group-focus-within/file:opacity-100 group-focus-within/file:pointer-events-auto",
+              "pointer-coarse:opacity-100 pointer-coarse:pointer-events-auto",
+            )}
+          >
             {onShare ? (
               <button
                 type="button"

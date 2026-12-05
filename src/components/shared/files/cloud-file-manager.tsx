@@ -388,6 +388,22 @@ export function CloudFileManager({
       },
     ];
 
+    /**
+     * The touch path to selection.
+     *
+     * On a coarse pointer there is no hover to reveal the tile's chip, so this
+     * verb — reached by the long press this menu already answers — is what a
+     * finger uses. `onBeforeOpen` has just made this file the selection, so
+     * "Deselect" is the honest label when it already is the only one.
+     */
+    items.push({
+      id: "select",
+      label:
+        selectedSet.has(file.id) && selected.length === 1 ? "Deselect" : "Select",
+      icon: <Icon name="check" size={14} />,
+      onSelect: () => onSelectedChange(toggleId(selected, file.id, maxSelection)),
+    });
+
     if (file.downloadUrl) {
       items.push({
         id: "download",
@@ -814,6 +830,7 @@ export function CloudFileManager({
                   file={file}
                   selected={selectedSet.has(file.id)}
                   full={seatsLeft <= 0 && !selectedSet.has(file.id)}
+                  selecting={selected.length > 0}
                   fresh={freshSet.has(file.id)}
                   onToggle={() => toggle(file.id)}
                   onOpen={() => onOpen?.(file)}
