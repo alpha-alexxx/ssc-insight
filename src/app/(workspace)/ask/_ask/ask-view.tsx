@@ -84,6 +84,19 @@ const INVISIBLE_SCROLL = cn(
   "[&_[data-radix-scroll-area-scrollbar]]:hidden [&_[data-slot=scroll-area-scrollbar]]:hidden",
 );
 
+/**
+ * The conversation scroller is `ChatScroll`'s first child, so a class on the
+ * shell cannot reach its bar. Hiding it is what keeps the transcript on the
+ * composer's left edge: a visible bar reserves ~5px inside the reading column,
+ * so every reply drifted left of the field. `ChatScroll` still owns following
+ * and the jump-to-latest pill, and the rail and empty state already run
+ * barless, so this matches the rest of the surface.
+ */
+const INVISIBLE_TRANSCRIPT_BAR = cn(
+  "[&>div:first-child]:[scrollbar-width:none] [&>div:first-child]:[-ms-overflow-style:none]",
+  "[&>div:first-child::-webkit-scrollbar]:hidden",
+);
+
 const HIDE_CHAT_FEEDBACK_BUTTONS = cn(
   "[&_button[aria-label*='like'i]]:hidden [&_button[aria-label*='dislike'i]]:hidden",
   "[&_button[title*='like'i]]:hidden [&_button[title*='dislike'i]]:hidden",
@@ -206,7 +219,7 @@ function useOnline() {
   );
 }
 
-export function AskViewHairline({
+export function AskView({
   firstName,
   storageEnabled,
 }: {
@@ -875,15 +888,20 @@ export function AskViewHairline({
         density="compact"
         className="shrink-0 border-border/50 [&_h1]:truncate"
         title={(mounted ? activeChatTitle?.trim() : "") || "Ask AI"}
-        description={
-          firstName ? `${firstName}'s study coach` : "Your study coach"
-        }
+        description="Study coach"
         actions={
+          /**
+           * Each action sits in a wrapper that owns its breakpoint visibility.
+           * `Tooltip` renders its own inline-flex anchor, and `display:none` on
+           * the button alone would leave that empty anchor as a flex item — one
+           * phantom `gap-1` before it, so the last icon stopped 4px short of the
+           * page edge. Hiding the wrapper removes the item entirely.
+           */
           <>
             <Tooltip content="Start a new conversation">
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="icon"
                 aria-label="New chat"
                 onClick={() => {
@@ -895,28 +913,36 @@ export function AskViewHairline({
               />
             </Tooltip>
 
-            <button
-              type="button"
-              aria-pressed={historyOpen}
-              aria-expanded={historyOpen}
-              onClick={() => setHistoryOpen((open) => !open)}
-              className="hidden cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 lg:inline-flex"
-            >
-              <Icon name="history" size={14} className="size-3.5" />
-              {historyOpen ? "Hide history" : "Show history"}
-            </button>
+            <span className="max-lg:hidden">
+              <Tooltip content={historyOpen ? "Hide history" : "Show history"}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={historyOpen ? "Hide history" : "Show history"}
+                  aria-pressed={historyOpen}
+                  aria-expanded={historyOpen}
+                  aria-controls={mounted && historyOpen ? "ask-history" : undefined}
+                  onClick={() => setHistoryOpen((open) => !open)}
+                  icon={<Icon name="history" size={16} className="size-4" />}
+                  className="[@media(pointer:coarse)]:size-11"
+                />
+              </Tooltip>
+            </span>
 
-            <Tooltip content="Conversation history">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label="Conversation history"
-                onClick={() => setHistorySheet(true)}
-                icon={<Icon name="history" size={16} className="size-4" />}
-                className="[@media(pointer:coarse)]:size-11 lg:hidden"
-              />
-            </Tooltip>
+            <span className="lg:hidden">
+              <Tooltip content="Conversation history">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Conversation history"
+                  onClick={() => setHistorySheet(true)}
+                  icon={<Icon name="history" size={16} className="size-4" />}
+                  className="[@media(pointer:coarse)]:size-11 lg:hidden"
+                />
+              </Tooltip>
+            </span>
           </>
         }
       />
@@ -925,6 +951,7 @@ export function AskViewHairline({
       <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
         {mounted && historyOpen ? (
           <aside
+            id="ask-history"
             aria-label="Conversation history"
             className="hidden min-h-0 w-[16rem] shrink-0 flex-col overflow-hidden border-r border-border/50 pr-1 lg:flex"
           >
@@ -953,7 +980,7 @@ export function AskViewHairline({
           {!mounted ? null : messages.length === 0 ? (
             <ScrollArea
               className={cn("min-h-0 min-w-0 flex-1", INVISIBLE_SCROLL)}
-              viewportClassName="h-full w-full"
+              viewportClassName="h-full w-full px-3 sm:px-6"
             >
               {/* First screen or run, never both. The panels render null while
                   idle, so the card's own emptiness decides: `:has` hides the
@@ -961,7 +988,7 @@ export function AskViewHairline({
                   back when the run is discarded. The wrapper is `contents`, so
                   it stays layout-neutral and the first screen still measures
                   against the padded column it always used. */}
-              <div className="mx-auto w-full max-w-[46rem] px-3 sm:px-6 [&:has(>section:not(:empty))>[data-mode-first-screen]]:hidden">
+              <div className="mx-auto w-full max-w-[46rem] [&:has(>section:not(:empty))>[data-mode-first-screen]]:hidden">
                 <div data-mode-first-screen className="contents">
                   {mode === "chat" ? (
                     <AskEmptyState
@@ -988,9 +1015,12 @@ export function AskViewHairline({
                     ? (mockRun?.id ?? lastUser?.id)
                     : lastUser?.id
               }
-              className="h-full min-h-0 min-w-0 flex-1"
+              className={cn(
+                "h-full min-h-0 min-w-0 flex-1 px-3 sm:px-6",
+                INVISIBLE_TRANSCRIPT_BAR,
+              )}
               contentClassName={cn(
-                "mx-auto flex w-full max-w-[46rem] min-w-0 flex-col gap-3 overscroll-contain px-3 py-3 sm:gap-6 sm:px-6 sm:py-4 lg:max-w-[72rem]",
+                "mx-auto flex w-full max-w-[46rem] min-w-0 flex-col gap-3 overscroll-contain py-3 sm:gap-4",
                 HIDE_CHAT_FEEDBACK_BUTTONS,
                 NORMALIZE_THINKING_SPACE,
               )}
@@ -1070,12 +1100,12 @@ export function AskViewHairline({
           )}
 
           {/* ── composer dock ── */}
-          <div className="relative shrink-0 px-3 pb-2.5 pt-1 sm:px-6 sm:pb-3.5 sm:pt-1.5">
+          <div className="relative shrink-0 px-3 pb-2.5 pt-1 sm:px-6 sm:pb-3">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-background to-transparent"
             />
-            <div className="relative mx-auto w-full max-w-[46rem] space-y-2">
+            <div className="relative mx-auto flex w-full max-w-[46rem] flex-col gap-1.5">
               {!online ? (
                 <ChatNotice
                   kind="offline"
@@ -1164,10 +1194,13 @@ export function AskViewHairline({
 
               {/* What the chosen mode does, in one line, above the box it
                   explains. Quiet on purpose: it is a caption, not a label. */}
-              <p className="flex min-w-0 items-center gap-1.5 px-1 pb-0.5 text-[11.5px] leading-snug text-muted-foreground">
+              {/* A div, not a p: `Icon` renders a block wrapper, and a block
+                  inside a paragraph is invalid HTML — the parser re-nests it
+                  and the whole page fails hydration. */}
+              <div className="flex min-w-0 items-center gap-1.5 px-1 pb-0.5 text-[11.5px] leading-snug text-muted-foreground">
                 <Icon name="sparkles" size={12} className="shrink-0 text-primary" />
                 <span className="truncate">{activeMode.caption}</span>
-              </p>
+              </div>
 
               <PromptComposer
                 value={text}

@@ -39,7 +39,7 @@ function code(text: string) {
     .join("\n");
 }
 
-const view = code(source("src/app/(workspace)/ask/_ask/ask-view-hairline.tsx"));
+const view = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
 const composer = code(source("src/components/prompt-composer.tsx"));
 const answer = code(source("src/app/(workspace)/ask/_ask/AskMessage.tsx"));
 const page = code(source("src/app/(workspace)/ask/page.tsx"));

@@ -1,5 +1,5 @@
 "use client";
-import { AskViewHairline } from "./ask-view-hairline";
+import { AskView } from "./ask-view";
 
 /**
  * Client shell for `/ask`.
@@ -17,7 +17,7 @@ export function AskRoute({
 }) {
   return (
     <div className="mx-auto w-full max-w-[1560px]">
-      <AskViewHairline firstName={firstName} storageEnabled={storageEnabled} />
+      <AskView firstName={firstName} storageEnabled={storageEnabled} />
     </div>
   );
 }

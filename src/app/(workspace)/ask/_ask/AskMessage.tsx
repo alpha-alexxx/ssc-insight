@@ -113,7 +113,7 @@ function UserTurn({
       onSubmit={onSubmit}
       disabled={disabled}
       disabledReason="Wait for the answer to finish"
-      className="ml-auto max-w-[94%] sm:max-w-[82%]"
+      className="ml-auto mb-6 max-w-[94%] sm:mb-2 sm:max-w-[80%]"
     >
       {text}
     </MessageEdit>
@@ -259,7 +259,7 @@ function AssistantTurn({
       aria-label="Coach reply"
       className="group/turn flex w-full flex-col"
     >
-      <header className="mb-2 flex items-center gap-x-2 gap-y-0.5">
+      <header className="mb-1.5 flex items-center gap-x-2 gap-y-0.5">
         <span className="text-[12.5px] font-medium leading-none text-muted-foreground/90">
           Coach
         </span>
@@ -289,7 +289,7 @@ function AssistantTurn({
               : undefined
           }
           steps={steps}
-          className="mb-2.5 text-[12.5px] [&_svg]:size-3.5"
+          className="mb-2 text-[12.5px] [&_svg]:size-3.5"
         />
       ) : null}
 

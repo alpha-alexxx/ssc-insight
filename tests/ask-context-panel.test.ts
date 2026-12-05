@@ -33,7 +33,7 @@ function code(text: string) {
     .join("\n");
 }
 
-const view = code(source("src/app/(workspace)/ask/_ask/ask-view-hairline.tsx"));
+const view = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
 const panel = code(source("src/components/usage-limits.tsx"));
 const answer = code(source("src/app/(workspace)/ask/_ask/AskMessage.tsx"));
 
