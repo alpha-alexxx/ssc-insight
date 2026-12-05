@@ -136,11 +136,29 @@ export type CloudSharePublicView = {
   downloadUrl: string;
 };
 
-/** Human-readable size, for chips, rows and quota messages. */export function formatBytes(bytes: number): string {
-  if (bytes >= 1024 * 1024 * 1024)
-    return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+/**
+ * Human-readable size, for chips, rows and quota messages.
+ *
+ * Each unit promotes when the value below it would print as 1024.0 of the
+ * smaller unit: a remainder a few kilobytes short of the quota is the free
+ * space beside "1.0 GB", not "1024.0 MB". Only that boundary is affected —
+ * every other reading keeps its two-significant-figure form.
+ */
+export function formatBytes(bytes: number): string {
+  const GIB = 1024 * 1024 * 1024;
+  const MIB = 1024 * 1024;
+  const KIB = 1024;
+  if (bytes >= GIB) return `${(bytes / GIB).toFixed(1)} GB`;
+  if (bytes >= MIB) {
+    return bytes / MIB >= 1023.95
+      ? `${(bytes / GIB).toFixed(1)} GB`
+      : `${(bytes / MIB).toFixed(1)} MB`;
+  }
+  if (bytes >= KIB) {
+    return bytes / KIB >= 1023.95
+      ? `${(bytes / MIB).toFixed(1)} MB`
+      : `${Math.round(bytes / KIB)} KB`;
+  }
   return `${bytes} B`;
 }
 

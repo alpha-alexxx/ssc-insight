@@ -56,25 +56,29 @@ export function ProgressRing({
         stroke="var(--border)"
         strokeWidth={stroke}
       />
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        fill="none"
-        stroke={arc}
-        strokeWidth={stroke}
-        strokeLinecap="round"
-        strokeDasharray={`${(c * progress).toFixed(2)} ${c.toFixed(2)}`}
-        transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        style={
-          reduce
-            ? undefined
-            : {
-                transition:
-                  "stroke-dasharray .4s cubic-bezier(.22,1,.36,1), stroke .3s ease",
-              }
-        }
-      />
+      {/* A zero-length round cap still paints a dot, which reads as a stray
+          mark at the top of an empty ring — so an empty arc draws nothing. */}
+      {progress > 0 ? (
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={arc}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={`${(c * progress).toFixed(2)} ${c.toFixed(2)}`}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          style={
+            reduce
+              ? undefined
+              : {
+                  transition:
+                    "stroke-dasharray .4s cubic-bezier(.22,1,.36,1), stroke .3s ease",
+                }
+          }
+        />
+      ) : null}
     </svg>
   );
 }
