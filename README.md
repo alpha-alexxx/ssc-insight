@@ -40,7 +40,7 @@
 
 ## 🎨 Design Philosophy
 - **Aesthetic**: Cream paper, charcoal ink, and terracotta actions.
-- **Typography**: Source Serif 4 for headings, DM Sans for controls.
+- **Typography**: Poppins headings, Roboto body.
 - **Layout**: Square panels, clean borders, and mobile-first responsive previews.
 - **Documentation**: See `DESIGN.md` and `PRODUCT.md` for detailed guidelines.
 

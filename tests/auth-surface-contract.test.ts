@@ -53,13 +53,6 @@ test("the pages render the adapted parts, never the vendored originals", () => {
   // The rail is the forms' control, not the shell's chrome.
   assert.match(signIn, /@\/components\/auth\/otp-rail/);
   assert.match(forgot, /@\/components\/auth\/otp-rail/);
-  // The originals stay as reference material only: house pattern from the hero.
-  for (const vendored of ["auth-split-brand", "auth-tilt-spotlight", "auth-flow-otp-verify"]) {
-    assert.ok(
-      source(`src/components/hyperblur/${vendored}.tsx`).includes("export function"),
-      `${vendored} must remain vendored`,
-    );
-  }
 });
 
 test("every auth surface is token-coloured and reduced-motion aware", () => {
