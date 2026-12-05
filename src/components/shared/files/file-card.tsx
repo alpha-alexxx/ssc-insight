@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { GrainReveal } from "@/components/grain-reveal";
+import Image from "next/image";
 import { Icon, type IconName } from "@/components/icon";
 import { cn } from "@/lib/utils";
 import {
@@ -24,7 +24,20 @@ import { kindTint } from "./kind-tint";
  * the kind glyph, and the extension in small caps. An image is its own
  * thumbnail. That is the screenshot's coloured file icon, built from tokens so
  * it re-hues with the palette.
+ *
+ * The thumbnail is `next/image` at a deliberately low quality. A grid is a
+ * wall of 160 px tiles: forty-odd percent quality at the size the tile is
+ * actually drawn is indistinguishable, costs a fraction of the bytes, and
+ * removes the per-tile canvas that used to read pixels out of every image
+ * (`grain-reveal`) just to animate it in. The tile keeps `data-zoom` and
+ * `data-full`, so the image viewer still opens the ORIGINAL signed URL while
+ * the grid pays only for the thumbnail.
  */
+
+/** How the grid asks for its thumbnails: small, cheap, and honest about width. */
+const THUMB_QUALITY = 40;
+const THUMB_SIZES =
+  "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw";
 
 export const KIND_ICON: Record<CloudFileView["kind"], IconName> = {
   image: "image",
@@ -101,6 +114,8 @@ export interface FileCardProps {
   full?: boolean;
   /** False renders a read-only tile — the overview's Recent strip. */
   selectable?: boolean;
+  /** Just uploaded: the card carries a highlight that fades as the flag clears. */
+  fresh?: boolean;
   onToggle?: () => void;
   onOpen?: () => void;
   onRename?: () => void;
@@ -113,6 +128,7 @@ export function FileCard({
   selected = false,
   full = false,
   selectable = true,
+  fresh = false,
   onToggle,
   onOpen,
   onRename,
@@ -125,32 +141,44 @@ export function FileCard({
     <div
       data-file-id={file.id}
       data-selected={selected}
+      data-new={fresh || undefined}
       className={cn(
         "group/file relative flex h-full flex-col overflow-hidden rounded-xl bg-card ring-1 ring-inset ring-border/70",
         "transition-[box-shadow,transform,opacity] duration-200 ease-out motion-reduce:transition-none",
         "data-[selected=true]:ring-primary/60 data-[selected=true]:shadow-sm",
+        "data-[new=true]:ring-2 data-[new=true]:ring-primary/50",
         full
           ? "opacity-60"
           : "hover:-translate-y-px hover:shadow-[0_1px_0_0_var(--border)] hover:ring-border",
         className,
       )}
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden">
+      <div
+        className="relative aspect-[4/3] w-full overflow-hidden"
+        /* The tint sits behind the thumbnail, so a slow or refused image shows
+           its kind's wash instead of a hole, and the box never changes size. */
+        style={
+          thumbnail
+            ? { backgroundColor: kindTint(file.kind).wash }
+            : undefined
+        }
+      >
         {thumbnail ? (
-          /* The tile gathers from its own grains on load (grain-reveal); the
-             data attributes are what let the surrounding image viewer find
-             and open it. Without bucket CORS the reveal sharpens from a blur
-             instead of reading pixels — it never fails. */
-          <GrainReveal
+          <Image
             src={file.url ?? ""}
-            status="ready"
             alt={file.name}
-            imgProps={{
-              "data-zoom": "",
-              "data-full": file.url ?? undefined,
-              loading: "lazy",
-            }}
-            className="size-full"
+            fill
+            /* Low quality on purpose: this is a thumbnail wall, not a gallery. */
+            quality={THUMB_QUALITY}
+            sizes={THUMB_SIZES}
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            /* The viewer's selector finds the tile by these two attributes: it
+               opens `data-full` (the original) and only reads the thumbnail. */
+            data-zoom=""
+            data-full={file.url ?? undefined}
+            className="object-cover"
           />
         ) : (
           <KindGlyph file={file} glyphSize={34} className="size-full" />

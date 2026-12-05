@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { Button } from "@/components/button";
+import { ContextMenu, type MenuEntry } from "@/components/context-menu";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { cn } from "@/lib/utils";
@@ -17,6 +19,13 @@ import {
   type CloudUsageView,
 } from "@/lib/storage/file-view";
 import { FileCard, KindGlyph, shortDay } from "./file-card";
+import {
+  applyContextSelection,
+  isAllSelected,
+  isSomeSelected,
+  toggleAll,
+  toggleId,
+} from "./file-selection";
 import { useFileDrop } from "./use-file-drop";
 import { FolderSection } from "./folder-section";
 import { FolderBreadcrumb, MoveToDialog, type FolderCrumb } from "./storage-folders";
@@ -26,8 +35,10 @@ import { FolderBreadcrumb, MoveToDialog, type FolderCrumb } from "./storage-fold
  *
  * Adapted from Hyperblur's `app-file-manager` (the registry original sits
  * unimported in `components/hyperblur/`). What survived: the grid/list toggle,
- * checkbox selection with a bulk bar, the storage meter, the hospital corner
- * on a drag-over, and a search that filters in place.
+ * checkbox selection with a bulk bar, the "N items / select all" status row,
+ * the highlight on a just-uploaded file, the keyboard model (Ctrl+A, Escape,
+ * Delete, Enter, Space), the drop overlay, and the windows-style menu on a
+ * right click.
  *
  * What changed, and why:
  *  - **Every colour is a token.** The registry copy paints `#0a0a0a` and
@@ -35,7 +46,8 @@ import { FolderBreadcrumb, MoveToDialog, type FolderCrumb } from "./storage-fold
  *    because it sits inside a themed page rather than replacing it.
  *  - **No rail.** The registry's Shared/Starred/Recent rail described a product
  *    this is not; a source filter took its job, and the folder tree replaced
- *    the rest.
+ *    the rest. The storage meter it also held is now the compact card the page
+ *    passes through `meter`, because that meter belongs to the page's data.
  *  - **No upsell.** "Get 2 TB for $9.99/mo" described somebody else's product.
  *  - **No entry stagger.** A moving grid in a sheet reads as latency; the
  *    quiet transitions on hover, selection and the drop overlay carry the
@@ -53,13 +65,17 @@ import { FolderBreadcrumb, MoveToDialog, type FolderCrumb } from "./storage-fold
  * Folders are optional by construction: pass none of the folder callbacks and
  * this is the flat manager the composer's picker needs. Pass them and the same
  * component becomes the nested one `/storage` shows — one component, two
- * densities, because a second file manager would drift from this one. The
- * folder chrome can also be switched off for the library-wide listing, where
- * there is no level to show.
+ * densities, because a second file manager would drift from this one.
  *
  * It is fully controlled: the page and the picker sheet own query, view,
  * selection, the open folder and the mutations, so the same component serves a
  * 320px sheet and a full-width page without branching.
+ *
+ * **A file opens on double click, and the whole tile carries the menu.** A
+ * single click on a tile is the image viewer's (it grows the picture) and the
+ * name button's, so borrow-clicking a card to select it would fight both. The
+ * checkbox and Space are the select gesture; double click, Enter and the tile's
+ * name open the file.
  * ───────────────────────────────────────────────────────── */
 
 const FOCUS =
@@ -107,11 +123,9 @@ const KIND_GROUPS = [
 /**
  * How the level is ordered.
  *
- * Sorting is client-side on the page already loaded: the server returns the
- * newest-first page the manager opens, and re-ordering 60 rows in memory is
- * instant where a round trip would be a visible stall. "Newest first" stays the
- * default because it is the server's own order, so an unsorted view never
- * disagrees with a refetch.
+ * Sorting is the SERVER's, always: a library-wide listing arrives page by page,
+ * so re-ordering the loaded slice in memory would only reorder page one while
+ * page two continued the server's order. The label here describes the query.
  */
 const SORT_OPTIONS = [
   { id: "newest", label: "Newest first" },
@@ -124,6 +138,46 @@ const SORT_OPTIONS = [
 
 export type CloudSortId = (typeof SORT_OPTIONS)[number]["id"];
 
+/** The list view's columns, shared by its header and every row. */
+const ROW_GRID =
+  "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 sm:grid-cols-[auto_minmax(0,1fr)_5.5rem_4rem]";
+
+/**
+ * The select-all box, with the `indeterminate` flag a native checkbox can only
+ * be told through a property. One component for the status row and the list
+ * header, so the two can never disagree about what "all" means.
+ */
+function SelectAll({
+  checked,
+  indeterminate,
+  onChange,
+  label,
+  showText = true,
+}: {
+  checked: boolean;
+  indeterminate: boolean;
+  onChange: () => void;
+  label: string;
+  showText?: boolean;
+}) {
+  const ref = React.useRef<HTMLInputElement>(null);
+  React.useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate;
+  }, [indeterminate]);
+  return (
+    <label className="flex cursor-pointer items-center gap-1.5 text-[12px] text-muted-foreground">
+      <input
+        ref={ref}
+        type="checkbox"
+        checked={checked}
+        onChange={onChange}
+        aria-label={label}
+        className="size-3.5 cursor-pointer accent-[var(--primary)]"
+      />
+      {showText ? label : null}
+    </label>
+  );
+}
 
 export interface CloudFileManagerProps {
   files: CloudFileView[];
@@ -155,12 +209,16 @@ export interface CloudFileManagerProps {
   maxSelection?: number;
   /** How many uploads are in flight, so the empty state can say "Uploading". */
   uploading?: number;
+  /** Ids written in the last upload, highlighted until they settle. */
+  freshIds?: string[];
   emptyHint?: React.ReactNode;
   className?: string;
   /** The listing's own heading. "Files" in a sheet, "All files" on the page. */
   filesLabel?: string;
   /** The compact meter under the toolbar. The page's ledger replaces it. */
   showUsage?: boolean;
+  /** The page's own storage card, above the listing. */
+  meter?: React.ReactNode;
   /** Render the folder cards and the New folder tile. */
   showFolders?: boolean;
   /** Render the breadcrumb. Only a folder level has a path. */
@@ -233,10 +291,12 @@ export function CloudFileManager({
   onOpen,
   maxSelection,
   uploading = 0,
+  freshIds,
   emptyHint,
   className,
   filesLabel = "Files",
   showUsage = true,
+  meter,
   showFolders,
   showBreadcrumb,
   folders = [],
@@ -278,17 +338,19 @@ export function CloudFileManager({
   const { dragging, dropHandlers } = useFileDrop(onUpload);
 
   const selectedSet = React.useMemo(() => new Set(selected), [selected]);
+  const freshSet = React.useMemo(() => new Set(freshIds ?? []), [freshIds]);
   const seatsLeft =
     maxSelection === undefined ? Infinity : maxSelection - selected.length;
+
   /**
-   * Ordering is the SERVER's, always.
-   *
-   * All files spans the whole library and arrives page by page, so re-sorting
-   * in memory would only reorder the slice that happens to be loaded while
-   * page two continued the server's order. Sorting is part of the query now;
-   * the caller's `sort` just labels the control.
+   * Ordering is the SERVER's, always. All files spans the whole library and
+   * arrives page by page, so re-sorting in memory would only reorder the slice
+   * that happens to be loaded while page two continued the server's order.
    */
   const visibleFiles = files;
+  const ids = React.useMemo(() => visibleFiles.map((file) => file.id), [visibleFiles]);
+  const allSelected = isAllSelected(selected, ids);
+  const someSelected = isSomeSelected(selected, ids);
   // The one file a share action can act on: a selection of exactly one, which is
   // what makes "Share" a per-file verb rather than a bulk operation.
   const shareTarget =
@@ -296,16 +358,8 @@ export function CloudFileManager({
       ? (files.find((file) => file.id === selected[0]) ?? null)
       : null;
 
-  const toggle = (id: string) => {
-    if (selectedSet.has(id)) {
-      onSelectedChange(selected.filter((each) => each !== id));
-      return;
-    }
-    // The cap is stated rather than silently enforced: a fifth seat simply does
-    // not light up, and the footer already says how many are left.
-    if (seatsLeft <= 0) return;
-    onSelectedChange([...selected, id]);
-  };
+  const toggle = (id: string) => onSelectedChange(toggleId(selected, id, maxSelection));
+  const selectAll = () => onSelectedChange(toggleAll(selected, ids, maxSelection));
 
   const commitRename = () => {
     const target = renaming;
@@ -314,15 +368,144 @@ export function CloudFileManager({
     if (target && name) onRename?.(target, name);
   };
 
+  /**
+   * The verbs for the rows the menu was opened on.
+   *
+   * `targets` is computed from the file itself rather than from `selected`,
+   * because the right click also changes the selection in the same tick: a verb
+   * must act on the row the user pointed at even before that render lands.
+   */
+  const menuItemsFor = (file: CloudFileView): MenuEntry[] => {
+    const grouped = selectedSet.has(file.id) && selected.length > 1;
+    const targets = grouped ? selected : [file.id];
+    const many = targets.length > 1;
+    const items: MenuEntry[] = [
+      {
+        id: "open",
+        label: many ? `Open ${file.name}` : "Open",
+        icon: <Icon name="arrowRight" size={14} />,
+        onSelect: () => onOpen?.(file),
+      },
+    ];
+
+    if (file.downloadUrl) {
+      items.push({
+        id: "download",
+        label: "Download",
+        icon: <Icon name="download" size={14} />,
+        onSelect: () => {
+          const anchor = document.createElement("a");
+          anchor.href = file.downloadUrl ?? "";
+          anchor.download = file.name;
+          anchor.rel = "noopener";
+          anchor.click();
+        },
+      });
+    }
+
+    items.push({ type: "separator" });
+
+    if (onRename && !many) {
+      items.push({
+        id: "rename",
+        label: "Rename",
+        icon: <Icon name="edit" size={14} />,
+        shortcut: "F2",
+        onSelect: () => {
+          setRenaming(file.id);
+          setDraft(file.name);
+        },
+      });
+    }
+    if (onShare && !many) {
+      items.push({
+        id: "share",
+        label: "Share",
+        icon: <Icon name="share" size={14} />,
+        onSelect: () => onShare(file),
+      });
+    }
+    if (onMoveFiles) {
+      items.push({
+        id: "move",
+        label: many ? `Move ${targets.length} files to…` : "Move to…",
+        icon: <Icon name="folder" size={14} />,
+        onSelect: () => {
+          // The dialog reads the controlled selection, so state it explicitly
+          // first; both updates land in one batch.
+          if (!grouped) onSelectedChange(targets);
+          setMovingFiles(true);
+        },
+      });
+    }
+
+    items.push({ type: "separator" });
+    items.push({
+      id: "delete",
+      label: many ? `Delete ${targets.length} files` : "Delete",
+      icon: <Icon name="trash" size={14} />,
+      shortcut: "Del",
+      destructive: true,
+      onSelect: () => onDelete(targets),
+    });
+    return items;
+  };
+
+  /** Enter opens, Space selects — on the tile itself, never on its controls. */
+  const itemKeys = (
+    event: React.KeyboardEvent<HTMLDivElement>,
+    file: CloudFileView,
+  ) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      onOpen?.(file);
+    } else if (event.key === " ") {
+      event.preventDefault();
+      toggle(file.id);
+    }
+  };
+
+  /**
+   * The section's keyboard model.
+   *
+   * Events bubble from whatever inside is focused, so this needs no tab stop of
+   * its own. Typing in a field must never select files: the guard comes first,
+   * and only Escape still reaches through it (the way out of a selection).
+   */
+  const onSectionKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement | null;
+    const typing =
+      !!target?.closest("input, textarea, select, [contenteditable='true']");
+    if (event.key === "Escape" && selected.length) {
+      event.preventDefault();
+      onSelectedChange([]);
+      return;
+    }
+    if (typing) return;
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "a") {
+      event.preventDefault();
+      selectAll();
+      return;
+    }
+    if ((event.key === "Delete" || event.key === "Backspace") && selected.length) {
+      event.preventDefault();
+      onDelete(selected);
+    }
+  };
+
   const pct =
     usage && usage.quotaBytes > 0
       ? Math.min(1, usage.usedBytes / usage.quotaBytes)
       : 0;
 
+  const filtered = query.trim().length > 0 || source !== "all" || kind !== "all";
+
   return (
     <section
       aria-label="Files"
       className={cn("relative flex min-h-0 flex-col gap-3", className)}
+      onKeyDown={onSectionKeyDown}
       {...dropHandlers}
     >
       {/* ── folder path ─────────────────────────────────── */}
@@ -507,6 +690,9 @@ export function CloudFileManager({
       {/* ── filter band (the page's FilterBar; absent in the picker) ── */}
       {filters ? <div className="min-w-0">{filters}</div> : null}
 
+      {/* ── the page's storage card (listing only) ───────── */}
+      {meter ? <div className="min-w-0">{meter}</div> : null}
+
       {/* ── storage meter (the picker's compact one) ────── */}
       {showUsage && usage ? (
         <div className="flex items-center gap-3 text-[11.5px] text-muted-foreground">
@@ -536,6 +722,25 @@ export function CloudFileManager({
         </div>
       ) : null}
 
+      {/* ── the level's head: name, count, select all ─────── */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border/60 pb-1.5">
+        <h2 className="min-w-0 text-[15px] font-semibold text-foreground">
+          {filesLabel}
+          <span className="ml-2 text-[12px] font-normal tabular-nums text-muted-foreground">
+            {visibleFiles.length} {visibleFiles.length === 1 ? "item" : "items"}
+            {selected.length > 0 ? ` · ${selected.length} selected` : ""}
+          </span>
+        </h2>
+        {visibleFiles.length > 0 ? (
+          <SelectAll
+            checked={allSelected}
+            indeterminate={someSelected}
+            onChange={selectAll}
+            label="Select all"
+          />
+        ) : null}
+      </div>
+
       {/* ── the library ─────────────────────────────────── */}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {/* Folders first: a level is folders, then files — the order every
@@ -558,10 +763,6 @@ export function CloudFileManager({
           />
         ) : null}
 
-        <h2 className="mb-2 text-[15px] font-semibold text-foreground">
-          {filesLabel}
-        </h2>
-
         {loading ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {Array.from({ length: 8 }, (_, index) => (
@@ -576,13 +777,11 @@ export function CloudFileManager({
           <div className="flex flex-col items-center gap-2 rounded-xl bg-muted/40 px-6 py-10 text-center">
             <Icon name="cloud" size={22} className="text-muted-foreground/70" />
             <p className="text-[13.5px] font-medium text-foreground">
-              {query || source !== "all" || kind !== "all"
-                ? "No files match that"
-                : "Nothing stored yet"}
+              {filtered ? "No files match that" : "Nothing stored yet"}
             </p>
             <p className="max-w-[34ch] text-[12.5px] leading-snug text-muted-foreground">
               {emptyHint ??
-                (query || source !== "all" || kind !== "all"
+                (filtered
                   ? "Clear the search or the filters to see everything here."
                   : "Files you attach in a chat, and documents you read into a schedule, are kept here.")}
             </p>
@@ -593,13 +792,29 @@ export function CloudFileManager({
             ) : null}
           </div>
         ) : view === "grid" ? (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div
+            role="list"
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+          >
             {visibleFiles.map((file) => (
-              <li key={file.id} className="min-w-0">
+              <ContextMenu
+                key={file.id}
+                label={`Actions for ${file.name}`}
+                itemRole="listitem"
+                itemLabel={`${file.name}, ${CLOUD_KIND_LABELS[file.kind]}`}
+                items={menuItemsFor(file)}
+                selected={selectedSet.has(file.id)}
+                onBeforeOpen={() =>
+                  onSelectedChange(applyContextSelection(selected, file.id))
+                }
+                onKeyDown={(event) => itemKeys(event, file)}
+                className="min-w-0 rounded-xl"
+              >
                 <FileCard
                   file={file}
                   selected={selectedSet.has(file.id)}
                   full={seatsLeft <= 0 && !selectedSet.has(file.id)}
+                  fresh={freshSet.has(file.id)}
                   onToggle={() => toggle(file.id)}
                   onOpen={() => onOpen?.(file)}
                   onShare={onShare ? () => onShare(file) : undefined}
@@ -612,54 +827,102 @@ export function CloudFileManager({
                       : undefined
                   }
                 />
-              </li>
+              </ContextMenu>
             ))}
-          </ul>
+          </div>
         ) : (
-          <table className="w-full border-separate border-spacing-0 pb-16 text-[13px]">
-            <thead>
-              <tr className="text-left text-[11px] font-medium text-muted-foreground">
-                <th scope="col" className="w-8 px-1 py-1.5">
-                  <span className="sr-only">Select</span>
-                </th>
-                <th scope="col" className="px-1 py-1.5">
+          /* A role-based table rather than <table>: each row is the menu's own
+             hit area, which a <tr> cannot be without a second, parallel
+             selection model. The columns keep their ARIA association. */
+          <div role="table" aria-label={filesLabel} className="min-w-0">
+            <div role="rowgroup">
+              <div
+                role="row"
+                className={cn(
+                  ROW_GRID,
+                  "sticky top-0 z-[1] border-b border-border/60 bg-background py-1.5 text-left text-[11px] font-medium text-muted-foreground",
+                )}
+              >
+                <span role="columnheader" className="px-1">
+                  <SelectAll
+                    checked={allSelected}
+                    indeterminate={someSelected}
+                    onChange={selectAll}
+                    label="Select all files"
+                    showText={false}
+                  />
+                </span>
+                <span role="columnheader" className="px-1">
                   Name
-                </th>
-                <th scope="col" className="hidden px-1 py-1.5 sm:table-cell">
+                </span>
+                <span role="columnheader" className="hidden px-1 sm:block">
                   Added
-                </th>
-                <th scope="col" className="px-1 py-1.5 text-right">
+                </span>
+                <span role="columnheader" className="px-1 text-right">
                   Size
-                </th>
-              </tr>
-            </thead>
-            <tbody>
+                </span>
+              </div>
+            </div>
+            <div role="rowgroup">
               {visibleFiles.map((file) => {
                 const isRenaming = renaming === file.id;
                 return (
-                  <tr
+                  <ContextMenu
                     key={file.id}
-                    data-file-id={file.id}
-                    data-selected={selectedSet.has(file.id)}
-                    className="border-b border-border/60 data-[selected=true]:bg-primary/5"
+                    label={`Actions for ${file.name}`}
+                    itemRole="row"
+                    itemLabel={`${file.name}, ${CLOUD_KIND_LABELS[file.kind]}, ${formatBytes(file.byteSize)}`}
+                    items={menuItemsFor(file)}
+                    selected={selectedSet.has(file.id)}
+                    onBeforeOpen={() =>
+                      onSelectedChange(applyContextSelection(selected, file.id))
+                    }
+                    onKeyDown={(event) => itemKeys(event, file)}
+                    className={cn(
+                      ROW_GRID,
+                      "border-b border-border/40 py-1.5 text-[13px] hover:bg-foreground/[0.03] aria-[selected=true]:bg-primary/5",
+                    )}
                   >
-                    <td className="px-1 py-2 align-middle">
+                    <span role="cell" className="px-1">
                       <input
                         type="checkbox"
                         checked={selectedSet.has(file.id)}
                         onChange={() => toggle(file.id)}
                         aria-label={`Select ${file.name}`}
-                        className="size-3.5 accent-[var(--primary)]"
+                        className="size-3.5 cursor-pointer accent-[var(--primary)]"
                       />
-                    </td>
-                    <td className="min-w-0 px-1 py-2 align-middle">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <KindGlyph
-                          file={file}
-                          glyphSize={15}
-                          showExtension={false}
-                          className="size-8 shrink-0 rounded-md"
-                        />
+                    </span>
+                    <span role="cell" className="min-w-0 px-1">
+                      <span className="flex min-w-0 items-center gap-2">
+                        {file.kind === "image" && file.url ? (
+                          <span
+                            className="relative size-8 shrink-0 overflow-hidden rounded-md bg-muted"
+                            aria-hidden="true"
+                          >
+                            {/* Same low-quality thumbnail as the grid, at the
+                                size the row draws it: 32 px of image, not the
+                                whole file. */}
+                            <Image
+                              src={file.url}
+                              alt=""
+                              width={32}
+                              height={32}
+                              quality={40}
+                              sizes="32px"
+                              loading="lazy"
+                              decoding="async"
+                              draggable={false}
+                              className="size-full object-cover"
+                            />
+                          </span>
+                        ) : (
+                          <KindGlyph
+                            file={file}
+                            glyphSize={15}
+                            showExtension={false}
+                            className="size-8 shrink-0 rounded-md"
+                          />
+                        )}
                         <span className="min-w-0 flex-1">
                           {isRenaming ? (
                             <input
@@ -678,6 +941,7 @@ export function CloudFileManager({
                             <button
                               type="button"
                               onClick={() => onOpen?.(file)}
+                              onDoubleClick={() => onOpen?.(file)}
                               title={file.name}
                               className={cn(
                                 "block max-w-full cursor-pointer truncate text-left hover:underline",
@@ -697,25 +961,30 @@ export function CloudFileManager({
                             </span>
                           </span>
                         </span>
-                        {isRenaming ? null : null}
                         {file.hoursLeft !== null ? (
                           <span className="shrink-0 rounded-full bg-warning/12 px-1.5 py-0.5 text-[10.5px] text-warning">
                             deletes in {file.hoursLeft}h
                           </span>
                         ) : null}
-                      </div>
-                    </td>
-                    <td className="hidden px-1 py-2 align-middle text-muted-foreground sm:table-cell">
+                      </span>
+                    </span>
+                    <span
+                      role="cell"
+                      className="hidden px-1 text-[12px] tabular-nums text-muted-foreground sm:block"
+                    >
                       {shortDay(file.createdAt)}
-                    </td>
-                    <td className="px-1 py-2 text-right align-middle tabular-nums text-muted-foreground">
+                    </span>
+                    <span
+                      role="cell"
+                      className="px-1 text-right tabular-nums text-muted-foreground"
+                    >
                       {formatBytes(file.byteSize)}
-                    </td>
-                  </tr>
+                    </span>
+                  </ContextMenu>
                 );
               })}
-            </tbody>
-          </table>
+            </div>
+          </div>
         )}
 
         {/* ── the rest of the listing ─────────────────────────────
@@ -775,6 +1044,18 @@ export function CloudFileManager({
               Share
             </button>
           ) : null}
+          {shareTarget?.downloadUrl ? (
+            <a
+              href={shareTarget.downloadUrl}
+              download={shareTarget.name}
+              className={cn(
+                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium hover:bg-background/15",
+                FOCUS,
+              )}
+            >
+              Download
+            </a>
+          ) : null}
           {onMoveFiles ? (
             <button
               type="button"
@@ -821,7 +1102,7 @@ export function CloudFileManager({
           </span>
           <p className="text-[14px] font-medium text-foreground">Drop to upload</p>
           <p className="text-[12px] text-muted-foreground">
-            PNG, JPEG or WebP for chat; PDF, Office, CSV or text for schedules
+            Drop them here and they land in this library
           </p>
         </div>
       ) : null}

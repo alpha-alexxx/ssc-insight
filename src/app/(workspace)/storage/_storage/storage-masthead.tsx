@@ -51,7 +51,9 @@ export function StorageMasthead({
           <h1 className="font-serif text-[26px] font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-[30px]">
             Cloud storage
           </h1>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-muted-foreground">
+          {/* A div, not a <p>: the live-status pill renders a styled <div>, and
+              a <div> inside a <p> is invalid HTML that breaks hydration. */}
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-muted-foreground">
             {status}
             <span aria-hidden="true" className="text-muted-foreground/40">
               ·
@@ -73,7 +75,7 @@ export function StorageMasthead({
               ·
             </span>
             <span>private bucket</span>
-          </p>
+          </div>
         </div>
         {actions ? (
           <div className="flex shrink-0 items-center gap-2">{actions}</div>

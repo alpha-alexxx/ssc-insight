@@ -65,9 +65,9 @@ export async function loadFileList(
 
   /**
    * The overview listing is the root, unfiltered and unsearched. It is the one
-   * response that carries the library-wide figures, so the extra grouped
-   * queries exist there and nowhere else: the picker asks for `everywhere`
-   * and must not pay for a summary it never draws.
+   * response that carries the cross-folder figures — the newest rows from every
+   * folder, and what Trash is holding. Those stay here and nowhere else: they
+   * are display blocks, and `recentFilesFor` scans the whole library.
    */
   const overview =
     !input.everywhere &&
@@ -112,7 +112,12 @@ export async function loadFileList(
       : listFolderChildren(userId, input.folderId),
     // The breadcrumb needs the ancestors of the open folder.
     input.everywhere ? Promise.resolve([]) : listFolders(userId),
-    overview ? kindTotalsFor(userId) : Promise.resolve([]),
+    // Every listing carries the library-wide totals by kind. The listing's
+    // storage meter draws its split from them, and a filtered total would make
+    // the meter disagree with the quota it sits inside — so the query is
+    // unfiltered and identical on every request. It joins the same
+    // `Promise.all`, so it costs no extra round trip.
+    kindTotalsFor(userId),
     overview ? recentFilesFor(userId, 6) : Promise.resolve([]),
     overview
       ? trashUsageFor(userId)

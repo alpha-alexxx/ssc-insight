@@ -210,6 +210,65 @@ export function storageTarget(
 }
 
 /**
+ * The host a thumbnail actually comes from, as `next/image` needs it.
+ *
+ * `remotePatterns` must name the exact host the browser will be handed, and
+ * that host is NOT always `endpointHost`: virtual-hosted addressing (the
+ * default for B2, R2 and S3) puts the bucket in front of it, while
+ * `STORAGE_PATH_STYLE=true` keeps the bucket in the path. Both cases are
+ * derived here from the same contract `storageTarget` uses, so `next.config`
+ * can allow exactly one origin without re-deriving anything or reading
+ * `process.env` itself.
+ *
+ * `local` marks a private-network store (MinIO in development): the image
+ * optimizer refuses local addresses unless `dangerouslyAllowLocalIP` is set, so
+ * the caller needs to know whether it is looking at one. It is deliberately
+ * optimistic only for names that cannot be public.
+ */
+export function storageImageHost(
+  config: StorageConfig,
+): { protocol: "http" | "https"; hostname: string; port?: number; local: boolean } | null {
+  if (!config.enabled) return null;
+  const { host } = storageTarget(config, "thumbnail");
+  // `host` may carry a port (`localhost:9000`), which remotePatterns takes as
+  // its own field rather than as part of the hostname.
+  let hostname = host;
+  let port: number | undefined;
+  const colon = host.lastIndexOf(":");
+  if (colon > 0 && !host.endsWith("]")) {
+    const candidate = Number(host.slice(colon + 1));
+    if (Number.isInteger(candidate) && candidate > 0) {
+      hostname = host.slice(0, colon);
+      port = candidate === 80 || candidate === 443 ? undefined : candidate;
+    }
+  }
+  return {
+    protocol: config.endpointProtocol,
+    hostname,
+    port,
+    local: isLocalHostname(hostname),
+  };
+}
+
+/** A hostname that can only ever be a private or loopback target. */
+function isLocalHostname(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local"))
+    return true;
+  if (host === "::1" || host === "0.0.0.0") return true;
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (!v4) return false;
+  const [a, b] = [Number(v4[1]), Number(v4[2])];
+  return (
+    a === 10 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 169 && b === 254) ||
+    a === 127
+  );
+}
+
+/**
  * RFC 3986 encoding, which is what SigV4 wants and what `encodeURIComponent`
  * only almost does: it leaves `!'()*` alone, and those four characters change
  * the signature.

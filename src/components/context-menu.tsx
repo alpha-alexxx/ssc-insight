@@ -26,11 +26,40 @@ export interface ContextMenuProps {
   children: React.ReactNode;
   items: MenuEntry[];
   label?: string;
+  /**
+   * What the hit area IS, when the area is a thing in its own right rather
+   * than a wrapper. A file tile has the menu, so the tile — not an anonymous
+   * div — must be the named, focusable landmark: the alternative is an
+   * unlabelled tab stop above a labelled button, which reads as two controls.
+   */
+  itemRole?: string;
+  itemLabel?: string;
+  /** The area's own selection state, for a row or tile that can be chosen. */
+  selected?: boolean;
+  /**
+   * Runs before the menu opens (right click, long press, or the menu key).
+   * This is where a manager makes the pointed-at row the selection, so the
+   * verbs act on what the user aimed at rather than on a stale highlight.
+   */
+  onBeforeOpen?: () => void;
+  /** The area's own keys. The menu's Shift+F10 / ContextMenu key still work. */
+  onKeyDown?: (event: React.KeyboardEvent<HTMLDivElement>) => void;
   onOpenChange?: (open: boolean) => void;
   className?: string;
 }
 
-export function ContextMenu({ children, items, label = "Actions", onOpenChange, className = "" }: ContextMenuProps) {
+export function ContextMenu({
+  children,
+  items,
+  label = "Actions",
+  itemRole,
+  itemLabel,
+  selected,
+  onBeforeOpen,
+  onKeyDown,
+  onOpenChange,
+  className = "",
+}: ContextMenuProps) {
   const reduced = useInteractionReducedMotion();
   const area = React.useRef<HTMLDivElement>(null);
   const surface = React.useRef<HTMLDivElement>(null);
@@ -44,6 +73,9 @@ export function ContextMenu({ children, items, label = "Actions", onOpenChange, 
   const [vars, setVars] = React.useState<React.CSSProperties>({});
 
   const openAt = (x: number, y: number, keyboard = false) => {
+    // The area's own selection follows the pointer before the menu exists, so
+    // every verb in it acts on the row the user aimed at.
+    onBeforeOpen?.();
     setByKey(keyboard);
     setPoint({ x, y });
     onOpenChange?.(true);
@@ -51,7 +83,27 @@ export function ContextMenu({ children, items, label = "Actions", onOpenChange, 
   const close = (refocus = false) => {
     setPoint(null);
     onOpenChange?.(false);
-    if (refocus) area.current?.focus();
+    // Focus lands on the NEXT frame, not now: removing the portalled surface
+    // unmounts the element that currently has focus, and the browser moves
+    // focus to `<body>` as part of that removal — which would undo a focus
+    // call made before the commit. Escape and a picked row therefore return
+    // the caret to the area the menu belongs to, which is what a keyboard
+    // user expects after dismissing it.
+    if (refocus) {
+      requestAnimationFrame(() => {
+        const area_ = area.current;
+        const active = document.activeElement;
+        if (!area_) return;
+        // ...but only if nothing else has claimed focus since: a row that opens
+        // a dialog or an inline editor owns the caret now, and stealing it back
+        // to the tile would fight the surface the user just asked for. Focus
+        // still sitting on the menu itself does not count — that node is the
+        // one being removed.
+        const leaving = surface.current?.contains(active) ?? false;
+        if (active && active !== document.body && !area_.contains(active) && !leaving) return;
+        area_.focus({ preventScroll: true });
+      });
+    }
   };
 
   useDismiss(open, (reason) => close(reason === "escape"), [surface]);
@@ -71,6 +123,9 @@ export function ContextMenu({ children, items, label = "Actions", onOpenChange, 
       <div
         ref={area}
         tabIndex={0}
+        role={itemRole}
+        aria-label={itemLabel}
+        aria-selected={selected}
         aria-haspopup="menu"
         onContextMenu={(e) => {
           e.preventDefault();
@@ -82,7 +137,9 @@ export function ContextMenu({ children, items, label = "Actions", onOpenChange, 
             e.preventDefault();
             const r = e.currentTarget.getBoundingClientRect();
             openAt(r.left + 16, r.top + 16, true);
+            return;
           }
+          onKeyDown?.(e);
         }}
         onPointerDown={(e) => {
           if (e.pointerType === "mouse") return;

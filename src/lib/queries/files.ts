@@ -120,6 +120,10 @@ export type UploadCloudFileInput = {
   source?: "chat" | "schedule" | "library";
   /** The folder to file it in; null/absent is the root. */
   folderId?: string | null;
+  /** How far the bytes have got, throttled to one call per percent. */
+  onProgress?: (fraction: number) => void;
+  /** Cancels the request; the storage page's per-file Cancel button uses it. */
+  signal?: AbortSignal;
 };
 
 type Envelope = {
@@ -128,45 +132,101 @@ type Envelope = {
 };
 
 /**
+ * Sets the session events every upload path shares on a failure.
+ *
+ * Split out because the proxied path now rides XMLHttpRequest (it is the only
+ * way to report upload progress) while the presigned path rides `fetch`.
+ */
+function raiseSessionEvents(status: number, code: string | undefined) {
+  if (status === 401) window.dispatchEvent(new Event("ssc:session-ended"));
+  if (code === "AUTH_UNAVAILABLE")
+    window.dispatchEvent(new Event("ssc:auth-unavailable"));
+}
+
+/**
  * Multipart upload.
  *
  * Deliberately not `api()`: that helper pins `Content-Type: application/json`,
  * and a FormData body needs the browser's own boundary or the request is
- * unreadable server-side. Everything else about the contract is identical —
- * no-store, the same envelope, the same session events.
+ * unreadable server-side. XMLHttpRequest rather than fetch for the same reason
+ * the presigned path uses it: `fetch` cannot report upload progress, and the
+ * storage page shows a real bar per file instead of a spinner. Everything else
+ * about the contract is identical — no-store, the same envelope, the same
+ * session events, and `signal` cancels mid-flight.
  */
-export async function uploadCloudFile({
+export function uploadCloudFile({
   file,
   source = "chat",
   folderId = null,
+  onProgress,
+  signal,
 }: UploadCloudFileInput): Promise<CloudFileUploadResult> {
-  const body = new FormData();
-  body.append("file", file);
-  body.append("source", source);
-  if (folderId) body.append("folder", folderId);
+  return new Promise<CloudFileUploadResult>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new ApiError("Upload cancelled.", 0, "UPLOAD_CANCELLED"));
+      return;
+    }
 
-  const response = await fetch("/api/files", {
-    method: "POST",
-    body,
-    cache: "no-store",
+    const body = new FormData();
+    body.append("file", file);
+    body.append("source", source);
+    if (folderId) body.append("folder", folderId);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/files");
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0)
+        onProgress?.(Math.min(1, event.loaded / event.total));
+    };
+
+    const detach = () => signal?.removeEventListener("abort", onAbort);
+    const onAbort = () => {
+      xhr.abort();
+      reject(new ApiError("Upload cancelled.", 0, "UPLOAD_CANCELLED"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+
+    xhr.onload = () => {
+      detach();
+      let payload: Envelope = {};
+      try {
+        payload = JSON.parse(xhr.responseText) as Envelope;
+      } catch {
+        // A non-JSON body (a proxy's HTML error page) is still a failure.
+      }
+      const status = xhr.status;
+      const code = payload.error?.code ?? "REQUEST_ERROR";
+      raiseSessionEvents(status, payload.error?.code);
+      if (status < 200 || status >= 300) {
+        reject(
+          new ApiError(
+            payload.error?.message ?? "That upload did not go through. Try again.",
+            status,
+            code,
+          ),
+        );
+        return;
+      }
+      resolve(payload.data as CloudFileUploadResult);
+    };
+    xhr.onerror = () => {
+      detach();
+      reject(
+        new ApiError(
+          "The upload could not reach the server. Try again.",
+          0,
+          "NETWORK_UNAVAILABLE",
+        ),
+      );
+    };
+    xhr.onabort = () => {
+      detach();
+      reject(new ApiError("Upload cancelled.", 0, "UPLOAD_CANCELLED"));
+    };
+
+    xhr.send(body);
   });
-  const payload = (await response.json().catch(() => ({}))) as Envelope;
-
-  if (response.status === 401)
-    window.dispatchEvent(new Event("ssc:session-ended"));
-
-  if (!response.ok) {
-    const code = payload.error?.code ?? "REQUEST_ERROR";
-    if (code === "AUTH_UNAVAILABLE")
-      window.dispatchEvent(new Event("ssc:auth-unavailable"));
-    throw new ApiError(
-      payload.error?.message ?? "That upload did not go through. Try again.",
-      response.status,
-      code,
-    );
-  }
-
-  return payload.data as CloudFileUploadResult;
 }
 
 /**
@@ -183,9 +243,9 @@ export async function uploadLargeCloudFile({
   source = "library",
   folderId = null,
   onProgress,
-}: UploadCloudFileInput & {
-  onProgress?: (fraction: number) => void;
-}): Promise<CloudFileUploadResult> {
+  signal,
+}: UploadCloudFileInput): Promise<CloudFileUploadResult> {
+  if (signal?.aborted) throw new ApiError("Upload cancelled.", 0, "UPLOAD_CANCELLED");
   const sha256 = await crypto.subtle
     .digest("SHA-256", await file.arrayBuffer())
     .then((digest) =>
@@ -218,7 +278,14 @@ export async function uploadLargeCloudFile({
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress?.(event.loaded / event.total);
     };
+    const detach = () => signal?.removeEventListener("abort", onAbort);
+    const onAbort = () => {
+      xhr.abort();
+      reject(new ApiError("Upload cancelled.", 0, "UPLOAD_CANCELLED"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
     xhr.onload = () => {
+      detach();
       if (xhr.status >= 200 && xhr.status < 300) resolve();
       else
         reject(
@@ -229,7 +296,8 @@ export async function uploadLargeCloudFile({
           ),
         );
     };
-    xhr.onerror = () =>
+    xhr.onerror = () => {
+      detach();
       reject(
         new ApiError(
           "The storage is not reachable right now. Try again.",
@@ -237,8 +305,16 @@ export async function uploadLargeCloudFile({
           "STORAGE_UNAVAILABLE",
         ),
       );
+    };
+    xhr.onabort = () => {
+      detach();
+      // The browser fires `onerror` after `abort`; the first rejection wins.
+      reject(new ApiError("Upload cancelled.", 0, "UPLOAD_CANCELLED"));
+    };
     xhr.send(file);
   });
+
+  if (signal?.aborted) throw new ApiError("Upload cancelled.", 0, "UPLOAD_CANCELLED");
 
   return api<CloudFileUploadResult>("/api/files/complete", {
     method: "POST",
