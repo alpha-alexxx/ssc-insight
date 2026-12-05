@@ -1,7 +1,7 @@
 # Graph Report - ssc-insight  (2026-12-05)
 
 ## Corpus Check
-- 888 files · ~785,914 words
+- 888 files · ~785,946 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 4, .example 1, .toml 1)
 
@@ -1300,7 +1300,7 @@ Nodes (10): ARROWS, isMac(), Kbd(), label(), spoken(), KbdProps, MAC, matches() 
   docs/ui-screenshots/history.png · relation: references
 
 ## Knowledge Gaps
-- **83 isolated node(s):** `RFC-3986`, `RFC-3986`, `AICANVAS_TOKEN`, `B2_APPLICATION_KEY`, `B2_APPLICATION_KEY_ID` (+78 more)
+- **83 isolated node(s):** `RFC-9110`, `RFC-3986`, `AICANVAS_TOKEN`, `B2_APPLICATION_KEY`, `B2_APPLICATION_KEY_ID` (+78 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2493 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **23 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1308,13 +1308,13 @@ Nodes (10): ARROWS, isMac(), Kbd(), label(), spoken(), KbdProps, MAC, matches() 
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `react` to `backup.ts`, `live-qr.tsx`, `ui-interaction-motion.ts`, `date-picker.tsx`, `coo-pigeon.tsx`, `NumberRoll`, `package.json`, `select.tsx`, `fluted-footer.tsx`, `sign-in-form.tsx`, `image-grains.ts`, `light-surface.tsx`, `useInteractionReducedMotion`, `Button`, `file-share.tsx`, `trend-chart.tsx`, `empty-state.tsx`, `PlainIcon`, `toast-stack.tsx`, `icon.tsx`, `thinking-trace.tsx`, `use-ai-workspace.tsx`, `Proxy`, `data-table.tsx`, `video-player.tsx`, `status-table.tsx`, `mock-form-v2.tsx`, `Chameleon Hideengine`, `filter-bar.tsx`, `Button`, `use-plan-data.ts`, `lucide-react`, `month-grid.tsx`, `redesigned-sections.tsx`, `Skeleton`, `streaming-answer.tsx`, `calendar-view.tsx`, `require-user.ts`, `trash-view.tsx`, `performance-view.tsx`, `workspace-sidebar.tsx`, `components/not-found.tsx`, `email-client.ts`, `workspace-command-palette.tsx`, `index.tsx`, `compare-bars.tsx`, `mock-form.tsx`, `TextMorph`, `AskMessage.tsx`, `model-picker.tsx`, `TextMorph`, `TextMorph`, `clarifying-question.tsx`, `app-calendar-month.tsx`, `cn`, `files.ts`, `Report Md`, `Not Found`, `app-calendar-week.tsx`, `AskMessage.tsx`, `section-data.ts`, `breadcrumbs.tsx`, `liquid-tabs.tsx`, `Resp Probe`, `api`, `approval-card.tsx`, `app/layout.tsx`, `shortDate`, `prompt-composer.tsx`, `scope-scenes.tsx`, `morphing-nav.tsx`, `heatmap-calendar.tsx`, `AppFileManager`, `IconBase.tsx`, `donut-chart.tsx`, `log-mock-flow.tsx`, `micro-status-mark.tsx`, `onboarding-checklist.tsx`, `work-tree.tsx`, `pill-select.tsx`, `menu-01.tsx`, `Checkmark Circle`, `auth-flow-otp-verify.tsx`, `command-palette.tsx`, `folder.tsx`, `micro-rubber-segment.tsx`, `hero.tsx`, `theme-toggle.tsx`, `SignUpForm`, `time-brush.tsx`, `ListKanbanGrouped`, `year-heatmap.tsx`, `menu-branched.tsx`, `AreaChart`, `view-state.ts`, `ask-empty-state.tsx`, `queries/attempts.ts`, `queries/exams.ts`, `fetch-dog.tsx`, `dropzone.tsx`, `track-player.tsx`, `micro-swipe-row.tsx`, `chat-scroll.tsx`, `storage-filter-band.tsx`, `ComboChart`, `TextMorph`, `file-list.tsx`, `message-edit.tsx`, `google-sign-in-button.tsx`, `citation.tsx`, `masonry-grid.tsx`, `CardBorderGlow`, `stepper-input.tsx`, `usage-limits.tsx`, `noise-field.tsx`, `afterglow-light.ts`, `plan.tsx`, `ask-view.tsx`, `20261120000000_ai_preferences/migration.sql`, `my-tasks-view.tsx`, `logo-marquee.tsx`, `workspace-chrome.tsx`, `api-client.ts`, `PlainIcon`, `kbd.tsx`?**
-  _High betweenness centrality (0.363) - this node is a cross-community bridge._
-- **What connects `RFC-3986`, `RFC-3986`, `AICANVAS_TOKEN` to the rest of the system?**
+  _High betweenness centrality (0.387) - this node is a cross-community bridge._
+- **What connects `RFC-9110`, `RFC-3986`, `AICANVAS_TOKEN` to the rest of the system?**
   _83 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `lib/analytics.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.07653061224489796 - nodes in this community are weakly interconnected._
 - **Why does `next` connect `Button` to `app/layout.tsx`, `shortDate`, `RequestError`, `coach/route.ts`, `workspace-chrome.tsx`, `requireUser`, `package.json`, `fixtures.ts`, `log-mock-flow.tsx`, `sign-in-form.tsx`, `share-dialog.tsx`, `icon.tsx`, `ref_server_only`, `SignUpForm`, `PlainIcon`, `error-capture.ts`, `Button`, `use-plan-data.ts`, `queries/attempts.ts`, `queries/exams.ts`, `proxy.ts`, `Skeleton`, `calendar-view.tsx`, `trash-view.tsx`, `workspace-sidebar.tsx`, `components/not-found.tsx`, `workspace-command-palette.tsx`, `index.tsx`, `cn`, `ask-view.tsx`, `react`, `plan/[date]/not-found.tsx`, `week/[date]/not-found.tsx`, `api`, `AskView`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+  _High betweenness centrality (0.046) - this node is a cross-community bridge._
 - **Should `backup.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.034859876965140126 - nodes in this community are weakly interconnected._
 
