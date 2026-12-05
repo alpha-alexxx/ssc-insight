@@ -1,4 +1,5 @@
 import {
+  CONFIRM_PHRASE,
   confirmationExpiry,
   matchesConfirmPhrase,
   payloadHash,
@@ -15,19 +16,22 @@ import type { ToolContext, ToolResult } from "./types";
  * One function, called before every write handler, in two halves:
  *
  *   Call 1 — no phrase        → return a prompt. Nothing was written. The prompt
- *                              carries a summary, the payload hash and a signed
- *                              token bound to both.
+ *                              carries a summary, the payload hash, the phrase
+ *                              itself and a signed token bound to both.
  *   Call 2 — phrase + token    → verify the phrase, then verify the token against
  *                              the payload being submitted NOW. Only then run.
  *
  * The order matters: an unconfirmed call never reaches a handler, so a model
  * that "forgets" cannot mutate anything by omission, and a model that obeys
  * still cannot substitute a different payload after the human agreed.
+ *
+ * A phrase that is PRESENT but wrong is its own failure, not a missing one: a
+ * silent re-prompt would leave the person believing they confirmed something
+ * when the server had merely asked again.
  */
 
 /** What a person is asked to type, quoted verbatim in the prompt. */
-export const CONFIRM_INSTRUCTION =
-  "Show this summary to the user. Only if they approve, call this tool again with the SAME arguments plus confirm: \"I confirm to Do it\" and the confirmationToken from this response.";
+export const CONFIRM_INSTRUCTION = `Show this summary to the user. Only if they approve, call this tool again with the SAME arguments plus confirm: "${CONFIRM_PHRASE}" and the confirmationToken from this response.`;
 
 export function gateWrite(params: {
   ctx: ToolContext;
@@ -39,8 +43,23 @@ export function gateWrite(params: {
   const { ctx, tool } = params;
   const payload = stripConfirmation(params.input) as Record<string, unknown>;
   const hash = payloadHash(payload);
+  const presented = params.input.confirm;
 
-  if (!matchesConfirmPhrase(params.input.confirm)) {
+  // Present but wrong: say so. Treating this as "unconfirmed" would re-prompt
+  // forever and never tell the user their phrase was refused.
+  if (
+    typeof presented === "string" &&
+    presented.trim() !== "" &&
+    !matchesConfirmPhrase(presented)
+  ) {
+    return fail(
+      "CONFIRMATION_PHRASE_MISMATCH",
+      `The confirmation phrase must be exactly "${CONFIRM_PHRASE}". Nothing was changed. Ask the user to confirm, then repeat the call with the identical arguments plus that phrase and the confirmationToken from the unconfirmed response.`,
+      { confirmPhrase: CONFIRM_PHRASE },
+    );
+  }
+
+  if (!matchesConfirmPhrase(presented)) {
     const expiresAt = confirmationExpiry();
     return {
       kind: "confirmation",
@@ -49,6 +68,7 @@ export function gateWrite(params: {
         tool,
         summary: params.summary(payload),
         payloadHash: hash,
+        confirmPhrase: CONFIRM_PHRASE,
         confirmationToken: signConfirmation({
           key: ctx.confirmKey,
           userId: ctx.userId,

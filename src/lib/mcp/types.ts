@@ -31,6 +31,12 @@ export type ConfirmationPrompt = {
   /** One sentence describing the change. */
   summary: string;
   payloadHash: string;
+  /**
+   * The exact phrase the second call must carry. Stated in the payload, not only
+   * in the prose `instruction`, so a client that renders structured data alone
+   * can still show the person what to type.
+   */
+  confirmPhrase: string;
   confirmationToken: string;
   /** ISO timestamp; the token stops verifying after this. */
   expiresAt: string;

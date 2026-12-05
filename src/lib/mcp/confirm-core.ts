@@ -20,24 +20,16 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
  * something.
  */
 
-/** The exact sentence a person types back. Matching is forgiving, the value is not. */
-export const CONFIRM_PHRASE = "I confirm to Do it";
+/**
+ * The phrase and its matching rule live in `./phrase` so the Settings panel —
+ * a client component that cannot import this module — can render the same
+ * constant instead of copying it. Re-exported here because every server-side
+ * caller already imports them from the confirmation contract.
+ */
+export { CONFIRM_PHRASE, matchesConfirmPhrase } from "./phrase";
 
 /** Five minutes to read a summary and answer. Long enough to think, short enough to expire. */
 export const CONFIRM_TTL_MS = 5 * 60 * 1000;
-
-/**
- * Case-insensitive, whitespace-collapsed comparison.
- *
- * Models reproduce capitalisation unreliably; failing on `I Confirm To Do It`
- * would be a usability trap with no security value. Punctuation, extra words
- * and typos still fail — the sentence has to be the sentence.
- */
-export function matchesConfirmPhrase(value: string | null | undefined): boolean {
-  if (typeof value !== "string") return false;
-  const normalise = (input: string) => input.trim().replace(/\s+/g, " ").toLowerCase();
-  return normalise(value) === normalise(CONFIRM_PHRASE);
-}
 
 /**
  * Stable JSON: object keys sorted at every depth, `undefined` dropped.

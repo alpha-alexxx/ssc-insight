@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
@@ -116,14 +116,22 @@ function promptFor(
   return result.kind === "confirmation" ? result.prompt : null;
 }
 
-test("the phrase is the user's sentence, matched forgivingly but exactly", () => {
-  assert.equal(CONFIRM_PHRASE, "I confirm to Do it");
-  assert.ok(matchesConfirmPhrase("I confirm to Do it"));
-  assert.ok(matchesConfirmPhrase("  i   CONFIRM to do it \n"));
-  assert.equal(matchesConfirmPhrase("yes"), false);
+test("the phrase is I CONFIRM, matched exactly — the capitals are the friction", () => {
+  assert.equal(CONFIRM_PHRASE, "I CONFIRM");
+  assert.ok(matchesConfirmPhrase("I CONFIRM"));
+  // Outer whitespace and internal runs are forgiven: a paste can add a newline.
+  assert.ok(matchesConfirmPhrase("  I CONFIRM \n"));
+  assert.ok(matchesConfirmPhrase("I  CONFIRM"));
+  // Case is NOT forgiven: `I confirm` is ordinary prose a model narrates.
   assert.equal(matchesConfirmPhrase("I confirm"), false);
-  assert.equal(matchesConfirmPhrase("I confirm to Do it!"), false);
+  assert.equal(matchesConfirmPhrase("i confirm"), false);
+  assert.equal(matchesConfirmPhrase("Yes"), false);
+  assert.equal(matchesConfirmPhrase("I CONFIRM!"), false);
+  assert.equal(matchesConfirmPhrase("I confirm to Do it"), false);
+  assert.equal(matchesConfirmPhrase("please I CONFIRM"), false);
+  assert.equal(matchesConfirmPhrase(""), false);
   assert.equal(matchesConfirmPhrase(undefined), false);
+  assert.equal(matchesConfirmPhrase(null), false);
 });
 
 test("canonical JSON ignores key order, so the same change always hashes the same", () => {
@@ -141,6 +149,8 @@ test("an unconfirmed write returns a prompt, not an error", () => {
   assert.ok(prompt);
   assert.equal(prompt.status, "confirmation_required");
   assert.equal(prompt.payloadHash, payloadHash(payload));
+  // A client that renders structured data alone must still learn the phrase.
+  assert.equal(prompt.confirmPhrase, CONFIRM_PHRASE);
   assert.ok(prompt.confirmationToken.includes("."));
   assert.ok(Date.parse(prompt.expiresAt) > Date.now());
 });
@@ -154,6 +164,30 @@ test("the phrase alone is not enough — the token is required", () => {
   });
   assert.equal(result?.kind, "error");
   assert.equal(result?.kind === "error" ? result.code : "", "CONFIRMATION_INVALID");
+});
+
+test("a present-but-wrong phrase is refused, never silently re-prompted", () => {
+  const result = gateWrite({
+    ctx: FULL_CTX,
+    tool: "set_plan_task",
+    summary: () => "summary",
+    input: { ...payload, confirm: "I confirm to Do it" } as never,
+  });
+  // Not a prompt: a second prompt would leave the user believing they approved.
+  assert.equal(result?.kind, "error");
+  assert.equal(
+    result?.kind === "error" ? result.code : "",
+    "CONFIRMATION_PHRASE_MISMATCH",
+  );
+  if (result?.kind !== "error") {
+    assert.fail("a wrong phrase must not mint a confirmation token");
+  }
+  // The refusal names the phrase, so a caller corrects itself in one step.
+  assert.ok(result.message.includes(CONFIRM_PHRASE));
+  assert.equal(
+    (result.details as { confirmPhrase?: string }).confirmPhrase,
+    CONFIRM_PHRASE,
+  );
 });
 
 test("phrase plus the matching token executes — nothing is returned to block it", () => {
@@ -345,6 +379,8 @@ async function renderWithFakeMcpServer(toolResult: Record<string, unknown>) {
       };
     if (specifier === "./run")
       return { runTool: async () => toolResult };
+    // The real constant, so the rendered instructions are the shipped ones.
+    if (specifier === "./phrase") return { CONFIRM_PHRASE, matchesConfirmPhrase };
     throw new Error(`Unexpected server.ts dependency: ${specifier}`);
   };
 
@@ -369,10 +405,11 @@ test("confirmation text includes the complete prompt for text-only clients", asy
     tool: "set_plan_task",
     summary: "Mark the assignment complete.",
     payloadHash: "a".repeat(64),
+    confirmPhrase: CONFIRM_PHRASE,
     confirmationToken: "signed-confirmation-token",
     expiresAt: "2026-12-05T00:05:00.000Z",
     instruction:
-      'Show this summary to the user. Only if they approve, call this tool again with the SAME arguments plus confirm: "I confirm to Do it" and the confirmationToken from this response.',
+      'Show this summary to the user. Only if they approve, call this tool again with the SAME arguments plus confirm: "I CONFIRM" and the confirmationToken from this response.',
   };
   const rendered = (await renderWithFakeMcpServer({
     kind: "confirmation",
@@ -385,7 +422,8 @@ test("confirmation text includes the complete prompt for text-only clients", asy
   const jsonBlock = text.match(/```json\n([\s\S]*?)\n```/);
 
   assert.ok(text.includes(prompt.confirmationToken));
-  assert.ok(text.includes("I confirm to Do it"));
+  assert.ok(text.includes(CONFIRM_PHRASE));
+  assert.equal(text.includes("I confirm to Do it"), false);
   assert.ok(jsonBlock, "the text result should carry a fenced JSON prompt block");
   assert.deepEqual(JSON.parse(jsonBlock[1]), prompt);
   assert.equal(rendered.structuredContent.confirmationToken, prompt.confirmationToken);
@@ -548,4 +586,37 @@ test("a case slip in the MCP URL is redirected to the real endpoint", () => {
 
 test("the token cap is a live-row cap, not a lifetime one", () => {
   assert.equal(MAX_ACTIVE_MCP_TOKENS, 10);
+});
+
+test("the phrase is defined once and every surface derives from it", () => {
+  // The literal used to be copied into the tool schema description, the server
+  // instructions, the gate's prompt and the Settings panel — four places to
+  // forget, and the schema description is what the MODEL reads, so a stale copy
+  // means the model types a phrase the server refuses. One constant, or none.
+  const root = join(process.cwd(), "src");
+  const sources: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.tsx?$/u.test(entry.name)) sources.push(full);
+    }
+  };
+  walk(root);
+
+  const carriers = sources
+    .filter((file) => readFileSync(file, "utf8").includes(CONFIRM_PHRASE))
+    .map((file) => file.slice(process.cwd().length + 1).replace(/\\/gu, "/"))
+    .sort();
+  assert.deepEqual(carriers, ["src/lib/mcp/phrase.ts"]);
+
+  // And the surfaces that quote it must interpolate the constant, not omit it.
+  for (const file of [
+    "src/lib/mcp/gate.ts",
+    "src/lib/mcp/input.ts",
+    "src/lib/mcp/server.ts",
+    "src/app/(workspace)/settings/_settings/connections-panel.tsx",
+  ]) {
+    assert.ok(READ(file).includes("CONFIRM_PHRASE"), `${file} must use the constant`);
+  }
 });
