@@ -46,8 +46,9 @@ import { FolderBreadcrumb, MoveToDialog, type FolderCrumb } from "./storage-fold
  *    because it sits inside a themed page rather than replacing it.
  *  - **No rail.** The registry's Shared/Starred/Recent rail described a product
  *    this is not; a source filter took its job, and the folder tree replaced
- *    the rest. The storage meter it also held is now the compact card the page
- *    passes through `meter`, because that meter belongs to the page's data.
+ *    the rest. The storage meter it also held now lives behind the page's
+ *    header info button, because that meter belongs to the page's data and is
+ *    asked from every view — not just from inside a listing.
  *  - **No upsell.** "Get 2 TB for $9.99/mo" described somebody else's product.
  *  - **No entry stagger.** A moving grid in a sheet reads as latency; the
  *    quiet transitions on hover, selection and the drop overlay carry the
@@ -217,8 +218,6 @@ export interface CloudFileManagerProps {
   filesLabel?: string;
   /** The compact meter under the toolbar. The page's ledger replaces it. */
   showUsage?: boolean;
-  /** The page's own storage card, above the listing. */
-  meter?: React.ReactNode;
   /** Render the folder cards and the New folder tile. */
   showFolders?: boolean;
   /** Render the breadcrumb. Only a folder level has a path. */
@@ -296,7 +295,6 @@ export function CloudFileManager({
   className,
   filesLabel = "Files",
   showUsage = true,
-  meter,
   showFolders,
   showBreadcrumb,
   folders = [],
@@ -705,9 +703,6 @@ export function CloudFileManager({
 
       {/* ── filter band (the page's FilterBar; absent in the picker) ── */}
       {filters ? <div className="min-w-0">{filters}</div> : null}
-
-      {/* ── the page's storage card (listing only) ───────── */}
-      {meter ? <div className="min-w-0">{meter}</div> : null}
 
       {/* ── storage meter (the picker's compact one) ────── */}
       {showUsage && usage ? (

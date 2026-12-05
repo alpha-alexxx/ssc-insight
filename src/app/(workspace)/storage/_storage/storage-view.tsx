@@ -5,6 +5,7 @@ import { ImageViewer } from "@/components/image-viewer";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
+import { Popover } from "@/components/popover";
 import { toast } from "@/components/toast-stack";
 import { sandAway, undoAway } from "@/components/sand-away";
 import { api } from "@/lib/api-client";
@@ -474,6 +475,34 @@ export function StorageView({
         status={<StorageStatusPill enabled />}
         actions={
           <>
+            {/* The meter lives here, not in the listing: a person asking "how
+                full am I" asks it from anywhere in the library, and the
+                listing stays a directory. Gated on `usage` so the panel never
+                opens on a half-loaded card. */}
+            {cloud.usage ? (
+              <Popover
+                side="bottom"
+                align="end"
+                width={320}
+                label="Storage usage"
+                trigger={
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    icon={<Icon name="info" size={13} />}
+                    aria-label="Storage usage"
+                  />
+                }
+              >
+                <StorageMeterCard
+                  usage={cloud.usage}
+                  summary={cloud.summary}
+                  trash={cloud.trash}
+                  onCleanUp={emptyTrash}
+                />
+              </Popover>
+            ) : null}
             <Button
               type="button"
               size="sm"
@@ -557,19 +586,6 @@ export function StorageView({
               allFolders={cloud.allFolders}
               usage={cloud.usage}
               showUsage={false}
-              // The listing's own meter: the compact storage card sits between
-              // the filter band and the files, which is where a person looking
-              // at a folder asks "how full am I". Overview keeps its ledger.
-              meter={
-                cloud.usage ? (
-                  <StorageMeterCard
-                    usage={cloud.usage}
-                    summary={cloud.summary}
-                    trash={cloud.trash}
-                    onCleanUp={emptyTrash}
-                  />
-                ) : null
-              }
               showFolders={location.view === "folder"}
               showBreadcrumb={location.view === "folder"}
               loading={cloud.isLoading && cloud.files.length === 0}
