@@ -234,9 +234,9 @@
     "semantic_hash": "d2a5b2b993d541828f7a18bc58f76d53"
   },
   "src/app/(workspace)/ask/_ask/ask-route.tsx": {
-    "mtime": 1796232664.63744,
-    "seen": 1796235734.8468285,
-    "ast_hash": "1a222a09f1162c3945380e7be1ce192f",
+    "mtime": 1796459908.9717045,
+    "seen": 1796460194.727533,
+    "ast_hash": "c17aed633467f82a520e8dc337167ad5",
     "semantic_hash": ""
   },
   "src/app/(workspace)/ask/error.tsx": {
@@ -1584,9 +1584,9 @@
     "semantic_hash": "1947219448bd14f343d802501c2edbba"
   },
   "src/components/icon.tsx": {
-    "mtime": 1796416741.315522,
-    "seen": 1796416830.624081,
-    "ast_hash": "c86fd1a25e2d551cc161dae8c61f1a9e",
+    "mtime": 1796417396.755716,
+    "seen": 1796422468.081286,
+    "ast_hash": "c7a5d34fd8d06796ba647a67c1b274a4",
     "semantic_hash": ""
   },
   "src/components/input.tsx": {
@@ -1818,9 +1818,9 @@
     "semantic_hash": "ac915d2f09079d9a3f432a7a258a61fb"
   },
   "src/components/page-header.tsx": {
-    "mtime": 1795950782.2420235,
-    "seen": 1796074587.2658536,
-    "ast_hash": "5720748b4562926bf4d2eb3de4afdc67",
+    "mtime": 1796458075.3115323,
+    "seen": 1796458269.6121445,
+    "ast_hash": "ba38766c0e29b7374e0b6ef92b815182",
     "semantic_hash": ""
   },
   "src/components/pagination.tsx": {
@@ -3276,15 +3276,15 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1796416540.3246562,
-    "seen": 1796416830.7468212,
-    "ast_hash": "579996a2599337d03d031efe708cd71b",
+    "mtime": 1796459938.9076347,
+    "seen": 1796460194.9706428,
+    "ast_hash": "bfa26a5f1a0683f66019c47551dc2903",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1796416540.3276577,
-    "seen": 1796416830.747212,
-    "ast_hash": "34035fe3220c6d826d6cd083303cb3d5",
+    "mtime": 1796459938.9191566,
+    "seen": 1796460194.970933,
+    "ast_hash": "2538309b838a9aee89b2567607a287a2",
     "semantic_hash": ""
   },
   "DESIGN.md": {
@@ -3306,9 +3306,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796416540.3286586,
-    "seen": 1796416830.7474804,
-    "ast_hash": "98aca57853fc5a6492a7225e2f224ff7",
+    "mtime": 1796453288.7167506,
+    "seen": 1796454220.5509274,
+    "ast_hash": "520104636066c81434a3fb022cb325c1",
     "semantic_hash": ""
   },
   "UI_AUDIT.md": {
@@ -3402,9 +3402,9 @@
     "semantic_hash": ""
   },
   "src/app/(workspace)/ask/_ask/AskMessage.tsx": {
-    "mtime": 1796139003.1560955,
-    "seen": 1796144433.8703425,
-    "ast_hash": "7e49f599577f4162abf65afee08b4796",
+    "mtime": 1796458010.6100433,
+    "seen": 1796458269.4953878,
+    "ast_hash": "3be8c066429c1e16abf91076f9f6e1c9",
     "semantic_hash": ""
   },
   "src/app/(workspace)/ask/_ask/ask-empty-state.tsx": {
@@ -3417,12 +3417,6 @@
     "mtime": 1795869840.7270858,
     "seen": 1796074587.2648714,
     "ast_hash": "044b63a324da38e8f906152ac6f5ed19",
-    "semantic_hash": ""
-  },
-  "src/app/(workspace)/ask/_ask/ask-view-hairline.tsx": {
-    "mtime": 1796306443.5389395,
-    "seen": 1796306760.7468486,
-    "ast_hash": "51136ff5c9d26958fb721c7a337d986d",
     "semantic_hash": ""
   },
   "src/app/(workspace)/settings/_settings/sections.ts": {
@@ -3456,9 +3450,9 @@
     "semantic_hash": ""
   },
   "tests/ask-context-panel.test.ts": {
-    "mtime": 1795874083.7848904,
-    "seen": 1796074587.2663662,
-    "ast_hash": "3ac0bab1ff72f32d5ce9ca5572b0ba98",
+    "mtime": 1796459935.6938243,
+    "seen": 1796460194.9514744,
+    "ast_hash": "945f1ef5938449b62991f48fc77c54e0",
     "semantic_hash": ""
   },
   "src/app/(workspace)/add/_add/form-helpers.tsx": {
@@ -3732,15 +3726,15 @@
     "semantic_hash": ""
   },
   "tests/ask-mobile-composer.test.ts": {
-    "mtime": 1796145623.9551103,
-    "seen": 1796145938.0326593,
-    "ast_hash": "d10c3ba1cfe78ea50d233a17c930c14c",
+    "mtime": 1796459935.6758235,
+    "seen": 1796460194.951481,
+    "ast_hash": "18058102a41f99d475c46c9467fca0ff",
     "semantic_hash": ""
   },
   "tests/ask-tool-flows.test.ts": {
-    "mtime": 1796306443.6006017,
-    "seen": 1796306760.8700197,
-    "ast_hash": "38e5942861a972da80aff92f55b25c25",
+    "mtime": 1796459935.7058232,
+    "seen": 1796460194.951486,
+    "ast_hash": "16981fe1528c9a8c8b97c5054574310a",
     "semantic_hash": ""
   },
   "tests/auth-surface-contract.test.ts": {
@@ -4374,9 +4368,9 @@
     "semantic_hash": ""
   },
   "tests/ask-composer-modes.test.ts": {
-    "mtime": 1796072420.5999944,
-    "seen": 1796074587.266364,
-    "ast_hash": "d3e819c4ebb28bcfab33b6083c2fc995",
+    "mtime": 1796459935.6598203,
+    "seen": 1796460194.9514678,
+    "ast_hash": "47cb0b167984cfef7c1363ee8cff9e16",
     "semantic_hash": ""
   },
   "AI_SDK_INTEGRATION_PLAN.md": {
@@ -5148,9 +5142,9 @@
     "semantic_hash": ""
   },
   "src/app/(workspace)/settings/_settings/connections-panel.tsx": {
-    "mtime": 1796411704.694512,
-    "seen": 1796416830.550052,
-    "ast_hash": "61ee7269220a61810dd7dd03596c2dc6",
+    "mtime": 1796453248.8807487,
+    "seen": 1796454220.4137616,
+    "ast_hash": "ea28ad432c7da132a9534bff342e165c",
     "semantic_hash": ""
   },
   "src/app/api/connections/[id]/route.ts": {
@@ -5184,21 +5178,21 @@
     "semantic_hash": ""
   },
   "src/lib/mcp/confirm-core.ts": {
-    "mtime": 1796411704.7450206,
-    "seen": 1796416830.6867263,
-    "ast_hash": "200e37ab9214496cccd0e1fafdc84b5b",
+    "mtime": 1796453145.147184,
+    "seen": 1796454220.5109599,
+    "ast_hash": "527a85c51c8aa103fba5c83fb2773406",
     "semantic_hash": ""
   },
   "src/lib/mcp/gate.ts": {
-    "mtime": 1796411704.7738533,
-    "seen": 1796416830.6867294,
-    "ast_hash": "ec456521f27fa185ac1d437a9f7bd505",
+    "mtime": 1796453180.312783,
+    "seen": 1796454220.5109627,
+    "ast_hash": "76fed77daeffd703eb46f12dde6c268e",
     "semantic_hash": ""
   },
   "src/lib/mcp/input.ts": {
-    "mtime": 1796411704.8068533,
-    "seen": 1796416830.686732,
-    "ast_hash": "a8478163fbc7d69631ff288fab42e29c",
+    "mtime": 1796453219.0682638,
+    "seen": 1796454220.5109646,
+    "ast_hash": "a9f16d68fc87d9fbea346066378ec4f1",
     "semantic_hash": ""
   },
   "src/lib/mcp/registry.ts": {
@@ -5220,9 +5214,9 @@
     "semantic_hash": ""
   },
   "src/lib/mcp/server.ts": {
-    "mtime": 1796411704.9607291,
-    "seen": 1796416830.686743,
-    "ast_hash": "e862c92cdeddc5206bc686efc2c4da09",
+    "mtime": 1796453233.7269704,
+    "seen": 1796454220.5114264,
+    "ast_hash": "60832a8ccea6d57d7c44762a76ef681b",
     "semantic_hash": ""
   },
   "src/lib/mcp/token-core.ts": {
@@ -5244,15 +5238,15 @@
     "semantic_hash": ""
   },
   "src/lib/mcp/tools/attempts.ts": {
-    "mtime": 1796411705.0207343,
-    "seen": 1796416830.686754,
-    "ast_hash": "a20f04a83a865328eee519b32e19b02b",
+    "mtime": 1796420398.3197126,
+    "seen": 1796422468.1333907,
+    "ast_hash": "12167ca55fe1c69713928aeac839f4ee",
     "semantic_hash": ""
   },
   "src/lib/mcp/tools/calendar.ts": {
-    "mtime": 1796411705.0227695,
-    "seen": 1796416830.6867561,
-    "ast_hash": "4c101b20ca8ba4bfb889e5559809dec2",
+    "mtime": 1796421822.9664755,
+    "seen": 1796422468.133394,
+    "ast_hash": "9de5444b5512fd651e57bc8c250aa5e1",
     "semantic_hash": ""
   },
   "src/lib/mcp/tools/files.ts": {
@@ -5268,9 +5262,9 @@
     "semantic_hash": ""
   },
   "src/lib/mcp/tools/plan.ts": {
-    "mtime": 1796411705.0597315,
-    "seen": 1796416830.6867642,
-    "ast_hash": "e99e041ec3f13202c6558b27294f99f3",
+    "mtime": 1796420383.7724295,
+    "seen": 1796422468.1338332,
+    "ast_hash": "260018eac1ba1f7abee1f864f31aac24",
     "semantic_hash": ""
   },
   "src/lib/mcp/tools/schedules.ts": {
@@ -5298,9 +5292,9 @@
     "semantic_hash": ""
   },
   "src/lib/mcp/types.ts": {
-    "mtime": 1796411705.076726,
-    "seen": 1796416830.6867788,
-    "ast_hash": "3362f939338b652ee5e8f70f9cc43a9d",
+    "mtime": 1796453204.1490977,
+    "seen": 1796454220.5133195,
+    "ast_hash": "05b2d2a1ce821a6e66a3d453e23a35a7",
     "semantic_hash": ""
   },
   "src/lib/queries/connections.ts": {
@@ -5316,9 +5310,9 @@
     "semantic_hash": ""
   },
   "tests/mcp.test.ts": {
-    "mtime": 1796416540.334658,
-    "seen": 1796416830.7294257,
-    "ast_hash": "093adb9013f1a9e2ee230303e4350006",
+    "mtime": 1796453510.3205385,
+    "seen": 1796454220.5411499,
+    "ast_hash": "efabbd8c530b9a9f7a2211b19818d1a2",
     "semantic_hash": ""
   },
   ".pi/mcp.json": {
@@ -5328,9 +5322,33 @@
     "semantic_hash": ""
   },
   "scripts/mcp-check.mjs": {
-    "mtime": 1796416181.306614,
-    "seen": 1796416830.5005767,
-    "ast_hash": "d99ac22b79832756b42fe309e6216155",
+    "mtime": 1796420426.9077816,
+    "seen": 1796422468.00235,
+    "ast_hash": "181110ab61f47ab2acd56a01f92946b6",
+    "semantic_hash": ""
+  },
+  "tests/mcp-check.test.ts": {
+    "mtime": 1796420752.3205414,
+    "seen": 1796422468.1617396,
+    "ast_hash": "b09fe20378a36e691d286e14f6476b94",
+    "semantic_hash": ""
+  },
+  "tests/mcp-tools.test.ts": {
+    "mtime": 1796421769.4921806,
+    "seen": 1796422468.1617427,
+    "ast_hash": "e5616c78091318c5234bb62d9a604ab0",
+    "semantic_hash": ""
+  },
+  "src/lib/mcp/phrase.ts": {
+    "mtime": 1796453130.1523511,
+    "seen": 1796454220.5109673,
+    "ast_hash": "70ace5ff7fd454919c05bb19afbbd0fb",
+    "semantic_hash": ""
+  },
+  "src/app/(workspace)/ask/_ask/ask-view.tsx": {
+    "mtime": 1796459909.0637658,
+    "seen": 1796460194.7280369,
+    "ast_hash": "121611c8c940ccc425cb8a47f3cf2c19",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -19,7 +19,7 @@ const mock = code(source("src/components/shared/ai/log-mock-flow.tsx"));
 const dialog = code(source("src/components/dialog.tsx"));
 const panels = code(source("src/app/(workspace)/ask/_ask/ask-tool-panels.tsx"));
 const parent = code(
-  source("src/app/(workspace)/ask/_ask/ask-view-hairline.tsx"),
+  source("src/app/(workspace)/ask/_ask/ask-view.tsx"),
 );
 
 test("TodoAiComposer seeds every suggestion field into editable review state", () => {

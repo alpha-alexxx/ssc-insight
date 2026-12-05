@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
  * its buttons sharing the line evenly), and from `md` the actions sit in
  * their own right-hand column at the title's top edge. The old flex-wrap
  * version let long titles and action clusters negotiate for one line, which
- * wrapped arbitrarily mid-title on phones. The compact density (/ask) stays
- * a single centered row.
+ * wrapped arbitrarily mid-title on phones. The compact density (/ask) keeps
+ * title and description inline, with the actions at the far right.
  */
 export function PageHeader({
   title,
@@ -38,18 +38,24 @@ export function PageHeader({
       className={cn(
         "border-b border-border",
         compact
-          ? "flex flex-nowrap items-center gap-2 pb-2"
+          ? "flex min-h-10 flex-nowrap items-center gap-2 pb-1"
           : "mb-5 grid grid-cols-1 gap-y-3 pb-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-x-4",
         className,
       )}
     >
-      <div className={cn("flex min-w-0 items-start", compact ? "gap-2" : "gap-3")}>
+      <div
+        className={cn(
+          "flex min-w-0",
+          compact ? "flex-1 items-center gap-2" : "items-start gap-3",
+        )}
+      >
         {icon && <div className="shrink-0 pt-0.5">{icon}</div>}
-        <div className="min-w-0">
+        <div className={cn("min-w-0", compact && "flex items-baseline gap-2")}>
           <h1
+            title={compact ? title : undefined}
             className={cn(
               "font-semibold tracking-tight text-foreground",
-              compact ? "truncate text-[1.1875rem] leading-7" : "text-xl",
+              compact ? "min-w-0 truncate text-base leading-6" : "text-xl",
             )}
           >
             {title}
@@ -58,7 +64,7 @@ export function PageHeader({
             <p
               className={cn(
                 "max-w-3xl leading-relaxed text-muted-foreground",
-                compact ? "hidden text-xs sm:mt-0.5 sm:block" : "mt-1.5 text-xs sm:text-[13px]",
+                compact ? "shrink-0 whitespace-nowrap text-xs" : "mt-1.5 text-xs sm:text-[13px]",
               )}
             >
               {description}
@@ -80,7 +86,7 @@ export function PageHeader({
         <div
           className={cn(
             compact
-              ? "flex shrink-0 items-center gap-1"
+              ? "ml-auto flex shrink-0 items-center gap-1"
               : "flex items-center gap-2 [&>*]:flex-1 md:flex-wrap md:justify-end md:[&>*]:flex-none",
           )}
         >
