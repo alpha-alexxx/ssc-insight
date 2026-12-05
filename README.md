@@ -286,13 +286,13 @@ Writes are deliberately narrow: `log_mock_attempt`, `create_task`, `update_task`
 
 ### Every write needs you to say so
 
-A write takes two calls. The first returns `status: "confirmation_required"` with a human summary, the exact payload hash and a token valid for five minutes — nothing is saved. Show that summary to the person asking, and only on their approval repeat the call with the identical arguments plus:
+A write takes two calls. The first returns `status: "confirmation_required"` with a human summary, the exact payload hash, the phrase to type and a token valid for five minutes — nothing is saved. Show that summary to the person asking, and only on their approval repeat the call with the identical arguments plus:
 
 ```json
-{ "confirm": "I confirm to Do it", "confirmationToken": "<from the first response>" }
+{ "confirm": "I CONFIRM", "confirmationToken": "<from the first response>" }
 ```
 
-The token is bound to that exact payload, so changing one value — a score, a date, a task id — invalidates it (`CONFIRMATION_INVALID`) and the change must be approved again. Expiry, a different tool, or a different account invalidates it too. The phrase is case- and spacing-insensitive: it forces a human-facing step, while the payload binding is what actually prevents a swap.
+The phrase is matched **exactly, capitals included**: `I confirm`, `i confirm` and `I CONFIRM!` are refused with `CONFIRMATION_PHRASE_MISMATCH`, and only outer spacing is forgiven. The capitals are the friction — a lowercase sentence is something a bot writes while narrating, so folding case would let prose authorise a write. The token is bound to that exact payload, so changing one value — a score, a date, a task id — invalidates it (`CONFIRMATION_INVALID`) and the change must be approved again. Expiry, a different tool, or a different account invalidates it too; the payload binding is what actually prevents a swap. A confirmation is **not single-use**: an identical replay inside the five-minute window still passes, because the stateless transport keeps no nonce store.
 
 > [!NOTE]
 > The endpoint answers `401` for any missing, unknown, revoked or expired token — one sentence, no oracle. Reads and writes are rate-limited on the same two-layer budget as the rest of the API, keyed by the token's account. During `MAINTENANCE_MODE` it answers the normal JSON `503`.

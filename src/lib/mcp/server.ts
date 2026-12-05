@@ -1,6 +1,7 @@
 import "server-only";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { CONFIRM_PHRASE } from "./phrase";
 import { MCP_TOOLS } from "./registry";
 import { runTool } from "./run";
 import type { ToolContext, ToolResult } from "./types";
@@ -28,7 +29,7 @@ const INSTRUCTIONS = [
   "This server reads and updates a private SSC CGL preparation tracker.",
   "Reads are safe and complete: analytics, saved mocks, the built-in study plan, personal tasks, custom schedules, targets, the exam catalog and cloud files.",
   "Writes are limited to logging a mock, personal tasks, plan progress, schedule rows and targets. There is no delete, no trash purge and no backup replace.",
-  "Every write needs two calls. The first returns status 'confirmation_required' with a summary and a confirmationToken and changes nothing. Show that summary to the user verbatim; only if they approve, repeat the call with the identical arguments plus confirm: \"I confirm to Do it\" and the confirmationToken. Never invent the phrase on the user's behalf.",
+  `Every write needs two calls. The first returns status 'confirmation_required' with a summary, the phrase to confirm and a confirmationToken and changes nothing. Show that summary to the user verbatim; only if they approve, repeat the call with the identical arguments plus confirm: "${CONFIRM_PHRASE}" and the confirmationToken. The phrase is case-sensitive. Never invent it on the user's behalf.`,
   "A read-only token cannot write at all. Everything is scoped to the token's owner: never ask for or supply a user id.",
 ].join(" ");
 

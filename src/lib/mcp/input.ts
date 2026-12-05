@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CONFIRM_PHRASE } from "./phrase";
 
 /**
  * Input schemas for MCP tools.
@@ -16,7 +17,7 @@ export const confirmationFields = {
     .max(200)
     .optional()
     .describe(
-      "The exact sentence the user typed to authorise this change: 'I confirm to Do it'. Omit on the first call — the server answers with a summary and a confirmationToken.",
+      `Type exactly "${CONFIRM_PHRASE}" — case-sensitive — to authorise this change. Omit on the first call: the server then answers with a summary, the phrase and a confirmationToken and changes nothing. Any other value is refused with CONFIRMATION_PHRASE_MISMATCH.`,
     ),
   confirmationToken: z
     .string()
