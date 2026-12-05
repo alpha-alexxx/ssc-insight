@@ -3144,15 +3144,15 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1796478539.5137305,
-    "seen": 1796479612.3615627,
-    "ast_hash": "74e79df491cea88e843bcd3303ac9d29",
+    "mtime": 1796505565.0199375,
+    "seen": 1796507690.9857445,
+    "ast_hash": "f312afbd1ea97df705add68c9dbbf401",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1796478388.8847053,
-    "seen": 1796479612.3615646,
-    "ast_hash": "a8fc69b33510e8603118f722eae1ab39",
+    "mtime": 1796505564.9842503,
+    "seen": 1796507690.9857466,
+    "ast_hash": "1b1d864918933360f67dc25f37ce0882",
     "semantic_hash": ""
   },
   "DESIGN.md": {
@@ -3696,9 +3696,9 @@
     "semantic_hash": ""
   },
   "src/components/progress-ring.tsx": {
-    "mtime": 1795939725.2258916,
-    "seen": 1796074587.2658706,
-    "ast_hash": "423c1933e6fffd2e79f47e37990ddd23",
+    "mtime": 1796506882.7818525,
+    "seen": 1796507690.9157548,
+    "ast_hash": "59d6d69226484ac3171bda847504bcc8",
     "semantic_hash": ""
   },
   "src/app/(workspace)/calendar/_calendar/calendar/year-heatmap.tsx": {
@@ -4115,12 +4115,6 @@
     "ast_hash": "47cb0b167984cfef7c1363ee8cff9e16",
     "semantic_hash": ""
   },
-  ".kilo/plans/1796126467723-sidebar-header-trigger.md": {
-    "mtime": 1796135489.4512882,
-    "seen": 1796144434.2065606,
-    "ast_hash": "34678c183ea3b41fb368f2bbb5e0df7f",
-    "semantic_hash": ""
-  },
   "src/app/(workspace)/error-log/_error-log/error-log-model.ts": {
     "mtime": 1796149382.3754895,
     "seen": 1796151319.4669127,
@@ -4218,9 +4212,9 @@
     "semantic_hash": ""
   },
   "src/components/shared/files/cloud-file-manager.tsx": {
-    "mtime": 1796469330.8401177,
-    "seen": 1796474764.5358922,
-    "ast_hash": "ab89df526ff58715ab24e9dce7b1f8ac",
+    "mtime": 1796502424.1434526,
+    "seen": 1796507690.918107,
+    "ast_hash": "68e9bfd4a6c58c9d4e727d25ac3f26be",
     "semantic_hash": ""
   },
   "src/components/shared/files/cloud-picker-sheet.tsx": {
@@ -4296,9 +4290,9 @@
     "semantic_hash": ""
   },
   "src/lib/storage/file-view.ts": {
-    "mtime": 1796469330.845126,
-    "seen": 1796474764.5835986,
-    "ast_hash": "ca3b2cf401479226500c84d49f652d63",
+    "mtime": 1796506882.6813495,
+    "seen": 1796507690.9612837,
+    "ast_hash": "18edd4f91479d222644f86cdb4e3ff87",
     "semantic_hash": ""
   },
   "src/lib/storage/keys-core.ts": {
@@ -4422,9 +4416,9 @@
     "semantic_hash": ""
   },
   "src/app/(workspace)/storage/_storage/storage-view.tsx": {
-    "mtime": 1796469330.8371255,
-    "seen": 1796474764.4826713,
-    "ast_hash": "e7831572887c65c1acf543fde5357ba2",
+    "mtime": 1796502369.1064808,
+    "seen": 1796507690.8675816,
+    "ast_hash": "70137fa66c32a9ed2bdc26a97ca34203",
     "semantic_hash": ""
   },
   "src/app/(workspace)/storage/error.tsx": {
@@ -4752,9 +4746,9 @@
     "semantic_hash": ""
   },
   "src/components/shared/files/file-card.tsx": {
-    "mtime": 1796469330.841121,
-    "seen": 1796474764.536048,
-    "ast_hash": "fdac23a0775f9b2cd572ee54d39acb38",
+    "mtime": 1796498209.406227,
+    "seen": 1796507690.9182596,
+    "ast_hash": "6327cb7c5b1a89560c8e4708d5a4c8e0",
     "semantic_hash": ""
   },
   "src/components/shared/files/folder-section.tsx": {
@@ -4997,12 +4991,6 @@
     "ast_hash": "efabbd8c530b9a9f7a2211b19818d1a2",
     "semantic_hash": ""
   },
-  ".pi/mcp.json": {
-    "mtime": 1796414751.7048175,
-    "seen": 1796416830.4971316,
-    "ast_hash": "026377e1bda477adc728830aab351822",
-    "semantic_hash": ""
-  },
   "scripts/mcp-check.mjs": {
     "mtime": 1796420426.9077816,
     "seen": 1796422468.00235,
@@ -5034,9 +5022,9 @@
     "semantic_hash": ""
   },
   "src/app/(workspace)/storage/_storage/storage-meter-card.tsx": {
-    "mtime": 1796479577.5571208,
-    "seen": 1796479612.2666328,
-    "ast_hash": "c2137468dc5d38e8ef320e78bc3a5844",
+    "mtime": 1796507241.152354,
+    "seen": 1796507690.8671408,
+    "ast_hash": "23dfe5a4125a6f567448476bd5a3c636",
     "semantic_hash": ""
   },
   "src/app/(workspace)/storage/_storage/upload-dock.tsx": {
@@ -5058,9 +5046,9 @@
     "semantic_hash": ""
   },
   "src/components/storage.tsx": {
-    "mtime": 1796479445.6390796,
-    "seen": 1796479612.3123596,
-    "ast_hash": "5fa9e86e58972493a959101485699e66",
+    "mtime": 1796480598.0161376,
+    "seen": 1796507690.9241352,
+    "ast_hash": "84e9ee67e42fe0a6f73305e4c3b2291d",
     "semantic_hash": ""
   },
   "tests/storage-image-host.test.ts": {
