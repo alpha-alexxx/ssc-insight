@@ -24,7 +24,7 @@ const dataPanelSource = source("src/app/(workspace)/settings/_settings/data-pane
 const securitySource = source("src/app/(workspace)/settings/_settings/security-panel.tsx");
 const targetsSource = source("src/app/(workspace)/settings/_settings/targets-panel.tsx");
 const remindersSource = source("src/app/(workspace)/settings/_settings/reminders-panel.tsx");
-const mockFormSource = source("src/app/(workspace)/add/_add/mock-form.tsx");
+const mockFormSource = source("src/app/(workspace)/add/_add/mock-form-v2.tsx");
 const calendarViewSource = source(
   "src/app/(workspace)/calendar/_calendar/calendar-view.tsx",
 );
@@ -316,13 +316,8 @@ test("Task 5B action clusters and stacked footers use their audited roles", () =
   // auth action, each with a destructive left of its cancel.
   assert.equal(securitySource.match(/<Dialog\b/g)?.length ?? 0, 5);
   assert.equal(securitySource.match(/variant="destructive"/g)?.length ?? 0, 3);
-  // Mock form (Hairline rebuild): the sticky footer keeps a wrapping,
-  // phone-safe actions cluster instead of the legacy .action-row-stack role.
-  assert.match(
-    mockFormSource,
-    /sticky bottom-0[\s\S]*?className="flex flex-wrap gap-3 sm:w-auto"/,
-  );
-  // …and the import actions keep a wrapping row instead of .action-row.
+  // Mock form (Hairline rebuild): the import actions keep a wrapping,
+  // phone-safe row instead of the legacy .action-row role.
   assert.match(mockFormSource, /className="mt-5 flex flex-wrap gap-3"/);
 });
 
@@ -342,12 +337,12 @@ test("Task 5B mixed input, slider, time, and score rows stay role-appropriate", 
     remindersSource.lastIndexOf("<RevealItem", quietHoursStart),
     remindersSource.indexOf("{formState.errors.quietHours"),
   );
+  const footerStart = mockFormSource.indexOf(
+    'className="mt-4 flex flex-wrap items-center justify-between gap-3"',
+  );
   const scoreSummary = mockFormSource.slice(
-    mockFormSource.indexOf('className="sticky bottom-0'),
-    mockFormSource.indexOf(
-      'className="flex flex-wrap gap-3 sm:w-auto"',
-      mockFormSource.indexOf('className="sticky bottom-0'),
-    ),
+    footerStart,
+    mockFormSource.indexOf("</div>", footerStart),
   );
 
   assert.match(tierTargetControls, /flex flex-wrap items-end/);
@@ -401,8 +396,7 @@ test("Task 5B presentation edits preserve audited handlers, conditions, and labe
     "onClick={importPaste}",
     "onClick={() => void importWithAi()}",
     "onSubmit={save}",
-    "loading={busy}",
-    '"Saving…"',
+    "pending: \"Saving…\"",
   ]) {
     assert.ok(mockFormSource.includes(fragment), `mock form contract lost: ${fragment}`);
   }

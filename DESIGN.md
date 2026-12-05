@@ -8,9 +8,8 @@ Tailwind v4) — no values are invented.
 
 > **Status:** skeleton. The "Six brand colors" and "Two styles" sections are
 > complete and authoritative. The "shadcn semantic token bridge" and "chart
-> aliases" sections record the current state plus the proposed fixes pending
-> the decisions in `UI_AUDIT.md` §10. The component decision table is filled in
-> as each layer migrates.
+> aliases" sections record the current state plus the proposed fixes. The
+> component decision table is filled in as each layer migrates.
 
 ---
 
@@ -48,7 +47,7 @@ in oklab color-mix); all other palettes set both to `none`.
 
 ## 2. Two styles: mira (default) and sera (override)
 
-> **Naming note (pending decision 1 in `UI_AUDIT.md` §10):** the task refers to
+> **Naming note:** the task refers to
 > "Vega" and "Lyra" styles. The shadcn registry exposes only `new-york` +
 > `default` (no `vega`/`lyra`). The repo's `globals.css` defines two styles
 > `mira` and `sera`, switched via `data-style` on `<html>`. `"vega"` survives

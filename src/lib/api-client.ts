@@ -1,8 +1,8 @@
 /**
  * Shared JSON fetch helper for the private workspace.
  *
- * Extracted from mock-form.tsx (Phase 13, maintainability): both the
- * dashboard and the mock form call the API, so the client belongs in lib/.
+ * Both the dashboard and the mock form call the API through this helper, so
+ * the client belongs in lib/.
  * Dispatches global session events so PrivateWorkspace can react to
  * expired sessions and unavailable auth before showing stale data.
  *
