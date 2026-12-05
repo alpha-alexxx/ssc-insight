@@ -47,6 +47,14 @@ export interface StorageProps {
   upgradeLabel?: string;
   /** Show the roomy trunk (a plan with plenty of space). */
   roomy?: boolean;
+  /**
+   * Draw the animated stage. `false` renders the same card without it — the
+   * mood line, the numbers, the split bar, the legend and the actions, but no
+   * scene — for a host that needs a meter rather than a picture. Local
+   * adaptation for SSC Insight's `/storage` listing, where the figures sit
+   * between the filter band and the files and must not push them off screen.
+   */
+  showStage?: boolean;
   /** What the raccoon is called in his lines. */
   name?: string;
   className?: string;
@@ -161,6 +169,7 @@ export function Storage({
   onUpgrade,
   upgradeLabel = "Upgrade",
   roomy = false,
+  showStage = true,
   name = "Pack",
   className = "",
 }: StorageProps) {
@@ -202,21 +211,23 @@ export function Storage({
       {/* Its natural width where the parent sizes to its content, without forcing it on narrow screens. */}
       <div aria-hidden="true" data-natural-width className="grid h-0" style={{ gridTemplateColumns: "minmax(0, 380px)" }} />
       <div className="@container w-full">
-        <div className="relative overflow-clip rounded-[22px] text-primary-foreground" style={STAGE}>
-          <Scene>
-            <PackSprite mode={mode} reduced={reduced} />
-          </Scene>
-          <p className="absolute left-3.5 top-3 z-10 text-[12.5px] font-medium text-primary-foreground/85">
-            <TextMorph>{mood}</TextMorph>
-          </p>
-        </div>
+        {showStage ? (
+          <div className="relative overflow-clip rounded-[22px] text-primary-foreground" style={STAGE}>
+            <Scene>
+              <PackSprite mode={mode} reduced={reduced} />
+            </Scene>
+            <p className="absolute left-3.5 top-3 z-10 text-[12.5px] font-medium text-primary-foreground/85">
+              <TextMorph>{mood}</TextMorph>
+            </p>
+          </div>
+        ) : null}
 
-        <div className="px-3 pb-1 pt-3">
+        <div className={showStage ? "px-3 pb-1 pt-3" : "px-3 pb-1.5 pt-2"}>
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id={`${baseId}-title`} className="text-[15px] font-medium tracking-[-0.01em]">
+            <h2 id={`${baseId}-title`} className="text-[13.5px] font-medium tracking-[-0.01em]">
               Storage
             </h2>
-            <p className={`text-[12.5px] ${full ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}>
+            <p className={`text-[12px] ${full ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}>
               <span className="font-medium text-foreground">
                 <Size n={used} />
               </span>{" "}
@@ -226,7 +237,7 @@ export function Storage({
 
           {/* what it's used by: one bar, one segment per kind, and the space left */}
           <div
-            className="mt-2.5 flex h-2.5 w-full gap-[2px] overflow-clip rounded-full"
+            className={`flex w-full gap-[2px] overflow-clip rounded-full ${showStage ? "mt-2.5 h-2.5" : "mt-2 h-2"}`}
             role="meter"
             aria-label="Storage used"
             aria-valuemin={0}
@@ -248,7 +259,7 @@ export function Storage({
             ))}
           </div>
           {kinds.length > 0 && (
-            <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-muted-foreground">
+            <ul className={`flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground ${showStage ? "mt-2 text-[12px]" : "mt-1.5 text-[11.5px]"}`}>
               {kinds.map((k, i) => (
                 <li key={k.id} className="flex items-center gap-1.5">
                   <span className="size-2 rounded-full" style={{ background: k.color ?? CHART[i % CHART.length] }} />
@@ -270,14 +281,14 @@ export function Storage({
         </div>
 
         {(onCleanUp || onUpgrade) && (
-          <div className="flex gap-2 px-2 pb-1 pt-3">
+          <div className={`flex gap-2 ${showStage ? "px-2 pb-1 pt-3" : "px-3 pb-0.5 pt-2"}`}>
             {onCleanUp && (
               <StatusButton
                 variant="outline"
                 status={clean}
                 labels={{ idle: cleanUpLabel, pending: "Cleaning up", success: "Cleaned up", error: "Try again" }}
                 onClick={() => run(onCleanUp, setClean)}
-                className="h-10 flex-1 text-[13.5px]"
+                className={showStage ? "h-10 flex-1 text-[13.5px]" : "h-8 flex-1 text-[12px]"}
               />
             )}
             {onUpgrade && !roomy && (

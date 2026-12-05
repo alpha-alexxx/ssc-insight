@@ -10,26 +10,22 @@ import { cn } from "@/lib/utils";
  * The library's storage meter, inside the file-manager view.
  *
  * Built on Hairline's `storage` block (`components/storage.tsx`, installed from
- * `@hairline/storage`): Pack the raccoon leans on a suitcase that bulges at
- * 90 %, the numbers roll, and the split bar says what the space is used by.
- * What this wrapper owns is everything that block cannot know:
+ * `@hairline/storage`) — the rolling numbers, the split bar by kind and the
+ * Clean-up action — with the animated stage switched OFF. The block ships a
+ * raccoon and a suitcase to make "nearly full" feel like something; here the
+ * card sits between the filter band and the files, where a picture of a
+ * raccoon would push the actual library down the page to say something the
+ * numbers already say. `showStage={false}` is a local adaptation on the block
+ * (documented in its props), not a crop or a CSS hack.
  *
  *  - **It speaks this library's language.** `used`/`limit` are the real quota,
  *    `kinds` are the five buckets the page filters by, coloured with the same
  *    `--chart-N` hues the ledger and the category tiles already use, so the
  *    card re-hues with the palette instead of pinning five pastels.
- *  - **It is the meter for a listing, next to the files.** The page's overview
- *    keeps its ledger (ring, file cap, Trash). Here the card is deliberately
- *    compact: the whole block is capped at half the width so the stage reads
- *    as a scene rather than a hero image, its 28 px card is flattened to the
- *    listing's 12 px sections, and `!max-w-none` beats the block's own
- *    arbitrary `max-w-[380px]` (which equal specificity would tie with).
- *  - **The stage is painted in both themes.** The block's stage is a solid
- *    `--primary` band. On this app's ink palette that is white, and the art's
- *    keyed background came from a light render, so the scene would float in
- *    a white rectangle. The stage therefore takes the same `bg-[image:…]`
- *    linear-gradient pair `components/icon-drive.tsx` uses — white in light,
- *    near-black in dark — with the carousel slats kept in light.
+ *  - **It is a strip, not a panel.** The heading, the used-of-limit reading,
+ *    the split bar and the legend are the whole card; the block's 28 px radius
+ *    is flattened to the listing's 12 px, and its 380 px column is kept so the
+ *    strip reads as a strip rather than stretching across the page.
  *  - **It has no Upgrade.** There is no bigger plan to buy in this app — the
  *    quota is the deployment's. `onUpgrade` is never passed, which is what
  *    removes the button (and with it the "roomy trunk" state), rather than
@@ -45,16 +41,6 @@ import { cn } from "@/lib/utils";
  * invisible. The block's bar is the QUOTA meter; the legend underneath is
  * where the composition shows, as percentages of what is stored — which is
  * the question "what is filling it" actually asks.
- */
-
-/**
- * The stage's colour is the block's own.
- *
- * It is a solid `--primary` band written as an inline style, which in this app
- * means ink in the light theme and a pale stage in the dark one. That inversion
- * is deliberate in the block (a lit stage, a dark scene) and an inline style
- * cannot be beaten by a utility without `!important` gymnastics — so it is left
- * exactly as shipped rather than half-overridden.
  */
 
 export function StorageMeterCard({
@@ -97,12 +83,13 @@ export function StorageMeterCard({
 
   return (
     <div className={cn("min-w-0", className)}>
-      {/* The block sizes and paints itself: one compact card, its own 380 px
-          column, at the listing's flatter radius. Stretching it to the full
-          listing width is what turned the stage into a hero image — the shrink
-          is the "compact version", not a crop of the artwork. Its stage colour
-          follows `--primary`, which is ink here in light and a pale stage in
-          dark: that inversion is the block's own design, so it is left alone. */}
+      {/* `showStage={false}` is the whole difference from the registry block:
+          the same rolling figures, split bar, legend and Clean-up action, in a
+          strip that does not push the library down the page. With no scene to
+          frame, the block's 380 px column is not needed either — a meter strip
+          spans the listing it measures — and `max-w-none!` is the trailing
+          important Tailwind v4 requires to beat the block's own arbitrary
+          `max-w-[380px]`. Its 28 px radius is flattened to the listing's 12 px. */}
       <Storage
         used={usage.usedBytes}
         limit={usage.quotaBytes}
@@ -112,7 +99,8 @@ export function StorageMeterCard({
           bytes,
           color,
         }))}
-        className="rounded-xl"
+        showStage={false}
+        className="max-w-none! rounded-xl"
         {...cleanUpProps}
       />
     </div>
