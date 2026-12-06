@@ -191,6 +191,7 @@ import {
   WandSparklesIcon,
   WrapTextIcon,
 } from "@animateicons/react/lucide";
+import { LinkIcon } from "lucide-react";
 
 export type IconName =
   // navigation & views
@@ -325,6 +326,7 @@ export type IconName =
   | "reasoning"
   | "english"
   | "ga"
+  | "link"
   | "computer";
 
 /**
@@ -481,6 +483,7 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   storage: toIcon(Database01),
   ban: toIcon(BanIcon),
   circleSlash: toIcon(CircleSlashIcon),
+  link: toIcon(LinkIcon),
 };
 
 export type IconTone =
