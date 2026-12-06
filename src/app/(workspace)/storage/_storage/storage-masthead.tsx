@@ -45,7 +45,7 @@ export function StorageMasthead({
   const active = view === "recent" || view === "overview" ? view : "all";
 
   return (
-    <header className={cn("border-b border-border pb-4", className)}>
+    <header className={cn("border-b border-border pb-5", className)}>
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <h1 className="font-serif text-[26px] font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-[30px]">
@@ -53,7 +53,7 @@ export function StorageMasthead({
           </h1>
           {/* A div, not a <p>: the live-status pill renders a styled <div>, and
               a <div> inside a <p> is invalid HTML that breaks hydration. */}
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-muted-foreground">
+          <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] text-muted-foreground">
             {status}
             <span aria-hidden="true" className="text-muted-foreground/40">
               ·
@@ -82,7 +82,7 @@ export function StorageMasthead({
         ) : null}
       </div>
 
-      <div className="mt-4">
+      <div className="mt-5">
         <SegmentedControl
           label="Storage view"
           size="md"

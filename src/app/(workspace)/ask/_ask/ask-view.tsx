@@ -35,7 +35,7 @@ import {
   MAX_ATTACHED_IMAGES,
 } from "@/components/shared/ai/image";
 import { CloudPickerSheet } from "@/components/shared/files/cloud-picker-sheet";
-import { uploadCloudFile } from "@/lib/queries/files";
+import { useCloudUploads, useUploadSurface } from "@/components/shared/files/cloud-upload-provider";
 import {
   PLANNING_DATE_PRESETS,
   calendarDateToIso,
@@ -228,6 +228,13 @@ export function AskView({
   storageEnabled: boolean;
 }) {
   const ai = useAiWorkspace();
+  const { upload: runUpload } = useCloudUploads();
+  useUploadSurface();
+  const attachmentGeneration = React.useRef(0);
+  React.useLayoutEffect(() => {
+    attachmentGeneration.current += 1;
+    return () => { attachmentGeneration.current += 1; };
+  }, [ai.chat.history.activeId]);
   usePlanData();
   const online = useOnline();
 
@@ -269,6 +276,11 @@ export function AskView({
   /** Attachments prepared for the next turn (already downscaled). Chat sends
    * them with the turn; Mock reads them as the run's screenshots. */
   const [attachments, setAttachments] = React.useState<ChatAttachment[]>([]);
+  const [attachmentScope, setAttachmentScope] = React.useState(ai.chat.history.activeId);
+  if (attachmentScope !== ai.chat.history.activeId) {
+    setAttachmentScope(ai.chat.history.activeId);
+    setAttachments([]);
+  }
   /** The composer's Cloud Storage picker. */
   const [cloudPickerOpen, setCloudPickerOpen] = React.useState(false);
   /** Todos apply for real, so the transcript gets a receipt, not an approval. */
@@ -622,7 +634,9 @@ export function AskView({
         return;
       }
       if (room <= 0) return;
+      const started = attachmentGeneration.current;
       const prepared = await prepareImages(files.slice(0, room), existing);
+      if (started !== attachmentGeneration.current) return;
       if (!prepared.length) {
         rejected("Only PNG, JPEG or WebP screenshots can be sent.");
         return;
@@ -664,23 +678,24 @@ export function AskView({
       for (const chip of staged) {
         try {
           const blob = await (await fetch(chip.dataUrl)).blob();
-          const result = await uploadCloudFile({
-            file: new File([blob], chip.name, { type: "image/jpeg" }),
-            source: "chat",
-          });
+          const [result] = await runUpload([
+            new File([blob], chip.name, { type: "image/jpeg" }),
+          ], "chat");
+          if (started !== attachmentGeneration.current) continue;
           setAttachments((current) =>
             current.map((item) =>
               item.id === chip.id
                 ? {
                     ...item,
-                    cloudId: result.file.id,
-                    previewUrl: result.file.url ?? item.previewUrl,
+                    cloudId: result.id,
+                    previewUrl: result.url ?? item.previewUrl,
                     status: "ready" as const,
                   }
                 : item,
             ),
           );
         } catch (error) {
+          if (started !== attachmentGeneration.current) continue;
           setAttachments((current) =>
             current.map((item) =>
               item.id === chip.id
@@ -698,7 +713,7 @@ export function AskView({
         }
       }
     },
-    [mode, attachments.length, visionEnabled, storageEnabled, seatCap],
+    [mode, attachments.length, visionEnabled, storageEnabled, seatCap, runUpload],
   );
 
   const removeAttachment = (id: string) => {

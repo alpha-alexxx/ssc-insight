@@ -4,6 +4,7 @@ import * as React from "react";
 import { Sheet } from "@/components/sheet";
 import { Button } from "@/components/button";
 import { useCloudFiles } from "@/components/use-cloud-files";
+import { useUploadSurface } from "./cloud-upload-provider";
 import type { CloudFileView } from "@/lib/storage/file-view";
 import { FileStage } from "./file-stage";
 import {
@@ -42,6 +43,12 @@ export function CloudPickerSheet({
   // Breadcrumbs in a 560px sheet would cost more than they explain, and the
   // question here is "which screenshot", not "where does it live".
   const cloud = useCloudFiles({ enabled: open, everywhere: true });
+  useUploadSurface(open);
+  const generation = React.useRef(0);
+  React.useLayoutEffect(() => {
+    generation.current += 1;
+    return () => { generation.current += 1; };
+  }, [open]);
   const [selected, setSelected] = React.useState<string[]>([]);
   const [query, setQuery] = React.useState("");
   const [source, setSource] = React.useState<CloudSourceFilter>("all");
@@ -137,20 +144,24 @@ export function CloudPickerSheet({
             onSelectedChange={setSelected}
             maxSelection={seats}
             uploading={cloud.uploading}
+            uploadAccept="image/png,image/jpeg,image/webp"
+            uploadMaxFiles={Math.max(0, seats - selected.length)}
             onUpload={(files) => {
+              const started = generation.current;
               setFailure(null);
               void cloud
                 .upload(files, "chat")
                 .then((uploaded) => {
+                  if (generation.current !== started) return;
                   // Uploading inside the picker means "use this now", so the
                   // new files are seated immediately, up to the cap.
-                  const room = Math.max(0, seats - selected.length);
                   setSelected((current) => [
                     ...current,
-                    ...uploaded.slice(0, room).map((file) => file.id),
+                    ...uploaded.slice(0, Math.max(0, seats - current.length)).map((file) => file.id),
                   ]);
                 })
                 .catch((error: unknown) => {
+                  if (generation.current !== started) return;
                   setFailure(
                     error instanceof Error
                       ? error.message

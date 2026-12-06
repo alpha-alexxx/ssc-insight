@@ -122,6 +122,8 @@ export type UploadCloudFileInput = {
   folderId?: string | null;
   /** How far the bytes have got, throttled to one call per percent. */
   onProgress?: (fraction: number) => void;
+  /** Preparation and server confirmation are distinct from bytes transferred. */
+  onPhase?: (phase: "preparing" | "uploading" | "saving") => void;
   /** Cancels the request; the storage page's per-file Cancel button uses it. */
   signal?: AbortSignal;
 };
@@ -159,6 +161,7 @@ export function uploadCloudFile({
   source = "chat",
   folderId = null,
   onProgress,
+  onPhase,
   signal,
 }: UploadCloudFileInput): Promise<CloudFileUploadResult> {
   return new Promise<CloudFileUploadResult>((resolve, reject) => {
@@ -179,6 +182,7 @@ export function uploadCloudFile({
       if (event.lengthComputable && event.total > 0)
         onProgress?.(Math.min(1, event.loaded / event.total));
     };
+    xhr.upload.onload = () => onPhase?.("saving");
 
     const detach = () => signal?.removeEventListener("abort", onAbort);
     const onAbort = () => {
@@ -225,6 +229,7 @@ export function uploadCloudFile({
       reject(new ApiError("Upload cancelled.", 0, "UPLOAD_CANCELLED"));
     };
 
+    onPhase?.("uploading");
     xhr.send(body);
   });
 }
@@ -243,9 +248,11 @@ export async function uploadLargeCloudFile({
   source = "library",
   folderId = null,
   onProgress,
+  onPhase,
   signal,
 }: UploadCloudFileInput): Promise<CloudFileUploadResult> {
   if (signal?.aborted) throw new ApiError("Upload cancelled.", 0, "UPLOAD_CANCELLED");
+  onPhase?.("preparing");
   const sha256 = await crypto.subtle
     .digest("SHA-256", await file.arrayBuffer())
     .then((digest) =>
@@ -254,6 +261,7 @@ export async function uploadLargeCloudFile({
       ).join(""),
     );
 
+  if (signal?.aborted) throw new ApiError("Upload cancelled.", 0, "UPLOAD_CANCELLED");
   const presign = await api<{
     uploadUrl: string;
     objectKey: string;
@@ -261,6 +269,7 @@ export async function uploadLargeCloudFile({
     expiresInSeconds: number;
   }>("/api/files/presign", {
     method: "POST",
+    signal,
     body: JSON.stringify({
       name: file.name,
       contentType: file.type,
@@ -270,6 +279,8 @@ export async function uploadLargeCloudFile({
     }),
   });
 
+  if (signal?.aborted) throw new ApiError("Upload cancelled.", 0, "UPLOAD_CANCELLED");
+  onPhase?.("uploading");
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", presign.uploadUrl);
@@ -316,8 +327,10 @@ export async function uploadLargeCloudFile({
 
   if (signal?.aborted) throw new ApiError("Upload cancelled.", 0, "UPLOAD_CANCELLED");
 
+  onPhase?.("saving");
   return api<CloudFileUploadResult>("/api/files/complete", {
     method: "POST",
+    signal,
     body: JSON.stringify({
       objectKey: presign.objectKey,
       name: file.name,

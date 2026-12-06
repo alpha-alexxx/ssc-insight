@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useRef, useState, type RefObject } from "react";
+import { useCallback, useRef, useState } from "react";
 import { toast } from "@/components/toast-stack";
 import { api } from "@/lib/api-client";
 import {
@@ -15,9 +15,8 @@ import {
  * and the merge/replace commit. Heavy planning lives in lib/backup.ts
  * (server-side); this hook only orchestrates the client side of it.
  *
- * `fileRef` is owned by the shell (the hidden input lives in its JSX); the
- * hook only reads it inside event callbacks to reset the picker. `busy` is
- * shared with the shell's other mutations so settings surfaces disable
+ * `resetFile` clears the shell's shared picker after a read or workflow reset.
+ * `busy` is shared with the shell's other mutations so surfaces disable
  * consistently; `onTargetApplied` lets the shell reload the target when an
  * import applies one.
  */
@@ -26,13 +25,13 @@ export function useBackupImport({
   refresh,
   onTargetApplied,
   setBusy,
-  fileRef,
+  resetFile,
 }: {
   download: (format: "json" | "csv") => Promise<boolean>;
   refresh: () => Promise<void>;
   onTargetApplied: () => void;
   setBusy: (busy: boolean) => void;
-  fileRef: RefObject<HTMLInputElement | null>;
+  resetFile: () => void;
 }) {
   const [backupFile, setBackupFile] = useState<unknown | null>(null);
   const [backupName, setBackupName] = useState("");
@@ -90,12 +89,12 @@ export function useBackupImport({
         file.type === "text/csv"
       ) {
         toast.info("CSV is read-only", { description: "Choose the JSON backup file to import." });
-        if (fileRef.current) fileRef.current.value = "";
+        resetFile();
         return;
       }
       if (file.size > BACKUP_MAX_BYTES) {
         toast.error("Backup too large", { description: "Backup must be under 4 MB" });
-        if (fileRef.current) fileRef.current.value = "";
+        resetFile();
         return;
       }
       try {
@@ -123,10 +122,10 @@ export function useBackupImport({
               : "Invalid backup",
         });
       } finally {
-        if (fileRef.current) fileRef.current.value = "";
+        resetFile();
       }
     },
-    [fileRef, runPreview],
+    [resetFile, runPreview],
   );
 
   const changeImportMode = useCallback(
@@ -162,8 +161,8 @@ export function useBackupImport({
     setApplyTarget(false);
     setSafetyDownloaded(false);
     setReplaceOpen(false);
-    if (fileRef.current) fileRef.current.value = "";
-  }, [fileRef]);
+    resetFile();
+  }, [resetFile]);
 
   const commitImport = useCallback(
     async (confirmed: boolean) => {

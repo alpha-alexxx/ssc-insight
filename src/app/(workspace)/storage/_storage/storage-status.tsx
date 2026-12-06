@@ -78,7 +78,7 @@ export function StorageStatusPill({
   return (
     <span
       className={cn(
-        "inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1",
+        "inline-flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1",
         className,
       )}
     >
@@ -119,7 +119,7 @@ export function StorageStatusPill({
             onClick={refresh}
             disabled={checking}
             className={cn(
-              "shrink-0 cursor-pointer rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-60",
+              "shrink-0 cursor-pointer rounded-md px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-60",
               FOCUS,
             )}
           >

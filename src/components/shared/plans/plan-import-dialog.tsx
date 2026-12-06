@@ -1,12 +1,13 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { DatePicker } from "@/components/date-picker";
 import { Dialog } from "@/components/dialog";
-import { DropZone } from "@/components/drop-zone";
+import { Dropzone } from "@/components/hyperblur/dropzone";
+import { useCloudUploads, useUploadSurface } from "@/components/shared/files/cloud-upload-provider";
 import { Input } from "@/components/input";
 import { Select } from "@/components/select";
 import { toast } from "@/components/toast-stack";
@@ -25,7 +26,6 @@ import {
   type PlanView,
 } from "@/lib/plans/model";
 import type { PlanCreateRequest, PlanItemCreateInput } from "@/lib/queries/plans";
-import { uploadCloudFile } from "@/lib/queries/files";
 import { formatBytes } from "@/lib/storage/file-view";
 
 /**
@@ -90,6 +90,16 @@ export function PlanImportDialog({
   } | null>(null);
   const [rows, setRows] = useState<DraftRow[]>([]);
   const [draft, setDraft] = useState<PlanDraft | null>(null);
+  const uploads = useCloudUploads();
+  useUploadSurface(open);
+  /** Bumped on close and unmount so a late upload never reopens a review. */
+  const generation = useRef(0);
+  useEffect(() => {
+    if (!open) generation.current += 1;
+  }, [open]);
+  useEffect(() => () => {
+    generation.current += 1;
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -124,25 +134,29 @@ export function PlanImportDialog({
       return;
     }
     setReading(true);
+    const started = generation.current;
     try {
       // The document is stored FIRST (source "schedule": a one-day staging
       // row, swept by the daily cron), then the importer reads those bytes
       // back by id — no 3 MB base64 in the JSON body, and the same file is
-      // visible on the Storage page with its countdown.
-      const stored = await uploadCloudFile({ file, source: "schedule" });
+      // visible on the Storage page with its countdown. The workspace queue
+      // owns the transfer, so closing this dialog mid-upload cannot lose it.
+      const [stored] = await uploads.upload([file], "schedule");
+      if (started !== generation.current) return;
       setStoredFile({
-        id: stored.file.id,
-        name: stored.file.name,
-        byteSize: stored.file.byteSize,
-        hoursLeft: stored.file.hoursLeft,
+        id: stored.id,
+        name: stored.name,
+        byteSize: stored.byteSize,
+        hoursLeft: stored.hoursLeft,
       });
       const response = await api<{ draft: PlanDraft }>("/api/ai/plan-import", {
         method: "POST",
         body: JSON.stringify({
-          fileId: stored.file.id,
+          fileId: stored.id,
           ...(planStartDate ? { planStartDate } : {}),
         }),
       });
+      if (started !== generation.current) return;
       /* The route already returns a normalised draft (dates resolved against
          the start date, times parsed to minutes, issues attached), so it is
          used as-is: re-normalising it here would drop every startTime, because
@@ -384,14 +398,14 @@ export function PlanImportDialog({
               Settings → AI provider, or type the plan in by hand.
             </Alert>
           )}
-          <DropZone
+          <Dropzone
             accept={ACCEPT}
             maxFiles={1}
             multiple={false}
             maxSize={MAX_BYTES}
             title="Drop the planning document"
             hint="PDF, DOCX, XLSX, CSV or TXT · up to 3 MB"
-            onFilesChange={(files) => setFile(files[0] ?? null)}
+            onFiles={(files: File[]) => setFile(files[0] ?? null)}
           />
           <DatePicker
             label="The schedule starts on"

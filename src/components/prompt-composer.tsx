@@ -4,6 +4,7 @@ import * as React from "react";
 import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
 import { DropdownMenu } from "./dropdown-menu";
+import { Dropzone, type DropzoneHandle } from "./hyperblur/dropzone";
 
 /* ─────────────────────────────────────────────────────────
  * PROMPT COMPOSER: where the conversation starts
@@ -145,7 +146,7 @@ export function PromptComposer({
   const [dragging, setDragging] = React.useState(false);
   const text = value ?? own;
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
-  const fileRef = React.useRef<HTMLInputElement>(null);
+  const fileRef = React.useRef<DropzoneHandle>(null);
   const thumb = React.useRef<HTMLSpanElement>(null);
   const fadeTimer = React.useRef(0);
   const drag = React.useRef<{ y: number; top: number } | null>(null);
@@ -218,8 +219,9 @@ export function PromptComposer({
   };
 
   const takeFiles = (list: FileList | null) => {
-    if (!list || list.length === 0 || !onFilesSelected) return false;
-    onFilesSelected(Array.from(list));
+    if (!list || list.length === 0 || !onFilesSelected || disabled || busy)
+      return false;
+    fileRef.current?.add(Array.from(list));
     return true;
   };
 
@@ -234,14 +236,16 @@ export function PromptComposer({
       onDragOver={(e) => {
         if (!onFilesSelected || !e.dataTransfer.types.includes("Files")) return;
         e.preventDefault();
-        setDragging(true);
+        e.stopPropagation();
+        if (!disabled && !busy) setDragging(true);
       }}
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false);
       }}
       onDrop={(e) => {
-        if (!onFilesSelected) return;
+        if (!onFilesSelected || !e.dataTransfer.types.includes("Files")) return;
         e.preventDefault();
+        e.stopPropagation();
         setDragging(false);
         takeFiles(e.dataTransfer.files);
       }}
@@ -275,7 +279,9 @@ export function PromptComposer({
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
           onPaste={(e) => {
-            if (takeFiles(e.clipboardData.files) && !e.clipboardData.getData("text")) e.preventDefault();
+            if (!takeFiles(e.clipboardData.files)) return;
+            e.stopPropagation();
+            if (!e.clipboardData.getData("text")) e.preventDefault();
           }}
           onScroll={() => paint(true)}
           className={`block max-h-[200px] min-h-12 w-full resize-none bg-transparent px-4 py-3 text-[16px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-10 sm:py-2.5 sm:text-[14px] ${
@@ -334,7 +340,7 @@ export function PromptComposer({
                 <button
                   type="button"
                   aria-label="Add files"
-                  disabled={disabled}
+                  disabled={disabled || busy}
                   className={`cursor-pointer disabled:cursor-default flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 sm:size-8 ${FOCUS}`}
                 >
                   <Icon name="plus" size={16} className="size-4" />
@@ -345,13 +351,14 @@ export function PromptComposer({
                   id: "local",
                   label: "Local Files",
                   icon: <Icon name="upload" size={14} />,
-                  onSelect: () => fileRef.current?.click(),
+                  disabled: disabled || busy,
+                  onSelect: () => fileRef.current?.browse(),
                 },
                 {
                   id: "cloud",
                   label: "Cloud Storage",
                   icon: <Icon name="cloud" size={14} />,
-                  disabled: !onOpenCloud,
+                  disabled: disabled || busy || !onOpenCloud,
                   onSelect: onOpenCloud,
                 },
                 ...(cloudDisabledReason
@@ -364,16 +371,15 @@ export function PromptComposer({
                   : []),
               ]}
             />
-            <input
+            <Dropzone
               ref={fileRef}
-              type="file"
-              multiple
+              pickerOnly
+              onFiles={onFilesSelected}
               accept={accept}
-              className="hidden"
-              onChange={(e) => {
-                takeFiles(e.target.files);
-                e.target.value = "";
-              }}
+              multiple
+              maxFiles={500}
+              maxSize={100 * 1024 * 1024}
+              disabled={disabled || busy}
             />
           </>
         )}

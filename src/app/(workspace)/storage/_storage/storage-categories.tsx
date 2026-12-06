@@ -44,11 +44,14 @@ export function StorageCategories({
   const totals = bucketTotals(summary);
 
   return (
-    <section
-      aria-label="Browse the library by category"
-      className={className}
-    >
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+    <section aria-label="Browse the library by category" className={className}>
+      {/*
+        items-stretch + h-full on the button: every tile in a row shares the
+        row's height, so a longer count line can never leave one tile shorter
+        than its neighbours. gap-3 matches the recent-files grid, so the whole
+        page reads on one gutter.
+      */}
+      <ul className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {CLOUD_BUCKETS.map((bucket) => {
           const meta = BUCKET_META[bucket];
           const tint = kindTint(bucket);
@@ -62,7 +65,7 @@ export function StorageCategories({
                 aria-pressed={active}
                 onClick={() => onPick(bucket)}
                 className={cn(
-                  "flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-xl bg-card px-3 py-2.5 text-left",
+                  "flex h-full w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl bg-card p-3.5 text-left",
                   "ring-1 ring-inset ring-border/70 transition-[transform,box-shadow,background-color] duration-150 ease-out motion-reduce:transition-none",
                   "hover:-translate-y-px hover:ring-border",
                   active && "bg-primary/[0.04] ring-primary/50",
@@ -71,16 +74,20 @@ export function StorageCategories({
               >
                 <span
                   aria-hidden="true"
-                  className="grid size-9 shrink-0 place-items-center rounded-lg"
+                  className="grid size-10 shrink-0 place-items-center rounded-lg"
                   style={{ backgroundColor: tint.wash }}
                 >
-                  <Icon name={meta.icon} size={16} style={{ color: tint.ink }} />
+                  <Icon
+                    name={meta.icon}
+                    size={16}
+                    style={{ color: tint.ink }}
+                  />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-[12.5px] font-medium text-foreground">
+                  <span className="block truncate text-[12.5px] font-medium leading-snug text-foreground">
                     {meta.label}
                   </span>
-                  <span className="block truncate text-[11px] tabular-nums text-muted-foreground">
+                  <span className="mt-0.5 block truncate text-[11px] tabular-nums leading-snug text-muted-foreground">
                     {count === 0
                       ? "Empty"
                       : `${count} ${count === 1 ? "file" : "files"} · ${formatBytes(bytes)}`}
