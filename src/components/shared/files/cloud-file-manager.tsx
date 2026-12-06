@@ -4,6 +4,9 @@ import * as React from "react";
 import Image from "next/image";
 import { Button } from "@/components/button";
 import { ContextMenu, type MenuEntry } from "@/components/context-menu";
+import { Dialog } from "@/components/dialog";
+import { Input } from "@/components/input";
+import { Dropzone, type DropzoneHandle } from "@/components/hyperblur/dropzone";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { cn } from "@/lib/utils";
@@ -23,6 +26,7 @@ import {
   applyContextSelection,
   isAllSelected,
   isSomeSelected,
+  pruneSelection,
   toggleAll,
   toggleId,
 } from "./file-selection";
@@ -181,6 +185,8 @@ function SelectAll({
 }
 
 export interface CloudFileManagerProps {
+  /** Recent keeps the file interactions and hides the browser controls. */
+  presentation?: "browser" | "recent";
   files: CloudFileView[];
   usage: CloudUsageView | null;
   loading?: boolean;
@@ -193,6 +199,11 @@ export interface CloudFileManagerProps {
   selected: string[];
   onSelectedChange: (ids: string[]) => void;
   onUpload: (files: File[]) => void;
+  /** Storage opens its persistent upload queue; sheets use the shared picker. */
+  onBrowseUpload?: () => void;
+  /** The flat chat picker accepts images unless its caller says otherwise. */
+  uploadAccept?: string;
+  uploadMaxFiles?: number;
   onDelete: (ids: string[]) => void;
   onRename?: (id: string, name: string) => void;
   /** Opens the share dialog for one file. Omit to hide every share affordance. */
@@ -216,7 +227,9 @@ export interface CloudFileManagerProps {
   className?: string;
   /** The listing's own heading. "Files" in a sheet, "All files" on the page. */
   filesLabel?: string;
-  /** The compact meter under the toolbar. The page's ledger replaces it. */
+  /** Actions beside the heading, such as the overview's View all link. */
+  headingActions?: React.ReactNode;
+  /** The compact meter under the toolbar. The page's usage popover replaces it. */
   showUsage?: boolean;
   /** Render the folder cards and the New folder tile. */
   showFolders?: boolean;
@@ -268,6 +281,7 @@ export interface CloudFileManagerProps {
 }
 
 export function CloudFileManager({
+  presentation = "browser",
   files,
   usage,
   loading = false,
@@ -277,9 +291,12 @@ export function CloudFileManager({
   onSourceChange,
   view,
   onViewChange,
-  selected,
+  selected: selectedIds,
   onSelectedChange,
   onUpload,
+  onBrowseUpload,
+  uploadAccept = "image/*",
+  uploadMaxFiles,
   onDelete,
   onRename,
   onShare,
@@ -294,6 +311,7 @@ export function CloudFileManager({
   emptyHint,
   className,
   filesLabel = "Files",
+  headingActions,
   showUsage = true,
   showFolders,
   showBreadcrumb,
@@ -322,7 +340,7 @@ export function CloudFileManager({
     showSourceFilter ?? filters === undefined;
   const kindFilterVisible = showKindFilter ?? (onKindChange !== undefined && filters === undefined);
   const sortVisible = showSort ?? (onSortChange !== undefined && filters === undefined);
-  const inputRef = React.useRef<HTMLInputElement>(null);
+  const dropzoneRef = React.useRef<DropzoneHandle>(null);
   const [renaming, setRenaming] = React.useState<string | null>(null);
   const [draft, setDraft] = React.useState("");
   const [creating, setCreating] = React.useState(false);
@@ -335,11 +353,6 @@ export function CloudFileManager({
   // One depth-counted drop surface, shared with the overview.
   const { dragging, dropHandlers } = useFileDrop(onUpload);
 
-  const selectedSet = React.useMemo(() => new Set(selected), [selected]);
-  const freshSet = React.useMemo(() => new Set(freshIds ?? []), [freshIds]);
-  const seatsLeft =
-    maxSelection === undefined ? Infinity : maxSelection - selected.length;
-
   /**
    * Ordering is the SERVER's, always. All files spans the whole library and
    * arrives page by page, so re-sorting in memory would only reorder the slice
@@ -347,6 +360,16 @@ export function CloudFileManager({
    */
   const visibleFiles = files;
   const ids = React.useMemo(() => visibleFiles.map((file) => file.id), [visibleFiles]);
+  // A refreshed Recent strip can replace a selected row. Derive the live
+  // selection before counts or actions, without synchronising state in an effect.
+  const selected = React.useMemo(
+    () => pruneSelection(selectedIds, ids),
+    [selectedIds, ids],
+  );
+  const selectedSet = React.useMemo(() => new Set(selected), [selected]);
+  const freshSet = React.useMemo(() => new Set(freshIds ?? []), [freshIds]);
+  const seatsLeft =
+    maxSelection === undefined ? Infinity : maxSelection - selected.length;
   const allSelected = isAllSelected(selected, ids);
   const someSelected = isSomeSelected(selected, ids);
   // The one file a share action can act on: a selection of exactly one, which is
@@ -514,10 +537,16 @@ export function CloudFileManager({
       : 0;
 
   const filtered = query.trim().length > 0 || source !== "all" || kind !== "all";
+  const isRecent = presentation === "recent";
+  const isGrid = isRecent || view === "grid";
+  const gridClassName = cn(
+    "grid grid-cols-2 gap-3 sm:grid-cols-3",
+    isRecent ? "lg:grid-cols-6" : "lg:grid-cols-4",
+  );
 
   return (
     <section
-      aria-label="Files"
+      aria-label={filesLabel}
       className={cn("relative flex min-h-0 flex-col gap-3", className)}
       onKeyDown={onSectionKeyDown}
       {...dropHandlers}
@@ -537,6 +566,7 @@ export function CloudFileManager({
       ) : null}
 
       {/* ── toolbar ─────────────────────────────────────── */}
+      {!isRecent ? (
       <div className="flex flex-wrap items-center gap-2">
         <label
           className={cn(
@@ -683,29 +713,27 @@ export function CloudFileManager({
           type="button"
           size="sm"
           variant="outline"
-          onClick={() => inputRef.current?.click()}
+          onClick={onBrowseUpload ?? (() => dropzoneRef.current?.browse())}
         >
           <Icon name="upload" size={13} />
           Upload
         </Button>
-        <input
-          ref={inputRef}
-          type="file"
-          multiple
-          className="hidden"
-          onChange={(event) => {
-            const chosen = Array.from(event.target.files ?? []);
-            event.target.value = "";
-            if (chosen.length) onUpload(chosen);
-          }}
+        <Dropzone
+          ref={dropzoneRef}
+          pickerOnly
+          accept={uploadAccept}
+          maxSize={100 * 1024 * 1024}
+          maxFiles={uploadMaxFiles ?? maxSelection ?? 500}
+          onFiles={onUpload}
         />
       </div>
+      ) : null}
 
       {/* ── filter band (the page's FilterBar; absent in the picker) ── */}
-      {filters ? <div className="min-w-0">{filters}</div> : null}
+      {!isRecent && filters ? <div className="min-w-0">{filters}</div> : null}
 
       {/* ── storage meter (the picker's compact one) ────── */}
-      {showUsage && usage ? (
+      {!isRecent && showUsage && usage ? (
         <div className="flex items-center gap-3 text-[11.5px] text-muted-foreground">
           <div
             className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-foreground/10"
@@ -742,14 +770,17 @@ export function CloudFileManager({
             {selected.length > 0 ? ` · ${selected.length} selected` : ""}
           </span>
         </h2>
-        {visibleFiles.length > 0 ? (
-          <SelectAll
-            checked={allSelected}
-            indeterminate={someSelected}
-            onChange={selectAll}
-            label="Select all"
-          />
-        ) : null}
+        <div className="flex items-center gap-4">
+          {visibleFiles.length > 0 ? (
+            <SelectAll
+              checked={allSelected}
+              indeterminate={someSelected}
+              onChange={selectAll}
+              label="Select all"
+            />
+          ) : null}
+          {headingActions}
+        </div>
       </div>
 
       {/* ── the library ─────────────────────────────────── */}
@@ -775,8 +806,8 @@ export function CloudFileManager({
         ) : null}
 
         {loading ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {Array.from({ length: 8 }, (_, index) => (
+          <div className={gridClassName}>
+            {Array.from({ length: isRecent ? 6 : 8 }, (_, index) => (
               <Skeleton key={index} shape="block" height={160} />
             ))}
           </div>
@@ -802,11 +833,8 @@ export function CloudFileManager({
               </p>
             ) : null}
           </div>
-        ) : view === "grid" ? (
-          <div
-            role="list"
-            className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
-          >
+        ) : isGrid ? (
+          <div role="list" className={gridClassName}>
             {visibleFiles.map((file) => (
               <ContextMenu
                 key={file.id}
@@ -1117,6 +1145,48 @@ export function CloudFileManager({
             Drop them here and they land in this library
           </p>
         </div>
+      ) : null}
+
+      {/* Grid tiles use the same rename state as the list's inline editor. */}
+      {onRename && isGrid ? (
+        <Dialog
+          open={renaming !== null}
+          onOpenChange={(open) => {
+            if (!open) setRenaming(null);
+          }}
+          title="Rename file"
+          showTitle
+          size="sm"
+        >
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              commitRename();
+            }}
+            className="flex flex-col gap-4"
+          >
+            <Input
+              autoFocus
+              label="File name"
+              name="name"
+              value={draft}
+              onValueChange={setDraft}
+              required
+              pattern={".*\\S.*"}
+              title="Enter a file name"
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setRenaming(null)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit">Rename</Button>
+            </div>
+          </form>
+        </Dialog>
       ) : null}
 
       {/* ── file move dialog ────────────────────────────── */}

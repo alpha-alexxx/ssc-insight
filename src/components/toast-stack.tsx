@@ -37,6 +37,10 @@ export interface ToastOptions {
   action?: ToastAction;
   /** Whether a close button is shown. Defaults to true. */
   dismissible?: boolean;
+  /** Background uploads keep their dismiss action visible. */
+  closeButtonVisibility?: "hover" | "always";
+  /** Progress may update silently; terminal states announce once. */
+  ariaLive?: "off" | "polite" | "assertive";
   /** Reuse an id to update a toast in place. */
   id?: string;
 }
@@ -171,6 +175,15 @@ toast.error = (title: React.ReactNode, options?: Omit<ToastOptions, "type">) => 
 toast.warning = (title: React.ReactNode, options?: Omit<ToastOptions, "type">) => upsert(title, { ...options, type: "warning" });
 toast.info = (title: React.ReactNode, options?: Omit<ToastOptions, "type">) => upsert(title, { ...options, type: "info" });
 toast.loading = (title: React.ReactNode, options?: Omit<ToastOptions, "type">) => upsert(title, { ...options, type: "loading" });
+
+/** Update only a live notification; a dismissed upload must stay dismissed. */
+toast.update = (id: string, title: React.ReactNode, options: Omit<ToastOptions, "id"> = {}): boolean => {
+  const existing = toasts.find((item) => item.id === id && !item.dismissed);
+  if (!existing) return false;
+  const settling = existing.type === "loading" && options.type && options.type !== "loading";
+  upsert(title, { ...options, id, duration: options.duration ?? (settling ? DEFAULT_DURATION : existing.duration) });
+  return true;
+};
 
 toast.promise = <T,>(
   task: Promise<T> | (() => Promise<T>),
@@ -512,7 +525,7 @@ function ToastCard({
       ref={ref}
       data-toast={data.id}
       role={data.type === "error" ? "alert" : "status"}
-      aria-live={data.type === "error" ? "assertive" : "polite"}
+      aria-live={data.ariaLive ?? (data.type === "error" ? "assertive" : "polite")}
       aria-atomic="true"
       aria-hidden={hiddenBehind && !expanded ? true : undefined}
       tabIndex={-1}
@@ -591,7 +604,7 @@ function ToastCard({
               type="button"
               aria-label="Dismiss"
               onClick={() => toast.dismiss(data.id)}
-              className={`cursor-pointer absolute right-2.5 top-2.5 flex size-6 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-[opacity,color,background-color] duration-200 hover:bg-accent hover:text-foreground focus-visible:opacity-100 group-hover/toast:opacity-100 [@media(hover:none)]:opacity-100 ${FOCUS}`}
+              className={`cursor-pointer absolute right-2.5 top-2.5 flex size-6 items-center justify-center rounded-full text-muted-foreground ${data.closeButtonVisibility === "always" ? "opacity-100" : "opacity-0"} transition-[opacity,color,background-color] duration-200 hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover/toast:opacity-100 [@media(hover:none)]:opacity-100 ${FOCUS}`}
             >
               <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3">
                 <path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />

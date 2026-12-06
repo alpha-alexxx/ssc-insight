@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { PrivateWorkspace } from "@/components/private-workspace";
 import { WorkspaceChrome } from "@/components/workspace-chrome";
 import { QueryProvider } from "@/components/query-provider";
+import { CloudUploadProvider } from "@/components/shared/files/cloud-upload-provider";
 import { ExamScopeProvider } from "@/components/exam-context";
 import { AiWorkspaceProvider } from "@/components/use-ai-workspace";
 import { requireUser } from "@/lib/auth/require-user";
@@ -51,6 +52,7 @@ export default async function WorkspaceLayout({
   return (
     <PrivateWorkspace key={user.id} userId={user.id} devBypass={devAuthBypassActive()}>
       <QueryProvider>
+        <CloudUploadProvider>
         <ExamScopeProvider>
           <AiWorkspaceProvider>
             <WorkspaceChrome
@@ -63,6 +65,7 @@ export default async function WorkspaceLayout({
             </WorkspaceChrome>
           </AiWorkspaceProvider>
         </ExamScopeProvider>
+        </CloudUploadProvider>
       </QueryProvider>
     </PrivateWorkspace>
   );

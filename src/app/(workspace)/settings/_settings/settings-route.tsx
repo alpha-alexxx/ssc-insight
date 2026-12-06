@@ -3,6 +3,8 @@ import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { Dialog } from "@/components/dialog";
 import { Alert } from "@/components/alert";
+import { Dropzone, type DropzoneHandle } from "@/components/hyperblur/dropzone";
+import { BACKUP_MAX_BYTES } from "@/lib/backup";
 import { useBackupImport } from "./use-backup-import";
 import { SettingsView } from "./settings-view";
 import type { SettingsSection } from "./sections";
@@ -29,8 +31,9 @@ export function SettingsRoute({
    */
   initialSection?: SettingsSection;
 }) {
-  const fileRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<DropzoneHandle>(null);
   const [busy, setBusy] = useState(false);
+  const resetFile = useCallback(() => fileRef.current?.clear(), []);
 
   const download = useCallback(
     async (format: "json" | "csv"): Promise<boolean> => {
@@ -78,7 +81,7 @@ export function SettingsRoute({
     refresh: reloadSettings,
     onTargetApplied: () => void reloadSettings(),
     setBusy,
-    fileRef,
+    resetFile,
   });
 
   const saveTarget = useCallback(async () => true, []);
@@ -92,17 +95,18 @@ export function SettingsRoute({
         saveTarget={saveTarget}
         busy={busy}
         onDownload={(format) => void download(format)}
-        onChooseFile={() => fileRef.current?.click()}
+        onChooseFile={() => fileRef.current?.browse()}
         fileInput={
-          <input
-            className="hidden"
-            type="file"
-            accept=".json,application/json"
+          <Dropzone
             ref={fileRef}
-            aria-label="Choose backup file"
-            onChange={(event) =>
-              void backup.readBackup(event.target.files?.[0])
-            }
+            size="sm"
+            accept=".json,application/json"
+            multiple={false}
+            maxFiles={1}
+            maxSize={BACKUP_MAX_BYTES}
+            disabled={busy}
+            title="Drop a JSON backup, or browse"
+            onFiles={(files) => void backup.readBackup(files[0])}
           />
         }
         backup={backup}

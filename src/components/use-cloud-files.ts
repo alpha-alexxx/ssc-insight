@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCloudUploads } from "./shared/files/cloud-upload-provider";
+import { isUploadActive } from "@/lib/storage/upload-queue";
 import {
   FILES_KEY,
   FOLDERS_KEY,
@@ -15,8 +17,6 @@ import {
   moveCloudFolder,
   renameCloudFile,
   renameCloudFolder,
-  uploadCloudFile,
-  uploadLargeCloudFile,
   type FilesQuery,
 } from "@/lib/queries/files";
 import type {
@@ -27,13 +27,6 @@ import type {
   CloudTrashView,
   CloudUsageView,
 } from "@/lib/storage/file-view";
-
-/**
- * The proxied-upload ceiling: `STORAGE_MAX_FILE_BYTES_CAP` server-side. A file
- * above it takes the presigned path (browser PUTs straight to the bucket);
- * below it rides the app's own API.
- */
-const PROXIED_CEILING = 4 * 1024 * 1024;
 
 type FolderCrumb = { id: string; name: string; parentId: string | null };
 
@@ -96,6 +89,7 @@ export type CloudFilesState = {
   /** Fetch the next page of the same listing. Safe to call twice. */
   loadMore: () => void;
   isLoading: boolean;
+  isRefreshing: boolean;
   error: Error | null;
   /**
    * The server's error code, when it gave one (`STORAGE_UNCONFIGURED`,
@@ -120,7 +114,7 @@ export type CloudFilesState = {
   moveFolder: (id: string, parentId: string | null) => Promise<void>;
   /** Soft-deletes the subtree; files inside go to Trash with it. */
   deleteFolder: (id: string) => Promise<{ folders: number; files: number }>;
-  refresh: () => void;
+  refresh: () => Promise<void>;
 };
 
 export function useCloudFiles({
@@ -177,7 +171,8 @@ export function useCloudFiles({
   // The whole tree is needed for breadcrumbs and "Move to…"; it is skipped
   // when storage is off or when the caller only wants a flat list.
   const tree = useQuery({ ...folderTreeQuery(), enabled: enabled && withTree });
-  const [uploading, setUploading] = React.useState(0);
+  const { upload: runUpload, jobs: uploadJobs } = useCloudUploads();
+  const uploading = uploadJobs.filter(isUploadActive).length;
 
   /**
    * The loaded pages, as cursors in order.
@@ -247,9 +242,11 @@ export function useCloudFiles({
     return rows;
   }, [loadedPages]);
 
-  const invalidate = React.useCallback(() => {
-    void client.invalidateQueries({ queryKey: FILES_KEY });
-    void client.invalidateQueries({ queryKey: FOLDERS_KEY });
+  const invalidate = React.useCallback(async () => {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: FILES_KEY }),
+      client.invalidateQueries({ queryKey: FOLDERS_KEY }),
+    ]);
   }, [client]);
 
   const remove = useMutation({
@@ -293,41 +290,9 @@ export function useCloudFiles({
   });
 
   const upload = React.useCallback(
-    async (
-      files: File[],
-      source: "chat" | "schedule" | "library" = "chat",
-      options: UploadOptions = {},
-    ) => {
-      const uploaded: CloudFileView[] = [];
-      setUploading((n) => n + files.length);
-      try {
-        // Sequential on purpose: the quota check is per upload, and a burst
-        // would race itself into a 413 halfway through a batch. Big files
-        // take the presigned path; small ones ride the app's own API. Both
-        // carry the open folder, so an upload lands where the user is, and
-        // both report progress and honour the caller's abort signal.
-        for (const file of files) {
-          if (options.signal?.aborted) break;
-          const transfer = {
-            file,
-            source,
-            folderId: folder,
-            onProgress: options.onProgress,
-            signal: options.signal,
-          };
-          const result =
-            file.size > PROXIED_CEILING
-              ? await uploadLargeCloudFile(transfer)
-              : await uploadCloudFile(transfer);
-          uploaded.push(result.file);
-        }
-      } finally {
-        setUploading((n) => Math.max(0, n - files.length));
-      }
-      invalidate();
-      return uploaded;
-    },
-    [folder, invalidate],
+    (files: File[], source: "chat" | "schedule" | "library" = "chat", options: UploadOptions = {}) =>
+      runUpload(files, source, { ...options, folderId: folder }),
+    [folder, runUpload],
   );
 
   const busy =
@@ -358,6 +323,7 @@ export function useCloudFiles({
       pageQuery.error instanceof Error ? pageQuery.error.message : null,
     loadMore,
     isLoading: query.isLoading,
+    isRefreshing: query.isFetching && query.data !== undefined,
     error: (query.error as Error | null) ?? null,
     errorCode:
       (query.error as (Error & { code?: string }) | null)?.code ?? null,
@@ -382,6 +348,8 @@ export function useCloudFiles({
       await moveFolderMutation.mutateAsync({ id, parentId });
     },
     deleteFolder: async (id) => (await deleteFolderMutation.mutateAsync(id)).deleted,
-    refresh: () => void query.refetch(),
+    refresh: async () => {
+      await query.refetch();
+    },
   };
 }

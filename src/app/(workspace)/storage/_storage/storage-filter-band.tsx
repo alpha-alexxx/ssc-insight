@@ -1,7 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { FilterBar, type Filter, type FilterField } from "@/components/filter-bar";
+import {
+  FilterBar,
+  type Filter,
+  type FilterField,
+} from "@/components/filter-bar";
 import { Select } from "@/components/select";
 import {
   BUCKET_META,
@@ -43,7 +47,17 @@ const SOURCE_LABELS: Record<StorageSource, string> = {
 };
 
 /** The kinds a person can name individually, in catalog order. */
-const KIND_TOKENS = ["pdf", "doc", "sheet", "text", "image", "video", "audio", "archive", "other"] as const;
+const KIND_TOKENS = [
+  "pdf",
+  "doc",
+  "sheet",
+  "text",
+  "image",
+  "video",
+  "audio",
+  "archive",
+  "other",
+] as const;
 
 const FIELDS: FilterField[] = [
   {
@@ -73,22 +87,50 @@ const FIELDS: FilterField[] = [
 ];
 
 /** Stable chip ids: one per field and direction, so the bar can animate them. */
-const CHIP_ID = { type: "t", typeNot: "tn", source: "s", sourceNot: "sn" } as const;
+const CHIP_ID = {
+  type: "t",
+  typeNot: "tn",
+  source: "s",
+  sourceNot: "sn",
+} as const;
 
 function filtersFrom(view: StorageViewQuery): Filter[] {
   const out: Filter[] = [];
   if (view.kind.length)
-    out.push({ id: CHIP_ID.type, field: "type", op: "is", values: [...view.kind] });
+    out.push({
+      id: CHIP_ID.type,
+      field: "type",
+      op: "is",
+      values: [...view.kind],
+    });
   if (view.kindNot.length)
-    out.push({ id: CHIP_ID.typeNot, field: "type", op: "is not", values: [...view.kindNot] });
+    out.push({
+      id: CHIP_ID.typeNot,
+      field: "type",
+      op: "is not",
+      values: [...view.kindNot],
+    });
   if (view.source.length)
-    out.push({ id: CHIP_ID.source, field: "source", op: "is", values: [...view.source] });
+    out.push({
+      id: CHIP_ID.source,
+      field: "source",
+      op: "is",
+      values: [...view.source],
+    });
   if (view.sourceNot.length)
-    out.push({ id: CHIP_ID.sourceNot, field: "source", op: "is not", values: [...view.sourceNot] });
+    out.push({
+      id: CHIP_ID.sourceNot,
+      field: "source",
+      op: "is not",
+      values: [...view.sourceNot],
+    });
   return out;
 }
 
-function queryFrom(filters: Filter[], current: StorageViewQuery): StorageViewQuery {
+function queryFrom(
+  filters: Filter[],
+  current: StorageViewQuery,
+): StorageViewQuery {
   const next: StorageViewQuery = {
     ...current,
     kind: [],
@@ -172,12 +214,12 @@ export function StorageFilterBand({
   return (
     <div className={className}>
       {/*
-        The bar and the order pill share one row from `sm`; under it they stack,
-        order first. Keeping the bar's own box `min-w-0` is what lets it take
-        the free space and wrap its chips inside itself rather than forcing the
-        pill and "Clear all" onto separate lines.
+        One 8px gutter on both axes, at every breakpoint. The bar's own box
+        stays `min-w-0` so it takes the free space and wraps its chips inside
+        itself rather than forcing the pill and "Clear all" onto separate
+        lines; every item on the row shares the same 28px chip height.
       */}
-      <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
         <span className="order-first shrink-0 sm:order-none">{order}</span>
         <FilterBar
           label="Filter files"
@@ -192,7 +234,7 @@ export function StorageFilterBand({
         />
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
           {view.q ? (
-            <span className="flex h-7 max-w-full items-center gap-1 rounded-full bg-muted px-2.5 text-[12px] text-foreground">
+            <span className="flex h-7 max-w-full items-center gap-1.5 rounded-full bg-muted px-3 text-[12px] text-foreground">
               <span className="min-w-0 truncate">“{view.q}”</span>
               <button
                 type="button"
@@ -200,8 +242,18 @@ export function StorageFilterBand({
                 onClick={onClearSearch}
                 className="grid size-4 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               >
-                <svg viewBox="0 0 12 12" className="size-2.5" fill="none" aria-hidden="true">
-                  <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                <svg
+                  viewBox="0 0 12 12"
+                  className="size-2.5"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3 3l6 6M9 3l-6 6"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
                 </svg>
               </button>
             </span>
@@ -210,7 +262,7 @@ export function StorageFilterBand({
             <button
               type="button"
               onClick={clearAll}
-              className="h-7 shrink-0 cursor-pointer whitespace-nowrap rounded-full px-2 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="h-7 shrink-0 cursor-pointer whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             >
               Clear all
             </button>

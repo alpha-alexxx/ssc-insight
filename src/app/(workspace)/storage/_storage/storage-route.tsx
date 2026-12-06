@@ -8,6 +8,12 @@ import {
 } from "@/lib/storage/view-state";
 import { StorageView } from "./storage-view";
 
+function newestRecent(location: StorageUrlState): StorageUrlState {
+  if (location.view !== "recent" || location.query.sort === "newest")
+    return location;
+  return { ...location, query: { ...location.query, sort: "newest" } };
+}
+
 /**
  * Client shell for `/storage`.
  *
@@ -15,11 +21,10 @@ import { StorageView } from "./storage-view";
  * stage and the picker sheet — the same cache entry everywhere, so a delete
  * here is already gone from the picker and the meter agrees with itself.
  *
- * The state (overview / all / recent / one folder, plus search, filters and
- * order) arrives from the Server Component, which read the URL through the same
- * pure resolver this shell writes back to it. Navigating rewrites the address
- * with `history.replaceState` — never `router.push`, because a folder click, a
- * chip or a sort must not trigger an RSC round trip.
+ * The shell also owns the page's gutters: the same horizontal padding at every
+ * breakpoint, so the content's left and right margins always mirror each
+ * other. (If the app layout already supplies page padding, drop the `px-*`
+ * classes below — gutters should be declared once.)
  */
 export function StorageRoute({
   initialLocation,
@@ -30,12 +35,13 @@ export function StorageRoute({
   storageEnabled: boolean;
   storageReason: string;
 }) {
-  const [location, setLocation] = React.useState<StorageUrlState>(
-    initialLocation,
+  const [location, setLocation] = React.useState<StorageUrlState>(() =>
+    newestRecent(initialLocation),
   );
 
   const navigate = React.useCallback((next: StorageUrlState) => {
-    setLocation(next);
+    const resolved = newestRecent(next);
+    setLocation(resolved);
     const url = new URL(window.location.href);
     // Drop every key this page owns, then write only what the location needs —
     // so the unfiltered overview stays a bare `/storage`.
@@ -50,7 +56,7 @@ export function StorageRoute({
       "q",
     ])
       url.searchParams.delete(key);
-    for (const [key, value] of Object.entries(storageUrlParams(next)))
+    for (const [key, value] of Object.entries(storageUrlParams(resolved)))
       url.searchParams.set(key, value);
     window.history.replaceState(null, "", url.toString());
   }, []);
@@ -77,7 +83,7 @@ export function StorageRoute({
   });
 
   return (
-    <div className="mx-auto w-full max-w-[1200px]">
+    <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8">
       <StorageView
         cloud={cloud}
         location={location}

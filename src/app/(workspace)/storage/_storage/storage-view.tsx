@@ -17,8 +17,8 @@ import { useFileDrop } from "@/components/shared/files/use-file-drop";
 import { FileStage } from "@/components/shared/files/file-stage";
 import { ShareDialog } from "@/components/shared/files/share-dialog";
 import type { CloudFilesState } from "@/components/use-cloud-files";
+import { useCloudUploads } from "@/components/shared/files/cloud-upload-provider";
 import { StorageMasthead } from "./storage-masthead";
-import { StorageLedger } from "./storage-ledger";
 import { StorageCategories } from "./storage-categories";
 import { StorageFilterBand } from "./storage-filter-band";
 import { StorageRecent } from "./storage-recent";
@@ -33,20 +33,12 @@ import { UploadDock, type UploadQueue } from "./upload-dock";
  * working, how full is it, what is in it" with the ledger, the five categories,
  * the root folders and the newest files. The **listing** is the directory
  * browser: all files, recent, or one folder, with search, filters, sorting,
- * selection and every destructive verb. The split is deliberate — a dashboard
- * that also has to be a file manager ends up doing neither well, so the two
- * share the same data and the same cards but not the same surface.
+ * selection and every destructive verb.
  *
- * One stage state for every non-image kind; images open through the viewer
- * that wraps the grids (a click grows the tile into the full view and back).
- * Deletion plays sand-away on the tiles, moves the rows to Trash, and the
- * toast's Undo restores them for real — not a visual fake.
- *
- * Navigating rewrites the address (the route shell owns that) — never a
- * router push, because a folder click must not trigger an RSC round trip and a
- * refresh must keep your place. A search and the source filter are cleared on
- * navigation: carrying "report" into a category you just clicked would show an
- * empty list with no visible cause.
+ * One spacing rhythm stitches both together: 24px between the masthead and
+ * whatever follows it, 24px between every section of the overview, and the
+ * same bottom padding no matter which machine is showing — so switching tabs
+ * never shifts the page's edges.
  */
 
 const REASON_TEXT: Record<string, { title: string; body: string }> = {
@@ -83,9 +75,10 @@ export function StorageView({
 }) {
   const rootRef = React.useRef<HTMLDivElement>(null);
   // Every Upload button and every page-level drop goes through this one queue
-  // (the upload dock's own `DropZone`), so a file can never be queued twice.
+  // (the Hyperblur dropzone's own picker), so a file can never be queued twice.
   const queue = React.useRef<UploadQueue | null>(null);
-  const [freshIds, setFreshIds] = React.useState<string[]>([]);
+  const { jobs: uploadJobs } = useCloudUploads();
+  const freshIds = uploadJobs.flatMap((job) => job.status === "done" && job.stored ? [job.stored.id] : []);
   // Search and filters are part of the location (the URL), with one exception:
   // the search field edits its local draft and commits after a pause, so a
   // request is not fired on every keystroke.
@@ -163,7 +156,11 @@ export function StorageView({
         view: next,
         folder: null,
         kind: "all",
-        query: { ...resetQuery(), q: location.query.q, sort: location.query.sort },
+        query: {
+          ...resetQuery(),
+          q: location.query.q,
+          sort: location.query.sort,
+        },
       }),
     // resetQuery reads location.query; the dependency list is the same value.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -208,7 +205,8 @@ export function StorageView({
   /** A category tile toggles one token in the include chip. */
   const pickKind = React.useCallback(
     (token: string) => {
-      const active = location.query.kind.length === 1 && location.query.kind[0] === token;
+      const active =
+        location.query.kind.length === 1 && location.query.kind[0] === token;
       withQuery({ ...location.query, kind: active ? [] : [token] });
     },
     [location.query, withQuery],
@@ -234,41 +232,11 @@ export function StorageView({
     if (files.length) queue.current?.add(files);
   }, []);
 
-  /**
-   * One file, one row in the dock.
-   *
-   * The dock's `DropZone` already gives each row its own `progress` writer and
-   * abort controller; this hands both to the upload path (XHR in the wire
-   * layer, which is the only transport that can report bytes) and returns the
-   * stored file so the page can flag it as new. A cancelled row rejects, which
-   * is exactly what the zone shows as a stopped row.
-   */
-  const uploadOne = React.useCallback(
-    async (
-      file: File,
-      context: { progress: (fraction: number) => void; signal: AbortSignal },
-    ) => {
-      const [stored] = await cloud.upload([file], "library", {
-        onProgress: context.progress,
-        signal: context.signal,
-      });
-      return stored;
-    },
-    [cloud],
-  );
-
-  /** A file just landed: flag its card, and retire the flag once it is seen. */
-  const markFresh = React.useCallback((file: CloudFileView) => {
-    setFreshIds((current) =>
-      current.includes(file.id) ? current : [...current, file.id],
-    );
-  }, []);
-
-  React.useEffect(() => {
-    if (!freshIds.length) return;
-    const timer = window.setTimeout(() => setFreshIds([]), 1800);
-    return () => window.clearTimeout(timer);
-  }, [freshIds]);
+  const uploadToLibrary = cloud.upload;
+  const uploadFiles = React.useCallback((files: File[]) => {
+    // The workspace owns errors, progress and refresh even if this route leaves.
+    void uploadToLibrary(files, "library").catch(() => undefined);
+  }, [uploadToLibrary]);
 
   const emptyTrash = React.useCallback(async () => {
     try {
@@ -350,7 +318,9 @@ export function StorageView({
         await cloud.move(ids, folderId);
         setSelected([]);
         toast(ids.length === 1 ? "File moved" : `${ids.length} files moved`, {
-          description: folderId ? undefined : "They are back at the library root.",
+          description: folderId
+            ? undefined
+            : "They are back at the library root.",
         });
       } catch (error) {
         toast("That move didn't go through", {
@@ -446,17 +416,21 @@ export function StorageView({
   if (!storageEnabled) {
     const reason = REASON_TEXT[storageReason] ?? REASON_TEXT.unconfigured;
     return (
-      <div className="mx-auto w-full max-w-[1200px]">
+      /* The shell already owns centering and gutters; this branch just follows
+         the same rhythm as the enabled page. */
+      <div className="min-w-0 pb-10">
         <PageHeader
           title="Cloud storage"
           description="Files attached in a chat, read for a schedule, or uploaded here live in your private bucket."
         />
         <div
           role="note"
-          className="mt-8 flex flex-col items-center gap-3 rounded-2xl bg-card px-6 py-12 text-center shadow-[inset_0_0_0_1px_var(--border)]"
+          className="mt-6 flex flex-col items-center gap-3 rounded-2xl bg-card px-6 py-12 text-center shadow-[inset_0_0_0_1px_var(--border)]"
         >
           <Icon name="cloud" size={24} className="text-muted-foreground/70" />
-          <p className="text-[15px] font-medium text-foreground">{reason.title}</p>
+          <p className="text-[15px] font-medium text-foreground">
+            {reason.title}
+          </p>
           <p className="max-w-[52ch] text-[13px] leading-relaxed text-muted-foreground">
             {reason.body}
           </p>
@@ -466,7 +440,7 @@ export function StorageView({
   }
 
   return (
-    <div className="min-w-0" ref={rootRef} {...dropHandlers}>
+    <div className="min-w-0 pb-10" ref={rootRef} {...dropHandlers}>
       <StorageMasthead
         files={cloud.usage?.usedFiles ?? 0}
         folders={cloud.foldersKnown ? cloud.allFolders.length : null}
@@ -490,9 +464,10 @@ export function StorageView({
                     type="button"
                     size="sm"
                     variant="outline"
-                    icon={<Icon name="info" size={13} />}
-                    aria-label="Storage usage"
-                  />
+                    icon={<Icon name="cloud" size={13} />}
+                  >
+                    Storage Usage
+                  </Button>
                 }
               >
                 <StorageMeterCard
@@ -506,6 +481,27 @@ export function StorageView({
             <Button
               type="button"
               size="sm"
+              variant="outline"
+              disabled={cloud.isRefreshing}
+              aria-busy={cloud.isRefreshing}
+              onClick={() => void cloud.refresh()}
+              icon={
+                <Icon
+                  name="refresh"
+                  size={13}
+                  className={
+                    cloud.isRefreshing
+                      ? "animate-spin motion-reduce:animate-none"
+                      : undefined
+                  }
+                />
+              }
+            >
+              Refresh
+            </Button>
+            <Button
+              type="button"
+              size="sm"
               variant={isOverview ? "primary" : "outline"}
               onClick={browse}
             >
@@ -516,20 +512,26 @@ export function StorageView({
         }
       />
 
-      {/* The page's one upload queue: footer on the overview, above the files in
-          a listing — where a person is actually looking. */}
+      {/* The page's one upload queue: one margin (mt-5) whether the overview or
+          a listing follows it, so the dock never shifts the page's rhythm when
+          the tab changes. */}
       <UploadDock
-        className={isOverview ? "mt-5" : "mt-4"}
+        className="mt-5"
         remaining={
           cloud.usage
             ? {
-                bytes: Math.max(0, cloud.usage.quotaBytes - cloud.usage.usedBytes),
-                files: Math.max(0, cloud.usage.quotaFiles - cloud.usage.usedFiles),
+                bytes: Math.max(
+                  0,
+                  cloud.usage.quotaBytes - cloud.usage.usedBytes,
+                ),
+                files: Math.max(
+                  0,
+                  cloud.usage.quotaFiles - cloud.usage.usedFiles,
+                ),
               }
             : null
         }
-        uploadOne={uploadOne}
-        onUploaded={markFresh}
+        onUpload={uploadFiles}
         onReady={(next) => {
           queue.current = next;
         }}
@@ -537,16 +539,9 @@ export function StorageView({
 
       <ImageViewer selector="img[data-zoom]">
         {isOverview ? (
+          /* One 24px rhythm for the whole overview: every section keeps the
+             same distance from its neighbours, top to bottom. */
           <div className="mt-6 flex flex-col gap-6">
-            {cloud.usage ? (
-              <StorageLedger
-                usage={cloud.usage}
-                summary={cloud.summary}
-                trash={cloud.trash}
-                enabled={storageEnabled}
-              />
-            ) : null}
-
             <StorageCategories
               summary={cloud.summary}
               kind={location.kind}
@@ -569,12 +564,23 @@ export function StorageView({
 
             <StorageRecent
               files={cloud.recent}
+              selected={selected}
+              onSelectedChange={setSelected}
+              freshIds={freshIds}
+              allFolders={cloud.allFolders}
+              uploading={cloud.uploading}
+              onUpload={enqueue}
+              onBrowseUpload={browse}
+              onDelete={(ids) => void removeFiles(ids)}
+              onShare={setSharing}
+              onRename={(id, name) => void cloud.rename(id, name)}
+              onMoveFiles={(ids, folderId) => void moveFiles(ids, folderId)}
               onOpen={openFile}
               onViewAll={() => goView("recent")}
             />
           </div>
         ) : (
-          <div className="mt-5">
+          <div className="mt-6">
             <CloudFileManager
               files={
                 location.view === "recent"
@@ -603,6 +609,7 @@ export function StorageView({
               uploading={cloud.uploading}
               freshIds={freshIds}
               onUpload={enqueue}
+              onBrowseUpload={browse}
               onDelete={(ids) => void removeFiles(ids)}
               onShare={setSharing}
               onRename={(id, name) => void cloud.rename(id, name)}
@@ -651,22 +658,23 @@ export function StorageView({
       {cloud.error ? (
         <p
           role="status"
-          className="mt-3 text-[12.5px] leading-relaxed text-muted-foreground"
+          className="mt-4 text-[12.5px] leading-relaxed text-muted-foreground"
         >
           {/* The real reason, in the server's words. "Couldn't refresh" hid
               a missing variable behind the same sentence as a network blip. */}
-          {cloud.error.message || "The library couldn't refresh just now."}{" "}
-          Your files are safe — try again in a moment.
+          {cloud.error.message || "The library couldn't refresh just now."} Your
+          files are safe — try again in a moment.
         </p>
       ) : null}
 
       {/* The page's drop target. Inside a listing the manager paints its own
           over the files; both feed the same queue, so only the overlay differs
-          here — the overview has no listing to outline. */}
+          here — the overview has no listing to outline. The inset is the same
+          24px the page's rhythm uses, so the frame lands inside the gutters. */}
       {isOverview && dragging ? (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-6 z-40 flex flex-col items-center justify-center gap-2 rounded-2xl bg-background/85 ring-2 ring-dashed ring-primary/60 backdrop-blur-sm"
+          className="pointer-events-none fixed inset-6 z-40 flex flex-col items-center justify-center gap-3 rounded-2xl bg-background/85 ring-2 ring-dashed ring-primary/60 backdrop-blur-sm"
         >
           <span className="grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground">
             <Icon name="upload" size={20} />
