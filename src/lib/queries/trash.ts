@@ -120,6 +120,7 @@ export async function emptyTrashRequest() {
  */
 export const TRASH_INVALIDATE_SCOPES = [
   trashKeys.all,
+  ["journal"],
   attemptKeys.all,
   analyticsKeys.all,
   todoKeys.all,

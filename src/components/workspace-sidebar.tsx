@@ -48,6 +48,7 @@ export const VIEW_META: Record<
   AppView,
   { label: string; icon: Parameters<typeof PlainIcon>[0]["name"] }
 > = {
+  journal: { label: "Journal", icon: "book" },
   dashboard: { label: "Dashboard", icon: "dashboard" },
   calendar: { label: "Study calendar", icon: "calendar" },
   plans: { label: "Custom schedules", icon: "calendarCheck" },
@@ -99,6 +100,7 @@ export const NAV_GROUPS: {
       },
       { view: "plan", label: "Today's plan", href: planHref },
       { view: "tasks", label: "My tasks", href: VIEW_HREF.tasks },
+      { view: "journal", label: "Journal", href: VIEW_HREF.journal },
     ],
   },
   {

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { PlainIcon } from "@/components/icon";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/button";
 import { Checkbox } from "@/components/checkbox";
@@ -529,6 +530,7 @@ export function PlanDayView({
             </section>
           </div>
 
+          <Link href={"/journal?date=" + current.date} className="inline-flex items-center gap-2 text-sm text-primary underline underline-offset-4"><PlainIcon name="book" size={16} /> Open this day\u2019s private journal</Link>
           <DayNotes
             day={current.day}
             initial={current.notes}

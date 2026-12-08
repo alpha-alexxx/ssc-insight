@@ -1,4 +1,5 @@
 import { database } from "./db";
+import { importJournal, journalImportPreview } from "./journal/service";
 import { createHash, randomUUID } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import {
@@ -543,6 +544,7 @@ export async function importBackup(
         existingPlanDays,
         existingPersonalTasks,
       };
+      const journalPreview = options.applyJournal && backup.journal ? await journalImportPreview(tx, userId, backup.journal) : null;
       const fingerprint = importFingerprint({
         userId,
         existing: existing.map((attempt) => attemptFingerprint(attempt)),
@@ -552,7 +554,7 @@ export async function importBackup(
         // Planner rows are part of what the import changes, so the preview
         // fingerprint has to cover them: a file whose only difference is a
         // completed task must still invalidate a stale preview.
-        planner: JSON.stringify([backup.planner]),
+        planner: JSON.stringify([backup.planner, !!options.applyJournal, backup.journal ?? null, journalPreview?.fingerprint ?? null]),
         mode: options.mode,
         applyTarget: options.applyTarget,
       });
@@ -571,6 +573,7 @@ export async function importBackup(
         return {
           mode: options.mode,
           formatVersion: backup.version,
+          journal: { available: !!backup.journal, selected: !!options.applyJournal, entries: journalPreview?.entries ?? 0, capsules: journalPreview?.capsules ?? 0, conflicts: journalPreview?.conflicts ?? 0 },
           legacy: backup.legacy,
           exportedAt: backup.exportedAt,
           total: plan.total,
@@ -696,6 +699,7 @@ export async function importBackup(
       }
 
       const plannerResult = await importPlanner(tx, userId, backup.planner);
+      const journalResult = options.applyJournal && backup.journal ? await importJournal(tx, userId, backup.journal) : undefined;
 
       return {
         mode: options.mode,
@@ -705,6 +709,7 @@ export async function importBackup(
         deleted,
         settings: { applied: appliedSettings },
         planner: plannerResult,
+        journal: journalResult,
       } satisfies ImportResult;
     },
     {

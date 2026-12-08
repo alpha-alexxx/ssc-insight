@@ -179,6 +179,7 @@ const oneOf =
 // ---------------------------------------------------------------------------
 
 export const ENV_VARS = [
+  { name: "JOURNAL_ENCRYPTION_KEYS", group: "auth", requirement: "optional", description: "Journal AES-256 key ring JSON; retain old keys for backups.", validate: (value: string) => { try { const ring = JSON.parse(value); return ring && typeof ring.active === "string" && ring.keys && /^[a-f0-9]{64}$/i.test(ring.keys[ring.active] ?? "") ? null : "must contain active and a matching 64-hex key"; } catch { return "must be key ring JSON"; } } },
   // -- database -------------------------------------------------------------
   {
     name: "DATABASE_URL",

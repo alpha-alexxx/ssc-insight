@@ -62,6 +62,10 @@ function kindIconName(
   kind: TrashKind,
 ): Parameters<typeof PlainIcon>[0]["name"] {
   switch (kind) {
+    case "journal":
+      return "book";
+    case "capsule":
+      return "mail";
     case "attempt":
       return "history";
     case "task":

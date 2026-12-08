@@ -50,7 +50,7 @@ function getInitials(name: string, email: string): string {
 export interface SettingsViewProps {
   userName: string;
   userEmail: string;
-  onDownload: (format: "json" | "csv") => void;
+  onDownload: (format: "json" | "csv", includeJournal?: boolean) => void;
   onChooseFile: () => void;
   fileInput: React.ReactNode;
   backup: Omit<
@@ -133,7 +133,7 @@ function SettingsBody({
   section: SettingsSection;
   userName: string;
   userEmail: string;
-  onDownload: (format: "json" | "csv") => void;
+  onDownload: (format: "json" | "csv", includeJournal?: boolean) => void;
   onChooseFile: () => void;
   fileInput: React.ReactNode;
   backup: Omit<

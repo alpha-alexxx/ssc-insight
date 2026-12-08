@@ -38,6 +38,8 @@ export function useBackupImport({
   const [preview, setPreview] = useState<BackupPreview | null>(null);
   const [importMode, setImportMode] = useState<ImportMode>("merge");
   const [applyTarget, setApplyTarget] = useState(false);
+  const [applyJournal, setApplyJournal] = useState(false);
+  const applyJournalRef = useRef(false);
   const [safetyDownloaded, setSafetyDownloaded] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
   const previewId = useRef(0);
@@ -60,6 +62,7 @@ export function useBackupImport({
             preview: true,
             mode,
             applyTarget: apply,
+            applyJournal: applyJournalRef.current,
           }),
         });
         if (id !== previewId.current) return null;
@@ -104,6 +107,7 @@ export function useBackupImport({
         setPreview(null);
         setImportMode("merge");
         setApplyTarget(false);
+        setApplyJournal(false); applyJournalRef.current = false;
         setSafetyDownloaded(false);
         const first = await runPreview(parsed, "merge", false);
         if (first) {
@@ -159,6 +163,7 @@ export function useBackupImport({
     setPreview(null);
     setImportMode("merge");
     setApplyTarget(false);
+    setApplyJournal(false); applyJournalRef.current = false;
     setSafetyDownloaded(false);
     setReplaceOpen(false);
     resetFile();
@@ -178,6 +183,7 @@ export function useBackupImport({
             preview: false,
             mode: importMode,
             applyTarget,
+            applyJournal: applyJournalRef.current,
             previewFingerprint: preview.previewFingerprint,
             confirmReplace: importMode === "replace" && confirmed,
           }),
@@ -187,6 +193,7 @@ export function useBackupImport({
           parts.push(`Replaced account with ${result.imported} mocks`);
         else if (result.imported)
           parts.push(`${result.imported} mocks imported`);
+        if (result.journal) parts.push(result.journal.entries + " journal entries and " + result.journal.capsules + " letters imported; " + result.journal.conflicts + " existing dates kept");
         if (result.skipped) parts.push(`${result.skipped} duplicates skipped`);
         if (result.conflicts) parts.push(`${result.conflicts} conflicts added`);
         if (result.deleted)
@@ -228,7 +235,9 @@ export function useBackupImport({
     ],
   );
 
+  const changeApplyJournal = (next: boolean) => { setApplyJournal(next); applyJournalRef.current = next; if (backupFile) void runPreview(backupFile, importMode, applyTarget); };
   return {
+    applyJournal, changeApplyJournal,
     backupName,
     preview,
     importMode,

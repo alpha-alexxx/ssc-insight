@@ -33,6 +33,10 @@ export interface TrendChartProps {
   buckets: number[];
   /** One value per bucket. */
   values: number[];
+  /** Missing observations are gaps rather than zero. */
+  missing?: boolean[];
+  /** Upper bound for measures such as a 0–10 rating. */
+  fixedMax?: number;
   /** The period before, bucket for bucket; null or left out hides the dashed line. */
   previous?: number[] | null;
   /** How long one bucket is. */
@@ -61,6 +65,7 @@ export interface TrendChartProps {
 
 type Snapshot = {
   key: string;
+  missing?: boolean[];
   buckets: number[];
   centers: number[];
   values: number[];
@@ -192,7 +197,7 @@ function dateWords(locale: string | undefined) {
   };
 }
 
-function snapshotOf(p: { buckets: number[]; values: number[]; previous: number[] | null; interval: TrendInterval; kind: TrendKind; now: number | null }): Snapshot | null {
+function snapshotOf(p: { buckets: number[]; values: number[]; previous: number[] | null; interval: TrendInterval; kind: TrendKind; now: number | null; missing?: boolean[]; fixedMax?: number }): Snapshot | null {
   const n = p.buckets.length;
   if (!n) return null;
   // A bucket that is not a real instant cannot be drawn or formatted. Refusing
@@ -201,13 +206,14 @@ function snapshotOf(p: { buckets: number[]; values: number[]; previous: number[]
   if (!Number.isFinite(p.buckets[0])) return null;
   const ends = p.buckets.map((b, i) => p.buckets[i + 1] ?? nextBucket(b, p.interval));
   return {
-    key: `${p.kind}|${p.interval}|${p.buckets[0]}|${n}|${p.values.join(",")}|${p.previous?.join(",") ?? ""}`,
+    key: `${p.fixedMax}|${p.missing?.join(",")}|${p.kind}|${p.interval}|${p.buckets[0]}|${n}|${p.values.join(",")}|${p.previous?.join(",") ?? ""}`,
     buckets: p.buckets,
     centers: p.buckets.map((b, i) => (b + ends[i]) / 2),
     values: p.values,
+    missing: p.missing,
     previous: p.previous,
     domain: [p.buckets[0], ends[n - 1]],
-    max: niceTop(Math.max(0, ...p.values, ...(p.previous ?? [])), p.kind),
+    max: p.fixedMax ?? niceTop(Math.max(0, ...p.values, ...(p.previous ?? [])), p.kind),
     partial: p.now !== null && ends[n - 1] > p.now + 60_000,
     interval: p.interval,
   };
@@ -261,6 +267,8 @@ function Swap({ text, reduced, className = "" }: { text: string; reduced: boolea
 export function TrendChart({
   buckets,
   values,
+  missing,
+  fixedMax,
   previous = null,
   interval = "day",
   kind = "count",
@@ -284,7 +292,7 @@ export function TrendChart({
     return () => window.clearTimeout(timer);
   }, []);
   const now = nowProp ?? mountedAt;
-  const target = React.useMemo(() => snapshotOf({ buckets, values, previous, interval, kind, now }), [buckets, values, previous, interval, kind, now]);
+  const target = React.useMemo(() => snapshotOf({ buckets, values, previous, interval, kind, now, missing, fixedMax }), [buckets, values, previous, interval, kind, now, missing, fixedMax]);
   const [frame, setFrame] = React.useState<{ from: Snapshot | null; to: Snapshot | null; morph: boolean; p: number }>({ from: null, to: null, morph: false, p: 1 });
   const drawnRef = React.useRef(frame);
   React.useLayoutEffect(() => {
@@ -384,6 +392,19 @@ export function TrendChart({
 
   const paths = (snap: Snapshot, vals: number[]) => {
     const points = snap.centers.map((c, i) => [x(c), y(vals[i] ?? 0)] as [number, number]);
+    if (snap.missing?.some(Boolean)) {
+      const groups: [number, number][][] = [];
+      for (let i = 0; i < points.length; i++) {
+        if (snap.missing[i]) continue;
+        if (i === 0 || snap.missing[i - 1]) groups.push([]);
+        groups[groups.length - 1].push(points[i]);
+      }
+      const solid = groups.map(group => {
+        if (group.length === 1) return `M${group[0][0] - 1},${group[0][1]}h2`;
+        const curve = monotoneSegments(group); return curve.head + curve.segments.join("");
+      }).join("");
+      return { solid, dashed: "", area: "" };
+    }
     const { head, segments } = monotoneSegments(points);
     const n = points.length;
     const tail = snap.partial && n > 1;
@@ -588,7 +609,7 @@ export function TrendChart({
                 className="pointer-events-none absolute left-0 top-0 size-2.5 rounded-full bg-primary shadow-[0_0_0_2.5px_var(--background)]"
                 style={{
                   transform: `translate(${ax - 5}px, ${ay - 5}px) scale(${active !== null ? 1 : 0.4})`,
-                  opacity: active !== null ? 1 : 0,
+                  opacity: active !== null && !to?.missing?.[active] ? 1 : 0,
                   transition: reduced ? "none" : `transform 240ms ${THROW}, opacity 180ms ${EASE}`,
                 }}
               />
@@ -607,13 +628,13 @@ export function TrendChart({
                 </p>
                 <p className="mt-1 flex items-baseline gap-1.5 whitespace-nowrap">
                   <span data-slot="figure" className="text-[19px] font-semibold leading-none tracking-[-0.03em] tabular-nums">
-                    {kind === "duration" ? (
+                    {active !== null && to?.missing?.[active] ? "Not rated" : kind === "duration" ? (
                       <TextMorph>{formatDuration(activeValue)}</TextMorph>
                     ) : (
                       <NumberRoll value={activeValue} suffix={kind === "percent" ? "%" : ""} format={kind === "percent" ? WHOLE : (format ?? WHOLE)} locales={locale} duration={500} />
                     )}
                   </span>
-                  {unit && <span className="text-[12px] text-muted-foreground">{unit}</span>}
+                  {unit && !(active !== null && to?.missing?.[active]) && <span className="text-[12px] text-muted-foreground">{unit}</span>}
                 </p>
                 {activePrev !== null && (
                   <p className="mt-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11.5px] text-muted-foreground">
@@ -653,11 +674,11 @@ export function TrendChart({
 
       <p aria-live="polite" className="sr-only">
         {keyboard && active !== null && to
-          ? `${words.title(to.buckets[active], to.interval)}: ${fmt(to.values[active] ?? 0)}${unit ? ` ${unit}` : ""}${activePrev !== null ? `, ${fmt(activePrev)} ${previousLabel}` : ""}${noteText ? `. ${noteText}` : ""}`
+          ? `${words.title(to.buckets[active], to.interval)}: ${to.missing?.[active] ? "Not rated" : fmt(to.values[active] ?? 0)}${unit ? ` ${unit}` : ""}${activePrev !== null ? `, ${fmt(activePrev)} ${previousLabel}` : ""}${noteText ? `. ${noteText}` : ""}`
           : ""}
       </p>
       {to && (
-        <table className="sr-only">
+        <div className="sr-only"><table>
           <caption>{label}</caption>
           <thead>
             <tr>
@@ -670,12 +691,12 @@ export function TrendChart({
             {to.buckets.map((b, i) => (
               <tr key={`${b}:${i}`}>
                 <th scope="row">{words.title(b, to.interval)}</th>
-                <td>{fmt(to.values[i] ?? 0)}</td>
+                <td>{to.missing?.[i] ? "Not rated" : fmt(to.values[i] ?? 0)}</td>
                 {to.previous && <td>{fmt(to.previous[i] ?? 0)}</td>}
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   );

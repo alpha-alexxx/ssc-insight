@@ -27,6 +27,8 @@ export const TRASH_KINDS = [
   "exam",
   "group",
   "file",
+  "journal",
+  "capsule",
 ] as const;
 export type TrashKind = (typeof TRASH_KINDS)[number];
 
@@ -40,6 +42,8 @@ export const TRASH_KIND_META: Record<
   task: { label: "Task", plural: "Tasks", module: "Planner" },
   group: { label: "Task group", plural: "Task groups", module: "Planner" },
   file: { label: "Cloud file", plural: "Cloud files", module: "Cloud storage" },
+  journal: { label: "Journal entry", plural: "Journal entries", module: "Journal" },
+  capsule: { label: "Sealed letter", plural: "Letters", module: "Journal" },
 };
 
 export const TRASH_KIND_ORDER: TrashKind[] = [...TRASH_KINDS];

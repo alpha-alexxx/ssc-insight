@@ -289,3 +289,15 @@ Filled in per layer as migration proceeds. Format: `component | source
   forces `animation/opacity/translate/transition: none/1/none/none !important`.
 - Do not animate layout-critical content in a way that delays interaction.
 - Animated icons (`@animateicons/react`) are Motion-based and inherit the `MotionConfig`.
+
+## Journal surface
+
+The journal is an Operate surface: a compact Journal masthead and Write / Insights tabs lead a dated document, not a dashboard of equally weighted cards. The desktop grid gives the document its flexible column beside a 232px date/memory rail; phones stack the document first and collapse Dates & memories. Save state and Save now sit beside the dateline. Daily check-in, the optional question and the collapsed future-letter composer follow the writing area. No new global font, palette or theme axis is introduced.
+
+This surface uses the **current** semantic tokens in globals.css: foreground, muted-foreground, card, secondary, primary, border, ring, success and destructive. The older paper/ink token descriptions elsewhere in this file predate the current CSS and were not refreshed as part of this route-scoped redesign. Roboto writes the document; Poppins sets headings and dates. The route uses a 28px masthead, 22px date, 17px/1.8 desktop editor and 16px/1.8 phone editor. Thin rules and a single 12px editor boundary establish grouping; accent marks active state, not ornament.
+
+OverType supplies only the main thoughts editor. Its small toolbar exposes bold, italic, heading, lists and quote; Markdown source is an explicit toggle. The adapter uses proportional-font mode to preserve cursor alignment, matching metrics across the native textarea, rendered text and placeholder. A labelled native textarea remains available if the library fails. The live editor stays mounted across tabs, preserving its draft, undo history and unsealed letter. The source-string count has a 20,000-character ceiling. No rendered HTML is saved or exported, and no media or upload integration is enabled.
+
+Eight labelled native radio choices adapt Hairline Reactions' brief selection motion, with a separate Clear mood action. Hairline Slider keeps unset ratings visually and semantically distinct from recorded zero. Insights holds Hairline TrendChart with a fixed 0–10 axis, missing-day gaps and accessible data, categorical mood counts, and ActivityHeatmap for entry presence. Range controls scope only Insights. Dates open the document through the existing unsaved-work guard.
+
+Privacy disclosure distinguishes account encryption from end-to-end encryption. Library questions remain labelled. Letters show metadata and require explicit opening. Save state reflects the write queue, errors retain the draft, and reduced motion disables selection and icon effects. Global design-document drift is reported rather than silently repaired.

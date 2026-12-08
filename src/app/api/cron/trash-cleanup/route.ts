@@ -77,6 +77,8 @@ export const GET = defineRoute(
       throw new RequestError("Unauthorized", 401);
 
     const totals: CleanupResult = {
+      journals: 0,
+      capsules: 0,
       attempts: 0,
       tasks: 0,
       exams: 0,
@@ -87,6 +89,8 @@ export const GET = defineRoute(
     let batches = 0;
     for (; batches < MAX_BATCHES; batches += 1) {
       const pass = await purgeExpiredTrash(BATCH_SIZE);
+      totals.journals += pass.journals;
+      totals.capsules += pass.capsules;
       totals.attempts += pass.attempts;
       totals.tasks += pass.tasks;
       totals.exams += pass.exams;
