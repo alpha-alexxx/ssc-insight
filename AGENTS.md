@@ -3,7 +3,9 @@
 ## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
 <!-- END:nextjs-agent-rules -->
 
 # AGENTS.md
@@ -610,3 +612,16 @@ When changing behavior or architecture, update in this order:
 2. Relevant product/design/setup docs: `PRODUCT.md`, `DESIGN.md`, `README.md`, `docs/caching.md`.
 3. Both **`AGENTS.md` and `CLAUDE.md` together** when any architectural rule or invariant changes.
 4. Run `graphify update .` after code edits (and `/graphify --update` when architecture docs change).
+
+## Private journal architecture
+
+- `/journal?date=YYYY-MM-DD` is a Server Component workspace route with safe day/summary prefetch, private components under `journal/_journal`, and shared services in `src/lib/journal/service.ts`. Client query factories live in `src/lib/queries/journal.ts`; journal data is memory-only with immediate unused-cache collection.
+- `JournalEntry`, `JournalQuestion`, and `JournalCapsule` are owner-scoped and unique on (userId, date). Content fields, including mood/rating, use AES-256-GCM; `JOURNAL_ENCRYPTION_KEYS` is a separate active/key-map JSON ring. HKDF separates owner and purpose; AEAD binds identity and dates. Missing/old keys and corrupted payloads fail closed with generic errors.
+- `/api/journal` owns day/summary reads and versioned writes/deletion; `/api/journal/question` assigns generic prompts; `/api/journal/capsules` seals, explicitly opens due letters, and deletes them. Every handler uses defineRoute and is catalogued for API status. No content enters MCP/search/coach context or diagnostic payloads.
+- Daily question reservation/finalization uses per-owner PostgreSQL transaction advisory locks. A pending reservation owns one fallback intent; another tab waits, with recovery to the library after 60 seconds. The 400-intent library and normalized text exclude the last 365 assignment days. AI sees only generic intent text and uses existing provider/usage/rate-limit machinery with feature `journal`.
+- Capsule release is checked server-side against today's IST date. Metadata-only reads and generic Trash details must never decrypt into a response before release. Backup letters use authenticated deployment-purpose envelopes with release metadata inside; restore authenticates and re-encrypts for the verified destination owner.
+- Backup format v7 adds optional journal content; export and import require separate opt-ins. Ordinary entries export as readable JSON; letters stay encrypted. Import merges by date, preserves existing rows including trashed identities, and tracker Replace never deletes journal rows. Preserve v1–v6 compatibility.
+- Journal entries and letters are independent Trash kinds, use the shared 15-day retention and bounded cron cleanup, and expose no text previews there. Restore bumps entry versions. Prompt history survives deletion.
+- The client save queue serializes requests, preserves newer edits during pending writes, stops on version conflicts, and retains failed drafts only in memory. Workspace command navigation uses the synchronous `ssc:before-navigation` cancellation event, alongside link/unload warnings. Never silently overwrite a conflicting draft.
+
+- Journal UI uses persistent Write / Insights panels: never unmount or duplicate the editor during a tab animation. The route-local WritingEditor dynamically imports OverType, owns and destroys one instance per date, and stores only its Markdown source in thoughts through JournalSaveQueue. It disables uploads/persistence/custom processors, retains the 20,000-character server limit, and falls back to a native textarea on initialization failure. Keep its native textarea/render/placeholder metrics identical; proportional-font mode and documented instance variables prevent cursor drift. Date changes still pass the unsaved guard. Mood is a native single-choice radio group with explicit clearing.

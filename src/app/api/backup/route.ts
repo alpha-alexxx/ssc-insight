@@ -1,5 +1,6 @@
 import {
   BACKUP_REQUEST_MAX_BYTES,
+  BACKUP_MAX_BYTES,
   BackupError,
   parseImportRequest,
 } from "@/lib/backup";
@@ -11,12 +12,15 @@ import {
 import { ok, privateHeaders, readBody, RequestError } from "@/lib/api";
 import { defineRoute } from "@/lib/route-handler";
 import { audit } from "@/lib/audit";
+import { exportJournal } from "@/lib/journal/service";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => {
   const backup = await exportBackup(user.id);
+  const includeJournal = request.nextUrl.searchParams.get("includeJournal") === "true" && request.nextUrl.searchParams.get("format") !== "csv";
+  if (includeJournal) { backup.journal = await exportJournal(user.id); backup.warnings.push("Journal entries are readable in this JSON file. Sealed letters remain encrypted and require this deployment\u2019s retained journal keys."); }
   const date = new Date().toISOString().slice(0, 10);
   if (new URL(request.url).searchParams.get("format") === "csv") {
     const quote = (s: unknown) => {
@@ -78,7 +82,9 @@ export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => {
       },
     );
   }
-  return new Response(JSON.stringify(backup, null, 2), {
+  const json = JSON.stringify(backup, null, 2);
+  if (includeJournal && Buffer.byteLength(json, "utf8") > BACKUP_MAX_BYTES) throw new RequestError("This journal-inclusive backup exceeds the 4 MB import limit. Export tracker data separately; your journal remains saved in your account.", 413);
+  return new Response(json, {
     headers: {
       ...privateHeaders,
       "Content-Type": "application/json",

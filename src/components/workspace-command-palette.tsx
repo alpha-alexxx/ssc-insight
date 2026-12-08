@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { guardedPush } from "@/lib/navigation-guard";
 import { useUiStore } from "@/stores/ui-store";
 import { CommandPalette, type CommandItem } from "@/components/command-palette";
 import { Kbd } from "@/components/kbd";
@@ -148,7 +149,7 @@ export function WorkspaceCommandPalette({
   // (or becomes) mounted, so no timing dance is needed for navigation.
   const newTask = () => {
     if (!window.location.pathname.startsWith("/my-tasks"))
-      router.push("/my-tasks");
+      guardedPush(router, "/my-tasks");
     useUiStore.getState().requestQuickAdd();
   };
 
@@ -165,7 +166,7 @@ export function WorkspaceCommandPalette({
       group: "Go to",
       icon: <Icon name={VIEW_META[AI_COACH_ITEM.view].icon} />,
       keywords: [AI_COACH_ITEM.label, "Coach", "AI workspace", "ask ai"],
-      onSelect: () => router.push(AI_COACH_ITEM.href),
+      onSelect: () => guardedPush(router, AI_COACH_ITEM.href),
     });
     for (const group of NAV_GROUPS) {
       for (const item of group.items) {
@@ -187,7 +188,7 @@ export function WorkspaceCommandPalette({
             ...(item.view === "storage" ? ["cloud storage", "cloud", "files"] : []),
           ],
           onSelect: () =>
-            router.push(
+            guardedPush(router,
               typeof item.href === "function" ? item.href() : item.href,
             ),
         });
@@ -268,7 +269,7 @@ export function WorkspaceCommandPalette({
           // The URL param is the handoff: /history seeds its filter state from
           // the address bar on mount, so ?search=… restores the filter and the
           // mirror keeps it shareable.
-          router.push(`/history?search=${encodeURIComponent(item.title)}`);
+          guardedPush(router, `/history?search=${encodeURIComponent(item.title)}`);
         },
       });
     }
@@ -281,7 +282,7 @@ export function WorkspaceCommandPalette({
         description: item.subtitle ?? undefined,
         onSelect: () => {
           remember(query);
-          router.push("/my-tasks");
+          guardedPush(router, "/my-tasks");
         },
       });
     }
@@ -294,7 +295,7 @@ export function WorkspaceCommandPalette({
         description: item.subtitle ?? undefined,
         onSelect: () => {
           remember(query);
-          router.push("/my-tasks");
+          guardedPush(router, "/my-tasks");
         },
       });
     }
@@ -307,7 +308,7 @@ export function WorkspaceCommandPalette({
         description: item.subtitle ?? undefined,
         onSelect: () => {
           remember(query);
-          if (item.date) router.push(planHref(item.date));
+          if (item.date) guardedPush(router, planHref(item.date));
         },
       });
     }

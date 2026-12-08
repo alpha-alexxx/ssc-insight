@@ -62,6 +62,8 @@ const EMPTY_COUNTS: Record<TrashKind | "all", number> = {
   exam: 0,
   group: 0,
   file: 0,
+  journal: 0,
+  capsule: 0,
 };
 
 function likePattern(query: string): string {
@@ -143,6 +145,14 @@ function branch(
                    AND t."deletedAt" IS NULL) AS affected
         FROM "ssc_insight"."TodoGroup"
         WHERE ${scope(Prisma.sql`"name"`)}`;
+    case "journal":
+    case "capsule": {
+      const table = kind === "journal" ? Prisma.raw('"ssc_insight"."JournalEntry"') : Prisma.raw('"ssc_insight"."JournalCapsule"');
+      const label = kind === "journal" ? "Journal entry" : "Sealed letter";
+      return Prisma.sql`SELECT ${kind}::text AS kind, "id", ${label} || ' · ' || "date" AS title,
+        'Private journal'::text AS subtitle, "date" AS context, "deletedAt" AS deleted_at, NULL::bigint AS affected
+        FROM ${table} WHERE ${scope(Prisma.sql`"date"`)}`;
+    }
     case "file":
       // Subtitle is where the file came from (chat attachment vs schedule
       // import); context is what it is, which is what the row's second line
@@ -228,6 +238,14 @@ async function trashedRecord(
   id: string,
 ): Promise<Date> {
   const db = database();
+  if (kind === "journal" || kind === "capsule") {
+    const row = kind === "journal"
+      ? await db.journalEntry.findFirst({ where: { id, userId, deletedAt: { not: null } }, select: { deletedAt: true } })
+      : await db.journalCapsule.findFirst({ where: { id, userId, deletedAt: { not: null } }, select: { deletedAt: true } });
+    if (!row?.deletedAt) throw new RequestError("Item not found in Trash", 404);
+    if (isTrashExpired(row.deletedAt)) throw new RequestError("This item has passed its recovery window.", 409);
+    return row.deletedAt;
+  }
   const row =
     kind === "attempt"
       ? await db.mockAttempt.findFirst({
@@ -299,6 +317,14 @@ export async function getTrashDetail(
   const deletedAt = await trashedRecord(kind, userId, id);
   const head = itemFields(deletedAt);
 
+  if (kind === "journal" || kind === "capsule") {
+    const row = kind === "journal"
+      ? await db.journalEntry.findFirst({ where: { id, userId, deletedAt: { not: null } }, select: { date: true } })
+      : await db.journalCapsule.findFirst({ where: { id, userId, deletedAt: { not: null } }, select: { date: true } });
+    if (!row) throw new RequestError("Item not found in Trash", 404);
+    return { item: toItem({ kind, id, title: kind === "journal" ? "Journal entry" : "Sealed letter", subtitle: "Private journal", context: row.date, deleted_at: deletedAt, affected: null }, now),
+      fields: [{ label: "Date", value: longDate(row.date) }, { label: "Privacy", value: "Private contents are not shown in Trash." }, ...head] };
+  }
   if (kind === "attempt") {
     const row = await db.mockAttempt.findFirst({
       where: { id, userId, deletedAt: { not: null } },
@@ -559,6 +585,15 @@ function failure(
 type Tx = Prisma.TransactionClient;
 
 async function restoreOne(tx: Tx, userId: string, kind: TrashKind, id: string) {
+  if (kind === "journal" || kind === "capsule") {
+    const where = { id, userId, deletedAt: { not: null } };
+    const row = kind === "journal" ? await tx.journalEntry.findFirst({ where, select: { deletedAt: true } }) : await tx.journalCapsule.findFirst({ where, select: { deletedAt: true } });
+    if (!row?.deletedAt) throw new RequestError("Item not found in Trash", 404);
+    if (isTrashExpired(row.deletedAt)) throw new RequestError("This item has passed its recovery window.", 409);
+    const result = kind === "journal" ? await tx.journalEntry.updateMany({ where, data: { deletedAt: null, version: { increment: 1 } } }) : await tx.journalCapsule.updateMany({ where, data: { deletedAt: null } });
+    if (!result.count) throw new RequestError("Item not found in Trash", 404);
+    return;
+  }
   if (kind === "attempt") {
     const row = await tx.mockAttempt.findFirst({
       where: { id, userId, deletedAt: { not: null } },
@@ -718,6 +753,12 @@ function survivingSignatures(
 }
 
 async function purgeOne(tx: Tx, userId: string, kind: TrashKind, id: string) {
+  if (kind === "journal" || kind === "capsule") {
+    const where = { id, userId, deletedAt: { not: null } };
+    const result = kind === "journal" ? await tx.journalEntry.deleteMany({ where }) : await tx.journalCapsule.deleteMany({ where });
+    if (!result.count) throw new RequestError("Item not found in Trash", 404);
+    return;
+  }
   if (kind === "attempt") {
     // SubjectResult cascades with the attempt row.
     const result = await tx.mockAttempt.deleteMany({
@@ -776,6 +817,8 @@ export async function purgeTrash(
 }
 
 export type EmptyTrashResult = {
+  journals: number;
+  capsules: number;
   attempts: number;
   tasks: number;
   exams: number;
@@ -804,7 +847,9 @@ export async function emptyTrash(userId: string): Promise<EmptyTrashResult> {
     }
   }
 
-  const [attempts, tasks, exams, groups] = await db.$transaction([
+  const [journals, capsules, attempts, tasks, exams, groups] = await db.$transaction([
+    db.journalEntry.deleteMany({ where: { userId, deletedAt: { not: null } } }),
+    db.journalCapsule.deleteMany({ where: { userId, deletedAt: { not: null } } }),
     db.mockAttempt.deleteMany({ where: { userId, deletedAt: { not: null } } }),
     db.personalTask.deleteMany({ where: { userId, deletedAt: { not: null } } }),
     db.customExam.deleteMany({ where: { userId, deletedAt: { not: null } } }),
@@ -817,11 +862,15 @@ export async function emptyTrash(userId: string): Promise<EmptyTrashResult> {
     exams: exams.count,
     groups: groups.count,
     files,
-    total: attempts.count + tasks.count + exams.count + groups.count + files,
+    journals: journals.count,
+    capsules: capsules.count,
+    total: attempts.count + tasks.count + exams.count + groups.count + files + journals.count + capsules.count,
   };
 }
 
 export type CleanupResult = {
+  journals: number;
+  capsules: number;
   attempts: number;
   tasks: number;
   exams: number;
@@ -955,6 +1004,12 @@ export async function purgeExpiredTrash(
     return result.count;
   });
 
+  const journalIds = await db.journalEntry.findMany({ where: expired, select: { id: true }, take: batchSize });
+  const capsuleIds = await db.journalCapsule.findMany({ where: expired, select: { id: true }, take: batchSize });
+  const journals = await db.journalEntry.deleteMany({ where: { id: { in: journalIds.map(r => r.id) }, ...expired } });
+  const capsules = await db.journalCapsule.deleteMany({ where: { id: { in: capsuleIds.map(r => r.id) }, ...expired } });
+  const journalBacklog = await db.journalEntry.count({ where: expired });
+  const capsuleBacklog = await db.journalCapsule.count({ where: expired });
   const [attemptBacklog, taskBacklog, examBacklog, groupBacklog] =
     await Promise.all([
       db.mockAttempt.count({ where: expired }),
@@ -965,9 +1020,11 @@ export async function purgeExpiredTrash(
 
   return {
     ...removed,
+    journals: journals.count,
+    capsules: capsules.count,
     total:
-      removed.attempts + removed.tasks + removed.exams + removed.groups,
+      removed.attempts + removed.tasks + removed.exams + removed.groups + journals.count + capsules.count,
     backlog:
-      attemptBacklog + taskBacklog + examBacklog + groupBacklog,
+      attemptBacklog + taskBacklog + examBacklog + groupBacklog + journalBacklog + capsuleBacklog,
   };
 }

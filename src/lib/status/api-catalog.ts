@@ -115,6 +115,9 @@ const ABSENT_ID = "ssc-status-probe";
 const REFUSED_ID = [400, 404];
 
 const SPECS: ApiRouteSpec[] = [
+{"key":"GET /api/journal","path":"/api/journal","methods":["GET","PUT","DELETE"],"probe":{"kind":"auth-gate","method":"GET","expect":[401],"skip":[503]},"auth":"session","surface":"core","factors":["mutating","destructive","core-read"],"note":"Encrypted private journal and wellbeing summaries. No body is sent by the probe."},
+{"key":"POST /api/journal/question","path":"/api/journal/question","methods":["POST"],"probe":{"kind":"method"},"auth":"session","surface":"ai","factors":["mutating","billable","external-dependency"],"note":"Assigns a generic daily reflection question; never reads journal content."},
+{"key":"POST /api/journal/capsules","path":"/api/journal/capsules","methods":["POST","PUT","DELETE"],"probe":{"kind":"method"},"auth":"session","surface":"writes","factors":["mutating","destructive"],"note":"Seals, opens due letters, or moves a letter to Trash."},
   // ── Auth & edge ──────────────────────────────────────────────────────────
   {
     key: "ANY /api/[...path]",

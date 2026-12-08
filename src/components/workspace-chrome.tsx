@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { guardedPush } from "@/lib/navigation-guard";
 import { MotionConfig } from "motion/react";
 import { AppFrame } from "./app-shell";
 import {
@@ -113,10 +114,10 @@ export function WorkspaceChrome({
   };
 
   const go = useMemo(
-    () => (next: AppView) => router.push(VIEW_HREF[next]),
+    () => (next: AppView) => guardedPush(router, VIEW_HREF[next]),
     [router],
   );
-  const addMock = useMemo(() => () => router.push("/add"), [router]);
+  const addMock = useMemo(() => () => guardedPush(router, "/add"), [router]);
   const openSearch = useMemo(() => () => setSearchOpen(true), [setSearchOpen]);
 
   // Initialize client error capture once
@@ -134,7 +135,7 @@ export function WorkspaceChrome({
       onOpenChange={setSearchOpen}
       aiEnabled={!!ai.aiStatus?.enabled}
       onAddMock={addMock}
-      onOpenAi={() => router.push("/ask")}
+      onOpenAi={() => guardedPush(router, "/ask")}
       trigger={<CommandPaletteTrigger />}
     />
   );
@@ -182,11 +183,11 @@ export function WorkspaceChrome({
             onClose={closeAttempt}
             onEdit={(attempt) => {
               closeAttempt();
-              router.push(`/add?id=${attempt.id}`);
+              guardedPush(router, `/add?id=${attempt.id}`);
             }}
             onCompare={(attempt) => {
               closeAttempt();
-              router.push(`/compare?ids=${attempt.id}`);
+              guardedPush(router, `/compare?ids=${attempt.id}`);
             }}
             onDelete={() => void removeAttempt()}
             busy={false}

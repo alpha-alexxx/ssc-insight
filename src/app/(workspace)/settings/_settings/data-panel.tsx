@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { PanelCard } from "./_lib/panel";
 import { PlainIcon } from "@/components/icon";
 import { Button } from "@/components/button";
@@ -24,7 +25,7 @@ export function DataPanel({
   busy,
   onOpenReplace,
 }: {
-  onDownload: (format: "json" | "csv") => void;
+  onDownload: (format: "json" | "csv", includeJournal?: boolean) => void;
   onChooseFile: () => void;
   fileInput: React.ReactNode;
   backup: {
@@ -33,6 +34,8 @@ export function DataPanel({
     importMode: ImportMode;
     changeImportMode: (mode: ImportMode) => void;
     applyTarget: boolean;
+    applyJournal: boolean;
+    changeApplyJournal: (value: boolean) => void;
     changeApplyTarget: (apply: boolean) => void;
     safetyDownloaded: boolean;
     downloadSafetyBackup: () => Promise<void>;
@@ -43,6 +46,7 @@ export function DataPanel({
   onOpenReplace: () => void;
 }) {
   const { preview } = backup;
+  const [includeJournal, setIncludeJournal] = useState(false);
   const settingsChange =
     preview != null &&
     backup.applyTarget &&
@@ -73,10 +77,11 @@ export function DataPanel({
                     account id or credentials, so it imports cleanly into a
                     different Google account.
                   </p>
+                  <label className="mt-4 flex items-start gap-3 text-xs leading-5"><input type="checkbox" className="mt-1 accent-[var(--primary)]" checked={includeJournal} onChange={e => setIncludeJournal(e.target.checked)} /><span>Include journal. Entries, moods and ratings will be readable in the downloaded JSON. Letters stay encrypted and require this app\u2019s retained journal keys.</span></label>
                   <Button
                     className="mt-3 max-sm:w-full"
                     icon={<PlainIcon name="download" size={15} />}
-                    onClick={() => onDownload("json")}
+                    onClick={() => onDownload("json", includeJournal)}
                   >
                     Download JSON backup
                   </Button>
@@ -130,6 +135,7 @@ export function DataPanel({
             mocks first and needs a safety download.
           </p>
         )}
+        {preview?.journal?.available && <div className="rounded-xl border border-border p-4"><label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={backup.applyJournal} onChange={e => backup.changeApplyJournal(e.target.checked)} disabled={busy} className="mt-1 accent-[var(--primary)]"/><span>Import journal separately. Existing dates and letters are always kept, including in Replace mode.</span></label>{preview.journal.selected && <p className="mt-2 text-xs text-muted-foreground">{preview.journal.entries} new entries · {preview.journal.capsules} letters · {preview.journal.conflicts} existing dates kept</p>}</div>}
         {preview && (
           <BackupPreviewCard
             preview={preview}

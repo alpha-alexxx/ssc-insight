@@ -154,3 +154,8 @@ export function timeOfDayLabel(minuteOfDay: number | null | undefined): string {
   const hour12 = hours % 12 === 0 ? 12 : hours % 12;
   return `${pad2(hour12)}:${pad2(minute % 60)} ${suffix}`;
 }
+
+const calendarShortMonth = new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "Asia/Kolkata" });
+const calendarShortWeekday = new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" });
+export function calendarMonthShort(date: string): string { return safeFormat(calendarShortMonth, date); }
+export function calendarWeekdayShort(date: string): string { return safeFormat(calendarShortWeekday, date); }

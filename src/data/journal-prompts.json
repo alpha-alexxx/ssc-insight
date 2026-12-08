@@ -1,0 +1,2002 @@
+[
+  {
+    "id": "attention-1",
+    "category": "attention",
+    "question": "What small detail did you notice on your walk?"
+  },
+  {
+    "id": "attention-2",
+    "category": "attention",
+    "question": "Which sound made today feel different?"
+  },
+  {
+    "id": "attention-3",
+    "category": "attention",
+    "question": "What did you see when you looked up?"
+  },
+  {
+    "id": "attention-4",
+    "category": "attention",
+    "question": "Which color stayed in your memory today?"
+  },
+  {
+    "id": "attention-5",
+    "category": "attention",
+    "question": "What ordinary object deserves a closer look?"
+  },
+  {
+    "id": "attention-6",
+    "category": "attention",
+    "question": "When did you notice the weather changing?"
+  },
+  {
+    "id": "attention-7",
+    "category": "attention",
+    "question": "What did you hear before checking your phone?"
+  },
+  {
+    "id": "attention-8",
+    "category": "attention",
+    "question": "Which scent brought a memory back today?"
+  },
+  {
+    "id": "attention-9",
+    "category": "attention",
+    "question": "What did the room feel like in silence?"
+  },
+  {
+    "id": "attention-10",
+    "category": "attention",
+    "question": "Which part of your surroundings felt welcoming?"
+  },
+  {
+    "id": "attention-11",
+    "category": "attention",
+    "question": "What surprised you about a familiar place?"
+  },
+  {
+    "id": "attention-12",
+    "category": "attention",
+    "question": "Which small movement caught your attention?"
+  },
+  {
+    "id": "attention-13",
+    "category": "attention",
+    "question": "What did you notice while waiting today?"
+  },
+  {
+    "id": "attention-14",
+    "category": "attention",
+    "question": "Which texture felt comforting to touch?"
+  },
+  {
+    "id": "attention-15",
+    "category": "attention",
+    "question": "What did the sky remind you of today?"
+  },
+  {
+    "id": "attention-16",
+    "category": "attention",
+    "question": "Which everyday scene would you photograph?"
+  },
+  {
+    "id": "attention-17",
+    "category": "attention",
+    "question": "What changed when you slowed your pace?"
+  },
+  {
+    "id": "attention-18",
+    "category": "attention",
+    "question": "Which overlooked detail made you curious?"
+  },
+  {
+    "id": "attention-19",
+    "category": "attention",
+    "question": "What did you notice about evening light?"
+  },
+  {
+    "id": "attention-20",
+    "category": "attention",
+    "question": "Which place felt different after dark?"
+  },
+  {
+    "id": "rest-1",
+    "category": "rest",
+    "question": "What helped your mind settle before sleep?"
+  },
+  {
+    "id": "rest-2",
+    "category": "rest",
+    "question": "Which break restored your energy?"
+  },
+  {
+    "id": "rest-3",
+    "category": "rest",
+    "question": "What could make mornings less rushed?"
+  },
+  {
+    "id": "rest-4",
+    "category": "rest",
+    "question": "When did your body ask for rest?"
+  },
+  {
+    "id": "rest-5",
+    "category": "rest",
+    "question": "Which activity felt restful without a screen?"
+  },
+  {
+    "id": "rest-6",
+    "category": "rest",
+    "question": "What would a guilt-free afternoon look like?"
+  },
+  {
+    "id": "rest-7",
+    "category": "rest",
+    "question": "Which bedtime habit could you simplify?"
+  },
+  {
+    "id": "rest-8",
+    "category": "rest",
+    "question": "What helped you recover after a busy stretch?"
+  },
+  {
+    "id": "rest-9",
+    "category": "rest",
+    "question": "Where can you find ten quiet minutes?"
+  },
+  {
+    "id": "rest-10",
+    "category": "rest",
+    "question": "What made stopping work easier today?"
+  },
+  {
+    "id": "rest-11",
+    "category": "rest",
+    "question": "Which kind of tiredness are you feeling?"
+  },
+  {
+    "id": "rest-12",
+    "category": "rest",
+    "question": "What does enough rest mean this week?"
+  },
+  {
+    "id": "rest-13",
+    "category": "rest",
+    "question": "Which obligation could wait until tomorrow?"
+  },
+  {
+    "id": "rest-14",
+    "category": "rest",
+    "question": "What helps after a difficult night?"
+  },
+  {
+    "id": "rest-15",
+    "category": "rest",
+    "question": "When did doing less help today?"
+  },
+  {
+    "id": "rest-16",
+    "category": "rest",
+    "question": "What belongs in your personal rest kit?"
+  },
+  {
+    "id": "rest-17",
+    "category": "rest",
+    "question": "Which sound helps you unwind?"
+  },
+  {
+    "id": "rest-18",
+    "category": "rest",
+    "question": "What made lunch feel like a break?"
+  },
+  {
+    "id": "rest-19",
+    "category": "rest",
+    "question": "How can you protect your next free hour?"
+  },
+  {
+    "id": "rest-20",
+    "category": "rest",
+    "question": "Which small comfort helped you recharge?"
+  },
+  {
+    "id": "friendship-1",
+    "category": "friendship",
+    "question": "Who made you laugh without trying?"
+  },
+  {
+    "id": "friendship-2",
+    "category": "friendship",
+    "question": "Which friend's habit do you appreciate?"
+  },
+  {
+    "id": "friendship-3",
+    "category": "friendship",
+    "question": "What conversation would you like to continue?"
+  },
+  {
+    "id": "friendship-4",
+    "category": "friendship",
+    "question": "Who might enjoy a small update from you?"
+  },
+  {
+    "id": "friendship-5",
+    "category": "friendship",
+    "question": "When did a friend welcome your opinion?"
+  },
+  {
+    "id": "friendship-6",
+    "category": "friendship",
+    "question": "What makes spending time together easy?"
+  },
+  {
+    "id": "friendship-7",
+    "category": "friendship",
+    "question": "Which shared joke still brings joy?"
+  },
+  {
+    "id": "friendship-8",
+    "category": "friendship",
+    "question": "What would you ask an old friend?"
+  },
+  {
+    "id": "friendship-9",
+    "category": "friendship",
+    "question": "Which friendship has changed healthily?"
+  },
+  {
+    "id": "friendship-10",
+    "category": "friendship",
+    "question": "When did you feel included in a group?"
+  },
+  {
+    "id": "friendship-11",
+    "category": "friendship",
+    "question": "How do you show up for friends?"
+  },
+  {
+    "id": "friendship-12",
+    "category": "friendship",
+    "question": "Which memory captures a friendship best?"
+  },
+  {
+    "id": "friendship-13",
+    "category": "friendship",
+    "question": "Who respects your quiet moments?"
+  },
+  {
+    "id": "friendship-14",
+    "category": "friendship",
+    "question": "What makes asking for company easier?"
+  },
+  {
+    "id": "friendship-15",
+    "category": "friendship",
+    "question": "Which activity would you share with someone?"
+  },
+  {
+    "id": "friendship-16",
+    "category": "friendship",
+    "question": "What surprised you about a friend?"
+  },
+  {
+    "id": "friendship-17",
+    "category": "friendship",
+    "question": "What belongs in a good apology?"
+  },
+  {
+    "id": "friendship-18",
+    "category": "friendship",
+    "question": "Which friendship boundary helps connection?"
+  },
+  {
+    "id": "friendship-19",
+    "category": "friendship",
+    "question": "Who celebrates small steps with you?"
+  },
+  {
+    "id": "friendship-20",
+    "category": "friendship",
+    "question": "What kind of friend did you need today?"
+  },
+  {
+    "id": "family-1",
+    "category": "family",
+    "question": "Which family tradition would you keep?"
+  },
+  {
+    "id": "family-2",
+    "category": "family",
+    "question": "What did an older relative teach you?"
+  },
+  {
+    "id": "family-3",
+    "category": "family",
+    "question": "Which meal feels like home?"
+  },
+  {
+    "id": "family-4",
+    "category": "family",
+    "question": "What would you like family to understand?"
+  },
+  {
+    "id": "family-5",
+    "category": "family",
+    "question": "Which family story deserves recording?"
+  },
+  {
+    "id": "family-6",
+    "category": "family",
+    "question": "When did home feel peaceful?"
+  },
+  {
+    "id": "family-7",
+    "category": "family",
+    "question": "Which household task expressed care?"
+  },
+  {
+    "id": "family-8",
+    "category": "family",
+    "question": "Which family difference can you accept?"
+  },
+  {
+    "id": "family-9",
+    "category": "family",
+    "question": "Who taught you an everyday skill?"
+  },
+  {
+    "id": "family-10",
+    "category": "family",
+    "question": "What makes family conversations gentler?"
+  },
+  {
+    "id": "family-11",
+    "category": "family",
+    "question": "Which childhood routine do you remember fondly?"
+  },
+  {
+    "id": "family-12",
+    "category": "family",
+    "question": "What is home beyond a place?"
+  },
+  {
+    "id": "family-13",
+    "category": "family",
+    "question": "Which family expectation have you reconsidered?"
+  },
+  {
+    "id": "family-14",
+    "category": "family",
+    "question": "What would you ask a younger relative?"
+  },
+  {
+    "id": "family-15",
+    "category": "family",
+    "question": "Which care goes unnoticed at home?"
+  },
+  {
+    "id": "family-16",
+    "category": "family",
+    "question": "What object holds a family memory?"
+  },
+  {
+    "id": "family-17",
+    "category": "family",
+    "question": "When did your family trust you?"
+  },
+  {
+    "id": "family-18",
+    "category": "family",
+    "question": "Which family phrase makes you smile?"
+  },
+  {
+    "id": "family-19",
+    "category": "family",
+    "question": "What would you pass to another generation?"
+  },
+  {
+    "id": "family-20",
+    "category": "family",
+    "question": "How does visiting home feel different now?"
+  },
+  {
+    "id": "identity-1",
+    "category": "identity",
+    "question": "Which part of yourself felt present today?"
+  },
+  {
+    "id": "identity-2",
+    "category": "identity",
+    "question": "What do you enjoy without excelling?"
+  },
+  {
+    "id": "identity-3",
+    "category": "identity",
+    "question": "Which label no longer fits you?"
+  },
+  {
+    "id": "identity-4",
+    "category": "identity",
+    "question": "Which choice felt true to your values?"
+  },
+  {
+    "id": "identity-5",
+    "category": "identity",
+    "question": "Which personal quality goes unacknowledged?"
+  },
+  {
+    "id": "identity-6",
+    "category": "identity",
+    "question": "Who are you without evaluation?"
+  },
+  {
+    "id": "identity-7",
+    "category": "identity",
+    "question": "What have you changed your mind about?"
+  },
+  {
+    "id": "identity-8",
+    "category": "identity",
+    "question": "Which role needs less space?"
+  },
+  {
+    "id": "identity-9",
+    "category": "identity",
+    "question": "What are you learning to accept about yourself?"
+  },
+  {
+    "id": "identity-10",
+    "category": "identity",
+    "question": "Which preference needs no apology?"
+  },
+  {
+    "id": "identity-11",
+    "category": "identity",
+    "question": "What would a stranger misunderstand about today?"
+  },
+  {
+    "id": "identity-12",
+    "category": "identity",
+    "question": "Which belief feels more like yours now?"
+  },
+  {
+    "id": "identity-13",
+    "category": "identity",
+    "question": "What would you like to be known for privately?"
+  },
+  {
+    "id": "identity-14",
+    "category": "identity",
+    "question": "Which future version of yourself attracts you?"
+  },
+  {
+    "id": "identity-15",
+    "category": "identity",
+    "question": "What helps you enjoy your own company?"
+  },
+  {
+    "id": "identity-16",
+    "category": "identity",
+    "question": "Which personality contrast do you like?"
+  },
+  {
+    "id": "identity-17",
+    "category": "identity",
+    "question": "What have you outgrown quietly?"
+  },
+  {
+    "id": "identity-18",
+    "category": "identity",
+    "question": "Who are you outside exams?"
+  },
+  {
+    "id": "identity-19",
+    "category": "identity",
+    "question": "What does authenticity mean in a small decision?"
+  },
+  {
+    "id": "identity-20",
+    "category": "identity",
+    "question": "Which personal rule did you choose yourself?"
+  },
+  {
+    "id": "values-1",
+    "category": "values",
+    "question": "What did fairness look like today?"
+  },
+  {
+    "id": "values-2",
+    "category": "values",
+    "question": "When did you choose honesty over convenience?"
+  },
+  {
+    "id": "values-3",
+    "category": "values",
+    "question": "Which cause deserves your attention?"
+  },
+  {
+    "id": "values-4",
+    "category": "values",
+    "question": "Which tradeoff challenged your priorities?"
+  },
+  {
+    "id": "values-5",
+    "category": "values",
+    "question": "When did kindness require courage?"
+  },
+  {
+    "id": "values-6",
+    "category": "values",
+    "question": "What guides how you spend money?"
+  },
+  {
+    "id": "values-7",
+    "category": "values",
+    "question": "What would you refuse despite its prestige?"
+  },
+  {
+    "id": "values-8",
+    "category": "values",
+    "question": "Which promise to yourself matters most?"
+  },
+  {
+    "id": "values-9",
+    "category": "values",
+    "question": "Who acted with integrity today?"
+  },
+  {
+    "id": "values-10",
+    "category": "values",
+    "question": "What does respect in disagreement look like?"
+  },
+  {
+    "id": "values-11",
+    "category": "values",
+    "question": "Which responsibility do you willingly carry?"
+  },
+  {
+    "id": "values-12",
+    "category": "values",
+    "question": "What is generosity with limited resources?"
+  },
+  {
+    "id": "values-13",
+    "category": "values",
+    "question": "Which value appeared in an ordinary task?"
+  },
+  {
+    "id": "values-14",
+    "category": "values",
+    "question": "When did patience change an outcome?"
+  },
+  {
+    "id": "values-15",
+    "category": "values",
+    "question": "How could your choices become more consistent?"
+  },
+  {
+    "id": "values-16",
+    "category": "values",
+    "question": "Which convenience carries a hidden cost?"
+  },
+  {
+    "id": "values-17",
+    "category": "values",
+    "question": "What does loyalty mean without agreement?"
+  },
+  {
+    "id": "values-18",
+    "category": "values",
+    "question": "Which injustice would you understand better?"
+  },
+  {
+    "id": "values-19",
+    "category": "values",
+    "question": "When did you protect something important?"
+  },
+  {
+    "id": "values-20",
+    "category": "values",
+    "question": "What does enough mean in your terms?"
+  },
+  {
+    "id": "learning-1",
+    "category": "learning",
+    "question": "Which idea became clearer through an example?"
+  },
+  {
+    "id": "learning-2",
+    "category": "learning",
+    "question": "Which question are you glad you asked?"
+  },
+  {
+    "id": "learning-3",
+    "category": "learning",
+    "question": "What did a mistake reveal about your method?"
+  },
+  {
+    "id": "learning-4",
+    "category": "learning",
+    "question": "Which concept could a household object explain?"
+  },
+  {
+    "id": "learning-5",
+    "category": "learning",
+    "question": "When did writing change your understanding?"
+  },
+  {
+    "id": "learning-6",
+    "category": "learning",
+    "question": "What surprised you in a disliked topic?"
+  },
+  {
+    "id": "learning-7",
+    "category": "learning",
+    "question": "Which learning tool disappointed you?"
+  },
+  {
+    "id": "learning-8",
+    "category": "learning",
+    "question": "What connects two subjects you study?"
+  },
+  {
+    "id": "learning-9",
+    "category": "learning",
+    "question": "Which explanation needs simpler words?"
+  },
+  {
+    "id": "learning-10",
+    "category": "learning",
+    "question": "What did teaching someone reveal?"
+  },
+  {
+    "id": "learning-11",
+    "category": "learning",
+    "question": "Which assumption did evidence challenge?"
+  },
+  {
+    "id": "learning-12",
+    "category": "learning",
+    "question": "When did practice differ from rereading?"
+  },
+  {
+    "id": "learning-13",
+    "category": "learning",
+    "question": "What would you learn purely for pleasure?"
+  },
+  {
+    "id": "learning-14",
+    "category": "learning",
+    "question": "Which question can remain unanswered?"
+  },
+  {
+    "id": "learning-15",
+    "category": "learning",
+    "question": "What became clearer after a break?"
+  },
+  {
+    "id": "learning-16",
+    "category": "learning",
+    "question": "Which note will future you appreciate?"
+  },
+  {
+    "id": "learning-17",
+    "category": "learning",
+    "question": "What can you now do unaided?"
+  },
+  {
+    "id": "learning-18",
+    "category": "learning",
+    "question": "Which source offered another perspective?"
+  },
+  {
+    "id": "learning-19",
+    "category": "learning",
+    "question": "When did curiosity overcome embarrassment?"
+  },
+  {
+    "id": "learning-20",
+    "category": "learning",
+    "question": "Which learning habit deserves an experiment?"
+  },
+  {
+    "id": "preparation-1",
+    "category": "preparation",
+    "question": "Which study session had a clear ending?"
+  },
+  {
+    "id": "preparation-2",
+    "category": "preparation",
+    "question": "What helped you begin revision?"
+  },
+  {
+    "id": "preparation-3",
+    "category": "preparation",
+    "question": "Which practice question revealed a gap?"
+  },
+  {
+    "id": "preparation-4",
+    "category": "preparation",
+    "question": "When did your plan match your energy?"
+  },
+  {
+    "id": "preparation-5",
+    "category": "preparation",
+    "question": "What distracted you during timed practice?"
+  },
+  {
+    "id": "preparation-6",
+    "category": "preparation",
+    "question": "Which topic needs a smaller first step?"
+  },
+  {
+    "id": "preparation-7",
+    "category": "preparation",
+    "question": "How did you handle a disappointing mock?"
+  },
+  {
+    "id": "preparation-8",
+    "category": "preparation",
+    "question": "What helped you read more carefully?"
+  },
+  {
+    "id": "preparation-9",
+    "category": "preparation",
+    "question": "What preparation feels more manageable now?"
+  },
+  {
+    "id": "preparation-10",
+    "category": "preparation",
+    "question": "What would you change about your desk?"
+  },
+  {
+    "id": "preparation-11",
+    "category": "preparation",
+    "question": "Which exam worry could become an action?"
+  },
+  {
+    "id": "preparation-12",
+    "category": "preparation",
+    "question": "When did speed outrun understanding?"
+  },
+  {
+    "id": "preparation-13",
+    "category": "preparation",
+    "question": "What evidence shows a topic becoming familiar?"
+  },
+  {
+    "id": "preparation-14",
+    "category": "preparation",
+    "question": "Which routine needs less repetition?"
+  },
+  {
+    "id": "preparation-15",
+    "category": "preparation",
+    "question": "How can tomorrow's first session be specific?"
+  },
+  {
+    "id": "preparation-16",
+    "category": "preparation",
+    "question": "What did error review teach beyond the answer?"
+  },
+  {
+    "id": "preparation-17",
+    "category": "preparation",
+    "question": "Which target feels useful rather than punishing?"
+  },
+  {
+    "id": "preparation-18",
+    "category": "preparation",
+    "question": "What helped after a missed study day?"
+  },
+  {
+    "id": "preparation-19",
+    "category": "preparation",
+    "question": "Which preparation decision could you simplify?"
+  },
+  {
+    "id": "preparation-20",
+    "category": "preparation",
+    "question": "What would sustainable pre-exam effort look like?"
+  },
+  {
+    "id": "confidence-1",
+    "category": "confidence",
+    "question": "When did you act despite uncertainty?"
+  },
+  {
+    "id": "confidence-2",
+    "category": "confidence",
+    "question": "Which past difficulty shows your capability?"
+  },
+  {
+    "id": "confidence-3",
+    "category": "confidence",
+    "question": "What did you handle better than expected?"
+  },
+  {
+    "id": "confidence-4",
+    "category": "confidence",
+    "question": "Whose judgment weighs too heavily?"
+  },
+  {
+    "id": "confidence-5",
+    "category": "confidence",
+    "question": "What evidence challenges harsh self-talk?"
+  },
+  {
+    "id": "confidence-6",
+    "category": "confidence",
+    "question": "Which task felt easier after starting?"
+  },
+  {
+    "id": "confidence-7",
+    "category": "confidence",
+    "question": "When did you speak in your own words?"
+  },
+  {
+    "id": "confidence-8",
+    "category": "confidence",
+    "question": "What would you try without approval?"
+  },
+  {
+    "id": "confidence-9",
+    "category": "confidence",
+    "question": "Which compliment is hard to accept?"
+  },
+  {
+    "id": "confidence-10",
+    "category": "confidence",
+    "question": "What does quiet confidence feel like?"
+  },
+  {
+    "id": "confidence-11",
+    "category": "confidence",
+    "question": "When did preparation build self-trust?"
+  },
+  {
+    "id": "confidence-12",
+    "category": "confidence",
+    "question": "Which comparison misses important context?"
+  },
+  {
+    "id": "confidence-13",
+    "category": "confidence",
+    "question": "What would you tell a doubting friend?"
+  },
+  {
+    "id": "confidence-14",
+    "category": "confidence",
+    "question": "Which fear shrank through experience?"
+  },
+  {
+    "id": "confidence-15",
+    "category": "confidence",
+    "question": "When did you allow yourself to be new?"
+  },
+  {
+    "id": "confidence-16",
+    "category": "confidence",
+    "question": "What can you acknowledge without qualification?"
+  },
+  {
+    "id": "confidence-17",
+    "category": "confidence",
+    "question": "Which decision needed no overexplanation?"
+  },
+  {
+    "id": "confidence-18",
+    "category": "confidence",
+    "question": "What is courage on an ordinary day?"
+  },
+  {
+    "id": "confidence-19",
+    "category": "confidence",
+    "question": "Which natural skill do you underestimate?"
+  },
+  {
+    "id": "confidence-20",
+    "category": "confidence",
+    "question": "When did your steadiness surprise you?"
+  },
+  {
+    "id": "feelings-1",
+    "category": "feelings",
+    "question": "Which feeling was hard to name?"
+  },
+  {
+    "id": "feelings-2",
+    "category": "feelings",
+    "question": "What preceded a mood shift?"
+  },
+  {
+    "id": "feelings-3",
+    "category": "feelings",
+    "question": "When did two emotions coexist?"
+  },
+  {
+    "id": "feelings-4",
+    "category": "feelings",
+    "question": "Which feeling needed acknowledgment over solutions?"
+  },
+  {
+    "id": "feelings-5",
+    "category": "feelings",
+    "question": "What made you feel emotionally safe?"
+  },
+  {
+    "id": "feelings-6",
+    "category": "feelings",
+    "question": "When did irritation reveal a need?"
+  },
+  {
+    "id": "feelings-7",
+    "category": "feelings",
+    "question": "Which feeling softened after writing?"
+  },
+  {
+    "id": "feelings-8",
+    "category": "feelings",
+    "question": "What did hope feel like today?"
+  },
+  {
+    "id": "feelings-9",
+    "category": "feelings",
+    "question": "What information did disappointment offer?"
+  },
+  {
+    "id": "feelings-10",
+    "category": "feelings",
+    "question": "Which feeling hid behind busyness?"
+  },
+  {
+    "id": "feelings-11",
+    "category": "feelings",
+    "question": "What helped you sit with uncertainty?"
+  },
+  {
+    "id": "feelings-12",
+    "category": "feelings",
+    "question": "When did excitement make time disappear?"
+  },
+  {
+    "id": "feelings-13",
+    "category": "feelings",
+    "question": "What brought unexpected relief?"
+  },
+  {
+    "id": "feelings-14",
+    "category": "feelings",
+    "question": "What does support look like to you?"
+  },
+  {
+    "id": "feelings-15",
+    "category": "feelings",
+    "question": "When did connection change loneliness?"
+  },
+  {
+    "id": "feelings-16",
+    "category": "feelings",
+    "question": "Which emotion changed since morning?"
+  },
+  {
+    "id": "feelings-17",
+    "category": "feelings",
+    "question": "What helps express anger without harm?"
+  },
+  {
+    "id": "feelings-18",
+    "category": "feelings",
+    "question": "When did pride feel noncompetitive?"
+  },
+  {
+    "id": "feelings-19",
+    "category": "feelings",
+    "question": "Which feeling deserves more room?"
+  },
+  {
+    "id": "feelings-20",
+    "category": "feelings",
+    "question": "What did overwhelm ask you for?"
+  },
+  {
+    "id": "boundaries-1",
+    "category": "boundaries",
+    "question": "Which request could you decline kindly?"
+  },
+  {
+    "id": "boundaries-2",
+    "category": "boundaries",
+    "question": "When did you agree too quickly?"
+  },
+  {
+    "id": "boundaries-3",
+    "category": "boundaries",
+    "question": "Which interruption could you prevent?"
+  },
+  {
+    "id": "boundaries-4",
+    "category": "boundaries",
+    "question": "What part of life needs privacy?"
+  },
+  {
+    "id": "boundaries-5",
+    "category": "boundaries",
+    "question": "What makes explaining a boundary easier?"
+  },
+  {
+    "id": "boundaries-6",
+    "category": "boundaries",
+    "question": "When did protecting time help others?"
+  },
+  {
+    "id": "boundaries-7",
+    "category": "boundaries",
+    "question": "Which conversation could you pause?"
+  },
+  {
+    "id": "boundaries-8",
+    "category": "boundaries",
+    "question": "What would a respectful no sound like?"
+  },
+  {
+    "id": "boundaries-9",
+    "category": "boundaries",
+    "question": "Which notification needs less access?"
+  },
+  {
+    "id": "boundaries-10",
+    "category": "boundaries",
+    "question": "When did you notice a limit early?"
+  },
+  {
+    "id": "boundaries-11",
+    "category": "boundaries",
+    "question": "What are you not responsible for fixing?"
+  },
+  {
+    "id": "boundaries-12",
+    "category": "boundaries",
+    "question": "Which relationship needs clearer expectations?"
+  },
+  {
+    "id": "boundaries-13",
+    "category": "boundaries",
+    "question": "What protects your study space?"
+  },
+  {
+    "id": "boundaries-14",
+    "category": "boundaries",
+    "question": "When did space improve your response?"
+  },
+  {
+    "id": "boundaries-15",
+    "category": "boundaries",
+    "question": "Which favor can you offer freely?"
+  },
+  {
+    "id": "boundaries-16",
+    "category": "boundaries",
+    "question": "What can stay unfinished without you?"
+  },
+  {
+    "id": "boundaries-17",
+    "category": "boundaries",
+    "question": "Which topic do you keep private?"
+  },
+  {
+    "id": "boundaries-18",
+    "category": "boundaries",
+    "question": "Who respected your limit recently?"
+  },
+  {
+    "id": "boundaries-19",
+    "category": "boundaries",
+    "question": "What signals low social energy?"
+  },
+  {
+    "id": "boundaries-20",
+    "category": "boundaries",
+    "question": "Which self-boundary needs kindness?"
+  },
+  {
+    "id": "gratitude-1",
+    "category": "gratitude",
+    "question": "What worked quietly in the background?"
+  },
+  {
+    "id": "gratitude-2",
+    "category": "gratitude",
+    "question": "Who eased an inconvenient moment?"
+  },
+  {
+    "id": "gratitude-3",
+    "category": "gratitude",
+    "question": "Which freedom did you use unthinkingly?"
+  },
+  {
+    "id": "gratitude-4",
+    "category": "gratitude",
+    "question": "What did your body make possible?"
+  },
+  {
+    "id": "gratitude-5",
+    "category": "gratitude",
+    "question": "Which public service supported today?"
+  },
+  {
+    "id": "gratitude-6",
+    "category": "gratitude",
+    "question": "What did someone prepare before you arrived?"
+  },
+  {
+    "id": "gratitude-7",
+    "category": "gratitude",
+    "question": "Which old possession still serves you?"
+  },
+  {
+    "id": "gratitude-8",
+    "category": "gratitude",
+    "question": "What knowledge saved trouble?"
+  },
+  {
+    "id": "gratitude-9",
+    "category": "gratitude",
+    "question": "Which small purchase proved useful?"
+  },
+  {
+    "id": "gratitude-10",
+    "category": "gratitude",
+    "question": "What routine would you miss?"
+  },
+  {
+    "id": "gratitude-11",
+    "category": "gratitude",
+    "question": "Who gave you time freely?"
+  },
+  {
+    "id": "gratitude-12",
+    "category": "gratitude",
+    "question": "Which opportunity once seemed unreachable?"
+  },
+  {
+    "id": "gratitude-13",
+    "category": "gratitude",
+    "question": "What did nature offer unplanned?"
+  },
+  {
+    "id": "gratitude-14",
+    "category": "gratitude",
+    "question": "Which past effort supports you now?"
+  },
+  {
+    "id": "gratitude-15",
+    "category": "gratitude",
+    "question": "What made an ordinary meal possible?"
+  },
+  {
+    "id": "gratitude-16",
+    "category": "gratitude",
+    "question": "Which kind words arrived when needed?"
+  },
+  {
+    "id": "gratitude-17",
+    "category": "gratitude",
+    "question": "What can you appreciate without comparison?"
+  },
+  {
+    "id": "gratitude-18",
+    "category": "gratitude",
+    "question": "Which simple tool eased your work?"
+  },
+  {
+    "id": "gratitude-19",
+    "category": "gratitude",
+    "question": "What unmeasurable thing did you receive?"
+  },
+  {
+    "id": "gratitude-20",
+    "category": "gratitude",
+    "question": "Which familiar comfort felt new?"
+  },
+  {
+    "id": "creativity-1",
+    "category": "creativity",
+    "question": "What would you make with paper?"
+  },
+  {
+    "id": "creativity-2",
+    "category": "creativity",
+    "question": "Which title fits your current chapter?"
+  },
+  {
+    "id": "creativity-3",
+    "category": "creativity",
+    "question": "What ordinary task could become playful?"
+  },
+  {
+    "id": "creativity-4",
+    "category": "creativity",
+    "question": "Which song fits today's ending?"
+  },
+  {
+    "id": "creativity-5",
+    "category": "creativity",
+    "question": "What invention solves a small annoyance?"
+  },
+  {
+    "id": "creativity-6",
+    "category": "creativity",
+    "question": "Which colors match your week?"
+  },
+  {
+    "id": "creativity-7",
+    "category": "creativity",
+    "question": "What story begins with a nearby object?"
+  },
+  {
+    "id": "creativity-8",
+    "category": "creativity",
+    "question": "Which hobby needs no audience?"
+  },
+  {
+    "id": "creativity-9",
+    "category": "creativity",
+    "question": "What would you sketch from memory?"
+  },
+  {
+    "id": "creativity-10",
+    "category": "creativity",
+    "question": "Which creative rule would you break?"
+  },
+  {
+    "id": "creativity-11",
+    "category": "creativity",
+    "question": "What would today's postcard say?"
+  },
+  {
+    "id": "creativity-12",
+    "category": "creativity",
+    "question": "Which scene deserves a short film?"
+  },
+  {
+    "id": "creativity-13",
+    "category": "creativity",
+    "question": "What could you build from existing things?"
+  },
+  {
+    "id": "creativity-14",
+    "category": "creativity",
+    "question": "Which recipe would you experiment with?"
+  },
+  {
+    "id": "creativity-15",
+    "category": "creativity",
+    "question": "What did you imagine while traveling?"
+  },
+  {
+    "id": "creativity-16",
+    "category": "creativity",
+    "question": "Which fictional place fits your mood?"
+  },
+  {
+    "id": "creativity-17",
+    "category": "creativity",
+    "question": "What belongs on your book cover?"
+  },
+  {
+    "id": "creativity-18",
+    "category": "creativity",
+    "question": "Which nearby sound would you sample?"
+  },
+  {
+    "id": "creativity-19",
+    "category": "creativity",
+    "question": "What playful name fits a recurring problem?"
+  },
+  {
+    "id": "creativity-20",
+    "category": "creativity",
+    "question": "What would you create without ratings?"
+  },
+  {
+    "id": "change-1",
+    "category": "change",
+    "question": "Which small change improved your week?"
+  },
+  {
+    "id": "change-2",
+    "category": "change",
+    "question": "Which transition still feels unfamiliar?"
+  },
+  {
+    "id": "change-3",
+    "category": "change",
+    "question": "What are you ready to leave behind?"
+  },
+  {
+    "id": "change-4",
+    "category": "change",
+    "question": "Which old solution no longer fits?"
+  },
+  {
+    "id": "change-5",
+    "category": "change",
+    "question": "When did a changed plan help?"
+  },
+  {
+    "id": "change-6",
+    "category": "change",
+    "question": "What remained steady amid change?"
+  },
+  {
+    "id": "change-7",
+    "category": "change",
+    "question": "Which habit started accidentally?"
+  },
+  {
+    "id": "change-8",
+    "category": "change",
+    "question": "What does a fresh start need beyond motivation?"
+  },
+  {
+    "id": "change-9",
+    "category": "change",
+    "question": "Which change should happen gradually?"
+  },
+  {
+    "id": "change-10",
+    "category": "change",
+    "question": "When did progress appear in hindsight?"
+  },
+  {
+    "id": "change-11",
+    "category": "change",
+    "question": "What would you keep through major change?"
+  },
+  {
+    "id": "change-12",
+    "category": "change",
+    "question": "Which routine deserves an experiment?"
+  },
+  {
+    "id": "change-13",
+    "category": "change",
+    "question": "What is easier to let go now?"
+  },
+  {
+    "id": "change-14",
+    "category": "change",
+    "question": "When did flexibility protect something important?"
+  },
+  {
+    "id": "change-15",
+    "category": "change",
+    "question": "Which uncertainty brings possibility?"
+  },
+  {
+    "id": "change-16",
+    "category": "change",
+    "question": "What would show a change working?"
+  },
+  {
+    "id": "change-17",
+    "category": "change",
+    "question": "Which ending made useful room?"
+  },
+  {
+    "id": "change-18",
+    "category": "change",
+    "question": "What will you carry into next month?"
+  },
+  {
+    "id": "change-19",
+    "category": "change",
+    "question": "Which recent change pleasantly surprised you?"
+  },
+  {
+    "id": "change-20",
+    "category": "change",
+    "question": "What can you adjust without restarting?"
+  },
+  {
+    "id": "decisions-1",
+    "category": "decisions",
+    "question": "Which decision consumed too much energy?"
+  },
+  {
+    "id": "decisions-2",
+    "category": "decisions",
+    "question": "What information would clarify a choice?"
+  },
+  {
+    "id": "decisions-3",
+    "category": "decisions",
+    "question": "When did you choose simplicity?"
+  },
+  {
+    "id": "decisions-4",
+    "category": "decisions",
+    "question": "Which choice could be reversible?"
+  },
+  {
+    "id": "decisions-5",
+    "category": "decisions",
+    "question": "What awaits unnecessarily perfect conditions?"
+  },
+  {
+    "id": "decisions-6",
+    "category": "decisions",
+    "question": "Which decision reflects this season's priorities?"
+  },
+  {
+    "id": "decisions-7",
+    "category": "decisions",
+    "question": "When did intuition need evidence?"
+  },
+  {
+    "id": "decisions-8",
+    "category": "decisions",
+    "question": "What is the cost of waiting?"
+  },
+  {
+    "id": "decisions-9",
+    "category": "decisions",
+    "question": "Which option mostly impresses others?"
+  },
+  {
+    "id": "decisions-10",
+    "category": "decisions",
+    "question": "What helped a time-pressured decision?"
+  },
+  {
+    "id": "decisions-11",
+    "category": "decisions",
+    "question": "Which recurring choice could become routine?"
+  },
+  {
+    "id": "decisions-12",
+    "category": "decisions",
+    "question": "What does your calendar reveal about priorities?"
+  },
+  {
+    "id": "decisions-13",
+    "category": "decisions",
+    "question": "When did advice clarify thinking?"
+  },
+  {
+    "id": "decisions-14",
+    "category": "decisions",
+    "question": "Which small risk seems worthwhile?"
+  },
+  {
+    "id": "decisions-15",
+    "category": "decisions",
+    "question": "What would you choose more patiently?"
+  },
+  {
+    "id": "decisions-16",
+    "category": "decisions",
+    "question": "Which commitment needs an exit condition?"
+  },
+  {
+    "id": "decisions-17",
+    "category": "decisions",
+    "question": "What did a disappointing choice teach?"
+  },
+  {
+    "id": "decisions-18",
+    "category": "decisions",
+    "question": "Which decision can be good without optimality?"
+  },
+  {
+    "id": "decisions-19",
+    "category": "decisions",
+    "question": "What hidden benefit has an unexciting option?"
+  },
+  {
+    "id": "decisions-20",
+    "category": "decisions",
+    "question": "Which future choice can you prepare for?"
+  },
+  {
+    "id": "connection-1",
+    "category": "connection",
+    "question": "When did a stranger make somewhere friendlier?"
+  },
+  {
+    "id": "connection-2",
+    "category": "connection",
+    "question": "Which community invites your curiosity?"
+  },
+  {
+    "id": "connection-3",
+    "category": "connection",
+    "question": "What did listening reveal?"
+  },
+  {
+    "id": "connection-4",
+    "category": "connection",
+    "question": "When did you feel part of something larger?"
+  },
+  {
+    "id": "connection-5",
+    "category": "connection",
+    "question": "Which human difference sparked interest?"
+  },
+  {
+    "id": "connection-6",
+    "category": "connection",
+    "question": "What makes seeking help safe?"
+  },
+  {
+    "id": "connection-7",
+    "category": "connection",
+    "question": "Who worked without recognition today?"
+  },
+  {
+    "id": "connection-8",
+    "category": "connection",
+    "question": "Which shared space needs care?"
+  },
+  {
+    "id": "connection-9",
+    "category": "connection",
+    "question": "What did a brief conversation add?"
+  },
+  {
+    "id": "connection-10",
+    "category": "connection",
+    "question": "When did you ask before helping?"
+  },
+  {
+    "id": "connection-11",
+    "category": "connection",
+    "question": "Which local place connects people?"
+  },
+  {
+    "id": "connection-12",
+    "category": "connection",
+    "question": "What welcomes a newcomer?"
+  },
+  {
+    "id": "connection-13",
+    "category": "connection",
+    "question": "What did another generation teach you?"
+  },
+  {
+    "id": "connection-14",
+    "category": "connection",
+    "question": "Which problem could people solve together?"
+  },
+  {
+    "id": "connection-15",
+    "category": "connection",
+    "question": "What is belonging beyond group chats?"
+  },
+  {
+    "id": "connection-16",
+    "category": "connection",
+    "question": "Who sees life you rarely encounter?"
+  },
+  {
+    "id": "connection-17",
+    "category": "connection",
+    "question": "Which courtesy changed an interaction?"
+  },
+  {
+    "id": "connection-18",
+    "category": "connection",
+    "question": "What could you contribute locally?"
+  },
+  {
+    "id": "connection-19",
+    "category": "connection",
+    "question": "When did understanding outweigh agreement?"
+  },
+  {
+    "id": "connection-20",
+    "category": "connection",
+    "question": "Which conversation could curiosity begin?"
+  },
+  {
+    "id": "body-1",
+    "category": "body",
+    "question": "Which movement felt good without exercise goals?"
+  },
+  {
+    "id": "body-2",
+    "category": "body",
+    "question": "When did you remember hydration?"
+  },
+  {
+    "id": "body-3",
+    "category": "body",
+    "question": "Which posture shift brought relief?"
+  },
+  {
+    "id": "body-4",
+    "category": "body",
+    "question": "What did you notice about your breathing?"
+  },
+  {
+    "id": "body-5",
+    "category": "body",
+    "question": "Which meal left comfortable satisfaction?"
+  },
+  {
+    "id": "body-6",
+    "category": "body",
+    "question": "When did outdoors change your energy?"
+  },
+  {
+    "id": "body-7",
+    "category": "body",
+    "question": "What helps after long sitting?"
+  },
+  {
+    "id": "body-8",
+    "category": "body",
+    "question": "Which route could include walking?"
+  },
+  {
+    "id": "body-9",
+    "category": "body",
+    "question": "Which physical signal goes overlooked?"
+  },
+  {
+    "id": "body-10",
+    "category": "body",
+    "question": "When did stretching reset attention?"
+  },
+  {
+    "id": "body-11",
+    "category": "body",
+    "question": "What surroundings affect your comfort?"
+  },
+  {
+    "id": "body-12",
+    "category": "body",
+    "question": "How does early hunger feel?"
+  },
+  {
+    "id": "body-13",
+    "category": "body",
+    "question": "Which activity makes you feel capable?"
+  },
+  {
+    "id": "body-14",
+    "category": "body",
+    "question": "When did shoulder tension ease?"
+  },
+  {
+    "id": "body-15",
+    "category": "body",
+    "question": "What would kinder movement involve?"
+  },
+  {
+    "id": "body-16",
+    "category": "body",
+    "question": "Which habit rests your eyes?"
+  },
+  {
+    "id": "body-17",
+    "category": "body",
+    "question": "What eased getting out of bed?"
+  },
+  {
+    "id": "body-18",
+    "category": "body",
+    "question": "Which comfort could you offer your body?"
+  },
+  {
+    "id": "body-19",
+    "category": "body",
+    "question": "When did fresh air feel welcome?"
+  },
+  {
+    "id": "body-20",
+    "category": "body",
+    "question": "What helps notice tiredness without judgment?"
+  },
+  {
+    "id": "time-1",
+    "category": "time",
+    "question": "Which part of today felt unhurried?"
+  },
+  {
+    "id": "time-2",
+    "category": "time",
+    "question": "What took less time than worrying?"
+  },
+  {
+    "id": "time-3",
+    "category": "time",
+    "question": "When did enjoyment make hours disappear?"
+  },
+  {
+    "id": "time-4",
+    "category": "time",
+    "question": "Which ten minutes deserve repeating?"
+  },
+  {
+    "id": "time-5",
+    "category": "time",
+    "question": "What is a reasonable weekly pace?"
+  },
+  {
+    "id": "time-6",
+    "category": "time",
+    "question": "Which routine makes days blur?"
+  },
+  {
+    "id": "time-7",
+    "category": "time",
+    "question": "When did waiting become a pause?"
+  },
+  {
+    "id": "time-8",
+    "category": "time",
+    "question": "What would fill an unscheduled morning?"
+  },
+  {
+    "id": "time-9",
+    "category": "time",
+    "question": "Which task needs a time boundary?"
+  },
+  {
+    "id": "time-10",
+    "category": "time",
+    "question": "What seemed urgent but was optional?"
+  },
+  {
+    "id": "time-11",
+    "category": "time",
+    "question": "When did you offer full attention?"
+  },
+  {
+    "id": "time-12",
+    "category": "time",
+    "question": "Which hour feels most your own?"
+  },
+  {
+    "id": "time-13",
+    "category": "time",
+    "question": "What could you finish instead of polishing?"
+  },
+  {
+    "id": "time-14",
+    "category": "time",
+    "question": "Which memory marks time passing?"
+  },
+  {
+    "id": "time-15",
+    "category": "time",
+    "question": "When did arriving early help?"
+  },
+  {
+    "id": "time-16",
+    "category": "time",
+    "question": "What would make weekends spacious?"
+  },
+  {
+    "id": "time-17",
+    "category": "time",
+    "question": "Which task could ease tomorrow's pressure?"
+  },
+  {
+    "id": "time-18",
+    "category": "time",
+    "question": "What belongs on your calendar beyond work?"
+  },
+  {
+    "id": "time-19",
+    "category": "time",
+    "question": "When did you enjoy without recording?"
+  },
+  {
+    "id": "time-20",
+    "category": "time",
+    "question": "What should remain unscheduled?"
+  },
+  {
+    "id": "memories-1",
+    "category": "memories",
+    "question": "Which childhood place can you describe?"
+  },
+  {
+    "id": "memories-2",
+    "category": "memories",
+    "question": "What did you enjoy before results mattered?"
+  },
+  {
+    "id": "memories-3",
+    "category": "memories",
+    "question": "Which journey became an unexpected story?"
+  },
+  {
+    "id": "memories-4",
+    "category": "memories",
+    "question": "What did embarrassment teach you?"
+  },
+  {
+    "id": "memories-5",
+    "category": "memories",
+    "question": "Which teacher shaped your thinking?"
+  },
+  {
+    "id": "memories-6",
+    "category": "memories",
+    "question": "Which tiny memory returns unexpectedly?"
+  },
+  {
+    "id": "memories-7",
+    "category": "memories",
+    "question": "What photograph needs future explanation?"
+  },
+  {
+    "id": "memories-8",
+    "category": "memories",
+    "question": "What did a former you get right?"
+  },
+  {
+    "id": "memories-9",
+    "category": "memories",
+    "question": "Which first experience remains vivid?"
+  },
+  {
+    "id": "memories-10",
+    "category": "memories",
+    "question": "How did you imagine adulthood?"
+  },
+  {
+    "id": "memories-11",
+    "category": "memories",
+    "question": "Which old kindness stays with you?"
+  },
+  {
+    "id": "memories-12",
+    "category": "memories",
+    "question": "What place would you revisit for changes?"
+  },
+  {
+    "id": "memories-13",
+    "category": "memories",
+    "question": "Which childhood question still interests you?"
+  },
+  {
+    "id": "memories-14",
+    "category": "memories",
+    "question": "What belongs in your personal museum?"
+  },
+  {
+    "id": "memories-15",
+    "category": "memories",
+    "question": "Which hard season revealed support?"
+  },
+  {
+    "id": "memories-16",
+    "category": "memories",
+    "question": "What did your first responsibility teach?"
+  },
+  {
+    "id": "memories-17",
+    "category": "memories",
+    "question": "Which small celebration mattered?"
+  },
+  {
+    "id": "memories-18",
+    "category": "memories",
+    "question": "What memory needs ordinary words?"
+  },
+  {
+    "id": "memories-19",
+    "category": "memories",
+    "question": "Which past worry feels gentler now?"
+  },
+  {
+    "id": "memories-20",
+    "category": "memories",
+    "question": "What would you thank younger you for trying?"
+  },
+  {
+    "id": "tomorrow-1",
+    "category": "tomorrow",
+    "question": "What would make tomorrow welcoming?"
+  },
+  {
+    "id": "tomorrow-2",
+    "category": "tomorrow",
+    "question": "Which small intention survives busyness?"
+  },
+  {
+    "id": "tomorrow-3",
+    "category": "tomorrow",
+    "question": "What will you notice next time outdoors?"
+  },
+  {
+    "id": "tomorrow-4",
+    "category": "tomorrow",
+    "question": "Who could you encourage this week?"
+  },
+  {
+    "id": "tomorrow-5",
+    "category": "tomorrow",
+    "question": "Which seven-day experiment interests you?"
+  },
+  {
+    "id": "tomorrow-6",
+    "category": "tomorrow",
+    "question": "What can you prepare calmly tonight?"
+  },
+  {
+    "id": "tomorrow-7",
+    "category": "tomorrow",
+    "question": "Which message deserves a thoughtful reply?"
+  },
+  {
+    "id": "tomorrow-8",
+    "category": "tomorrow",
+    "question": "What should future you remember about now?"
+  },
+  {
+    "id": "tomorrow-9",
+    "category": "tomorrow",
+    "question": "Which enjoyable plan needs a date?"
+  },
+  {
+    "id": "tomorrow-10",
+    "category": "tomorrow",
+    "question": "What would a kinder tomorrow include?"
+  },
+  {
+    "id": "tomorrow-11",
+    "category": "tomorrow",
+    "question": "Which skill would you practice slowly?"
+  },
+  {
+    "id": "tomorrow-12",
+    "category": "tomorrow",
+    "question": "What nearby place would you explore?"
+  },
+  {
+    "id": "tomorrow-13",
+    "category": "tomorrow",
+    "question": "Which conversation could move things forward?"
+  },
+  {
+    "id": "tomorrow-14",
+    "category": "tomorrow",
+    "question": "What would you read beyond your syllabus?"
+  },
+  {
+    "id": "tomorrow-15",
+    "category": "tomorrow",
+    "question": "Which small repair improves daily life?"
+  },
+  {
+    "id": "tomorrow-16",
+    "category": "tomorrow",
+    "question": "What could you give yourself permission to start?"
+  },
+  {
+    "id": "tomorrow-17",
+    "category": "tomorrow",
+    "question": "Which promise can you shrink and keep?"
+  },
+  {
+    "id": "tomorrow-18",
+    "category": "tomorrow",
+    "question": "What is worth looking forward to?"
+  },
+  {
+    "id": "tomorrow-19",
+    "category": "tomorrow",
+    "question": "Which milestone needs no announcement?"
+  },
+  {
+    "id": "tomorrow-20",
+    "category": "tomorrow",
+    "question": "What should you remember after this season?"
+  }
+]

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { journalBackupSchema, type JournalBackup } from "./journal/core";
 import {
   markingSchema,
   duplicateKey,
@@ -19,7 +20,7 @@ export const BACKUP_FORMAT = "ssc-insight-backup";
  * groups), the versioned target envelope and in-app preferences. 4 = tier-level
  * scope. 3 = exam-level scope (attempts already carried exam/tier). 2 =
  * pre-multi-exam (single CGL Tier 2). 1 = legacy attempts-only. */
-export const BACKUP_FORMAT_VERSION = 6;
+export const BACKUP_FORMAT_VERSION = 7;
 export const BACKUP_MAX_BYTES = 4 * 1024 * 1024;
 export const BACKUP_REQUEST_MAX_BYTES = BACKUP_MAX_BYTES + 256 * 1024;
 export const BACKUP_MAX_ATTEMPTS = 10_000;
@@ -158,6 +159,7 @@ export type BackupV5 = {
   planner: BackupPlanner;
   attempts: Attempt[];
   warnings: string[];
+  journal?: JournalBackup;
 };
 
 /** Kept as the exported name the rest of the app already imports. */
@@ -166,7 +168,8 @@ export type BackupV4 = BackupV5;
 export type ParsedBackup = {
   /** 5 = current; 4 = tier-level scope; 3 = exam-level scope; 2 =
    * pre-multi-exam; 1 = legacy. */
-  version: 1 | 2 | 3 | 4 | 5 | 6;
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  journal?: JournalBackup;
   legacy: boolean;
   exportedAt: string | null;
   summary: BackupSummary | null;
@@ -184,6 +187,7 @@ export type ImportOptions = {
   previewFingerprint?: string;
   confirmReplace: boolean;
   legacyRequest: boolean;
+  applyJournal?: boolean;
 };
 export type ImportPlan = {
   total: number;
@@ -201,7 +205,8 @@ export type SettingsPreview = {
 };
 export type BackupPreview = {
   mode: ImportMode;
-  formatVersion: 1 | 2 | 3 | 4 | 5 | 6;
+  formatVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  journal?: { available: boolean; selected: boolean; entries: number; capsules: number; conflicts: number };
   legacy: boolean;
   exportedAt: string | null;
   total: number;
@@ -233,6 +238,7 @@ export type BackupPreview = {
   previewFingerprint: string;
 };
 export type ImportResult = {
+  journal?: { entries: number; capsules: number; conflicts: number };
   mode: ImportMode;
   imported: number;
   skipped: number;
@@ -487,7 +493,7 @@ const backupAttemptsWithBounds = z
 
 const backupV6Schema = z.object({
   format: z.literal(BACKUP_FORMAT),
-  formatVersion: z.literal(BACKUP_FORMAT_VERSION),
+  formatVersion: z.literal(6),
   exportedAt: z.iso.datetime(),
   summary: summarySchema,
   settings: backupSettingsSchema,
@@ -496,6 +502,7 @@ const backupV6Schema = z.object({
   attempts: backupAttemptsWithBounds,
   warnings: z.array(z.string().max(500)).max(20).default([]),
 });
+const backupV7Schema = backupV6Schema.extend({ formatVersion: z.literal(7), journal: journalBackupSchema.optional() });
 /** Format 5 imports: the planner block without user plans. */
 const backupV5ImportSchema = z.object({
   format: z.literal(BACKUP_FORMAT),
@@ -565,6 +572,7 @@ const importRequestSchema = z.object({
     .regex(/^[a-f0-9]{64}$/)
     .optional(),
   confirmReplace: z.boolean().default(false),
+  applyJournal: z.boolean().default(false),
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -676,11 +684,12 @@ export function parseBackup(input: unknown): ParsedBackup {
         `This backup uses format version ${version}. Update the app before importing it.`,
       );
     try {
-      if (version === 6) {
-        const parsed = backupV6Schema.parse(input);
+      if (version === 6 || version === 7) {
+        const parsed = version === 7 ? backupV7Schema.parse(input) : backupV6Schema.parse(input);
         assertSummary(parsed.summary, parsed.attempts);
         return {
-          version: 6,
+          version,
+          journal: "journal" in parsed ? parsed.journal : undefined,
           legacy: false,
           exportedAt: parsed.exportedAt,
           summary: parsed.summary,
@@ -855,6 +864,7 @@ export function parseImportRequest(body: unknown): {
       preview: request.preview,
       mode: request.mode,
       applyTarget: request.applyTarget,
+      applyJournal: request.applyJournal,
       previewFingerprint: request.previewFingerprint,
       confirmReplace: request.confirmReplace,
       legacyRequest,

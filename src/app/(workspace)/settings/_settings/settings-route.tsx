@@ -36,9 +36,9 @@ export function SettingsRoute({
   const resetFile = useCallback(() => fileRef.current?.clear(), []);
 
   const download = useCallback(
-    async (format: "json" | "csv"): Promise<boolean> => {
+    async (format: "json" | "csv", includeJournal = false): Promise<boolean> => {
       try {
-        const response = await fetch(`/api/backup?format=${format}`, {
+        const response = await fetch(`/api/backup?format=${format}&includeJournal=${includeJournal}`, {
           cache: "no-store",
         });
         if (!response.ok) {
@@ -94,7 +94,7 @@ export function SettingsRoute({
         initialSectionOverride={initialSection}
         saveTarget={saveTarget}
         busy={busy}
-        onDownload={(format) => void download(format)}
+        onDownload={(format, includeJournal) => void download(format, includeJournal)}
         onChooseFile={() => fileRef.current?.browse()}
         fileInput={
           <Dropzone

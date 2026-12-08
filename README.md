@@ -390,3 +390,17 @@ The user-installed `neon-postgres` Codex plugin bundles the Neon skills and OAut
 <div align="center">
   <sub>Built with ❤️ for SSC aspirants. Maintain privacy, verify migrations, and deploy safely.</sub>
 </div>
+
+## Journal setup and key rotation
+
+Apply `20261208000000_private_journal` with `npm run db:migrate` before serving the new route. It adds only app-schema journal tables and the `journal` AI-usage feature. Generate Prisma output with `npm run db:generate`.
+
+Set the server-only `JOURNAL_ENCRYPTION_KEYS` variable to JSON:
+`{"active":"v1","keys":{"v1":"<64 hexadecimal characters>"}}`.
+Generate each independent key with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`, then store it in the deployment's secret manager. Never commit generated keys or use the AI credential secret. Without a valid ring, journal reads/writes fail closed; the rest of the workspace remains available.
+
+To rotate, add a new random key under a new identifier and set `active` to that identifier. Keep previous keys: existing entries and encrypted capsule backups still need them. Writes and cross-account restore use the active key; old ciphertext remains readable using its recorded key identifier. Losing a required key makes those records and backups unrecoverable. Copying a backup to another deployment requires the relevant original key ring there.
+
+Use disposable QA accounts and a disposable database branch for live migration/authentication checks. Local unit tests exercise the actual service logic against in-memory database/provider fixtures; they do not prove PostgreSQL lock behavior or hosted authentication. Browser fixture checks do not write to production accounts. No production migration or environment configuration is implied by a successful build.
+
+The journal editor uses the npm dependency `overtype` (bundled locally, no CDN). Thoughts are saved as Markdown source using the existing encryption and backup schema; no migration is needed for the editor redesign. The optional answer and capsule letter remain plain text. `npx tsx --test tests/journal-markdown.test.ts` checks the installed parser against executable links, HTML and remote media.

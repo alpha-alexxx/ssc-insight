@@ -16,6 +16,7 @@
  */
 
 export const VIEW_PATH = {
+  journal: "/journal",
   dashboard: "/dashboard",
   calendar: "/calendar",
   plans: "/plans",
