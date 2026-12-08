@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
+import { findFloatingPortal } from "./floating";
 import { TextMorph } from "./text-morph";
 
 /* ─────────────────────────────────────────────────────────
@@ -115,6 +116,11 @@ export function PillSelect({
   const [fit, setFit] = React.useState({ up: false, width, shift: 0, x: 0, y: 0, theme: {} as Record<string, string> });
   const [highlight, setHighlight] = React.useState({ top: 0, height: 0, ready: false });
   const [quiet, setQuiet] = React.useState(false);
+  // Where the list mounts: the closest open native dialog when the pill lives
+  // inside one (Dialog/Sheet are top-layer <dialog>s a body portal renders
+  // underneath), document.body otherwise. Resolved in open() so the surface
+  // and its mount point land in the same commit.
+  const [portalEl, setPortalEl] = React.useState<Element | null>(null);
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
@@ -165,6 +171,7 @@ export function PillSelect({
     window.clearTimeout(timer.current);
     measureFit();
     setActive(Math.max(0, options.findIndex((o) => o.value === value)));
+    setPortalEl(findFloatingPortal(wrapRef.current));
     setPhase(reduced ? "open" : "opening");
   };
 
@@ -328,6 +335,7 @@ export function PillSelect({
       </button>
 
       {mounted &&
+        portalEl &&
         createPortal(
         <div
           ref={surfaceRef}
@@ -427,7 +435,7 @@ export function PillSelect({
             </div>
           </div>
         </div>,
-          document.body,
+          portalEl,
         )}
     </div>
   );
