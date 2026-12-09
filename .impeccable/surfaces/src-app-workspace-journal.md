@@ -5,15 +5,15 @@ Audience: signed-in students recording a day privately, often after studying, on
 
 ## Direction contract
 
-THESIS: Writing owns the page. Date, save state and a small formatting toolbar support an uninterrupted document; check-in and reflection follow it, with history in Insights.
+THESIS: Editorial Workbench — writing owns the primary Paper Sheet while a structured 320px Side Dossier keeps Daily Check-in, Today's Question, and Archive & Letters immediately reachable without scrolling past the editor.
 
-OWN-WORLD: Inherit the current app's semantic OKLCH palettes, Roboto body and Poppins headings. Use card for the writing canvas, foreground for words, muted-foreground for captions, primary for selections and border for thin divisions. No global theme changes.
+OWN-WORLD: Inherit the current app's semantic OKLCH palettes (all six themes, light and dark), Roboto body, Poppins headings, and Hairline controls (`SegmentedControl`, `Button`, `Slider`, `Textarea`, `TrendChart`, `ActivityHeatmap`). Use `card` for paper surfaces, `background` for the recessed desk, `foreground` for words, `muted-foreground` for captions, `primary` for active selection and focus, and `border` for crisp 1px hairlines. No global theme changes.
 
-STORY: Choose a date, write, optionally check in, and see the real saved state. Browse previous dates and explicitly open eligible memories or letters. Switch to Insights without losing the live document.
+STORY: Open today's Paper Sheet, write with live save status, check in on mood/rating or answer today's question in the adjacent Side Dossier, seal a future letter below the sheet, or jump to past dates/memories. Switch to Insights without losing the live document.
 
-FIRST VIEWPORT: Compact Journal heading and privacy disclosure, then Write / Insights. Desktop: dated document with save controls and an OverType canvas, beside a 232px date/memory rail. Mobile: document first, supporting rail collapsed below the daily fields. The signature interaction is the continuous document surviving a switch to its history.
+FIRST VIEWPORT: Hairline masthead with Journal heading, inline privacy disclosure popover, and Write / Insights `SegmentedControl`. Desktop: framed Paper Sheet (dateline stepper, save status pill, Save now, OverType canvas, word/character footer, and collapsible future letter) beside a 320px Side Dossier (Daily Check-in, Today's Question, and Find a day / On this day / Your letters). Mobile: Paper Sheet first, then Check-in and Question, with Dates & letters collapsed. The signature interaction is the continuous document surviving a switch to its history.
 
-FORM: User-selected writing-first composition and small Markdown toolbar, approved in the implementation plan on 2026-12-08. Code-led, inherited visual system; no new identity or concept roll.
+FORM: User-selected Editorial Workbench (seed:7373ffae1dbda158, surface/operate, code-led). Inherited visual system; Hairline component grammar.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
