@@ -51,7 +51,6 @@ export interface SettingsViewProps {
   userName: string;
   userEmail: string;
   onDownload: (format: "json" | "csv", includeJournal?: boolean) => void;
-  onChooseFile: () => void;
   fileInput: React.ReactNode;
   backup: Omit<
     ReturnType<typeof import("./use-backup-import").useBackupImport>,
@@ -67,7 +66,6 @@ export function SettingsView({
   userName,
   userEmail,
   onDownload,
-  onChooseFile,
   fileInput,
   backup,
   onOpenReplace,
@@ -102,7 +100,6 @@ export function SettingsView({
         userName={userName}
         userEmail={userEmail}
         onDownload={onDownload}
-        onChooseFile={onChooseFile}
         fileInput={fileInput}
         backup={backup}
         onOpenReplace={onOpenReplace}
@@ -123,7 +120,6 @@ function SettingsBody({
   userName,
   userEmail,
   onDownload,
-  onChooseFile,
   fileInput,
   backup,
   onOpenReplace,
@@ -134,7 +130,6 @@ function SettingsBody({
   userName: string;
   userEmail: string;
   onDownload: (format: "json" | "csv", includeJournal?: boolean) => void;
-  onChooseFile: () => void;
   fileInput: React.ReactNode;
   backup: Omit<
     ReturnType<typeof import("./use-backup-import").useBackupImport>,
@@ -202,7 +197,6 @@ function SettingsBody({
             {section === "data" && (
               <DataPanel
                 onDownload={onDownload}
-                onChooseFile={onChooseFile}
                 fileInput={fileInput}
                 backup={backup}
                 busy={busy}

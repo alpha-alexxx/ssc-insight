@@ -74,6 +74,8 @@ export interface PromptComposerProps extends Omit<React.FormHTMLAttributes<HTMLF
   /** Stable accessible name; the placeholder is only a visible hint. */
   ariaLabel?: string;
   autoFocus?: boolean;
+  /** Offers a taller writing area without replacing the draft or toolbar. */
+  expandable?: boolean;
 }
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
@@ -138,14 +140,18 @@ export function PromptComposer({
   maxLength,
   allowEmpty = false,
   autoFocus,
+  expandable = false,
   className = "",
   ...props
 }: PromptComposerProps) {
   const reduced = useReducedMotion();
   const [own, setOwn] = React.useState(defaultValue);
   const [dragging, setDragging] = React.useState(false);
+  const [expanded, setExpanded] = React.useState(false);
   const text = value ?? own;
+  const formRef = React.useRef<HTMLFormElement>(null);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
+  const textareaId = React.useId();
   const fileRef = React.useRef<DropzoneHandle>(null);
   const thumb = React.useRef<HTMLSpanElement>(null);
   const fadeTimer = React.useRef(0);
@@ -193,17 +199,66 @@ export function PromptComposer({
 
   React.useEffect(() => () => window.clearTimeout(fadeTimer.current), []);
 
-  // Grow with the text, up to a scrolling maximum.
+  // Measure again when wrapping or the visible viewport changes, not only
+  // after typing. A fitting field must never become its own scroll region.
   React.useLayoutEffect(() => {
     const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    const nextH = Math.min(el.scrollHeight, 200);
-    el.style.height = `${nextH}px`;
-    const hasOverflow = el.scrollHeight > nextH + 1;
-    setOverflows(hasOverflow);
-    paint(false);
-  }, [text, paint]);
+    const form = formRef.current;
+    if (!el || !form) return;
+    const measure = () => {
+      const scrollTop = el.scrollTop;
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      let maximum = expandable
+        ? expanded ? Math.max(48, Math.min(viewportHeight * 0.4, 360)) : 128
+        : 200;
+      const frame = form.closest<HTMLElement>("[data-ask-frame]");
+      const dock = form.closest<HTMLElement>("[data-composer-dock]");
+      if (frame && dock) {
+        const heading = frame.firstElementChild as HTMLElement | null;
+        const overhead = dock.offsetHeight - el.offsetHeight;
+        const padding = parseFloat(getComputedStyle(frame).paddingTop) || 0;
+        const available = frame.clientHeight - padding - (heading?.offsetHeight ?? 0) - overhead - 56;
+        maximum = Math.max(48, Math.min(maximum, available));
+      }
+      el.style.maxHeight = `${maximum}px`;
+      el.style.height = "auto";
+      const naturalHeight = el.scrollHeight;
+      const nextHeight = expanded ? maximum : Math.min(naturalHeight, maximum);
+      el.style.height = `${nextHeight}px`;
+      const hasOverflow = naturalHeight > nextHeight + 1;
+      el.style.overflowY = hasOverflow ? "auto" : "hidden";
+      el.scrollTop = hasOverflow ? scrollTop : 0;
+      setOverflows(hasOverflow);
+      paint(false);
+    };
+    measure();
+    let width = form.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (form.clientWidth === width) return;
+      width = form.clientWidth;
+      measure();
+    });
+    observer.observe(form);
+    window.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
+    };
+  }, [text, expanded, expandable, leading, attachments, disabled, disabledReason, paint]);
+
+  const toggleExpanded = () => {
+    const el = textareaRef.current;
+    const selection = el ? [el.selectionStart, el.selectionEnd] as const : null;
+    setExpanded((current) => !current);
+    requestAnimationFrame(() => {
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      if (selection) el.setSelectionRange(...selection);
+      el.scrollTop = 0;
+    });
+  };
 
   const submit = () => {
     if (!canSend) return;
@@ -229,6 +284,8 @@ export function PromptComposer({
 
   return (
     <form
+      ref={formRef}
+      data-expanded={expandable && expanded ? "true" : undefined}
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -270,6 +327,7 @@ export function PromptComposer({
       <div className="relative">
         <textarea
           ref={textareaRef}
+          id={textareaId}
           rows={1}
           value={text}
           autoFocus={autoFocus}
@@ -284,7 +342,7 @@ export function PromptComposer({
             if (!e.clipboardData.getData("text")) e.preventDefault();
           }}
           onScroll={() => paint(true)}
-          className={`block max-h-[200px] min-h-12 w-full resize-none bg-transparent px-4 py-3 text-[16px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-10 sm:py-2.5 sm:text-[14px] ${
+          className={`block min-h-12 w-full resize-none overflow-y-hidden bg-transparent px-4 py-3 text-[16px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-10 sm:py-2.5 sm:text-[14px] ${
             overflows ? "pr-6" : ""
           }`}
         />
@@ -390,6 +448,20 @@ export function PromptComposer({
         )}
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          {expandable && (
+            <button
+              type="button"
+              aria-label={expanded ? "Collapse prompt editor" : "Expand prompt editor"}
+              aria-expanded={expanded}
+              aria-controls={textareaId}
+              onClick={toggleExpanded}
+              className={`flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:size-8 ${FOCUS}`}
+            >
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d={expanded ? "M2 4l4 4-4 4M14 4l-4 4 4 4" : "M6 4L2 8l4 4M10 4l4 4-4 4"} />
+              </svg>
+            </button>
+          )}
           {maxLength !== undefined && (
             // Opens in near the limit and rolls as you type; red once you're over.
             <span

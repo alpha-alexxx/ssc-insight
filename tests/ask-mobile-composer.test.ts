@@ -2,30 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-/**
- * Contract for the /ask mobile composer — the phone rebuild of March's
- * "conjusted" surface. Every assertion names a defect that shipped before it:
- *
- *   1. The root was sized `100dvh − 52px − 2rem` while the real chrome is
- *      56px header + 16px×2 wrapper padding = 5.5rem, so the page — not the
- *      conversation — scrolled, and the Android keyboard pushed it further.
- *      (The where-you-are strip later added 2rem here; it moved into the
- *      header row, so 5.5rem is the whole chrome again.)
- *   2. Three mode chips (Chat/Todos/Mock) plus the ring plus the model badge
- *      wrapped across two rows inside a 375px composer.
- *   3. The context panel had no Sheet below lg: the popover-only regression
- *      failed tests/ask-context-panel.test.ts.
- *   4. The header's "+" was a labelled `sm` Button rendering icon-only on
- *      phones — a 28px lozenge, not a square, beside a 36px history button.
- *   5. The composer field was one dense row (~32px) and the send button 32px —
- *      under every touch minimum.
- *   6. The four-part disclaimer wrapped to two lines on phones.
- *
- * Rebuilt on the shared PageHeader: one compact line, both header actions a
- * 44px phone target, the empty field at 44px (still 16px text), and the
- * accuracy caveat with its approval promise beside every answer. These
- * assertions pin the replacement, not the old numbers.
- */
+/** Contracts for the viewport-bounded chat, accessible composer controls,
+ * and inline tool reviews. Layout geometry is also verified in-browser. */
 
 function source(path: string) {
   return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -44,20 +22,16 @@ const composer = code(source("src/components/prompt-composer.tsx"));
 const answer = code(source("src/app/(workspace)/ask/_ask/AskMessage.tsx"));
 const page = code(source("src/app/(workspace)/ask/page.tsx"));
 
-test("the root is sized by the real chrome, not a guessed header height", () => {
-  // 56px sticky header — which now carries the where-you-are trail in its own
-  // row, so there is no strip beneath it — plus the TWO nested py-4 wrappers
-  // (SidebarInset's main and .workspace-content) = 5.5rem on phones; md:py-5
-  // twice = 6rem from md. The strip used to add another 2rem here; it is gone.
+test("the root fills the viewport below the app header", () => {
   assert.match(
     view,
-    /h-\[calc\(100dvh-5\.5rem\)\]/,
-    "mobile root height = 56px header + top wrapper padding; the bottom padding is returned via -mb-8",
+    /h-\[calc\(100dvh-3\.5rem\)\]/,
+    "the 56px app header is the only outer height",
   );
   assert.match(
     view,
-    /md:h-\[calc\(100dvh-6rem\)\]/,
-    "md: the height adds the returned bottom padding back (3.5+2.5)",
+    /-my-4[\s\S]{0,180}?md:-my-5/,
+    "the frame reclaims the single main wrapper's vertical padding",
   );
   assert.ok(
     !/app-header-h/.test(view),
@@ -136,8 +110,8 @@ test("the header's actions clear the touch minimum on phones", () => {
   );
   assert.match(
     view,
-    /aria-label="Conversation history"[\s\S]{0,400}?\[@media\(pointer:coarse\)\]:size-11 lg:hidden/,
-    "the history target is 44px on phones and lg-gated",
+    /aria-label="Conversation history"[\s\S]{0,400}?\[@media\(pointer:coarse\)\]:size-11 sm:size-9/,
+    "the history target is 44px on phones and 36px at wider sizes",
   );
   assert.ok(
     !/className="inline-flex md:hidden"/.test(view),
@@ -249,17 +223,40 @@ test("a tool's output rides the transcript, not a second scroller", () => {
   );
 });
 
-test("the composer dock reaches the screen edge", () => {
-  // The workspace's two nested py-4 wrappers left a 32px (40px md) void under
-  // the disclaimer; the root gives that padding back with a negative margin
-  // and adds it to the column height instead.
-  assert.match(view, /-mb-8/, "cancels the wrappers' 2×16px bottom padding");
-  assert.match(view, /md:-mb-10/, "and 2×20px from md");
+test("the composer dock sits at the screen edge with safe-area padding", () => {
+  assert.match(view, /data-composer-dock/);
+  assert.match(view, /pb-\[calc\(20px\+env\(safe-area-inset-bottom,0px\)\)\]/);
   assert.match(
     view,
-    /h-\[calc\(100dvh-5\.5rem\)\]/,
-    "the column height adds the returned padding back",
+    /h-\[calc\(100dvh-3\.5rem\)\]/,
+    "the dock shares the full-height route frame",
   );
+});
+
+test("the ask composer expands in place and retains one field", () => {
+  assert.match(view, /<PromptComposer[\s\S]{0,120}?expandable/);
+  assert.match(composer, /expandable\?: boolean/);
+  assert.match(composer, /aria-expanded=\{expanded\}/);
+  assert.equal((composer.match(/<textarea\b/g) ?? []).length, 1);
+  assert.match(composer, /el\.setSelectionRange\(\.\.\.selection\)/);
+  assert.match(composer, /el\.style\.overflowY = hasOverflow \? "auto" : "hidden"/);
+  assert.match(composer, /maximum = Math\.max\(48, Math\.min\(maximum, available\)\)/);
+  assert.match(composer, /const observer = new ResizeObserver/);
+});
+
+test("conversation history starts closed and uses one on-demand drawer", () => {
+  assert.match(view, /\[historySheet, setHistorySheet\] = React\.useState\(false\)/);
+  assert.doesNotMatch(view, /historyOpen|<aside\b/);
+  assert.equal((view.match(/aria-label="Conversation history"/g) ?? []).length, 1);
+  assert.match(view, /side=\{isMobile \? "bottom" : "left"\}/);
+});
+
+test("the shared textarea measurement layer cannot extend dialog scrolling", () => {
+  const textarea = code(source("src/components/textarea.tsx"));
+  assert.match(textarea, /absolute inset-0 overflow-clip/);
+  assert.match(textarea, /ref=\{mirror\}/);
+  assert.match(textarea, /el\.offsetHeight/);
+  assert.match(textarea, /overflowY: overflows \? "auto" : "hidden"/);
 });
 
 test("the tool footers read as sentences, not squeezed slivers", () => {

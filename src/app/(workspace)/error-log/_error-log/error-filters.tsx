@@ -133,7 +133,7 @@ export const ErrorFilters = memo(function ErrorFilters({
     : null;
 
   return (
-    <section aria-label="Error log filters" className="space-y-3">
+    <section aria-label="Error log filters" className="space-y-3 rounded-[var(--radius-panel)] border border-border bg-card p-3 sm:p-4">
       <div className="flex min-w-0 flex-col gap-2.5 xl:flex-row xl:items-center">
         <div className="relative min-w-0 flex-1 xl:max-w-md">
           <PlainIcon

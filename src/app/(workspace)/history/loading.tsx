@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/skeleton";
+import { AttemptCardSkeleton } from "@/components/attempt-card";
 
 /** Loading skeleton for history — mirrors the route's real geometry. */
 export default function HistoryLoading() {
@@ -26,22 +27,11 @@ export default function HistoryLoading() {
         <Skeleton width={128} height={36} />
         <Skeleton width={160} height={36} />
       </div>
-      {/* Rows of list results with a pagination footer */}
-      <div className="rounded-2xl bg-card shadow-[inset_0_0_0_1px_var(--border)]">
-        <div className="divide-y divide-border">
-          {Array.from({ length: 10 }, (_, i) => (
-            <div key={i} className="flex items-center gap-4 px-4 py-3">
-              <Skeleton width={96} height={14} />
-              <Skeleton className="flex-1" width={160} height={14} />
-              <Skeleton width={64} height={14} />
-              <Skeleton width={80} height={14} />
-            </div>
-          ))}
-        </div>
-        <div className="flex items-center justify-between border-t border-border px-4 py-3">
-          <Skeleton width={96} height={32} />
-          <Skeleton width={128} height={14} />
-          <Skeleton width={96} height={32} />
+      {/* The initial client frame uses the shared mock-card skeleton too. */}
+      <div className="rounded-2xl border border-border bg-card p-4 sm:px-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><Skeleton className="h-5 w-36" /><Skeleton className="h-8 w-40" /></div>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3">
+          {Array.from({ length: 6 }, (_, i) => <AttemptCardSkeleton key={i} />)}
         </div>
       </div>
     </div>

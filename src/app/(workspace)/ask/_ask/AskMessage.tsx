@@ -113,7 +113,7 @@ function UserTurn({
       onSubmit={onSubmit}
       disabled={disabled}
       disabledReason="Wait for the answer to finish"
-      className="ml-auto mb-6 max-w-[94%] sm:mb-2 sm:max-w-[80%]"
+      className="ml-auto mb-2 max-w-[94%] [&_p]:text-[14px] sm:max-w-[80%]"
     >
       {text}
     </MessageEdit>
@@ -187,7 +187,7 @@ function AssistantTurn({
           onAction={rewritePassage}
           placeholder="Describe an edit"
           className={cn(
-            "text-[15px] leading-[1.6] text-foreground sm:text-[14px] sm:leading-[1.65]",
+            "text-[14px] leading-[1.65] text-foreground",
             markdownColumnClass,
           )}
         />
@@ -260,7 +260,7 @@ function AssistantTurn({
       className="group/turn flex w-full flex-col"
     >
       <header className="mb-1.5 flex items-center gap-x-2 gap-y-0.5">
-        <span className="text-[12.5px] font-medium leading-none text-muted-foreground/90">
+        <span className="text-[12px] font-medium leading-none text-muted-foreground/90">
           Coach
         </span>
         {time ? (
@@ -327,6 +327,11 @@ function AssistantTurn({
           >
             Try again
           </button>
+        </p>
+      ) : null}
+      {hasAnswer ? (
+        <p className="mt-2 text-[11.5px] leading-relaxed text-muted-foreground">
+          AI can be wrong. Changes need your approval.
         </p>
       ) : null}
       {hasAnswer && !live ? (

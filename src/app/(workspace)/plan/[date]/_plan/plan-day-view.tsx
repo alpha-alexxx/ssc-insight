@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/button";
 import { Checkbox } from "@/components/checkbox";
 import { Dialog } from "@/components/dialog";
-import { Skeleton } from "@/components/skeleton";
 import { Textarea } from "@/components/textarea";
 import { EmptyState } from "@/components/empty-state";
 import { toast } from "@/components/toast-stack";
@@ -37,6 +36,7 @@ import { PlanBlock, TodoBlock, type TodoFilter } from "./day/work-blocks";
 import { ContextRail } from "./day/context-cards";
 import { AttemptsBand } from "./day/attempts-band";
 import { ResultEditor } from "./day/result-editor";
+import { PlanDaySkeleton } from "./day-skeleton";
 
 /**
  * Daily study workspace (/plan/[date]) — one day's work.
@@ -611,29 +611,7 @@ export function PlanDayView({
 /* ------------------------------- states -------------------------------- */
 
 function DaySkeleton() {
-  return (
-    <div className="mx-auto w-full max-w-6xl" aria-busy="true">
-      <span className="sr-only" role="status">
-        Loading…
-      </span>
-      <div className="mb-5 flex flex-wrap gap-2">
-        <Skeleton width={168} height={36} className="rounded-full" />
-        <Skeleton width={96} height={36} className="rounded-full" />
-        <Skeleton width={140} height={36} className="rounded-full" />
-      </div>
-      <div className="border-b border-border pb-4">
-        <Skeleton width={240} height={36} />
-        <Skeleton className="mt-3" width={200} height={12} />
-      </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
-        <div className="flex flex-col gap-6">
-          <Skeleton shape="block" height={220} className="rounded-2xl" />
-          <Skeleton shape="block" height={160} className="rounded-2xl" />
-        </div>
-        <Skeleton shape="block" height={240} className="rounded-2xl" />
-      </div>
-    </div>
-  );
+  return <PlanDaySkeleton />;
 }
 
 /** A day with nothing scheduled: one composition, not two empty boxes — and

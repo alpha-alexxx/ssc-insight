@@ -95,7 +95,6 @@ export function SettingsRoute({
         saveTarget={saveTarget}
         busy={busy}
         onDownload={(format, includeJournal) => void download(format, includeJournal)}
-        onChooseFile={() => fileRef.current?.browse()}
         fileInput={
           <Dropzone
             ref={fileRef}

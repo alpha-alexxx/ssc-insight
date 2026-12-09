@@ -23,17 +23,17 @@ const SAFE_HREF = /^(https?:\/\/|mailto:|\/|#)/i;
 
 const components: Components = {
   h1: ({ children }) => (
-    <h3 className="text-balance font-sans text-[clamp(1.15rem,1rem+0.9vw,1.35rem)] font-bold leading-[1.3] tracking-[-0.02em] text-foreground">
+    <h3 className="text-balance font-sans text-[18px] font-semibold leading-[1.3] tracking-[-0.02em] text-foreground">
       {children}
     </h3>
   ),
   h2: ({ children }) => (
-    <h3 className="text-balance font-sans text-[clamp(1.05rem,1rem+0.6vw,1.2rem)] font-bold leading-[1.35] tracking-[-0.015em] text-foreground">
+    <h3 className="text-balance font-sans text-[17px] font-semibold leading-[1.35] tracking-[-0.015em] text-foreground">
       {children}
     </h3>
   ),
   h3: ({ children }) => (
-    <h4 className="text-balance font-sans text-[15.5px] font-semibold leading-snug text-foreground sm:text-[16px]">
+    <h4 className="text-balance font-sans text-[16px] font-semibold leading-snug text-foreground">
       {children}
     </h4>
   ),
@@ -43,7 +43,7 @@ const components: Components = {
     </h5>
   ),
   p: ({ children }) => (
-    <p className="text-[15px] leading-[1.6] text-pretty break-words sm:text-[14px] sm:leading-[1.65]">
+    <p className="text-[14px] leading-[1.65] text-pretty break-words">
       {children}
     </p>
   ),
@@ -62,7 +62,7 @@ const components: Components = {
     </ol>
   ),
   li: ({ children }) => (
-    <li className="text-[15px] leading-[1.6] text-pretty break-words sm:text-[14px] sm:leading-[1.65] [&>ol]:mt-1.5 [&>ul]:mt-1.5">
+    <li className="text-[14px] leading-[1.65] text-pretty break-words [&>ol]:mt-1.5 [&>ul]:mt-1.5">
       {children}
     </li>
   ),

@@ -92,3 +92,11 @@ Format-7 JSON backups exclude journal data by default. Include journal is an exp
 ### Journal writing experience
 
 Write opens the daily document with an OverType Markdown editor and a small formatting toolbar (bold, italic, heading, lists and quote), plus a source-text toggle. Markdown source stays in the encrypted thoughts string and in opt-in backups; previous plain-text entries load without conversion. Answers and future letters stay plain text. The live writing page remains mounted when switching to Insights, retaining the draft, selection and undo history. Insights contains the existing rating trends, mood counts and entry calendar. The editor has no uploads, remote media rendering, persistent device storage or AI writing actions. If formatting cannot load, a simple textarea keeps writing and saving available.
+
+Wide journal workspaces give writing four fifths of the content width and supporting controls one fifth. Smaller screens place the controls below the document. A letter opens from the supporting controls in its own dialog; closing it keeps the unsealed draft in memory while this page stays open.
+
+### Workspace controls and loading
+
+Ask keeps the prompt at the bottom of the viewport with a 20px safe-area-aware gap. The angle-bracket control expands and collapses the same input without losing its draft; history opens on demand for searching and choosing conversations. Short prompts and empty conversations have no surplus scroll range. Manual and AI task dialogs keep their actions reachable, and cancelling an AI discard confirmation preserves the draft.
+
+Settings Data & backup uses a single import drop zone to select a file and preview its changes. A backup containing only planner work or selected journal content can still be applied. Export and journal opt-ins, reviewed Merge, and the explicit Replace safety download remain separate steps. Route and initial-fetch skeletons follow each page's actual arrangement rather than showing a generic spinner.

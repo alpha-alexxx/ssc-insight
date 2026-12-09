@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Landing } from "@/components/landing";
+import LandingLoading from "@/components/landing/landing-loading";
 import { requireUser } from "@/lib/auth/require-user";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +41,19 @@ export const metadata: Metadata = {
  * param. Next hands a repeated key back as an array — better-auth appends its
  * own `error=` — so collapse it to the first value here.
  */
-export default async function LandingPage({
+export default function LandingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] }>;
+}) {
+  return (
+    <Suspense fallback={<LandingLoading />}>
+      <LandingContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function LandingContent({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string | string[] }>;

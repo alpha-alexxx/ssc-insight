@@ -5,7 +5,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { SegmentedControl } from "@/components/segmented-control";
-import { Skeleton } from "@/components/skeleton";
 import { isIsoDate, istDateKey } from "@/lib/format";
 import {
   journalDayOptions,
@@ -13,6 +12,7 @@ import {
   journalKeys,
 } from "@/lib/queries/journal";
 import { JournalEditor } from "./journal-editor";
+import { JournalWritingSkeleton } from "./journal-skeleton";
 import { JournalInsights } from "./journal-insights";
 import { JournalRail } from "./journal-rail";
 import styles from "./journal.module.css";
@@ -152,16 +152,8 @@ export function JournalRoute({
         tabIndex={0}
       >
         {day.isPending ? (
-          <div className={styles.writingLayout} aria-label="Opening journal">
-            <div className={styles.dayLoading}>
-              <Skeleton height={520} />
-              <Skeleton height={68} />
-            </div>
-            <div className={styles.dayLoading}>
-              <Skeleton height={240} />
-              <Skeleton height={200} />
-              <Skeleton height={220} />
-            </div>
+          <div role="status" aria-label="Opening journal" aria-busy="true">
+            <JournalWritingSkeleton />
           </div>
         ) : day.isError && !day.data ? (
           <div className={styles.writingLayout}>

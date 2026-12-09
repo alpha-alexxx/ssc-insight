@@ -1,21 +1,28 @@
-import {
-  RouteSkeleton,
-  SkeletonHeader,
-  SkeletonPanel,
-  SkeletonFilterRow,
-} from "@/components/shared/route-skeleton";
+import { Skeleton } from "@/components/skeleton";
+import { RouteSkeleton, SkeletonHeader, SkeletonFilterRow } from "@/components/shared/route-skeleton";
 
-/** Loading skeleton for performance — mirrors the route's real geometry. */
+/** KPI band and findings lead, followed by the full-width trend evidence. */
 export default function PerformanceLoading() {
   return (
     <RouteSkeleton>
       <SkeletonHeader />
       <SkeletonFilterRow />
-      <div className="grid gap-5 lg:grid-cols-2">
-        <SkeletonPanel className="h-72" />
-        <SkeletonPanel className="h-72" />
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-24 rounded-2xl" />)}
       </div>
-      <SkeletonPanel className="mt-5" rows={4} />
+      <div className="mb-5 rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <Skeleton className="h-5 w-40" />
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-[4.5rem] rounded-xl" />)}
+        </div>
+      </div>
+      <div className="mb-4 flex items-center gap-3"><Skeleton className="h-4 w-48" /><Skeleton className="h-px flex-1" /></div>
+      <div className="mb-5 rounded-2xl border border-border bg-card p-4 sm:p-5"><Skeleton className="h-5 w-40" /><Skeleton className="mt-4 h-64 w-full" /></div>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Skeleton className="h-72 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" />
+      </div>
+      <Skeleton className="mt-5 h-72 rounded-2xl" />
+      <Skeleton className="mt-5 h-80 rounded-2xl" />
     </RouteSkeleton>
   );
 }

@@ -46,6 +46,7 @@ import { MAX_EXTRACT_CHARS } from "@/lib/ai/extraction";
 import { writeMockHandoff } from "@/lib/ai/mock-handoff";
 import type { TaskSuggestion } from "@/lib/ai/task-suggestion";
 import { cn } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { istTodayIso } from "@/lib/plan/view-model";
 import { AskMessage } from "./AskMessage";
 import {
@@ -237,6 +238,7 @@ export function AskView({
   }, [ai.chat.history.activeId]);
   usePlanData();
   const online = useOnline();
+  const isMobile = useIsMobile();
 
   const router = useRouter();
   // History lives only in this device's storage, so the transcript and its
@@ -260,7 +262,6 @@ export function AskView({
   const [mockRun, setMockRun] = React.useState<MockToolRun | null>(null);
   /** A tool generation or apply is in flight: Send becomes Stop. */
   const [toolBusy, setToolBusy] = React.useState(false);
-  const [historyOpen, setHistoryOpen] = React.useState(true);
   const [historySheet, setHistorySheet] = React.useState(false);
   const [contextOpen, setContextOpen] = React.useState(false);
   const [contextSheet, setContextSheet] = React.useState(false);
@@ -888,16 +889,10 @@ export function AskView({
   ) : null;
 
   return (
-    // Real chrome above the page: the sticky 3.5rem header (which now carries
-    // the where-you-are trail in its own row, so there is no strip beneath it)
-    // and the wrappers' TOP padding (py-4, md:py-5) — main and
-    // .workspace-content. The BOTTOM padding is given back with -mb-8/-mb-10
-    // below, so the composer dock sits at the screen edge; the height adds that
-    // bottom 2/2.5rem back to the column (5.5 = 3.5 + the 2rem of top wrapper
-    // padding; 6 = 3.5 + md's 2.5rem). Anything short of the real chrome leaves
-    // the root taller than the viewport, and the page — not the conversation —
-    // scrolls under the keyboard on a phone.
-    <div className="-mb-8 flex h-[calc(100dvh-5.5rem)] min-h-0 min-w-0 flex-col gap-2 overflow-hidden md:-mb-10 md:h-[calc(100dvh-6rem)]">
+    // Reclaim the one main wrapper's vertical padding. Only the actual 56px
+    // app header sits outside this frame; transcript and composer share the
+    // remaining dynamic viewport, including when the keyboard resizes it.
+    <div data-ask-frame className="-my-4 flex h-[calc(100dvh-3.5rem)] min-h-0 min-w-0 flex-col gap-2 overflow-hidden pt-3 md:-my-5 md:pt-4">
       {/* ── header ───────────────────────────────────────── */}
       <PageHeader
         density="compact"
@@ -922,66 +917,32 @@ export function AskView({
                 onClick={() => {
                   setAppliedPlan(null);
                   ai.chat.history.newChat();
+                  setHistorySheet(false);
                 }}
                 icon={<Icon name="plus" size={16} className="size-4" />}
                 className="[@media(pointer:coarse)]:size-11 sm:size-9"
               />
             </Tooltip>
 
-            <span className="max-lg:hidden">
-              <Tooltip content={historyOpen ? "Hide history" : "Show history"}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={historyOpen ? "Hide history" : "Show history"}
-                  aria-pressed={historyOpen}
-                  aria-expanded={historyOpen}
-                  aria-controls={mounted && historyOpen ? "ask-history" : undefined}
-                  onClick={() => setHistoryOpen((open) => !open)}
-                  icon={<Icon name="history" size={16} className="size-4" />}
-                  className="[@media(pointer:coarse)]:size-11"
-                />
-              </Tooltip>
-            </span>
-
-            <span className="lg:hidden">
-              <Tooltip content="Conversation history">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Conversation history"
-                  onClick={() => setHistorySheet(true)}
-                  icon={<Icon name="history" size={16} className="size-4" />}
-                  className="[@media(pointer:coarse)]:size-11 lg:hidden"
-                />
-              </Tooltip>
-            </span>
+            <Tooltip content="Conversation history">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Conversation history"
+                aria-haspopup="dialog"
+                aria-expanded={historySheet}
+                onClick={() => setHistorySheet(true)}
+                icon={<Icon name="history" size={16} className="size-4" />}
+                className="[@media(pointer:coarse)]:size-11 sm:size-9"
+              />
+            </Tooltip>
           </>
         }
       />
 
       {/* ── assimilated workspace (no outer box border or card background) ── */}
       <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-        {mounted && historyOpen ? (
-          <aside
-            id="ask-history"
-            aria-label="Conversation history"
-            className="hidden min-h-0 w-[16rem] shrink-0 flex-col overflow-hidden border-r border-border/50 pr-1 lg:flex"
-          >
-            <div className="flex shrink-0 items-center justify-between px-3 pb-1.5 pt-2.5">
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-                History
-              </h2>
-              <span className="text-[11px] tabular-nums text-muted-foreground">
-                {chats.length}
-              </span>
-            </div>
-            {historyPanel}
-          </aside>
-        ) : null}
-
         <section
           aria-label="Conversation"
           className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
@@ -993,9 +954,8 @@ export function AskView({
               tool's run output — rides ChatScroll. A tool is never a second
               scroll region: its surface is the last item in this column. */}
           {!mounted ? null : messages.length === 0 ? (
-            <ScrollArea
-              className={cn("min-h-0 min-w-0 flex-1", INVISIBLE_SCROLL)}
-              viewportClassName="h-full w-full px-3 sm:px-6"
+            <div
+              className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-3 sm:px-6", INVISIBLE_VIEWPORT)}
             >
               {/* First screen or run, never both. The panels render null while
                   idle, so the card's own emptiness decides: `:has` hides the
@@ -1003,7 +963,7 @@ export function AskView({
                   back when the run is discarded. The wrapper is `contents`, so
                   it stays layout-neutral and the first screen still measures
                   against the padded column it always used. */}
-              <div className="mx-auto w-full max-w-[46rem] [&:has(>section:not(:empty))>[data-mode-first-screen]]:hidden">
+              <div className="mx-auto flex min-h-full w-full max-w-[46rem] flex-col justify-center [&:has(>section:not(:empty))]:justify-start [&:has(>section:not(:empty))>[data-mode-first-screen]]:hidden">
                 <div data-mode-first-screen className="contents">
                   {mode === "chat" ? (
                     <AskEmptyState
@@ -1019,7 +979,7 @@ export function AskView({
                 </div>
                 {toolCard}
               </div>
-            </ScrollArea>
+            </div>
           ) : (
             <ChatScroll
               streaming={streaming}
@@ -1115,7 +1075,7 @@ export function AskView({
           )}
 
           {/* ── composer dock ── */}
-          <div className="relative shrink-0 px-3 pb-2.5 pt-1 sm:px-6 sm:pb-3">
+          <div data-composer-dock className="relative shrink-0 px-3 pb-[calc(20px+env(safe-area-inset-bottom,0px))] pt-1 sm:px-6">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-background to-transparent"
@@ -1218,6 +1178,7 @@ export function AskView({
               </div>
 
               <PromptComposer
+                expandable
                 value={text}
                 onValueChange={setText}
                 status={status}
@@ -1268,14 +1229,15 @@ export function AskView({
         </section>
       </div>
 
-      {/* ── mobile history ── */}
+      {/* History stays out of the reading column until explicitly opened. */}
       <Sheet
         open={historySheet}
         onOpenChange={setHistorySheet}
-        side="bottom"
+        side={isMobile ? "bottom" : "left"}
+        width={320}
         title="Conversation history"
       >
-        <div className="flex h-[70dvh] min-h-0 flex-col overflow-hidden">
+        <div className={cn("flex min-h-0 flex-col overflow-hidden", isMobile ? "h-[70dvh]" : "h-full")}>
           {historyPanel}
         </div>
       </Sheet>
