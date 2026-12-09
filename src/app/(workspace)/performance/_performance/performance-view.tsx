@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { PlainIcon } from "@/components/icon";
 import { Button } from "@/components/button";
 import { Spinner } from "@/components/spinner";
+import { Skeleton } from "@/components/skeleton";
 import { EmptyState } from "@/components/empty-state";
 import { ScoreMetrics } from "./score-metrics";
 import { FindingsPanel } from "./findings-panel";
@@ -262,22 +263,20 @@ export function PerformanceView({
               <SubjectDeepDive analytics={analytics} />
             </div>
           ) : (
-            <section
-              role="status"
-              aria-label="Loading performance analytics"
-              className="min-w-0 flex flex-col items-center justify-center gap-3 rounded-2xl bg-card px-6 py-16 text-center text-card-foreground shadow-[inset_0_0_0_1px_var(--border)]"
-            >
-              <span className="grid size-10 place-items-center rounded-2xl border border-border bg-accent/40 shadow-2xs">
-                <Spinner size="sm" />
-              </span>
-              <div className="space-y-1">
-                <p className="text-[13.5px] font-semibold text-foreground">
-                  Loading your preparation…
-                </p>
-                <p className="text-[12px] text-muted-foreground">
-                  Computing score trends, subject accuracy, and distributions.
-                </p>
+            <section role="status" aria-label="Loading performance analytics" className="min-w-0 space-y-5">
+              <span className="sr-only">Loading performance analytics…</span>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-24 rounded-2xl" />)}
               </div>
+              <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+                <Skeleton className="h-5 w-40" />
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-[4.5rem] rounded-xl" />)}</div>
+              </div>
+              <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+                <Skeleton className="h-5 w-40" /><Skeleton className="mt-4 h-64" />
+              </div>
+              <div className="grid gap-4 xl:grid-cols-2"><Skeleton className="h-72 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div>
+              <Skeleton className="h-72 rounded-2xl" />
             </section>
           )}
         </Swap>

@@ -69,6 +69,8 @@ export interface StatusBarsProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   incidents?: StatusIncident[];
   updatedAt?: DateLike;
   title?: string;
+  /** Suppress the service rollup when a separate live status is already shown. */
+  showSummary?: boolean;
 }
 
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
@@ -350,7 +352,7 @@ function Incident({ inc, reduced, open, onToggle }: { inc: StatusIncident; reduc
   );
 }
 
-export function StatusBars({ services, incidents = NONE, updatedAt, title = "Status", className = "", ...props }: StatusBarsProps) {
+export function StatusBars({ services, incidents = NONE, updatedAt, title = "Status", showSummary = true, className = "", ...props }: StatusBarsProps) {
   const reduced = useReducedMotion();
   const [showPast, setShowPast] = React.useState(false);
   const [openPast, setOpenPast] = React.useState<string | null>(null);
@@ -361,21 +363,32 @@ export function StatusBars({ services, incidents = NONE, updatedAt, title = "Sta
 
   return (
     <div className={`@container w-full rounded-[22px] border border-border bg-background text-foreground ${className}`} {...props}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-4 @md:px-5">
-        <h2 className="flex items-center gap-2.5 text-[17px] font-medium tracking-[-0.02em] @md:text-[19px]">
-          <span className="relative grid size-2.5 place-items-center" aria-hidden="true">
-            <span className={`size-2.5 rounded-full transition-colors duration-500 ${dot}`} />
-            {now.tone !== "operational" && !reduced && <span className={`absolute inset-0 rounded-full opacity-40 animate-[ui-ping_1.8s_ease-out_infinite] ${dot}`} />}
-          </span>
-          <span className="sr-only">{title}: </span>
-          <Line text={now.text} reduced={reduced} />
-        </h2>
-        {updatedAt !== undefined && (
-          <p className="text-[11.5px] text-muted-foreground">
-            <RelativeTime date={updatedAt} prefix="Updated" />
-          </p>
-        )}
-      </div>
+      {showSummary ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-4 @md:px-5">
+          <h2 className="flex items-center gap-2.5 text-[17px] font-medium tracking-[-0.02em] @md:text-[19px]">
+            <span className="relative grid size-2.5 place-items-center" aria-hidden="true">
+              <span className={`size-2.5 rounded-full transition-colors duration-500 ${dot}`} />
+              {now.tone !== "operational" && !reduced && <span className={`absolute inset-0 rounded-full opacity-40 animate-[ui-ping_1.8s_ease-out_infinite] ${dot}`} />}
+            </span>
+            <span className="sr-only">{title}: </span>
+            <Line text={now.text} reduced={reduced} />
+          </h2>
+          {updatedAt !== undefined && (
+            <p className="text-[11.5px] text-muted-foreground">
+              <RelativeTime date={updatedAt} prefix="Updated" />
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="border-b border-border px-4 py-3 @md:px-5">
+          <h2 className="text-[13px] font-medium text-foreground">{title}</h2>
+          {updatedAt !== undefined && (
+            <p className="mt-0.5 text-[11.5px] text-muted-foreground">
+              <RelativeTime date={updatedAt} prefix="Updated" />
+            </p>
+          )}
+        </div>
+      )}
 
       {active.length > 0 && (
         <section aria-label="Open incidents" className="space-y-2.5 border-b border-border px-4 py-4 @md:px-5">

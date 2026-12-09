@@ -1,5 +1,6 @@
 import { Skeleton } from "@/components/skeleton";
 import styles from "./_journal/journal.module.css";
+import { JournalWritingSkeleton } from "./_journal/journal-skeleton";
 
 export default function Loading() {
   return (
@@ -11,17 +12,7 @@ export default function Loading() {
         </div>
         <Skeleton width={164} height={36} />
       </div>
-      <div className={styles.writingLayout}>
-        <div className={styles.dayLoading}>
-          <Skeleton height={520} />
-          <Skeleton height={68} />
-        </div>
-        <div className={styles.dayLoading}>
-          <Skeleton height={240} />
-          <Skeleton height={200} />
-          <Skeleton height={220} />
-        </div>
-      </div>
+      <JournalWritingSkeleton />
     </div>
   );
 }

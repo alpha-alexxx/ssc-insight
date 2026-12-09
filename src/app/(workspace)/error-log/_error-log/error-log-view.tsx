@@ -13,6 +13,8 @@ import { EmptyState } from "@/components/empty-state";
 import { Pagination } from "@/components/pagination";
 import { PageHeader } from "@/components/page-header";
 import { PlainIcon } from "@/components/icon";
+import { ErrorLedgerSkeleton } from "./error-log-skeleton";
+import { Skeleton } from "@/components/skeleton";
 import { ErrorFilters } from "./error-filters";
 import { ErrorDetailDialog } from "./error-detail-dialog";
 import { ErrorLogTable } from "./error-log-table";
@@ -116,7 +118,9 @@ export const ErrorLogView = memo(function ErrorLogView({
             <div key={cell.label} className="min-w-0 px-3 py-3 first:pl-0 sm:px-5">
               <dt className="text-[12px] font-medium text-muted-foreground">{cell.label}</dt>
               <dd className={cn("mt-1 font-serif text-2xl font-semibold tabular-nums", cell.tone)}>
-                {statValue(cell.value, statsLoading)}
+                {cell.value === undefined && statsLoading
+                  ? <Skeleton width={48} height={29} />
+                  : statValue(cell.value, statsLoading)}
               </dd>
             </div>
           ))}
@@ -205,9 +209,7 @@ export const ErrorLogView = memo(function ErrorLogView({
       )}
 
       {isLoading && !hasKnownPage ? (
-        <div role="status" className="rounded-[var(--radius-panel)] border border-border bg-card px-4 py-8 text-center text-[13px] text-muted-foreground">
-          Loading error groups…
-        </div>
+        <ErrorLedgerSkeleton />
       ) : error && !hasKnownPage ? (
         // A read that never arrived is not an empty log: say so, and offer the way back.
         <div className="rounded-[var(--radius-panel)] border border-border bg-card px-4 py-8 text-center">

@@ -419,7 +419,7 @@ export function CalendarView({
     return task && day ? { task, day } : null;
   }, [event, plan]);
 
-  if (loading && !plan) return <CalendarLoading />;
+  if (loading && !plan) return <CalendarLoading mode={mode} />;
   if (!plan)
     return (
       <PlanErrorCard
@@ -757,7 +757,7 @@ function shiftMonth(iso: string, direction: 1 | -1): string {
 }
 
 /** Header, strip, year and surface placeholders in the real page's shape. */
-function CalendarLoading() {
+function CalendarLoading({ mode }: { mode: CalendarMode }) {
   return (
     <div
       className="min-w-0"
@@ -792,9 +792,7 @@ function CalendarLoading() {
       <div className="mt-4 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)] sm:p-6">
         <Skeleton className="h-5 w-40" />
         <div className="mt-4 grid grid-cols-7 gap-1.5">
-          {Array.from({ length: 35 }).map((_, at) => (
-            <Skeleton key={at} className="h-14 w-full sm:h-24" />
-          ))}
+          {Array.from({ length: mode === "week" ? 7 : 35 }).map((_, at) => <Skeleton key={at} className={mode === "week" ? "h-64 w-full" : "h-14 w-full sm:h-24"} />)}
         </div>
       </div>
     </div>

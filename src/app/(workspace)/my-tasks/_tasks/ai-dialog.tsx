@@ -9,8 +9,7 @@ import { useAiWorkspace } from "@/components/use-ai-workspace";
 import { useInvalidateTodos } from "@/components/use-todos-data";
 
 /**
- * The AI todo assistant for /my-tasks: the same centered-dialog grammar the
- * /ask tool dialogs use. The composer's two-step flow (describe → review
+ * The AI todo assistant for /my-tasks. The composer's two-step flow (describe → review
  * ledger → Apply) is untouched; this host adds the house dirty guard —
  * closing with an unapplied draft asks "Discard this unapplied draft?" in
  * the dialog's own footer, never a nested modal. Hidden entirely when no AI
@@ -52,6 +51,7 @@ export function AiTaskDialog({
         if (!next) requestClose();
       }}
       title="Plan tasks with AI"
+      showTitle
       description="Describe the work; review every draft before anything is applied."
       footer={
         confirming ? (
@@ -71,12 +71,13 @@ export function AiTaskDialog({
         ) : undefined
       }
     >
-      {confirming ? (
+      {confirming && (
         <p className="text-sm text-muted-foreground">
           Nothing is saved until you apply it — the draft and any edits you
           made will be lost.
         </p>
-      ) : (
+      )}
+      <div hidden={confirming}>
         <TodoAiComposer
           key={session}
           variant="page"
@@ -90,7 +91,7 @@ export function AiTaskDialog({
             });
           }}
         />
-      )}
+      </div>
     </Dialog>
   );
 }

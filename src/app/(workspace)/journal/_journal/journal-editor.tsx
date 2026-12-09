@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/api-client";
 import { Button } from "@/components/button";
+import { Dialog } from "@/components/dialog";
 import { Textarea } from "@/components/textarea";
 import { Slider } from "@/components/slider";
 import { Icon } from "@/components/icon";
@@ -74,6 +75,7 @@ export function JournalEditor({
     day.question ? "" : "Finding a question…",
   );
   const [letter, setLetter] = useState("");
+  const [letterOpen, setLetterOpen] = useState(false);
   const [opensOn, setOpensOn] = useState(addIsoDays(today, 30));
   const [sealed, setSealed] = useState(!!day.capsule);
   const [busy, setBusy] = useState(false);
@@ -194,6 +196,7 @@ export function JournalEditor({
         body: JSON.stringify({ date: day.date, opensOn, letter }),
       });
       setSealed(true);
+      setLetterOpen(false);
       setLetter("");
       setMessage(
         "Your letter is sealed. It will wait until its opening date.",
@@ -407,82 +410,6 @@ export function JournalEditor({
           />
         </article>
 
-        <section className={styles.capsuleCard} aria-label="Letter to future you">
-          {sealed ? (
-            <div className={styles.capsuleSealed}>
-              <span className={styles.capsuleIconBadge}>
-                <Icon name="lock" size={16} />
-              </span>
-              <div>
-                <h3 className="text-sm font-medium text-foreground">
-                  A letter is sealed for this day
-                </h3>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  It will be ready in Your letters when its opening date
-                  arrives.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <details>
-              <summary className={styles.capsuleSummary}>
-                <span className={styles.capsuleSummaryLead}>
-                  <span className={styles.capsuleIconBadge}>
-                    <Icon name="mail" size={16} />
-                  </span>
-                  <span>
-                    <span className="block text-sm font-medium text-foreground">
-                      A letter to future you
-                    </span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
-                      Write now. Open on a future date.
-                    </span>
-                  </span>
-                </span>
-                <span className={styles.capsuleChevron} aria-hidden="true">
-                  <Icon name="chevronDown" size={16} />
-                </span>
-              </summary>
-              <div className={styles.capsuleBody}>
-                <Textarea
-                  label="Your private letter"
-                  value={letter}
-                  onValueChange={setLetter}
-                  minRows={4}
-                  maxRows={12}
-                  maxLength={10_000}
-                  placeholder="Write something you want your future self to remember…"
-                />
-                <div className={styles.capsuleRow}>
-                  <div className={styles.capsuleDateField}>
-                    <label htmlFor="capsule-date">Open on · IST</label>
-                    <input
-                      id="capsule-date"
-                      type="date"
-                      min={addIsoDays(today, 1)}
-                      value={opensOn}
-                      onChange={(e) => setOpensOn(e.target.value)}
-                      className={styles.dateInput}
-                    />
-                  </div>
-                  <Button
-                    disabled={busy || !letter.trim() || opensOn <= today}
-                    icon={<Icon name="lock" size={14} />}
-                    onClick={() => void seal()}
-                  >
-                    {busy ? "Sealing…" : "Seal letter"}
-                  </Button>
-                </div>
-                <p className={styles.capsuleHint}>
-                  Sealing is final: you can delete a letter, but you cannot read
-                  or edit it before its date. Save an entry first. An unsealed
-                  draft stays only on this page.
-                </p>
-              </div>
-            </details>
-          )}
-        </section>
-
         {message && (
           <p role="status" className={styles.statusMessage}>
             {message}
@@ -597,8 +524,84 @@ export function JournalEditor({
           />
         </section>
 
+        <section className={styles.dossierCard} aria-label="Letter to future you">
+          <div className={styles.cardHeader}>
+            <h3>A letter to future you</h3>
+            <Icon name={sealed ? "lock" : "mail"} size={15} />
+          </div>
+          <p className={styles.railCaption}>
+            {sealed
+              ? "A letter is sealed for this day. Find it in Your letters on its opening date."
+              : "Save a private thought to open on a future date."}
+          </p>
+          {!sealed && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-3 w-full"
+              onClick={() => setLetterOpen(true)}
+            >
+              {letter.trim() ? "Continue letter" : "Write a letter"}
+            </Button>
+          )}
+        </section>
+
         {rail}
       </div>
+
+      <Dialog
+        open={letterOpen}
+        onOpenChange={(open) => { if (!busy) setLetterOpen(open); }}
+        title="A letter to future you"
+        showTitle
+        description="Write now, then choose when this letter can be opened."
+        size="lg"
+        dismissible={!busy}
+        footer={
+          <>
+            <Button variant="outline" disabled={busy} onClick={() => setLetterOpen(false)}>
+              Keep draft & close
+            </Button>
+            <Button
+              disabled={busy || !letter.trim() || opensOn <= today}
+              icon={<Icon name="lock" size={14} />}
+              onClick={() => void seal()}
+            >
+              {busy ? "Sealing…" : "Seal letter"}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <Textarea
+            label="Your private letter"
+            value={letter}
+            onValueChange={setLetter}
+            minRows={6}
+            maxRows={12}
+            maxLength={10_000}
+            disabled={busy}
+            placeholder="Write something you want your future self to remember…"
+          />
+          <div className={styles.capsuleDateField}>
+            <label htmlFor="capsule-date">Open on · IST</label>
+            <input
+              id="capsule-date"
+              type="date"
+              min={addIsoDays(today, 1)}
+              value={opensOn}
+              disabled={busy}
+              onChange={(event) => setOpensOn(event.target.value)}
+              className={styles.dateInput}
+            />
+          </div>
+          <p className={styles.capsuleHint}>
+            Sealing is final: you can delete a letter, but cannot read or edit it before its date.
+            Your unsealed draft stays in memory while this page is open.
+          </p>
+          {message && <p role="status" className={styles.statusMessage}>{message}</p>}
+        </div>
+      </Dialog>
     </div>
   );
 }

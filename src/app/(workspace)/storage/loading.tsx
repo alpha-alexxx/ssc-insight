@@ -4,10 +4,6 @@ import { Skeleton } from "@/components/skeleton";
  * The cloud library's first frame: the masthead, the switch, the category
  * band, the folder row and the recent tiles at their real geometry —
  * never a spinner, so the page does not jump when the data lands.
- *
- * Dimensions are passed as `width`/`height` rather than utility classes: the
- * Skeleton owns its inline size, so an `h-40` class loses to its default line
- * height and the shape collapses to a rule.
  */
 export default function FilesLoading() {
   return (

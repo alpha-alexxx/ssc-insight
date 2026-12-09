@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/skeleton";
+import { StatusHistorySkeleton } from "./_status/status-skeleton";
 
 /** The same header, totals, dependency strip, bars and table geometry as the loaded route. */
 export default function StatusLoading() {
@@ -35,37 +36,26 @@ export default function StatusLoading() {
         </div>
       </div>
 
-      <div className="rounded-[22px] border border-border px-4 py-4 @md:px-5">
-        <Skeleton width={210} height={22} />
-        <div className="mt-4 flex flex-col gap-4">
-          {Array.from({ length: 4 }, (_, index) => (
-            <div key={index} className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-3">
-                <Skeleton width={120} height={16} />
-                <Skeleton width={70} height={14} />
-              </div>
-              <Skeleton className="max-w-full" height={32} />
-            </div>
-          ))}
-        </div>
-      </div>
-
+      <StatusHistorySkeleton />
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Skeleton width={160} height={16} />
           <Skeleton width={180} height={40} />
         </div>
-        <div className="overflow-hidden rounded-[var(--radius-panel)] border border-border">
-          <div className="hidden items-center gap-4 border-b border-border px-4 py-3 @max-[34rem]:hidden">
-            {Array.from({ length: 5 }, (_, index) => (
+        <div className="@container overflow-hidden rounded-[var(--radius-panel)] border border-border">
+          <div className="hidden items-center gap-4 border-b border-border px-4 py-3 @min-[34rem]:flex">
+            {Array.from({ length: 6 }, (_, index) => (
               <Skeleton key={index} className="flex-1" height={14} />
             ))}
           </div>
           <div className="divide-y divide-border">
             {Array.from({ length: 8 }, (_, index) => (
-              <div key={index} className="flex items-center gap-3 px-4 py-3">
+              <div key={index} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-3 @min-[34rem]:grid-cols-[minmax(0,1.1fr)_minmax(0,2.2fr)_minmax(0,0.9fr)_92px_100px_minmax(0,0.9fr)] @min-[34rem]:px-4">
                 <Skeleton width={68} height={20} />
                 <Skeleton className="min-w-0 flex-1" height={16} />
+                <Skeleton width={76} height={20} className="hidden max-w-full @min-[34rem]:block" />
+                <Skeleton width={54} height={16} className="hidden max-w-full @min-[34rem]:block" />
+                <Skeleton width={58} height={16} className="hidden max-w-full @min-[34rem]:block" />
                 <Skeleton width={76} height={20} />
               </div>
             ))}

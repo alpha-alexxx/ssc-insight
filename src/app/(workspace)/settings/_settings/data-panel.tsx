@@ -6,9 +6,7 @@ import { PlainIcon } from "@/components/icon";
 import { Button } from "@/components/button";
 import { Checkbox } from "@/components/checkbox";
 import { SegmentedControl } from "@/components/segmented-control";
-import { Tabs } from "@/components/tabs";
 import { longDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import type { BackupPreview, ImportMode } from "@/lib/backup";
 
 /**
@@ -19,14 +17,12 @@ import type { BackupPreview, ImportMode } from "@/lib/backup";
  */
 export function DataPanel({
   onDownload,
-  onChooseFile,
   fileInput,
   backup,
   busy,
   onOpenReplace,
 }: {
   onDownload: (format: "json" | "csv", includeJournal?: boolean) => void;
-  onChooseFile: () => void;
   fileInput: React.ReactNode;
   backup: {
     preview: BackupPreview | null;
@@ -54,80 +50,64 @@ export function DataPanel({
     preview.settings.changed;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-5">
+      <div className="border-b border-border pb-4">
+        <h1 className="font-serif text-[24px] font-semibold tracking-tight">Data &amp; backup</h1>
+        <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+          Keep a copy of your study record, or bring one into this account.
+        </p>
+      </div>
       <PanelCard
-        icon="download"
         title="Export"
-        description="Take your record with you, in either format."
+        description="JSON restores your workspace. CSV is for a spreadsheet."
       >
-        <Tabs
-          label="Export format"
-          defaultValue="json"
-          items={[
-            {
-              value: "json",
-              label: "JSON backup",
-              content: (
-                <>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    A complete, portable backup: every mock and subject result with
-                    its notes, rank, percentile and timing, your exam scope and
-                    targets, custom exams, and all planner work — plan progress,
-                    day notes, personal tasks and groups. It contains no email,
-                    account id or credentials, so it imports cleanly into a
-                    different Google account.
-                  </p>
-                  <label className="mt-4 flex items-start gap-3 text-xs leading-5"><input type="checkbox" className="mt-1 accent-[var(--primary)]" checked={includeJournal} onChange={e => setIncludeJournal(e.target.checked)} /><span>Include journal. Entries, moods and ratings will be readable in the downloaded JSON. Letters stay encrypted and require this app\u2019s retained journal keys.</span></label>
-                  <Button
-                    className="mt-3 max-sm:w-full"
-                    icon={<PlainIcon name="download" size={15} />}
-                    onClick={() => onDownload("json", includeJournal)}
-                  >
-                    Download JSON backup
-                  </Button>
-                </>
-              ),
-            },
-            {
-              value: "csv",
-              label: "CSV (read-only)",
-              content: (
-                <>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    A spreadsheet of your mock results. CSV is for reading only —
-                    it cannot be imported, and it does not include planner work.
-                  </p>
-                  <Button
-                    variant="outline"
-                    className="mt-3 max-sm:w-full"
-                    icon={<PlainIcon name="download" size={15} />}
-                    onClick={() => onDownload("csv")}
-                  >
-                    Download CSV
-                  </Button>
-                </>
-              ),
-            },
-          ]}
-        />
+        <div className="flex flex-col gap-5">
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold">JSON backup</h3>
+              <p className="mt-1 max-w-[70ch] text-[13px] leading-relaxed text-muted-foreground">
+                Mocks and subject results, exam scope and targets, custom exams,
+                and planner work including schedules, tasks, groups and notes.
+                Email, account IDs and credentials are excluded.
+              </p>
+            </div>
+            <Button
+              disabled={busy}
+              className="max-sm:w-full"
+              icon={<PlainIcon name="download" size={15} />}
+              onClick={() => onDownload("json", includeJournal)}
+            >
+              Download JSON backup
+            </Button>
+          </div>
+          <div className="rounded-xl bg-muted/60 p-3.5">
+            <Checkbox
+              checked={includeJournal}
+              onCheckedChange={setIncludeJournal}
+              disabled={busy}
+              label="Include private journal"
+              description="Entries, moods and ratings will be readable in the JSON. Letters stay encrypted and require this app’s retained journal keys."
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+            <div className="min-w-0 flex-1 basis-52">
+              <h3 className="text-sm font-medium">CSV spreadsheet</h3>
+              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+                Mock results only. CSV cannot be imported and excludes planner work.
+              </p>
+            </div>
+            <Button variant="outline" disabled={busy} onClick={() => onDownload("csv")}>
+              Download CSV
+            </Button>
+          </div>
+        </div>
       </PanelCard>
 
       <PanelCard
-        icon="upload"
         title="Import"
         description="Preview first; nothing is written until you confirm."
       >
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            disabled={busy}
-            icon={<PlainIcon name="upload" size={15} />}
-            onClick={onChooseFile}
-          >
-            Choose backup file
-          </Button>
-          {fileInput}
-        </div>
+        <div className="min-w-0 w-full">{fileInput}</div>
         {!preview && (
           <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">
             Imports are atomic and capped at 4 MB. Merge keeps what you have
@@ -135,7 +115,6 @@ export function DataPanel({
             mocks first and needs a safety download.
           </p>
         )}
-        {preview?.journal?.available && <div className="rounded-xl border border-border p-4"><label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={backup.applyJournal} onChange={e => backup.changeApplyJournal(e.target.checked)} disabled={busy} className="mt-1 accent-[var(--primary)]"/><span>Import journal separately. Existing dates and letters are always kept, including in Replace mode.</span></label>{preview.journal.selected && <p className="mt-2 text-xs text-muted-foreground">{preview.journal.entries} new entries · {preview.journal.capsules} letters · {preview.journal.conflicts} existing dates kept</p>}</div>}
         {preview && (
           <BackupPreviewCard
             preview={preview}
@@ -150,24 +129,21 @@ export function DataPanel({
             onReset={backup.resetImport}
             onCommit={() => void backup.commitImport(false)}
             settingsChange={settingsChange}
+            applyJournal={backup.applyJournal}
+            changeApplyJournal={backup.changeApplyJournal}
             onOpenReplace={onOpenReplace}
           />
         )}
       </PanelCard>
 
-      <PanelCard
-        icon="user"
-        title="Moving to another Google account"
-        description="This moves your data, not your login identity."
-      >
-        <ol className="space-y-1.5 text-xs leading-relaxed text-muted-foreground">
-          <li>1. Download the JSON backup here.</li>
-          <li>2. Sign out.</li>
-          <li>3. Sign in with the other Google account.</li>
-          <li>4. Import the file and review the preview.</li>
-          <li>5. Choose Merge or Replace.</li>
-        </ol>
-      </PanelCard>
+      <details className="border-t border-border pt-4 text-[13px]">
+        <summary className="cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-ring">Moving to another Google account</summary>
+        <p className="mt-2 max-w-[70ch] leading-relaxed text-muted-foreground">
+          Download a JSON backup, sign out, then sign in with the other account.
+          Import the file there, review the preview, and choose Merge or Replace.
+          This transfers your data, not your login identity.
+        </p>
+      </details>
     </div>
   );
 }
@@ -185,6 +161,8 @@ function BackupPreviewCard({
   onReset,
   onCommit,
   settingsChange,
+  applyJournal,
+  changeApplyJournal,
   onOpenReplace,
 }: {
   preview: BackupPreview;
@@ -199,24 +177,24 @@ function BackupPreviewCard({
   onReset: () => void;
   onCommit: () => void;
   settingsChange: boolean;
+  applyJournal: boolean;
+  changeApplyJournal: (value: boolean) => void;
   onOpenReplace: () => void;
 }) {
   const plannerRows =
     preview.planner.planTasks +
     preview.planner.planDays +
-    preview.planner.personalTasks;
+    preview.planner.personalTasks +
+    preview.planner.todoGroups +
+    preview.planner.plans +
+    preview.planner.planItems;
+  const journalChanges = !!preview.journal?.selected && preview.journal.entries + preview.journal.capsules > 0;
+  const hasImportChanges = preview.importable > 0 || settingsChange || plannerRows > 0 || journalChanges;
   return (
-    <div
-      className={cn(
-        "mt-3 w-full rounded-[14px] p-4",
-        importMode === "replace"
-          ? "bg-destructive/10 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_30%,transparent)]"
-          : "bg-muted shadow-[inset_0_0_0_1px_var(--border)]",
-      )}
-    >
+    <div className="mt-5 w-full border-t border-border pt-5 text-foreground">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-foreground">
+          <p className="break-words text-sm font-medium text-foreground">
             {backupName || "Backup file"}
           </p>
           <p className="mt-1 text-[13px] text-muted-foreground">
@@ -259,7 +237,7 @@ function BackupPreviewCard({
       </div>
 
       {plannerRows > 0 && (
-        <div className="mt-3 rounded-[14px] border border-border bg-card p-2.5">
+        <div className="mt-4 border-t border-border pt-4">
           <p className="text-xs font-medium text-foreground">
             Planner work in this file
           </p>
@@ -267,7 +245,8 @@ function BackupPreviewCard({
             {preview.planner.planTasks} plan task progress ·{" "}
             {preview.planner.planDays} day records ·{" "}
             {preview.planner.personalTasks} personal tasks ·{" "}
-            {preview.planner.todoGroups} groups. Planner work is always merged:
+            {preview.planner.todoGroups} groups · {preview.planner.plans} schedules
+            with {preview.planner.planItems} rows. Planner work is always merged:
             a completed item never becomes incomplete, and a re-import never
             reopens a task you have since finished.
           </p>
@@ -275,7 +254,7 @@ function BackupPreviewCard({
       )}
 
       {importMode === "replace" && (
-        <p className="mt-3 text-[13px] leading-relaxed text-foreground">
+        <p className="mt-4 rounded-xl bg-destructive/10 p-3.5 text-[13px] leading-relaxed text-foreground">
           Replace deletes <strong>{preview.willDelete}</strong> existing mocks
           in this account, then imports <strong>{preview.importable}</strong>{" "}
           from the backup. Planner work is never deleted.
@@ -296,6 +275,23 @@ function BackupPreviewCard({
           ]}
         />
       </div>
+
+      {preview.journal?.available && (
+        <div className="mt-3">
+          <Checkbox
+            checked={applyJournal}
+            onCheckedChange={changeApplyJournal}
+            disabled={busy}
+            label="Import private journal separately"
+            description="Existing dates and letters are always kept, including in Replace mode."
+          />
+          {preview.journal.selected && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              {preview.journal.entries} new entries · {preview.journal.capsules} letters · {preview.journal.conflicts} existing dates kept
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="mt-3">
         {preview.settings.available ? (
@@ -333,12 +329,14 @@ function BackupPreviewCard({
         {importMode === "merge" ? (
           <Button
             size="sm"
-            disabled={busy || (preview.importable === 0 && !settingsChange)}
+            disabled={busy || !hasImportChanges}
             onClick={onCommit}
           >
             {preview.importable > 0
               ? `Import ${preview.importable} mock${preview.importable === 1 ? "" : "s"}`
-              : settingsChange
+              : plannerRows > 0 || journalChanges
+                ? "Import selected data"
+                : settingsChange
                 ? "Apply settings"
                 : "Nothing to import"}
           </Button>

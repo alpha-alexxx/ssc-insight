@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { EASE_OUT, useInteractionReducedMotion } from "./ui-interaction-motion";
+import { cn } from "@/lib/utils";
 
 /* ─────────────────────────────────────────────────────────
  * SKELETON: the shape of what's coming
@@ -23,11 +24,14 @@ export interface SkeletonProps extends React.HTMLAttributes<HTMLSpanElement> {
 
 export function Skeleton({ shape = "line", width, height, className = "", style, ...props }: SkeletonProps) {
   const reduced = useInteractionReducedMotion();
-  const dims = shape === "circle" ? { width: width ?? 36, height: height ?? width ?? 36 } : { width: width ?? "100%", height: height ?? (shape === "line" ? 12 : 80) };
+  const dims = {
+    ...(width !== undefined ? { width } : {}),
+    ...(height !== undefined ? { height } : shape === "circle" && width !== undefined ? { height: width } : {}),
+  };
   return (
     <span
       aria-hidden="true"
-      className={`relative block overflow-hidden bg-muted ${shape === "circle" ? "rounded-full" : shape === "line" ? "rounded-full" : "rounded-[12px]"} ${className}`}
+      className={cn("relative block max-w-full overflow-hidden bg-muted", shape === "circle" ? "size-9 rounded-full" : shape === "line" ? "h-3 w-full rounded-full" : "h-20 w-full rounded-xl", className)}
       style={{ ...dims, ...style }}
       {...props}
     >

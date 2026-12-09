@@ -104,7 +104,9 @@ export function Textarea({
       const pad = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
       const next = Math.round(Math.min(maxRows * line + pad, Math.max(minRows * line + pad, el.offsetHeight)));
       setHeight((h) => (h === next ? h : next));
-      setOverflows((o) => (o === el.offsetHeight > maxRows * line + pad + 1 ? o : !o));
+      const overflow = el.offsetHeight > maxRows * line + pad + 1;
+      setOverflows(overflow);
+      if (!overflow && area.current) area.current.scrollTop = 0;
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -177,9 +179,12 @@ export function Textarea({
     >
       <div ref={shakeRef} className={`${fieldSurface({ invalid: !!error, disabled, round: false })} flex-col items-stretch`}>
         <div className="relative">
-          {/* The measuring copy: same type and padding, never seen. */}
-          <div ref={mirror} aria-hidden="true" className={`pointer-events-none invisible absolute inset-x-0 top-0 whitespace-pre-wrap break-words ${TYPE} ${textareaClassName}`}>
-            {current + "​"}
+          {/* Clip only the measuring layer: its full height remains measurable
+              without adding invisible text to a dialog's scrollable area. */}
+          <div aria-hidden="true" className="pointer-events-none invisible absolute inset-0 overflow-clip">
+            <div ref={mirror} className={`absolute inset-x-0 top-0 whitespace-pre-wrap break-words ${TYPE} ${textareaClassName}`}>
+              {current + "​"}
+            </div>
           </div>
           <textarea
             ref={setRefs}
@@ -213,7 +218,7 @@ export function Textarea({
               onBlur?.(e);
             }}
             onScroll={() => paint(true)}
-            style={{ height: height ?? undefined, transition: reduced ? "none" : `height 260ms ${EASE_OUT}` }}
+            style={{ height: height ?? undefined, overflowY: overflows ? "auto" : "hidden", transition: reduced ? "none" : `height 260ms ${EASE_OUT}` }}
             className={`block w-full resize-none bg-transparent outline-none placeholder:text-muted-foreground/70 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${overflows ? "pr-6" : ""} ${TYPE} ${textareaClassName}`}
             {...props}
           />

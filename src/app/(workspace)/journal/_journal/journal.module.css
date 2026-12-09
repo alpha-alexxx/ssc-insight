@@ -3,9 +3,9 @@
   --journal-tint: color-mix(in oklch, var(--primary) 8%, var(--card));
   --journal-surface-subtle: color-mix(in oklch, var(--secondary) 55%, var(--card));
   width: 100%;
-  max-width: 1240px;
   margin-inline: auto;
-  padding: 24px 32px 64px;
+  padding: 0 0 32px;
+  container: journal / inline-size;
   caret-color: var(--foreground);
 }
 
@@ -108,8 +108,7 @@
 }
 
 .privacy > summary::-webkit-details-marker,
-.railSummary::-webkit-details-marker,
-.capsuleSummary::-webkit-details-marker {
+.railSummary::-webkit-details-marker {
   display: none;
 }
 
@@ -146,8 +145,8 @@
 
 .writingLayout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 28px;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 1fr);
+  gap: 24px;
   align-items: start;
   padding-top: 24px;
 }
@@ -546,21 +545,7 @@
   display: none;
 }
 
-/* ── Future Letter Capsule Card ─────────────────────────── */
-
-.capsuleCard {
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--card);
-  overflow: clip;
-}
-
-.capsuleSealed {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 16px 20px;
-}
+/* ── Future Letter ──────────────────────────────────────── */
 
 .capsuleIconBadge {
   display: inline-flex;
@@ -572,54 +557,6 @@
   background: var(--secondary);
   color: var(--foreground);
   flex-shrink: 0;
-}
-
-.capsuleSummary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  list-style: none;
-  cursor: pointer;
-  padding: 15px 20px;
-  transition: background 140ms ease;
-}
-
-.capsuleSummary:hover {
-  background: var(--journal-surface-subtle);
-}
-
-.capsuleSummaryLead {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.capsuleChevron {
-  color: var(--muted-foreground);
-  transition: transform 180ms ease;
-  flex-shrink: 0;
-}
-
-.capsuleCard details[open] > summary .capsuleChevron {
-  transform: rotate(180deg);
-}
-
-.capsuleBody {
-  padding: 18px 20px 20px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.capsuleRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 14px 20px;
 }
 
 .capsuleDateField {
@@ -699,13 +636,13 @@
   color: var(--destructive);
 }
 
-/* ── 320px Side Dossier Cards ───────────────────────────── */
+/* ── Compact Side Dossier ───────────────────────────────── */
 
 .dossierCard {
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--card);
-  padding: 18px;
+  padding: 14px;
   min-width: 0;
 }
 
@@ -713,6 +650,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -738,7 +676,7 @@
   white-space: nowrap;
 }
 
-/* Mood Picker (4x2 tactile grid) */
+/* Mood choices keep their labels readable in the narrow dossier. */
 
 .moodField {
   margin-top: 14px;
@@ -763,7 +701,7 @@
 
 .moods {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -789,14 +727,16 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 60px;
-  padding: 8px 2px 7px;
+  min-height: 56px;
+  padding: 8px 5px;
   border-radius: 10px;
   border: 1px solid transparent;
   background: var(--journal-surface-subtle);
   color: var(--muted-foreground);
   font-size: 10.5px;
   font-weight: 500;
+  text-align: center;
+  overflow-wrap: anywhere;
   transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
@@ -837,6 +777,7 @@
 .ratingHeading {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   min-height: 28px;
 }
@@ -884,7 +825,7 @@
 .questionText {
   margin: 12px 0 14px;
   font-family: var(--font-heading);
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1.55;
   font-weight: 500;
   letter-spacing: -0.01em;
@@ -906,7 +847,30 @@
 }
 
 .railSummary {
-  display: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  padding: 14px;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--foreground);
+}
+
+.railDisclosure[open] > .railSummary {
+  border-bottom: 1px solid var(--border);
+}
+
+.railSummaryChevron {
+  color: var(--muted-foreground);
+  transition: transform 180ms ease;
+}
+
+.railDisclosure[open] .railSummaryChevron {
+  transform: rotate(180deg);
 }
 
 .railContent {
@@ -915,7 +879,7 @@
 }
 
 .railSection {
-  padding: 16px 18px;
+  padding: 14px;
 }
 
 .railSection + .railSection {
@@ -1278,13 +1242,9 @@
   font-size: 12.5px;
 }
 
-/* ── Tablet (<= 1119px) ─────────────────────────────────── */
+/* The app sidebar changes the space available, so query this workspace. */
 
-@media (max-width: 1119px) {
-  .workspace {
-    padding: 24px 24px 56px;
-  }
-
+@container journal (width < 960px) {
   .writingLayout {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
@@ -1320,9 +1280,9 @@
   }
 }
 
-/* ── Compact Tablet / Large Phone (<= 767px) ────────────── */
+/* ── Narrow workspace ───────────────────────────────────── */
 
-@media (max-width: 767px) {
+@container journal (width < 640px) {
   .dossierColumn {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1382,11 +1342,7 @@
 
 /* ── Phone (<= 639px) ───────────────────────────────────── */
 
-@media (max-width: 639px) {
-  .workspace {
-    padding: 20px 16px 44px;
-  }
-
+@container journal (width < 640px) {
   .masthead {
     align-items: flex-start;
     padding-bottom: 16px;
@@ -1493,7 +1449,7 @@
   }
 
   .moodFace {
-    min-height: 66px;
+    min-height: 44px;
   }
 
   .dateInput {

@@ -7,6 +7,7 @@ import { Dialog } from "@/components/dialog";
 import { EmptyState } from "@/components/empty-state";
 import { PlainIcon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
+import { Skeleton } from "@/components/skeleton";
 import { PlanItemEditor } from "@/components/shared/plans/plan-item-editor";
 import { PlanImportDialog } from "@/components/shared/plans/plan-import-dialog";
 import { toast } from "@/components/toast-stack";
@@ -219,7 +220,13 @@ export function PlansView({
         </Alert>
       )}
 
-      {!loading && plans.length === 0 ? (
+      {loading && plans.length === 0 ? (
+        <div className="mt-6 rounded-2xl border border-border bg-card p-4 sm:p-6" role="status" aria-label="Loading your custom schedules">
+          <span className="sr-only">Loading your custom schedules…</span>
+          <Skeleton className="h-9 w-56" />
+          <div className="mt-4 flex flex-col gap-2">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-12" />)}</div>
+        </div>
+      ) : !loading && plans.length === 0 ? (
         <div className="mt-6 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)] sm:p-8">
           <EmptyState
             scene="inbox"

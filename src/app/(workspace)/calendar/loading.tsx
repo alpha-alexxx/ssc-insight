@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/skeleton";
 
 /** Loading skeleton for calendar — mirrors the route's real geometry:
  * a page header, the four-cell metric strip, the year-progress strip, the
- * toolbar, then the month surface (weekday head + six whole weeks of cells). */
+ * toolbar, then the month surface used by the route's default mode. */
 export default function CalendarLoading() {
   return (
     <div

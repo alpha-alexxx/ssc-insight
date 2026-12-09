@@ -567,9 +567,16 @@ export function MyTasksView() {
           aria-label="Loading your tasks"
         >
           <span className="sr-only">Loading your tasks…</span>
-          {Array.from({ length: 6 }, (_, row) => (
-            <Skeleton key={row} height={56} />
-          ))}
+          {view === "board" ? (
+            <div className="flex flex-col gap-3">
+              {Array.from({ length: 3 }, (_, group) => (
+                <div key={group} className="rounded-2xl border border-border bg-card p-3">
+                  <div className="mb-3 flex items-center gap-2"><Skeleton shape="circle" width={8} /><Skeleton width={92} height={13} /></div>
+                  <div className="flex flex-col gap-2">{Array.from({ length: group === 1 ? 3 : 2 }, (_, row) => <Skeleton key={row} height={44} className="rounded-lg" />)}</div>
+                </div>
+              ))}
+            </div>
+          ) : Array.from({ length: 6 }, (_, row) => <Skeleton key={row} height={56} />)}
         </div>
       );
     }

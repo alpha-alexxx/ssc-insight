@@ -117,7 +117,7 @@ export function JournalRail({
               <p className={styles.railCaption}>
                 {error
                   ? "Letters could not be loaded."
-                  : "A few words for another day. Seal a letter below your entry."}
+                  : "A few words for another day. Choose Write a letter to begin."}
               </p>
             )}
           </section>

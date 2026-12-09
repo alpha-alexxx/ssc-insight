@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -15,6 +16,17 @@ import { parseErrorLogQuery, type ErrorLogItem, type ErrorLogListParams } from "
 const params: ErrorLogListParams = {
   filters: {}, page: 1, pageSize: 25, sort: "lastSeenAt", dir: "desc",
 };
+
+test("error-log loading geometry shares the responsive ledger breakpoint and its data columns", () => {
+  const loader = readFileSync(
+    new URL("../src/app/(workspace)/error-log/_error-log/error-log-skeleton.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(loader, /@min-\[46rem\]:flex/);
+  assert.match(loader, /occurrences/);
+  assert.match(loader, /actions/);
+  assert.doesNotMatch(loader, /@3xl/);
+});
 
 test("error sort rejects unsupported and incomplete values instead of sending a different server order", () => {
   assert.equal(parseErrorSort("code:asc"), null);

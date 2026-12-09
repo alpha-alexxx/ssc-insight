@@ -115,8 +115,8 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
   );
   assert.match(
     view,
-    /allowEmpty=\{mode !== "todos" && readyImages\.length > 0\}/,
-    "an image-only turn can send outside Todos",
+    /allowEmpty=\{[\s\S]{0,100}?mode !== "todos"[\s\S]{0,150}?readyImages\.length \+ readyImageIds\.length > 0/s,
+    "inline and cloud images can send outside Todos",
   );
   // The chips are the Hairline attachment chip, not a bespoke row.
   assert.match(view, /import \{ AttachmentChip \} from "@\/components\/attachment-chip"/);
@@ -229,7 +229,7 @@ test("a run is one object the host submits and can abort", () => {
 });
 
 test("selection actions rewrite one passage through a real route", () => {
-  assert.match(answer, /import \{ SelectionActions/, "the answer renders the pill");
+  assert.match(answer, /import \{\s+SelectionActions,/, "the answer imports the selection pill");
   assert.match(answer, /onValueChange=\{\(next\) => ai\.chat\.updateAnswer\(/, "Keep is a real edit");
   assert.match(answer, /const proseOnly = /, "offered where the answer is one prose block");
   assert.match(rewrite, /resolveAiConfig/, "the route resolves the per-user config");

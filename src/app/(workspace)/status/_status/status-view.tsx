@@ -7,6 +7,8 @@ import { EmptyState } from "@/components/empty-state";
 import { PlainIcon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { StatusBars } from "@/components/status-bars";
+import { StatusHistorySkeleton } from "./status-skeleton";
+import { Skeleton } from "@/components/skeleton";
 import { probeKindCounts, API_SURFACES } from "@/lib/status/api-catalog";
 import type {
   StatusHistoryPayload,
@@ -107,7 +109,7 @@ export const StatusView = memo(function StatusView({
     <div className="min-w-0 space-y-5">
       <PageHeader
         title="API status"
-        description="Every API route this workspace exposes, highest risk first, probed live. Checks never write and never spend an AI token."
+        description="Live checks and recorded availability for this account."
         meta={
           <>
             <Badge
@@ -140,7 +142,8 @@ export const StatusView = memo(function StatusView({
         }
       />
 
-      <section aria-label="Sweep totals" aria-busy={sweepRunning || undefined}>
+      <section aria-label="Live check" aria-busy={sweepRunning || undefined}>
+        <h2 className="mb-3 text-[14px] font-semibold text-foreground">Live check</h2>
         <dl className="grid grid-cols-2 divide-y divide-border border-y border-border sm:grid-cols-4 sm:divide-y-0 sm:divide-x">
           {totals.map((cell) => (
             <div key={cell.label} className="min-w-0 px-3 py-3 first:pl-0 sm:px-5">
@@ -150,7 +153,9 @@ export const StatusView = memo(function StatusView({
               <dd
                 className={`mt-1 font-serif text-2xl font-semibold tabular-nums ${cell.tone}`}
               >
-                {stat(cell.value, sweepRunning)}
+                {cell.value === undefined && sweepRunning
+                  ? <Skeleton width={44} height={29} />
+                  : stat(cell.value, sweepRunning)}
               </dd>
             </div>
           ))}
@@ -158,13 +163,9 @@ export const StatusView = memo(function StatusView({
         <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-relaxed text-muted-foreground">
           {report ? (
             <>
-              <span>
-                {counts.live} read routes called live, {counts.method} write routes
-                method-checked (405, no handler run), {counts["auth-gate"]} checked only
-                for their auth gate.
-              </span>
-              <span>·</span>
               <span>{report.tokensSpent} read tokens spent on this sweep.</span>
+              <span>·</span>
+              <span>Checks never write or spend an AI token.</span>
             </>
           ) : (
             <span>Run a check to see the live state of each route.</span>
@@ -204,7 +205,7 @@ export const StatusView = memo(function StatusView({
 
       {report ? (
         <section aria-label="Dependencies" className="min-w-0">
-          <h2 className="text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
+          <h2 className="text-[14px] font-semibold text-foreground">
             Dependencies
           </h2>
           <ul className="mt-2 grid gap-2 sm:grid-cols-2 @3xl:grid-cols-3">
@@ -257,15 +258,11 @@ export const StatusView = memo(function StatusView({
             </Button>
           </div>
         ) : historyLoading && !history ? (
-          <div
-            role="status"
-            className="rounded-[var(--radius-panel)] border border-border bg-card px-4 py-8 text-center text-[13px] text-muted-foreground"
-          >
-            Loading uptime history…
-          </div>
+          <StatusHistorySkeleton />
         ) : history && history.services.length > 0 ? (
           <StatusBars
-            title="API status"
+            title="Recorded availability"
+            showSummary={false}
             services={history.services}
             incidents={history.incidents}
             updatedAt={lastChecked ?? undefined}
@@ -280,27 +277,32 @@ export const StatusView = memo(function StatusView({
       </section>
 
       <section aria-label="All API routes" className="min-w-0">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 className="text-[14px] font-semibold text-foreground">Route diagnostics</h2>
+          <p className="text-[12px] text-muted-foreground">Highest risk first · open a route for details</p>
+        </div>
         <StatusTable rows={rows} />
       </section>
 
-      <footer className="border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">
-        <p>
-          Ranked by risk: destructive writes score highest, followed by mutating
-          routes, billable AI calls, primary reads, secret-gated jobs and anything
-          depending on a third service. Open a row for the factors behind its score.
-        </p>
-        <p className="mt-1">
-          One aggregate row per route per day is kept for{" "}
-          {history?.windowDays ?? 90} days and pruned by the sweep itself. An
-          unconfigured optional feature reads “Not checked”, never “Healthy”.
-        </p>
-        {history && history.unrecordedRoutes > 0 ? (
-          <p className="mt-1">
-            {history.unrecordedRoutes} route
-            {history.unrecordedRoutes === 1 ? " has" : "s have"} no recorded days yet.
+      <details className="border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">
+        <summary className="w-fit cursor-pointer rounded-md font-medium text-foreground underline decoration-border underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          About checks and recorded history
+        </summary>
+        <div className="mt-3 max-w-[80ch] space-y-2">
+          <p>
+            {counts.live} read routes are called live, {counts.method} write routes are method-checked with 405 before their handler runs, and {counts["auth-gate"]} routes are checked only for their auth gate.
           </p>
-        ) : null}
-      </footer>
+          <p>
+            Routes are ranked by risk: destructive writes score highest, followed by mutating routes, billable AI calls, primary reads, secret-gated jobs and routes depending on a third service. Open a row for its factors.
+          </p>
+          <p>
+            One aggregate row per route per day is kept for {history?.windowDays ?? 90} days and pruned by the sweep. An unconfigured optional feature reads “Not checked”, never “Healthy”.
+          </p>
+          {history && history.unrecordedRoutes > 0 ? (
+            <p>{history.unrecordedRoutes} route{history.unrecordedRoutes === 1 ? " has" : "s have"} no recorded days yet.</p>
+          ) : null}
+        </div>
+      </details>
     </div>
   );
 });

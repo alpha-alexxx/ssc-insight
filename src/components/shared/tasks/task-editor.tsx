@@ -61,6 +61,7 @@ export function TaskEditor({
         if (!open && !busy) onClose();
       }}
       title={todo.id ? "Edit task" : "Add task"}
+      showTitle
       description={
         todo.id
           ? "Update the details below; status also cycles from the list."
@@ -212,7 +213,7 @@ export function TaskEditorForm({
         </p>
       )}
       <form
-        className="mt-4 space-y-4"
+        className="mt-2 flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           void save(true);
@@ -460,7 +461,9 @@ export function TaskEditorForm({
             {localError || error}
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+        <div className={variant === "dialog"
+          ? "sticky bottom-0 -mx-1 flex flex-wrap items-center gap-2 border-t border-border bg-background/95 px-1 pt-3 backdrop-blur-sm"
+          : "flex flex-wrap items-center gap-2 border-t border-border pt-4"}>
           {!editing && (
             <Button
               type="button"

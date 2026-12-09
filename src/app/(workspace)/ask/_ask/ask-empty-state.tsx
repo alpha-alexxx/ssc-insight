@@ -158,7 +158,7 @@ function FirstScreen({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-176 min-w-0 flex-col justify-center py-4 sm:py-6">
+    <div className="mx-auto flex w-full max-w-176 min-w-0 flex-col py-4 sm:py-6">
       <div className="flex flex-col items-start">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-0.5 text-[10.5px] font-medium text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_20%,transparent)]">
           <Icon name={icon} size={12} className="size-3 shrink-0" />
