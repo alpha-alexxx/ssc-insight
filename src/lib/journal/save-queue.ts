@@ -1,20 +1,20 @@
-import type { JournalContent, JournalEntry } from "./core";
+import type { JournalContent } from "./core";
 export type SaveState = { status: "saved" | "unsaved" | "saving" | "error" | "conflict"; dirty: boolean; version: number; error: string };
 /** A single writer; editing during an in-flight save never replaces the newer draft. */
-export class JournalSaveQueue {
-  private current: JournalContent;
+export class JournalSaveQueue<T = JournalContent> {
+  private current: T;
   private saved: string;
   private running: Promise<boolean> | null = null;
   private listeners = new Set<() => void>();
   private state: SaveState;
-  constructor(initial: JournalContent, version: number, private write: (content: JournalContent, version: number) => Promise<JournalEntry | null>) {
+  constructor(initial: T, version: number, private write: (content: T, version: number) => Promise<{ version: number } | null>) {
     this.current = initial; this.saved = JSON.stringify(initial);
     this.state = { status: "saved", dirty: false, version, error: "" };
   }
   snapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => this.listeners.delete(listener); };
   private update(next: Partial<SaveState>) { this.state = { ...this.state, ...next }; this.listeners.forEach(fn => fn()); }
-  edit(content: JournalContent) {
+  edit(content: T) {
     this.current = content;
     const dirty = JSON.stringify(content) !== this.saved || this.running !== null;
     this.update({ dirty, status: this.state.status === "conflict" ? "conflict" : this.running ? "saving" : dirty ? "unsaved" : "saved", error: this.state.status === "conflict" ? this.state.error : "" });

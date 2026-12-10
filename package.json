@@ -5,6 +5,7 @@
   "scripts": {
     "predev": "npm run check:env -- --warn-only",
     "dev": "next dev --hostname 0.0.0.0",
+    "preview:journal": "node scripts/journal-preview.mjs",
     "build": "prisma generate && npm run predev && next build",
     "start": "next start --hostname 0.0.0.0",
     "lint": "eslint .",

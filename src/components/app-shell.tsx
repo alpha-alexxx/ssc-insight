@@ -15,6 +15,7 @@ import { Breadcrumb, type Crumb } from "@/components/breadcrumb";
 import { VIEW_HREF, type AppView } from "@/lib/routes";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
+import { WorkspacePresentationContext } from "./workspace-presentation";
 
 export { PATH_VIEW, VIEW_HREF, VIEW_PATH, viewForPathname } from "@/lib/routes";
 export type { AppView } from "@/lib/routes";
@@ -54,6 +55,7 @@ export function AppFrame({
   searchSlot,
   children,
   defaultSidebarOpen = true,
+  immersive = false,
 }: {
   view: AppView;
   userName: string;
@@ -69,9 +71,15 @@ export function AppFrame({
   searchSlot?: ReactNode;
   children: ReactNode;
   defaultSidebarOpen?: boolean;
+  /** Full available canvas for document workspaces; ordinary routes keep their frame. */
+  immersive?: boolean;
 }) {
   const [expanded, setExpanded] = useState(defaultSidebarOpen);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [focusOwner, setFocusOwner] = useState<AppView | null>(null);
+  const focused = immersive && focusOwner === view;
+  const setFocused = useCallback((next: boolean) => setFocusOwner(next ? view : null), [view]);
+  const presentation = useMemo(() => ({ immersive, focused, setFocused }), [immersive, focused, setFocused]);
 
   const toggleExpanded = useCallback(() => {
     setExpanded((prev) => {
@@ -109,11 +117,13 @@ export function AppFrame({
     // so on a phone every page keeps 40-90px of paper below the content when
     // the URL bar is shown (the /ask composer floated above it). vh and dvh
     // are identical on desktop, so nothing else moves.
-    <div className="min-h-dvh">
+    <WorkspacePresentationContext value={presentation}>
+    <div className={cn("min-h-dvh", immersive && "h-dvh overflow-hidden")}>
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden shrink-0 border-r border-sidebar-border transition-[width] duration-200 md:block",
+          "fixed inset-y-0 left-0 z-30 hidden shrink-0 border-r border-sidebar-border transition-[width] duration-200",
+          !focused && "md:block",
           expanded ? "w-48" : "w-11",
         )}
       >
@@ -131,7 +141,7 @@ export function AppFrame({
 
       {/* Mobile sidebar — flush: a drawer that belongs to the page, not a card over it. */}
       <Sheet
-        open={mobileOpen}
+        open={mobileOpen && !focused}
         onOpenChange={setMobileOpen}
         side="left"
         title="Navigation"
@@ -162,10 +172,12 @@ export function AppFrame({
       <div
         className={cn(
           "flex min-h-dvh flex-col transition-[padding] duration-200",
-          expanded ? "md:pl-48" : "md:pl-11",
+          !focused && (expanded ? "md:pl-48" : "md:pl-11"),
+          immersive && "h-dvh min-h-0",
         )}
       >
         <AppHeader
+          className={focused ? "hidden" : undefined}
           crumbs={crumbs}
           onOpenSearch={onOpenSearch}
           onToggleSidebar={toggleExpanded}
@@ -176,12 +188,13 @@ export function AppFrame({
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-[1560px] flex-1 px-3 py-4 focus:outline-none sm:px-5 md:py-5"
+          className={cn("w-full flex-1 focus:outline-none", immersive ? "flex min-h-0 min-w-0 flex-col overflow-hidden" : "mx-auto max-w-[1560px] px-3 py-4 sm:px-5 md:py-5")}
         >
           {children}
         </main>
       </div>
     </div>
+    </WorkspacePresentationContext>
   );
 }
 
@@ -193,6 +206,7 @@ export function AppFrame({
  * band between the chrome and `<main>`.
  */
 export function AppHeader({
+  className,
   crumbs,
   onOpenSearch,
   onToggleSidebar,
@@ -200,6 +214,7 @@ export function AppHeader({
   sidebarExpanded,
   searchSlot,
 }: {
+  className?: string;
   /** The workspace trail — root link then the page (`aria-current`). */
   crumbs: Crumb[];
   onOpenSearch: () => void;
@@ -214,7 +229,7 @@ export function AppHeader({
   const isMobile = useIsMobile();
 
   return (
-    <header className="sticky inset-x-0 top-0 z-20 flex h-14 w-full shrink-0 items-center gap-1 border-b border-border bg-background/95 px-2 backdrop-blur-sm sm:gap-2 sm:px-4">
+    <header className={cn("sticky inset-x-0 top-0 z-20 flex h-14 w-full shrink-0 items-center gap-1 border-b border-border bg-background/95 px-2 backdrop-blur-sm sm:gap-2 sm:px-4", className)}>
       {/* Mobile: open the nav Sheet. Desktop: fold/unfold the sidebar rail. */}
       {isMobile ? (
         <Button

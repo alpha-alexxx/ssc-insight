@@ -626,6 +626,7 @@ model McpToken {
 
 
 model JournalEntry {
+ collectionId String @default("personal")
  id String @id @default(uuid())
  userId String
  date String @db.VarChar(10)
@@ -634,7 +635,7 @@ version Int @default(1)
 createdAt DateTime @default(now())
 updatedAt DateTime @updatedAt
 deletedAt DateTime?
- @@unique([userId, date])
+ @@unique([userId, collectionId, date])
  @@index([userId, date])
  @@schema("ssc_insight")
 }
@@ -654,6 +655,8 @@ assignedAt DateTime @default(now())
 }
 
 model JournalCapsule {
+ titleCiphertext String? @db.Text
+ portableId String?
  id String @id @default(uuid())
  userId String
  date String @db.VarChar(10)
@@ -662,7 +665,30 @@ ciphertext String @db.Text
 openedAt DateTime?
 createdAt DateTime @default(now())
 deletedAt DateTime?
- @@unique([userId, date])
+ @@unique([userId, portableId])
  @@index([userId, opensOn])
+ @@schema("ssc_insight")
+}
+
+model JournalCollection {
+ id String
+ userId String
+ ciphertext String @db.Text
+ archivedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@id([userId, id])
+ @@schema("ssc_insight")
+}
+model JournalCheckin {
+ id String @id @default(uuid())
+ userId String
+ date String @db.VarChar(10)
+ ciphertext String @db.Text
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([userId, date])
+ @@index([userId, date])
  @@schema("ssc_insight")
 }

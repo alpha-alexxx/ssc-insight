@@ -7,7 +7,8 @@ import vm from "node:vm";
 import ts from "typescript";
 import { z } from "zod";
 import { JournalSaveQueue } from "../src/lib/journal/save-queue";
-import { EMPTY_JOURNAL, assertJournalDate, capsuleIsDue, journalContentSchema, journalBackupSchema, journalHasContent, normalizeQuestion, questionTooSimilar, summarizeJournal } from "../src/lib/journal/core";
+import { EMPTY_JOURNAL, assertJournalDate, capsuleIsDue, journalContentSchema, journalHasContent, normalizeQuestion, questionTooSimilar, summarizeJournal } from "../src/lib/journal/core";
+import { legacyJournalBackupSchema } from "../src/lib/journal/backup-core";
 import * as core from "../src/lib/journal/core";
 import * as crypto from "../src/lib/journal/crypto-core";
 import { JOURNAL_PROMPTS } from "../src/lib/journal/prompts";
@@ -87,11 +88,14 @@ test("failed saves retain drafts; conflicts pause automatic overwrite",async()=>
 
 type Row=Record<string,unknown>;
 function fakeDatabase(){
-  const tables:{entries:Row[];capsules:Row[];questions:Row[]}={entries:[],capsules:[],questions:[]};
+  const tables:{entries:Row[];capsules:Row[];questions:Row[];collections:Row[];checkins:Row[]}={entries:[],capsules:[],questions:[],collections:[],checkins:[]};
   const matches=(row:Row,where:Row={}):boolean=>Object.entries(where).every(([key,value])=>{
-    if(key==="userId_date")return matches(row,value as Row);
+    if(["userId_date","userId_collectionId_date","userId_id","userId_portableId"].includes(key))return matches(row,value as Row);
+    if(key==="OR")return (value as Row[]).some(v=>matches(row,v));
     if(value && typeof value==="object" && !(value instanceof Date)){
       const v=value as Row;
+      if("lt" in v && !(String(row[key])<String(v.lt)))return false;
+      if("endsWith" in v && !String(row[key]).endsWith(String(v.endsWith)))return false;
       if("not" in v && row[key]===v.not)return false;
       if("lte" in v && !(String(row[key])<=String(v.lte)))return false;
       if("gte" in v && !(String(row[key])>=String(v.gte)))return false;
@@ -100,25 +104,31 @@ function fakeDatabase(){
     }
     return row[key]===value;
   });
-  const table=(rows:Row[])=>({
+  const table=(rows:Row[],kind:string)=>({
     findUnique:async({where}:{where:Row})=>{const row=rows.find(r=>matches(r,where));return row?{...row}:null;},
     findFirst:async({where}:{where:Row})=>{const row=rows.find(r=>matches(r,where));return row?{...row}:null;},
-    findMany:async({where}:{where:Row})=>rows.filter(r=>matches(r,where)).map(r=>({...r})),
-    create:async({data}:{data:Row})=>{if(rows.some(r=>r.userId===data.userId&&r.date===data.date))throw Object.assign(new Error("duplicate"),{code:"P2002"});const row={id:randomBytes(8).toString("hex"),version:1,createdAt:new Date(),updatedAt:new Date(),deletedAt:null,openedAt:null,...data};rows.push(row);return {...row};},
-    createMany:async({data}:{data:Row[]})=>{let count=0;for(const row of data)if(!rows.some(r=>r.userId===row.userId&&r.date===row.date)){rows.push({version:1,deletedAt:null,openedAt:null,updatedAt:new Date(),...row});count++;}return {count};},
+    findMany:async({where,orderBy,take}:{where:Row;orderBy?:Row|Row[];take?:number})=>{let result=rows.filter(r=>matches(r,where)).map(r=>({...r}));for(const o of [...(Array.isArray(orderBy)?orderBy:orderBy?[orderBy]:[])].reverse()){const [key,dir]=Object.entries(o)[0];result=result.sort((a,b)=>String(a[key]).localeCompare(String(b[key]))*(dir==="desc"?-1:1));}return result.slice(0,take);},
+    create:async({data}:{data:Row})=>{if(rows.some(r=>r.userId===data.userId&&(kind==="capsules"?!!data.portableId&&r.portableId===data.portableId:kind==="collections"?r.id===data.id:r.date===data.date&&(kind!=="entries"||r.collectionId===(data.collectionId??"personal")))))throw Object.assign(new Error("duplicate"),{code:"P2002"});const row={id:randomBytes(8).toString("hex"),version:1,createdAt:new Date(),updatedAt:new Date(),deletedAt:null,openedAt:null,...(kind==="entries"?{collectionId:"personal"}:{}),...data};rows.push(row);return {...row};},
+    createMany:async({data}:{data:Row[]})=>{let count=0;for(const row of data)if(!rows.some(r=>r.userId===row.userId&&(kind==="capsules"?!!row.portableId&&r.portableId===row.portableId:kind==="collections"?r.id===row.id:r.date===row.date&&(kind!=="entries"||r.collectionId===(row.collectionId??"personal"))))){rows.push({id:randomBytes(8).toString("hex"),createdAt:new Date(),version:1,deletedAt:null,openedAt:null,updatedAt:new Date(),...(kind==="entries"?{collectionId:"personal"}:{}),...row});count++;}return {count};},
+    upsert:async({where,create,update}:{where:Row;create:Row;update:Row})=>{const row=rows.find(r=>matches(r,where));if(row){Object.assign(row,update);return {...row};}const next={createdAt:new Date(),updatedAt:new Date(),...create};rows.push(next);return {...next};},
     updateMany:async({where,data}:{where:Row;data:Row})=>{let count=0;for(const row of rows.filter(r=>matches(r,where))){for(const [key,value]of Object.entries(data)){row[key]=value&&typeof value==="object"&&"increment"in value?Number(row[key])+Number(value.increment):value;}count++;}return{count};},
   });
-  const db={journalEntry:table(tables.entries),journalCapsule:table(tables.capsules),journalQuestion:table(tables.questions)};
-  return {tables,db};
+  const db={journalEntry:table(tables.entries,"entries"),journalCapsule:table(tables.capsules,"capsules"),journalQuestion:table(tables.questions,"questions"),journalCollection:table(tables.collections,"collections"),journalCheckin:table(tables.checkins,"checkins")};
+  let tail=Promise.resolve();
+  const database={...db,$executeRaw:async()=>0,$transaction:<T>(run:(tx:typeof db&{$executeRaw:()=>Promise<number>})=>Promise<T>)=>{const next=tail.then(()=>run({...db,$executeRaw:async()=>0}));tail=next.then(()=>undefined,()=>undefined);return next;}};
+  return {tables,db:database};
 }
 class RequestError extends Error{constructor(message:string,public status=400){super(message);}}
 function serviceHarness(){
   const {tables,db}=fakeDatabase();
   const code=ts.transpileModule(readFileSync("src/lib/journal/service.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   const compiled={exports:{}};
-  const required:Record<string,unknown>={"server-only":{},"node:crypto":createRequire(import.meta.url)("node:crypto"),"zod":{z},"../db":{database:()=>db},"../env":{serverEnv:()=>({JOURNAL_ENCRYPTION_KEYS:JSON.stringify(ring)})},"../api":{RequestError},"../format":format,"../trash-core":trash,"./core":core,"./crypto-core":crypto};
+  const backupModule={exports:{}};
+  const required:Record<string,unknown>={"server-only":{},"node:crypto":createRequire(import.meta.url)("node:crypto"),"zod":{z},"../db":{database:()=>db},"../env":{serverEnv:()=>({JOURNAL_ENCRYPTION_KEYS:JSON.stringify(ring)})},"../api":{RequestError},"../format":format,"../trash-core":trash,"./core":core,"./crypto-core":crypto,"./service":compiled.exports,"./backup":backupModule.exports};
   const wrapper=vm.runInThisContext("(function(require,module,exports){"+code+"\n})");
   wrapper((name:string)=>{if(!(name in required))throw new Error("Unexpected dependency "+name);return required[name];},compiled,compiled.exports);
+  const backupCode=ts.transpileModule(readFileSync("src/lib/journal/backup.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  vm.runInThisContext("(function(require,module,exports){"+backupCode+"\n})")((name:string)=>{if(!(name in required))throw new Error("Unexpected dependency "+name);return required[name];},backupModule,backupModule.exports);
   // Source is compiled in memory; no production provider, credentials, or DB is used.
   return {tables,db,service:compiled.exports as typeof import("../src/lib/journal/service")};
 }
@@ -165,12 +175,12 @@ test("deleted content stays encrypted and question history survives entry deleti
 });
 test("v7 journal backup is opt-in, validates fields, preserves v6 compatibility and requires import selection",()=>{
   const backup=buildBackup([],{activeExamId:"cgl",activeTierId:"tier2",enabledTiers:["cgl:tier2"],targets:EMPTY_TARGETS},[]);
-  assert.equal(backup.formatVersion,7);assert.equal("journal"in backup,false);assert.equal(parseBackup({...backup,formatVersion:6}).version,6);
-  const withJournal={...backup,journal:{entries:[{...EMPTY_JOURNAL,date:"2000-01-01",rating:0}],questions:[],capsules:[]}};
-  assert.equal(parseBackup(withJournal).journal?.entries[0].rating,0);
+  assert.equal(backup.formatVersion,8);assert.equal("journal"in backup,false);assert.equal(parseBackup({...backup,formatVersion:6}).version,6);
+  const withJournal={...backup,formatVersion:7,journal:{entries:[{thoughts:"",answer:"",mood:null,rating:0,date:"2000-01-01"}],questions:[],capsules:[]}};
+  assert.equal(parseBackup(withJournal).journal?.checkins[0].rating,0);
   assert.equal(parseImportRequest({backup:withJournal}).options.applyJournal,false);
   assert.equal(parseImportRequest({backup:withJournal,applyJournal:true}).options.applyJournal,true);
-  assert.equal(journalBackupSchema.safeParse({...withJournal.journal,entries:[withJournal.journal.entries[0],withJournal.journal.entries[0]]}).success,false);
+  assert.equal(legacyJournalBackupSchema.safeParse({...withJournal.journal,entries:[withJournal.journal.entries[0],withJournal.journal.entries[0]]}).success,false);
 });
 
 function questionHarness(options: { fail?: boolean; configured?: boolean; block?: boolean }={}) {
@@ -243,4 +253,150 @@ test("generated questions reject repeated wording, unsafe markup, advice, and of
   assert.equal(s.validGeneratedQuestion("What is the capital of France?",fallback,[]),false);
   assert.equal(s.validGeneratedQuestion("Should you seek a diagnosis for your comfort?",fallback,[]),false);
   assert.equal(s.validGeneratedQuestion("Which comfort made a pause feel restorative?",fallback,[]),true);
+});
+
+test("collections isolate entries, encrypt metadata, and keep Personal available",async()=>{
+  const {service:s,tables}=serviceHarness();
+  const collection=await s.createCollection("alice",{name:"Private research",color:"#123456"});
+  assert.equal(JSON.stringify(tables.collections).includes("Private research"),false);
+  assert.equal((await s.loadCollections("bob")).some(c=>c.id===collection.id),false);
+  await s.saveJournalEntry("alice",{...EMPTY_JOURNAL,thoughts:"Personal words",date:"2000-01-01",version:0});
+  await s.saveJournalEntry("alice",{...EMPTY_JOURNAL,thoughts:"Work words",date:"2000-01-01",collectionId:collection.id,version:0});
+  assert.equal((await s.loadJournalDay("alice","2000-01-01",collection.id)).entry?.thoughts,"Work words");
+  assert.equal((await s.loadJournalDay("alice","2000-01-01")).entry?.thoughts,"Personal words");
+  await assert.rejects(()=>s.loadJournalDay("bob","2000-01-01",collection.id),e=>e instanceof RequestError&&e.status===404);
+  await assert.rejects(()=>s.updateCollection("alice","personal",{archived:true}),e=>e instanceof RequestError&&e.status===400);
+  await s.updateCollection("alice",collection.id,{archived:true});
+  assert.equal((await s.loadJournalTimeline("alice",{})).entries.some(e=>e.collectionId===collection.id),false);
+  assert.equal((await s.loadJournalTimeline("alice",{collectionId:collection.id})).entries.length,1);
+  await assert.rejects(()=>s.saveJournalEntry("alice",{...EMPTY_JOURNAL,date:"2000-01-01",collectionId:collection.id,version:1}),e=>e instanceof RequestError&&e.status===409);
+  await s.updateCollection("alice",collection.id,{archived:false,name:"Research"});
+  assert.equal((await s.loadCollections("alice")).find(c=>c.id===collection.id)?.name,"Research");
+});
+test("shared checkins have separate optimistic versions and summary counts a day once",async()=>{
+  const {service:s,tables}=serviceHarness(),date="2000-01-01";
+  await s.saveJournalEntry("alice",{...EMPTY_JOURNAL,thoughts:"one two",date,version:0});
+  await s.saveJournalEntry("alice",{...EMPTY_JOURNAL,thoughts:"three",date,collectionId:"work",version:0});
+  const initial=await s.saveJournalCheckin("alice",{...core.EMPTY_CHECKIN,date,version:0,rating:0,mood:"calm",sleep:7.5,factors:["Work"]});
+  assert.equal(initial?.version,1);assert.equal(JSON.stringify(tables.checkins).includes("calm"),false);
+  for(const collectionId of ["personal","work"])assert.equal((await s.loadJournalDay("alice",date,collectionId)).checkin?.rating,0);
+  await s.saveJournalEntry("alice",{...EMPTY_JOURNAL,thoughts:"edited",mood:"sad",rating:10,date,collectionId:"work",version:1});
+  assert.equal((await s.loadJournalDay("alice",date,"work")).checkin?.rating,0);
+  await assert.rejects(()=>s.saveJournalCheckin("alice",{...core.EMPTY_CHECKIN,date,version:0,rating:10}),e=>e instanceof RequestError&&e.status===409);
+  const summary=await s.loadJournalSummary("alice",30,"2000-01-02");
+  assert.equal(summary.days.length,1);assert.equal(summary.ratedDays,1);assert.equal(summary.average,0);assert.equal(summary.entryCount,2);assert.equal(summary.activity?.[0].entries,2);assert.equal(summary.wordCount,3);
+  const filtered=await s.loadJournalSummary("alice",30,"2000-01-02","work");
+  assert.equal(filtered.entryCount,1);assert.equal(filtered.ratedDays,1);assert.equal(filtered.average,0);
+});
+test("legacy ciphertext remains readable in Personal and yields a shared untouched checkin",async()=>{
+  const {service:s,tables}=serviceHarness(),date="2000-01-01",id="old";
+  tables.entries.push({id,date,userId:"alice",collectionId:"personal",version:1,deletedAt:null,updatedAt:new Date(),ciphertext:crypto.encryptJournal(JSON.stringify({thoughts:"old",answer:"",mood:"calm",rating:0}),ring,"alice","entry",s.entryBinding(id,date))});
+  assert.equal((await s.loadJournalDay("alice",date)).entry?.thoughts,"old");
+  assert.equal((await s.loadJournalDay("alice",date,"work")).checkin?.rating,0);
+  assert.equal((await s.loadJournalSummary("alice",30,"2000-01-02","work")).average,0);
+});
+test("independent multiple letters seal without entries and encrypt title separately",async()=>{
+  const {service:s,tables}=serviceHarness();
+  const a=await s.sealCapsule("alice",{date:"2000-01-01",opensOn:"2999-01-01",title:"Private title",letter:"Private body"});
+  const b=await s.sealCapsule("alice",{date:"2000-01-01",opensOn:"2999-01-02",title:"Second",letter:"Another"});
+  assert.notEqual(a.id,b.id);assert.equal((await s.listCapsules("alice")).length,2);assert.equal((await s.listCapsules("bob")).length,0);
+  assert.equal(JSON.stringify(tables.capsules).includes("Private"),false);assert.equal(a.title,"Private title");
+  assert.equal(JSON.stringify(await s.loadJournalDay("alice","2000-01-01")).includes("Private body"),false);
+  await assert.rejects(()=>s.sealCapsule("alice",{date:"2000-01-01",opensOn:"2999-02-30",letter:"no"}),e=>e instanceof RequestError&&e.status===400);
+});
+test("timeline decrypts bounded owner rows and supports tags, mood, text, and cursors",async()=>{
+  const {service:s}=serviceHarness();
+  for(const [date,thoughts,tags] of [["2000-01-01","Walk in the park",["rest"]],["2000-01-02","Worked hard",["work"]],["2000-01-03","Evening park",["rest"]]] as const){
+    await s.saveJournalEntry("alice",{...EMPTY_JOURNAL,date,version:0,thoughts,tags:[...tags]});
+  }
+  await s.saveJournalCheckin("alice",{...core.EMPTY_CHECKIN,date:"2000-01-01",version:0,mood:"calm"});
+  assert.equal((await s.loadJournalTimeline("alice",{text:"park",tag:"rest",mood:"calm"})).entries.length,1);
+  const first=await s.loadJournalTimeline("alice",{limit:1});assert.equal(first.entries[0].date,"2000-01-03");assert.ok(first.nextCursor);
+  const next=await s.loadJournalTimeline("alice",{limit:1,cursor:first.nextCursor!});assert.equal(next.entries[0].date,"2000-01-02");
+  assert.equal((await s.loadJournalTimeline("bob",{})).entries.length,0);
+});
+test("checkin validation preserves absent values, permits zero, and requires meaningful factors evidence",()=>{
+  assert.equal(core.checkinHasContent(core.EMPTY_CHECKIN),false);assert.equal(core.checkinHasContent({...core.EMPTY_CHECKIN,rating:0}),true);
+  for(const sleep of [-0.5,24.5,7.25])assert.equal(core.journalCheckinSchema.safeParse({...core.EMPTY_CHECKIN,sleep}).success,false);
+  assert.equal(core.journalCheckinSchema.safeParse({...core.EMPTY_CHECKIN,factors:["Unknown"]}).success,false);
+  assert.equal(core.journalCheckinSchema.safeParse({...core.EMPTY_CHECKIN,factors:["Work","Work"]}).success,false);
+  assert.deepEqual(core.factorComparisons([{...core.EMPTY_CHECKIN,date:"1",rating:0,factors:["Work"]}]),[]);
+  const days=Array.from({length:6},(_,i)=>({...core.EMPTY_CHECKIN,date:String(i),rating:i<3?0:10,factors:i<3?["Work" as const]:[]}));
+  const result=core.factorComparisons(days);assert.equal(result[0].factor,"Work");assert.equal(result[0].taggedAverage,0);assert.equal(result[0].untaggedAverage,10);
+});
+
+test("explicit prompt selection persists as encrypted content and collection capacity is serialized",async()=>{
+ const {service:s,tables}=serviceHarness(),prompt={intentId:"attention-1",source:"library" as const,text:"What did you notice?"};
+ assert.equal(core.journalHasContent({...EMPTY_JOURNAL,prompt}),true);
+ await s.saveJournalEntry("alice",{...EMPTY_JOURNAL,prompt,date:"2000-01-01",version:0});
+ assert.deepEqual((await s.loadJournalDay("alice","2000-01-01")).question,prompt);
+ assert.equal(JSON.stringify(tables.entries).includes(prompt.text),false);
+ for(let i=0;i<96;i++)tables.collections.push({id:"custom-"+i,userId:"alice"});
+ const created=await Promise.allSettled([s.createCollection("alice",{name:"One",color:"#123456"}),s.createCollection("alice",{name:"Two",color:"#123456"})]);
+ assert.equal(created.filter(v=>v.status==="fulfilled").length,1);
+ assert.equal(created.filter(v=>v.status==="rejected").length,1);
+});
+
+test("timeline scanning advances across bounded encrypted nonmatches",async()=>{
+ const {service:s,tables}=serviceHarness();
+ for(let i=0;i<201;i++){const id="entry-"+String(i).padStart(3,"0"),date="2000-01-01";tables.entries.push({id,userId:"alice",date,collectionId:"personal",version:1,updatedAt:new Date(),deletedAt:null,ciphertext:crypto.encryptJournal(JSON.stringify({...EMPTY_JOURNAL,thoughts:"private"}),ring,"alice","entry",s.entryBinding(id,date,"personal"))});}
+ const first=await s.loadJournalTimeline("alice",{text:"absent"});assert.equal(first.entries.length,0);assert.equal(first.scanned,200);assert.ok(first.nextCursor);
+ const next=await s.loadJournalTimeline("alice",{text:"absent",cursor:first.nextCursor!});assert.equal(next.scanned,1);assert.equal(next.nextCursor,null);
+});
+
+test("On This Day preserves owner collection links without decrypting memory content",async()=>{
+ const {service:s,tables}=serviceHarness();
+ for(const collectionId of ["personal","work"])tables.entries.push({id:collectionId,userId:"alice",collectionId,date:"2000-01-01",deletedAt:null,ciphertext:"unreadable-not-needed"});
+ tables.entries.push({id:"foreign",userId:"bob",collectionId:"work",date:"2000-01-01",deletedAt:null,ciphertext:"unreadable-not-needed"});
+ const summary=await s.loadJournalSummary("alice",30,"2001-01-01");
+ assert.deepEqual(summary.memories,["2000-01-01"]);
+ assert.deepEqual(summary.memoryEntries,[{date:"2000-01-01",collectionId:"personal"},{date:"2000-01-01",collectionId:"work"}]);
+});
+
+test("editing and deleting legacy entries preserves independent daily checkins at version zero",async()=>{
+ const {service:s,tables}=serviceHarness();
+ for(const date of ["2000-01-01","2000-01-02"]){const id=date;tables.entries.push({id,date,userId:"alice",collectionId:"personal",version:1,deletedAt:null,updatedAt:new Date(),ciphertext:crypto.encryptJournal(JSON.stringify({thoughts:"old",answer:"",mood:"calm",rating:0}),ring,"alice","entry",s.entryBinding(id,date))});}
+ await s.saveJournalEntry("alice",{...EMPTY_JOURNAL,thoughts:"edited",date:"2000-01-01",version:1});
+ const day=await s.loadJournalDay("alice","2000-01-01");assert.equal(day.checkin?.rating,0);assert.equal(day.checkin?.version,0);
+ const updated=await s.saveJournalCheckin("alice",{...core.EMPTY_CHECKIN,mood:"happy",rating:8,date:"2000-01-01",version:0});assert.equal(updated?.version,1);
+ await s.deleteJournalEntry("alice","2000-01-02",1);
+ const deleted=await s.loadJournalDay("alice","2000-01-02");assert.equal(deleted.entry,null);assert.equal(deleted.checkin?.rating,0);assert.equal(deleted.checkin?.version,0);
+});
+
+test("clearing a legacy checkin persists the clear across collections and entry edits",async()=>{
+ const {service:s,tables}=serviceHarness(),date="2000-01-01",id="legacy-clear";
+ tables.entries.push({id,date,userId:"alice",collectionId:"personal",version:1,deletedAt:null,updatedAt:new Date(),ciphertext:crypto.encryptJournal(JSON.stringify({thoughts:"old",answer:"",mood:"calm",rating:0}),ring,"alice","entry",s.entryBinding(id,date))});
+ const cleared=await s.saveJournalCheckin("alice",{...core.EMPTY_CHECKIN,date,version:0});
+ assert.equal(cleared?.version,1);
+ for(const collectionId of ["personal","work"]){const day=await s.loadJournalDay("alice",date,collectionId);assert.equal(day.checkin?.mood,null);assert.equal(day.checkin?.rating,null);}
+ await s.saveJournalEntry("alice",{...EMPTY_JOURNAL,thoughts:"updated",date,version:1});
+ assert.equal((await s.loadJournalSummary("alice",30,"2000-01-02")).ratedDays,0);
+ const exported=await s.exportJournal("alice");assert.equal(exported.checkins[0].rating,null);
+});
+
+test("explicit prompt clearing survives reads and export while legacy Personal prompts remain",async()=>{
+ const {service:s,tables}=serviceHarness(),date="2000-01-01";
+ tables.questions.push({id:"old-prompt",userId:"alice",date,status:"ready",text:"What mattered?",source:"library",intentId:"legacy",assignedAt:new Date()});
+ await s.saveJournalEntry("alice",{...EMPTY_JOURNAL,thoughts:"new writing",date,version:0});
+ assert.equal((await s.loadJournalDay("alice",date)).question,null);
+ assert.equal((await s.loadJournalDay("alice",date,"work")).question,null);
+ assert.equal((await s.exportJournal("alice")).entries[0].prompt,null);
+ const oldDate="2000-01-02",id="legacy-prompt";
+ tables.questions.push({id:"assigned",userId:"alice",date:oldDate,status:"ready",text:"What changed?",source:"library",intentId:"history",assignedAt:new Date()});
+ tables.entries.push({id,date:oldDate,userId:"alice",collectionId:"personal",version:1,deletedAt:null,updatedAt:new Date(),ciphertext:crypto.encryptJournal(JSON.stringify({thoughts:"old writing",answer:"old answer",mood:null,rating:null}),ring,"alice","entry",s.entryBinding(id,oldDate))});
+ assert.equal((await s.loadJournalDay("alice",oldDate)).question?.text,"What changed?");
+ assert.equal((await s.exportJournal("alice")).entries.find(e=>e.date===oldDate)?.prompt?.text,"What changed?");
+});
+
+test("export derives legacy shared fields only from Personal and ignores pending prompts",async()=>{
+ const {service:s,tables}=serviceHarness(),date="2000-01-01";
+ await s.saveJournalEntry("alice",{...EMPTY_JOURNAL,thoughts:"work",mood:"sad",rating:10,date,collectionId:"work",version:0});
+ assert.equal((await s.loadJournalDay("alice",date,"work")).checkin,null);
+ const pendingDate="2000-01-02",id="pending-prompt";
+ tables.questions.push({id:"pending",userId:"alice",date:pendingDate,status:"pending",text:"",source:"library",intentId:"reserved",assignedAt:new Date()});
+ tables.entries.push({id,date:pendingDate,userId:"alice",collectionId:"personal",version:1,deletedAt:null,updatedAt:new Date(),ciphertext:crypto.encryptJournal(JSON.stringify({thoughts:"old writing",answer:"",mood:null,rating:null}),ring,"alice","entry",s.entryBinding(id,pendingDate))});
+ const exported=await s.exportJournal("alice");
+ assert.equal(exported.checkins.length,0);
+ assert.equal(exported.entries.find(e=>e.date===pendingDate)?.prompt,null);
+ assert.equal(core.journalBackupSchema.safeParse(exported).success,true);
 });

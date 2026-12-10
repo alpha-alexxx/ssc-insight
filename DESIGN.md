@@ -1,5 +1,7 @@
 # Design System — ssc-insight rebuild
 
+> **Design-first redesign, 9 December 2026:** follow [the workflow](docs/design-workflow.md) for future visible UI changes. The existing `ssc-insight` Figma file is in **direction review**, with no approved replacement library yet. [The coverage ledger](docs/design/coverage.md) distinguishes planned work from approved or implemented designs. Historical sections below include removed theme/style conventions; current source is the authority for the shipped app until the approved replacement is documented and implemented.
+
 This document defines the design system for the shadcn/ui + @animateicons/react + Hairline
 + Hugeicons rebuild. It is the source of truth for the six brand colors, the two
 styles, the shadcn semantic token bridge, typography, and the radius/density/

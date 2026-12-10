@@ -2,8 +2,9 @@ import { z } from "zod";
 import { defineRoute } from "@/lib/route-handler";
 import { readBody } from "@/lib/api";
 import { capsuleWriteSchema } from "@/lib/journal/core";
-import { sealCapsule, openCapsule, deleteCapsule } from "@/lib/journal/service";
+import { sealCapsule, openCapsule, deleteCapsule, listCapsules } from "@/lib/journal/service";
 export const runtime = "nodejs";
+export const GET = defineRoute({ kind: "read" }, async ({ user }) => ({ data: await listCapsules(user.id) }));
 export const POST = defineRoute({ kind: "write" }, async ({ user, request }) => {
   return { data: await sealCapsule(user.id, capsuleWriteSchema.parse(await readBody(request, 64 * 1024))) };
 });

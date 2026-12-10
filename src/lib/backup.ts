@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { journalBackupSchema, type JournalBackup } from "./journal/core";
+import { journalBackupSchema, legacyJournalBackupSchema, migrateLegacyJournal, type JournalBackup } from "./journal/backup-core";
 import {
   markingSchema,
   duplicateKey,
@@ -15,12 +15,14 @@ import {
 } from "./target-settings";
 
 export const BACKUP_FORMAT = "ssc-insight-backup";
-/** 6 = user plans (a plan and its dated items) alongside the format-5 planner
+/** 8 = collections, shared daily check-ins and independent opaque letters.
+ * 7 = opt-in legacy journal entries, question history and capsules.
+ * 6 = user plans (a plan and its dated items) alongside the format-5 planner
  * block. 5 = planner data (plan progress, day progress, personal tasks,
  * groups), the versioned target envelope and in-app preferences. 4 = tier-level
  * scope. 3 = exam-level scope (attempts already carried exam/tier). 2 =
  * pre-multi-exam (single CGL Tier 2). 1 = legacy attempts-only. */
-export const BACKUP_FORMAT_VERSION = 7;
+export const BACKUP_FORMAT_VERSION = 8;
 export const BACKUP_MAX_BYTES = 4 * 1024 * 1024;
 export const BACKUP_REQUEST_MAX_BYTES = BACKUP_MAX_BYTES + 256 * 1024;
 export const BACKUP_MAX_ATTEMPTS = 10_000;
@@ -166,9 +168,9 @@ export type BackupV5 = {
 export type BackupV4 = BackupV5;
 
 export type ParsedBackup = {
-  /** 5 = current; 4 = tier-level scope; 3 = exam-level scope; 2 =
-   * pre-multi-exam; 1 = legacy. */
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  /** 8 = current journal model; 7 = legacy journal; 6 = user plans;
+   * 5 = planner; 4 = tier scope; 3 = exam scope; 2 = single exam; 1 = legacy. */
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   journal?: JournalBackup;
   legacy: boolean;
   exportedAt: string | null;
@@ -205,8 +207,8 @@ export type SettingsPreview = {
 };
 export type BackupPreview = {
   mode: ImportMode;
-  formatVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7;
-  journal?: { available: boolean; selected: boolean; entries: number; capsules: number; conflicts: number };
+  formatVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  journal?: { available: boolean; selected: boolean; entries: number; capsules: number; checkins?: number; collections?: number; conflicts: number };
   legacy: boolean;
   exportedAt: string | null;
   total: number;
@@ -238,7 +240,7 @@ export type BackupPreview = {
   previewFingerprint: string;
 };
 export type ImportResult = {
-  journal?: { entries: number; capsules: number; conflicts: number };
+  journal?: { entries: number; capsules: number; checkins?: number; collections?: number; conflicts: number };
   mode: ImportMode;
   imported: number;
   skipped: number;
@@ -502,7 +504,8 @@ const backupV6Schema = z.object({
   attempts: backupAttemptsWithBounds,
   warnings: z.array(z.string().max(500)).max(20).default([]),
 });
-const backupV7Schema = backupV6Schema.extend({ formatVersion: z.literal(7), journal: journalBackupSchema.optional() });
+const backupV7Schema = backupV6Schema.extend({ formatVersion: z.literal(7), journal: legacyJournalBackupSchema.optional() });
+const backupV8Schema = backupV6Schema.extend({ formatVersion: z.literal(8), journal: journalBackupSchema.optional() });
 /** Format 5 imports: the planner block without user plans. */
 const backupV5ImportSchema = z.object({
   format: z.literal(BACKUP_FORMAT),
@@ -684,12 +687,12 @@ export function parseBackup(input: unknown): ParsedBackup {
         `This backup uses format version ${version}. Update the app before importing it.`,
       );
     try {
-      if (version === 6 || version === 7) {
-        const parsed = version === 7 ? backupV7Schema.parse(input) : backupV6Schema.parse(input);
+      if (version === 6 || version === 7 || version === 8) {
+        const parsed = version === 8 ? backupV8Schema.parse(input) : version === 7 ? backupV7Schema.parse(input) : backupV6Schema.parse(input);
         assertSummary(parsed.summary, parsed.attempts);
         return {
           version,
-          journal: "journal" in parsed ? parsed.journal : undefined,
+          journal: parsed.formatVersion === 7 && parsed.journal ? migrateLegacyJournal(parsed.journal) : parsed.formatVersion === 8 ? parsed.journal : undefined,
           legacy: false,
           exportedAt: parsed.exportedAt,
           summary: parsed.summary,

@@ -133,7 +133,7 @@ test("v2 backup includes complete records, target, and metadata but no ownership
 
 test("v2 parse strips provenance identifiers and preserves user fields", () => {
   const parsed = parseBackup(JSON.parse(JSON.stringify(backup)));
-  assert.equal(parsed.version, 7);
+  assert.equal(parsed.version, 8);
   assert.equal(parsed.legacy, false);
   assert.equal(parsed.hasSettings, true);
   assert.equal(parsed.settings?.targets.tierTargets["cgl:tier2"], 320);
@@ -197,8 +197,8 @@ test("legacy v1 backups remain importable without settings", () => {
 
 test("unsupported, malformed, and invalid-record backups fail cleanly", () => {
   assert.throws(
-    () => parseBackup({ ...backup, formatVersion: 8 }),
-    /format version 8/,
+    () => parseBackup({ ...backup, formatVersion: 9 }),
+    /format version 9/,
   );
   assert.throws(
     () => parseBackup({ format: "other", formatVersion: 4 }),
@@ -347,7 +347,7 @@ test("parseImportRequest supports new and legacy requests", () => {
   assert.equal(legacy.options.preview, true);
   const topLevelV4 = parseImportRequest({ ...backup, preview: true });
   assert.equal(topLevelV4.options.legacyRequest, false);
-  assert.equal(topLevelV4.backup.version, 7);
+  assert.equal(topLevelV4.backup.version, 8);
   assert.throws(
     () =>
       parseImportRequest({
@@ -600,7 +600,7 @@ const v5 = buildBackup(
 );
 
 test("format 6 carries planner work, plans and target settings through a round trip", () => {
-  assert.equal(v5.formatVersion, 7);
+  assert.equal(v5.formatVersion, 8);
   assert.deepEqual(v5.summary, {
     attempts: 2,
     subjectResults: 5,
@@ -615,7 +615,7 @@ test("format 6 carries planner work, plans and target settings through a round t
   });
 
   const parsed = parseBackup(JSON.parse(JSON.stringify(v5)));
-  assert.equal(parsed.version, 7);
+  assert.equal(parsed.version, 8);
   assert.deepEqual(parsed.planner.planTasks[0], PLANNER.planTasks[0]);
   assert.deepEqual(parsed.planner.planDays[0], PLANNER.planDays[0]);
   assert.deepEqual(parsed.planner.personalTasks[0], PLANNER.personalTasks[0]);
@@ -686,8 +686,8 @@ test("a v4 file with the legacy target map migrates on read", () => {
 
 test("a backup from a newer format is refused, not guessed at", () => {
   assert.throws(
-    () => parseBackup({ ...v5, formatVersion: 8 }),
-    /format version 8/,
+    () => parseBackup({ ...v5, formatVersion: 9 }),
+    /format version 9/,
   );
 });
 
@@ -744,7 +744,7 @@ test("format 6 carries a user plan and its rows through a round trip", () => {
   assert.equal(backup.summary.planItems, 2);
 
   const parsed = parseBackup(JSON.parse(JSON.stringify(backup)));
-  assert.equal(parsed.version, 7);
+  assert.equal(parsed.version, 8);
   const [plan] = parsed.planner.plans;
   assert.equal(plan?.title, "Institute schedule");
   assert.equal(plan?.sourceLabel, "institute-november.xlsx");

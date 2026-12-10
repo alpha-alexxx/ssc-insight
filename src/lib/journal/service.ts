@@ -1,169 +1,185 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import type { Prisma, JournalEntry, JournalCapsule } from "@/generated/prisma/client";
+import type { JournalEntry as EntryRow, JournalCapsule, JournalCollection as CollectionRow, JournalCheckin as CheckinRow } from "@/generated/prisma/client";
 import { database } from "../db";
 import { serverEnv } from "../env";
 import { RequestError } from "../api";
 import { istDateKey, isIsoDate } from "../format";
-import { assertJournalDate, capsuleIsDue, journalContentSchema, journalHasContent, summarizeJournal, type JournalDay, type JournalSummary, type JournalContent, type JournalBackup } from "./core";
-import { decryptJournal, encryptJournal, parseJournalKeyRing, JournalCryptoError } from "./crypto-core";
+import { assertJournalDate, capsuleIsDue, capsuleWriteSchema, journalContentSchema, journalCheckinSchema, collectionContentSchema, collectionIdSchema, DEFAULT_COLLECTIONS, EMPTY_CHECKIN, journalHasContent, checkinHasContent, summarizeJournal, factorComparisons, timelineFilterSchema, type JournalDay, type JournalSummary, type JournalContent, type JournalCheckinContent, type JournalCheckin, type JournalTimeline } from "./core";
+import { decryptJournal, encryptJournal, parseJournalKeyRing } from "./crypto-core";
 
 export function journalKeys() {
   try { return parseJournalKeyRing(serverEnv().JOURNAL_ENCRYPTION_KEYS); }
   catch { throw new RequestError("Journal encryption is not configured. Contact the workspace administrator.", 503); }
 }
-function safeDate(date: string) {
+export function safeDate(date: string) {
   try { return assertJournalDate(date); } catch { throw new RequestError("Choose today or a past date.", 400); }
 }
-export const entryBinding = (id: string, date: string) => JSON.stringify([id, date]);
+// Legacy entry bindings are retained; v2 entries additionally bind their collection.
+export const entryBinding = (id: string, date: string, collectionId?: string) => JSON.stringify(collectionId ? [id, date, collectionId] : [id, date]);
 export const capsuleBinding = (id: string, date: string, opensOn: string) => JSON.stringify([id, date, opensOn]);
-function protect<T>(fn: () => T): T {
+export const collectionBinding = (id: string) => JSON.stringify([id]);
+export const checkinBinding = (id: string, date: string) => JSON.stringify([id, date]);
+export function protect<T>(fn: () => T): T {
   try { return fn(); } catch { throw new RequestError("This journal record could not be decrypted. Your data has not been changed.", 503); }
 }
-export function readEntry(row: JournalEntry): JournalContent {
-  return protect(() => journalContentSchema.parse(JSON.parse(decryptJournal(row.ciphertext, journalKeys(), row.userId, "entry", entryBinding(row.id, row.date)))));
-}
-function capsuleSummary(row: JournalCapsule) { return { id: row.id, date: row.date, opensOn: row.opensOn, opened: row.openedAt !== null }; }
-export async function loadJournalDay(userId: string, date: string): Promise<JournalDay> {
-  safeDate(date); journalKeys();
-  const [row, question, capsule] = await Promise.all([
-    database().journalEntry.findUnique({ where: { userId_date: { userId, date } } }),
-    database().journalQuestion.findUnique({ where: { userId_date: { userId, date } } }),
-    database().journalCapsule.findFirst({ where: { userId, date, deletedAt: null } }),
-  ]);
-  return {
-    date, entry: row && !row.deletedAt ? { ...readEntry(row), id: row.id, date, version: row.version, updatedAt: row.updatedAt.toISOString() } : null,
-    question: question?.status === "ready" ? { text: question.text, source: question.source === "ai" ? "ai" : "library", intentId: question.intentId } : null,
-    capsule: capsule ? capsuleSummary(capsule) : null,
-    trashed: !!row?.deletedAt,
-  };
-}
-export async function saveJournalEntry(userId: string, input: JournalContent & { date: string; version: number }) {
-  safeDate(input.date); const ring = journalKeys();
-  const { date, version, ...raw } = input, content = journalContentSchema.parse(raw);
-  const row = await database().journalEntry.findUnique({ where: { userId_date: { userId, date } } });
-  if (row?.deletedAt) throw new RequestError("This entry is in Trash. Restore or permanently delete it first.", 409);
-  if (row ? row.version !== version : version !== 0) throw new RequestError("This entry changed in another tab. Keep your draft and reload the saved version.", 409);
-  if (!row && !journalHasContent(content)) return null;
-  const id = row?.id ?? randomUUID();
-  const ciphertext = encryptJournal(JSON.stringify(content), ring, userId, "entry", entryBinding(id, date));
-  if (row) {
-    const result = await database().journalEntry.updateMany({ where: { id, userId, version, deletedAt: null }, data: { ciphertext, version: { increment: 1 } } });
-    if (result.count !== 1) throw new RequestError("This entry changed in another tab. Your draft has been kept.", 409);
-    return { ...content, id, date, version: version + 1, updatedAt: new Date().toISOString() };
-  }
-  try {
-    const created = await database().journalEntry.create({ data: { id, userId, date, ciphertext } });
-    return { ...content, id, date, version: created.version, updatedAt: created.updatedAt.toISOString() };
-  } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "P2002") throw new RequestError("An entry was created in another tab. Your draft has been kept.", 409);
-    throw error;
-  }
-}
-export async function deleteJournalEntry(userId: string, date: string, version: number) {
-  safeDate(date);
-  const result = await database().journalEntry.updateMany({ where: { userId, date, version, deletedAt: null }, data: { deletedAt: new Date(), version: { increment: 1 } } });
-  if (!result.count) {
-    const existing = await database().journalEntry.findFirst({ where: { userId, date, deletedAt: null }, select: { id: true } });
-    throw new RequestError(existing ? "This entry changed. Reload before deleting." : "Journal entry not found.", existing ? 409 : 404);
-  }
-  return { deleted: true };
-}
-export async function sealCapsule(userId: string, input: { date: string; opensOn: string; letter: string }) {
-  safeDate(input.date); const today = istDateKey(new Date());
-  if (input.opensOn <= today) throw new RequestError("Choose an opening date after today.", 400);
-  const ring = journalKeys(), id = randomUUID();
-  const ciphertext = encryptJournal(input.letter, ring, userId, "capsule", capsuleBinding(id, input.date, input.opensOn));
-  const exists = await database().journalEntry.findFirst({ where: { userId, date: input.date, deletedAt: null }, select: { id: true } });
-  if (!exists) throw new RequestError("Save a daily entry before sealing its letter.", 409);
-  try {
-    const row = await database().journalCapsule.create({ data: { id, userId, date: input.date, opensOn: input.opensOn, ciphertext } });
-    return capsuleSummary(row);
-  } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "P2002") throw new RequestError("This day already has a letter, possibly in Trash. A sealed letter cannot be replaced.", 409);
-    throw error;
-  }
-}
-export async function openCapsule(userId: string, id: string) {
-  const row = await database().journalCapsule.findFirst({ where: { id, userId, deletedAt: null } });
-  if (!row) throw new RequestError("Letter not found.", 404);
-  if (!capsuleIsDue(row.opensOn)) throw new RequestError("This letter is sealed until its opening date.", 403);
-  const letter = protect(() => decryptJournal(row.ciphertext, journalKeys(), userId, "capsule", capsuleBinding(id, row.date, row.opensOn)));
-  await database().journalCapsule.updateMany({ where: { id, userId, deletedAt: null }, data: { openedAt: row.openedAt ?? new Date() } });
-  return { letter };
-}
-export async function deleteCapsule(userId: string, id: string) {
-  const result = await database().journalCapsule.updateMany({ where: { id, userId, deletedAt: null }, data: { deletedAt: new Date() } });
-  if (!result.count) throw new RequestError("Letter not found.", 404);
-  return { deleted: true };
-}
-export async function loadJournalSummary(userId: string, range: number, today = istDateKey(new Date())): Promise<JournalSummary> {
-  journalKeys();
-  const start = new Date(today + "T00:00:00Z"); start.setUTCDate(start.getUTCDate() - range + 1);
-  const [rows, memoryRows, capsuleRows] = await Promise.all([
-    database().journalEntry.findMany({ where: { userId, deletedAt: null, date: { gte: start.toISOString().slice(0, 10), lte: today } }, orderBy: { date: "asc" } }),
-    database().journalEntry.findMany({ where: { userId, deletedAt: null, date: { lt: today.slice(0, 4) + "-01-01", endsWith: today.slice(4) } }, select: { date: true }, orderBy: { date: "desc" }, take: 20 }),
-    database().journalCapsule.findMany({ where: { userId, deletedAt: null }, orderBy: { opensOn: "asc" } }),
-  ]);
-  const days = rows.map(row => { const c = readEntry(row); return { date: row.date, rating: c.rating, mood: c.mood }; });
-  return { days, ...summarizeJournal(days), memories: memoryRows.map(r => r.date), capsules: capsuleRows.map(capsuleSummary) };
-}
-
-// Portable capsules authenticate all release metadata inside a deployment-key envelope.
-// No source owner identifiers or decrypted letters are placed in the backup.
-const portableCapsuleSchema = z.object({ date: z.string(), opensOn: z.string(), letter: z.string().max(10_000) }).strict();
-export async function exportJournal(userId: string): Promise<JournalBackup> {
-  const [entries, questions, capsules] = await Promise.all([
-    database().journalEntry.findMany({ where: { userId, deletedAt: null } }),
-    database().journalQuestion.findMany({ where: { userId }, orderBy: { assignedAt: "asc" } }),
-    database().journalCapsule.findMany({ where: { userId, deletedAt: null } }),
-  ]);
-  const ring = journalKeys();
-  return {
-    entries: entries.map(row => ({ date: row.date, ...readEntry(row) })),
-    questions: questions.map(q => ({ date: q.date, intentId: q.intentId, text: q.text, source: q.source === "ai" ? "ai" : "library", assignedAt: q.assignedAt.toISOString() })),
-    capsules: capsules.map(row => {
-      const letter = protect(() => decryptJournal(row.ciphertext, ring, userId, "capsule", capsuleBinding(row.id, row.date, row.opensOn)));
-      return { date: row.date, envelope: encryptJournal(JSON.stringify({ date: row.date, opensOn: row.opensOn, letter }), ring, "deployment", "capsule-backup", row.date) };
-    }),
-  };
-}
-export function decodePortableCapsule(c: JournalBackup["capsules"][number]) {
+export function readEntry(row: EntryRow): JournalContent {
   return protect(() => {
-    const value = portableCapsuleSchema.parse(JSON.parse(decryptJournal(c.envelope, journalKeys(), "deployment", "capsule-backup", c.date)));
-    safeDate(value.date);
-    if (value.date !== c.date || !isIsoDate(value.opensOn) || value.opensOn <= value.date) throw new JournalCryptoError();
-    return value;
+    const ring=journalKeys(); let text: string;
+    try { text=decryptJournal(row.ciphertext, ring, row.userId, "entry", entryBinding(row.id,row.date,row.collectionId)); }
+    catch(error) { if (row.collectionId !== "personal") throw error; text=decryptJournal(row.ciphertext,ring,row.userId,"entry",entryBinding(row.id,row.date)); }
+    return journalContentSchema.parse(JSON.parse(text));
   });
 }
-export async function journalImportPreview(tx: Prisma.TransactionClient, userId: string, backup: JournalBackup) {
-  journalKeys();
-  for (const e of backup.entries) safeDate(e.date);
-  for (const q of backup.questions) { safeDate(q.date); if (new Date(q.assignedAt).getTime() > Date.now()) throw new RequestError("Question history contains a future assignment.", 400); }
-  for (const c of backup.capsules) decodePortableCapsule(c);
-  const [entries, capsules, questions] = await Promise.all([
-    tx.journalEntry.findMany({ where: { userId }, select: { date: true, version: true, deletedAt: true } }),
-    tx.journalCapsule.findMany({ where: { userId }, select: { date: true, deletedAt: true } }),
-    tx.journalQuestion.findMany({ where: { userId }, select: { date: true, assignedAt: true } }),
+export function readCheckin(row: CheckinRow): JournalCheckinContent {
+  return protect(()=>journalCheckinSchema.parse(JSON.parse(decryptJournal(row.ciphertext,journalKeys(),row.userId,"checkin",checkinBinding(row.id,row.date)))));
+}
+export function readCollection(row: CollectionRow) {
+  const content=protect(()=>collectionContentSchema.parse(JSON.parse(decryptJournal(row.ciphertext,journalKeys(),row.userId,"collection",collectionBinding(row.id)))));
+  return {...content,id:row.id,archived:!!row.archivedAt,builtIn:DEFAULT_COLLECTIONS.some(c=>c.id===row.id)};
+}
+export async function loadCollections(userId: string) {
+  journalKeys(); const rows=await database().journalCollection.findMany({where:{userId},orderBy:{createdAt:"asc"}}), have=new Set(rows.map(r=>r.id));
+  return [...DEFAULT_COLLECTIONS.filter(c=>!have.has(c.id)),...rows.map(readCollection)];
+}
+async function requireCollection(userId:string,id:string,writing=false) {
+  collectionIdSchema.parse(id); const collection=(await loadCollections(userId)).find(c=>c.id===id);
+  if(!collection) throw new RequestError("Collection not found.",404);
+  if(writing && collection.archived) throw new RequestError("Unarchive this collection before editing its entries.",409);
+  return collection;
+}
+export async function createCollection(userId:string,raw:z.infer<typeof collectionContentSchema>) {
+  const content=collectionContentSchema.parse(raw),id=randomUUID(),ring=journalKeys();
+  const row=await database().$transaction(async tx=>{
+    // Serialize collection capacity decisions across tabs and server instances.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"journal-collections:"+userId}, 0))`;
+    const rows=await tx.journalCollection.findMany({where:{userId},select:{id:true}}),ids=new Set([...DEFAULT_COLLECTIONS.map(c=>c.id),...rows.map(c=>c.id)]);
+    if(ids.size>=100)throw new RequestError("You can keep up to 100 journal collections, including archived collections.",409);
+    return tx.journalCollection.create({data:{id,userId,ciphertext:encryptJournal(JSON.stringify(content),ring,userId,"collection",collectionBinding(id))}});
+  });
+  return readCollection(row);
+}
+export async function updateCollection(userId:string,id:string,input:{name?:string;color?:string;archived?:boolean}) {
+  const current=await requireCollection(userId,id); if(id==="personal" && input.archived) throw new RequestError("Personal cannot be archived.",400);
+  const content=collectionContentSchema.parse({name:input.name??current.name,color:input.color??current.color});
+  const data={ciphertext:encryptJournal(JSON.stringify(content),journalKeys(),userId,"collection",collectionBinding(id)),archivedAt:(input.archived??current.archived)?new Date():null};
+  const row=await database().journalCollection.upsert({where:{userId_id:{userId,id}},create:{id,userId,...data},update:data}); return readCollection(row);
+}
+function entryView(row:EntryRow) { return {...readEntry(row),id:row.id,date:row.date,collectionId:row.collectionId,version:row.version,updatedAt:row.updatedAt.toISOString()}; }
+function checkinView(row:CheckinRow):JournalCheckin { return {...readCheckin(row),id:row.id,date:row.date,version:row.version,updatedAt:row.updatedAt.toISOString()}; }
+export function capsuleSummary(row: JournalCapsule) {
+  const title=row.titleCiphertext?protect(()=>decryptJournal(row.titleCiphertext!,journalKeys(),row.userId,"capsule-title",capsuleBinding(row.id,row.date,row.opensOn))):"";
+  return {id:row.id,date:row.date,opensOn:row.opensOn,opened:row.openedAt!==null,title};
+}
+async function loadCheckin(userId:string,date:string):Promise<JournalCheckin|null> {
+  const row=await database().journalCheckin.findUnique({where:{userId_date:{userId,date}}}); if(row)return checkinView(row);
+  const legacy=await database().journalEntry.findUnique({where:{userId_collectionId_date:{userId,collectionId:"personal",date}}});
+  if(!legacy||legacy.deletedAt)return null; const content=readEntry(legacy);
+  if(content.mood===null && content.rating===null)return null;
+  return {...EMPTY_CHECKIN,mood:content.mood,rating:content.rating,id:"legacy",date,version:0,updatedAt:legacy.updatedAt.toISOString()};
+}
+export async function loadJournalDay(userId: string, date: string, collectionId="personal"): Promise<JournalDay> {
+  safeDate(date); await requireCollection(userId,collectionId);
+  const [row,question,capsules,checkin]=await Promise.all([
+    database().journalEntry.findUnique({where:{userId_collectionId_date:{userId,collectionId,date}}}),
+    database().journalQuestion.findUnique({where:{userId_date:{userId,date}}}),
+    database().journalCapsule.findMany({where:{userId,date,deletedAt:null},orderBy:{createdAt:"desc"}}),loadCheckin(userId,date),
   ]);
-  const have = new Set(entries.map(e => e.date)), haveCapsules = new Set(capsules.map(c => c.date));
-  return { entries: backup.entries.filter(e => !have.has(e.date)).length, capsules: backup.capsules.filter(c => !haveCapsules.has(c.date)).length,
-    conflicts: backup.entries.filter(e => have.has(e.date)).length + backup.capsules.filter(c => haveCapsules.has(c.date)).length,
-    fingerprint: JSON.stringify([entries, capsules, questions]) };
+  const summaries=capsules.map(capsuleSummary),entry=row&&!row.deletedAt?entryView(row):null;
+  return {date,collectionId,entry,checkin,
+    question:entry?.prompt !== undefined ? entry.prompt : (collectionId==="personal" && question?.status==="ready"?{text:question.text,source:question.source==="ai"?"ai":"library",intentId:question.intentId}:null),
+    capsule:summaries[0]??null,capsules:summaries,trashed:!!row?.deletedAt};
 }
-export async function importJournal(tx: Prisma.TransactionClient, userId: string, backup: JournalBackup) {
-  const preview = await journalImportPreview(tx, userId, backup), ring = journalKeys();
-  for (const e of backup.entries) {
-    const id = randomUUID(), { date, ...content } = e;
-    await tx.journalEntry.createMany({ data: [{ id, userId, date, ciphertext: encryptJournal(JSON.stringify(content), ring, userId, "entry", entryBinding(id, date)) }], skipDuplicates: true });
-  }
-  for (const q of backup.questions) {
-    await tx.journalQuestion.createMany({ data: [{ ...q, assignedAt: new Date(q.assignedAt), userId, status: "ready" }], skipDuplicates: true });
-  }
-  for (const c of backup.capsules) {
-    const data = decodePortableCapsule(c), id = randomUUID();
-    await tx.journalCapsule.createMany({ data: [{ id, userId, date: c.date, opensOn: data.opensOn, ciphertext: encryptJournal(data.letter, ring, userId, "capsule", capsuleBinding(id, c.date, data.opensOn)) }], skipDuplicates: true });
-  }
-  return { entries: preview.entries, capsules: preview.capsules, conflicts: preview.conflicts };
+// Promote legacy daily fields without advancing the check-in version seen by an open tab.
+// A real check-in (including an explicitly cleared one) always wins via skipDuplicates.
+function legacyCheckinData(row:EntryRow) {
+  if(row.collectionId!=="personal")return null;
+  const content=readEntry(row);if(content.mood===null&&content.rating===null)return null;
+  const id=randomUUID();return {id,userId:row.userId,date:row.date,version:0,ciphertext:encryptJournal(JSON.stringify({...EMPTY_CHECKIN,mood:content.mood,rating:content.rating}),journalKeys(),row.userId,"checkin",checkinBinding(id,row.date))};
 }
+const conflict=()=>new RequestError("This record changed in another tab. Keep your draft and reload the saved version.",409);
+function duplicate(error:unknown) { return !!error&&typeof error==="object"&&"code" in error&&error.code==="P2002"; }
+export async function saveJournalEntry(userId:string,input:JournalContent&{date:string;version:number;collectionId?:string}) {
+  safeDate(input.date); const collectionId=input.collectionId??"personal"; await requireCollection(userId,collectionId,true);
+  const {date,version,collectionId:_collection,...raw}=input; void _collection;
+  const content=journalContentSchema.parse(raw),ring=journalKeys();
+  const row=await database().journalEntry.findUnique({where:{userId_collectionId_date:{userId,collectionId,date}}});
+  if(row?.deletedAt)throw new RequestError("This entry is in Trash. Restore or permanently delete it first.",409);
+  if(row?row.version!==version:version!==0)throw conflict(); if(!row&&!journalHasContent(content))return null;
+  const id=row?.id??randomUUID(),ciphertext=encryptJournal(JSON.stringify(content),ring,userId,"entry",entryBinding(id,date,collectionId));
+  if(row){const legacy=legacyCheckinData(row);await database().$transaction(async tx=>{
+    const result=await tx.journalEntry.updateMany({where:{id,userId,collectionId,version,deletedAt:null},data:{ciphertext,version:{increment:1}}});if(result.count!==1)throw conflict();
+    if(legacy)await tx.journalCheckin.createMany({data:[legacy],skipDuplicates:true});
+  });return {...content,id,date,collectionId,version:version+1,updatedAt:new Date().toISOString()};}
+  try { return entryView(await database().journalEntry.create({data:{id,userId,collectionId,date,ciphertext}})); } catch(error){if(duplicate(error))throw conflict();throw error;}
+}
+export async function saveJournalCheckin(userId:string,input:JournalCheckinContent&{date:string;version:number}) {
+  safeDate(input.date); const {date,version,...raw}=input,content=journalCheckinSchema.parse(raw),ring=journalKeys();
+  const row=await database().journalCheckin.findUnique({where:{userId_date:{userId,date}}});
+  if(row?row.version!==version:version!==0)throw conflict();
+  // A cleared legacy fallback needs its own row so subsequent reads cannot revive it.
+  if(!row&&!checkinHasContent(content)&&!await loadCheckin(userId,date))return null;
+  const id=row?.id??randomUUID(),ciphertext=encryptJournal(JSON.stringify(content),ring,userId,"checkin",checkinBinding(id,date));
+  if(row){const result=await database().journalCheckin.updateMany({where:{id,userId,version},data:{ciphertext,version:{increment:1}}});if(result.count!==1)throw conflict();return {...content,id,date,version:version+1,updatedAt:new Date().toISOString()};}
+  try{return checkinView(await database().journalCheckin.create({data:{id,userId,date,ciphertext}}));}catch(error){if(duplicate(error))throw conflict();throw error;}
+}
+export async function deleteJournalEntry(userId:string,date:string,version:number,collectionId="personal") {
+  safeDate(date);await requireCollection(userId,collectionId);
+  const row=await database().journalEntry.findUnique({where:{userId_collectionId_date:{userId,collectionId,date}}});
+  if(!row||row.deletedAt)throw new RequestError("Journal entry not found.",404);if(row.version!==version)throw conflict();
+  const legacy=legacyCheckinData(row);await database().$transaction(async tx=>{
+    const result=await tx.journalEntry.updateMany({where:{id:row.id,userId,collectionId,version,deletedAt:null},data:{deletedAt:new Date(),version:{increment:1}}});if(result.count!==1)throw conflict();
+    if(legacy)await tx.journalCheckin.createMany({data:[legacy],skipDuplicates:true});
+  });return {deleted:true};
+}
+export async function sealCapsule(userId:string,input:{date:string;opensOn:string;title?:string;letter:string}) {
+  const parsed=capsuleWriteSchema.safeParse(input);if(!parsed.success)throw new RequestError("Choose valid letter content and dates.",400);input=parsed.data;
+  safeDate(input.date); if(!isIsoDate(input.opensOn)||input.opensOn<=istDateKey(new Date()))throw new RequestError("Choose an opening date after today.",400);
+  const ring=journalKeys(),id=randomUUID(),binding=capsuleBinding(id,input.date,input.opensOn);
+  const row=await database().journalCapsule.create({data:{id,userId,date:input.date,opensOn:input.opensOn,portableId:randomUUID(),ciphertext:encryptJournal(input.letter,ring,userId,"capsule",binding),titleCiphertext:encryptJournal(input.title??"",ring,userId,"capsule-title",binding)}});return capsuleSummary(row);
+}
+export async function listCapsules(userId:string) { journalKeys(); const rows=await database().journalCapsule.findMany({where:{userId,deletedAt:null},orderBy:[{opensOn:"asc"},{id:"asc"}]});return rows.map(capsuleSummary); }
+export async function openCapsule(userId:string,id:string) {
+  const row=await database().journalCapsule.findFirst({where:{id,userId,deletedAt:null}});if(!row)throw new RequestError("Letter not found.",404);
+  if(!capsuleIsDue(row.opensOn))throw new RequestError("This letter is sealed until its opening date.",403);
+  const letter=protect(()=>decryptJournal(row.ciphertext,journalKeys(),userId,"capsule",capsuleBinding(id,row.date,row.opensOn)));
+  await database().journalCapsule.updateMany({where:{id,userId,deletedAt:null},data:{openedAt:row.openedAt??new Date()}});return {letter};
+}
+export async function deleteCapsule(userId:string,id:string) { const result=await database().journalCapsule.updateMany({where:{id,userId,deletedAt:null},data:{deletedAt:new Date()}});if(!result.count)throw new RequestError("Letter not found.",404);return {deleted:true}; }
+export async function loadJournalSummary(userId:string,range:number,today=istDateKey(new Date()),collectionId?:string):Promise<JournalSummary> {
+  journalKeys();if(collectionId)await requireCollection(userId,collectionId);const start=new Date(today+"T00:00:00Z");start.setUTCDate(start.getUTCDate()-range+1);const date={gte:start.toISOString().slice(0,10),lte:today};
+  const [rows,checkins,memoryRows,capsuleRows,legacyRows]=await Promise.all([
+    database().journalEntry.findMany({where:{userId,deletedAt:null,date,...(collectionId?{collectionId}:{})},orderBy:{date:"asc"}}),
+    database().journalCheckin.findMany({where:{userId,date},orderBy:{date:"asc"}}),
+    database().journalEntry.findMany({where:{userId,deletedAt:null,date:{lt:today.slice(0,4)+"-01-01",endsWith:today.slice(4)}},select:{date:true,collectionId:true},orderBy:[{date:"desc"},{collectionId:"asc"}],take:100}),
+    database().journalCapsule.findMany({where:{userId,deletedAt:null},orderBy:{opensOn:"asc"}}),
+    collectionId && collectionId!=="personal" ? database().journalEntry.findMany({where:{userId,collectionId:"personal",deletedAt:null,date}}) : Promise.resolve([]),
+  ]);
+  const contents=rows.map(row=>({row,content:readEntry(row)}));const byDate=new Map<string,JournalCheckinContent>();
+  for(const {row,content} of [...contents,...legacyRows.map(row=>({row,content:readEntry(row)}))])if(row.collectionId==="personal"&&(content.mood!==null||content.rating!==null))byDate.set(row.date,{...EMPTY_CHECKIN,mood:content.mood,rating:content.rating});
+  for(const row of checkins)byDate.set(row.date,readCheckin(row));
+  const activityMap=new Map<string,{date:string;entries:number;words:number}>();
+  for(const {row,content} of contents){const a=activityMap.get(row.date)??{date:row.date,entries:0,words:0};a.entries++;a.words+=[content.thoughts,content.answer].join(" ").trim().split(/\s+/).filter(Boolean).length;activityMap.set(row.date,a);}
+  const days=[...byDate].map(([date,content])=>({date,...content})).sort((a,b)=>a.date.localeCompare(b.date));
+  return {days,activity:[...activityMap.values()],...summarizeJournal(days),entryCount:rows.length,wordCount:contents.reduce((n,{content:c})=>n+[c.thoughts,c.answer].join(" ").trim().split(/\s+/).filter(Boolean).length,0),factorComparisons:factorComparisons(days),memories:[...new Set(memoryRows.map(r=>r.date))].slice(0,20),memoryEntries:memoryRows.map(r=>({date:r.date,collectionId:r.collectionId})),capsules:capsuleRows.map(capsuleSummary)};
+}
+export async function loadJournalTimeline(userId:string,raw:z.input<typeof timelineFilterSchema>):Promise<JournalTimeline> {
+  journalKeys();const input=timelineFilterSchema.parse(raw);if(input.collectionId)await requireCollection(userId,input.collectionId);
+  const activeCollections=(await loadCollections(userId)).filter(c=>!c.archived).map(c=>c.id);
+  let cursor:{date:string;id:string}|null=null;
+  if(input.cursor)try{cursor=z.object({date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),id:z.string().max(100)}).parse(JSON.parse(Buffer.from(input.cursor,"base64url").toString("utf8")));}catch{throw new RequestError("Invalid timeline cursor.",400);}
+  // Scan at most 200 encrypted records per request; cursor advances through nonmatches too.
+  const rows=await database().journalEntry.findMany({where:{userId,deletedAt:null,...(input.collectionId?{collectionId:input.collectionId}:{collectionId:{in:activeCollections}}),...(cursor?{OR:[{date:{lt:cursor.date}},{date:cursor.date,id:{lt:cursor.id}}]}:{})},orderBy:[{date:"desc"},{id:"desc"}],take:201});
+  const scannedRows=rows.slice(0,200),dates=[...new Set(scannedRows.map(r=>r.date))];
+  const [checkins,legacy]=await Promise.all([database().journalCheckin.findMany({where:{userId,date:{in:dates}}}),database().journalEntry.findMany({where:{userId,collectionId:"personal",deletedAt:null,date:{in:dates}}})]);
+  const byDate=new Map<string,JournalCheckinContent>();for(const row of legacy){const c=readEntry(row);if(c.mood!==null||c.rating!==null)byDate.set(row.date,{...EMPTY_CHECKIN,mood:c.mood,rating:c.rating});}for(const row of checkins)byDate.set(row.date,readCheckin(row));
+  const entries:JournalTimeline["entries"]=[];let scanned=0,last:EntryRow|undefined;
+  for(const row of scannedRows){scanned++;last=row;const entry=entryView(row),checkin=byDate.get(row.date)??null;
+    if(input.mood&&checkin?.mood!==input.mood)continue;if(input.tag&&!entry.tags?.some(t=>t.toLowerCase()===input.tag!.toLowerCase()))continue;
+    if(input.text&&![entry.title??"",entry.thoughts,entry.answer,...(entry.tags??[])].join(" ").toLowerCase().includes(input.text.toLowerCase()))continue;
+    entries.push({...entry,checkin});if(entries.length===input.limit)break;
+  }
+  const more=scanned<rows.length;return {entries,scanned,truncated:more,nextCursor:more&&last?Buffer.from(JSON.stringify({date:last.date,id:last.id})).toString("base64url"):null};
+}
+export { exportJournal, decodePortableCapsule, journalImportPreview, importJournal } from "./backup";
