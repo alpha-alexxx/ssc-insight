@@ -112,7 +112,7 @@ export function Input({
     >
       <div
         ref={shakeRef}
-        className={`${fieldSurface({ invalid: !!error, disabled })} ${sm ? "h-7 text-[16px] sm:text-[12.5px]" : "h-9 text-[16px] sm:text-[13.5px]"}`}
+        className={`${fieldSurface({ invalid: !!error, disabled })} ${sm ? "h-7 text-[16px] sm:text-[12.5px]" : "h-[var(--control-height)] text-[16px] sm:text-[13.5px]"}`}
       >
         {leading && (
           <span

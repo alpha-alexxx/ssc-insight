@@ -25,17 +25,20 @@ const page = code(source("src/app/(workspace)/ask/page.tsx"));
 test("the root fills the viewport below the app header", () => {
   assert.match(
     view,
-    /h-\[calc\(100dvh-3\.5rem\)\]/,
-    "the 56px app header is the only outer height",
+    /h-\[calc\(100dvh-var\(--app-header-h\)\)\]/,
+    "the app header token is the only outer height",
   );
   assert.match(
     view,
     /-my-4[\s\S]{0,180}?md:-my-5/,
     "the frame reclaims the single main wrapper's vertical padding",
   );
-  assert.ok(
-    !/app-header-h/.test(view),
-    "the phantom --app-header-h variable is gone (it was never defined)",
+  // --app-header-h was once a phantom (referenced, never defined); it is now a
+  // real Level 3 token. Guard both sides: used here, defined in globals.css.
+  assert.match(
+    code(source("src/app/globals.css")),
+    /--app-header-h:\s*3rem/,
+    "--app-header-h is defined (48px) in globals.css",
   );
 });
 
@@ -210,7 +213,11 @@ test("a tool's output rides the transcript, not a second scroller", () => {
 test("the composer dock sits at the screen edge with safe-area padding", () => {
   assert.match(view, /data-composer-dock/);
   assert.match(view, /pb-\[calc\(20px\+env\(safe-area-inset-bottom,0px\)\)\]/);
-  assert.match(view, /h-\[calc\(100dvh-3\.5rem\)\]/, "the dock shares the full-height route frame");
+  assert.match(
+    view,
+    /h-\[calc\(100dvh-var\(--app-header-h\)\)\]/,
+    "the dock shares the full-height route frame",
+  );
 });
 
 test("the ask composer expands in place and retains one field", () => {
