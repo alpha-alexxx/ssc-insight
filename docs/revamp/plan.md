@@ -87,7 +87,11 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 - ☐ Update `scripts/check-ui-tokens.ts` gate to cover the new layer; keep OKLCH-only rule
 - ☐ Visual verification at 320/375/768/1024/1280/1440/1920 + reduced motion + 200% zoom
 
-### P7 — Components, landing, Storybook (`feat(landing)`, `feat(storybook)`)
+### P7 — Components, landing, Storybook (`feat(icons)`, `feat(storybook)`)
+
+- ☑ Icon facade completed: 26 verified names added, 10 files migrated off lucide-react, sidebar bypass resolved via the `active` prop, TEMPORARY exports removed, **lucide-react dependency dropped** (commit a1f1914)
+- ☑ Landing: verified in-browser (already composed from Hairline/Hyperblur/AI-Canvas sources with real content — no new kit introduced, per the MCP-only rule); hydration errors fixed; responsive 320–1920 clean
+- ☑ Storybook 11 (@storybook/nextjs-vite): preview loads the real globals.css, theme (light/dark) + palette (6) toolbars, viewport presets, a11y + docs addons; stories for Button (variants/sizes/states), Badge (tones/outline/counts), Input (hint/error/disabled), Loading (skeleton/spinner), SegmentedControl (with disabled segment), Tabs (underline/pills); `build-storybook` passes and joins CI. The init's vitest/chromatic extras removed — node:test stays the only test runner.
 
 - ☐ Fix component-state gaps surfaced by audit (empty/loading/error/disabled coverage in stories)
 - ☐ Landing: keep real content/code-built mockups; refine density + hierarchy per P6 tokens; no invented logos/metrics
