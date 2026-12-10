@@ -4,11 +4,7 @@ import {
   BackupError,
   parseImportRequest,
 } from "@/lib/backup";
-import {
-  exportBackup,
-  importBackup,
-  invalidateSettings,
-} from "@/lib/repository";
+import { exportBackup, importBackup, invalidateSettings } from "@/lib/repository";
 import { ok, privateHeaders, readBody, RequestError } from "@/lib/api";
 import { defineRoute } from "@/lib/route-handler";
 import { audit } from "@/lib/audit";
@@ -19,8 +15,15 @@ export const maxDuration = 60;
 
 export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => {
   const backup = await exportBackup(user.id);
-  const includeJournal = request.nextUrl.searchParams.get("includeJournal") === "true" && request.nextUrl.searchParams.get("format") !== "csv";
-  if (includeJournal) { backup.journal = await exportJournal(user.id); backup.warnings.push("Journal entries are readable in this JSON file. Sealed letters remain encrypted and require this deployment\u2019s retained journal keys."); }
+  const includeJournal =
+    request.nextUrl.searchParams.get("includeJournal") === "true" &&
+    request.nextUrl.searchParams.get("format") !== "csv";
+  if (includeJournal) {
+    backup.journal = await exportJournal(user.id);
+    backup.warnings.push(
+      "Journal entries are readable in this JSON file. Sealed letters remain encrypted and require this deployment\u2019s retained journal keys.",
+    );
+  }
   const date = new Date().toISOString().slice(0, 10);
   if (new URL(request.url).searchParams.get("format") === "csv") {
     const quote = (s: unknown) => {
@@ -71,19 +74,20 @@ export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => {
         ]),
       ),
     ];
-    return new Response(
-      rows.map((r) => r.map(quote).join(",")).join("\r\n"),
-      {
-        headers: {
-          ...privateHeaders,
-          "Content-Type": "text/csv",
-          "Content-Disposition": `attachment; filename="ssc-insight-export-${date}.csv"`,
-        },
+    return new Response(rows.map((r) => r.map(quote).join(",")).join("\r\n"), {
+      headers: {
+        ...privateHeaders,
+        "Content-Type": "text/csv",
+        "Content-Disposition": `attachment; filename="ssc-insight-export-${date}.csv"`,
       },
-    );
+    });
   }
   const json = JSON.stringify(backup, null, 2);
-  if (includeJournal && Buffer.byteLength(json, "utf8") > BACKUP_MAX_BYTES) throw new RequestError("This journal-inclusive backup exceeds the 4 MB import limit. Export tracker data separately; your journal remains saved in your account.", 413);
+  if (includeJournal && Buffer.byteLength(json, "utf8") > BACKUP_MAX_BYTES)
+    throw new RequestError(
+      "This journal-inclusive backup exceeds the 4 MB import limit. Export tracker data separately; your journal remains saved in your account.",
+      413,
+    );
   return new Response(json, {
     headers: {
       ...privateHeaders,
@@ -93,41 +97,32 @@ export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => {
   });
 });
 
-export const POST = defineRoute(
-  { kind: "write" },
-  async ({ request, user, startedAt }) => {
-    const body = await readBody(request, BACKUP_REQUEST_MAX_BYTES);
-    let parsed: ReturnType<typeof parseImportRequest>;
-    try {
-      parsed = parseImportRequest(body);
-    } catch (error) {
-      if (error instanceof BackupError)
-        throw new RequestError(error.message, 400);
-      throw error;
-    }
-    const result = await importBackup(
-      user.id,
-      parsed.backup,
-      parsed.options,
-    );
-    // Import may have changed TrackerSettings; drop the cached row so the
-    // next /api/settings read reflects the new target.
-    if (!parsed.options.preview) invalidateSettings(user.id);
-    audit("backup.import", user.id, {
-      ms: Date.now() - startedAt,
-      meta: {
-        mode: parsed.options.mode,
-        preview: parsed.options.preview ? 1 : 0,
-      },
+export const POST = defineRoute({ kind: "write" }, async ({ request, user, startedAt }) => {
+  const body = await readBody(request, BACKUP_REQUEST_MAX_BYTES);
+  let parsed: ReturnType<typeof parseImportRequest>;
+  try {
+    parsed = parseImportRequest(body);
+  } catch (error) {
+    if (error instanceof BackupError) throw new RequestError(error.message, 400);
+    throw error;
+  }
+  const result = await importBackup(user.id, parsed.backup, parsed.options);
+  // Import may have changed TrackerSettings; drop the cached row so the
+  // next /api/settings read reflects the new target.
+  if (!parsed.options.preview) invalidateSettings(user.id);
+  audit("backup.import", user.id, {
+    ms: Date.now() - startedAt,
+    meta: {
+      mode: parsed.options.mode,
+      preview: parsed.options.preview ? 1 : 0,
+    },
+  });
+  if (parsed.options.legacyRequest && parsed.options.preview)
+    return ok({
+      ...result,
+      total: "total" in result ? result.total : undefined,
+      newRecords: "importable" in result ? result.importable : undefined,
+      duplicates: "skippedDuplicates" in result ? result.skippedDuplicates : undefined,
     });
-    if (parsed.options.legacyRequest && parsed.options.preview)
-      return ok({
-        ...result,
-        total: "total" in result ? result.total : undefined,
-        newRecords: "importable" in result ? result.importable : undefined,
-        duplicates:
-          "skippedDuplicates" in result ? result.skippedDuplicates : undefined,
-      });
-    return { data: result };
-  },
-);
+  return { data: result };
+});

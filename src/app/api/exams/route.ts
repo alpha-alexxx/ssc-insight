@@ -6,12 +6,7 @@ import {
   saveTrackerSettings,
   tierKeyResolves,
 } from "@/lib/exam-settings";
-import {
-  BUILT_IN_EXAMS,
-  CUSTOM_FIRST_TIER_ID,
-  parseTierKey,
-  patternMaxScore,
-} from "@/lib/exams";
+import { BUILT_IN_EXAMS, CUSTOM_FIRST_TIER_ID, parseTierKey, patternMaxScore } from "@/lib/exams";
 import { resolveWorkspaceTargets } from "@/lib/target-settings";
 import { markingSchema } from "@/lib/domain";
 import { database } from "@/lib/db";
@@ -85,12 +80,10 @@ function assignTierIds(
       id = CUSTOM_FIRST_TIER_ID;
     } else {
       let n = index + 1;
-      while (used.has(`t${n}`) || existing?.some((t) => t.id === `t${n}`))
-        n += 1;
+      while (used.has(`t${n}`) || existing?.some((t) => t.id === `t${n}`)) n += 1;
       id = `t${n}`;
     }
-    if (used.has(id))
-      throw new RequestError(`Duplicate tier id: ${id}`, 400);
+    if (used.has(id)) throw new RequestError(`Duplicate tier id: ${id}`, 400);
     used.add(id);
     out.push({
       id,
@@ -108,11 +101,7 @@ function assignTierIds(
  * the add form, the settings panels and the performance views. */
 export const GET = defineRoute({ kind: "read" }, async ({ user }) => {
   const ctx = await loadExamContext(user.id);
-  const resolved = resolveWorkspaceTargets(
-    ctx.targets,
-    BUILT_IN_EXAMS,
-    ctx.customExams,
-  );
+  const resolved = resolveWorkspaceTargets(ctx.targets, BUILT_IN_EXAMS, ctx.customExams);
   return {
     data: {
       builtIn: BUILT_IN_EXAMS,
@@ -137,155 +126,138 @@ export const GET = defineRoute({ kind: "read" }, async ({ user }) => {
   };
 });
 
-export const POST = defineRoute(
-  { kind: "write" },
-  async ({ request, user }) => {
-    const input = customExamInputSchema.parse(await readBody(request));
-    const ctx = await loadExamContext(user.id);
-    if (ctx.customExams.length >= 20)
-      throw new RequestError(
-        "You already have 20 custom exams. Remove one first.",
-        400,
-      );
-    if (
-      ctx.customExams.some(
-        (exam) =>
-          exam.name.trim().toLowerCase() === input.name.trim().toLowerCase(),
-      )
+export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => {
+  const input = customExamInputSchema.parse(await readBody(request));
+  const ctx = await loadExamContext(user.id);
+  if (ctx.customExams.length >= 20)
+    throw new RequestError("You already have 20 custom exams. Remove one first.", 400);
+  if (
+    ctx.customExams.some(
+      (exam) => exam.name.trim().toLowerCase() === input.name.trim().toLowerCase(),
     )
-      throw new RequestError("An exam with this name already exists", 400);
-    // A trashed exam keeps its name so restore can never collide. Say so
-    // instead of letting the user hit an invisible wall.
-    const trashed = await database().customExam.findFirst({
-      where: {
-        userId: user.id,
-        deletedAt: { not: null },
-        name: { equals: input.name.trim(), mode: "insensitive" },
-      },
-      select: { id: true },
-    });
-    if (trashed)
-      throw new RequestError(
-        `An exam named “${input.name}” is in Trash. Restore it or delete it permanently first.`,
-        409,
-      );
-    const tiers = assignTierIds(input.tiers);
-    const row = await database().customExam.create({
-      data: {
-        userId: user.id,
-        name: input.name,
-        tiers,
-      },
-      select: { id: true },
-    });
-    invalidateSettings(user.id);
-    audit("exam.create", user.id, { sid: row.id });
-    return { data: { id: row.id }, status: 201 };
-  },
-);
-
-export const PUT = defineRoute(
-  { kind: "write" },
-  async ({ request, user }) => {
-    const input = customExamInputSchema.parse(await readBody(request));
-    if (!input.id) throw new RequestError("Custom exam id is required", 400);
-    const existing = await database().customExam.findFirst({
-      where: { id: input.id, userId: user.id, deletedAt: null },
-      select: { id: true },
-    });
-    if (!existing) throw new RequestError("Custom exam not found", 404);
-    const ctx = await loadExamContext(user.id);
-    if (
-      ctx.customExams.some(
-        (exam) =>
-          exam.id !== input.id &&
-          exam.name.trim().toLowerCase() === input.name.trim().toLowerCase(),
-      )
-    )
-      throw new RequestError("An exam with this name already exists", 400);
-    const trashed = await database().customExam.findFirst({
-      where: {
-        userId: user.id,
-        deletedAt: { not: null },
-        id: { not: input.id },
-        name: { equals: input.name.trim(), mode: "insensitive" },
-      },
-      select: { id: true },
-    });
-    if (trashed)
-      throw new RequestError(
-        `An exam named “${input.name}” is in Trash. Restore it or delete it permanently first.`,
-        409,
-      );
-    // Renames keep a tier's id stable when the label still matches, so
-    // attempts recorded under the old label keep resolving.
-    const previous = ctx.customExams.find((exam) => exam.id === input.id);
-    const tiers = assignTierIds(
-      input.tiers,
-      previous?.tiers.map((t) => ({ id: t.id, label: t.label })),
+  )
+    throw new RequestError("An exam with this name already exists", 400);
+  // A trashed exam keeps its name so restore can never collide. Say so
+  // instead of letting the user hit an invisible wall.
+  const trashed = await database().customExam.findFirst({
+    where: {
+      userId: user.id,
+      deletedAt: { not: null },
+      name: { equals: input.name.trim(), mode: "insensitive" },
+    },
+    select: { id: true },
+  });
+  if (trashed)
+    throw new RequestError(
+      `An exam named “${input.name}” is in Trash. Restore it or delete it permanently first.`,
+      409,
     );
-    await database().customExam.update({
-      where: { id: input.id, userId: user.id, deletedAt: null },
-      data: { name: input.name, tiers },
-    });
-    invalidateSettings(user.id);
-    audit("exam.update", user.id, { sid: input.id });
-    return { data: { id: input.id } };
-  },
-);
+  const tiers = assignTierIds(input.tiers);
+  const row = await database().customExam.create({
+    data: {
+      userId: user.id,
+      name: input.name,
+      tiers,
+    },
+    select: { id: true },
+  });
+  invalidateSettings(user.id);
+  audit("exam.create", user.id, { sid: row.id });
+  return { data: { id: row.id }, status: 201 };
+});
 
-export const DELETE = defineRoute(
-  { kind: "write" },
-  async ({ request, user }) => {
-    const body = (await readBody(request)) as { id?: unknown };
-    const id =
-      typeof body.id === "string" ? z.string().uuid().parse(body.id) : null;
-    if (!id) throw new RequestError("Custom exam id is required", 400);
-    const existing = await database().customExam.findFirst({
-      where: { id, userId: user.id, deletedAt: null },
-      select: { id: true },
-    });
-    if (!existing) throw new RequestError("Custom exam not found", 404);
-    // Attempts reference the exam id; a trashed exam would orphan their scope.
-    // Trashed attempts are counted deliberately: purging an attempt does not
-    // re-point it, and restoring one must never resolve to a missing exam.
-    // The one deliberate unfiltered read: live-or-trashed is the whole point.
-    // eslint-disable-next-line no-restricted-syntax
-    const attemptCount = await database().mockAttempt.count({
-      where: { userId: user.id, examId: id },
-    });
-    if (attemptCount > 0)
-      throw new RequestError(
-        `This exam still has ${attemptCount} logged mock${attemptCount === 1 ? "" : "s"}. Delete or reassign them first.`,
-        409,
-      );
-    // Soft delete. Scope falls back when this was the active exam, but
-    // enabledTiers and targets are left untouched: pruning here would make a
-    // restore lossy. They are pruned when the exam is permanently deleted.
-    await database().customExam.updateMany({
-      where: { id, userId: user.id, deletedAt: null },
-      data: { deletedAt: new Date() },
-    });
-    const ctx = await loadExamContext(user.id);
-    if (ctx.activeExamId === id) {
-      // The fallback must be a tier that is ENABLED and still resolves, or the
-      // next scope save would be rejected for an active tier outside the
-      // enabled set. Prefer any surviving enabled tier; CGL Tier 2 is the
-      // anchor only when nothing else is reachable.
-      const survivor = ctx.enabledTiers.find(
-        (key) =>
-          parseTierKey(key)?.examId !== id && tierKeyResolves(ctx, key),
-      );
-      const parsed = survivor ? parseTierKey(survivor) : null;
-      await saveTrackerSettings(user.id, {
-        ...ctx,
-        activeExamId: parsed?.examId ?? "cgl",
-        activeTierId: parsed?.tierId ?? "tier2",
-      });
-    }
-    invalidateSettings(user.id);
-    audit("exam.delete", user.id, { sid: id });
-    return { data: { id } };
-  },
-);
+export const PUT = defineRoute({ kind: "write" }, async ({ request, user }) => {
+  const input = customExamInputSchema.parse(await readBody(request));
+  if (!input.id) throw new RequestError("Custom exam id is required", 400);
+  const existing = await database().customExam.findFirst({
+    where: { id: input.id, userId: user.id, deletedAt: null },
+    select: { id: true },
+  });
+  if (!existing) throw new RequestError("Custom exam not found", 404);
+  const ctx = await loadExamContext(user.id);
+  if (
+    ctx.customExams.some(
+      (exam) =>
+        exam.id !== input.id && exam.name.trim().toLowerCase() === input.name.trim().toLowerCase(),
+    )
+  )
+    throw new RequestError("An exam with this name already exists", 400);
+  const trashed = await database().customExam.findFirst({
+    where: {
+      userId: user.id,
+      deletedAt: { not: null },
+      id: { not: input.id },
+      name: { equals: input.name.trim(), mode: "insensitive" },
+    },
+    select: { id: true },
+  });
+  if (trashed)
+    throw new RequestError(
+      `An exam named “${input.name}” is in Trash. Restore it or delete it permanently first.`,
+      409,
+    );
+  // Renames keep a tier's id stable when the label still matches, so
+  // attempts recorded under the old label keep resolving.
+  const previous = ctx.customExams.find((exam) => exam.id === input.id);
+  const tiers = assignTierIds(
+    input.tiers,
+    previous?.tiers.map((t) => ({ id: t.id, label: t.label })),
+  );
+  await database().customExam.update({
+    where: { id: input.id, userId: user.id, deletedAt: null },
+    data: { name: input.name, tiers },
+  });
+  invalidateSettings(user.id);
+  audit("exam.update", user.id, { sid: input.id });
+  return { data: { id: input.id } };
+});
 
+export const DELETE = defineRoute({ kind: "write" }, async ({ request, user }) => {
+  const body = (await readBody(request)) as { id?: unknown };
+  const id = typeof body.id === "string" ? z.string().uuid().parse(body.id) : null;
+  if (!id) throw new RequestError("Custom exam id is required", 400);
+  const existing = await database().customExam.findFirst({
+    where: { id, userId: user.id, deletedAt: null },
+    select: { id: true },
+  });
+  if (!existing) throw new RequestError("Custom exam not found", 404);
+  // Attempts reference the exam id; a trashed exam would orphan their scope.
+  // Trashed attempts are counted deliberately: purging an attempt does not
+  // re-point it, and restoring one must never resolve to a missing exam.
+  // The one deliberate unfiltered read: live-or-trashed is the whole point.
+  // eslint-disable-next-line no-restricted-syntax
+  const attemptCount = await database().mockAttempt.count({
+    where: { userId: user.id, examId: id },
+  });
+  if (attemptCount > 0)
+    throw new RequestError(
+      `This exam still has ${attemptCount} logged mock${attemptCount === 1 ? "" : "s"}. Delete or reassign them first.`,
+      409,
+    );
+  // Soft delete. Scope falls back when this was the active exam, but
+  // enabledTiers and targets are left untouched: pruning here would make a
+  // restore lossy. They are pruned when the exam is permanently deleted.
+  await database().customExam.updateMany({
+    where: { id, userId: user.id, deletedAt: null },
+    data: { deletedAt: new Date() },
+  });
+  const ctx = await loadExamContext(user.id);
+  if (ctx.activeExamId === id) {
+    // The fallback must be a tier that is ENABLED and still resolves, or the
+    // next scope save would be rejected for an active tier outside the
+    // enabled set. Prefer any surviving enabled tier; CGL Tier 2 is the
+    // anchor only when nothing else is reachable.
+    const survivor = ctx.enabledTiers.find(
+      (key) => parseTierKey(key)?.examId !== id && tierKeyResolves(ctx, key),
+    );
+    const parsed = survivor ? parseTierKey(survivor) : null;
+    await saveTrackerSettings(user.id, {
+      ...ctx,
+      activeExamId: parsed?.examId ?? "cgl",
+      activeTierId: parsed?.tierId ?? "tier2",
+    });
+  }
+  invalidateSettings(user.id);
+  audit("exam.delete", user.id, { sid: id });
+  return { data: { id } };
+});

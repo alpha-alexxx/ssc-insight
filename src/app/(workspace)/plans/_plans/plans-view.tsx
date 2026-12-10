@@ -73,19 +73,14 @@ export function PlansView({
     setImportSeq((seq) => seq + 1);
     setImportOpen(true);
   };
-  const [editor, setEditor] = useState<
-    { planId: string; item: PlanItemView | null } | null
-  >(null);
+  const [editor, setEditor] = useState<{ planId: string; item: PlanItemView | null } | null>(null);
   const [confirm, setConfirm] = useState<PlanView | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const rows = useMemo(() => plans, [plans]);
   const totals = useMemo(() => {
     const items = plans.reduce((sum, plan) => sum + plan.items.length, 0);
-    const done = plans.reduce(
-      (sum, plan) => sum + planSummary(plan.items).done,
-      0,
-    );
+    const done = plans.reduce((sum, plan) => sum + planSummary(plan.items).done, 0);
     return { plans: plans.length, items, done };
   }, [plans]);
 
@@ -142,16 +137,11 @@ export function PlansView({
     [],
   );
 
-  const openItem = (planId: string, item: PlanItemView | null) =>
-    setEditor({ planId, item });
+  const openItem = (planId: string, item: PlanItemView | null) => setEditor({ planId, item });
 
   const saveItem = async (targetPlanId: string, values: PlanItemDraft) => {
     if (editor?.item) {
-      const ok = await updateItem(
-        editor.item.planId,
-        editor.item.id,
-        values as PlanItemPatchInput,
-      );
+      const ok = await updateItem(editor.item.planId, editor.item.id, values as PlanItemPatchInput);
       if (ok) toast.success("Schedule row saved", { description: values.title });
       return ok;
     }
@@ -221,10 +211,18 @@ export function PlansView({
       )}
 
       {loading && plans.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-border bg-card p-4 sm:p-6" role="status" aria-label="Loading your custom schedules">
+        <div
+          className="mt-6 rounded-2xl border border-border bg-card p-4 sm:p-6"
+          role="status"
+          aria-label="Loading your custom schedules"
+        >
           <span className="sr-only">Loading your custom schedules…</span>
           <Skeleton className="h-9 w-56" />
-          <div className="mt-4 flex flex-col gap-2">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-12" />)}</div>
+          <div className="mt-4 flex flex-col gap-2">
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} className="h-12" />
+            ))}
+          </div>
         </div>
       ) : !loading && plans.length === 0 ? (
         <div className="mt-6 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)] sm:p-8">
@@ -380,27 +378,18 @@ function PlanDetail({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[12px] text-muted-foreground">
           {longDate(plan.startDate)}
-          {plan.endDate !== plan.startDate ? ` – ${longDate(plan.endDate)}` : ""} ·{" "}
-          {summary.done} of {summary.total} done
+          {plan.endDate !== plan.startDate ? ` – ${longDate(plan.endDate)}` : ""} · {summary.done}{" "}
+          of {summary.total} done
           {plan.notes ? ` · ${plan.notes}` : ""}
         </p>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={onAddItem}>
             <PlainIcon name="plus" size={13} /> Add row
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onOpenCalendar(plan.startDate)}
-          >
+          <Button variant="ghost" size="sm" onClick={() => onOpenCalendar(plan.startDate)}>
             Open on calendar
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-destructive"
-            onClick={onDeletePlan}
-          >
+          <Button variant="ghost" size="sm" className="text-destructive" onClick={onDeletePlan}>
             Delete
           </Button>
         </div>
@@ -413,10 +402,7 @@ function PlanDetail({
           </h3>
           <ul className="mt-1 border-t border-border">
             {items.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-start gap-2 border-b border-border/60 py-1.5"
-              >
+              <li key={item.id} className="flex items-start gap-2 border-b border-border/60 py-1.5">
                 <button
                   type="button"
                   onClick={() => onOpenItem(item)}

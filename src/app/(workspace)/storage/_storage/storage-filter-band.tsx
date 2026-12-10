@@ -1,18 +1,9 @@
 "use client";
 
 import * as React from "react";
-import {
-  FilterBar,
-  type Filter,
-  type FilterField,
-} from "@/components/filter-bar";
+import { FilterBar, type Filter, type FilterField } from "@/components/filter-bar";
 import { Select } from "@/components/select";
-import {
-  BUCKET_META,
-  CLOUD_BUCKETS,
-  bucketForKind,
-  isBucket,
-} from "@/lib/storage/kind-buckets";
+import { BUCKET_META, CLOUD_BUCKETS, bucketForKind, isBucket } from "@/lib/storage/kind-buckets";
 import { CLOUD_KIND_LABELS } from "@/lib/storage/file-view";
 import {
   SORT_LABELS,
@@ -127,10 +118,7 @@ function filtersFrom(view: StorageViewQuery): Filter[] {
   return out;
 }
 
-function queryFrom(
-  filters: Filter[],
-  current: StorageViewQuery,
-): StorageViewQuery {
+function queryFrom(filters: Filter[], current: StorageViewQuery): StorageViewQuery {
   const next: StorageViewQuery = {
     ...current,
     kind: [],
@@ -145,9 +133,7 @@ function queryFrom(
       if (filter.op === "is") next.kind = values;
       else next.kindNot = values;
     } else if (filter.field === "source") {
-      const sources = values.filter(
-        (value): value is StorageSource => value in SOURCE_LABELS,
-      );
+      const sources = values.filter((value): value is StorageSource => value in SOURCE_LABELS);
       if (filter.op === "is") next.source = sources;
       else next.sourceNot = sources;
     }
@@ -242,12 +228,7 @@ export function StorageFilterBand({
                 onClick={onClearSearch}
                 className="grid size-4 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               >
-                <svg
-                  viewBox="0 0 12 12"
-                  className="size-2.5"
-                  fill="none"
-                  aria-hidden="true"
-                >
+                <svg viewBox="0 0 12 12" className="size-2.5" fill="none" aria-hidden="true">
                   <path
                     d="M3 3l6 6M9 3l-6 6"
                     stroke="currentColor"

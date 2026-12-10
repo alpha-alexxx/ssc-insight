@@ -27,6 +27,9 @@ export type { AwayOptions };
 export { isAway, undoAway };
 
 /** Removes the element. Resolves true once it has gone (it stays hidden in place until you remove it), or false if undoAway brought it back first. */
-export function sandAway(element: HTMLElement | null | undefined, options?: AwayOptions): Promise<boolean> {
+export function sandAway(
+  element: HTMLElement | null | undefined,
+  options?: AwayOptions,
+): Promise<boolean> {
   return playAway(element, "sand", options);
 }

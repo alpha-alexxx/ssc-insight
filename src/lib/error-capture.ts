@@ -2,10 +2,7 @@ import "server-only";
 import { database } from "./db";
 import type { AccountUser } from "./auth/session-policy";
 import type { ErrorLogSeverity, ErrorLogType } from "./error-log-core";
-import {
-  errorFingerprint,
-  severityForError,
-} from "./error-log-fingerprint";
+import { errorFingerprint, severityForError } from "./error-log-fingerprint";
 
 /**
  * Error capture — the one place an error becomes a database row.
@@ -154,9 +151,7 @@ export async function captureClientError(
   },
 ): Promise<{ id: string; created: boolean } | null> {
   const stack = input.componentStack
-    ? [input.stackTrace, "-- component stack --", input.componentStack]
-        .filter(Boolean)
-        .join("\n\n")
+    ? [input.stackTrace, "-- component stack --", input.componentStack].filter(Boolean).join("\n\n")
     : input.stackTrace;
   return recordError({
     userId: user.id,

@@ -36,7 +36,15 @@ export interface TooltipProps {
 let last: { x: number; y: number; at: number } | null = null;
 const WARM_MS = 450;
 
-export function Tooltip({ children, content, shortcut, side = "top", align = "center", delay = 500, disabled }: TooltipProps) {
+export function Tooltip({
+  children,
+  content,
+  shortcut,
+  side = "top",
+  align = "center",
+  delay = 500,
+  disabled,
+}: TooltipProps) {
   const reduced = useInteractionReducedMotion();
   const anchor = React.useRef<HTMLSpanElement>(null);
   const surface = React.useRef<HTMLDivElement>(null);
@@ -55,10 +63,11 @@ export function Tooltip({ children, content, shortcut, side = "top", align = "ce
     if (now || isWarm) {
       setWarm(isWarm);
       setOpen(true);
-    } else timer.current = window.setTimeout(() => {
-      setWarm(false);
-      setOpen(true);
-    }, delay);
+    } else
+      timer.current = window.setTimeout(() => {
+        setWarm(false);
+        setOpen(true);
+      }, delay);
   };
   const hide = () => {
     window.clearTimeout(timer.current);
@@ -87,10 +96,18 @@ export function Tooltip({ children, content, shortcut, side = "top", align = "ce
     const f = from.current;
     if (!el || !f || !place.ready || reduced) return;
     from.current = null;
-    el.animate([{ transform: `translate(${f.x - place.x}px, ${f.y - place.y}px)` }, { transform: "none" }], { duration: 300, easing: EASE_OUT });
+    el.animate(
+      [{ transform: `translate(${f.x - place.x}px, ${f.y - place.y}px)` }, { transform: "none" }],
+      { duration: 300, easing: EASE_OUT },
+    );
   }, [place.ready, place.x, place.y, reduced]);
 
-  const pose = warm ? { opacity: shown ? 1 : 0, transition: reduced ? "none" : `opacity ${shown ? 120 : 140}ms ${EASE_OUT}` } : enterStyle(shown, place.side, reduced);
+  const pose = warm
+    ? {
+        opacity: shown ? 1 : 0,
+        transition: reduced ? "none" : `opacity ${shown ? 120 : 140}ms ${EASE_OUT}`,
+      }
+    : enterStyle(shown, place.side, reduced);
 
   return (
     <>
@@ -104,7 +121,9 @@ export function Tooltip({ children, content, shortcut, side = "top", align = "ce
         onBlur={hide}
         onKeyDown={(e) => e.key === "Escape" && hide()}
       >
-        {React.cloneElement(children, { "aria-describedby": open ? id : children.props["aria-describedby"] })}
+        {React.cloneElement(children, {
+          "aria-describedby": open ? id : children.props["aria-describedby"],
+        })}
       </span>
       {mounted &&
         createPortal(
@@ -116,7 +135,9 @@ export function Tooltip({ children, content, shortcut, side = "top", align = "ce
             style={{ ...vars, left: place.x, top: place.y, transformOrigin: place.origin, ...pose }}
           >
             {content}
-            {shortcut && <kbd className="font-mono text-[10.5px] text-background/60">{shortcut}</kbd>}
+            {shortcut && (
+              <kbd className="font-mono text-[10.5px] text-background/60">{shortcut}</kbd>
+            )}
           </div>,
           document.body,
         )}

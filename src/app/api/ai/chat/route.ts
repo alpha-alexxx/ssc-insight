@@ -4,20 +4,12 @@ import { aiNotConfigured, AiError, aiProviderError } from "@/lib/ai/errors";
 import { encodeNdjson } from "@/lib/ai/ndjson";
 import { chatMessages } from "@/lib/ai/prompts";
 import { AI_VIEWS } from "@/lib/ai/client-types";
-import {
-  CONTEXT_TOKEN_ESTIMATE,
-  chargedForAiFailure,
-  reservationTokens,
-} from "@/lib/ai/quota";
+import { CONTEXT_TOKEN_ESTIMATE, chargedForAiFailure, reservationTokens } from "@/lib/ai/quota";
 import { createAiProvider } from "@/lib/ai/provider";
 import { resolveAiConfig } from "@/lib/ai/resolve";
 import { outputReserveForSource } from "@/lib/ai/resolve-core";
 import { aiLimits, loadAiBundle } from "@/lib/ai/server";
-import {
-  releaseSafely,
-  reserveAiUsage,
-  settleSafely,
-} from "@/lib/ai/usage";
+import { releaseSafely, reserveAiUsage, settleSafely } from "@/lib/ai/usage";
 import { requireUser } from "@/lib/auth/require-user";
 import { captureServerError } from "@/lib/error-capture";
 import type { AccountUser } from "@/lib/auth/session-policy";
@@ -118,10 +110,7 @@ export async function POST(request: Request) {
         "Those images are too large. Attach one or two screenshots.",
         413,
       );
-    const images = [
-      ...(await resolveImageIds(userId, imageIds)),
-      ...inlineImages,
-    ];
+    const images = [...(await resolveImageIds(userId, imageIds)), ...inlineImages];
     const historyChars = body.messages.reduce(
       (total, message) => total + message.content.length,
       0,
@@ -140,9 +129,7 @@ export async function POST(request: Request) {
       protocol: config.protocol,
       limits: aiLimits(config),
       reservedTokens: reservationTokens({
-        promptText: body.messages
-          .map((message) => message.content)
-          .join("\n"),
+        promptText: body.messages.map((message) => message.content).join("\n"),
         contextTokens: CONTEXT_TOKEN_ESTIMATE + 2_000,
         outputTokens: outputReserveForSource(resolved.source),
         providerCalls: 1,
@@ -239,14 +226,8 @@ export async function POST(request: Request) {
             truncated: result.truncated,
           });
         } catch (error) {
-          const code =
-            error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
-          await settle(
-            code === "AI_ABORTED" ? "aborted" : "error",
-            undefined,
-            code,
-            error,
-          );
+          const code = error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
+          await settle(code === "AI_ABORTED" ? "aborted" : "error", undefined, code, error);
           if (!(error instanceof AiError))
             console.error("AI chat failed", {
               name: error instanceof Error ? error.name : "UnknownError",
@@ -258,14 +239,10 @@ export async function POST(request: Request) {
             send({
               type: "error",
               code,
-              message:
-                error instanceof AiError
-                  ? error.message
-                  : aiProviderError().message,
+              message: error instanceof AiError ? error.message : aiProviderError().message,
               // Without this the client cannot tell the user how long to wait —
               // a provider 429 arrives with a Retry-After worth showing.
-              retryAfter:
-                error instanceof AiError ? error.retryAfterSeconds : undefined,
+              retryAfter: error instanceof AiError ? error.retryAfterSeconds : undefined,
             });
           } catch {
             // The client is already gone.

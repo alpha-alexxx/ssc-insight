@@ -71,11 +71,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function SharedFilePage({
-  params,
-}: {
-  params: Promise<{ token: string }>;
-}) {
+export default async function SharedFilePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const config = storageConfig();
   const share = config.enabled ? await resolvePublicShare(token) : null;
@@ -121,10 +117,7 @@ export default async function SharedFilePage({
 
   return (
     <Shell>
-      <section
-        aria-labelledby="shared-file-title"
-        className="w-full max-w-[720px]"
-      >
+      <section aria-labelledby="shared-file-title" className="w-full max-w-[720px]">
         <div className={CARD}>
           {/* State edge: accent while the link signs, neutral otherwise. */}
           <div
@@ -155,9 +148,7 @@ export default async function SharedFilePage({
                   </span>
                   <span>{fileKind}</span>
                   <Dot />
-                  <span className="tabular-nums">
-                    {formatBytes(share.file.byteSize)}
-                  </span>
+                  <span className="tabular-nums">{formatBytes(share.file.byteSize)}</span>
                   <Dot />
                   {share.expiresAt ? (
                     <span>
@@ -267,9 +258,7 @@ function StatusCard({ title, body }: { title: string; body: string }) {
             {title}
           </h1>
 
-          <p className="mt-1.5 max-w-[36ch] text-[13px] leading-5 text-muted-foreground">
-            {body}
-          </p>
+          <p className="mt-1.5 max-w-[36ch] text-[13px] leading-5 text-muted-foreground">{body}</p>
 
           <Link href="/" className={`${BTN_PRIMARY} mt-5 w-full`}>
             Go to SSC Insight

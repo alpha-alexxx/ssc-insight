@@ -69,8 +69,7 @@ export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => {
   let parentId: string | null = null;
   if (parsed.parent) {
     const parent = await getOwnedFolder(user.id, parsed.parent);
-    if (!parent)
-      throw new StorageError("STORAGE_FOLDER_NOT_FOUND", "That folder is gone.", 404);
+    if (!parent) throw new StorageError("STORAGE_FOLDER_NOT_FOUND", "That folder is gone.", 404);
     parentId = parent.id;
   }
 

@@ -67,10 +67,7 @@ test("canonical request lists headers lowercased, sorted, one per line", () => {
   assert.equal(lines[4], "host:bucket.s3.us-west-004.backblazeb2.com");
   assert.equal(lines[5], `x-amz-content-sha256:${sha256Hex("hello")}`);
   assert.equal(lines[6], "x-amz-date:20261202T091500Z");
-  assert.equal(
-    signedHeaders,
-    "content-type;host;x-amz-content-sha256;x-amz-date",
-  );
+  assert.equal(signedHeaders, "content-type;host;x-amz-content-sha256;x-amz-date");
   // The payload hash is the final line, unprefixed.
   assert.equal(lines.at(-1), sha256Hex("hello"));
 });
@@ -89,10 +86,7 @@ test("query parameters are encoded and sorted by encoded key", () => {
     method: "GET",
     query: { "X-Amz-Date": "20261202T091500Z", "X-Amz-Expires": "300" },
   });
-  assert.equal(
-    canonicalQuery,
-    "X-Amz-Date=20261202T091500Z&X-Amz-Expires=300",
-  );
+  assert.equal(canonicalQuery, "X-Amz-Date=20261202T091500Z&X-Amz-Expires=300");
   assert.ok(request.includes("\n" + canonicalQuery + "\n"));
 });
 

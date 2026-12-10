@@ -57,10 +57,7 @@ export const GET = defineRoute(
     kind: "read",
     onError: (error, _userId, startedAt) => {
       audit("trash.cleanup", undefined, {
-        outcome:
-          error instanceof RequestError && error.status === 429
-            ? "denied"
-            : "error",
+        outcome: error instanceof RequestError && error.status === 429 ? "denied" : "error",
         ms: Date.now() - startedAt,
       });
     },
@@ -68,13 +65,8 @@ export const GET = defineRoute(
   async ({ request, startedAt }) => {
     const expected = envTrimmed(serverEnv(), "CRON_SECRET");
     // Fail closed. An unset secret must never mean "open to the internet".
-    if (!expected)
-      throw new RequestError(
-        "Cleanup is not configured on this deployment.",
-        503,
-      );
-    if (!secretMatches(bearerToken(request), expected))
-      throw new RequestError("Unauthorized", 401);
+    if (!expected) throw new RequestError("Cleanup is not configured on this deployment.", 503);
+    if (!secretMatches(bearerToken(request), expected)) throw new RequestError("Unauthorized", 401);
 
     const totals: CleanupResult = {
       journals: 0,

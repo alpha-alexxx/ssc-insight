@@ -31,15 +31,14 @@ export function PrivacySection() {
             Your account is the boundary. Your file is the way out.
           </h2>
           <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-muted-foreground">
-            Google or email sign-in, isolated records, and no shared surface
-            anywhere. When you want another account, one JSON file moves the
-            study record without moving the login identity.
+            Google or email sign-in, isolated records, and no shared surface anywhere. When you want
+            another account, one JSON file moves the study record without moving the login identity.
           </p>
           <div className="mt-7 flex items-start gap-3 rounded-[var(--radius-card)] border border-border bg-card p-4">
             <PlainIcon name="shield" size={20} tone="foreground" className="mt-0.5 shrink-0" />
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Your optional AI key is sealed with AES-256-GCM before storage,
-              excluded from backups, and shown back only as its last four characters.
+              Your optional AI key is sealed with AES-256-GCM before storage, excluded from backups,
+              and shown back only as its last four characters.
             </p>
           </div>
         </div>
@@ -59,15 +58,23 @@ export function PrivacySection() {
                   </h3>
                   <ul className="mt-5 divide-y divide-border border-y border-border">
                     {PRIVATE_POINTS.map((point) => (
-                      <li key={point} className="flex items-start gap-3 py-3 text-sm leading-relaxed text-muted-foreground">
-                        <PlainIcon name="check" size={16} tone="primary" className="mt-0.5 shrink-0" />
+                      <li
+                        key={point}
+                        className="flex items-start gap-3 py-3 text-sm leading-relaxed text-muted-foreground"
+                      >
+                        <PlainIcon
+                          name="check"
+                          size={16}
+                          tone="primary"
+                          className="mt-0.5 shrink-0"
+                        />
                         {point}
                       </li>
                     ))}
                   </ul>
                   <p className="mt-5 text-[13px] leading-relaxed text-muted-foreground">
-                    AI is optional and read-only. It cannot create, edit or
-                    schedule a mock, and every table, chart and plan day works without it.
+                    AI is optional and read-only. It cannot create, edit or schedule a mock, and
+                    every table, chart and plan day works without it.
                   </p>
                 </div>
               ),
@@ -83,15 +90,23 @@ export function PrivacySection() {
                   </h3>
                   <ul className="mt-5 divide-y divide-border border-y border-border">
                     {PORTABLE_POINTS.map((point) => (
-                      <li key={point} className="flex items-start gap-3 py-3 text-sm leading-relaxed text-muted-foreground">
-                        <PlainIcon name="fileCheck" size={16} tone="primary" className="mt-0.5 shrink-0" />
+                      <li
+                        key={point}
+                        className="flex items-start gap-3 py-3 text-sm leading-relaxed text-muted-foreground"
+                      >
+                        <PlainIcon
+                          name="fileCheck"
+                          size={16}
+                          tone="primary"
+                          className="mt-0.5 shrink-0"
+                        />
                         {point}
                       </li>
                     ))}
                   </ul>
                   <p className="mt-5 text-[13px] leading-relaxed text-muted-foreground">
-                    Export from the old account, sign in to the other one, then
-                    import. Planner restore always merges and never deletes completed work.
+                    Export from the old account, sign in to the other one, then import. Planner
+                    restore always merges and never deletes completed work.
                   </p>
                 </div>
               ),

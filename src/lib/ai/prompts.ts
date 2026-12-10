@@ -64,10 +64,7 @@ const FALLBACK_SHAPE: PatternShape = {
 function paperLabel(shape: PatternShape, examName: string) {
   return {
     exam: safeLabel(examName, 80),
-    tier: safeLabel(
-      shape.tierLabel ?? tierLabelFor(shape.examId, shape.tierId),
-      40,
-    ),
+    tier: safeLabel(shape.tierLabel ?? tierLabelFor(shape.examId, shape.tierId), 40),
   };
 }
 
@@ -100,14 +97,15 @@ export function sscRulesFor(shape: PatternShape, examName: string): string {
           (s) =>
             `${SUBJECTS[s.subjectId].name} ${s.questions} questions (${marksFor(s.questions, shape.marking.correct)} marks)`,
         )
-        .join(", ")} ${qualifying.length === 1 ? "is" : "are"} qualifying: scored separately, a pass/fail gate, and excluded from the ${meritMax}-mark merit total and from subject merit averages.`,
+        .join(
+          ", ",
+        )} ${qualifying.length === 1 ? "is" : "are"} qualifying: scored separately, a pass/fail gate, and excluded from the ${meritMax}-mark merit total and from subject merit averages.`,
     );
   }
 
   for (const section of shape.sections) {
     const questions = section.subjectIds.reduce(
-      (sum, id) =>
-        sum + (shape.subjects.find((s) => s.subjectId === id)?.questions ?? 0),
+      (sum, id) => sum + (shape.subjects.find((s) => s.subjectId === id)?.questions ?? 0),
       0,
     );
     lines.push(
@@ -119,9 +117,7 @@ export function sscRulesFor(shape: PatternShape, examName: string): string {
     );
   }
   if (!shape.sections.length)
-    lines.push(
-      "- This tier has no sectional split; a sectional mock cannot exist for it.",
-    );
+    lines.push("- This tier has no sectional split; a sectional mock cannot exist for it.");
 
   lines.push(
     `- Scoring: +${shape.marking.correct} per correct${
@@ -157,16 +153,13 @@ function sanitizeContextPayload(context: AiContext): AiContext {
     },
     recentFullMocks: context.recentFullMocks.map((mock) => ({
       ...mock,
-      platform:
-        mock.platform == null ? mock.platform : safeLabel(mock.platform, 80),
+      platform: mock.platform == null ? mock.platform : safeLabel(mock.platform, 80),
     })),
   };
 }
 
 function contextBlock(context: AiContext) {
-  const json = escapeJsonAngleBrackets(
-    JSON.stringify(sanitizeContextPayload(context)),
-  );
+  const json = escapeJsonAngleBrackets(JSON.stringify(sanitizeContextPayload(context)));
   return `<tracker_context>\n${json}\n</tracker_context>`;
 }
 
@@ -188,9 +181,7 @@ function sanitizeHistory(history: AiMessage[]): AiMessage[] {
     return {
       role: message.role,
       content: message.content.map((part) =>
-        part.type === "text"
-          ? { type: "text" as const, text: stripUnsafeChars(part.text) }
-          : part,
+        part.type === "text" ? { type: "text" as const, text: stripUnsafeChars(part.text) } : part,
       ),
     };
   });
@@ -388,10 +379,7 @@ ${contextBlock(context)}${screenBlock(screen)}`,
 
 /** Attach validated data-URL images to the newest user turn as content
  * parts. Without images the turns pass through untouched. */
-function attachImages(
-  turns: AiMessage[],
-  images?: string[],
-): AiMessage[] {
+function attachImages(turns: AiMessage[], images?: string[]): AiMessage[] {
   if (!images?.length) return turns;
   for (let index = turns.length - 1; index >= 0; index -= 1) {
     if (turns[index]!.role !== "user") continue;
@@ -442,9 +430,7 @@ export function extractionMessages(
   // Unpredictable delimiter: the report cannot close it because it cannot know
   // the value, and every token inside the report is kept verbatim as data.
   const tag = `report_${crypto.randomUUID().replaceAll("-", "")}`;
-  const meritIds = shape.subjects
-    .filter((s) => !s.qualifying)
-    .map((s) => s.subjectId);
+  const meritIds = shape.subjects.filter((s) => !s.qualifying).map((s) => s.subjectId);
   const qualifying = shape.subjects.filter((s) => s.qualifying);
 
   return [
@@ -492,20 +478,20 @@ Layout cases that must not be guessed:
 Mock type:
 - full: explicitly labelled as a full mock OR the same report contains every merit-bearing subject row of this tier (${meritIds.join(", ")}).${qualifying.length ? ` ${qualifying.map((s) => s.subjectId).join(", ")} may additionally appear.` : ""}
 - sectional: ${
-  shape.sections.length
-    ? `explicitly labelled as a section/sectional OR the rows are exactly one of this tier's sections (${shape.sections
-        .map((section) => section.subjectIds.join("+"))
-        .join(" or ")}).`
-    : `this tier has no sectional split; never output "sectional" for it.`
-}
+        shape.sections.length
+          ? `explicitly labelled as a section/sectional OR the rows are exactly one of this tier's sections (${shape.sections
+              .map((section) => section.subjectIds.join("+"))
+              .join(" or ")}).`
+          : `this tier has no sectional split; never output "sectional" for it.`
+      }
 - subject: exactly one recognized subject.
 - Any other multi-subject subset is null. Do not guess from "mock", an overall score, or a maximum alone.
 - For an established full mock, questions may be null; the server applies the standard counts for this exam tier. For subject/sectional mocks, copy explicit question counts or null.${
-  qualifying.length
-    ? `
+        qualifying.length
+          ? `
 - ${qualifying.map((s) => SUBJECTS[s.subjectId].name).join(", ")} ${qualifying.length === 1 ? "is" : "are"} qualifying and separate from the merit total. It can also be a standalone subject mock.`
-    : ""
-}
+          : ""
+      }
 
 Metadata:
 - name is an explicitly labelled Mock Name, Test Name, Exam Name, Test Title, Exam Title, Mock, Test, or Series title. Never use candidate/student/user name as name.
@@ -633,9 +619,7 @@ export function planExtractionMessages(input: {
   // The file name is a user-controlled label, so it never enters the tag; it is
   // sanitised and quoted as one line of prompt prose instead.
   const fileLabel = safeLabel(input.fileName || "planning document", 120);
-  const startDate = input.planStartDate
-    ? safeLabel(input.planStartDate, 40)
-    : null;
+  const startDate = input.planStartDate ? safeLabel(input.planStartDate, 40) : null;
   const kinds = PLAN_KINDS.join(" | ");
   const subjects = planSubjects.join(" | ");
 
@@ -665,10 +649,10 @@ Field vocabulary (examples, not an exhaustive list):
 - notes: only when the document states something about that row — a page range, a chapter, a room, an instruction addressed to that task. One line, at most 2,000 characters. Otherwise null. Never move the document's general instructions into notes.
 - dayNumber: the printed day label ("Day 12", "D12") as a whole number. Null when the document prints none. A row may carry both a date and a day number when both are printed.
 - date: the printed date as YYYY-MM-DD. ${
-    startDate
-      ? `The user says this plan starts on ${startDate}; when the document prints only day numbers, copy ${startDate} into planStartDate so the app can resolve them.`
-      : "When the document states the date the plan starts, copy it into planStartDate. Otherwise null."
-  }
+        startDate
+          ? `The user says this plan starts on ${startDate}; when the document prints only day numbers, copy ${startDate} into planStartDate so the app can resolve them.`
+          : "When the document states the date the plan starts, copy it into planStartDate. Otherwise null."
+      }
 
 Hard rules:
 - Never invent a date, a time, a duration, a link, or a subject. A value the document does not print stays null. Null is always better than a plausible guess.
@@ -724,9 +708,7 @@ export function rewriteMessages(input: {
 }): AiMessage[] {
   const tag = `passage_${crypto.randomUUID().replaceAll("-", "")}`;
   // One line, so a stray newline cannot impersonate a second instruction.
-  const instruction = input.instruction
-    ? safeLabel(input.instruction, 400)
-    : null;
+  const instruction = input.instruction ? safeLabel(input.instruction, 400) : null;
   return [
     {
       role: "system",
@@ -747,9 +729,13 @@ Rules for the rewrite:
     {
       role: "user",
       content: `${instruction ? `Instruction: ${instruction}\n\n` : ""}${
-        input.before ? `Text before the passage (context only, do not rewrite):\n${input.before}\n\n` : ""
+        input.before
+          ? `Text before the passage (context only, do not rewrite):\n${input.before}\n\n`
+          : ""
       }The passage to rewrite:\n<${tag}>\n${input.text}\n</${tag}>${
-        input.after ? `\n\nText after the passage (context only, do not rewrite):\n${input.after}` : ""
+        input.after
+          ? `\n\nText after the passage (context only, do not rewrite):\n${input.after}`
+          : ""
       }`,
     },
   ];

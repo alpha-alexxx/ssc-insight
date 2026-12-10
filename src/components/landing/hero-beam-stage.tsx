@@ -189,12 +189,17 @@ export function HeroBeamStage({ beams = 14, seed = 4, grid = true }: HeroBeamSta
 
   return (
     <div className="lh-hbs absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-      <style href="lh-hero-beams" precedence="default">{css}</style>
+      <style href="lh-hero-beams" precedence="default">
+        {css}
+      </style>
       {grid ? <div className="lh-hbs-grid" /> : null}
       <div className="lh-hbs-stage">
         {lanes.map((lane) => (
           <React.Fragment key={`${lane.x}-${lane.d}`}>
-            <span className="lh-hbs-rail" style={{ "--lh-hbs-x": `${lane.x}%` } as React.CSSProperties} />
+            <span
+              className="lh-hbs-rail"
+              style={{ "--lh-hbs-x": `${lane.x}%` } as React.CSSProperties}
+            />
             <span
               className="lh-hbs-beam"
               style={

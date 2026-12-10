@@ -106,10 +106,7 @@ export function PlanTaskRow({
         />
       ) : (
         <span
-          className={cn(
-            "grid size-10 shrink-0 place-items-center rounded-lg",
-            taskTile(task.type),
-          )}
+          className={cn("grid size-10 shrink-0 place-items-center rounded-lg", taskTile(task.type))}
           aria-hidden="true"
         >
           <PlainIcon name={taskIcon(task.type)} size={17} />
@@ -143,9 +140,7 @@ export function PlanTaskRow({
           completed={task.completed}
           label={`Mark ${task.name} ${task.completed ? "incomplete" : "complete"}`}
           onToggle={
-            onToggleCompleted
-              ? () => onToggleCompleted(!task.completed)
-              : (onOpen ?? undefined)
+            onToggleCompleted ? () => onToggleCompleted(!task.completed) : (onOpen ?? undefined)
           }
         />
         {onOpen ? (
@@ -160,11 +155,7 @@ export function PlanTaskRow({
         ) : (
           <div className="flex min-w-0 flex-1 items-start gap-2.5">{body}</div>
         )}
-        {actions && (
-          <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
-            {actions}
-          </div>
-        )}
+        {actions && <div className="hidden shrink-0 items-center gap-1.5 sm:flex">{actions}</div>}
       </div>
       {/* Mobile actions sit below the row body — inside the open-details
           button they would be a button in a button (invalid HTML, hydration

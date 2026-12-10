@@ -5,37 +5,37 @@
 
 ## Current state (audited)
 
-| Property | Value |
-|---|---|
-| Purpose | The application's only database: attempts, plans, tasks, journal (encrypted), storage index, quota, error log, status, MCP tokens, AI ledger |
-| Engine | PostgreSQL (Neon) |
-| ORM | Prisma 7.10.1, `generator client { provider = "prisma-client" }` → `src/generated/prisma` |
-| Schema | Single pg schema `ssc_insight` (every model `@@schema("ssc_insight")`) |
-| Client | `src/lib/db.ts` — one lazily-built `PrismaClient` on `globalThis`, `import "server-only"` |
-| Runtime adapter | `@prisma/adapter-neon` (`PrismaNeonHttp`, pooled `DATABASE_URL`) — serverless HTTP, no socket pool |
-| Local-dev adapter | `@prisma/adapter-pg` (`PrismaPg`, direct socket) behind `DATABASE_DRIVER=pg` |
-| Migrations | `prisma/migrations/` (25 dirs), provider `postgresql`; `prisma.config.ts` uses `DATABASE_URL_UNPOOLED` (secretless CI placeholder) |
-| Pooling notes | Neon pooled connection string for runtime; unpooled/direct for migrations only |
-| Backup | `/api/backup` export (JSON v5/CSV) + import with preview; journal excluded from exports by design (zero-knowledge) |
-| Health | `GET /api/health?deep=1` → `SELECT 1` ping + env verdict |
+| Property          | Value                                                                                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose           | The application's only database: attempts, plans, tasks, journal (encrypted), storage index, quota, error log, status, MCP tokens, AI ledger |
+| Engine            | PostgreSQL (Neon)                                                                                                                            |
+| ORM               | Prisma 7.10.1, `generator client { provider = "prisma-client" }` → `src/generated/prisma`                                                    |
+| Schema            | Single pg schema `ssc_insight` (every model `@@schema("ssc_insight")`)                                                                       |
+| Client            | `src/lib/db.ts` — one lazily-built `PrismaClient` on `globalThis`, `import "server-only"`                                                    |
+| Runtime adapter   | `@prisma/adapter-neon` (`PrismaNeonHttp`, pooled `DATABASE_URL`) — serverless HTTP, no socket pool                                           |
+| Local-dev adapter | `@prisma/adapter-pg` (`PrismaPg`, direct socket) behind `DATABASE_DRIVER=pg`                                                                 |
+| Migrations        | `prisma/migrations/` (25 dirs), provider `postgresql`; `prisma.config.ts` uses `DATABASE_URL_UNPOOLED` (secretless CI placeholder)           |
+| Pooling notes     | Neon pooled connection string for runtime; unpooled/direct for migrations only                                                               |
+| Backup            | `/api/backup` export (JSON v5/CSV) + import with preview; journal excluded from exports by design (zero-knowledge)                           |
+| Health            | `GET /api/health?deep=1` → `SELECT 1` ping + env verdict                                                                                     |
 
 ## Env contract (from `src/lib/env-core.ts`)
 
-| Var | Level | Validator |
-|---|---|---|
-| `DATABASE_URL` | required | `postgresql://` |
-| `DATABASE_URL_UNPOOLED` | recommended | `postgresql://` |
-| `DATABASE_DRIVER` | optional | oneOf `pg` \| `neon` |
+| Var                     | Level       | Validator            |
+| ----------------------- | ----------- | -------------------- |
+| `DATABASE_URL`          | required    | `postgresql://`      |
+| `DATABASE_URL_UNPOOLED` | recommended | `postgresql://`      |
+| `DATABASE_DRIVER`       | optional    | oneOf `pg` \| `neon` |
 
 ## Provider capability matrix
 
-| Capability | neon adapter (default) | pg adapter (`DATABASE_DRIVER=pg`) |
-|---|---|---|
-| Runtime queries | ✅ (HTTP driver, serverless-safe) | ✅ (direct socket) |
-| Transactions | ✅ interactive | ✅ |
-| Migrations (`prisma migrate`) | via `DATABASE_URL_UNPOOLED` direct URL | via same URL (local Postgres) |
-| Local self-hosted Postgres | ❌ (Neon API) | ✅ |
-| Serverless deploy (Vercel) | ✅ | ❌ (sockets) |
+| Capability                    | neon adapter (default)                 | pg adapter (`DATABASE_DRIVER=pg`) |
+| ----------------------------- | -------------------------------------- | --------------------------------- |
+| Runtime queries               | ✅ (HTTP driver, serverless-safe)      | ✅ (direct socket)                |
+| Transactions                  | ✅ interactive                         | ✅                                |
+| Migrations (`prisma migrate`) | via `DATABASE_URL_UNPOOLED` direct URL | via same URL (local Postgres)     |
+| Local self-hosted Postgres    | ❌ (Neon API)                          | ✅                                |
+| Serverless deploy (Vercel)    | ✅                                     | ❌ (sockets)                      |
 
 ## Phase 9 deliverables
 

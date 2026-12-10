@@ -1,7 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { EASE_OUT, EASE_THROW, INTERACTION_FOCUS, interactionIcon, useInteractionReducedMotion } from "./ui-interaction-motion";
+import {
+  EASE_OUT,
+  EASE_THROW,
+  INTERACTION_FOCUS,
+  interactionIcon,
+  useInteractionReducedMotion,
+} from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * SWITCH: on and off, with weight
@@ -14,7 +20,10 @@ import { EASE_OUT, EASE_THROW, INTERACTION_FOCUS, interactionIcon, useInteractio
  *            a rejection throws it back and shakes the track
  * ───────────────────────────────────────────────────────── */
 
-export interface SwitchProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onChange" | "value"> {
+export interface SwitchProps extends Omit<
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  "onChange" | "value"
+> {
   checked?: boolean;
   defaultChecked?: boolean;
   /** Return a promise to show the pending thumb; throw to put it back. */
@@ -71,7 +80,16 @@ export function Switch({
         },
         () => {
           setOptimistic(null);
-          if (!reduced) track.current?.animate([{ transform: "none" }, { transform: "translateX(-3px)" }, { transform: "translateX(3px)" }, { transform: "none" }], { duration: 320, easing: "ease-out" });
+          if (!reduced)
+            track.current?.animate(
+              [
+                { transform: "none" },
+                { transform: "translateX(-3px)" },
+                { transform: "translateX(3px)" },
+                { transform: "none" },
+              ],
+              { duration: 320, easing: "ease-out" },
+            );
         },
       );
     } else if (checked === undefined) setOwn(next);
@@ -95,10 +113,16 @@ export function Switch({
       style={{ width: s.w, height: s.h }}
       {...props}
     >
-      <span ref={track} className="absolute inset-0 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--foreground)_12%,var(--muted))] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]">
+      <span
+        ref={track}
+        className="absolute inset-0 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--foreground)_12%,var(--muted))] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
+      >
         <span
           className="absolute inset-0 rounded-full bg-primary"
-          style={{ opacity: on ? 1 : 0, transition: reduced ? "none" : `opacity 260ms ${EASE_OUT}` }}
+          style={{
+            opacity: on ? 1 : 0,
+            transition: reduced ? "none" : `opacity 260ms ${EASE_OUT}`,
+          }}
         />
       </span>
       <span
@@ -113,8 +137,13 @@ export function Switch({
           transition: reduced ? "none" : `transform 420ms ${EASE_THROW}, width 260ms ${EASE_OUT}`,
         }}
       >
-        <span className="absolute inset-0 flex items-center justify-center text-primary" style={interactionIcon(pending, reduced)}>
-          <span className={`size-[60%] rounded-full border-[1.5px] border-current border-t-transparent ${pending ? "animate-spin" : ""}`} />
+        <span
+          className="absolute inset-0 flex items-center justify-center text-primary"
+          style={interactionIcon(pending, reduced)}
+        >
+          <span
+            className={`size-[60%] rounded-full border-[1.5px] border-current border-t-transparent ${pending ? "animate-spin" : ""}`}
+          />
         </span>
       </span>
     </button>
@@ -123,11 +152,20 @@ export function Switch({
   if (!label && !description) return <span className={className}>{control}</span>;
 
   return (
-    <div className={`flex items-start gap-3 ${labelPosition === "start" ? "flex-row-reverse justify-between" : ""} ${className}`}>
+    <div
+      className={`flex items-start gap-3 ${labelPosition === "start" ? "flex-row-reverse justify-between" : ""} ${className}`}
+    >
       <span className="mt-0.5">{control}</span>
-      <label htmlFor={switchId} className={`flex min-w-0 flex-col gap-0.5 ${disabled ? "opacity-50" : "cursor-pointer"}`}>
-        {label && <span className="text-[13.5px] font-medium leading-5 text-foreground">{label}</span>}
-        {description && <span className="text-[12.5px] leading-snug text-muted-foreground">{description}</span>}
+      <label
+        htmlFor={switchId}
+        className={`flex min-w-0 flex-col gap-0.5 ${disabled ? "opacity-50" : "cursor-pointer"}`}
+      >
+        {label && (
+          <span className="text-[13.5px] font-medium leading-5 text-foreground">{label}</span>
+        )}
+        {description && (
+          <span className="text-[12.5px] leading-snug text-muted-foreground">{description}</span>
+        )}
       </label>
     </div>
   );

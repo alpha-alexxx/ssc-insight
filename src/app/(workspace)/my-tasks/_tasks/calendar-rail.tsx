@@ -7,11 +7,7 @@ import { PlainIcon } from "@/components/icon";
 import { StatusDot, statusOf } from "@/components/shared/plan/plan-shared";
 import { useTodoCalendar, useTodoList } from "@/components/use-todos-data";
 import type { TaskListResponse } from "@/components/shared/tasks/types";
-import {
-  addIsoDays,
-  istTodayIso,
-  personalMonthRange,
-} from "@/lib/plan/view-model";
+import { addIsoDays, istTodayIso, personalMonthRange } from "@/lib/plan/view-model";
 import { longDate, monthDate, shortDate } from "@/lib/format";
 import { bandColor, progressFraction } from "@/lib/band-color";
 import { cn } from "@/lib/utils";
@@ -70,9 +66,7 @@ export function CalendarRail({
     units: CalendarUnits;
   }>({ from, to });
   const units = data?.units;
-  const daySummary = useTodoList<TaskListResponse>(
-    `view=day&date=${selected}&limit=100`,
-  );
+  const daySummary = useTodoList<TaskListResponse>(`view=day&date=${selected}&limit=100`);
   const dayTasks = daySummary.data?.items ?? [];
 
   const shift = (direction: 1 | -1) => {
@@ -105,11 +99,7 @@ export function CalendarRail({
   };
 
   return (
-    <section
-      className="min-w-0"
-      aria-label="Task calendar"
-      aria-busy={loading}
-    >
+    <section className="min-w-0" aria-label="Task calendar" aria-busy={loading}>
       <style href="tasks-month-slide" precedence="default">
         {MONTH_SLIDE_CSS}
       </style>
@@ -143,8 +133,7 @@ export function CalendarRail({
       </div>
       <div className="flex items-center justify-between gap-2 pb-2 text-[11px] text-muted-foreground">
         <span className="tabular-nums">
-          {monthTotals.total} {monthTotals.total === 1 ? "task" : "tasks"} ·{" "}
-          {monthTotals.done} done
+          {monthTotals.total} {monthTotals.total === 1 ? "task" : "tasks"} · {monthTotals.done} done
           {monthTotals.overdue > 0
             ? ` · ${monthTotals.overdue} overdue`
             : monthTotals.total === 0
@@ -182,8 +171,7 @@ export function CalendarRail({
             const isSelected = date === selected;
             // The today/selected border carries the day's own color when the
             // day has tasks, and the theme primary when it does not.
-            const edgeColor =
-              progress !== null ? bandColor(progress) : "var(--primary)";
+            const edgeColor = progress !== null ? bandColor(progress) : "var(--primary)";
             return (
               <button
                 key={date}
@@ -191,9 +179,7 @@ export function CalendarRail({
                 aria-pressed={isSelected}
                 aria-current={isToday ? "date" : undefined}
                 aria-label={`${longDate(date)}${isToday ? ", today" : ""}${
-                  day
-                    ? `, ${day.done} of ${day.total} done`
-                    : ", no tasks"
+                  day ? `, ${day.done} of ${day.total} done` : ", no tasks"
                 }`}
                 onClick={() => {
                   onSelect(date);
@@ -201,8 +187,7 @@ export function CalendarRail({
                 }}
                 className={cn(
                   "flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-transparent text-xs transition-colors hover:bg-accent",
-                  date.slice(0, 7) !== month.slice(0, 7) &&
-                    "text-muted-foreground/70",
+                  date.slice(0, 7) !== month.slice(0, 7) && "text-muted-foreground/70",
                   isSelected && "bg-primary/5",
                 )}
                 style={
@@ -243,13 +228,8 @@ export function CalendarRail({
             {selected === today ? " · today" : ""}
           </span>
           <span className="flex items-center gap-1.5 text-[11px] tabular-nums text-muted-foreground">
-            {units?.[selected]
-              ? `${units[selected].done}/${units[selected].total}`
-              : "—"}
-            <ProgressRing
-              progress={progressFraction(units?.[selected])}
-              size={14}
-            />
+            {units?.[selected] ? `${units[selected].done}/${units[selected].total}` : "—"}
+            <ProgressRing progress={progressFraction(units?.[selected])} size={14} />
           </span>
         </div>
         {dayTasks.length === 0 ? (
@@ -263,17 +243,12 @@ export function CalendarRail({
                 key={task.id}
                 className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground"
               >
-                <StatusDot
-                  status={statusOf(task, today)}
-                  size={7}
-                />
+                <StatusDot status={statusOf(task, today)} size={7} />
                 <span className="min-w-0 truncate">{task.title}</span>
               </li>
             ))}
             {dayTasks.length > 4 && (
-              <li className="text-[11px] text-muted-foreground">
-                +{dayTasks.length - 4} more
-              </li>
+              <li className="text-[11px] text-muted-foreground">+{dayTasks.length - 4} more</li>
             )}
           </ul>
         )}
@@ -295,18 +270,13 @@ export function CalendarRail({
           </h4>
           <ul className="mt-2 space-y-1">
             {groupStats!.map((group) => (
-              <li
-                key={group.id}
-                className="flex min-w-0 items-center gap-2 text-[12px]"
-              >
+              <li key={group.id} className="flex min-w-0 items-center gap-2 text-[12px]">
                 <span
                   aria-hidden="true"
                   className="size-2 shrink-0 rounded-full"
                   style={{ background: group.color }}
                 />
-                <span className="min-w-0 flex-1 truncate text-foreground">
-                  {group.name}
-                </span>
+                <span className="min-w-0 flex-1 truncate text-foreground">{group.name}</span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">
                   {group.open} open · {group.done} done
                 </span>
@@ -318,14 +288,8 @@ export function CalendarRail({
 
       {variant === "sheet" && onAdd && (
         <div className="mt-3 border-t border-border pt-3">
-          <Button
-            type="button"
-            size="sm"
-            className="w-full"
-            onClick={() => onAdd(selected)}
-          >
-            <PlainIcon name="plus" size={14} /> Add task for{" "}
-            {shortDate(selected)}
+          <Button type="button" size="sm" className="w-full" onClick={() => onAdd(selected)}>
+            <PlainIcon name="plus" size={14} /> Add task for {shortDate(selected)}
           </Button>
         </div>
       )}

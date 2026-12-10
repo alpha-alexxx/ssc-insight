@@ -53,8 +53,7 @@ export function parseCalendarState(search: string): CalendarUrlState {
       .filter((name): name is CalendarLayer => LAYER_NAMES.has(name));
     // A list that names every layer is the default, and an empty list (all
     // names unknown) cannot mean "hide everything" — the UI forbids it.
-    if (named.length && named.length < CALENDAR_LAYERS.length)
-      parsedLayers = sortLayers(named);
+    if (named.length && named.length < CALENDAR_LAYERS.length) parsedLayers = sortLayers(named);
   }
 
   return {
@@ -80,10 +79,7 @@ export function serializeCalendarState(
   if (state.mode) params.set("view", state.mode);
   if (state.date !== defaults.date) params.set("date", state.date);
   if (state.layers.length !== CALENDAR_LAYERS.length)
-    params.set(
-      "layers",
-      sortLayers(state.layers).join(","),
-    );
+    params.set("layers", sortLayers(state.layers).join(","));
   const query = params.toString();
   return query ? `/calendar?${query}` : "/calendar";
 }

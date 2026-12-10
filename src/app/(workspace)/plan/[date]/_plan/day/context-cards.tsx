@@ -82,9 +82,7 @@ export function ContextRail({
           )}
           <p className="mt-1.5 text-[11px] tabular-nums text-muted-foreground">
             {nextUp.task.questions} Q · {nextUp.task.marks} marks
-            {nextUp.carriedFrom
-              ? ` · ${shortDate(nextUp.carriedFrom.date)}`
-              : ""}
+            {nextUp.carriedFrom ? ` · ${shortDate(nextUp.carriedFrom.date)}` : ""}
           </p>
           {nextUp.task.url ? (
             <a
@@ -141,12 +139,10 @@ export function ContextRail({
         </div>
 
         <div className="mt-3.5 border-t border-border pt-3">
-          <p className="text-[12px] text-foreground">
-            Whole plan · {context.planPct}%
-          </p>
+          <p className="text-[12px] text-foreground">Whole plan · {context.planPct}%</p>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
-            {context.completedDays} of {context.totalDays} days ·{" "}
-            {context.planDone} of {context.planTotal} assignments
+            {context.completedDays} of {context.totalDays} days · {context.planDone} of{" "}
+            {context.planTotal} assignments
           </p>
           <ProgressRule
             done={context.planDone}
@@ -179,9 +175,7 @@ export function ContextRail({
         aria-label="Links for this day"
         className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]"
       >
-        <h2 className="text-[13px] font-medium text-foreground">
-          Links for this day
-        </h2>
+        <h2 className="text-[13px] font-medium text-foreground">Links for this day</h2>
         {links.length ? (
           <ul className="mt-2.5 flex flex-col gap-1.5">
             {links.map((link) => (
@@ -216,8 +210,7 @@ export function ContextRail({
           </ul>
         ) : (
           <p className="mt-2 text-[12px] text-muted-foreground">
-            Nothing scheduled for this day carries a link. Add one to a todo
-            and it appears here.
+            Nothing scheduled for this day carries a link. Add one to a todo and it appears here.
           </p>
         )}
       </section>

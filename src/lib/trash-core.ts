@@ -33,18 +33,16 @@ export const TRASH_KINDS = [
 export type TrashKind = (typeof TRASH_KINDS)[number];
 
 /** Display order and labels for the grouped list. */
-export const TRASH_KIND_META: Record<
-  TrashKind,
-  { label: string; plural: string; module: string }
-> = {
-  attempt: { label: "Mock result", plural: "Mock results", module: "Results" },
-  exam: { label: "Custom exam", plural: "Custom exams", module: "Exams" },
-  task: { label: "Task", plural: "Tasks", module: "Planner" },
-  group: { label: "Task group", plural: "Task groups", module: "Planner" },
-  file: { label: "Cloud file", plural: "Cloud files", module: "Cloud storage" },
-  journal: { label: "Journal entry", plural: "Journal entries", module: "Journal" },
-  capsule: { label: "Sealed letter", plural: "Letters", module: "Journal" },
-};
+export const TRASH_KIND_META: Record<TrashKind, { label: string; plural: string; module: string }> =
+  {
+    attempt: { label: "Mock result", plural: "Mock results", module: "Results" },
+    exam: { label: "Custom exam", plural: "Custom exams", module: "Exams" },
+    task: { label: "Task", plural: "Tasks", module: "Planner" },
+    group: { label: "Task group", plural: "Task groups", module: "Planner" },
+    file: { label: "Cloud file", plural: "Cloud files", module: "Cloud storage" },
+    journal: { label: "Journal entry", plural: "Journal entries", module: "Journal" },
+    capsule: { label: "Sealed letter", plural: "Letters", module: "Journal" },
+  };
 
 export const TRASH_KIND_ORDER: TrashKind[] = [...TRASH_KINDS];
 
@@ -103,10 +101,7 @@ export function trashExpiresAt(deletedAt: Date | string): Date {
 }
 
 /** Whole days left, rounded up, clamped at 0. */
-export function trashDaysLeft(
-  deletedAt: Date | string,
-  now: number = Date.now(),
-): number {
+export function trashDaysLeft(deletedAt: Date | string, now: number = Date.now()): number {
   const remaining = trashExpiresAt(deletedAt).getTime() - now;
   return Math.max(0, Math.ceil(remaining / TRASH_DAY_MS));
 }
@@ -115,10 +110,7 @@ export function trashDaysLeft(
  * Expired at or after the boundary — the same rule the API enforces, so a
  * record is never restorable in the UI while the server rejects it.
  */
-export function isTrashExpired(
-  deletedAt: Date | string,
-  now: number = Date.now(),
-): boolean {
+export function isTrashExpired(deletedAt: Date | string, now: number = Date.now()): boolean {
   return now >= trashExpiresAt(deletedAt).getTime();
 }
 
@@ -165,9 +157,7 @@ export const trashSelectionSchema = z.object({
 export type TrashSelection = z.infer<typeof trashSelectionSchema>;
 
 /** Stable de-duplicated identity list — a bulk retry never repeats work. */
-export function uniqueSelection(
-  items: TrashSelection["items"],
-): TrashSelection["items"] {
+export function uniqueSelection(items: TrashSelection["items"]): TrashSelection["items"] {
   const seen = new Set<string>();
   return items.filter((item) => {
     const key = `${item.kind}:${item.id}`;

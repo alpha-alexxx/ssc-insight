@@ -7,10 +7,7 @@ import { Icon } from "@/components/icon";
 import { Button } from "@/components/button";
 import { Dialog } from "@/components/dialog";
 import { LiquidTabs } from "@/components/liquid-tabs";
-import {
-  SettingsGuardProvider,
-  useSettingsGuard,
-} from "@/components/shared/settings-guard";
+import { SettingsGuardProvider, useSettingsGuard } from "@/components/shared/settings-guard";
 import { pageEnter, saveBarSpring, tabSwap } from "./_lib/motion-presets";
 import {
   SECTION_GROUPS,
@@ -52,10 +49,7 @@ export interface SettingsViewProps {
   userEmail: string;
   onDownload: (format: "json" | "csv", includeJournal?: boolean) => void;
   fileInput: React.ReactNode;
-  backup: Omit<
-    ReturnType<typeof import("./use-backup-import").useBackupImport>,
-    "busy"
-  >;
+  backup: Omit<ReturnType<typeof import("./use-backup-import").useBackupImport>, "busy">;
   onOpenReplace: () => void;
   saveTarget: () => Promise<boolean>;
   busy: boolean;
@@ -77,9 +71,7 @@ export function SettingsView({
   // own query string and passed down. Reading `window.location` here instead
   // would be a server/client branch — the server has no query string, so it
   // painted "exams" and the client hydrated "security", a hydration mismatch.
-  const [section, setSection] = useState<SettingsSection>(
-    initialSectionOverride ?? "exams",
-  );
+  const [section, setSection] = useState<SettingsSection>(initialSectionOverride ?? "exams");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -131,10 +123,7 @@ function SettingsBody({
   userEmail: string;
   onDownload: (format: "json" | "csv", includeJournal?: boolean) => void;
   fileInput: React.ReactNode;
-  backup: Omit<
-    ReturnType<typeof import("./use-backup-import").useBackupImport>,
-    "busy"
-  >;
+  backup: Omit<ReturnType<typeof import("./use-backup-import").useBackupImport>, "busy">;
   onOpenReplace: () => void;
   saveTarget: () => Promise<boolean>;
   busy: boolean;
@@ -142,8 +131,7 @@ function SettingsBody({
   const reduce = useReducedMotion();
 
   const activeMeta = useMemo(
-    () =>
-      SETTINGS_SECTIONS.find((s) => s.id === section) ?? SETTINGS_SECTIONS[0],
+    () => SETTINGS_SECTIONS.find((s) => s.id === section) ?? SETTINGS_SECTIONS[0],
     [section],
   );
 
@@ -157,11 +145,7 @@ function SettingsBody({
       )}
     >
       {/* ── Sidebar / Mobile ScrollArea tabs ── */}
-      <SettingsNav
-        section={section}
-        userName={userName}
-        userEmail={userEmail}
-      />
+      <SettingsNav section={section} userName={userName} userEmail={userEmail} />
 
       {/* ── Content column ── */}
       <div className={cn("min-w-0 max-w-full space-y-4")}>
@@ -176,9 +160,7 @@ function SettingsBody({
             className={cn("min-w-0 max-w-full")}
           >
             {section === "exams" && <ExamsPanel />}
-            {section === "targets" && (
-              <TargetsPanel saveTarget={saveTarget} busy={busy} />
-            )}
+            {section === "targets" && <TargetsPanel saveTarget={saveTarget} busy={busy} />}
             {section === "reminders" && <RemindersPanel />}
             {section === "appearance" && <AppearancePanel />}
             {section === "ai" && (
@@ -190,9 +172,7 @@ function SettingsBody({
                 <AiSettingsForm showHeading={false} />
               </PanelCard>
             )}
-            {section === "security" && (
-              <SecurityPanel userName={userName} userEmail={userEmail} />
-            )}
+            {section === "security" && <SecurityPanel userName={userName} userEmail={userEmail} />}
             {section === "connections" && <ConnectionsPanel />}
             {section === "data" && (
               <DataPanel
@@ -203,9 +183,7 @@ function SettingsBody({
                 onOpenReplace={onOpenReplace}
               />
             )}
-            {section === "about" && (
-              <AboutPanel userName={userName} userEmail={userEmail} />
-            )}
+            {section === "about" && <AboutPanel userName={userName} userEmail={userEmail} />}
           </motion.div>
         </AnimatePresence>
 
@@ -232,15 +210,9 @@ function SettingsNav({
   const reduce = useReducedMotion();
   const isDirty = Boolean(guard.activeDraft?.isDirty);
 
-  const sectionMap = useMemo(
-    () => new Map(SETTINGS_SECTIONS.map((item) => [item.id, item])),
-    [],
-  );
+  const sectionMap = useMemo(() => new Map(SETTINGS_SECTIONS.map((item) => [item.id, item])), []);
 
-  const initials = useMemo(
-    () => getInitials(userName, userEmail),
-    [userName, userEmail],
-  );
+  const initials = useMemo(() => getInitials(userName, userEmail), [userName, userEmail]);
 
   return (
     <>
@@ -287,9 +259,7 @@ function SettingsNav({
               {initials}
             </div>
             <div className={cn("min-w-0 flex-1")}>
-              <p
-                className={cn("truncate text-xs font-semibold text-foreground")}
-              >
+              <p className={cn("truncate text-xs font-semibold text-foreground")}>
                 {userName || "Workspace Member"}
               </p>
               <p className={cn("truncate text-[10.5px] text-muted-foreground")}>
@@ -332,9 +302,7 @@ function SettingsNav({
                           {/* Animated active background */}
                           {active && (
                             <motion.span
-                              layoutId={
-                                reduce ? undefined : "settings-desktop-active"
-                              }
+                              layoutId={reduce ? undefined : "settings-desktop-active"}
                               transition={{
                                 type: "spring",
                                 stiffness: 420,
@@ -349,9 +317,7 @@ function SettingsNav({
                           {/* Left accent bar */}
                           {active && (
                             <motion.span
-                              layoutId={
-                                reduce ? undefined : "settings-desktop-bar"
-                              }
+                              layoutId={reduce ? undefined : "settings-desktop-bar"}
                               className={cn(
                                 "absolute bottom-2 left-0 top-2 w-0.75 rounded-r-full bg-primary",
                               )}
@@ -376,11 +342,7 @@ function SettingsNav({
 
                           {/* Label + hint */}
                           <span className={cn("relative z-10 min-w-0 flex-1")}>
-                            <span
-                              className={cn(
-                                "flex items-center justify-between gap-1",
-                              )}
-                            >
+                            <span className={cn("flex items-center justify-between gap-1")}>
                               <span
                                 className={cn(
                                   "truncate text-[12.5px] leading-tight",
@@ -391,9 +353,7 @@ function SettingsNav({
                               </span>
                               {active && isDirty && (
                                 <span
-                                  className={cn(
-                                    "size-1.5 shrink-0 rounded-full bg-amber-500",
-                                  )}
+                                  className={cn("size-1.5 shrink-0 rounded-full bg-amber-500")}
                                   title="Unsaved changes"
                                 />
                               )}
@@ -480,16 +440,10 @@ function SaveBar({ activeSectionLabel }: { activeSectionLabel: string }) {
                     "absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75",
                   )}
                 />
-                <span
-                  className={cn(
-                    "relative inline-flex size-2.5 rounded-full bg-amber-500",
-                  )}
-                />
+                <span className={cn("relative inline-flex size-2.5 rounded-full bg-amber-500")} />
               </span>
               <div className={cn("text-sm")}>
-                <span className={cn("font-medium text-foreground")}>
-                  Unsaved changes
-                </span>
+                <span className={cn("font-medium text-foreground")}>Unsaved changes</span>
                 <span className={cn("hidden text-muted-foreground sm:inline")}>
                   {" "}
                   in {activeSectionLabel}
@@ -506,12 +460,7 @@ function SaveBar({ activeSectionLabel }: { activeSectionLabel: string }) {
               >
                 ⌘S
               </kbd>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={saving}
-                onClick={() => draft.reset()}
-              >
+              <Button variant="ghost" size="sm" disabled={saving} onClick={() => draft.reset()}>
                 Discard
               </Button>
               <Button
@@ -538,8 +487,7 @@ function SaveBar({ activeSectionLabel }: { activeSectionLabel: string }) {
 function SettingsDiscardDialog() {
   const guard = useSettingsGuard();
   const label =
-    SETTINGS_SECTIONS.find((s) => s.id === guard.pendingSection)?.label ??
-    "another section";
+    SETTINGS_SECTIONS.find((s) => s.id === guard.pendingSection)?.label ?? "another section";
 
   return (
     <Dialog

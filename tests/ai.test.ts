@@ -29,11 +29,7 @@ import {
   parseModelJson,
 } from "../src/lib/ai/schemas";
 import { createAiProvider } from "../src/lib/ai/provider";
-import {
-  chatMessages,
-  extractionMessages,
-  sanitizeReport,
-} from "../src/lib/ai/prompts";
+import { chatMessages, extractionMessages, sanitizeReport } from "../src/lib/ai/prompts";
 import {
   NdjsonDecoder,
   encodeNdjson,
@@ -41,10 +37,7 @@ import {
   parseChatEvent,
   parseToolEvent,
 } from "../src/lib/ai/ndjson";
-import {
-  parseRetryAfterSeconds,
-  retryAfterFromHeaders,
-} from "../src/lib/retry-after";
+import { parseRetryAfterSeconds, retryAfterFromHeaders } from "../src/lib/retry-after";
 import {
   PLAN_IMPORT_AI_DEADLINE_MS,
   ROUTE_AI_DEADLINE_MS,
@@ -70,7 +63,7 @@ const config: AiConfig = {
   allowPrivate: false,
   dailyRequestLimit: 30,
   dailyTokenLimit: 300_000,
-  
+
   timeoutMs: 5_000,
   firstTokenTimeoutMs: 5_000,
   thinking: "default",
@@ -112,13 +105,8 @@ const subjects: SubjectResult[] = [
   },
 ];
 
-function fullAttempt(
-  index: number,
-  extra: Partial<AnalyticsAttempt> = {},
-): AnalyticsAttempt {
-  const date = new Date(
-    Date.UTC(2026, 8, 1) + index * 86_400_000,
-  ).toISOString();
+function fullAttempt(index: number, extra: Partial<AnalyticsAttempt> = {}): AnalyticsAttempt {
+  const date = new Date(Date.UTC(2026, 8, 1) + index * 86_400_000).toISOString();
   return {
     id: `id-secret-${index}`,
     name: `Private Name ${index}`,
@@ -138,9 +126,7 @@ function fullAttempt(
     createdAt: date,
     updatedAt: date,
     subjects: subjects.map((subject) =>
-      subject.subjectId === "quant"
-        ? { ...subject, correct: 18 + (index % 10) }
-        : subject,
+      subject.subjectId === "quant" ? { ...subject, correct: 18 + (index % 10) } : subject,
     ),
     ...extra,
   };
@@ -272,11 +258,7 @@ test("varied report fixtures normalize to exact review drafts", () => {
         `${fixture.name}: participants`,
       );
     if ("percentile" in fixture.expected)
-      assert.equal(
-        draft.percentile,
-        fixture.expected.percentile,
-        `${fixture.name}: percentile`,
-      );
+      assert.equal(draft.percentile, fixture.expected.percentile, `${fixture.name}: percentile`);
     assert.equal(
       draft.subjects.length,
       fixture.expected.subjects.length,
@@ -309,8 +291,7 @@ test("varied report fixtures normalize to exact review drafts", () => {
   assert.equal(
     supplied.subjects.every(
       (subject) =>
-        !subject.derivedFields.includes("correct") &&
-        !subject.derivedFields.includes("incorrect"),
+        !subject.derivedFields.includes("correct") && !subject.derivedFields.includes("incorrect"),
     ),
     true,
   );
@@ -318,30 +299,17 @@ test("varied report fixtures normalize to exact review drafts", () => {
 });
 
 test("quota reservation covers requests, tokens, and repair calls", () => {
-  assert.deepEqual(
-    planReservation(
-      { requests: 0, tokens: 0 },
-      { requests: 2, tokens: 100 },
-      50,
-    ),
-    { allowed: true },
-  );
-  assert.deepEqual(
-    planReservation(
-      { requests: 2, tokens: 0 },
-      { requests: 2, tokens: 100 },
-      1,
-    ),
-    { allowed: false, reason: "requests" },
-  );
-  assert.deepEqual(
-    planReservation(
-      { requests: 0, tokens: 90 },
-      { requests: 2, tokens: 100 },
-      20,
-    ),
-    { allowed: false, reason: "tokens" },
-  );
+  assert.deepEqual(planReservation({ requests: 0, tokens: 0 }, { requests: 2, tokens: 100 }, 50), {
+    allowed: true,
+  });
+  assert.deepEqual(planReservation({ requests: 2, tokens: 0 }, { requests: 2, tokens: 100 }, 1), {
+    allowed: false,
+    reason: "requests",
+  });
+  assert.deepEqual(planReservation({ requests: 0, tokens: 90 }, { requests: 2, tokens: 100 }, 20), {
+    allowed: false,
+    reason: "tokens",
+  });
   const one = reservationTokens({
     promptText: "abc",
     contextTokens: CONTEXT_TOKEN_ESTIMATE,
@@ -366,10 +334,7 @@ test("IST day keys and reset time use Asia/Kolkata", () => {
   const after = new Date("2026-10-25T18:30:00.000Z");
   assert.equal(dayKey(before), "2026-10-25");
   assert.equal(dayKey(after), "2026-10-26");
-  assert.equal(
-    nextIstMidnight(before).toISOString(),
-    "2026-10-25T18:30:00.000Z",
-  );
+  assert.equal(nextIstMidnight(before).toISOString(), "2026-10-25T18:30:00.000Z");
   assert.ok(secondsUntilIstMidnight(before) >= 1);
 });
 
@@ -417,9 +382,7 @@ test("context is whitelisted, bounded, and never includes names or notes", () =>
         ? {
             ...attempt,
             subjects: attempt.subjects.map((subject) =>
-              subject.subjectId === "quant"
-                ? { ...subject, correct: 1 }
-                : subject,
+              subject.subjectId === "quant" ? { ...subject, correct: 1 } : subject,
             ),
           }
         : attempt,
@@ -452,9 +415,7 @@ test("model JSON extraction strips fences and takes one balanced object", () => 
   const parsed = parseModelJson(raw, coachInsightSchema);
   assert.equal(parsed.headline, "H");
   assert.equal(extractJsonText("no object here"), null);
-  assert.throws(() =>
-    parseModelJson('{"headline":"only"}', coachInsightSchema),
-  );
+  assert.throws(() => parseModelJson('{"headline":"only"}', coachInsightSchema));
 });
 
 test("coach coercion clamps near-miss output instead of failing the insight", () => {
@@ -476,15 +437,15 @@ test("coach coercion clamps near-miss output instead of failing the insight", ()
   assert.deepEqual(insight.nextActions, ["a1", "a2"]);
   assert.deepEqual(insight.caveats, []);
   // Missing core content still fails honesty, never fabricates.
-  assert.throws(() =>
-    coachInsightSchema.parse(coerceCoachInsight({ headline: "", summary: "s" })),
-  );
+  assert.throws(() => coachInsightSchema.parse(coerceCoachInsight({ headline: "", summary: "s" })));
   // Non-objects pass through untouched so the schema owns the rejection.
   assert.equal(coerceCoachInsight("junk"), "junk");
 });
 
 test("extraction parses provider JSON text into an editable draft", () => {
-  const draft = parseExtraction(T2, `Result:\n\`\`\`json
+  const draft = parseExtraction(
+    T2,
+    `Result:\n\`\`\`json
   {
     "name": "Mock 7",
     "platform": "Testbook",
@@ -498,7 +459,8 @@ test("extraction parses provider JSON text into an editable draft", () => {
     "warnings": [],
     "confidence": "high"
   }
-  \`\`\``);
+  \`\`\``,
+  );
 
   assert.equal(draft.name, "Mock 7");
   assert.equal(draft.type, "subject");
@@ -545,9 +507,7 @@ test("extraction converts only exact reported subject times", () => {
     ],
   });
   assert.equal(invalid.subjects[0].timeSeconds, null);
-  const invalidTimeIssue = invalid.issues.find(
-    (entry) => entry.code === "INVALID_TIME_TEXT",
-  );
+  const invalidTimeIssue = invalid.issues.find((entry) => entry.code === "INVALID_TIME_TEXT");
   assert.equal(invalidTimeIssue?.severity, "warning");
 });
 
@@ -571,9 +531,7 @@ test("reported total mismatches warn without blocking reviewed counts", () => {
     ],
   });
   const mismatchIssues = draft.issues.filter((entry) =>
-    ["SCORE_MISMATCH", "ATTEMPTED_MISMATCH", "UNATTEMPTED_MISMATCH"].includes(
-      entry.code,
-    ),
+    ["SCORE_MISMATCH", "ATTEMPTED_MISMATCH", "UNATTEMPTED_MISMATCH"].includes(entry.code),
   );
   assert.equal(mismatchIssues.length, 3);
   assert.equal(
@@ -714,9 +672,7 @@ test("extraction derives exact SSC counts and blocks contradictions", () => {
 
   const impossible = normaliseExtraction(T2, {
     type: "subject",
-    subjects: [
-      { subjectId: "quant", questions: 25, score: 61, attempted: 22 },
-    ],
+    subjects: [{ subjectId: "quant", questions: 25, score: 61, attempted: 22 }],
   });
   assert.equal(
     impossible.issues.some((entry) => entry.code === "NON_INTEGRAL_DERIVATION"),
@@ -846,10 +802,7 @@ test("provider maps timeouts and upstream failures to safe AI errors", async () 
       );
     })) as typeof fetch;
 
-  const timeoutProvider = createAiProvider(
-    { ...config, timeoutMs: 5 },
-    timeoutFetch,
-  );
+  const timeoutProvider = createAiProvider({ ...config, timeoutMs: 5 }, timeoutFetch);
   await assert.rejects(
     () =>
       timeoutProvider.complete({
@@ -899,9 +852,7 @@ test("NDJSON decoding preserves partial lines and multibyte text", () => {
     encodeNdjson({ type: "error", code: "AI_TIMEOUT", message: "slow" }),
   ];
   const second = new NdjsonDecoder();
-  const decoded = [...second.push(events[0]), ...second.push(events[1])].map(
-    parseChatEvent,
-  );
+  const decoded = [...second.push(events[0]), ...second.push(events[1])].map(parseChatEvent);
   assert.deepEqual(decoded[0], { type: "start", contextVersion: "abc" });
   assert.deepEqual(decoded[1], {
     type: "error",
@@ -926,10 +877,7 @@ test("tool streams carry reasoning, a single result, and classified errors", () 
     ["start", "ping", "reasoning", "result"],
   );
   assert.equal(parsed[2]?.type === "reasoning" && parsed[2].text, "weighing dates");
-  assert.equal(
-    parsed[3]?.type === "result" && parsed[3].data.operations.length,
-    0,
-  );
+  assert.equal(parsed[3]?.type === "result" && parsed[3].data.operations.length, 0);
 
   const error = parseToolEvent<unknown>(
     new TextDecoder().decode(
@@ -958,24 +906,19 @@ test("wire protocol carries ping and reasoning events and skips unknown types", 
   assert.deepEqual(parseChatEvent(JSON.stringify({ type: "ping" })), {
     type: "ping",
   });
-  assert.deepEqual(
-    parseChatEvent(JSON.stringify({ type: "reasoning", text: "hmm" })),
-    { type: "reasoning", text: "hmm" },
-  );
+  assert.deepEqual(parseChatEvent(JSON.stringify({ type: "reasoning", text: "hmm" })), {
+    type: "reasoning",
+    text: "hmm",
+  });
   // A malformed event (reasoning without text) is skipped, not thrown.
-  assert.equal(
-    parseChatEvent(JSON.stringify({ type: "reasoning" })),
-    null,
-  );
+  assert.equal(parseChatEvent(JSON.stringify({ type: "reasoning" })), null);
   // Older clients skip events they do not know — the same parser must stay
   // forward-compatible when the server gains new event kinds.
   assert.equal(parseChatEvent(JSON.stringify({ type: "future-thing", x: 1 })), null);
 });
 
 test("AI errors keep specific statuses and cannot become database 503s", async () => {
-  const quota = apiError(
-    new AiError("AI_QUOTA_EXCEEDED", "Daily limit reached.", 429, 123),
-  );
+  const quota = apiError(new AiError("AI_QUOTA_EXCEEDED", "Daily limit reached.", 429, 123));
   assert.equal(quota.status, 429);
   assert.equal(quota.headers.get("cache-control"), "private, no-store");
   assert.equal(quota.headers.get("retry-after"), "123");
@@ -994,10 +937,7 @@ test("AI errors keep specific statuses and cannot become database 503s", async (
 
   const busy = apiError(new AiError("AI_BUSY", "Try again.", 503));
   assert.equal(busy.status, 503);
-  assert.equal(
-    ((await busy.json()) as { error: { code: string } }).error.code,
-    "AI_BUSY",
-  );
+  assert.equal(((await busy.json()) as { error: { code: string } }).error.code, "AI_BUSY");
 });
 
 test("reviewed extraction converts to a complete paste attempt", () => {
@@ -1048,11 +988,10 @@ test("extraction draft type is exported for client contracts", () => {
 
 test("chat screen context is orientation-only and stays inside a data block", () => {
   const context = buildAiContext([], null, T2);
-  const messages = chatMessages(
-    context,
-    [{ role: "user", content: "What should I do next?" }],
-    { view: "plan", date: "2026-10-27" },
-  );
+  const messages = chatMessages(context, [{ role: "user", content: "What should I do next?" }], {
+    view: "plan",
+    date: "2026-10-27",
+  });
   const system = messages[0];
   assert.equal(system.role, "system");
   const systemText = system.content as string;
@@ -1064,18 +1003,14 @@ test("chat screen context is orientation-only and stays inside a data block", ()
   // "notes" must never appear as sent user data. The prompt template's own
   // task-suggestion JSON schema (a `"notes"` field label) is not user data,
   // so assert against the tracker_context data block itself.
-  const contextBlock = systemText.match(
-    /<tracker_context>\n([\s\S]*?)\n<\/tracker_context>/,
-  )?.[1];
+  const contextBlock = systemText.match(/<tracker_context>\n([\s\S]*?)\n<\/tracker_context>/)?.[1];
   assert.ok(contextBlock, "tracker_context block must be present");
   assert.equal(contextBlock.includes("notes"), false);
 });
 
 test("chat without screen context does not emit the screen block", () => {
   const context = buildAiContext([], null, T2);
-  const messages = chatMessages(context, [
-    { role: "user", content: "Summarise my progress." },
-  ]);
+  const messages = chatMessages(context, [{ role: "user", content: "Summarise my progress." }]);
   assert.equal((messages[0].content as string).includes("<screen_context>"), false);
 });
 
@@ -1115,17 +1050,11 @@ test("Retry-After is read in both wire forms and never guessed", () => {
   assert.equal(parseRetryAfterSeconds("Mon, 30 Nov 2026 09:59:00 GMT", now), undefined);
   // A hint beyond a day is not actionable in a session, so it clamps.
   assert.equal(parseRetryAfterSeconds("999999"), 86_400);
-  assert.equal(
-    parseRetryAfterSeconds("Wed, 30 Dec 2026 10:00:00 GMT", now),
-    86_400,
-  );
+  assert.equal(parseRetryAfterSeconds("Wed, 30 Dec 2026 10:00:00 GMT", now), 86_400);
 });
 
 test("retryAfterFromHeaders reads a Response header and never throws", () => {
-  assert.equal(
-    retryAfterFromHeaders(new Headers({ "Retry-After": "7" })),
-    7,
-  );
+  assert.equal(retryAfterFromHeaders(new Headers({ "Retry-After": "7" })), 7);
   assert.equal(retryAfterFromHeaders(new Headers()), undefined);
   assert.equal(retryAfterFromHeaders(null), undefined);
   assert.equal(
@@ -1152,10 +1081,7 @@ test("a route deadline is classified as a timeout, never a cancellation", () => 
   const request = new AbortController();
   request.abort();
   const aborted = aiAborted();
-  assert.equal(
-    classifyDeadlineError(deadlineFired(), request.signal, aborted),
-    aborted,
-  );
+  assert.equal(classifyDeadlineError(deadlineFired(), request.signal, aborted), aborted);
 
   // The deadline did not fire: the original failure stands untouched.
   const live = new AbortController();

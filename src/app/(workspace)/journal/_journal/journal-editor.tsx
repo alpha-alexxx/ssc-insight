@@ -50,30 +50,18 @@ export function JournalEditor({
   );
   const [queue] = useState(
     () =>
-      new JournalSaveQueue(
-        draft,
-        day.entry?.version ?? 0,
-        async (content, version) => {
-          const entry = await api<JournalEntry | null>("/api/journal", {
-            method: "PUT",
-            body: JSON.stringify({ ...content, date: day.date, version }),
-          });
-          onSaved();
-          return entry;
-        },
-      ),
+      new JournalSaveQueue(draft, day.entry?.version ?? 0, async (content, version) => {
+        const entry = await api<JournalEntry | null>("/api/journal", {
+          method: "PUT",
+          body: JSON.stringify({ ...content, date: day.date, version }),
+        });
+        onSaved();
+        return entry;
+      }),
   );
-  const state = useSyncExternalStore(
-    queue.subscribe,
-    queue.snapshot,
-    queue.snapshot,
-  );
-  const [question, setQuestion] = useState<JournalQuestion | null>(
-    day.question,
-  );
-  const [questionState, setQuestionState] = useState(
-    day.question ? "" : "Finding a question…",
-  );
+  const state = useSyncExternalStore(queue.subscribe, queue.snapshot, queue.snapshot);
+  const [question, setQuestion] = useState<JournalQuestion | null>(day.question);
+  const [questionState, setQuestionState] = useState(day.question ? "" : "Finding a question…");
   const [letter, setLetter] = useState("");
   const [letterOpen, setLetterOpen] = useState(false);
   const [opensOn, setOpensOn] = useState(addIsoDays(today, 30));
@@ -128,15 +116,13 @@ export function JournalEditor({
   }, [day.date, day.question]);
 
   useEffect(() => {
-    if (!state.dirty || state.status === "conflict" || state.status === "error")
-      return;
+    if (!state.dirty || state.status === "conflict" || state.status === "error") return;
     const timer = setTimeout(() => void queue.flush(), 2000);
     return () => clearTimeout(timer);
   }, [draft, queue, state.dirty, state.status]);
 
   useEffect(() => {
-    const unsaved = () =>
-      queue.snapshot().dirty || !!draftRef.current.letter.trim();
+    const unsaved = () => queue.snapshot().dirty || !!draftRef.current.letter.trim();
     const leave = () =>
       !unsaved() ||
       window.confirm(
@@ -198,15 +184,11 @@ export function JournalEditor({
       setSealed(true);
       setLetterOpen(false);
       setLetter("");
-      setMessage(
-        "Your letter is sealed. It will wait until its opening date.",
-      );
+      setMessage("Your letter is sealed. It will wait until its opening date.");
       onSaved();
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Your letter could not be sealed. Please retry.",
+        error instanceof Error ? error.message : "Your letter could not be sealed. Please retry.",
       );
     } finally {
       setBusy(false);
@@ -234,9 +216,7 @@ export function JournalEditor({
       setDeleted(true);
       onSaved();
     } catch {
-      setMessage(
-        "The entry could not be moved. Reload if it changed in another tab.",
-      );
+      setMessage("The entry could not be moved. Reload if it changed in another tab.");
     } finally {
       setBusy(false);
     }
@@ -251,10 +231,7 @@ export function JournalEditor({
               <Icon name="book" size={18} />
             </span>
             <h2>This page is in Trash</h2>
-            <p>
-              Restore it within 15 days to keep writing. Its daily question
-              stays the same.
-            </p>
+            <p>Restore it within 15 days to keep writing. Its daily question stays the same.</p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <Link
                 href="/trash"
@@ -345,10 +322,7 @@ export function JournalEditor({
                 variant="secondary"
                 size="sm"
                 disabled={
-                  busy ||
-                  state.status === "saving" ||
-                  state.status === "conflict" ||
-                  !state.dirty
+                  busy || state.status === "saving" || state.status === "conflict" || !state.dirty
                 }
                 icon={<Icon name="save" size={14} />}
                 onClick={() => void queue.flush()}
@@ -370,9 +344,7 @@ export function JournalEditor({
                       void navigator.clipboard
                         .writeText(JSON.stringify(draftRef.current.draft, null, 2))
                         .then(() =>
-                          setMessage(
-                            "Draft copied. Keep it somewhere private before reloading.",
-                          ),
+                          setMessage("Draft copied. Keep it somewhere private before reloading."),
                         )
                         .catch(() =>
                           setMessage(
@@ -387,11 +359,7 @@ export function JournalEditor({
                     variant="ghost"
                     size="sm"
                     onClick={() => {
-                      if (
-                        window.confirm(
-                          "Reload and discard this draft? Copy it first.",
-                        )
-                      ) {
+                      if (window.confirm("Reload and discard this draft? Copy it first.")) {
                         location.reload();
                       }
                     }}
@@ -438,18 +406,11 @@ export function JournalEditor({
             <h3 id="daily-check-in">Daily check-in</h3>
             <span className={styles.metaPill}>Optional</span>
           </div>
-          <MoodPicker
-            value={draft.mood}
-            onChange={(mood) => edit({ mood })}
-            disabled={busy}
-          />
+          <MoodPicker value={draft.mood} onChange={(mood) => edit({ mood })} disabled={busy} />
           <div className={styles.ratingBlock}>
             <div className={styles.ratingHeading}>
               <h4 id="day-rating">How was your day?</h4>
-              <span
-                className={styles.ratingValue}
-                data-unset={draft.rating === null}
-              >
+              <span className={styles.ratingValue} data-unset={draft.rating === null}>
                 {draft.rating === null ? "Not rated" : `${draft.rating} / 10`}
               </span>
               {draft.rating !== null && (
@@ -463,16 +424,9 @@ export function JournalEditor({
                 </button>
               )}
             </div>
-            <div
-              className={styles.ratingTrack}
-              data-unset={draft.rating === null}
-            >
+            <div className={styles.ratingTrack} data-unset={draft.rating === null}>
               <Slider
-                label={
-                  draft.rating === null
-                    ? "Day rating · not rated"
-                    : "Day rating"
-                }
+                label={draft.rating === null ? "Day rating · not rated" : "Day rating"}
                 min={0}
                 max={10}
                 step={1}
@@ -496,10 +450,7 @@ export function JournalEditor({
           </div>
         </section>
 
-        <section
-          className={styles.dossierCard}
-          aria-labelledby="journal-question"
-        >
+        <section className={styles.dossierCard} aria-labelledby="journal-question">
           <div className={styles.cardHeader}>
             <h3 id="journal-question">A question for today</h3>
             {question && (
@@ -508,9 +459,7 @@ export function JournalEditor({
               </span>
             )}
           </div>
-          <p className={styles.questionText}>
-            {question?.text ?? questionState}
-          </p>
+          <p className={styles.questionText}>{question?.text ?? questionState}</p>
           <Textarea
             label="Your answer · optional"
             showCount={false}
@@ -551,7 +500,9 @@ export function JournalEditor({
 
       <Dialog
         open={letterOpen}
-        onOpenChange={(open) => { if (!busy) setLetterOpen(open); }}
+        onOpenChange={(open) => {
+          if (!busy) setLetterOpen(open);
+        }}
         title="A letter to future you"
         showTitle
         description="Write now, then choose when this letter can be opened."
@@ -599,7 +550,11 @@ export function JournalEditor({
             Sealing is final: you can delete a letter, but cannot read or edit it before its date.
             Your unsealed draft stays in memory while this page is open.
           </p>
-          {message && <p role="status" className={styles.statusMessage}>{message}</p>}
+          {message && (
+            <p role="status" className={styles.statusMessage}>
+              {message}
+            </p>
+          )}
         </div>
       </Dialog>
     </div>

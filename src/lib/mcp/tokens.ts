@@ -1,10 +1,7 @@
 import "server-only";
 import { RequestError } from "@/lib/api";
 import { database } from "@/lib/db";
-import {
-  MAX_ACTIVE_MCP_TOKENS,
-  mintMcpToken,
-} from "./token-core";
+import { MAX_ACTIVE_MCP_TOKENS, mintMcpToken } from "./token-core";
 
 /**
  * Persistence for MCP access tokens.

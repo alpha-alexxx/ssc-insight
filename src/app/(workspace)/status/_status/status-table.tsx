@@ -2,11 +2,7 @@
 
 import { memo, useMemo } from "react";
 import { Badge } from "@/components/badge";
-import {
-  DataTable,
-  type DataTableColumn,
-  type DataTableSort,
-} from "@/components/data-table";
+import { DataTable, type DataTableColumn, type DataTableSort } from "@/components/data-table";
 import { riskBreakdown, RISK_TIER_LABEL, RISK_TIER_TONE } from "@/lib/status/risk";
 import type { RiskFactor } from "@/lib/status/risk";
 import { PROBE_MEANING, STATE_LABEL, STATE_TONE, type StatusRow } from "./status-view-model";
@@ -52,9 +48,7 @@ const COLUMNS: DataTableColumn<StatusRow>[] = [
         <span className="shrink-0 rounded-[4px] bg-muted px-1 py-0.5 text-[10.5px] font-semibold tracking-wide text-muted-foreground">
           {row.method}
         </span>
-        <span className="truncate font-mono text-[12.5px] text-foreground">
-          {row.path}
-        </span>
+        <span className="truncate font-mono text-[12.5px] text-foreground">{row.path}</span>
       </span>
     ),
   },
@@ -105,9 +99,7 @@ const COLUMNS: DataTableColumn<StatusRow>[] = [
     sortable: true,
     searchable: true,
     card: "hidden",
-    cell: (row) => (
-      <span className="truncate text-[12px] text-muted-foreground">{row.lane}</span>
-    ),
+    cell: (row) => <span className="truncate text-[12px] text-muted-foreground">{row.lane}</span>,
   },
 ];
 
@@ -137,8 +129,8 @@ function Detail({ row }: { row: StatusRow }) {
           </dl>
         ) : (
           <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
-            No risk factors declared: this route only reads, needs nothing outside
-            the database, and nothing depends on it.
+            No risk factors declared: this route only reads, needs nothing outside the database, and
+            nothing depends on it.
           </p>
         )}
       </div>
@@ -148,9 +140,7 @@ function Detail({ row }: { row: StatusRow }) {
           <h4 className="text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
             What it does
           </h4>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-foreground">
-            {row.purpose}
-          </p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-foreground">{row.purpose}</p>
         </div>
         <div>
           <h4 className="text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
@@ -176,11 +166,7 @@ function Detail({ row }: { row: StatusRow }) {
   );
 }
 
-export const StatusTable = memo(function StatusTable({
-  rows,
-}: {
-  rows: StatusRow[];
-}) {
+export const StatusTable = memo(function StatusTable({ rows }: { rows: StatusRow[] }) {
   const noun = useMemo<[string, string]>(() => ["route", "routes"], []);
   return (
     <DataTable

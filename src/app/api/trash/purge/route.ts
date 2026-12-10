@@ -11,10 +11,7 @@ export const POST = defineRoute(
     kind: "write",
     onError: (error, userId, startedAt) => {
       audit("trash.purge", userId, {
-        outcome:
-          error instanceof RequestError && error.status === 429
-            ? "denied"
-            : "error",
+        outcome: error instanceof RequestError && error.status === 429 ? "denied" : "error",
         ms: Date.now() - startedAt,
       });
     },

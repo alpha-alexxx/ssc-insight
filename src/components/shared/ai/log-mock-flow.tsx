@@ -54,15 +54,10 @@ export type MockToolRun = {
 };
 
 /** The small uppercase field label grammar used across the flow. */
-const fieldLabel =
-  "text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground";
+const fieldLabel = "text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground";
 
 function isSubjectIncomplete(subject: ExtractedSubjectDraft) {
-  return (
-    subject.questions == null ||
-    subject.correct == null ||
-    subject.incorrect == null
-  );
+  return subject.questions == null || subject.correct == null || subject.incorrect == null;
 }
 
 /**
@@ -99,17 +94,15 @@ function SubjectRoster({
 
   // Keep initially incomplete rows expanded so typing the final digit doesn't
   // unmount the input mid-keystroke; also allow clicking any row to tweak it.
-  const [expandedRows, setExpandedRows] = useState<Record<number, boolean>>(
-    () => {
-      const initial: Record<number, boolean> = {};
-      draft.subjects.forEach((subject, idx) => {
-        if (isSubjectIncomplete(subject)) {
-          initial[idx] = true;
-        }
-      });
-      return initial;
-    },
-  );
+  const [expandedRows, setExpandedRows] = useState<Record<number, boolean>>(() => {
+    const initial: Record<number, boolean> = {};
+    draft.subjects.forEach((subject, idx) => {
+      if (isSubjectIncomplete(subject)) {
+        initial[idx] = true;
+      }
+    });
+    return initial;
+  });
 
   const toggleRow = (index: number) => {
     setExpandedRows((prev) => ({
@@ -141,8 +134,7 @@ function SubjectRoster({
     }
 
     const unattempted = Math.max(0, questions - correct - incorrect);
-    const netScore =
-      correct * shape.marking.correct - incorrect * shape.marking.incorrect;
+    const netScore = correct * shape.marking.correct - incorrect * shape.marking.incorrect;
     const maxScore = questions * shape.marking.correct;
 
     return {
@@ -202,9 +194,7 @@ function SubjectRoster({
           <span
             className={cn(
               "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium tracking-[0.03em]",
-              ready
-                ? "bg-success/10 text-success"
-                : "bg-warning/15 text-warning",
+              ready ? "bg-success/10 text-success" : "bg-warning/15 text-warning",
             )}
           >
             {ready ? (
@@ -265,10 +255,7 @@ function SubjectRoster({
               subject.questions != null &&
               subject.correct != null &&
               subject.incorrect != null
-                ? Math.max(
-                    0,
-                    subject.questions - subject.correct - subject.incorrect,
-                  )
+                ? Math.max(0, subject.questions - subject.correct - subject.incorrect)
                 : null;
 
             return (
@@ -278,9 +265,7 @@ function SubjectRoster({
                     type="button"
                     onClick={() => toggleRow(index)}
                     className="group flex min-w-0 flex-1 cursor-pointer items-baseline justify-between gap-3 text-left outline-none focus-visible:underline"
-                    title={
-                      isEditing ? "Hide inline fields" : "Click to edit numbers"
-                    }
+                    title={isEditing ? "Hide inline fields" : "Click to edit numbers"}
                   >
                     <span className="min-w-0 truncate font-serif text-[15px] font-medium text-foreground group-hover:text-primary">
                       {SUBJECTS[subject.subjectId].name}
@@ -293,12 +278,8 @@ function SubjectRoster({
                     ) : (
                       <span className="flex shrink-0 items-baseline gap-2.5 text-xs tabular-nums text-muted-foreground">
                         <span>{subject.questions}Q</span>
-                        <span className="font-medium text-success">
-                          {subject.correct} ✓
-                        </span>
-                        <span className="font-medium text-destructive">
-                          {subject.incorrect} ✗
-                        </span>
+                        <span className="font-medium text-success">{subject.correct} ✓</span>
+                        <span className="font-medium text-destructive">{subject.incorrect} ✗</span>
                         {subjectUnattempted != null && (
                           <span className="hidden text-[11px] text-muted-foreground/80 sm:inline">
                             ({subjectUnattempted} skip)
@@ -328,10 +309,7 @@ function SubjectRoster({
                         value={subject[field] ?? ""}
                         onChange={(event) =>
                           setSubject(index, {
-                            [field]:
-                              event.target.value === ""
-                                ? null
-                                : Number(event.target.value),
+                            [field]: event.target.value === "" ? null : Number(event.target.value),
                           })
                         }
                       />
@@ -388,12 +366,7 @@ function SubjectRoster({
           <Button type="button" variant="ghost" size="sm" onClick={onBack}>
             Discard
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onOpenDetails}
-          >
+          <Button type="button" variant="outline" size="sm" onClick={onOpenDetails}>
             Edit all details
           </Button>
         </div>
@@ -455,9 +428,7 @@ export function LogMockFlow({
   };
 
   const [draft, setDraft] = useState<ExtractionDraft | null>(null);
-  const [reviewing, setReviewing] = useState<false | "roster" | "details">(
-    false,
-  );
+  const [reviewing, setReviewing] = useState<false | "roster" | "details">(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   /** A real start time, so the progress card can time the extraction. */
@@ -537,9 +508,7 @@ export function LogMockFlow({
     } catch (cause) {
       if (controller.signal.aborted) return;
       setAiFailed(true);
-      setError(
-        cause instanceof Error ? cause.message : "Could not arrange this report.",
-      );
+      setError(cause instanceof Error ? cause.message : "Could not arrange this report.");
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
       setBusy(false);
@@ -636,8 +605,8 @@ export function LogMockFlow({
     return (
       <div className="rounded-xl bg-muted/50 p-4 shadow-[inset_0_0_0_1px_var(--border)]">
         <p className="mb-2.5 text-xs font-medium text-foreground">
-          Mock extraction runs on AI. Add a provider to read a scorecard or a
-          screenshot into the mock form.
+          Mock extraction runs on AI. Add a provider to read a scorecard or a screenshot into the
+          mock form.
         </p>
         <AiSettingsForm
           variant="panel"

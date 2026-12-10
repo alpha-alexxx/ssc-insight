@@ -9,8 +9,7 @@ import {
   secretEquals,
 } from "../src/lib/ai/crypto-core";
 
-const SECRET_HEX =
-  "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+const SECRET_HEX = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 test("a round trip returns the original key", () => {
   const key = credentialKey(SECRET_HEX);
@@ -52,8 +51,7 @@ test("tampered ciphertext fails authentication instead of returning bytes", () =
   const parts = envelope.split(".");
   // Flip the last character of the ciphertext segment.
   const last = parts[3];
-  const flipped =
-    last.slice(0, -1) + (last.endsWith("A") ? "B" : "A");
+  const flipped = last.slice(0, -1) + (last.endsWith("A") ? "B" : "A");
   const tampered = [parts[0], parts[1], parts[2], flipped].join(".");
   assert.throws(() => decryptCredential(tampered, key), CredentialCryptoError);
 });

@@ -1,8 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { Field, fieldSurface, setNativeValue, useFieldIds, useShake, type FieldSize } from "./field";
-import { EASE_OUT, INTERACTION_FOCUS, interactionIcon, useInteractionReducedMotion } from "./ui-interaction-motion";
+import {
+  Field,
+  fieldSurface,
+  setNativeValue,
+  useFieldIds,
+  useShake,
+  type FieldSize,
+} from "./field";
+import {
+  EASE_OUT,
+  INTERACTION_FOCUS,
+  interactionIcon,
+  useInteractionReducedMotion,
+} from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * INPUT: a one-line field
@@ -40,7 +52,12 @@ export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
 function ClearIcon() {
   return (
     <svg viewBox="0 0 16 16" fill="none" className="size-3.5">
-      <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <path
+        d="M4.5 4.5l7 7M11.5 4.5l-7 7"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -80,12 +97,30 @@ export function Input({
     else if (ref) (ref as React.RefObject<HTMLInputElement | null>).current = el;
   };
 
-  const describedBy = [hint && !error ? ids.hint : null, error ? ids.error : null].filter(Boolean).join(" ") || undefined;
+  const describedBy =
+    [hint && !error ? ids.hint : null, error ? ids.error : null].filter(Boolean).join(" ") ||
+    undefined;
 
   return (
-    <Field id={ids.id} label={label} hint={hint} error={error} required={required} className={className}>
-      <div ref={shakeRef} className={`${fieldSurface({ invalid: !!error, disabled })} ${sm ? "h-7 text-[16px] sm:text-[12.5px]" : "h-9 text-[16px] sm:text-[13.5px]"}`}>
-        {leading && <span className={`flex shrink-0 items-center text-muted-foreground ${sm ? "pl-2.5" : "pl-3.5"} [&_svg]:size-3.5`}>{leading}</span>}
+    <Field
+      id={ids.id}
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+      className={className}
+    >
+      <div
+        ref={shakeRef}
+        className={`${fieldSurface({ invalid: !!error, disabled })} ${sm ? "h-7 text-[16px] sm:text-[12.5px]" : "h-9 text-[16px] sm:text-[13.5px]"}`}
+      >
+        {leading && (
+          <span
+            className={`flex shrink-0 items-center text-muted-foreground ${sm ? "pl-2.5" : "pl-3.5"} [&_svg]:size-3.5`}
+          >
+            {leading}
+          </span>
+        )}
         <input
           ref={setRefs}
           id={ids.id}
@@ -107,7 +142,10 @@ export function Input({
           // The clear button folds its own width open, so the text never jumps.
           <span
             className="grid shrink-0"
-            style={{ gridTemplateColumns: showClear ? "1fr" : "0fr", transition: reduced ? "none" : `grid-template-columns 320ms ${EASE_OUT}` }}
+            style={{
+              gridTemplateColumns: showClear ? "1fr" : "0fr",
+              transition: reduced ? "none" : `grid-template-columns 320ms ${EASE_OUT}`,
+            }}
           >
             <span className="min-w-0 overflow-hidden">
               <button
@@ -128,7 +166,13 @@ export function Input({
             </span>
           </span>
         )}
-        {trailing && <span className={`flex shrink-0 items-center text-muted-foreground ${sm ? "pr-1" : "pr-1.5"} [&_svg]:size-3.5`}>{trailing}</span>}
+        {trailing && (
+          <span
+            className={`flex shrink-0 items-center text-muted-foreground ${sm ? "pr-1" : "pr-1.5"} [&_svg]:size-3.5`}
+          >
+            {trailing}
+          </span>
+        )}
       </div>
     </Field>
   );

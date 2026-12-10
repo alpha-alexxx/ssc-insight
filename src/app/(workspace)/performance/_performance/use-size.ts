@@ -7,10 +7,7 @@ import { useEffect, useRef, useState } from "react";
  * in real pixel coordinates (crisp strokes, no viewBox letterboxing). Charts
  * render nothing until the first measurement arrives.
  */
-export function useSize<T extends HTMLElement>(): [
-  React.RefObject<T | null>,
-  number,
-] {
+export function useSize<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
   const ref = useRef<T | null>(null);
   const [width, setWidth] = useState(0);
 
@@ -32,8 +29,7 @@ export function useSize<T extends HTMLElement>(): [
 /** A gentle Catmull-Rom-ish smoothing for polyline paths (tension 0.2). */
 export function smoothPath(pts: [number, number][]): string {
   if (pts.length === 0) return "";
-  if (pts.length === 1)
-    return `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  if (pts.length === 1) return `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
   const t = 0.2;
   let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
   for (let i = 0; i < pts.length - 1; i += 1) {
@@ -51,10 +47,7 @@ export function smoothPath(pts: [number, number][]): string {
 }
 
 /** A padded, 10s-rounded y domain that always contains the target line. */
-export function niceDomain(
-  values: number[],
-  target: number | null,
-): [number, number] {
+export function niceDomain(values: number[], target: number | null): [number, number] {
   const withTarget = target !== null ? [...values, target] : values;
   let min = withTarget.length ? Math.min(...withTarget) : 0;
   let max = withTarget.length ? Math.max(...withTarget) : 100;

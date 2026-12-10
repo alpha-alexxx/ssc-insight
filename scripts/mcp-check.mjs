@@ -131,9 +131,7 @@ console.log(`        ${names.length} tools: ${names.join(", ")}`);
 
 // `list_exams` reads the static catalog, so it proves dispatch without touching
 // a single account row. A read-only token may call it too.
-await step("tools/call list_exams", () =>
-  rpc("tools/call", { name: "list_exams", arguments: {} }),
-);
+await step("tools/call list_exams", () => rpc("tools/call", { name: "list_exams", arguments: {} }));
 
 // The account-scoped read: proves the token resolves to a real workspace.
 await step("tools/call get_overview", () =>

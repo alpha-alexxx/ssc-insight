@@ -30,29 +30,34 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 ## Phase checklist
 
 ### P1 — Audit & plan (this document set)
+
 - ☑ Project detection, baseline runs, three-agent audit
 - ☑ `audit.md`, `route-parity-matrix.md`, `plan.md`, `deletion-report.md`, `database-matrix.md`, `token-inventory.md`, `assumptions.md`
 - ☑ Commit: `docs(audit): document baseline architecture and revamp plan`
 
 ### P2 — Skills (`chore(skills)`)
+
 - ☐ Install the 15 requested skills via `npx skills add ...`; record exact successes/failures
 - ☐ Use `impeccable` / `design-taste-frontend` / `web-design-guidelines` during P6/P7; `codebase-design` during P4; `tailwind-4-docs` during P6; `storybook-setup` during P7; `backend-patterns`/`security-review` during P9–P11; `nextjs-turbopack` during P5/P8; imagegen skills only if assets are genuinely needed
 - ☐ Record where each skill influenced implementation (in commit messages + final report)
 - ☐ Note: repo already tracks a `skills/` dir + `skills-lock.json` — installs must land there cleanly
 
 ### P3 — MCP servers (`chore(mcp)`)
+
 - ☑ Merge `hyperblur` into `.mcp.json` (hairline-ui + animateicons already present; kept existing `type: "http"` format — valid HTTP form)
 - ☑ Verified hairline-ui: HTTP 200 handshake at `https://hairlineui.com/api/mcp` — server `hairline-ui` v2.0.0, **7 tools** (`search_components`, `search_icons`, `find_for_screen`, `get_component`, `get_component_source`, `get_install_command`, `list_components`); catalog: 266 MIT components + 36 landing blocks
 - ☑ Verified `@animateicons/mcp` via stdio JSON-RPC probe — **5 tools** (`search_icons`, `get_icon`, `add_icon`, `get_docs`, `list_libraries`)
 - ☑ Verified `@hyperblur/mcp` via stdio JSON-RPC probe — **5 tools** (`search_effects`, `list_categories`, `get_effect`, `get_effect_source`, `install_effect`)
 
 ### P4 — Architecture & conventions (`refactor(architecture)` / `docs(playbook)`)
+
 - ☐ `docs/engineering-playbook.md` consolidating AGENTS.md rules + naming conventions (kebab-case files, PascalCase components, `useThing`, `handleThing`/`onThing`, boolean prefixes, named exports, server-only boundaries)
 - ☐ Mechanically enforce what ESLint can (naming via `eslint-plugin-filenames`-equivalent config or local rules; verify no false positives first)
 - ☐ No structural rewrites: the existing `src/lib` layering + colocated `_folder` route components already match the target shape — document, don't churn
 - ☐ ADRs for significant decisions (tokens, storage, database, routing)
 
 ### P5 — Tooling rebuild (`chore(tooling)`)
+
 - ☐ Prettier + `.prettierignore` (format only `src/`, `tests/`, `scripts/`, `tools/`, root configs; never `skills/`, generated, or graphify output)
 - ☐ `.editorconfig`; `.nvmrc` (22) + `engines` field matching README
 - ☐ Husky + lint-staged (staged-only lint + format check); commitlint (repo already uses Conventional Commits)
@@ -61,6 +66,7 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 - ☐ Do NOT mass-reformat existing source in the same commit as functional changes
 
 ### P6 — Design tokens (`feat(design-system)`)
+
 - ☐ Three-level token architecture in `globals.css`: primitives (scales) → semantic (existing palette/OKLCH layer) → **component tokens (missing layer — restores the 48 dangling usages in 24 files)**
 - ☐ Define: `--radius-{control,card,panel,floating,segment,pill}`, `--control-height(-sm)`, `--control-pad-{x,y}`, `--table-cell-pad-*`, `--dur-{quick,enter,view}`, `--ease-out-soft`, `--focus-ring`, `--app-header-h`, `--tap-min`, `--sidebar-row-h(-lg)`, `--panel-border-*`, `--stat-rule-width`, `--day-nav-size`, `--label-gap`, spacing/z-index/opacity/shadow scales
 - ☐ Density target ≈80% of current footprint via typography/spacing/control tokens (NO transform:scale, NO global font shrink; body ≥ readable sizes; keep 44px touch floor on phone)
@@ -68,6 +74,7 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 - ☐ Visual verification at 320/375/768/1024/1280/1440/1920 + reduced motion + 200% zoom
 
 ### P7 — Components, landing, Storybook (`feat(landing)`, `feat(storybook)`)
+
 - ☐ Fix component-state gaps surfaced by audit (empty/loading/error/disabled coverage in stories)
 - ☐ Landing: keep real content/code-built mockups; refine density + hierarchy per P6 tokens; no invented logos/metrics
 - ☐ Icons: migrate the 11 lucide-leak files to the facade; remove `DuotoneIcon`/`DuotoneTile` TEMPORARY exports (with callers); aim to drop `lucide-react` dependency entirely
@@ -75,6 +82,7 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 - ☐ Scripts: `storybook`, `build-storybook`; CI job for storybook build
 
 ### P8 — Routing normalization (`refactor(routing)`)
+
 - ☐ Per-page `generateMetadata`/static titles for the 18 workspace pages + 6 public pages (titles like "Dashboard · SSC Insight"), one h1 per page verified
 - ☐ Fix `/settings` 401 → `/sign-in` (align with layout); add `/s/[token]` `error.tsx`
 - ☐ Update `tests/routes.test.ts` expectations intentionally if behavior changes
@@ -82,6 +90,7 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 - ☐ Turbopack check: current `next.config.ts` has no obsolete experimental flags; verify build/dev behavior on installed Next version and record
 
 ### P9 — Database support (`feat(database)` / docs)
+
 - ☐ `docs/data-and-storage.md` database matrix: purpose, engine, env vars, migration commands, pooling, backup, capability matrix (neon adapter = serverless HTTP pooled; pg adapter = direct socket local dev)
 - ☐ Meaningful client naming: export `primaryDb` (keep `db` alias if callers exist — no mass rename churn without value)
 - ☐ Keep single-database truthfulness: no invented second DB; document how a second client would be added (the adapter layer already isolates construction)
@@ -89,6 +98,7 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 - ☐ Health check already exists (`/api/health?deep=1`) — document
 
 ### P10 — Backblaze B2 hardening (`feat(storage)`)
+
 - ☐ Orphaned-presign reaper: persist presign intent (key + expiry) so the sweep can delete objects that never completed — closes audit gap #15 without bucket listing
 - ☐ Retry with backoff (idempotent ops only: PUT/GET/HEAD/DELETE are safe) on 5xx/network errors, bounded attempts
 - ☐ Documented bucket CORS/lifecycle: operator runbook section (code-managed rules require bucket-admin credentials we deliberately do not hold)
@@ -96,17 +106,20 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 - ☐ Integration test strategy documented; no fabricated real-bucket results (no B2 credentials in sandbox — recorded as blocked/manual)
 
 ### P11 — Security review (`fix(security)` / docs)
+
 - ☐ Walk the security checklist from `security-review`/`backend-patterns` skills against changed code
 - ☐ `docs/security.md`: threat-sensitive workflows, the layered controls, residual risks (SSRF TOCTOU, CSP unsafe-inline, per-instance limits)
 - ☐ Verify no secret leakage in new code; check diff for accidental env/log changes
 
 ### P12 — Residue removal (`refactor(styles)`, `chore(cleanup)`)
+
 - ☐ Remove `public/landing/*.png` (evidence: zero refs) after confirming build passes
 - ☐ Migrate live usages then remove: `combobox`/`multi-select` if their single consumers migrate cleanly; TEMPORARY icon exports; `lucide-react` dep if fully migrated; `bun.lock` (untracked; ensure .gitignore covers it)
 - ☐ Refresh `DESIGN.md` to match the shipped token system (it currently documents the retired one)
 - ☐ Each deletion: evidence recorded in `deletion-report.md` BEFORE the removal commit
 
 ### P13 — Verification & final report
+
 - ☐ Clean `npm ci` + format:check + lint + typecheck + test + build + build-storybook
 - ☐ Route parity re-check against matrix; direct-nav/refresh/back-forward on protected routes
 - ☐ Agent-browser verification: landing + workspace chrome render, no console errors, responsive widths, sticky footer, reduced motion
@@ -114,6 +127,6 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 
 ## Commit log (chronological)
 
-| Phase | Hash | Subject |
-|---|---|---|
-| P1 | — | `docs(audit): document baseline architecture and revamp plan` (pending) |
+| Phase | Hash | Subject                                                                 |
+| ----- | ---- | ----------------------------------------------------------------------- |
+| P1    | —    | `docs(audit): document baseline architecture and revamp plan` (pending) |

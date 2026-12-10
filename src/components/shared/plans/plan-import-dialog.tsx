@@ -20,11 +20,7 @@ import {
 } from "@/lib/ai/plan-extraction";
 import type { AiStatus } from "@/lib/ai/client-types";
 import { timeOfDayShort } from "@/lib/format";
-import {
-  PLAN_KIND_META,
-  partitionNewItems,
-  type PlanView,
-} from "@/lib/plans/model";
+import { PLAN_KIND_META, partitionNewItems, type PlanView } from "@/lib/plans/model";
 import type { PlanCreateRequest, PlanItemCreateInput } from "@/lib/queries/plans";
 import { formatBytes } from "@/lib/storage/file-view";
 
@@ -73,9 +69,7 @@ export function PlanImportDialog({
   const [step, setStep] = useState<Step>("choose");
   const [ai, setAi] = useState<AiStatus | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [planStartDate, setPlanStartDate] = useState<string | null>(() =>
-    todayIso(),
-  );
+  const [planStartDate, setPlanStartDate] = useState<string | null>(() => todayIso());
   const [reading, setReading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState("");
@@ -97,9 +91,12 @@ export function PlanImportDialog({
   useEffect(() => {
     if (!open) generation.current += 1;
   }, [open]);
-  useEffect(() => () => {
-    generation.current += 1;
-  }, []);
+  useEffect(
+    () => () => {
+      generation.current += 1;
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -123,10 +120,7 @@ export function PlanImportDialog({
     return draftCounts({ ...draft, items: rows });
   }, [draft, rows]);
 
-  const selectedIds = useMemo(
-    () => rows.filter((row) => row.include).map((row) => row.id),
-    [rows],
-  );
+  const selectedIds = useMemo(() => rows.filter((row) => row.include).map((row) => row.id), [rows]);
 
   const read = async () => {
     if (!file) {
@@ -194,9 +188,7 @@ export function PlanImportDialog({
         if (merged.date) resolved.add("MISSING_DATE");
         if (merged.title.trim()) resolved.add("MISSING_TITLE");
         if (patch.startMinute !== undefined) resolved.add("INVALID_TIME_TEXT");
-        const issues = merged.issues.filter(
-          (issue) => !resolved.has(issue.code),
-        );
+        const issues = merged.issues.filter((issue) => !resolved.has(issue.code));
         const blocked = issues.some((issue) => issue.severity === "blocker");
         return {
           ...merged,
@@ -352,12 +344,7 @@ export function PlanImportDialog({
           </div>
         ) : (
           <div className="flex w-full flex-wrap items-center justify-between gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setStep("choose")}
-              disabled={saving}
-            >
+            <Button variant="ghost" size="sm" onClick={() => setStep("choose")} disabled={saving}>
               Back
             </Button>
             <div className="flex items-center gap-2">
@@ -394,8 +381,8 @@ export function PlanImportDialog({
                 </Link>
               }
             >
-              Reading a document needs a model. Add a provider and key in
-              Settings → AI provider, or type the plan in by hand.
+              Reading a document needs a model. Add a provider and key in Settings → AI provider, or
+              type the plan in by hand.
             </Alert>
           )}
           <Dropzone
@@ -419,11 +406,12 @@ export function PlanImportDialog({
           {storedFile ? (
             <p className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
               Stored as {storedFile.name} ({formatBytes(storedFile.byteSize)})
-              {storedFile.hoursLeft !== null
-                ? ` · deletes in ~${storedFile.hoursLeft}h`
-                : ""}
+              {storedFile.hoursLeft !== null ? ` · deletes in ~${storedFile.hoursLeft}h` : ""}
               {" · "}
-              <Link href="/storage" className="font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground">
+              <Link
+                href="/storage"
+                className="font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground"
+              >
                 Files
               </Link>
             </p>
@@ -444,10 +432,8 @@ export function PlanImportDialog({
           </div>
 
           <p role="status" className="text-[12px] text-muted-foreground">
-            <span className="font-medium text-foreground tabular-nums">
-              {counts.included}
-            </span>{" "}
-            of {counts.total} rows will be added
+            <span className="font-medium text-foreground tabular-nums">{counts.included}</span> of{" "}
+            {counts.total} rows will be added
             {counts.needsLook > 0 && <> · {counts.needsLook} need a look</>}
             {draft?.warnings.length ? <> · {draft.warnings.length} warnings</> : null}
           </p>
@@ -471,9 +457,7 @@ export function PlanImportDialog({
             selected={selectedIds}
             onSelectedChange={(ids) => {
               const set = new Set(ids);
-              setRows((current) =>
-                current.map((row) => ({ ...row, include: set.has(row.id) })),
-              );
+              setRows((current) => current.map((row) => ({ ...row, include: set.has(row.id) })));
             }}
             pageSize={50}
             onEdit={(row, key, value) => {
@@ -484,9 +468,7 @@ export function PlanImportDialog({
               }
               if (key === "startMinute") {
                 const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
-                const minute = match
-                  ? Number(match[1]) * 60 + Number(match[2])
-                  : null;
+                const minute = match ? Number(match[1]) * 60 + Number(match[2]) : null;
                 patchRow(row.id, { startMinute: minute });
                 return;
               }
@@ -528,5 +510,8 @@ function todayIso(): string {
 }
 
 function stripExtension(name: string): string {
-  return name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim();
+  return name
+    .replace(/\.[a-z0-9]+$/i, "")
+    .replace(/[_-]+/g, " ")
+    .trim();
 }

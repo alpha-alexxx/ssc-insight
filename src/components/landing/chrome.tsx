@@ -35,9 +35,9 @@ export function SectionRail() {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    const sections = RAIL_ITEMS.map((item) =>
-      document.getElementById(item.id),
-    ).filter((el): el is HTMLElement => el !== null);
+    const sections = RAIL_ITEMS.map((item) => document.getElementById(item.id)).filter(
+      (el): el is HTMLElement => el !== null,
+    );
 
     // The section whose band crosses the middle 20% of the viewport wins.
     const observer = new IntersectionObserver(
@@ -141,9 +141,7 @@ export function FloatingAsk() {
         <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary-foreground opacity-60 motion-reduce:animate-none" />
         <span className="relative inline-flex size-2 rounded-full bg-primary-foreground" />
       </span>
-      <span className="text-[11px] font-semibold uppercase tracking-[0.16em]">
-        Ask AI
-      </span>
+      <span className="text-[11px] font-semibold uppercase tracking-[0.16em]">Ask AI</span>
     </Link>
   );
 }

@@ -77,9 +77,7 @@ export function credentialStorageAvailable(): boolean {
   }
 }
 
-export async function describeAiCredential(
-  userId: string,
-): Promise<AiCredentialSummary | null> {
+export async function describeAiCredential(userId: string): Promise<AiCredentialSummary | null> {
   const row = await database().aiCredential.findUnique({
     where: { userId },
     select: {

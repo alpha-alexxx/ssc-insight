@@ -14,10 +14,7 @@ import {
   type PlanKind,
   type PlanView,
 } from "@/lib/plans/model";
-import type {
-  PlanCreateRequest,
-  PlanItemCreateInput,
-} from "@/lib/queries/plans";
+import type { PlanCreateRequest, PlanItemCreateInput } from "@/lib/queries/plans";
 
 /**
  * Start a schedule by hand: a name and its first row.
@@ -130,7 +127,11 @@ export function PlanCreateDialog({
           placeholder="Quant sectional · 30 questions"
         />
         <div className="grid gap-3 sm:grid-cols-2">
-          <DatePicker label="Date" value={itemDate} onValueChange={(value) => value && setItemDate(value)} />
+          <DatePicker
+            label="Date"
+            value={itemDate}
+            onValueChange={(value) => value && setItemDate(value)}
+          />
           <Input
             label="Start time"
             type="time"
@@ -153,9 +154,7 @@ export function PlanCreateDialog({
             label="Subject"
             options={subjectOptions}
             value={subject ?? "none"}
-            onValueChange={(value) =>
-              setSubject(value === "none" ? null : (value as SubjectId))
-            }
+            onValueChange={(value) => setSubject(value === "none" ? null : (value as SubjectId))}
           />
         </div>
       </div>

@@ -23,8 +23,5 @@ export function nextIstMidnight(date = new Date()) {
 }
 
 export function secondsUntilIstMidnight(date = new Date()) {
-  return Math.max(
-    1,
-    Math.ceil((nextIstMidnight(date).getTime() - date.getTime()) / 1000),
-  );
+  return Math.max(1, Math.ceil((nextIstMidnight(date).getTime() - date.getTime()) / 1000));
 }

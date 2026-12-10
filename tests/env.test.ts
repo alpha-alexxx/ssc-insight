@@ -28,9 +28,7 @@ import { AI_THINKING_VALUES } from "../src/lib/ai/config-core";
 
 const example = readFileSync(new URL("../.env.example", import.meta.url), "utf8");
 
-const REQUIRED = ENV_VARS.filter((v) => v.requirement === "required").map(
-  (v) => v.name,
-);
+const REQUIRED = ENV_VARS.filter((v) => v.requirement === "required").map((v) => v.name);
 
 /** A healthy production-shaped environment to mutate in each case. */
 function envWith(overrides: RawEnv): RawEnv {
@@ -45,18 +43,12 @@ function envWith(overrides: RawEnv): RawEnv {
 }
 
 test("the contract pins exactly the required variables", () => {
-  assert.deepEqual(REQUIRED, [
-    "DATABASE_URL",
-    "NEON_AUTH_BASE_URL",
-    "NEON_AUTH_COOKIE_SECRET",
-  ]);
+  assert.deepEqual(REQUIRED, ["DATABASE_URL", "NEON_AUTH_BASE_URL", "NEON_AUTH_COOKIE_SECRET"]);
 });
 
 test("the contract and .env.example declare the same variables", () => {
   const declared = new Set(ENV_VARS.map((v) => v.name as string));
-  const exampleKeys = [
-    ...example.matchAll(/^([A-Z0-9_]+)=/gm),
-  ].map((m) => m[1]);
+  const exampleKeys = [...example.matchAll(/^([A-Z0-9_]+)=/gm)].map((m) => m[1]);
 
   for (const key of exampleKeys) {
     assert.ok(
@@ -109,10 +101,7 @@ test("no auth availability flag remains anywhere user-facing", () => {
 
 const SOURCE_EXTS = [".ts", ".tsx"];
 /** The env layer itself, and the build-time config (NODE_ENV only). */
-const ALLOWED_ENV_READERS = new Set([
-  "src/lib/env-core.ts",
-  "src/lib/env.ts",
-]);
+const ALLOWED_ENV_READERS = new Set(["src/lib/env-core.ts", "src/lib/env.ts"]);
 
 function walkSources(dir: string): string[] {
   const out: string[] = [];
@@ -131,12 +120,8 @@ test("process.env is read only through the env layer", () => {
   for (const full of walkSources(join(repoRoot, "src"))) {
     const rel = relative(repoRoot, full).split(sep).join("/");
     // Generated output is not app code; the env layer is the point.
-    if (rel.startsWith("src/generated/") || ALLOWED_ENV_READERS.has(rel))
-      continue;
-    const text = readFileSync(full, "utf8").replace(
-      /process\.env\.NODE_ENV/g,
-      "",
-    );
+    if (rel.startsWith("src/generated/") || ALLOWED_ENV_READERS.has(rel)) continue;
+    const text = readFileSync(full, "utf8").replace(/process\.env\.NODE_ENV/g, "");
     const matches = text.match(/process\.env\.\w+/g);
     if (matches) offenders.push(`${rel}: ${[...new Set(matches)].join(", ")}`);
   }
@@ -147,15 +132,11 @@ test("process.env is read only through the env layer", () => {
     "every env read must go through src/lib/env.ts (declare it in env-core.ts first)",
   );
 
-  const nextConfig = readFileSync(
-    join(repoRoot, "next.config.ts"),
-    "utf8",
-  ).replace(/process\.env\.NODE_ENV/g, "");
-  assert.doesNotMatch(
-    nextConfig,
-    /process\.env\.\w+/,
-    "next.config.ts may read NODE_ENV only",
+  const nextConfig = readFileSync(join(repoRoot, "next.config.ts"), "utf8").replace(
+    /process\.env\.NODE_ENV/g,
+    "",
   );
+  assert.doesNotMatch(nextConfig, /process\.env\.\w+/, "next.config.ts may read NODE_ENV only");
 });
 
 // ---------------------------------------------------------------------------
@@ -184,9 +165,7 @@ test("an empty environment blocks on exactly the required variables", () => {
 });
 
 test("invalid required values block with the reason", () => {
-  const shortSecret = validateEnv(
-    envWith({ NEON_AUTH_COOKIE_SECRET: "short" }),
-  );
+  const shortSecret = validateEnv(envWith({ NEON_AUTH_COOKIE_SECRET: "short" }));
   assert.ok(
     shortSecret.blocking.some(
       (v) => v.name === "NEON_AUTH_COOKIE_SECRET" && v.problems[0].includes("at least 32"),
@@ -224,9 +203,7 @@ test("invalid optional values warn instead of blocking", () => {
 });
 
 test("half-configured optional features are named, not silent", () => {
-  const storage = validateEnv(
-    envWith({ STORAGE_ENDPOINT: "https://s3.example.com" }),
-  );
+  const storage = validateEnv(envWith({ STORAGE_ENDPOINT: "https://s3.example.com" }));
   assert.ok(
     storage.warnings.some(
       (w) => w.includes("partially configured") && w.includes("STORAGE_APPLICATION_KEY"),
@@ -234,18 +211,14 @@ test("half-configured optional features are named, not silent", () => {
   );
 
   const upstash = validateEnv(envWith({ UPSTASH_REDIS_REST_URL: "https://cache.example.com" }));
-  assert.ok(
-    upstash.warnings.some((w) => w.includes("UPSTASH_REDIS_REST_TOKEN")),
-  );
+  assert.ok(upstash.warnings.some((w) => w.includes("UPSTASH_REDIS_REST_TOKEN")));
 
   const keyNoModel = validateEnv(envWith({ AI_API_KEY: "sk-test" }));
   assert.ok(keyNoModel.warnings.some((w) => w.includes("AI_MODEL is empty")));
   const modelNoKey = validateEnv(envWith({ AI_MODEL: "gpt-test" }));
   assert.ok(modelNoKey.warnings.some((w) => w.includes("AI_API_KEY is empty")));
   // A no-auth provider legitimately runs without a key.
-  const noAuth = validateEnv(
-    envWith({ AI_MODEL: "llama3", AI_AUTH_MODE: "none" }),
-  );
+  const noAuth = validateEnv(envWith({ AI_MODEL: "llama3", AI_AUTH_MODE: "none" }));
   assert.ok(!noAuth.warnings.some((w) => w.includes("AI_API_KEY is empty")));
 });
 
@@ -278,9 +251,7 @@ test("the dev bypass demotes the Neon Auth variables and says so", () => {
     ["NEON_AUTH_BASE_URL", "NEON_AUTH_COOKIE_SECRET"],
   );
   assert.equal(prod.devBypass, false);
-  assert.ok(
-    prod.warnings.some((w) => w.includes("ignored in production")),
-  );
+  assert.ok(prod.warnings.some((w) => w.includes("ignored in production")));
 });
 
 test("formatEnvReport names everything and leaks no value", () => {
@@ -342,14 +313,8 @@ test("envInt nonPositive=default returns the fallback (storage policy)", () => {
 });
 
 test("devBypassActive is explicit-true outside production only", () => {
-  assert.equal(
-    devBypassActive({ DEV_AUTH_BYPASS: "true", NODE_ENV: "development" }),
-    true,
-  );
-  assert.equal(
-    devBypassActive({ DEV_AUTH_BYPASS: "TRUE", NODE_ENV: "test" }),
-    true,
-  );
+  assert.equal(devBypassActive({ DEV_AUTH_BYPASS: "true", NODE_ENV: "development" }), true);
+  assert.equal(devBypassActive({ DEV_AUTH_BYPASS: "TRUE", NODE_ENV: "test" }), true);
   assert.equal(
     devBypassActive({ DEV_AUTH_BYPASS: "true", NODE_ENV: "production" }),
     false,

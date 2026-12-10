@@ -36,11 +36,7 @@ export class EmailAuthError extends Error {
   reason: AuthFailureReason;
   retryAfterSeconds: number | null;
 
-  constructor(
-    reason: AuthFailureReason,
-    message: string,
-    retryAfterSeconds: number | null = null,
-  ) {
+  constructor(reason: AuthFailureReason, message: string, retryAfterSeconds: number | null = null) {
     super(message);
     this.name = "EmailAuthError";
     this.reason = reason;
@@ -55,10 +51,7 @@ export class EmailAuthError extends Error {
  * 404 on these paths is the router missing the endpoint — the hosted
  * provider has not enabled the method.
  */
-export function mapAuthWireError(
-  status: number,
-  code?: string | null,
-): AuthFailureReason {
+export function mapAuthWireError(status: number, code?: string | null): AuthFailureReason {
   if (status < 400) return "unavailable";
   if (status === 429) return "rate-limited";
   if (status === 404) return "not-enabled";
@@ -204,9 +197,7 @@ export async function signUpEmail(input: {
  * the caller then collects a TOTP code and completes with
  * {@link verifyTotpSignIn}.
  */
-export type SignInEmailOutcome =
-  | { status: "signed-in" }
-  | { status: "two-factor-required" };
+export type SignInEmailOutcome = { status: "signed-in" } | { status: "two-factor-required" };
 
 /** Sign in with email + password; the session cookie is set when resolved. */
 export async function signInEmail(input: {
@@ -214,9 +205,7 @@ export async function signInEmail(input: {
   password: string;
 }): Promise<SignInEmailOutcome> {
   const data = await authPost("/sign-in/email", input);
-  return isTwoFactorRedirect(data)
-    ? { status: "two-factor-required" }
-    : { status: "signed-in" };
+  return isTwoFactorRedirect(data) ? { status: "two-factor-required" } : { status: "signed-in" };
 }
 
 /**
@@ -239,10 +228,7 @@ export async function sendSignInOtp(email: string): Promise<void> {
 }
 
 /** Complete a passwordless sign-in with the emailed 6-digit code. */
-export async function signInWithOtp(input: {
-  email: string;
-  code: string;
-}): Promise<void> {
+export async function signInWithOtp(input: { email: string; code: string }): Promise<void> {
   const { authClient } = await import("./client");
   const result = await authClient.signIn.emailOtp({
     email: input.email,
@@ -389,10 +375,7 @@ export async function listSessions(): Promise<AuthSessionRow[]> {
       expiresAt: typeof row.expiresAt === "string" ? row.expiresAt : null,
     }))
     .filter((row) => row.id)
-    .sort(
-      (a, b) =>
-        (Date.parse(a.createdAt ?? "") || 0) - (Date.parse(b.createdAt ?? "") || 0),
-    );
+    .sort((a, b) => (Date.parse(a.createdAt ?? "") || 0) - (Date.parse(b.createdAt ?? "") || 0));
 }
 
 /** Revoke every session except the current one. */

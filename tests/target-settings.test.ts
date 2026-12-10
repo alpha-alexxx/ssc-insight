@@ -28,9 +28,7 @@ import type { TierPattern } from "../src/lib/exam-pattern";
 const index = buildSignatureIndex(BUILT_IN_EXAMS);
 
 function tier(examId: string, tierId: string): TierPattern {
-  const found = BUILT_IN_EXAMS.find((e) => e.id === examId)?.tiers.find(
-    (t) => t.id === tierId,
-  );
+  const found = BUILT_IN_EXAMS.find((e) => e.id === examId)?.tiers.find((t) => t.id === tierId);
   assert.ok(found, `${examId}:${tierId}`);
   return found;
 }
@@ -88,10 +86,12 @@ test("resolution precedence is override → structure default → none", () => {
   const signature = structureSignature(cglT1);
 
   // No default, no override: nothing.
-  assert.deepEqual(
-    pick(effectiveTarget(EMPTY_TARGETS, "cgl:tier1", cglT1, index)),
-    { marks: null, source: "none", inherited: null, outOfRange: false },
-  );
+  assert.deepEqual(pick(effectiveTarget(EMPTY_TARGETS, "cgl:tier1", cglT1, index)), {
+    marks: null,
+    source: "none",
+    inherited: null,
+    outOfRange: false,
+  });
 
   // A structure default resolves on every peer of the same paper.
   const withDefault: TargetSettings = {
@@ -100,12 +100,7 @@ test("resolution precedence is override → structure default → none", () => {
   };
   for (const key of ["cgl:tier1", "chsl:tier1", "slpost:cbe"]) {
     const [examId, tierId] = key.split(":") as [string, string];
-    const resolved = effectiveTarget(
-      withDefault,
-      key,
-      tier(examId, tierId),
-      index,
-    );
+    const resolved = effectiveTarget(withDefault, key, tier(examId, tierId), index);
     assert.equal(resolved.marks, 150, key);
     assert.equal(resolved.source, "tier-default", key);
     assert.equal(resolved.maxScore, 200, key);
@@ -213,18 +208,13 @@ test("an override above the paper's maximum is rejected with the ceiling", () =>
 
   // Exactly the maximum is allowed.
   assert.equal(
-    validateTargetEdit(
-      { kind: "override", tierKey: "cpo:paper1", marks: 100 },
-      resolve,
-      index,
-    ),
+    validateTargetEdit({ kind: "override", tierKey: "cpo:paper1", marks: 100 }, resolve, index),
     null,
   );
 
   // Unknown tiers and unknown structures are rejected, never guessed.
   assert.equal(
-    validateTargetEdit({ kind: "override", tierKey: "cgl:nope", marks: 10 }, resolve, index)
-      ?.code,
+    validateTargetEdit({ kind: "override", tierKey: "cgl:nope", marks: 10 }, resolve, index)?.code,
     "UNKNOWN_TIER",
   );
   assert.equal(
@@ -238,11 +228,8 @@ test("an override above the paper's maximum is rejected with the ceiling", () =>
 
   // Percentile bounds.
   assert.equal(
-    validateTargetEdit(
-      { kind: "percentile", examId: "cgl", percentile: 101 },
-      resolve,
-      index,
-    )?.code,
+    validateTargetEdit({ kind: "percentile", examId: "cgl", percentile: 101 }, resolve, index)
+      ?.code,
     "INVALID_PERCENTILE",
   );
 });
@@ -251,12 +238,7 @@ test("a legacy value above the corrected ceiling survives, flagged", () => {
   // The old CPO Paper I was 200 marks; the corrected paper is 100. A stored
   // 150 is the user's own goal and must not be silently dropped or clamped.
   const migrated = migrateLegacyExamTargets({ cpo: 150 });
-  const resolved = effectiveTarget(
-    migrated,
-    "cpo:paper1",
-    tier("cpo", "paper1"),
-    index,
-  );
+  const resolved = effectiveTarget(migrated, "cpo:paper1", tier("cpo", "paper1"), index);
   assert.equal(resolved.marks, 150);
   assert.equal(resolved.maxScore, 100);
   assert.equal(resolved.outOfRange, true);
@@ -308,18 +290,11 @@ test("resolveWorkspaceTargets covers every curated tier with its own max", () =>
 
 test("peer lists name every tier sharing a paper", () => {
   const signature = structureSignature(tier("cgl", "tier1"));
-  assert.deepEqual(index.peers(signature).sort(), [
-    "cgl:tier1",
-    "chsl:tier1",
-    "slpost:cbe",
-  ]);
+  assert.deepEqual(index.peers(signature).sort(), ["cgl:tier1", "chsl:tier1", "slpost:cbe"]);
 });
 
 function resolveTier(examId: string, tierId: string) {
-  return (
-    BUILT_IN_EXAMS.find((e) => e.id === examId)?.tiers.find((t) => t.id === tierId) ??
-    null
-  );
+  return BUILT_IN_EXAMS.find((e) => e.id === examId)?.tiers.find((t) => t.id === tierId) ?? null;
 }
 
 function pick(target: ReturnType<typeof effectiveTarget>) {

@@ -24,14 +24,7 @@ import { AI_AUTH_MODES, AI_PROTOCOLS } from "./ai/protocols";
 export type RawEnv = Record<string, string | undefined>;
 
 /** Which subsystem a variable belongs to — the doctor groups by this. */
-export type EnvGroup =
-  | "database"
-  | "auth"
-  | "dev"
-  | "ai"
-  | "cron"
-  | "rate-limit"
-  | "storage";
+export type EnvGroup = "database" | "auth" | "dev" | "ai" | "cron" | "rate-limit" | "storage";
 
 /**
  * How hard to complain when a variable is absent.
@@ -110,11 +103,7 @@ export type EnvIntOptions = {
  * Integer with a documented floor and ceiling. Blank or unparseable values
  * fall back; parseable values are floored and clamped into `[min, max]`.
  */
-export function envInt(
-  env: RawEnv,
-  name: string,
-  options: EnvIntOptions,
-): number {
+export function envInt(env: RawEnv, name: string, options: EnvIntOptions): number {
   const raw = envTrimmed(env, name);
   if (!raw) return options.fallback;
   const parsed = Number(raw);
@@ -144,8 +133,7 @@ function postgresUrl(value: string): string | null {
   } catch {
     return "must be an absolute PostgreSQL connection URL (postgresql://…)";
   }
-  if (!/^postgres(ql)?:$/.test(url.protocol))
-    return "must use the postgresql:// scheme";
+  if (!/^postgres(ql)?:$/.test(url.protocol)) return "must use the postgresql:// scheme";
   return null;
 }
 
@@ -161,9 +149,7 @@ function absoluteUrl(value: string): string | null {
 const minChars =
   (n: number): EnvValidator =>
   (value) =>
-    value.length >= n
-      ? null
-      : `must be at least ${n} characters (received ${value.length})`;
+    value.length >= n ? null : `must be at least ${n} characters (received ${value.length})`;
 
 function numberLike(value: string): string | null {
   return Number.isFinite(Number(value)) ? null : "must be a number";
@@ -179,7 +165,25 @@ const oneOf =
 // ---------------------------------------------------------------------------
 
 export const ENV_VARS = [
-  { name: "JOURNAL_ENCRYPTION_KEYS", group: "auth", requirement: "optional", description: "Journal AES-256 key ring JSON; retain old keys for backups.", validate: (value: string) => { try { const ring = JSON.parse(value); return ring && typeof ring.active === "string" && ring.keys && /^[a-f0-9]{64}$/i.test(ring.keys[ring.active] ?? "") ? null : "must contain active and a matching 64-hex key"; } catch { return "must be key ring JSON"; } } },
+  {
+    name: "JOURNAL_ENCRYPTION_KEYS",
+    group: "auth",
+    requirement: "optional",
+    description: "Journal AES-256 key ring JSON; retain old keys for backups.",
+    validate: (value: string) => {
+      try {
+        const ring = JSON.parse(value);
+        return ring &&
+          typeof ring.active === "string" &&
+          ring.keys &&
+          /^[a-f0-9]{64}$/i.test(ring.keys[ring.active] ?? "")
+          ? null
+          : "must contain active and a matching 64-hex key";
+      } catch {
+        return "must be key ring JSON";
+      }
+    },
+  },
   // -- database -------------------------------------------------------------
   {
     name: "DATABASE_URL",
@@ -192,8 +196,7 @@ export const ENV_VARS = [
     name: "DATABASE_URL_UNPOOLED",
     group: "database",
     requirement: "recommended",
-    description:
-      "direct connection used only by prisma migrate (prisma.config.ts).",
+    description: "direct connection used only by prisma migrate (prisma.config.ts).",
     validate: postgresUrl,
   },
   {
@@ -235,8 +238,7 @@ export const ENV_VARS = [
     name: "DEV_AUTH_USER_ID",
     group: "dev",
     requirement: "optional",
-    description:
-      "user id for the dev bypass session; defaults to an empty, separate workspace.",
+    description: "user id for the dev bypass session; defaults to an empty, separate workspace.",
   },
 
   // -- ai -------------------------------------------------------------------
@@ -262,7 +264,8 @@ export const ENV_VARS = [
     name: "AI_PROVIDER",
     group: "ai",
     requirement: "optional",
-    description: 'provider label for the env key; defaults to "env" ("ollama" implies auth mode none).',
+    description:
+      'provider label for the env key; defaults to "env" ("ollama" implies auth mode none).',
   },
   {
     name: "AI_PROTOCOL",
@@ -351,8 +354,7 @@ export const ENV_VARS = [
     name: "CRON_SECRET",
     group: "cron",
     requirement: "optional",
-    description:
-      "bearer token for /api/cron/*; blank answers 503 and skips physical cleanup.",
+    description: "bearer token for /api/cron/*; blank answers 503 and skips physical cleanup.",
   },
 
   // -- rate limiting ----------------------------------------------------------
@@ -571,8 +573,7 @@ export function validateEnv(raw: RawEnv): EnvReport {
     );
   }
   const noAuthProvider =
-    envTrimmed(raw, "AI_AUTH_MODE") === "none" ||
-    envTrimmed(raw, "AI_PROVIDER") === "ollama";
+    envTrimmed(raw, "AI_AUTH_MODE") === "none" || envTrimmed(raw, "AI_PROVIDER") === "ollama";
   if (isSet("AI_MODEL") && !isSet("AI_API_KEY") && !noAuthProvider) {
     warnings.push(
       "AI_MODEL is set but AI_API_KEY is empty — set AI_AUTH_MODE=none for a no-auth provider, otherwise AI stays hidden.",
@@ -601,8 +602,7 @@ const GROUP_ORDER: readonly EnvGroup[] = [
 ];
 
 function describeVar(v: EnvVarStatus): string {
-  const tag =
-    v.status === "ok" ? "set" : v.status === "missing" ? "unset" : "invalid";
+  const tag = v.status === "ok" ? "set" : v.status === "missing" ? "unset" : "invalid";
   let note = "";
   if (v.status === "missing") {
     if (v.requirement === "required") note = `required but not set — ${v.description}`;
@@ -611,9 +611,7 @@ function describeVar(v: EnvVarStatus): string {
   } else if (v.status === "invalid") {
     note = `${v.problems.join("; ")} (${v.requirement}) — ${v.description}`;
   }
-  return note
-    ? `  [${tag.padEnd(7)}] ${v.name} — ${note}`
-    : `  [${tag.padEnd(7)}] ${v.name}`;
+  return note ? `  [${tag.padEnd(7)}] ${v.name} — ${note}` : `  [${tag.padEnd(7)}] ${v.name}`;
 }
 
 /** Human-readable, copy-paste-into-an-issue text. Never includes values. */
@@ -634,11 +632,7 @@ export function formatEnvReport(report: EnvReport): string {
     );
   }
   if (report.warnings.length > 0) {
-    lines.push(
-      "Warnings:",
-      ...report.warnings.map((w) => `  - ${w}`),
-      "",
-    );
+    lines.push("Warnings:", ...report.warnings.map((w) => `  - ${w}`), "");
   }
 
   return lines.join("\n").trimEnd();

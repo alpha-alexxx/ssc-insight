@@ -31,11 +31,7 @@ export type SweepResult = {
 };
 
 /** Extraction states that mean "no reader is holding this file any more". */
-const SETTLED_EXTRACTION: CloudFileExtraction[] = [
-  "extracted",
-  "failed",
-  "not_applicable",
-];
+const SETTLED_EXTRACTION: CloudFileExtraction[] = ["extracted", "failed", "not_applicable"];
 
 export async function sweepDueFiles(
   batchSize = 100,
@@ -82,9 +78,7 @@ export async function sweepDueFiles(
     // Re-assert the rule in code as well as in SQL: the two must never disagree
     // about a row this function is about to destroy. The Trash branch takes
     // every trashed row and decides on the 15-day window here.
-    const dueNow = row.deletedAt
-      ? canPurgeTrashed(row.deletedAt, at)
-      : canSweep(row, at);
+    const dueNow = row.deletedAt ? canPurgeTrashed(row.deletedAt, at) : canSweep(row, at);
     if (!dueNow) continue;
     try {
       await deleteObject(row.objectKey);

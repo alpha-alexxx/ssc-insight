@@ -52,9 +52,7 @@ export function parseModelCatalog(payload: unknown): AiModel[] {
           ? item.display_name.trim().slice(0, 160)
           : id;
     // OpenRouter annotates modalities; omit known image/audio-only endpoints.
-    const architecture = item.architecture as
-      | { output_modalities?: unknown }
-      | undefined;
+    const architecture = item.architecture as { output_modalities?: unknown } | undefined;
     if (
       Array.isArray(architecture?.output_modalities) &&
       !architecture.output_modalities.includes("text")
@@ -72,9 +70,7 @@ export async function fetchModelCatalog(
 ): Promise<AiModel[]> {
   const protocol = connection.protocol ?? "openai-chat";
   const authMode = connection.authMode ?? "bearer";
-  const modelsPath = normaliseProviderPath(
-    connection.modelsPath || "models",
-  );
+  const modelsPath = normaliseProviderPath(connection.modelsPath || "models");
   const headers: Record<string, string> = {
     Accept: "application/json",
   };
@@ -123,9 +119,7 @@ export async function fetchModelCatalog(
       size += value.byteLength;
       if (size > 2_000_000) {
         await reader.cancel();
-        throw new ModelDiscoveryError(
-          "The model list is too large. Enter a model ID manually.",
-        );
+        throw new ModelDiscoveryError("The model list is too large. Enter a model ID manually.");
       }
       chunks.push(value);
     }

@@ -21,10 +21,7 @@ test("matches every supplied message body, including without a title", () => {
   const summary = chat({
     title: undefined,
     generating: true,
-    messages: [
-      { content: "Plan my week" },
-      { content: "Focus on Reading Comprehension tomorrow" },
-    ],
+    messages: [{ content: "Plan my week" }, { content: "Focus on Reading Comprehension tomorrow" }],
   });
   assert.equal(chatMatchesQuery(summary, "reading comprehension"), true);
   assert.equal(chatMatchesQuery(summary, "FOCUS"), true);

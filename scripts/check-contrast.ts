@@ -68,7 +68,9 @@ function resolveVar(value: string, chain: Tokens, fallbacks: Tokens[]): string {
     const name = v.slice(4, v.indexOf(")")).trim();
     if (seen.has(name)) return v;
     seen.add(name);
-    const next = chain[name.replace(/^--/, "")] ?? fallbacks.find((f) => f[name.replace(/^--/, "")])?.[name.replace(/^--/, "")];
+    const next =
+      chain[name.replace(/^--/, "")] ??
+      fallbacks.find((f) => f[name.replace(/^--/, "")])?.[name.replace(/^--/, "")];
     if (!next) return v;
     v = next;
   }
@@ -130,7 +132,7 @@ function main(): number {
           : blocks.find(
               (b) =>
                 b.selector ===
-                (mode === "light" ? `[data-theme="${palette}"]` : `.dark[data-theme="${palette}"]`)
+                (mode === "light" ? `[data-theme="${palette}"]` : `.dark[data-theme="${palette}"]`),
             );
       if (!block) {
         console.error(`FATAL: missing token block for ${palette} ${mode}`);
@@ -151,7 +153,7 @@ function main(): number {
         if (!Number.isFinite(c) || c < min) {
           failures++;
           console.log(
-            `FAIL ${palette}/${mode}: ${fg}(${fgV}) on ${bg}(${bgV}) = ${Number.isFinite(c) ? c.toFixed(2) : "unparseable"} (min ${min})`
+            `FAIL ${palette}/${mode}: ${fg}(${fgV}) on ${bg}(${bgV}) = ${Number.isFinite(c) ? c.toFixed(2) : "unparseable"} (min ${min})`,
           );
         }
       }

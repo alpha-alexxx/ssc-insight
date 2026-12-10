@@ -53,10 +53,7 @@ export function providerErrorCode(body: string): string | null {
   return match ? match[1] : null;
 }
 
-export function classifyStorageFailure(input: {
-  status: number;
-  body?: string;
-}): StorageFailure {
+export function classifyStorageFailure(input: { status: number; body?: string }): StorageFailure {
   const providerCode = input.body ? providerErrorCode(input.body) : null;
   const status = input.status;
 

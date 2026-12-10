@@ -26,11 +26,7 @@ import type { PlanTaskType } from "@/lib/plan/schema";
    re-themed per palette, so the dot semantics are identical across all
    palette × style combinations. Overdue derives from the due date —
    it is never stored. */
-export type PersonalTaskDisplayStatus =
-  | "todo"
-  | "in_progress"
-  | "completed"
-  | "overdue";
+export type PersonalTaskDisplayStatus = "todo" | "in_progress" | "completed" | "overdue";
 
 export const STATUS_META: Record<
   PersonalTaskDisplayStatus,
@@ -66,9 +62,7 @@ export function statusOf(
 }
 
 /** The status cycle: clicking the dot advances a task through its states. */
-export function nextStatus(
-  status: PersonalTaskDisplayStatus,
-): PersonalTaskView["status"] {
+export function nextStatus(status: PersonalTaskDisplayStatus): PersonalTaskView["status"] {
   if (status === "todo" || status === "overdue") return "in_progress";
   if (status === "in_progress") return "completed";
   return "todo";
@@ -128,9 +122,7 @@ export function ResultLine({ task }: { task: PlanTaskView }) {
   if (task.unattempted != null) parts.push(`${task.unattempted} skipped`);
   if (!parts.length) return null;
   return (
-    <span className="text-[11px] tabular-nums text-muted-foreground">
-      {parts.join(" · ")}
-    </span>
+    <span className="text-[11px] tabular-nums text-muted-foreground">{parts.join(" · ")}</span>
   );
 }
 
@@ -160,10 +152,7 @@ export function ProgressRule({
       aria-valuemax={100}
       aria-label={`${label} progress`}
     >
-      <span
-        className="block h-full rounded-full bg-primary"
-        style={{ width: `${pct}%` }}
-      />
+      <span className="block h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
     </div>
   );
 }

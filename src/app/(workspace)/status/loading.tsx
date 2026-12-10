@@ -50,7 +50,10 @@ export default function StatusLoading() {
           </div>
           <div className="divide-y divide-border">
             {Array.from({ length: 8 }, (_, index) => (
-              <div key={index} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-3 @min-[34rem]:grid-cols-[minmax(0,1.1fr)_minmax(0,2.2fr)_minmax(0,0.9fr)_92px_100px_minmax(0,0.9fr)] @min-[34rem]:px-4">
+              <div
+                key={index}
+                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-3 @min-[34rem]:grid-cols-[minmax(0,1.1fr)_minmax(0,2.2fr)_minmax(0,0.9fr)_92px_100px_minmax(0,0.9fr)] @min-[34rem]:px-4"
+              >
                 <Skeleton width={68} height={20} />
                 <Skeleton className="min-w-0 flex-1" height={16} />
                 <Skeleton width={76} height={20} className="hidden max-w-full @min-[34rem]:block" />

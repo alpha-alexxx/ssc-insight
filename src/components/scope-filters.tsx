@@ -65,9 +65,7 @@ export function ScopeFilters({
 }) {
   const examScope = useExamScope();
   const activeExam = examScope.exams
-    ? examScope.exams.builtIn.find(
-        (exam) => exam.id === examScope.activeExamId,
-      )
+    ? examScope.exams.builtIn.find((exam) => exam.id === examScope.activeExamId)
     : null;
   const tiers = activeExam?.tiers ?? [];
   // Every control in this row counts as "a filter the reader can undo" —
@@ -102,9 +100,7 @@ export function ScopeFilters({
           size="sm"
           value={mode === "scope" ? scope : (filters.type ?? "all")}
           onValueChange={(next) =>
-            mode === "scope"
-              ? setScope(next as DashboardScope)
-              : changeFilter("type", next)
+            mode === "scope" ? setScope(next as DashboardScope) : changeFilter("type", next)
           }
           tabs={SCOPES.map((option) => ({
             value: option.id,
@@ -190,28 +186,21 @@ export function ScopeFilters({
           <span>Filtered</span>
           {[
             scopeActive
-              ? `scope: ${
-                  SCOPES.find((option) => option.id === scope)?.label ?? scope
-                }`
+              ? `scope: ${SCOPES.find((option) => option.id === scope)?.label ?? scope}`
               : null,
             typeActive
               ? `type: ${
-                  SCOPES.find(
-                    (option) => option.id === (filters.type ?? "all"),
-                  )?.label ?? filters.type
+                  SCOPES.find((option) => option.id === (filters.type ?? "all"))?.label ??
+                  filters.type
                 }`
               : null,
             filters.platform?.length ? filters.platform.join(", ") : null,
             filters.from ? `from ${filters.from}` : null,
             filters.to ? `to ${filters.to}` : null,
             mode === "type" && filters.subject?.length
-              ? filters.subject
-                  .map((id) => SUBJECTS[id as SubjectId]?.short ?? id)
-                  .join(", ")
+              ? filters.subject.map((id) => SUBJECTS[id as SubjectId]?.short ?? id).join(", ")
               : null,
-            mode === "type" && filters.tier && filters.tier !== "all"
-              ? filters.tier
-              : null,
+            mode === "type" && filters.tier && filters.tier !== "all" ? filters.tier : null,
           ]
             .filter(Boolean)
             .map((label) => (

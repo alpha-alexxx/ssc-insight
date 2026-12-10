@@ -3,10 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { readAiConfig } from "../src/lib/ai/config-core";
-import {
-  aiConnectionSchema,
-  aiCredentialSchema,
-} from "../src/lib/ai/connection-input";
+import { aiConnectionSchema, aiCredentialSchema } from "../src/lib/ai/connection-input";
 import { sameCredentialTarget } from "../src/lib/ai/connection-target";
 import { aiEndpointError, aiTimeout } from "../src/lib/ai/errors";
 import { chargedForAiFailure } from "../src/lib/ai/quota";
@@ -148,10 +145,7 @@ test("saved key reuse fingerprint includes protocol, auth mode and endpoint path
     }),
     false,
   );
-  assert.equal(
-    sameCredentialTarget(stored, { ...stored, authMode: "none" }),
-    false,
-  );
+  assert.equal(sameCredentialTarget(stored, { ...stored, authMode: "none" }), false);
   assert.equal(
     sameCredentialTarget(stored, {
       ...stored,
@@ -219,10 +213,7 @@ test("Prisma schema and additive migration carry protocol metadata without expos
   assert.match(credential, /modelsPath\s+String\?/);
 
   const migration = readFileSync(
-    join(
-      root,
-      "prisma/migrations/20261119000000_ai_protocols/migration.sql",
-    ),
+    join(root, "prisma/migrations/20261119000000_ai_protocols/migration.sql"),
     "utf8",
   );
   assert.match(migration, /ADD VALUE IF NOT EXISTS 'test'/);

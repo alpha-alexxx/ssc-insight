@@ -94,11 +94,7 @@ function multiValue<T extends string>(
 
 /** Pick the first allowed value, else the fallback. A stale or hand-edited URL
  * must never 400 the page — it falls back to the default view. */
-function pick<T extends string>(
-  value: string | undefined,
-  allowed: readonly T[],
-  fallback: T,
-): T {
+function pick<T extends string>(value: string | undefined, allowed: readonly T[], fallback: T): T {
   return value !== undefined && (allowed as readonly string[]).includes(value)
     ? (value as T)
     : fallback;
@@ -111,9 +107,7 @@ function pick<T extends string>(
  * enum falls back to its default, because a shared or stale URL should restore
  * a sensible view rather than an error page.
  */
-export function parseErrorLogQuery(
-  input: Record<string, string | string[] | undefined>,
-): {
+export function parseErrorLogQuery(input: Record<string, string | string[] | undefined>): {
   type?: ErrorLogType | ErrorLogType[];
   severity?: ErrorLogSeverity | ErrorLogSeverity[];
   resolved?: boolean;
@@ -125,12 +119,10 @@ export function parseErrorLogQuery(
   sort: ErrorLogSort;
   dir: "asc" | "desc";
 } {
-  const first = (value: string | string[] | undefined) =>
-    Array.isArray(value) ? value[0] : value;
+  const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
   const pageNumber = Number(first(input.page));
-  const page =
-    Number.isFinite(pageNumber) && pageNumber >= 1 ? Math.floor(pageNumber) : 1;
+  const page = Number.isFinite(pageNumber) && pageNumber >= 1 ? Math.floor(pageNumber) : 1;
 
   const sizeNumber = Number(first(input.pageSize));
   const pageSize =
@@ -139,8 +131,7 @@ export function parseErrorLogQuery(
       : ERROR_LOG_DEFAULT_PAGE_SIZE;
 
   const resolvedRaw = first(input.resolved);
-  const resolved =
-    resolvedRaw === "true" ? true : resolvedRaw === "false" ? false : undefined;
+  const resolved = resolvedRaw === "true" ? true : resolvedRaw === "false" ? false : undefined;
 
   const trimmedSearch = first(input.search)?.trim();
 
@@ -177,10 +168,7 @@ export function errorLogSearchParams(params: ErrorLogListParams): URLSearchParam
   if (params.filters.severity) {
     search.set(
       "severity",
-      (Array.isArray(params.filters.severity)
-        ? params.filters.severity
-        : [params.filters.severity]
-      )
+      (Array.isArray(params.filters.severity) ? params.filters.severity : [params.filters.severity])
         .slice()
         .sort()
         .join(","),

@@ -147,15 +147,13 @@ export const StatusView = memo(function StatusView({
         <dl className="grid grid-cols-2 divide-y divide-border border-y border-border sm:grid-cols-4 sm:divide-y-0 sm:divide-x">
           {totals.map((cell) => (
             <div key={cell.label} className="min-w-0 px-3 py-3 first:pl-0 sm:px-5">
-              <dt className="text-[12px] font-medium text-muted-foreground">
-                {cell.label}
-              </dt>
-              <dd
-                className={`mt-1 font-serif text-2xl font-semibold tabular-nums ${cell.tone}`}
-              >
-                {cell.value === undefined && sweepRunning
-                  ? <Skeleton width={44} height={29} />
-                  : stat(cell.value, sweepRunning)}
+              <dt className="text-[12px] font-medium text-muted-foreground">{cell.label}</dt>
+              <dd className={`mt-1 font-serif text-2xl font-semibold tabular-nums ${cell.tone}`}>
+                {cell.value === undefined && sweepRunning ? (
+                  <Skeleton width={44} height={29} />
+                ) : (
+                  stat(cell.value, sweepRunning)
+                )}
               </dd>
             </div>
           ))}
@@ -188,9 +186,7 @@ export const StatusView = memo(function StatusView({
           role="alert"
           className="flex flex-wrap items-center gap-2 rounded-[var(--radius-panel)] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13px] text-destructive"
         >
-          <span className="mr-auto">
-            The sweep couldn’t run: {sweepError.message}
-          </span>
+          <span className="mr-auto">The sweep couldn’t run: {sweepError.message}</span>
           <Button
             type="button"
             variant="ghost"
@@ -205,9 +201,7 @@ export const StatusView = memo(function StatusView({
 
       {report ? (
         <section aria-label="Dependencies" className="min-w-0">
-          <h2 className="text-[14px] font-semibold text-foreground">
-            Dependencies
-          </h2>
+          <h2 className="text-[14px] font-semibold text-foreground">Dependencies</h2>
           <ul className="mt-2 grid gap-2 sm:grid-cols-2 @3xl:grid-cols-3">
             {report.dependencies.map((dependency) => (
               <li
@@ -231,8 +225,8 @@ export const StatusView = memo(function StatusView({
             ))}
           </ul>
           <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-            A “Not configured” dependency is optional on this deployment — it is never
-            counted as an outage.
+            A “Not configured” dependency is optional on this deployment — it is never counted as an
+            outage.
           </p>
         </section>
       ) : null}
@@ -244,8 +238,8 @@ export const StatusView = memo(function StatusView({
               The uptime history couldn’t be read
             </p>
             <p className="mx-auto mt-1 max-w-[46ch] text-[13px] leading-relaxed text-muted-foreground">
-              The live check above still works. History is stored separately and will
-              fill in as checks run.
+              The live check above still works. History is stored separately and will fill in as
+              checks run.
             </p>
             <Button
               type="button"
@@ -279,7 +273,9 @@ export const StatusView = memo(function StatusView({
       <section aria-label="All API routes" className="min-w-0">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 className="text-[14px] font-semibold text-foreground">Route diagnostics</h2>
-          <p className="text-[12px] text-muted-foreground">Highest risk first · open a route for details</p>
+          <p className="text-[12px] text-muted-foreground">
+            Highest risk first · open a route for details
+          </p>
         </div>
         <StatusTable rows={rows} />
       </section>
@@ -290,16 +286,25 @@ export const StatusView = memo(function StatusView({
         </summary>
         <div className="mt-3 max-w-[80ch] space-y-2">
           <p>
-            {counts.live} read routes are called live, {counts.method} write routes are method-checked with 405 before their handler runs, and {counts["auth-gate"]} routes are checked only for their auth gate.
+            {counts.live} read routes are called live, {counts.method} write routes are
+            method-checked with 405 before their handler runs, and {counts["auth-gate"]} routes are
+            checked only for their auth gate.
           </p>
           <p>
-            Routes are ranked by risk: destructive writes score highest, followed by mutating routes, billable AI calls, primary reads, secret-gated jobs and routes depending on a third service. Open a row for its factors.
+            Routes are ranked by risk: destructive writes score highest, followed by mutating
+            routes, billable AI calls, primary reads, secret-gated jobs and routes depending on a
+            third service. Open a row for its factors.
           </p>
           <p>
-            One aggregate row per route per day is kept for {history?.windowDays ?? 90} days and pruned by the sweep. An unconfigured optional feature reads “Not checked”, never “Healthy”.
+            One aggregate row per route per day is kept for {history?.windowDays ?? 90} days and
+            pruned by the sweep. An unconfigured optional feature reads “Not checked”, never
+            “Healthy”.
           </p>
           {history && history.unrecordedRoutes > 0 ? (
-            <p>{history.unrecordedRoutes} route{history.unrecordedRoutes === 1 ? " has" : "s have"} no recorded days yet.</p>
+            <p>
+              {history.unrecordedRoutes} route{history.unrecordedRoutes === 1 ? " has" : "s have"}{" "}
+              no recorded days yet.
+            </p>
           ) : null}
         </div>
       </details>

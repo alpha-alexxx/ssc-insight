@@ -66,9 +66,7 @@ export function TargetsPanel({
       map[`tier:${key}`] = target.maxScore;
     }
     for (const [signature, peers] of Object.entries(exams.targetPeers)) {
-      const target = peers
-        .map((key) => exams.resolvedTargets[key])
-        .find(Boolean);
+      const target = peers.map((key) => exams.resolvedTargets[key]).find(Boolean);
       if (target) map[`default:${signature}`] = target.maxScore;
     }
     return map;
@@ -82,12 +80,9 @@ export function TargetsPanel({
       if (target) map[`tier:${key}`] = target.marks == null ? "" : String(target.marks);
     }
     for (const [signature, peers] of Object.entries(exams.targetPeers)) {
-      const target = peers
-        .map((key) => exams.resolvedTargets[key])
-        .find(Boolean);
+      const target = peers.map((key) => exams.resolvedTargets[key]).find(Boolean);
       if (target) {
-        map[`default:${signature}`] =
-          target.marks == null ? "" : String(target.marks);
+        map[`default:${signature}`] = target.marks == null ? "" : String(target.marks);
       }
     }
     for (const exam of [...exams.builtIn, ...exams.customExams]) {
@@ -130,12 +125,10 @@ export function TargetsPanel({
   /** One row's instant save (the row's own button). */
   const commitField = useCallback(
     (field: string, build: (value: string) => TargetEditInput, message: string) => {
-      void form
-        .trigger(field)
-        .then((valid) => {
-          if (!valid) return;
-          void commit([build(form.getValues(field) ?? "")], message);
-        });
+      void form.trigger(field).then((valid) => {
+        if (!valid) return;
+        void commit([build(form.getValues(field) ?? "")], message);
+      });
     },
     [commit, form],
   );
@@ -186,9 +179,7 @@ export function TargetsPanel({
   }
 
   const activeExam = exams.builtIn.find((e) => e.id === exams.activeExamId);
-  const activeCustom = exams.customExams.find(
-    (e) => e.id === exams.activeExamId,
-  );
+  const activeCustom = exams.customExams.find((e) => e.id === exams.activeExamId);
 
   return (
     <div className="flex flex-col gap-4">
@@ -206,83 +197,77 @@ export function TargetsPanel({
               value: "tiers",
               label: "Per tier",
               content: (
-              <>
-                <p className="text-[13px] leading-relaxed text-muted-foreground">
-                  Each tier has its own maximum. A tier shows where its number
-                  came from, and can be reset to the shared default.
-                </p>
-                {enabledTierKeys.length === 0 ? (
-                  <p className="mt-3 rounded-[14px] bg-muted p-3 text-xs leading-relaxed text-muted-foreground">
-                    No tiers are enabled yet. Enable one under Exams &amp; tiers
-                    to set a target.
+                <>
+                  <p className="text-[13px] leading-relaxed text-muted-foreground">
+                    Each tier has its own maximum. A tier shows where its number came from, and can
+                    be reset to the shared default.
                   </p>
-                ) : (
+                  {enabledTierKeys.length === 0 ? (
+                    <p className="mt-3 rounded-[14px] bg-muted p-3 text-xs leading-relaxed text-muted-foreground">
+                      No tiers are enabled yet. Enable one under Exams &amp; tiers to set a target.
+                    </p>
+                  ) : (
+                    <Reveal>
+                      <ul className="mt-3 divide-y divide-border">
+                        {enabledTierKeys.map((key) => {
+                          const target = exams.resolvedTargets[key];
+                          if (!target) return null;
+                          const field = `tier:${key}`;
+                          return (
+                            <RevealItem key={key}>
+                              <Controller
+                                control={control}
+                                name={field}
+                                render={({ field: bound, fieldState }) => (
+                                  <TierTargetRow
+                                    target={target}
+                                    label={tierLabel(exams, key)}
+                                    value={bound.value}
+                                    pending={pending || busy}
+                                    invalid={!!fieldState.error}
+                                    error={fieldState.error?.message}
+                                    onChange={bound.onChange}
+                                    onSave={() =>
+                                      commitField(
+                                        field,
+                                        (value) => ({
+                                          kind: "override",
+                                          tierKey: key,
+                                          marks: value.trim() === "" ? null : Number(value),
+                                        }),
+                                        "Target saved",
+                                      )
+                                    }
+                                    onInherit={() =>
+                                      void commit(
+                                        [{ kind: "inherit", tierKey: key }],
+                                        "Target reset to the structure default",
+                                      )
+                                    }
+                                  />
+                                )}
+                              />
+                            </RevealItem>
+                          );
+                        })}
+                      </ul>
+                    </Reveal>
+                  )}
+                </>
+              ),
+            },
+            {
+              value: "defaults",
+              label: "Structure defaults",
+              content: (
+                <>
+                  <p className="text-[13px] leading-relaxed text-muted-foreground">
+                    A default applies to every tier with the identical paper (same subjects, counts
+                    and marking). It can never cross a different maximum.
+                  </p>
                   <Reveal>
                     <ul className="mt-3 divide-y divide-border">
-                      {enabledTierKeys.map((key) => {
-                        const target = exams.resolvedTargets[key];
-                        if (!target) return null;
-                        const field = `tier:${key}`;
-                        return (
-                          <RevealItem key={key}>
-                            <Controller
-                              control={control}
-                              name={field}
-                              render={({ field: bound, fieldState }) => (
-                                <TierTargetRow
-                                  target={target}
-                                  label={tierLabel(exams, key)}
-                                  value={bound.value}
-                                  pending={pending || busy}
-                                  invalid={!!fieldState.error}
-                                  error={fieldState.error?.message}
-                                  onChange={bound.onChange}
-                                  onSave={() =>
-                                    commitField(
-                                      field,
-                                      (value) => ({
-                                        kind: "override",
-                                        tierKey: key,
-                                        marks:
-                                          value.trim() === ""
-                                            ? null
-                                            : Number(value),
-                                      }),
-                                      "Target saved",
-                                    )
-                                  }
-                                  onInherit={() =>
-                                    void commit(
-                                      [{ kind: "inherit", tierKey: key }],
-                                      "Target reset to the structure default",
-                                    )
-                                  }
-                                />
-                              )}
-                            />
-                          </RevealItem>
-                        );
-                      })}
-                    </ul>
-                  </Reveal>
-                )}
-              </>
-            ),
-          },
-          {
-            value: "defaults",
-            label: "Structure defaults",
-            content: (
-              <>
-                <p className="text-[13px] leading-relaxed text-muted-foreground">
-                  A default applies to every tier with the identical paper
-                  (same subjects, counts and marking). It can never cross a
-                  different maximum.
-                </p>
-                <Reveal>
-                  <ul className="mt-3 divide-y divide-border">
-                    {Object.entries(exams.targetPeers).map(
-                      ([signature, peers]) => {
+                      {Object.entries(exams.targetPeers).map(([signature, peers]) => {
                         const field = `default:${signature}`;
                         return (
                           <RevealItem key={signature}>
@@ -306,10 +291,7 @@ export function TargetsPanel({
                                       (value) => ({
                                         kind: "default",
                                         signature,
-                                        marks:
-                                          value.trim() === ""
-                                            ? null
-                                            : Number(value),
+                                        marks: value.trim() === "" ? null : Number(value),
                                       }),
                                       "Default saved",
                                     )
@@ -325,78 +307,70 @@ export function TargetsPanel({
                             />
                           </RevealItem>
                         );
-                      },
-                    )}
-                  </ul>
-                </Reveal>
-              </>
-            ),
-          },
-          {
-            value: "percentile",
-            label: "Percentile goal",
-            content: (
-              <>
-                <PercentileExplainer />
-                <Reveal>
-                  <ul className="mt-3 divide-y divide-border">
-                    {[
-                      ...exams.builtIn.map((e) => ({
-                        id: e.id,
-                        name: e.name,
-                        enabled: exams.enabledTiers.some((k) =>
-                          k.startsWith(`${e.id}:`),
-                        ),
-                      })),
-                      ...exams.customExams.map((e) => ({
-                        id: e.id,
-                        name: e.name,
-                        enabled: exams.enabledTiers.some((k) =>
-                          k.startsWith(`${e.id}:`),
-                        ),
-                      })),
-                    ].map((exam) => {
-                      const field = `pct:${exam.id}`;
-                      return (
-                        <RevealItem key={exam.id}>
-                          <Controller
-                            control={control}
-                            name={field}
-                            render={({ field: bound, fieldState }) => (
-                              <PercentileRow
-                                name={exam.name}
-                                enabled={exam.enabled}
-                                value={bound.value}
-                                pending={pending || busy}
-                                invalid={!!fieldState.error}
-                                error={fieldState.error?.message}
-                                onChange={bound.onChange}
-                                onSave={() =>
-                                  commitField(
-                                    field,
-                                    (value) => ({
-                                      kind: "percentile",
-                                      examId: exam.id,
-                                      percentile:
-                                        value.trim() === ""
-                                          ? null
-                                          : Number(value),
-                                    }),
-                                    "Percentile goal saved",
-                                  )
-                                }
-                              />
-                            )}
-                          />
-                        </RevealItem>
-                      );
-                    })}
-                  </ul>
-                </Reveal>
-              </>
-            ),
-          },
-        ]}
+                      })}
+                    </ul>
+                  </Reveal>
+                </>
+              ),
+            },
+            {
+              value: "percentile",
+              label: "Percentile goal",
+              content: (
+                <>
+                  <PercentileExplainer />
+                  <Reveal>
+                    <ul className="mt-3 divide-y divide-border">
+                      {[
+                        ...exams.builtIn.map((e) => ({
+                          id: e.id,
+                          name: e.name,
+                          enabled: exams.enabledTiers.some((k) => k.startsWith(`${e.id}:`)),
+                        })),
+                        ...exams.customExams.map((e) => ({
+                          id: e.id,
+                          name: e.name,
+                          enabled: exams.enabledTiers.some((k) => k.startsWith(`${e.id}:`)),
+                        })),
+                      ].map((exam) => {
+                        const field = `pct:${exam.id}`;
+                        return (
+                          <RevealItem key={exam.id}>
+                            <Controller
+                              control={control}
+                              name={field}
+                              render={({ field: bound, fieldState }) => (
+                                <PercentileRow
+                                  name={exam.name}
+                                  enabled={exam.enabled}
+                                  value={bound.value}
+                                  pending={pending || busy}
+                                  invalid={!!fieldState.error}
+                                  error={fieldState.error?.message}
+                                  onChange={bound.onChange}
+                                  onSave={() =>
+                                    commitField(
+                                      field,
+                                      (value) => ({
+                                        kind: "percentile",
+                                        examId: exam.id,
+                                        percentile: value.trim() === "" ? null : Number(value),
+                                      }),
+                                      "Percentile goal saved",
+                                    )
+                                  }
+                                />
+                              )}
+                            />
+                          </RevealItem>
+                        );
+                      })}
+                    </ul>
+                  </Reveal>
+                </>
+              ),
+            },
+          ]}
         />
 
         {error && (
@@ -427,21 +401,14 @@ function tierLabel(exams: ExamsResponse, key: string): string {
     exams.customExams.find((e) => e.id === examId)?.name ??
     examId;
   const label =
-    exams.builtIn
-      .find((e) => e.id === examId)
-      ?.tiers.find((t) => t.id === tierId)?.label ??
-    exams.customExams
-      .find((e) => e.id === examId)
-      ?.tiers.find((t) => t.id === tierId)?.label ??
+    exams.builtIn.find((e) => e.id === examId)?.tiers.find((t) => t.id === tierId)?.label ??
+    exams.customExams.find((e) => e.id === examId)?.tiers.find((t) => t.id === tierId)?.label ??
     tierId;
   return `${name} · ${label}`;
 }
 
 /** The shared structure a set of peer tiers describes. */
-function targetForSignature(
-  exams: ExamsResponse,
-  peers: string[],
-): EffectiveTargetDto | null {
+function targetForSignature(exams: ExamsResponse, peers: string[]): EffectiveTargetDto | null {
   return peers.map((key) => exams.resolvedTargets[key]).find(Boolean) ?? null;
 }
 
@@ -491,9 +458,8 @@ function TierTargetRow({
       </div>
       {target.outOfRange && (
         <p className="mt-1 text-[13px] leading-relaxed text-warning">
-          Your saved {n(target.marks)} is above this paper&apos;s current
-          maximum of {target.maxScore}. The paper changed after you set it —
-          adjust it or reset to the default.
+          Your saved {n(target.marks)} is above this paper&apos;s current maximum of{" "}
+          {target.maxScore}. The paper changed after you set it — adjust it or reset to the default.
         </p>
       )}
       <div className="mt-2 flex flex-wrap items-end gap-2">
@@ -513,12 +479,7 @@ function TierTargetRow({
           aria-label={`Target marks for ${label}`}
           onChange={(e) => onChange(e.target.value)}
         />
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={pending || invalid}
-          onClick={onSave}
-        >
+        <Button size="sm" variant="outline" disabled={pending || invalid} onClick={onSave}>
           Save
         </Button>
         {target.source !== "none" && (
@@ -579,12 +540,9 @@ function DefaultRow({
   return (
     <li className="py-3 first:pt-0">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="text-sm font-medium text-foreground">
-          {describeSignature(signature)}
-        </p>
+        <p className="text-sm font-medium text-foreground">{describeSignature(signature)}</p>
         <p className="text-[13px] text-muted-foreground">
-          Applies to {peers.length} tier{peers.length === 1 ? "" : "s"} · out of{" "}
-          {maxScore}
+          Applies to {peers.length} tier{peers.length === 1 ? "" : "s"} · out of {maxScore}
         </p>
       </div>
       <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
@@ -608,21 +566,11 @@ function DefaultRow({
           error={invalid && error ? error : undefined}
           onChange={(e) => onChange(e.target.value)}
         />
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={pending || invalid}
-          onClick={onSave}
-        >
+        <Button size="sm" variant="outline" disabled={pending || invalid} onClick={onSave}>
           Save default
         </Button>
         {target?.source === "tier-default" && (
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={pending}
-            onClick={onClear}
-          >
+          <Button size="sm" variant="ghost" disabled={pending} onClick={onClear}>
             Remove default
           </Button>
         )}
@@ -637,12 +585,7 @@ function describeSignature(signature: string): string {
   const marking = signature.match(/mk:([^|]*)/)?.[1] ?? "";
   const parts = merit ? merit.split(",").length : 0;
   const questions = merit
-    ? merit
-        .split(",")
-        .reduce(
-          (sum, entry) => sum + Number(entry.replace(/^[a-z]+/, "") || 0),
-          0,
-        )
+    ? merit.split(",").reduce((sum, entry) => sum + Number(entry.replace(/^[a-z]+/, "") || 0), 0)
     : 0;
   const [correct, incorrect] = marking.split("/");
   return `${parts} parts · ${questions} Q · +${correct}/${incorrect === "0" ? "no negative" : `−${incorrect}`}`;
@@ -707,12 +650,7 @@ function PercentileRow({
           aria-label={`${name} goal percentile value`}
           onChange={(e) => onChange(e.target.value)}
         />
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={pending || invalid}
-          onClick={onSave}
-        >
+        <Button size="sm" variant="outline" disabled={pending || invalid} onClick={onSave}>
           Save
         </Button>
       </div>
@@ -723,9 +661,7 @@ function PercentileRow({
 function PercentileExplainer() {
   return (
     <div className="rounded-[14px] border border-border bg-muted p-3">
-      <p className="text-xs font-medium text-foreground">
-        A percentile goal is not any of these
-      </p>
+      <p className="text-xs font-medium text-foreground">A percentile goal is not any of these</p>
       <ul className="mt-1 grid gap-0.5 text-[13px] leading-relaxed text-muted-foreground sm:grid-cols-2">
         <li>Not a percentage of a paper.</li>
         <li>Not a raw-marks equivalent.</li>
@@ -733,8 +669,8 @@ function PercentileExplainer() {
         <li>Not an official cutoff or a chance of selection.</li>
       </ul>
       <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-        The app never estimates a percentile for you — it only records what a
-        platform or result sheet reported.
+        The app never estimates a percentile for you — it only records what a platform or result
+        sheet reported.
       </p>
     </div>
   );
@@ -755,9 +691,7 @@ function ActiveTargetCard({
   const [saving, setSaving] = useState(false);
   if (!target) return null;
   const percent =
-    target.marks == null || target.maxScore === 0
-      ? null
-      : (target.marks / target.maxScore) * 100;
+    target.marks == null || target.maxScore === 0 ? null : (target.marks / target.maxScore) * 100;
   return (
     <PanelCard
       icon="award"

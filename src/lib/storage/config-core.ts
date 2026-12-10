@@ -12,12 +12,7 @@
  * the env contract that declares these variables.
  */
 
-import {
-  envBoolTrue,
-  envInt,
-  envTrimmed,
-  STORAGE_REQUIRED_KEYS,
-} from "../env-core";
+import { envBoolTrue, envInt, envTrimmed, STORAGE_REQUIRED_KEYS } from "../env-core";
 
 /** Why storage is or is not usable. `enabled` is derived from this, so a
  * caller cannot read `enabled: true` and a reason at the same time. */
@@ -79,9 +74,7 @@ function parseEndpoint(endpoint: string): {
   // (`s3.us-west-004.backblazeb2.com`), and that is what everybody pastes, so a
   // bare host is completed rather than reported as a configuration error. A
   // value that already carries a scheme is used as given.
-  const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(endpoint)
-    ? endpoint
-    : `https://${endpoint}`;
+  const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(endpoint) ? endpoint : `https://${endpoint}`;
 
   let url: URL;
   try {
@@ -90,8 +83,7 @@ function parseEndpoint(endpoint: string): {
     return null;
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-  if (!url.hostname || url.pathname !== "/" || url.search || url.hash)
-    return null;
+  if (!url.hostname || url.pathname !== "/" || url.search || url.hash) return null;
   return {
     host: url.host,
     protocol: url.protocol === "http:" ? "http" : "https",
@@ -104,18 +96,14 @@ function parseEndpoint(endpoint: string): {
  * *partial* environment is a mistake worth naming, because it would otherwise
  * surface as a runtime 503 at upload time instead of at boot.
  */
-export function parseStorageConfig(
-  env: Record<string, string | undefined>,
-): StorageConfig {
+export function parseStorageConfig(env: Record<string, string | undefined>): StorageConfig {
   const endpoint = envTrimmed(env, "STORAGE_ENDPOINT").replace(/\/+$/, "");
   const region = envTrimmed(env, "STORAGE_REGION");
   const bucket = envTrimmed(env, "STORAGE_BUCKET");
   const keyId = envTrimmed(env, "STORAGE_KEY_ID");
   const applicationKey = envTrimmed(env, "STORAGE_APPLICATION_KEY");
 
-  const present = STORAGE_REQUIRED_KEYS.filter(
-    (key) => envTrimmed(env, key).length > 0,
-  );
+  const present = STORAGE_REQUIRED_KEYS.filter((key) => envTrimmed(env, key).length > 0);
   const parsed = parseEndpoint(endpoint);
 
   const base: StorageConfig = {
@@ -176,8 +164,7 @@ export function parseStorageConfig(
   if (present.length !== STORAGE_REQUIRED_KEYS.length || !parsed)
     return { ...base, reason: "incomplete" };
 
-  if (envBoolTrue(env, "STORAGE_DISABLED"))
-    return { ...base, reason: "disabled" };
+  if (envBoolTrue(env, "STORAGE_DISABLED")) return { ...base, reason: "disabled" };
 
   return { ...base, enabled: true, reason: "ready" };
 }
@@ -189,10 +176,7 @@ export function parseStorageConfig(
  * serve out of the box (`<bucket>.<endpoint host>`). `STORAGE_PATH_STYLE=true`
  * switches to `/<bucket>/<key>`, which is what local MinIO wants.
  */
-export function storageTarget(
-  config: StorageConfig,
-  key: string,
-): { host: string; path: string } {
+export function storageTarget(config: StorageConfig, key: string): { host: string; path: string } {
   const objectPath = `/${key
     .split("/")
     .map((segment) => encodeRfc3986(segment))
@@ -253,8 +237,7 @@ export function storageImageHost(
 /** A hostname that can only ever be a private or loopback target. */
 function isLocalHostname(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local"))
-    return true;
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) return true;
   if (host === "::1" || host === "0.0.0.0") return true;
   const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
   if (!v4) return false;

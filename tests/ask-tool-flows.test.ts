@@ -18,9 +18,7 @@ const todos = code(source("src/components/shared/tasks/ai-composer.tsx"));
 const mock = code(source("src/components/shared/ai/log-mock-flow.tsx"));
 const dialog = code(source("src/components/dialog.tsx"));
 const panels = code(source("src/app/(workspace)/ask/_ask/ask-tool-panels.tsx"));
-const parent = code(
-  source("src/app/(workspace)/ask/_ask/ask-view.tsx"),
-);
+const parent = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
 
 test("TodoAiComposer seeds every suggestion field into editable review state", () => {
   assert.match(todos, /initialSuggestion\?: InitialSuggestion/);
@@ -66,7 +64,10 @@ test("todo dirty state follows unapplied review work and clears on reset", () =>
 test("AI todo planning uses a timezone-safe Hairline range without changing the API", () => {
   assert.match(todos, /import \{[\s\S]{0,200}?DateRangePicker/);
   assert.match(todos, /function isoToCalendarDate\(iso: string\)/);
-  assert.match(todos, /new Date\(Number\(match\[1\]\), Number\(match\[2\]\) - 1, Number\(match\[3\]\)\)/);
+  assert.match(
+    todos,
+    /new Date\(Number\(match\[1\]\), Number\(match\[2\]\) - 1, Number\(match\[3\]\)\)/,
+  );
   assert.match(todos, /function calendarDateToIso\(date: Date\)/);
   assert.match(todos, /date\.getFullYear\(\)/);
   assert.ok(!/new Date\(`\$\{iso\}T00:00:00Z`\)|toISOString\(\)/.test(todos));
@@ -103,10 +104,7 @@ test("todo apply remains server-confirmed and retains stale-write protection", (
     "a failed request cannot clean the draft",
   );
   assert.match(todos, /version\?: number/);
-  assert.ok(
-    !parent.includes("/api/todos/apply"),
-    "the parent never writes todo operations itself",
-  );
+  assert.ok(!parent.includes("/api/todos/apply"), "the parent never writes todo operations itself");
 });
 
 test("LogMockFlow reports its unapplied draft until clean handoff or discard", () => {
@@ -129,7 +127,10 @@ test("the transcript is the only scroller; the tools own none", () => {
   // The tools render inside the conversation column, so nothing may create a
   // second scroll region — not a flex region, not an overflow region, not a
   // capped panel body.
-  for (const [name, flow] of [["todos", todos], ["mock", mock]] as const) {
+  for (const [name, flow] of [
+    ["todos", todos],
+    ["mock", mock],
+  ] as const) {
     assert.ok(!/overflow-y-auto/.test(flow), `${name} has no inner vertical scroller`);
     assert.ok(!/flex min-h-0 flex-1 flex-col/.test(flow), `${name} roots do not stretch`);
     assert.ok(!/min-h-0 flex-1/.test(flow), `${name} has no competing flex scroll region`);
@@ -171,7 +172,9 @@ test("mock extraction still only hands a reviewed draft to the real form", () =>
 test("tool files contain no parent approval, receipt, or navigation logic", () => {
   for (const flow of [todos, mock, dialog]) {
     assert.ok(
-      !/setPendingDraft|setApprovalStatus|ApprovalCard|requestMockPrefill|useRouter|router\.(?:push|replace)|onApprove/.test(flow),
+      !/setPendingDraft|setApprovalStatus|ApprovalCard|requestMockPrefill|useRouter|router\.(?:push|replace)|onApprove/.test(
+        flow,
+      ),
       "the parent remains the sole owner of approval and navigation",
     );
   }
@@ -195,10 +198,7 @@ test("the reviewed mock draft crosses through device storage, not the flow", () 
     /import \{ writeMockHandoff \} from "@\/lib\/ai\/mock-handoff"/,
     "through the one hand-off module",
   );
-  assert.ok(
-    !/requestMockPrefill/.test(parent),
-    "the in-memory store hand-off is retired",
-  );
+  assert.ok(!/requestMockPrefill/.test(parent), "the in-memory store hand-off is retired");
   // Order matters: store first, then clean the mode, then navigate.
   const handoff = parent.slice(parent.indexOf("onLogMock={(draft) => {"));
   const writeAt = handoff.indexOf("writeMockHandoff(draft)");
@@ -224,25 +224,21 @@ test("the page-side hand-off is read once and cleared only after the merge", () 
     /onConsumePrefill=\{clearMockHandoff\}/,
     "cleared only through the form's applied callback",
   );
-  assert.ok(
-    !/useUiStore|mockPrefill/.test(addRoute),
-    "the Zustand prefill path is gone",
-  );
+  assert.ok(!/useUiStore|mockPrefill/.test(addRoute), "the Zustand prefill path is gone");
 });
 
 test("both tool runs show a live reasoning trace while the model thinks", () => {
-  for (const [name, flow] of [["todos", todos], ["mock", mock]] as const) {
+  for (const [name, flow] of [
+    ["todos", todos],
+    ["mock", mock],
+  ] as const) {
     assert.match(
       flow,
       /onReasoning: \(text\) => setReasoning\(\(prev\) => prev \+ text\)/,
       `${name} accumulates reasoning deltas in run order`,
     );
     assert.match(flow, /<ThinkingTrace/, `${name} renders the trace`);
-    assert.match(
-      flow,
-      /steps=\{reasoningSteps\(reasoning\)\}/,
-      `${name} turns the text into rows`,
-    );
+    assert.match(flow, /steps=\{reasoningSteps\(reasoning\)\}/, `${name} turns the text into rows`);
     // A run that settles keeps its trace, so the reader can still open it.
     assert.match(
       flow,
@@ -274,9 +270,7 @@ test("the extraction review edits through house controls, never raw fields", () 
 });
 
 test("an idle tool never paints an empty card, and each mode has its own first screen", () => {
-  const empty = code(
-    source("src/app/(workspace)/ask/_ask/ask-empty-state.tsx"),
-  );
+  const empty = code(source("src/app/(workspace)/ask/_ask/ask-empty-state.tsx"));
 
   // Both engines render null until a run reports something, which leaves the
   // card childless. `empty:` collapses that card, so entering Todo or Mock on a

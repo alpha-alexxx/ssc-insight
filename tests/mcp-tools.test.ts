@@ -31,12 +31,9 @@ function adapter<T>(name: string, dependencies: Record<string, unknown>): T {
     if (id === "zod") return nativeRequire(id);
     throw new Error(`Unexpected dependency: ${id}`);
   };
-  runInThisContext(
-    `(function(require, module, exports) {${output.outputText}\n})`,
-    {
-      filename,
-    },
-  )(load, loaded, loaded.exports);
+  runInThisContext(`(function(require, module, exports) {${output.outputText}\n})`, {
+    filename,
+  })(load, loaded, loaded.exports);
   return loaded.exports as T;
 }
 
@@ -161,9 +158,7 @@ test("MCP calendar includes both IST day boundaries and excludes the next day", 
   const selected = result.days[0]!;
   assert.equal(selected.counts.mocks, 2);
   assert.deepEqual(
-    selected.entries
-      .filter((entry) => entry.kind === "attempt")
-      .map((entry) => entry.attempt.id),
+    selected.entries.filter((entry) => entry.kind === "attempt").map((entry) => entry.attempt.id),
     ["midnight-ist", "last-minute-ist"],
   );
 });
@@ -201,9 +196,8 @@ test("MCP week details fit the text fallback without repeating a whole day per a
     to: "2026-12-07",
   });
   assert.equal(
-    result.days
-      .flatMap((value) => value.entries)
-      .filter((entry) => entry.kind === "plan-task").length,
+    result.days.flatMap((value) => value.entries).filter((entry) => entry.kind === "plan-task")
+      .length,
     42,
   );
   assert.ok(
@@ -241,26 +235,23 @@ test("MCP plan progress defaults to the actual IST day", async () => {
 test("MCP plan progress builds the revision queue for the requested date's week", async () => {
   const earlier = day(30, "2026-11-25");
   earlier.tasks = [{ ...earlier.tasks[0]!, completed: true }];
-  const progressTool = adapter<typeof import("../src/lib/mcp/tools/plan")>(
-    "plan",
-    {
-      ...common,
-      "@/lib/plan/progress": {
-        getPlanPayload: async () => ({
-          ...payload,
-          startDate: "2026-11-25",
-          days: [earlier, ...days],
-        }),
-        listPersonalTasks: async () => [],
-      },
-      "./shared": {
-        tail: <T>(items: readonly T[], max: number) => ({
-          items: items.slice(-max),
-          truncated: items.length > max,
-        }),
-      },
+  const progressTool = adapter<typeof import("../src/lib/mcp/tools/plan")>("plan", {
+    ...common,
+    "@/lib/plan/progress": {
+      getPlanPayload: async () => ({
+        ...payload,
+        startDate: "2026-11-25",
+        days: [earlier, ...days],
+      }),
+      listPersonalTasks: async () => [],
     },
-  ).getPlanProgress;
+    "./shared": {
+      tail: <T>(items: readonly T[], max: number) => ({
+        items: items.slice(-max),
+        truncated: items.length > max,
+      }),
+    },
+  }).getPlanProgress;
 
   // 25 Nov is inside the week of the requested 25 Nov, so its weekly Rev-2 pass
   // is outstanding; from 5 Dec that task sits in an earlier week.
@@ -318,9 +309,7 @@ test("MCP refuses timestamps without a timezone", () => {
     tool.schema.safeParse({
       type: "subject",
       completedAt: "2026-12-05T00:00:00",
-      subjects: [
-        { subjectId: "quant", questions: 1, correct: 0, incorrect: 0 },
-      ],
+      subjects: [{ subjectId: "quant", questions: 1, correct: 0, incorrect: 0 }],
     }).success,
     false,
   );

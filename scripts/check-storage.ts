@@ -83,14 +83,11 @@ async function explain(response: Response): Promise<string> {
 async function checkKeyPair(): Promise<boolean | null> {
   const config = parseStorageConfig(process.env);
   if (!config.endpointHost.includes("backblazeb2.com")) return null;
-  const basic = Buffer.from(
-    `${config.keyId}:${config.applicationKey}`,
-    "utf8",
-  ).toString("base64");
-  const response = await fetch(
-    "https://api.backblazeb2.com/b2api/v3/b2_authorize_account",
-    { headers: { authorization: `Basic ${basic}` }, signal: AbortSignal.timeout(20_000) },
-  );
+  const basic = Buffer.from(`${config.keyId}:${config.applicationKey}`, "utf8").toString("base64");
+  const response = await fetch("https://api.backblazeb2.com/b2api/v3/b2_authorize_account", {
+    headers: { authorization: `Basic ${basic}` },
+    signal: AbortSignal.timeout(20_000),
+  });
   if (response.ok) {
     const account = (await response.json()) as {
       allowed?: { capabilities?: string[] };
@@ -119,7 +116,9 @@ async function main(): Promise<number> {
   console.log(`  endpoint : ${config.endpoint || "(unset)"}`);
   console.log(`  region   : ${config.region || "(unset)"}`);
   console.log(`  bucket   : ${config.bucket || "(unset)"}`);
-  console.log(`  key id   : ${config.keyId ? `${config.keyId.slice(0, 4)}…` : "(unset)"} (never printed in full)`);
+  console.log(
+    `  key id   : ${config.keyId ? `${config.keyId.slice(0, 4)}…` : "(unset)"} (never printed in full)`,
+  );
   console.log("");
 
   if (!config.enabled) {

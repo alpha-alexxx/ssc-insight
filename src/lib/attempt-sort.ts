@@ -48,12 +48,9 @@ const ASC_SORTERS: Record<SortKey, (a: AttemptSortRow, b: AttemptSortRow) => num
  * page slice is stable across requests (the projection query has no DB
  * orderBy, so row order is otherwise unspecified).
  */
-export function attemptComparator(
-  key: SortKey,
-): (a: AttemptSortRow, b: AttemptSortRow) => number {
+export function attemptComparator(key: SortKey): (a: AttemptSortRow, b: AttemptSortRow) => number {
   const base = ASC_SORTERS[key];
-  return (a, b) =>
-    base(a, b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  return (a, b) => base(a, b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
 /** This-month vs earlier split for the KPI deltas; null when either side is empty. */
@@ -72,21 +69,13 @@ function monthSplit<T extends { completedAt: string }>(rows: T[]) {
  */
 export function buildAttemptStats(rows: AttemptSortRow[]): AttemptStats {
   const { current, earlier } = monthSplit(rows);
-  const avg = (
-    list: AttemptSortRow[],
-    pick: (t: ReturnType<typeof totals>) => number,
-  ) =>
-    list.length
-      ? list.reduce((sum, r) => sum + pick(totals(r)), 0) / list.length
-      : null;
+  const avg = (list: AttemptSortRow[], pick: (t: ReturnType<typeof totals>) => number) =>
+    list.length ? list.reduce((sum, r) => sum + pick(totals(r)), 0) / list.length : null;
   const avgScore = avg(rows, (t) => t.score);
   const avgPct = avg(rows, (t) => (t.maxScore ? (t.score / t.maxScore) * 100 : 0));
   const accOf = (list: AttemptSortRow[]) => {
     const correct = list.reduce((sum, r) => sum + totals(r).correct, 0);
-    const attempted = list.reduce(
-      (sum, r) => sum + totals(r).correct + totals(r).incorrect,
-      0,
-    );
+    const attempted = list.reduce((sum, r) => sum + totals(r).correct + totals(r).incorrect, 0);
     return attempted ? (correct / attempted) * 100 : null;
   };
   const timeOf = (list: AttemptSortRow[]) =>
@@ -95,8 +84,7 @@ export function buildAttemptStats(rows: AttemptSortRow[]): AttemptStats {
       (t) => t.timeSeconds!,
     );
   const avgAccuracy = accOf(rows);
-  const accuracyDelta =
-    current.length && earlier.length ? accOf(current)! - accOf(earlier)! : null;
+  const accuracyDelta = current.length && earlier.length ? accOf(current)! - accOf(earlier)! : null;
   const avgTime = timeOf(rows);
   const timeDelta =
     current.length && earlier.length && timeOf(earlier)
@@ -105,7 +93,7 @@ export function buildAttemptStats(rows: AttemptSortRow[]): AttemptStats {
   // A "/ max" suffix is only honest when every row shares one paper size;
   // mixed tiers fall back to the percentage metric in the UI.
   const maxScores = new Set(rows.map((r) => totals(r).maxScore));
-  const uniformMax = maxScores.size === 1 ? [...maxScores][0] ?? null : null;
+  const uniformMax = maxScores.size === 1 ? ([...maxScores][0] ?? null) : null;
   return {
     totalMocks: rows.length,
     avgScore,

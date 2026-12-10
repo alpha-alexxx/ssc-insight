@@ -17,7 +17,6 @@ import type { SearchResponse, SearchResultItem } from "@/lib/search";
 /** A flattened result with its originating page, for load-more merging. */
 export type SearchHit = SearchResultItem;
 
-
 export type UseSearchOptions = {
   /** Raw input value; normalized + debounced by the caller. */
   query: string;

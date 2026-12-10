@@ -54,15 +54,12 @@ export function MockDetailsStep({
     setValues((v) => ({
       ...v,
       type,
-      subjects: (
-        type === "full"
-          ? meritSubjectIds(shape)
-          : type === "sectional"
-            ? (shape.sections[0]?.subjectIds ?? [])
-            : meritSubjectIds(shape).slice(0, 1)
-      ).map(
-        (id) => v.subjects.find((s) => s.subjectId === id) ?? blankSubject(id, shape),
-      ),
+      subjects: (type === "full"
+        ? meritSubjectIds(shape)
+        : type === "sectional"
+          ? (shape.sections[0]?.subjectIds ?? [])
+          : meritSubjectIds(shape).slice(0, 1)
+      ).map((id) => v.subjects.find((s) => s.subjectId === id) ?? blankSubject(id, shape)),
     }));
     onDuplicateReviewed();
   };
@@ -150,16 +147,13 @@ export function MockDetailsStep({
               label: `Full mock · ${
                 meritSubjectIds(shape).reduce(
                   (sum, id) =>
-                    sum +
-                    (shape.subjects.find((s) => s.subjectId === id)?.questions ?? 0),
+                    sum + (shape.subjects.find((s) => s.subjectId === id)?.questions ?? 0),
                   0,
                 ) * shape.marking.correct
               } marks`,
             },
             { value: "subject", label: "Subject mock" },
-            ...(shape.sections.length > 0
-              ? [{ value: "sectional", label: "Sectional mock" }]
-              : []),
+            ...(shape.sections.length > 0 ? [{ value: "sectional", label: "Sectional mock" }] : []),
           ]}
           onValueChange={(value) => chooseType(value as AttemptInput["type"])}
         />
@@ -172,9 +166,7 @@ export function MockDetailsStep({
               value: s.subjectId,
               label: SUBJECTS[s.subjectId].name,
             }))}
-            onValueChange={(value) =>
-              set("subjects", [blankSubject(value as SubjectId, shape)])
-            }
+            onValueChange={(value) => set("subjects", [blankSubject(value as SubjectId, shape)])}
           />
         )}
 
@@ -191,8 +183,7 @@ export function MockDetailsStep({
               label: `${section.name} · ${section.description} · ${
                 section.subjectIds.reduce(
                   (sum, id) =>
-                    sum +
-                    (shape.subjects.find((s) => s.subjectId === id)?.questions ?? 0),
+                    sum + (shape.subjects.find((s) => s.subjectId === id)?.questions ?? 0),
                   0,
                 ) * shape.marking.correct
               } marks`,
@@ -217,25 +208,17 @@ export function MockDetailsStep({
               set(
                 "subjects",
                 checked
-                  ? [
-                      ...values.subjects,
-                      blankSubject(qualifyingSubject.subjectId, shape),
-                    ]
-                  : values.subjects.filter(
-                      (s) => s.subjectId !== qualifyingSubject.subjectId,
-                    ),
+                  ? [...values.subjects, blankSubject(qualifyingSubject.subjectId, shape)]
+                  : values.subjects.filter((s) => s.subjectId !== qualifyingSubject.subjectId),
               )
             }
             label={`Include ${SUBJECTS[qualifyingSubject.subjectId].name}`}
           />
           <p className="mt-2 text-xs text-muted-foreground">
-            {SUBJECTS[qualifyingSubject.subjectId].short} is scored
-            separately from the main{" "}
+            {SUBJECTS[qualifyingSubject.subjectId].short} is scored separately from the main{" "}
             {formatNumber(
               meritSubjectIds(shape).reduce(
-                (sum, id) =>
-                  sum +
-                  (shape.subjects.find((s) => s.subjectId === id)?.questions ?? 0),
+                (sum, id) => sum + (shape.subjects.find((s) => s.subjectId === id)?.questions ?? 0),
                 0,
               ) * shape.marking.correct,
               0,

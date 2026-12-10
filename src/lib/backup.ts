@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { journalBackupSchema, legacyJournalBackupSchema, migrateLegacyJournal, type JournalBackup } from "./journal/backup-core";
 import {
-  markingSchema,
-  duplicateKey,
-  type Attempt,
-  type AttemptInput,
-} from "./domain";
+  journalBackupSchema,
+  legacyJournalBackupSchema,
+  migrateLegacyJournal,
+  type JournalBackup,
+} from "./journal/backup-core";
+import { markingSchema, duplicateKey, type Attempt, type AttemptInput } from "./domain";
 import type { CustomExamDef } from "./exams";
 import {
   EMPTY_TARGETS,
@@ -208,7 +208,15 @@ export type SettingsPreview = {
 export type BackupPreview = {
   mode: ImportMode;
   formatVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
-  journal?: { available: boolean; selected: boolean; entries: number; capsules: number; checkins?: number; collections?: number; conflicts: number };
+  journal?: {
+    available: boolean;
+    selected: boolean;
+    entries: number;
+    capsules: number;
+    checkins?: number;
+    collections?: number;
+    conflicts: number;
+  };
   legacy: boolean;
   exportedAt: string | null;
   total: number;
@@ -240,7 +248,13 @@ export type BackupPreview = {
   previewFingerprint: string;
 };
 export type ImportResult = {
-  journal?: { entries: number; capsules: number; checkins?: number; collections?: number; conflicts: number };
+  journal?: {
+    entries: number;
+    capsules: number;
+    checkins?: number;
+    collections?: number;
+    conflicts: number;
+  };
   mode: ImportMode;
   imported: number;
   skipped: number;
@@ -473,8 +487,7 @@ const backupAttemptsWithBounds = z
       for (const [sIndex, subject] of a.subjects.entries()) {
         if (subject.scoreOverride == null) continue;
         if (
-          subject.scoreOverride <
-            -subject.questions * a.marking.incorrect ||
+          subject.scoreOverride < -subject.questions * a.marking.incorrect ||
           subject.scoreOverride > subject.questions * a.marking.correct
         )
           fail("Score must fit the question count and marking scheme", [
@@ -486,8 +499,7 @@ const backupAttemptsWithBounds = z
       const q = a.subjects.reduce((sum, s) => sum + s.questions, 0);
       if (
         a.scoreOverride != null &&
-        (a.scoreOverride < -q * a.marking.incorrect ||
-          a.scoreOverride > q * a.marking.correct)
+        (a.scoreOverride < -q * a.marking.incorrect || a.scoreOverride > q * a.marking.correct)
       )
         fail("Overall score is outside the possible range", ["scoreOverride"]);
     });
@@ -504,8 +516,14 @@ const backupV6Schema = z.object({
   attempts: backupAttemptsWithBounds,
   warnings: z.array(z.string().max(500)).max(20).default([]),
 });
-const backupV7Schema = backupV6Schema.extend({ formatVersion: z.literal(7), journal: legacyJournalBackupSchema.optional() });
-const backupV8Schema = backupV6Schema.extend({ formatVersion: z.literal(8), journal: journalBackupSchema.optional() });
+const backupV7Schema = backupV6Schema.extend({
+  formatVersion: z.literal(7),
+  journal: legacyJournalBackupSchema.optional(),
+});
+const backupV8Schema = backupV6Schema.extend({
+  formatVersion: z.literal(8),
+  journal: journalBackupSchema.optional(),
+});
 /** Format 5 imports: the planner block without user plans. */
 const backupV5ImportSchema = z.object({
   format: z.literal(BACKUP_FORMAT),
@@ -582,30 +600,20 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 function formatIssues(error: z.ZodError) {
-  return error.issues
-    .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
-    .join("; ");
+  return error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; ");
 }
 
 function computedSummary(attempts: AttemptInput[]): BackupSummary {
-  const dates = attempts
-    .map((attempt) => new Date(attempt.completedAt).toISOString())
-    .sort();
+  const dates = attempts.map((attempt) => new Date(attempt.completedAt).toISOString()).sort();
   return {
     attempts: attempts.length,
-    subjectResults: attempts.reduce(
-      (total, attempt) => total + attempt.subjects.length,
-      0,
-    ),
+    subjectResults: attempts.reduce((total, attempt) => total + attempt.subjects.length, 0),
     firstCompletedAt: dates[0] ?? null,
     lastCompletedAt: dates[dates.length - 1] ?? null,
   };
 }
 
-function assertSummary(
-  summary: BackupSummary,
-  attempts: AttemptInput[],
-) {
+function assertSummary(summary: BackupSummary, attempts: AttemptInput[]) {
   const computed = computedSummary(attempts);
   if (
     summary.attempts !== computed.attempts ||
@@ -620,9 +628,9 @@ function assertSummary(
 
 /** Pre-multi-exam rows carry no qualifying flag; the only qualifying subject
  * that existed was Computer Knowledge under the CGL Tier 2 scheme. */
-function backfillLegacyQualifying<T extends { subjects: { subjectId: string; qualifying: boolean }[] }>(
-  attempts: T[],
-): T[] {
+function backfillLegacyQualifying<
+  T extends { subjects: { subjectId: string; qualifying: boolean }[] },
+>(attempts: T[]): T[] {
   return attempts.map((attempt) => ({
     ...attempt,
     subjects: attempt.subjects.map((subject) => ({
@@ -640,8 +648,7 @@ export function buildBackup(
   planner: BackupPlanner = EMPTY_PLANNER,
 ): BackupV5 {
   const ordered = [...attempts].sort(
-    (a, b) =>
-      a.completedAt.localeCompare(b.completedAt) || a.id.localeCompare(b.id),
+    (a, b) => a.completedAt.localeCompare(b.completedAt) || a.id.localeCompare(b.id),
   );
   const warnings: string[] = [];
   const invalid = ordered.filter(
@@ -677,8 +684,7 @@ export function plannerCounts(planner: BackupPlanner) {
 }
 
 export function parseBackup(input: unknown): ParsedBackup {
-  if (!isRecord(input))
-    throw new BackupError("This is not an SSC Insight backup file.");
+  if (!isRecord(input)) throw new BackupError("This is not an SSC Insight backup file.");
 
   if ("formatVersion" in input) {
     const version = input.formatVersion;
@@ -688,11 +694,21 @@ export function parseBackup(input: unknown): ParsedBackup {
       );
     try {
       if (version === 6 || version === 7 || version === 8) {
-        const parsed = version === 8 ? backupV8Schema.parse(input) : version === 7 ? backupV7Schema.parse(input) : backupV6Schema.parse(input);
+        const parsed =
+          version === 8
+            ? backupV8Schema.parse(input)
+            : version === 7
+              ? backupV7Schema.parse(input)
+              : backupV6Schema.parse(input);
         assertSummary(parsed.summary, parsed.attempts);
         return {
           version,
-          journal: parsed.formatVersion === 7 && parsed.journal ? migrateLegacyJournal(parsed.journal) : parsed.formatVersion === 8 ? parsed.journal : undefined,
+          journal:
+            parsed.formatVersion === 7 && parsed.journal
+              ? migrateLegacyJournal(parsed.journal)
+              : parsed.formatVersion === 8
+                ? parsed.journal
+                : undefined,
           legacy: false,
           exportedAt: parsed.exportedAt,
           summary: parsed.summary,
@@ -758,8 +774,7 @@ export function parseBackup(input: unknown): ParsedBackup {
           summary: parsed.summary,
           settings: {
             activeExamId: parsed.settings.activeExamId,
-            activeTierId:
-              primaryById[parsed.settings.activeExamId] ?? "main",
+            activeTierId: primaryById[parsed.settings.activeExamId] ?? "main",
             enabledTiers: parsed.settings.enabledExams.map(
               (examId) => `${examId}:${primaryById[examId] ?? "main"}`,
             ),
@@ -820,9 +835,7 @@ export function parseBackup(input: unknown): ParsedBackup {
       parsed = legacyBackupSchema.parse(input);
     } catch (error) {
       if (error instanceof z.ZodError)
-        throw new BackupError(
-          `Invalid version-1 backup: ${formatIssues(error)}`,
-        );
+        throw new BackupError(`Invalid version-1 backup: ${formatIssues(error)}`);
       throw error;
     }
     return {
@@ -934,16 +947,14 @@ export function planImport(
     const fingerprint = attemptFingerprint(attempt);
     if (seen.has(fingerprint)) {
       skippedDuplicates++;
-      if (skippedSamples.length < BACKUP_SAMPLE_LIMIT)
-        skippedSamples.push(attemptLabel(attempt));
+      if (skippedSamples.length < BACKUP_SAMPLE_LIMIT) skippedSamples.push(attemptLabel(attempt));
       continue;
     }
     seen.add(fingerprint);
     accepted.push(attempt);
     if (mode === "merge" && existingKeys.has(duplicateKey(attempt))) {
       conflicts++;
-      if (conflictSamples.length < BACKUP_SAMPLE_LIMIT)
-        conflictSamples.push(attemptLabel(attempt));
+      if (conflictSamples.length < BACKUP_SAMPLE_LIMIT) conflictSamples.push(attemptLabel(attempt));
     }
   }
 

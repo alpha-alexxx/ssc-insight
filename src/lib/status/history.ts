@@ -44,9 +44,7 @@ const DAY_INCIDENT_LIMIT = 3;
 export function istDayKey(at: Date): string {
   // IST is a fixed +05:30 with no DST, so a shifted UTC date is exact and needs
   // no Intl call on a hot path.
-  return new Date(at.getTime() + 5.5 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10);
+  return new Date(at.getTime() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
 /** The `windowDays` day keys ending at `today`, oldest first. */
@@ -55,9 +53,7 @@ export function dayWindow(today: string, windowDays: number): string[] {
   const anchor = Date.UTC(year, month - 1, day);
   const days: string[] = [];
   for (let offset = windowDays - 1; offset >= 0; offset -= 1) {
-    days.push(
-      new Date(anchor - offset * 86_400_000).toISOString().slice(0, 10),
-    );
+    days.push(new Date(anchor - offset * 86_400_000).toISOString().slice(0, 10));
   }
   return days;
 }
@@ -199,9 +195,7 @@ export function matchCataloguePath(pathname: string): string | null {
  * A group that has been seen again since is `identified` (the fault is
  * understood and repeating); a first sighting is still `investigating`.
  */
-export function buildApiIncidents(
-  rows: readonly ApiErrorLogRow[],
-): StatusIncidentView[] {
+export function buildApiIncidents(rows: readonly ApiErrorLogRow[]): StatusIncidentView[] {
   const incidents: StatusIncidentView[] = [];
   for (const row of rows) {
     if (!row.requestPath) continue;
@@ -227,8 +221,7 @@ export function buildApiIncidents(
     incidents.push({
       id: row.id,
       title: `${path} is failing`,
-      impact:
-        row.severity === "fatal" || row.severity === "error" ? "major" : "minor",
+      impact: row.severity === "fatal" || row.severity === "error" ? "major" : "minor",
       stage: repeating ? "identified" : "investigating",
       services: [path],
       updates,

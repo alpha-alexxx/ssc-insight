@@ -24,11 +24,11 @@ import {
  * a real library.
  */
 
-const node = (
-  id: string,
-  name: string,
-  parentId: string | null = null,
-): FolderNode => ({ id, name, parentId });
+const node = (id: string, name: string, parentId: string | null = null): FolderNode => ({
+  id,
+  name,
+  parentId,
+});
 
 /** root → A → B → C, plus a sibling D at the root. */
 const TREE: FolderNode[] = [
@@ -43,7 +43,10 @@ test("resolvePath returns ancestors root-first, ending at the folder", () => {
     resolvePath(TREE, "c").map((each) => each.id),
     ["a", "b", "c"],
   );
-  assert.deepEqual(resolvePath(TREE, "a").map((each) => each.id), ["a"]);
+  assert.deepEqual(
+    resolvePath(TREE, "a").map((each) => each.id),
+    ["a"],
+  );
   assert.deepEqual(resolvePath(TREE, null), [], "the root has no crumbs");
   assert.deepEqual(resolvePath(TREE, "missing"), [], "an unknown id is the root");
 });
@@ -51,20 +54,14 @@ test("resolvePath returns ancestors root-first, ending at the folder", () => {
 test("resolvePath survives a corrupt cycle instead of hanging", () => {
   // A hand-edited row could point a parent back at its own child; a render must
   // still finish.
-  const cyclic: FolderNode[] = [
-    node("x", "X", "y"),
-    node("y", "Y", "x"),
-  ];
+  const cyclic: FolderNode[] = [node("x", "X", "y"), node("y", "Y", "x")];
   const path = resolvePath(cyclic, "x");
   assert.equal(path.length, 2, "the walk stops when it repeats");
   assert.deepEqual(new Set(path.map((each) => each.id)), new Set(["x", "y"]));
 });
 
 test("descendantIds collects the subtree and itself", () => {
-  assert.deepEqual(
-    [...descendantIds(TREE, "a")].sort(),
-    ["a", "b", "c"],
-  );
+  assert.deepEqual([...descendantIds(TREE, "a")].sort(), ["a", "b", "c"]);
   assert.deepEqual([...descendantIds(TREE, "d")], ["d"], "a leaf is just itself");
 });
 
@@ -95,19 +92,12 @@ test("canMoveFolder refuses a move that would exceed the depth cap", () => {
     deep.push(node(`f${depth}`, `F${depth}`, depth === 0 ? null : `f${depth - 1}`));
   }
   const bottom = `f${FOLDER_DEPTH_MAX - 1}`;
-  const moving: FolderNode[] = [
-    ...deep,
-    node("m", "M"),
-    node("m2", "M2", "m"),
-  ];
+  const moving: FolderNode[] = [...deep, node("m", "M"), node("m2", "M2", "m")];
   // One more level under the deepest folder would be 11.
   assert.equal(canMoveFolder(moving, "m", bottom), "TOO_DEEP");
   // The same branch fits where there is room.
   assert.equal(canMoveFolder(moving, "m", "f0"), null);
-  assert.equal(
-    MOVE_REFUSAL_TEXT.TOO_DEEP,
-    `Folders can nest ${FOLDER_DEPTH_MAX} levels deep.`,
-  );
+  assert.equal(MOVE_REFUSAL_TEXT.TOO_DEEP, `Folders can nest ${FOLDER_DEPTH_MAX} levels deep.`);
 });
 
 test("depthOf is the breadcrumb length", () => {
@@ -118,7 +108,7 @@ test("depthOf is the breadcrumb length", () => {
 
 test("sanitiseFolderName drops separators, dots and control characters", () => {
   assert.equal(sanitiseFolderName("  Physics Notes  "), "Physics Notes");
-  assert.equal(sanitiseFolderName("a/b\\c:d*e?f\"g<h>i|j"), "a b c d e f g h i j");
+  assert.equal(sanitiseFolderName('a/b\\c:d*e?f"g<h>i|j'), "a b c d e f g h i j");
   assert.equal(sanitiseFolderName(".."), "New folder", "dots-only has no name");
   assert.equal(sanitiseFolderName("...hidden"), "hidden");
   assert.equal(sanitiseFolderName("\u202Etxt\u200B"), "txt", "bidi/zero-width gone");

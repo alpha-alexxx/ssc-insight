@@ -66,7 +66,7 @@ export function DashboardOverview({
         : deltaPts < 0
           ? { tone: "is-down", label: `−${n(Math.abs(deltaPts))} pts` }
           : { tone: "is-flat", label: "±0 pts" };
-  const scopeName = scopeLabel ? SCOPE_LABEL[scopeLabel] ?? null : null;
+  const scopeName = scopeLabel ? (SCOPE_LABEL[scopeLabel] ?? null) : null;
 
   const metrics: {
     key: string;

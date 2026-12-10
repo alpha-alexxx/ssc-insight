@@ -119,10 +119,7 @@ test("the filters hook mirrors state with replaceState, never router navigation"
     !/router\.(push|replace|refresh)/.test(text),
     "filter changes must not trigger RSC round-trips",
   );
-  assert.ok(
-    !/useRouter\(/.test(text),
-    "the filters hook must not even hold a router",
-  );
+  assert.ok(!/useRouter\(/.test(text), "the filters hook must not even hold a router");
   assert.ok(/history\.replaceState/.test(text), "filters must still mirror to the URL");
 });
 
@@ -144,9 +141,7 @@ test("prefetch keys equal the keys the client hooks build", async () => {
   // The failure this prevents: the page seeds ["analytics","request","view=all"]
   // but the hook reads a slightly different key, so the hydrated payload is
   // fetched and then ignored — silently, with no error anywhere.
-  const { attemptKeys, attemptListQueryOptions } = await import(
-    "../src/lib/queries/attempts"
-  );
+  const { attemptKeys, attemptListQueryOptions } = await import("../src/lib/queries/attempts");
   const paging = {
     filters: { search: "" },
     page: 1,
@@ -157,9 +152,8 @@ test("prefetch keys equal the keys the client hooks build", async () => {
   };
   assert.deepEqual(attemptKeys.list(paging), attemptListQueryOptions(paging).queryKey);
 
-  const { trashKeys, trashListParams, trashListQueryOptions } = await import(
-    "../src/lib/queries/trash"
-  );
+  const { trashKeys, trashListParams, trashListQueryOptions } =
+    await import("../src/lib/queries/trash");
   const trashParams = trashListParams({
     kind: "all",
     q: "",

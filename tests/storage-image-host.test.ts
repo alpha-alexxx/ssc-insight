@@ -57,9 +57,7 @@ test("virtual-hosted addressing puts the bucket in front of the endpoint host", 
 });
 
 test("path-style addressing keeps the bucket in the path and the endpoint as the host", () => {
-  const host = storageImageHost(
-    configOf({ ...base, STORAGE_PATH_STYLE: "true" }),
-  );
+  const host = storageImageHost(configOf({ ...base, STORAGE_PATH_STYLE: "true" }));
   assert.deepEqual(host, {
     protocol: "https",
     hostname: "s3.us-west-004.backblazeb2.com",

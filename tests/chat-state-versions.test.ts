@@ -8,10 +8,7 @@ import {
   MAX_CHAT_ANSWER_VERSIONS,
   preserveAnswerVersion,
 } from "../src/lib/ai/chat-history";
-import {
-  parseStoredConversations,
-  upsertConversation,
-} from "../src/lib/ai/conversations";
+import { parseStoredConversations, upsertConversation } from "../src/lib/ai/conversations";
 
 const answer = (content: string, versions?: ChatMessage["versions"]) => ({
   id: "assistant",
@@ -41,9 +38,7 @@ test("regeneration preserves the complete current answer and skips blanks", () =
   ]);
   assert.ok(!("versions" in (preserved?.versions?.[0] ?? {})));
   assert.ok(!("id" in (preserved?.versions?.[0] ?? {})));
-  assert.deepEqual(preserveAnswerVersion([answer("   ")], "assistant"), [
-    answer("   "),
-  ]);
+  assert.deepEqual(preserveAnswerVersion([answer("   ")], "assistant"), [answer("   ")]);
   assert.deepEqual(preserveAnswerVersion(original, "unknown"), original);
 
   const blank = [answer("", [{ content: "previous complete answer" }])];
@@ -85,9 +80,7 @@ test("stored versions survive a round trip, capped and non-recursive", () => {
     [{ id: "u", role: "user", content: "question" }, current],
     new Date("2026-11-28T03:00:00.000Z"),
   );
-  const parsed = parseStoredConversations(
-    JSON.parse(JSON.stringify(stored.list)),
-  );
+  const parsed = parseStoredConversations(JSON.parse(JSON.stringify(stored.list)));
   const restored = parsed[0]?.messages[1];
   assert.equal(restored?.content, "current");
   assert.equal(restored?.stopped, true);
@@ -136,9 +129,7 @@ test("legacy and malformed stored version fields remain additive and safe", () =
     },
   ]);
   const legacy = parsed.find((conversation) => conversation.id === "legacy");
-  const future = parsed.find(
-    (conversation) => conversation.id === "future-shaped",
-  );
+  const future = parsed.find((conversation) => conversation.id === "future-shaped");
   assert.equal(legacy?.messages[1]?.versions, undefined);
   assert.equal(future?.messages[0]?.stopped, true);
   assert.deepEqual(future?.messages[0]?.versions, [

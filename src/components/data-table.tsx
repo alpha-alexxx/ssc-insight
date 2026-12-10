@@ -120,13 +120,19 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 const swap = (on: boolean, reduced: boolean, from = 8): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   transform: on ? "none" : `translateY(${from}px)`,
   filter: on ? "none" : "blur(4px)",
-  transition: reduced ? "none" : `opacity 240ms ${EASE}, transform 420ms ${EASE}, filter 240ms ${EASE}`,
+  transition: reduced
+    ? "none"
+    : `opacity 240ms ${EASE}, transform 420ms ${EASE}, filter 240ms ${EASE}`,
   pointerEvents: on ? undefined : "none",
 });
 
@@ -140,28 +146,59 @@ const compare = (a: DataTableValue, b: DataTableValue) => {
 };
 
 /** A checkbox that draws: the check (or the dash, for some) strokes itself in. */
-function Box({ state, reduced, delay = 0 }: { state: "on" | "off" | "some"; reduced: boolean; delay?: number }) {
-  const t = (on: boolean) => (reduced ? "none" : `stroke-dashoffset ${on ? 300 : 120}ms ${EASE} ${on ? delay + 60 : 0}ms`);
+function Box({
+  state,
+  reduced,
+  delay = 0,
+}: {
+  state: "on" | "off" | "some";
+  reduced: boolean;
+  delay?: number;
+}) {
+  const t = (on: boolean) =>
+    reduced ? "none" : `stroke-dashoffset ${on ? 300 : 120}ms ${EASE} ${on ? delay + 60 : 0}ms`;
   return (
     <span
       aria-hidden="true"
       className="relative flex size-4 items-center justify-center rounded-[5px] transition-[background-color,box-shadow] duration-200"
       style={{
         background: state === "off" ? "var(--background)" : "var(--primary)",
-        boxShadow: state === "off" ? "inset 0 0 0 1px color-mix(in oklab, var(--foreground) 28%, transparent)" : "none",
+        boxShadow:
+          state === "off"
+            ? "inset 0 0 0 1px color-mix(in oklab, var(--foreground) 28%, transparent)"
+            : "none",
         transitionDelay: state === "off" ? "0ms" : `${delay}ms`,
       }}
     >
       <svg viewBox="0 0 16 16" className="absolute size-3 text-primary-foreground" fill="none">
-        <path d="M3.5 8.5 6.5 11.5 12.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={1} style={{ strokeDashoffset: state === "on" ? 0 : 1, transition: t(state === "on") }} />
-        <path d="M4 8h8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" pathLength={1} strokeDasharray={1} style={{ strokeDashoffset: state === "some" ? 0 : 1, transition: t(state === "some") }} />
+        <path
+          d="M3.5 8.5 6.5 11.5 12.5 4.5"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          pathLength={1}
+          strokeDasharray={1}
+          style={{ strokeDashoffset: state === "on" ? 0 : 1, transition: t(state === "on") }}
+        />
+        <path
+          d="M4 8h8"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          pathLength={1}
+          strokeDasharray={1}
+          style={{ strokeDashoffset: state === "some" ? 0 : 1, transition: t(state === "some") }}
+        />
       </svg>
     </span>
   );
 }
 
-const cellValue = <T,>(c: DataTableColumn<T>, row: T): DataTableValue => (c.value ? c.value(row) : ((row as Record<string, unknown>)[c.key] as DataTableValue));
-const cellText = <T,>(c: DataTableColumn<T>, row: T): React.ReactNode => (c.cell ? c.cell(row) : String(cellValue(c, row) ?? ""));
+const cellValue = <T,>(c: DataTableColumn<T>, row: T): DataTableValue =>
+  c.value ? c.value(row) : ((row as Record<string, unknown>)[c.key] as DataTableValue);
+const cellText = <T,>(c: DataTableColumn<T>, row: T): React.ReactNode =>
+  c.cell ? c.cell(row) : String(cellValue(c, row) ?? "");
 
 type RowActions<T> = {
   toggle: (id: string, range: boolean) => void;
@@ -223,15 +260,42 @@ function TableRowView<T>(p: RowProps<T>) {
         />
       );
     return (
-      <span className={`flex min-w-0 items-center gap-1.5 ${col.align === "right" ? "justify-end" : ""}`}>
-        <span className="min-w-0 truncate">{draft ? <TextMorph animateWidth={false}>{draft.value}</TextMorph> : cellText(col, row)}</span>
+      <span
+        className={`flex min-w-0 items-center gap-1.5 ${col.align === "right" ? "justify-end" : ""}`}
+      >
+        <span className="min-w-0 truncate">
+          {draft ? <TextMorph animateWidth={false}>{draft.value}</TextMorph> : cellText(col, row)}
+        </span>
         {draft && (
           <span className="relative size-3.5 shrink-0" aria-hidden="true">
-            <span className="absolute inset-0 flex items-center justify-center" style={swap(draft.status === "pending", reduced, 0)}>
+            <span
+              className="absolute inset-0 flex items-center justify-center"
+              style={swap(draft.status === "pending", reduced, 0)}
+            >
               <span className="size-3 rounded-full border-[1.5px] border-muted-foreground border-t-transparent motion-safe:animate-spin" />
             </span>
-            <svg viewBox="0 0 16 16" className="absolute inset-0 size-3.5 text-success" fill="none" style={{ opacity: draft.status === "done" ? 1 : 0, transition: `opacity 200ms ${EASE}` }}>
-              <path d="M3.5 8.5 6.5 11.5 12.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={1} style={{ strokeDashoffset: draft.status === "done" ? 0 : 1, transition: reduced ? "none" : `stroke-dashoffset 380ms ${EASE} 80ms` }} />
+            <svg
+              viewBox="0 0 16 16"
+              className="absolute inset-0 size-3.5 text-success"
+              fill="none"
+              style={{
+                opacity: draft.status === "done" ? 1 : 0,
+                transition: `opacity 200ms ${EASE}`,
+              }}
+            >
+              <path
+                d="M3.5 8.5 6.5 11.5 12.5 4.5"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                pathLength={1}
+                strokeDasharray={1}
+                style={{
+                  strokeDashoffset: draft.status === "done" ? 0 : 1,
+                  transition: reduced ? "none" : `stroke-dashoffset 380ms ${EASE} 80ms`,
+                }}
+              />
             </svg>
           </span>
         )}
@@ -249,10 +313,17 @@ function TableRowView<T>(p: RowProps<T>) {
       tabIndex={p.rowTab}
       onFocus={(e) => e.target === e.currentTarget && a.current.cursor({ id, col: -1 })}
       className={`relative border-b border-border transition-colors duration-200 last:border-b-0 ${CELL_FOCUS}`}
-      style={{ background: p.isSelected ? "color-mix(in oklab, var(--primary) 5%, var(--background))" : "var(--background)" }}
+      style={{
+        background: p.isSelected
+          ? "color-mix(in oklab, var(--primary) 5%, var(--background))"
+          : "var(--background)",
+      }}
     >
       {/* Columns, wide */}
-      <div className={`grid min-h-12 items-center ${p.viewMode === "table" ? "" : p.viewMode === "cards" ? "hidden" : "@max-[34rem]:hidden"}`} style={{ gridTemplateColumns: p.tracks }}>
+      <div
+        className={`grid min-h-12 items-center ${p.viewMode === "table" ? "" : p.viewMode === "cards" ? "hidden" : "@max-[34rem]:hidden"}`}
+        style={{ gridTemplateColumns: p.tracks }}
+      >
         {p.selectable && (
           <span role="gridcell" className="flex items-center justify-center">
             <button
@@ -291,16 +362,35 @@ function TableRowView<T>(p: RowProps<T>) {
               onClick={() => a.current.toggleOpen(id, row)}
               className="flex size-8 cursor-pointer items-center justify-center rounded-[8px] text-muted-foreground hover:bg-accent hover:text-foreground"
             >
-              <Icon name="chevronDown" size={16} className="size-4" strokeWidth={1.75} style={{ transform: p.isOpen ? "rotate(180deg)" : "none", transition: reduced ? "none" : `transform 420ms ${THROW}` }} />
+              <Icon
+                name="chevronDown"
+                size={16}
+                className="size-4"
+                strokeWidth={1.75}
+                style={{
+                  transform: p.isOpen ? "rotate(180deg)" : "none",
+                  transition: reduced ? "none" : `transform 420ms ${THROW}`,
+                }}
+              />
             </button>
           </span>
         )}
       </div>
 
       {/* One card, narrow */}
-      <div className={`${p.viewMode === "cards" ? "flex" : p.viewMode === "table" ? "hidden" : "hidden @max-[34rem]:flex"} min-h-[60px] items-center gap-3 py-2.5 pr-3`} style={{ paddingLeft: p.selectable ? 0 : 12 }}>
+      <div
+        className={`${p.viewMode === "cards" ? "flex" : p.viewMode === "table" ? "hidden" : "hidden @max-[34rem]:flex"} min-h-[60px] items-center gap-3 py-2.5 pr-3`}
+        style={{ paddingLeft: p.selectable ? 0 : 12 }}
+      >
         {p.selectable && (
-          <button type="button" tabIndex={-1} aria-label={`Select ${p.name}`} aria-pressed={p.isSelected} onClick={(e) => a.current.toggle(id, e.shiftKey)} className="flex size-10 shrink-0 cursor-pointer items-center justify-center">
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={`Select ${p.name}`}
+            aria-pressed={p.isSelected}
+            onClick={(e) => a.current.toggle(id, e.shiftKey)}
+            className="flex size-10 shrink-0 cursor-pointer items-center justify-center"
+          >
             <Box state={p.isSelected ? "on" : "off"} reduced={reduced} delay={p.delay} />
           </button>
         )}
@@ -336,9 +426,20 @@ function TableRowView<T>(p: RowProps<T>) {
 
       {/* Detail: the row opens by its own measured height. */}
       {p.hasDetail && (
-        <div className="grid transition-[grid-template-rows] duration-[420ms]" style={{ gridTemplateRows: p.isOpen ? "1fr" : "0fr", transitionTimingFunction: EASE }} inert={!p.isOpen}>
+        <div
+          className="grid transition-[grid-template-rows] duration-[420ms]"
+          style={{ gridTemplateRows: p.isOpen ? "1fr" : "0fr", transitionTimingFunction: EASE }}
+          inert={!p.isOpen}
+        >
           <div className="min-h-0 overflow-hidden">
-            <div className="border-t border-dashed border-border px-3 pb-4 pt-3" style={{ paddingLeft: p.selectable ? 52 : 12, opacity: p.isOpen ? 1 : 0, transition: reduced ? "none" : `opacity 300ms ${EASE} ${p.isOpen ? 120 : 0}ms` }}>
+            <div
+              className="border-t border-dashed border-border px-3 pb-4 pt-3"
+              style={{
+                paddingLeft: p.selectable ? 52 : 12,
+                opacity: p.isOpen ? 1 : 0,
+                transition: reduced ? "none" : `opacity 300ms ${EASE} ${p.isOpen ? 120 : 0}ms`,
+              }}
+            >
               {a.current?.detail(row)}
             </div>
           </div>
@@ -396,7 +497,9 @@ export function DataTable<T>({
     editingRef.current = e;
     setEditingState(e);
   };
-  const [drafts, setDrafts] = React.useState<ReadonlyMap<string, { value: string; status: "pending" | "done" }>>(() => new Map());
+  const [drafts, setDrafts] = React.useState<
+    ReadonlyMap<string, { value: string; status: "pending" | "done" }>
+  >(() => new Map());
   const [actionStatus, setActionStatus] = React.useState<Record<string, ActionStatus>>({});
   const [notice, setNotice] = React.useState<{ text: string; key: number } | null>(null);
   const [announce, setAnnounce] = React.useState("");
@@ -429,12 +532,27 @@ export function DataTable<T>({
   };
 
   // ── Rows in view ───────────────────────────────────────
-  const searchCols = columns.some((c) => c.searchable) ? columns.filter((c) => c.searchable) : columns;
+  const searchCols = columns.some((c) => c.searchable)
+    ? columns.filter((c) => c.searchable)
+    : columns;
   const q = query.trim().toLowerCase();
   const visible = rows.filter((r) => !hidden.has(getRowId(r)));
-  const matched = q ? visible.filter((r) => searchCols.some((c) => String(valueOf(c, r) ?? "").toLowerCase().includes(q))) : visible;
+  const matched = q
+    ? visible.filter((r) =>
+        searchCols.some((c) =>
+          String(valueOf(c, r) ?? "")
+            .toLowerCase()
+            .includes(q),
+        ),
+      )
+    : visible;
   const sortCol = sort ? columns.find((c) => c.key === sort.key) : undefined;
-  const sorted = sortCol ? [...matched].sort((a, b) => compare(valueOf(sortCol, a), valueOf(sortCol, b)) * (sort!.dir === "asc" ? 1 : -1)) : matched;
+  const sorted = sortCol
+    ? [...matched].sort(
+        (a, b) =>
+          compare(valueOf(sortCol, a), valueOf(sortCol, b)) * (sort!.dir === "asc" ? 1 : -1),
+      )
+    : matched;
   const pages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const current = Math.min(page, pages - 1);
   const pageRows = sorted.slice(current * pageSize, current * pageSize + pageSize);
@@ -481,7 +599,10 @@ export function DataTable<T>({
     const col = columns.find((c) => c.key === key)!;
     const sample = rows.map((r) => valueOf(col, r)).find((v) => v != null);
     const firstDir = typeof sample === "number" || sample instanceof Date ? "desc" : "asc";
-    const next: DataTableSort | null = sort?.key !== key ? { key, dir: firstDir } : { key, dir: sort.dir === "asc" ? "desc" : "asc" };
+    const next: DataTableSort | null =
+      sort?.key !== key
+        ? { key, dir: firstDir }
+        : { key, dir: sort.dir === "asc" ? "desc" : "asc" };
     motion.stagger();
     if (sortProp === undefined) setSortOwn(next);
     onSortChange?.(next);
@@ -513,7 +634,12 @@ export function DataTable<T>({
     anchor.current = id;
   };
   const allIds = sorted.map(getRowId);
-  const allState: "on" | "off" | "some" = allIds.length && allIds.every((i) => selected.has(i)) ? "on" : allIds.some((i) => selected.has(i)) ? "some" : "off";
+  const allState: "on" | "off" | "some" =
+    allIds.length && allIds.every((i) => selected.has(i))
+      ? "on"
+      : allIds.some((i) => selected.has(i))
+        ? "some"
+        : "off";
   const toggleAll = () => {
     setCascade(allState === "on" ? null : { ids: pageRows.map(getRowId), key: ++seq.current });
     setSelected(allState === "on" ? [] : allIds);
@@ -531,7 +657,9 @@ export function DataTable<T>({
       setHidden((h) => new Set([...h, ...ids]));
       setSelected([]);
       setUndo({ key: ++seq.current, ids, rows: chosen, action });
-      say(`${ids.length} ${count(ids.length)} ${action.progress?.[1]?.toLowerCase() ?? "removed"}. Undo is available.`);
+      say(
+        `${ids.length} ${count(ids.length)} ${action.progress?.[1]?.toLowerCase() ?? "removed"}. Undo is available.`,
+      );
       return;
     }
     setActionStatus((s) => ({ ...s, [action.id]: "pending" }));
@@ -555,7 +683,9 @@ export function DataTable<T>({
         u.ids.forEach((i) => n.delete(i));
         return n;
       });
-      flash(`Couldn't ${u.action.label.toLowerCase()} ${u.ids.length} ${count(u.ids.length)}. They're back.`);
+      flash(
+        `Couldn't ${u.action.label.toLowerCase()} ${u.ids.length} ${count(u.ids.length)}. They're back.`,
+      );
       say(`${u.action.label} failed. The rows are back.`);
     }
   };
@@ -577,7 +707,13 @@ export function DataTable<T>({
     if (editingRef.current?.id !== id || editingRef.current.key !== key) return;
     setEditing(null);
     const cellKey = `${id}:${key}`;
-    requestAnimationFrame(() => gridRef.current?.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"] [data-col-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true }));
+    requestAnimationFrame(() =>
+      gridRef.current
+        ?.querySelector<HTMLElement>(
+          `[data-row-id="${CSS.escape(id)}"] [data-col-key="${CSS.escape(key)}"]`,
+        )
+        ?.focus({ preventScroll: true }),
+    );
     const col = columns.find((c) => c.key === key)!;
     if (value === null || value === String(valueOf(col, row) ?? "") || !onEdit) return;
     setDrafts((d) => new Map(d).set(cellKey, { value, status: "pending" }));
@@ -585,11 +721,15 @@ export function DataTable<T>({
       await onEdit(row, key, value);
       setDrafts((d) => new Map(d).set(cellKey, { value, status: "done" }));
       say(`Saved ${col.header.toLowerCase()}.`);
-      window.setTimeout(() => setDrafts((d) => {
-        const n = new Map(d);
-        if (n.get(cellKey)?.status === "done") n.delete(cellKey);
-        return n;
-      }), 1400);
+      window.setTimeout(
+        () =>
+          setDrafts((d) => {
+            const n = new Map(d);
+            if (n.get(cellKey)?.status === "done") n.delete(cellKey);
+            return n;
+          }),
+        1400,
+      );
     } catch {
       setDrafts((d) => {
         const n = new Map(d);
@@ -597,10 +737,20 @@ export function DataTable<T>({
         return n;
       });
       if (!reduced)
-        gridRef.current?.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"] [data-col-key="${CSS.escape(key)}"]`)?.animate(
-          [{ transform: "none" }, { transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "translateX(-2px)" }, { transform: "none" }],
-          { duration: 380, easing: "ease-out" },
-        );
+        gridRef.current
+          ?.querySelector<HTMLElement>(
+            `[data-row-id="${CSS.escape(id)}"] [data-col-key="${CSS.escape(key)}"]`,
+          )
+          ?.animate(
+            [
+              { transform: "none" },
+              { transform: "translateX(-4px)" },
+              { transform: "translateX(4px)" },
+              { transform: "translateX(-2px)" },
+              { transform: "none" },
+            ],
+            { duration: 380, easing: "ease-out" },
+          );
       flash(`Couldn't save ${col.header.toLowerCase()} for ${name(row)}.`);
       say(`Couldn't save. ${col.header} is back to what it was.`);
     }
@@ -621,8 +771,11 @@ export function DataTable<T>({
   const focusAt = (c: Cursor) => {
     setCursor(c);
     requestAnimationFrame(() => {
-      const row = gridRef.current?.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(c.id)}"]`);
-      const cell = c.col < 0 ? null : row?.querySelector<HTMLElement>(`[data-col-index="${c.col}"]`);
+      const row = gridRef.current?.querySelector<HTMLElement>(
+        `[data-row-id="${CSS.escape(c.id)}"]`,
+      );
+      const cell =
+        c.col < 0 ? null : row?.querySelector<HTMLElement>(`[data-col-index="${c.col}"]`);
       // Narrow, the cells are a card and can't take focus: the row does.
       (cell && cell.offsetParent ? cell : row)?.focus({ preventScroll: false });
     });
@@ -630,7 +783,8 @@ export function DataTable<T>({
   const onGridKey = (e: React.KeyboardEvent) => {
     if (editing || (e.target as HTMLElement).closest("input, button")) return;
     const ids = pageRows.map(getRowId);
-    const c = cursor && ids.includes(cursor.id) ? cursor : ids.length ? { id: ids[0], col: -1 } : null;
+    const c =
+      cursor && ids.includes(cursor.id) ? cursor : ids.length ? { id: ids[0], col: -1 } : null;
     if (!c) return;
     const i = ids.indexOf(c.id);
     const row = pageRows[i];
@@ -690,7 +844,14 @@ export function DataTable<T>({
     detail: (row) => renderDetail?.(row),
   });
   React.useLayoutEffect(() => {
-    rowActions.current = { toggle, toggleOpen, cursor: (c) => setCursor(c), edit: (e) => setEditing(e), finish: finishEdit, detail: (row) => renderDetail?.(row) };
+    rowActions.current = {
+      toggle,
+      toggleOpen,
+      cursor: (c) => setCursor(c),
+      edit: (e) => setEditing(e),
+      finish: finishEdit,
+      detail: (row) => renderDetail?.(row),
+    };
   });
 
   return (
@@ -700,14 +861,30 @@ export function DataTable<T>({
         onPointerEnter={() => setHoldUndo(true)}
         onPointerLeave={() => setHoldUndo(false)}
         onFocus={() => setHoldUndo(true)}
-        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setHoldUndo(false)}
+        onBlur={(e) =>
+          !e.currentTarget.contains(e.relatedTarget as Node | null) && setHoldUndo(false)
+        }
         className="relative h-11 overflow-hidden rounded-[14px] border border-border transition-colors duration-300"
-        style={{ background: mode === "search" ? "var(--background)" : "color-mix(in oklab, var(--primary) 6%, var(--background))" }}
+        style={{
+          background:
+            mode === "search"
+              ? "var(--background)"
+              : "color-mix(in oklab, var(--primary) 6%, var(--background))",
+        }}
       >
-        <div className="absolute inset-0 flex items-center gap-2 pl-3 pr-2" style={swap(mode === "search", reduced, mode === "search" ? 0 : -8)} inert={mode !== "search"}>
+        <div
+          className="absolute inset-0 flex items-center gap-2 pl-3 pr-2"
+          style={swap(mode === "search", reduced, mode === "search" ? 0 : -8)}
+          inert={mode !== "search"}
+        >
           {searchable ? (
             <label className="flex min-w-0 flex-1 items-center gap-2">
-              <Icon name="search" size={16} className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+              <Icon
+                name="search"
+                size={16}
+                className="size-4 shrink-0 text-muted-foreground"
+                strokeWidth={1.75}
+              />
               <input
                 value={query}
                 onChange={(e) => {
@@ -752,7 +929,16 @@ export function DataTable<T>({
                 renderValue={() => (
                   <span className="inline-flex items-center text-muted-foreground">
                     {sortCol ? sortCol.header : "Sort"}
-                    <Icon name="arrowUp" size={12} className="ml-1 size-3" strokeWidth={2} style={{ transform: sort?.dir === "desc" ? "rotate(180deg)" : "none", transition: reduced ? "none" : `transform 420ms ${THROW}` }} />
+                    <Icon
+                      name="arrowUp"
+                      size={12}
+                      className="ml-1 size-3"
+                      strokeWidth={2}
+                      style={{
+                        transform: sort?.dir === "desc" ? "rotate(180deg)" : "none",
+                        transition: reduced ? "none" : `transform 420ms ${THROW}`,
+                      }}
+                    />
                   </span>
                 )}
               />
@@ -779,12 +965,32 @@ export function DataTable<T>({
                   <span className="inline-flex items-center text-muted-foreground">
                     {effectiveViewMode === "table" ? (
                       <>
-                        <svg className="size-3.5 mr-1" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1"/><path d="M2 6h12M2 10h12"/></svg>
+                        <svg
+                          className="size-3.5 mr-1"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          aria-hidden="true"
+                        >
+                          <rect x="2" y="2" width="12" height="12" rx="1" />
+                          <path d="M2 6h12M2 10h12" />
+                        </svg>
                         Table
                       </>
                     ) : (
                       <>
-                        <svg className="size-3.5 mr-1" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="2" y="2" width="5" height="10" rx="1"/><rect x="9" y="2" width="5" height="10" rx="1"/></svg>
+                        <svg
+                          className="size-3.5 mr-1"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          aria-hidden="true"
+                        >
+                          <rect x="2" y="2" width="5" height="10" rx="1" />
+                          <rect x="9" y="2" width="5" height="10" rx="1" />
+                        </svg>
                         Cards
                       </>
                     )}
@@ -793,13 +999,25 @@ export function DataTable<T>({
               />
             </span>
           )}
-          <span id={`${uid}-count`} className="shrink-0 whitespace-nowrap pr-1 text-[12px] tabular-nums text-muted-foreground @max-[34rem]:hidden">
+          <span
+            id={`${uid}-count`}
+            className="shrink-0 whitespace-nowrap pr-1 text-[12px] tabular-nums text-muted-foreground @max-[34rem]:hidden"
+          >
             <NumberRoll value={sorted.length} /> <TextMorph>{count(sorted.length)}</TextMorph>
           </span>
         </div>
 
-        <div className="absolute inset-0 flex items-center gap-1 pl-1.5 pr-1.5" style={swap(mode === "selection", reduced, mode === "search" ? 8 : -8)} inert={mode !== "selection"}>
-          <button type="button" aria-label="Clear selection" onClick={() => setSelected([])} className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground ${FOCUS}`}>
+        <div
+          className="absolute inset-0 flex items-center gap-1 pl-1.5 pr-1.5"
+          style={swap(mode === "selection", reduced, mode === "search" ? 8 : -8)}
+          inert={mode !== "selection"}
+        >
+          <button
+            type="button"
+            aria-label="Clear selection"
+            onClick={() => setSelected([])}
+            className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground ${FOCUS}`}
+          >
             <Icon name="close" size={16} className="size-4" strokeWidth={1.75} />
           </button>
           <span className="mr-auto whitespace-nowrap text-[13px] font-medium tabular-nums">
@@ -811,23 +1029,41 @@ export function DataTable<T>({
               variant="ghost"
               size="sm"
               status={actionStatus[a.id] ?? "idle"}
-              labels={{ idle: a.label, pending: a.progress?.[0] ?? a.label, success: a.progress?.[1] ?? "Done", error: "Try again" }}
+              labels={{
+                idle: a.label,
+                pending: a.progress?.[0] ?? a.label,
+                success: a.progress?.[1] ?? "Done",
+                error: "Try again",
+              }}
               onClick={() => run(a)}
               onReset={() => setActionStatus((s) => ({ ...s, [a.id]: "idle" }))}
-              className={a.tone === "destructive" && (actionStatus[a.id] ?? "idle") === "idle" ? "!text-destructive hover:!bg-destructive/10" : ""}
+              className={
+                a.tone === "destructive" && (actionStatus[a.id] ?? "idle") === "idle"
+                  ? "!text-destructive hover:!bg-destructive/10"
+                  : ""
+              }
             />
           ))}
         </div>
 
-        <div className="absolute inset-0 flex items-center gap-2 pl-3 pr-1.5" style={swap(mode === "undo", reduced, 8)} inert={mode !== "undo"}>
+        <div
+          className="absolute inset-0 flex items-center gap-2 pl-3 pr-1.5"
+          style={swap(mode === "undo", reduced, 8)}
+          inert={mode !== "undo"}
+        >
           <span className="mr-auto whitespace-nowrap text-[13px] tabular-nums">
             {undo && (
               <>
-                <NumberRoll value={undo.ids.length} /> {count(undo.ids.length)} {undo.action.progress?.[1]?.toLowerCase() ?? "removed"}
+                <NumberRoll value={undo.ids.length} /> {count(undo.ids.length)}{" "}
+                {undo.action.progress?.[1]?.toLowerCase() ?? "removed"}
               </>
             )}
           </span>
-          <button type="button" onClick={takeBack} className={`inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-[12px] font-medium hover:bg-accent ${FOCUS}`}>
+          <button
+            type="button"
+            onClick={takeBack}
+            className={`inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-[12px] font-medium hover:bg-accent ${FOCUS}`}
+          >
             Undo
           </button>
           {undo && (
@@ -836,7 +1072,10 @@ export function DataTable<T>({
               key={undo.key}
               aria-hidden="true"
               className="absolute inset-x-0 bottom-0 h-px origin-left bg-foreground/40"
-              style={{ animation: `ui-progress ${undoFor}ms linear reverse forwards`, animationPlayState: holdUndo ? "paused" : "running" }}
+              style={{
+                animation: `ui-progress ${undoFor}ms linear reverse forwards`,
+                animationPlayState: holdUndo ? "paused" : "running",
+              }}
               onAnimationEnd={() => commitUndo(undo)}
             />
           )}
@@ -844,7 +1083,10 @@ export function DataTable<T>({
       </div>
 
       {/* Notice: one line that folds in when something went wrong. */}
-      <div className="grid transition-[grid-template-rows] duration-300" style={{ gridTemplateRows: notice ? "1fr" : "0fr", transitionTimingFunction: EASE }}>
+      <div
+        className="grid transition-[grid-template-rows] duration-300"
+        style={{ gridTemplateRows: notice ? "1fr" : "0fr", transitionTimingFunction: EASE }}
+      >
         <div className="min-w-0 overflow-hidden">
           <p className="truncate pl-1 pt-2 text-[12.5px] text-destructive">{notice?.text ?? " "}</p>
         </div>
@@ -861,10 +1103,19 @@ export function DataTable<T>({
         className="mt-3 overflow-hidden rounded-[16px] border border-border [contain:layout_paint]"
       >
         {/* Header */}
-        <div role="row" className={`grid h-10 items-center border-b border-border text-[12px] text-muted-foreground ${effectiveViewMode === "table" ? "" : effectiveViewMode === "cards" ? "hidden" : "@max-[34rem]:hidden"}`} style={{ gridTemplateColumns: tracks }}>
+        <div
+          role="row"
+          className={`grid h-10 items-center border-b border-border text-[12px] text-muted-foreground ${effectiveViewMode === "table" ? "" : effectiveViewMode === "cards" ? "hidden" : "@max-[34rem]:hidden"}`}
+          style={{ gridTemplateColumns: tracks }}
+        >
           {selectable && (
             <span role="columnheader" className="flex items-center justify-center">
-              <button type="button" aria-label={allState === "on" ? "Clear selection" : "Select all"} onClick={toggleAll} className={`flex size-8 cursor-pointer items-center justify-center rounded-[8px] hover:bg-accent ${FOCUS}`}>
+              <button
+                type="button"
+                aria-label={allState === "on" ? "Clear selection" : "Select all"}
+                onClick={toggleAll}
+                className={`flex size-8 cursor-pointer items-center justify-center rounded-[8px] hover:bg-accent ${FOCUS}`}
+              >
                 <Box state={allState} reduced={reduced} />
               </button>
             </span>
@@ -872,7 +1123,20 @@ export function DataTable<T>({
           {columns.map((col) => {
             const active = sort?.key === col.key;
             return (
-              <span key={col.key} role="columnheader" aria-sort={active ? (sort!.dir === "asc" ? "ascending" : "descending") : col.sortable ? "none" : undefined} className={`min-w-0 px-1.5 ${col.align === "right" ? "text-right" : ""}`}>
+              <span
+                key={col.key}
+                role="columnheader"
+                aria-sort={
+                  active
+                    ? sort!.dir === "asc"
+                      ? "ascending"
+                      : "descending"
+                    : col.sortable
+                      ? "none"
+                      : undefined
+                }
+                className={`min-w-0 px-1.5 ${col.align === "right" ? "text-right" : ""}`}
+              >
                 {col.sortable ? (
                   <button
                     type="button"
@@ -888,7 +1152,9 @@ export function DataTable<T>({
                       style={{
                         opacity: active ? 1 : 0,
                         transform: `${active && sort!.dir === "desc" ? "rotate(180deg)" : "rotate(0deg)"} scale(${active ? 1 : 0.6})`,
-                        transition: reduced ? "none" : `transform 460ms ${THROW}, opacity 200ms ${EASE}`,
+                        transition: reduced
+                          ? "none"
+                          : `transform 460ms ${THROW}, opacity 200ms ${EASE}`,
                       }}
                     />
                   </button>
@@ -921,7 +1187,9 @@ export function DataTable<T>({
                   isOpen={open.has(id)}
                   delay={cascade ? Math.max(0, cascade.ids.indexOf(id)) * 28 : 0}
                   focusCol={cursor?.id === id ? cursor.col : null}
-                  rowTab={cursor ? (cursor.id === id && cursor.col === -1 ? 0 : -1) : i === 0 ? 0 : -1}
+                  rowTab={
+                    cursor ? (cursor.id === id && cursor.col === -1 ? 0 : -1) : i === 0 ? 0 : -1
+                  }
                   editingKey={editing?.id === id ? editing.key : null}
                   drafts={drafts}
                   reduced={reduced}
@@ -933,13 +1201,27 @@ export function DataTable<T>({
             })}
 
             {/* Rows that went: their own elements, folding away where they stood (see use-row-motion). */}
-            <div ref={ghostRef} aria-hidden="true" className="pointer-events-none absolute inset-0" />
+            <div
+              ref={ghostRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+            />
 
             {/* Nothing matches: said in the same place, the same height as a row. */}
-            <div className="grid transition-[grid-template-rows,opacity] duration-300" style={{ gridTemplateRows: pageRows.length ? "0fr" : "1fr", opacity: pageRows.length ? 0 : 1, transitionTimingFunction: EASE }} aria-hidden={!!pageRows.length}>
+            <div
+              className="grid transition-[grid-template-rows,opacity] duration-300"
+              style={{
+                gridTemplateRows: pageRows.length ? "0fr" : "1fr",
+                opacity: pageRows.length ? 0 : 1,
+                transitionTimingFunction: EASE,
+              }}
+              aria-hidden={!!pageRows.length}
+            >
               <div className="min-h-0 overflow-hidden">
                 <p className="px-4 py-6 text-center text-[13px] text-muted-foreground">
-                  <TextMorph animateWidth={false}>{q ? `No ${noun[1]} match “${query.trim()}”` : `No ${noun[1]} yet`}</TextMorph>
+                  <TextMorph animateWidth={false}>
+                    {q ? `No ${noun[1]} match “${query.trim()}”` : `No ${noun[1]} yet`}
+                  </TextMorph>
                 </p>
               </div>
             </div>
@@ -956,10 +1238,22 @@ export function DataTable<T>({
             <NumberRoll value={sorted.length} />
           </span>
           <span className="flex items-center gap-0.5">
-            <button type="button" aria-label="Previous page" disabled={current === 0} onClick={() => goPage(-1)} className={`flex size-7 cursor-pointer items-center justify-center rounded-full hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}>
+            <button
+              type="button"
+              aria-label="Previous page"
+              disabled={current === 0}
+              onClick={() => goPage(-1)}
+              className={`flex size-7 cursor-pointer items-center justify-center rounded-full hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
+            >
               <Icon name="chevronLeft" size={16} className="size-4" strokeWidth={1.75} />
             </button>
-            <button type="button" aria-label="Next page" disabled={current >= pages - 1} onClick={() => goPage(1)} className={`flex size-7 cursor-pointer items-center justify-center rounded-full hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}>
+            <button
+              type="button"
+              aria-label="Next page"
+              disabled={current >= pages - 1}
+              onClick={() => goPage(1)}
+              className={`flex size-7 cursor-pointer items-center justify-center rounded-full hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
+            >
               <Icon name="chevronRight" size={16} className="size-4" strokeWidth={1.75} />
             </button>
           </span>

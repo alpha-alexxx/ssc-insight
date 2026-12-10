@@ -46,8 +46,7 @@ function parseAnswerVersion(value: unknown): ChatAnswerVersion | null {
     ...(typeof record.reasoning === "string" && record.reasoning
       ? { reasoning: record.reasoning }
       : {}),
-    ...(typeof record.reasoningSeconds === "number" &&
-    record.reasoningSeconds > 0
+    ...(typeof record.reasoningSeconds === "number" && record.reasoningSeconds > 0
       ? { reasoningSeconds: record.reasoningSeconds }
       : {}),
     ...(record.stopped === true ? { stopped: true } : {}),
@@ -111,8 +110,7 @@ function parseConversation(value: unknown): StoredConversation | null {
       typeof record.title === "string" && record.title.trim()
         ? record.title
         : titleFromMessages(messages),
-    createdAt:
-      typeof record.createdAt === "string" ? record.createdAt : now,
+    createdAt: typeof record.createdAt === "string" ? record.createdAt : now,
     updatedAt: typeof record.updatedAt === "string" ? record.updatedAt : now,
     messages,
   };
@@ -121,15 +119,10 @@ function parseConversation(value: unknown): StoredConversation | null {
 /** The conversation's name is its first user question. Empty assistant-only
  * or empty lists have nothing to name, so they fall back to a neutral label. */
 export function titleFromMessages(messages: ChatMessage[]): string {
-  const first = messages.find(
-    (message) => message.role === "user" && message.content.trim(),
-  );
-  const text = (first?.content ?? "New conversation")
-    .replace(/\s+/g, " ")
-    .trim();
-  const title = text.length > TITLE_MAX_CHARS
-    ? `${text.slice(0, TITLE_MAX_CHARS - 1).trimEnd()}…`
-    : text;
+  const first = messages.find((message) => message.role === "user" && message.content.trim());
+  const text = (first?.content ?? "New conversation").replace(/\s+/g, " ").trim();
+  const title =
+    text.length > TITLE_MAX_CHARS ? `${text.slice(0, TITLE_MAX_CHARS - 1).trimEnd()}…` : text;
   return title || "New conversation";
 }
 
@@ -137,9 +130,7 @@ export function titleFromMessages(messages: ChatMessage[]): string {
  * is dropped, never thrown. */
 export function parseStoredConversations(raw: unknown): StoredConversation[] {
   if (!Array.isArray(raw)) return [];
-  return raw
-    .map(parseConversation)
-    .filter((entry): entry is StoredConversation => entry !== null);
+  return raw.map(parseConversation).filter((entry): entry is StoredConversation => entry !== null);
 }
 
 /** A stored list must start with a user turn so a restored conversation can
@@ -151,12 +142,8 @@ function trimStoredMessages(messages: ChatMessage[]): ChatMessage[] {
 }
 
 /** Enforce the caps and the newest-first ordering. Pure. */
-export function pruneConversations(
-  conversations: StoredConversation[],
-): StoredConversation[] {
-  const sorted = [...conversations].sort((a, b) =>
-    b.updatedAt.localeCompare(a.updatedAt),
-  );
+export function pruneConversations(conversations: StoredConversation[]): StoredConversation[] {
+  const sorted = [...conversations].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return sorted.slice(0, MAX_CONVERSATIONS).map((conversation) => ({
     ...conversation,
     messages: trimStoredMessages(conversation.messages),
@@ -171,16 +158,12 @@ export function upsertConversation(
   messages: ChatMessage[],
   now = new Date(),
 ): { list: StoredConversation[]; activeId: string | null } {
-  const rest = conversations.filter(
-    (conversation) => conversation.id !== id,
-  );
+  const rest = conversations.filter((conversation) => conversation.id !== id);
   if (!messages.length) {
     // Nothing to store (a cleared or never-started conversation).
     return { list: pruneConversations(rest), activeId: null };
   }
-  const existing = id
-    ? conversations.find((conversation) => conversation.id === id)
-    : undefined;
+  const existing = id ? conversations.find((conversation) => conversation.id === id) : undefined;
   const timestamp = now.toISOString();
   const conversation: StoredConversation = {
     id: existing?.id ?? newConversationId(now),
@@ -225,16 +208,12 @@ export function searchConversations(
   if (!needle) return conversations;
   return conversations.filter((conversation) => {
     if (conversation.title.toLowerCase().includes(needle)) return true;
-    return conversation.messages.some((message) =>
-      message.content.toLowerCase().includes(needle),
-    );
+    return conversation.messages.some((message) => message.content.toLowerCase().includes(needle));
   });
 }
 
 export function newConversationId(now = new Date()): string {
-  const random =
-    globalThis.crypto?.randomUUID?.() ??
-    Math.random().toString(36).slice(2);
+  const random = globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
   return `c-${now.getTime().toString(36)}-${random.slice(0, 8)}`;
 }
 

@@ -22,9 +22,7 @@ export const SHARE_EXPIRY_OPTIONS = [
 
 export type ShareExpiryId = (typeof SHARE_EXPIRY_OPTIONS)[number]["id"];
 
-export const SHARE_EXPIRY_IDS = SHARE_EXPIRY_OPTIONS.map(
-  (option) => option.id,
-) as ShareExpiryId[];
+export const SHARE_EXPIRY_IDS = SHARE_EXPIRY_OPTIONS.map((option) => option.id) as ShareExpiryId[];
 
 /** The default a fresh dialog starts on: a week is long enough to be useful. */
 export const SHARE_DEFAULT_EXPIRY: ShareExpiryId = "7d";
@@ -70,10 +68,7 @@ export function isValidShareToken(token: string): boolean {
  * expired: the safe direction is refusing a link, never honouring one whose
  * clock we cannot read.
  */
-export function isShareExpired(
-  expiresAt: Date | null,
-  now: Date = new Date(),
-): boolean {
+export function isShareExpired(expiresAt: Date | null, now: Date = new Date()): boolean {
   if (!expiresAt) return false;
   const at = expiresAt.getTime();
   if (Number.isNaN(at)) return true;
@@ -93,17 +88,13 @@ export function shareUrlFor(origin: string, token: string): string {
  * Deliberately coarse — a share link wants "is this still good, roughly?", and
  * a precise countdown on a page nobody keeps open would be noise.
  */
-export function describeShareExpiry(
-  expiresAt: Date | null,
-  now: Date = new Date(),
-): string {
+export function describeShareExpiry(expiresAt: Date | null, now: Date = new Date()): string {
   if (!expiresAt) return "Never expires";
   const ms = expiresAt.getTime() - now.getTime();
   if (Number.isNaN(ms)) return "Expired";
   if (ms <= 0) return "Expired";
   const minutes = Math.floor(ms / 60_000);
-  if (minutes < 60)
-    return `Expires in ${minutes} minute${minutes === 1 ? "" : "s"}`;
+  if (minutes < 60) return `Expires in ${minutes} minute${minutes === 1 ? "" : "s"}`;
   const hours = Math.floor(minutes / 60);
   if (hours < 48) return `Expires in ${hours} hour${hours === 1 ? "" : "s"}`;
   const days = Math.floor(hours / 24);
@@ -117,9 +108,7 @@ export function describeShareExpiry(
  * the browser would either do nothing or hand the bytes to a viewer this app
  * does not control. An image, a video, audio and a PDF are safely viewable.
  */
-export function sharePreviewMode(
-  kind: string,
-): "image" | "video" | "audio" | "pdf" | "download" {
+export function sharePreviewMode(kind: string): "image" | "video" | "audio" | "pdf" | "download" {
   switch (kind) {
     case "image":
       return "image";

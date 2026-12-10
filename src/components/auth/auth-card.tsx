@@ -133,14 +133,8 @@ export function AuthCard({
     el.style.setProperty("--lh-auth-x", `${(px * 100).toFixed(1)}%`);
     el.style.setProperty("--lh-auth-y", `${(py * 100).toFixed(1)}%`);
     el.style.setProperty("--lh-auth-glow", "1");
-    el.style.setProperty(
-      "--lh-auth-rx",
-      `${((0.5 - py) * TILT_DEGREES).toFixed(2)}deg`,
-    );
-    el.style.setProperty(
-      "--lh-auth-ry",
-      `${((px - 0.5) * TILT_DEGREES).toFixed(2)}deg`,
-    );
+    el.style.setProperty("--lh-auth-rx", `${((0.5 - py) * TILT_DEGREES).toFixed(2)}deg`);
+    el.style.setProperty("--lh-auth-ry", `${((px - 0.5) * TILT_DEGREES).toFixed(2)}deg`);
     el.dataset.live = "true";
   }
 

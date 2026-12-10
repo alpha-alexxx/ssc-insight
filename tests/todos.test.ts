@@ -16,14 +16,8 @@ import {
 } from "../src/lib/todos-core";
 
 test("calendar ranges are real dates, inclusive, and bounded to six weeks", () => {
-  assert.ok(
-    todoCalendarRange.safeParse({ from: "2026-12-28", to: "2027-02-07" })
-      .success,
-  );
-  assert.ok(
-    todoCalendarRange.safeParse({ from: "2028-02-29", to: "2028-02-29" })
-      .success,
-  );
+  assert.ok(todoCalendarRange.safeParse({ from: "2026-12-28", to: "2027-02-07" }).success);
+  assert.ok(todoCalendarRange.safeParse({ from: "2028-02-29", to: "2028-02-29" }).success);
   for (const range of [
     { from: "2026-12-28", to: "2027-02-08" },
     { from: "2026-12-28", to: "2026-12-27" },
@@ -70,19 +64,12 @@ test("list filters have compatible defaults and reject unsupported sort and stat
     group: "all",
     sort: "priority",
   });
+  assert.equal(todoListOptions.safeParse({ completion: "done" }).success, false);
   assert.equal(
-    todoListOptions.safeParse({ completion: "done" }).success,
+    todoListOptions.safeParse({ sort: 'title; DROP TABLE "PersonalTask"' }).success,
     false,
   );
-  assert.equal(
-    todoListOptions.safeParse({ sort: 'title; DROP TABLE "PersonalTask"' })
-      .success,
-    false,
-  );
-  assert.equal(
-    todoListOptions.safeParse({ excludeDate: "2026-02-30" }).success,
-    false,
-  );
+  assert.equal(todoListOptions.safeParse({ excludeDate: "2026-02-30" }).success, false);
   assert.deepEqual(
     todoListOptions.parse({
       completion: "pending",
@@ -99,10 +86,7 @@ test("list filters have compatible defaults and reject unsupported sort and stat
       excludeDate: "2027-01-01",
     },
   );
-  assert.equal(
-    todoListOptions.safeParse({ completion: "in_progress" }).success,
-    true,
-  );
+  assert.equal(todoListOptions.safeParse({ completion: "in_progress" }).success, true);
 });
 const subtasks = [
   { id: "a", title: "Read", completed: false },
@@ -120,24 +104,13 @@ test("create proposals preserve explicit completion and synchronize children", (
   assert.equal(state.status, "completed");
   assert.ok(state.subtasks.every((item) => item.completed));
   const reopened = todoCreateSchema.parse({ ...draft, completed: false });
-  assert.equal(
-    completionState(reopened.subtasks, "todo", reopened.completed).status,
-    "todo",
-  );
+  assert.equal(completionState(reopened.subtasks, "todo", reopened.completed).status, "todo");
   assert.equal(completionState([], "todo", true).status, "completed");
 });
 test("new todos require valid dates but allow dates beyond the mock window", () => {
   assert.equal(todoCreateSchema.safeParse({ title: "Work" }).success, false);
-  assert.equal(
-    todoCreateSchema.safeParse({ title: "Work", dueDate: "2027-06-10" })
-      .success,
-    true,
-  );
-  assert.equal(
-    todoCreateSchema.safeParse({ title: "Work", dueDate: "2026-02-30" })
-      .success,
-    false,
-  );
+  assert.equal(todoCreateSchema.safeParse({ title: "Work", dueDate: "2027-06-10" }).success, true);
+  assert.equal(todoCreateSchema.safeParse({ title: "Work", dueDate: "2026-02-30" }).success, false);
 });
 test("parent completion toggles all children and reopening reopens them all", () => {
   const done = completionState(subtasks, "todo", true);
@@ -181,9 +154,7 @@ test("updates and batches require concurrency versions and bounded selected oper
   assert.equal(
     todoApplySchema.safeParse({
       idempotencyKey: "request-123",
-      operations: [
-        { type: "update", id: "a", version: 1, data: { completed: true } },
-      ],
+      operations: [{ type: "update", id: "a", version: 1, data: { completed: true } }],
     }).success,
     true,
   );
@@ -207,27 +178,21 @@ test("status patches accept the three-state values and never inject a default", 
       status,
     });
   }
-  assert.equal(
-    todoPatchSchema.safeParse({ version: 1, status: "done" }).success,
-    false,
-  );
-  assert.equal(
-    todoPatchSchema.safeParse({ version: 1, status: null }).success,
-    false,
-  );
+  assert.equal(todoPatchSchema.safeParse({ version: 1, status: "done" }).success, false);
+  assert.equal(todoPatchSchema.safeParse({ version: 1, status: null }).success, false);
   // A bare completed patch still parses identically (AI proposals and the
   // checkbox stay source-compatible).
-  assert.deepEqual(
-    todoPatchSchema.parse({ version: 2, completed: false, status: "todo" }),
-    { version: 2, completed: false, status: "todo" },
-  );
+  assert.deepEqual(todoPatchSchema.parse({ version: 2, completed: false, status: "todo" }), {
+    version: 2,
+    completed: false,
+    status: "todo",
+  });
 });
 
 test("create proposals accept the three-state statuses without injecting a default", () => {
   for (const status of ["todo", "in_progress", "completed"]) {
     assert.equal(
-      todoCreateSchema.safeParse({ title: "Work", dueDate: "2027-06-10", status })
-        .success,
+      todoCreateSchema.safeParse({ title: "Work", dueDate: "2027-06-10", status }).success,
       true,
     );
   }
@@ -286,16 +251,13 @@ test("group patches accept a rename, a reorder, or both — never neither", () =
   assert.deepEqual(todoGroupPatchSchema.parse({ orderIndex: 3 }), {
     orderIndex: 3,
   });
-  assert.deepEqual(
-    todoGroupPatchSchema.parse({ name: "Revision", orderIndex: 1 }),
-    { name: "Revision", orderIndex: 1 },
-  );
+  assert.deepEqual(todoGroupPatchSchema.parse({ name: "Revision", orderIndex: 1 }), {
+    name: "Revision",
+    orderIndex: 1,
+  });
   assert.equal(todoGroupPatchSchema.safeParse({}).success, false);
   assert.equal(todoGroupPatchSchema.safeParse({ name: "" }).success, false);
-  assert.equal(
-    todoGroupPatchSchema.safeParse({ orderIndex: -1 }).success,
-    false,
-  );
+  assert.equal(todoGroupPatchSchema.safeParse({ orderIndex: -1 }).success, false);
 });
 
 test("date keys shift without crossing a day boundary", () => {
@@ -330,8 +292,8 @@ test("streak walks back from yesterday and today joins once it completes", () =>
   // An empty board has no streak and no rate.
   assert.deepEqual(withDone([]), { streak: 0, rate7: { done: 0, total: 0 } });
   // Days outside the 7-day window never leak into the rate.
-  assert.deepEqual(
-    withDone([["2026-12-20", { total: 5, done: 5 }]]),
-    { streak: 0, rate7: { done: 0, total: 0 } },
-  );
+  assert.deepEqual(withDone([["2026-12-20", { total: 5, done: 5 }]]), {
+    streak: 0,
+    rate7: { done: 0, total: 0 },
+  });
 });

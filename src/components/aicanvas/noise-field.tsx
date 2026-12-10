@@ -71,9 +71,15 @@ export function NoiseField({ className = "" }: NoiseFieldProps) {
         ctx.globalAlpha = 0.16;
         ctx.beginPath();
         ctx.moveTo(arrow.x + cos * 6, arrow.y + sin * 6);
-        ctx.lineTo(arrow.x + cos * 6 + Math.cos(arrow.angle + 2.5) * 3.2, arrow.y + sin * 6 + Math.sin(arrow.angle + 2.5) * 3.2);
+        ctx.lineTo(
+          arrow.x + cos * 6 + Math.cos(arrow.angle + 2.5) * 3.2,
+          arrow.y + sin * 6 + Math.sin(arrow.angle + 2.5) * 3.2,
+        );
         ctx.moveTo(arrow.x + cos * 6, arrow.y + sin * 6);
-        ctx.lineTo(arrow.x + cos * 6 + Math.cos(arrow.angle - 2.5) * 3.2, arrow.y + sin * 6 + Math.sin(arrow.angle - 2.5) * 3.2);
+        ctx.lineTo(
+          arrow.x + cos * 6 + Math.cos(arrow.angle - 2.5) * 3.2,
+          arrow.y + sin * 6 + Math.sin(arrow.angle - 2.5) * 3.2,
+        );
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
@@ -118,17 +124,23 @@ export function NoiseField({ className = "" }: NoiseFieldProps) {
 
     const resize = new ResizeObserver(rebuild);
     resize.observe(host);
-    const intersection = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      sync();
-    }, { threshold: 0.01 });
+    const intersection = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        sync();
+      },
+      { threshold: 0.01 },
+    );
     intersection.observe(host);
     const theme = new MutationObserver(() => {
       ink = color(host, "--foreground", "#25231f");
       accent = color(host, "--primary", "#b65335");
       draw();
     });
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "data-palette", "data-style"] });
+    theme.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "data-theme", "data-palette", "data-style"],
+    });
     document.addEventListener("visibilitychange", sync);
     motion.addEventListener("change", sync);
     const visibility = sync;
@@ -149,7 +161,11 @@ export function NoiseField({ className = "" }: NoiseFieldProps) {
   }, []);
 
   return (
-    <div ref={hostRef} aria-hidden="true" className={`pointer-events-none absolute inset-0 overflow-hidden select-none opacity-60 [mask-image:radial-gradient(ellipse_at_center,black,transparent_82%)] ${className}`}>
+    <div
+      ref={hostRef}
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-0 overflow-hidden select-none opacity-60 [mask-image:radial-gradient(ellipse_at_center,black,transparent_82%)] ${className}`}
+    >
       <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 block" />
     </div>
   );

@@ -75,13 +75,7 @@ function OrWithEmailSeparator() {
 }
 
 /** The task heading — one h1 per step, since only one step is ever mounted. */
-function StepHeading({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function StepHeading({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <header className="flex flex-col gap-2">
       <h1 className="font-serif text-[1.75rem] font-medium leading-tight tracking-[-0.02em] text-foreground">
@@ -148,30 +142,21 @@ export function SignInForm() {
     setCodeHint(undefined);
   }
 
-  const stepKey =
-    done
-      ? "done"
-      : step.step === "credentials"
-        ? "credentials"
-        : step.step === "totp"
-          ? "totp"
-          : `otp-${step.stage}`;
+  const stepKey = done
+    ? "done"
+    : step.step === "credentials"
+      ? "credentials"
+      : step.step === "totp"
+        ? "totp"
+        : `otp-${step.stage}`;
 
   return (
-    <Afterglow
-      ref={setGlow}
-      colors={colors}
-      className="flex w-full flex-1 flex-col"
-    >
+    <Afterglow ref={setGlow} colors={colors} className="flex w-full flex-1 flex-col">
       <div className="flex w-full flex-1 flex-col justify-center gap-6 rounded-[16px] p-5 sm:p-9">
         {done ? (
           <SuccessPanel
             title="You're in"
-            description={
-              <>
-                Signed in as {done.email}. Opening your dashboard…
-              </>
-            }
+            description={<>Signed in as {done.email}. Opening your dashboard…</>}
             footnote="Keep this tab open — a slow connection at sign-in is not a failure."
           />
         ) : (
@@ -227,9 +212,7 @@ export function SignInForm() {
                   onError={(message) => setCodeError(message)}
                   onHint={setCodeHint}
                   onDone={succeed}
-                  onRequested={(email) =>
-                    setStep({ step: "otp", stage: "verify", email })
-                  }
+                  onRequested={(email) => setStep({ step: "otp", stage: "verify", email })}
                   onRestart={() => {
                     leaveCodeStep();
                     setStep({
@@ -316,10 +299,7 @@ function SignInCredentialsForm({
       {/* The password label row carries the emailed-code affordance on its
           right end (the Input has no aside slot, so the row is composed). */}
       <div className="flex items-baseline justify-between gap-3 px-3 pb-1.5">
-        <label
-          htmlFor="signin-password"
-          className="text-[13px] font-medium text-foreground"
-        >
+        <label htmlFor="signin-password" className="text-[13px] font-medium text-foreground">
           Password
         </label>
         <button
@@ -483,10 +463,7 @@ function OtpStep({
     <div className="flex flex-col gap-6">
       <StepHeading title="Check your email">
         A 6-digit code is on its way to{" "}
-        <span className="break-words font-medium text-foreground">
-          {mode.email}
-        </span>
-        .
+        <span className="break-words font-medium text-foreground">{mode.email}</span>.
       </StepHeading>
 
       <OtpRail
@@ -581,10 +558,7 @@ function TotpStep({
         {email ? (
           <>
             {" "}
-            for{" "}
-            <span className="break-words font-medium text-foreground">
-              {email}
-            </span>
+            for <span className="break-words font-medium text-foreground">{email}</span>
           </>
         ) : null}
         .

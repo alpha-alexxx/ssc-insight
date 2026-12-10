@@ -8,13 +8,7 @@ import { RouteError } from "@/components/shared/route-error";
  * Next passes `error` and `retry`; `retry()` re-fetches the segment, which is
  * what a failed server read needs.
  */
-export default function MyTasksError({
-  error,
-  retry,
-}: {
-  error: unknown;
-  retry: () => void;
-}) {
+export default function MyTasksError({ error, retry }: { error: unknown; retry: () => void }) {
   return (
     <RouteError
       error={error}

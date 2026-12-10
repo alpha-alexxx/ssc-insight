@@ -175,19 +175,13 @@ test("a present-but-wrong phrase is refused, never silently re-prompted", () => 
   });
   // Not a prompt: a second prompt would leave the user believing they approved.
   assert.equal(result?.kind, "error");
-  assert.equal(
-    result?.kind === "error" ? result.code : "",
-    "CONFIRMATION_PHRASE_MISMATCH",
-  );
+  assert.equal(result?.kind === "error" ? result.code : "", "CONFIRMATION_PHRASE_MISMATCH");
   if (result?.kind !== "error") {
     assert.fail("a wrong phrase must not mint a confirmation token");
   }
   // The refusal names the phrase, so a caller corrects itself in one step.
   assert.ok(result.message.includes(CONFIRM_PHRASE));
-  assert.equal(
-    (result.details as { confirmPhrase?: string }).confirmPhrase,
-    CONFIRM_PHRASE,
-  );
+  assert.equal((result.details as { confirmPhrase?: string }).confirmPhrase, CONFIRM_PHRASE);
 });
 
 test("phrase plus the matching token executes — nothing is returned to block it", () => {
@@ -221,10 +215,7 @@ test("a confirmation cannot be moved to a different payload", () => {
     } as never,
   });
   assert.equal(swapped?.kind, "error");
-  assert.equal(
-    swapped?.kind === "error" ? swapped.code : "",
-    "CONFIRMATION_INVALID",
-  );
+  assert.equal(swapped?.kind === "error" ? swapped.code : "", "CONFIRMATION_INVALID");
 });
 
 test("a confirmation cannot be moved to another tool or another account", () => {
@@ -308,12 +299,13 @@ test("domain failures become stable codes with no driver text", () => {
   assert.equal(notFound.kind === "error" ? notFound.code : "", "NOT_FOUND");
 
   const storage = toToolError(
-    new StorageError("STORAGE_UNCONFIGURED", "Cloud storage is not configured on this deployment.", 503),
+    new StorageError(
+      "STORAGE_UNCONFIGURED",
+      "Cloud storage is not configured on this deployment.",
+      503,
+    ),
   );
-  assert.equal(
-    storage.kind === "error" ? storage.code : "",
-    "STORAGE_UNCONFIGURED",
-  );
+  assert.equal(storage.kind === "error" ? storage.code : "", "STORAGE_UNCONFIGURED");
 
   const zodError = toToolError(
     (() => {
@@ -327,8 +319,7 @@ test("domain failures become stable codes with no driver text", () => {
   );
   assert.equal(zodError.kind === "error" ? zodError.code : "", "VALIDATION_ERROR");
   assert.ok(
-    zodError.kind === "error" &&
-      Array.isArray((zodError.details as { issues?: unknown[] }).issues),
+    zodError.kind === "error" && Array.isArray((zodError.details as { issues?: unknown[] }).issues),
   );
 });
 
@@ -377,8 +368,7 @@ async function renderWithFakeMcpServer(toolResult: Record<string, unknown>) {
           },
         ],
       };
-    if (specifier === "./run")
-      return { runTool: async () => toolResult };
+    if (specifier === "./run") return { runTool: async () => toolResult };
     // The real constant, so the rendered instructions are the shipped ones.
     if (specifier === "./phrase") return { CONFIRM_PHRASE, matchesConfirmPhrase };
     throw new Error(`Unexpected server.ts dependency: ${specifier}`);
@@ -391,8 +381,7 @@ async function renderWithFakeMcpServer(toolResult: Record<string, unknown>) {
   });
 
   const createMcpServer = moduleObject.exports.createMcpServer as
-    | ((ctx: ToolContext) => unknown)
-    | undefined;
+    ((ctx: ToolContext) => unknown) | undefined;
   assert.equal(typeof createMcpServer, "function");
   createMcpServer!(FULL_CTX);
   assert.ok(handler, "the fake tool handler was not registered");
@@ -447,10 +436,7 @@ test("tool error text preserves its stable code and details for text-only client
 
   assert.ok(jsonBlock, "the text result should carry a fenced JSON error block");
   assert.deepEqual(JSON.parse(jsonBlock[1]), error);
-  assert.deepEqual(
-    JSON.parse(JSON.stringify(rendered.structuredContent)),
-    error,
-  );
+  assert.deepEqual(JSON.parse(JSON.stringify(rendered.structuredContent)), error);
 });
 
 /* ── the catalogue's structural guarantees ──────────────────────────────── */
@@ -520,23 +506,15 @@ test("no tool can delete, purge or replace anything", () => {
 
 test("every write tool is built from writeInput, so the confirmation is structural", () => {
   const sources = moduleSources();
-  const writes = sources.flatMap((source) =>
-    [...source.matchAll(/scope: "write"/g)],
-  ).length;
-  const reads = sources.flatMap((source) =>
-    [...source.matchAll(/scope: "read"/g)],
-  ).length;
-  const writeSchemas = sources.flatMap((source) =>
-    [...source.matchAll(/= writeInput\(\{/g)],
-  ).length;
+  const writes = sources.flatMap((source) => [...source.matchAll(/scope: "write"/g)]).length;
+  const reads = sources.flatMap((source) => [...source.matchAll(/scope: "read"/g)]).length;
+  const writeSchemas = sources.flatMap((source) => [
+    ...source.matchAll(/= writeInput\(\{/g),
+  ]).length;
 
   assert.equal(writes, EXPECTED_WRITE_TOOLS.length);
   assert.equal(reads, EXPECTED_READ_TOOLS.length);
-  assert.equal(
-    writeSchemas,
-    writes,
-    "a write tool exists whose schema bypasses writeInput",
-  );
+  assert.equal(writeSchemas, writes, "a write tool exists whose schema bypasses writeInput");
 });
 
 test("the route is POST-only, wrapped by defineRoute, and its own auth gate", () => {
@@ -576,10 +554,7 @@ test("a case slip in the MCP URL is redirected to the real endpoint", () => {
     assert.equal(canonicalCasePath(other), null, other);
 
   // And the proxy must actually apply it, with a body-preserving status.
-  const proxy = readFileSync(
-    join(process.cwd(), "src/proxy.ts"),
-    "utf8",
-  );
+  const proxy = readFileSync(join(process.cwd(), "src/proxy.ts"), "utf8");
   assert.match(proxy, /canonicalCasePath\(pathname\)/);
   assert.match(proxy, /NextResponse\.redirect\(target, 308\)/);
 });

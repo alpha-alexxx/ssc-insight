@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  MetricBand,
-  MetricCell,
-  MetricStripSkeleton,
-} from "@/components/metric-strip";
+import { MetricBand, MetricCell, MetricStripSkeleton } from "@/components/metric-strip";
 import { ProgressRing } from "@/components/progress-ring";
 import { progressFraction } from "@/lib/band-color";
 import type { TodoStats } from "@/lib/queries/todos";
@@ -34,8 +30,7 @@ export function KpiStrip({
   const todayProgress = progressFraction(units);
   const overdue = stats?.rollup.overdue ?? 0;
   const rate = stats?.rate7;
-  const ratePct =
-    rate && rate.total > 0 ? Math.round((rate.done / rate.total) * 100) : null;
+  const ratePct = rate && rate.total > 0 ? Math.round((rate.done / rate.total) * 100) : null;
   const streak = stats?.streak ?? 0;
   return (
     <MetricBand role="group" aria-label="Task overview" aria-busy={loading}>

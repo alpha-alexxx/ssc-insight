@@ -29,9 +29,7 @@ export function InsightCallout({
         <PlainIcon name="sparkles" size={12} />
         {title}
       </p>
-      <div className="text-[13px] leading-relaxed text-foreground">
-        {children}
-      </div>
+      <div className="text-[13px] leading-relaxed text-foreground">{children}</div>
     </div>
   );
 }

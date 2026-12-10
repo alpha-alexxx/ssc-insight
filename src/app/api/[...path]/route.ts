@@ -12,12 +12,9 @@ export const dynamic = "force-dynamic";
  * so client error handling stays uniform. More specific routes (health,
  * auth, mock-attempts, …) always win over this catch-all.
  */
-export const GET = defineRoute<{ path: string[] }>(
-  { auth: "public", kind: "read" },
-  async () => {
-    throw new RequestError("Unknown API endpoint", 404);
-  },
-);
+export const GET = defineRoute<{ path: string[] }>({ auth: "public", kind: "read" }, async () => {
+  throw new RequestError("Unknown API endpoint", 404);
+});
 
 // State-changing methods get the same answer (kind is "read", so the generous
 // read limiter applies — the shared JSON envelope, rate limiting and the

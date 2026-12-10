@@ -65,7 +65,13 @@ export interface DonutChartProps extends Omit<React.HTMLAttributes<HTMLDivElemen
 
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
-const PALETTE = ["var(--chart-1, var(--primary))", "var(--chart-2, #e8743b)", "var(--chart-3, #1baf7a)", "var(--chart-4, #8b6fe8)", "var(--chart-5, #e0a21b)"];
+const PALETTE = [
+  "var(--chart-1, var(--primary))",
+  "var(--chart-2, #e8743b)",
+  "var(--chart-3, #1baf7a)",
+  "var(--chart-4, #8b6fe8)",
+  "var(--chart-5, #e0a21b)",
+];
 const NONE: string[] = [];
 const SIZE = 200;
 /** How much a pointed-at slice thickens, in px; the ring leaves room for it. */
@@ -80,14 +86,26 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 const subscribeNothing = () => () => {};
 /** Text in the visitor's locale waits for hydration, so the server's en-US render and the first client render match. */
-const useHydrated = () => React.useSyncExternalStore(subscribeNothing, () => true, () => false);
+const useHydrated = () =>
+  React.useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
 
 /** Past the fifth slice, colours repeat a step darker so neighbours never match. */
 const colorOf = (slice: DonutSlice, i: number) =>
-  slice.color ?? (i < PALETTE.length ? PALETTE[i] : `color-mix(in oklab, ${PALETTE[i % PALETTE.length]} 70%, var(--foreground))`);
+  slice.color ??
+  (i < PALETTE.length
+    ? PALETTE[i]
+    : `color-mix(in oklab, ${PALETTE[i % PALETTE.length]} 70%, var(--foreground))`);
 
 export function DonutChart({
   data,
@@ -167,7 +185,12 @@ export function DonutChart({
   const height = gauge ? SIZE / 2 + (stroke + GROW) / 2 + 1 : SIZE;
   const centre = SIZE / 2;
 
-  const slices = data.map((s, i) => ({ ...s, color: colorOf(s, i), shown: !off.includes(s.id), amount: Math.max(0, s.value) }));
+  const slices = data.map((s, i) => ({
+    ...s,
+    color: colorOf(s, i),
+    shown: !off.includes(s.id),
+    amount: Math.max(0, s.value),
+  }));
   const total = slices.reduce((sum, s) => sum + (s.shown ? s.amount : 0), 0);
   const fill = max && max > 0 ? Math.min(1, total / max) : 1;
   const shownCount = slices.filter((s) => s.shown && s.amount > 0).length;
@@ -185,148 +208,230 @@ export function DonutChart({
     const start = starts[i];
     // Round caps reach past each end by half the stroke: shorten the dash so the gaps stay GAP wide.
     const drawn = whole && share > 0 ? circumference : Math.max(0, length - GAP - stroke);
-    const at = whole ? 0 : start + (GAP + stroke) / 2 + (length > 0 && length < GAP + stroke ? (length - GAP - stroke) / 2 : 0);
-    return { ...s, share, drawn: visible ? drawn : 0, at, on: visible && share > 0, delay: settled ? 0 : i * 90 };
+    const at = whole
+      ? 0
+      : start +
+        (GAP + stroke) / 2 +
+        (length > 0 && length < GAP + stroke ? (length - GAP - stroke) / 2 : 0);
+    return {
+      ...s,
+      share,
+      drawn: visible ? drawn : 0,
+      at,
+      on: visible && share > 0,
+      delay: settled ? 0 : i * 90,
+    };
   });
 
   const current = arcs.find((a) => a.id === active && a.shown) ?? null;
-  const fmt = (n: number) => new Intl.NumberFormat(hydrated ? locales : (locales ?? "en-US"), format).format(n);
+  const fmt = (n: number) =>
+    new Intl.NumberFormat(hydrated ? locales : (locales ?? "en-US"), format).format(n);
   const trackLength = gauge ? span - stroke : circumference;
   const turn = gauge ? 180 : -90;
   const transitionFor = (delay: number) =>
-    reduced ? "none" : `stroke-dasharray 900ms ${EASE} ${delay}ms, stroke-dashoffset 900ms ${EASE} ${delay}ms, stroke-width 320ms ${EASE}, opacity 300ms ${EASE}`;
+    reduced
+      ? "none"
+      : `stroke-dasharray 900ms ${EASE} ${delay}ms, stroke-dashoffset 900ms ${EASE} ${delay}ms, stroke-width 320ms ${EASE}, opacity 300ms ${EASE}`;
   const point = (id: string | null) => setActive(id);
 
   const figureSize = gauge ? "text-[26px] @md:text-[30px]" : "text-[24px] @md:text-[28px]";
 
   return (
-    <div ref={rootRef} className={`w-full rounded-[22px] bg-background shadow-[0_0_0_1px_var(--border)] ${className}`} {...props}>
+    <div
+      ref={rootRef}
+      className={`w-full rounded-[22px] bg-background shadow-[0_0_0_1px_var(--border)] ${className}`}
+      {...props}
+    >
       {/* Its natural width where the parent sizes to its content (a centred flex column), without forcing it on narrow screens. */}
-      <div aria-hidden="true" data-natural-width className="grid h-0" style={{ gridTemplateColumns: "minmax(0, 520px)" }} />
+      <div
+        aria-hidden="true"
+        data-natural-width
+        className="grid h-0"
+        style={{ gridTemplateColumns: "minmax(0, 520px)" }}
+      />
       <div className="@container w-full">
-      <div className="p-4 @md:p-5">
-        {(title || description || action) && (
-          <div className="mb-4 flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              {title && <p className="text-[13.5px] font-medium text-foreground @md:text-[14px]">{title}</p>}
-              {description && <p className="mt-0.5 text-[12px] text-muted-foreground @md:text-[12.5px]">{description}</p>}
+        <div className="p-4 @md:p-5">
+          {(title || description || action) && (
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                {title && (
+                  <p className="text-[13.5px] font-medium text-foreground @md:text-[14px]">
+                    {title}
+                  </p>
+                )}
+                {description && (
+                  <p className="mt-0.5 text-[12px] text-muted-foreground @md:text-[12.5px]">
+                    {description}
+                  </p>
+                )}
+              </div>
+              {action && <div className="shrink-0">{action}</div>}
             </div>
-            {action && <div className="shrink-0">{action}</div>}
-          </div>
-        )}
-
-        <div className={`flex flex-col items-center gap-4 ${legend && !gauge ? "@lg:flex-row @lg:items-center @lg:gap-6" : ""}`}>
-          <div ref={ringRef} className={`relative shrink-0 ${gauge ? "w-[220px] @md:w-[236px]" : "w-[176px] @md:w-[196px]"}`} onPointerLeave={(e) => e.pointerType === "mouse" && point(null)}>
-            <svg viewBox={`0 0 ${SIZE} ${height}`} className="block w-full overflow-visible" aria-hidden="true">
-              <circle
-                cx={centre}
-                cy={centre}
-                r={r}
-                fill="none"
-                stroke="color-mix(in oklab, var(--foreground) 7%, transparent)"
-                strokeWidth={stroke}
-                strokeLinecap={gauge ? "round" : "butt"}
-                strokeDasharray={`${trackLength} ${circumference}`}
-                strokeDashoffset={gauge ? -stroke / 2 : 0}
-                transform={`rotate(${turn} ${centre} ${centre})`}
-              />
-              {arcs.map((a) => {
-                const dim = current !== null && current.id !== a.id;
-                const common = {
-                  cx: centre,
-                  cy: centre,
-                  r,
-                  fill: "none",
-                  strokeLinecap: "round" as const,
-                  strokeDasharray: `${a.drawn} ${circumference}`,
-                  strokeDashoffset: -a.at,
-                  transform: `rotate(${turn} ${centre} ${centre})`,
-                };
-                return (
-                  <g key={a.id}>
-                    <circle
-                      {...common}
-                      stroke={a.color}
-                      strokeWidth={current?.id === a.id ? stroke + GROW : stroke}
-                      style={{ opacity: a.on ? (dim ? 0.3 : 1) : 0, transition: transitionFor(a.delay) }}
-                    />
-                    {/* A wider, invisible copy takes the pointer, so thin slices are easy to hit. */}
-                    <circle
-                      {...common}
-                      stroke="transparent"
-                      strokeWidth={stroke + 14}
-                      pointerEvents={a.on ? "stroke" : "none"}
-                      className="cursor-pointer"
-                      onPointerEnter={(e) => e.pointerType === "mouse" && point(a.id)}
-                      onClick={() => point(active === a.id ? null : a.id)}
-                    />
-                  </g>
-                );
-              })}
-            </svg>
-
-            {/* The centre: the total, or the slice being pointed at. */}
-            <div className={`pointer-events-none absolute inset-x-0 flex flex-col items-center text-center ${gauge ? "bottom-0" : "inset-y-0 justify-center"}`}>
-              <span className="max-w-[70%] truncate text-[11.5px] text-muted-foreground @md:text-[12px]">
-                <TextMorph>{total === 0 ? "No data" : current ? current.label : centerLabel}</TextMorph>
-              </span>
-              <span className={`font-semibold leading-tight tracking-[-0.03em] text-foreground tabular-nums ${figureSize}`}>
-                <NumberRoll value={visible ? (current ? current.amount : total) : 0} format={format} locales={locales} duration={900} />
-              </span>
-              <span
-                className="grid text-[11.5px] text-muted-foreground tabular-nums transition-[grid-template-rows,opacity] duration-300 @md:text-[12px]"
-                style={{ gridTemplateRows: current || max ? "1fr" : "0fr", opacity: current || max ? 1 : 0, transitionTimingFunction: EASE }}
-              >
-                <span className="min-h-0 overflow-hidden">
-                  {current ? (
-                    <NumberRoll value={current.share} format={{ style: "percent" }} duration={700} />
-                  ) : max ? (
-                    <>
-                      of <NumberRoll value={max} format={format} locales={locales} duration={900} />
-                    </>
-                  ) : (
-                    " "
-                  )}
-                </span>
-              </span>
-            </div>
-          </div>
-
-          {legend && (
-            <ul className="w-full min-w-0 flex-1" aria-label="Slices">
-              {arcs.map((a) => (
-                <li key={a.id}>
-                  <button
-                    type="button"
-                    aria-pressed={a.shown}
-                    aria-label={`${a.label}: ${fmt(a.amount)}${a.shown ? `, ${Math.round(a.share * 100)}%` : ", hidden"}`}
-                    onClick={() => toggle(a.id)}
-                    onPointerEnter={(e) => e.pointerType === "mouse" && point(a.id)}
-                    onPointerLeave={(e) => e.pointerType === "mouse" && point(null)}
-                    onFocus={() => point(a.id)}
-                    onBlur={() => point(null)}
-                    className={`flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2 text-left text-[12.5px] transition-[background-color,opacity] duration-200 hover:bg-accent @md:text-[13px] ${FOCUS}`}
-                    style={{ opacity: a.shown ? (current && current.id !== a.id ? 0.55 : 1) : 0.45 }}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="size-2.5 shrink-0 rounded-full transition-[background-color,box-shadow] duration-300"
-                      style={{ background: a.shown ? a.color : "transparent", boxShadow: `inset 0 0 0 1.5px ${a.color}` }}
-                    />
-                    <span className={`min-w-0 flex-1 truncate ${a.shown ? "text-foreground" : "text-muted-foreground line-through decoration-muted-foreground/60"}`}>{a.label}</span>
-                    <span className="tabular-nums text-foreground">
-                      <NumberRoll value={visible ? a.amount : 0} format={format} locales={locales} duration={900} />
-                    </span>
-                    <span className="w-10 text-right text-[11.5px] tabular-nums text-muted-foreground @md:text-[12px]">
-                      <NumberRoll value={visible ? a.share : 0} format={{ style: "percent" }} duration={900} />
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
           )}
+
+          <div
+            className={`flex flex-col items-center gap-4 ${legend && !gauge ? "@lg:flex-row @lg:items-center @lg:gap-6" : ""}`}
+          >
+            <div
+              ref={ringRef}
+              className={`relative shrink-0 ${gauge ? "w-[220px] @md:w-[236px]" : "w-[176px] @md:w-[196px]"}`}
+              onPointerLeave={(e) => e.pointerType === "mouse" && point(null)}
+            >
+              <svg
+                viewBox={`0 0 ${SIZE} ${height}`}
+                className="block w-full overflow-visible"
+                aria-hidden="true"
+              >
+                <circle
+                  cx={centre}
+                  cy={centre}
+                  r={r}
+                  fill="none"
+                  stroke="color-mix(in oklab, var(--foreground) 7%, transparent)"
+                  strokeWidth={stroke}
+                  strokeLinecap={gauge ? "round" : "butt"}
+                  strokeDasharray={`${trackLength} ${circumference}`}
+                  strokeDashoffset={gauge ? -stroke / 2 : 0}
+                  transform={`rotate(${turn} ${centre} ${centre})`}
+                />
+                {arcs.map((a) => {
+                  const dim = current !== null && current.id !== a.id;
+                  const common = {
+                    cx: centre,
+                    cy: centre,
+                    r,
+                    fill: "none",
+                    strokeLinecap: "round" as const,
+                    strokeDasharray: `${a.drawn} ${circumference}`,
+                    strokeDashoffset: -a.at,
+                    transform: `rotate(${turn} ${centre} ${centre})`,
+                  };
+                  return (
+                    <g key={a.id}>
+                      <circle
+                        {...common}
+                        stroke={a.color}
+                        strokeWidth={current?.id === a.id ? stroke + GROW : stroke}
+                        style={{
+                          opacity: a.on ? (dim ? 0.3 : 1) : 0,
+                          transition: transitionFor(a.delay),
+                        }}
+                      />
+                      {/* A wider, invisible copy takes the pointer, so thin slices are easy to hit. */}
+                      <circle
+                        {...common}
+                        stroke="transparent"
+                        strokeWidth={stroke + 14}
+                        pointerEvents={a.on ? "stroke" : "none"}
+                        className="cursor-pointer"
+                        onPointerEnter={(e) => e.pointerType === "mouse" && point(a.id)}
+                        onClick={() => point(active === a.id ? null : a.id)}
+                      />
+                    </g>
+                  );
+                })}
+              </svg>
+
+              {/* The centre: the total, or the slice being pointed at. */}
+              <div
+                className={`pointer-events-none absolute inset-x-0 flex flex-col items-center text-center ${gauge ? "bottom-0" : "inset-y-0 justify-center"}`}
+              >
+                <span className="max-w-[70%] truncate text-[11.5px] text-muted-foreground @md:text-[12px]">
+                  <TextMorph>
+                    {total === 0 ? "No data" : current ? current.label : centerLabel}
+                  </TextMorph>
+                </span>
+                <span
+                  className={`font-semibold leading-tight tracking-[-0.03em] text-foreground tabular-nums ${figureSize}`}
+                >
+                  <NumberRoll
+                    value={visible ? (current ? current.amount : total) : 0}
+                    format={format}
+                    locales={locales}
+                    duration={900}
+                  />
+                </span>
+                <span
+                  className="grid text-[11.5px] text-muted-foreground tabular-nums transition-[grid-template-rows,opacity] duration-300 @md:text-[12px]"
+                  style={{
+                    gridTemplateRows: current || max ? "1fr" : "0fr",
+                    opacity: current || max ? 1 : 0,
+                    transitionTimingFunction: EASE,
+                  }}
+                >
+                  <span className="min-h-0 overflow-hidden">
+                    {current ? (
+                      <NumberRoll
+                        value={current.share}
+                        format={{ style: "percent" }}
+                        duration={700}
+                      />
+                    ) : max ? (
+                      <>
+                        of{" "}
+                        <NumberRoll value={max} format={format} locales={locales} duration={900} />
+                      </>
+                    ) : (
+                      " "
+                    )}
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            {legend && (
+              <ul className="w-full min-w-0 flex-1" aria-label="Slices">
+                {arcs.map((a) => (
+                  <li key={a.id}>
+                    <button
+                      type="button"
+                      aria-pressed={a.shown}
+                      aria-label={`${a.label}: ${fmt(a.amount)}${a.shown ? `, ${Math.round(a.share * 100)}%` : ", hidden"}`}
+                      onClick={() => toggle(a.id)}
+                      onPointerEnter={(e) => e.pointerType === "mouse" && point(a.id)}
+                      onPointerLeave={(e) => e.pointerType === "mouse" && point(null)}
+                      onFocus={() => point(a.id)}
+                      onBlur={() => point(null)}
+                      className={`flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2 text-left text-[12.5px] transition-[background-color,opacity] duration-200 hover:bg-accent @md:text-[13px] ${FOCUS}`}
+                      style={{
+                        opacity: a.shown ? (current && current.id !== a.id ? 0.55 : 1) : 0.45,
+                      }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="size-2.5 shrink-0 rounded-full transition-[background-color,box-shadow] duration-300"
+                        style={{
+                          background: a.shown ? a.color : "transparent",
+                          boxShadow: `inset 0 0 0 1.5px ${a.color}`,
+                        }}
+                      />
+                      <span
+                        className={`min-w-0 flex-1 truncate ${a.shown ? "text-foreground" : "text-muted-foreground line-through decoration-muted-foreground/60"}`}
+                      >
+                        {a.label}
+                      </span>
+                      <span className="tabular-nums text-foreground">
+                        <NumberRoll
+                          value={visible ? a.amount : 0}
+                          format={format}
+                          locales={locales}
+                          duration={900}
+                        />
+                      </span>
+                      <span className="w-10 text-right text-[11.5px] tabular-nums text-muted-foreground @md:text-[12px]">
+                        <NumberRoll
+                          value={visible ? a.share : 0}
+                          format={{ style: "percent" }}
+                          duration={900}
+                        />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
-      </div>
       </div>
     </div>
   );

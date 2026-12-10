@@ -27,9 +27,7 @@ export const authNameSchema = z
   .max(64, "Names stop at 64 characters.");
 
 /** The 6-digit emailed one-time code. */
-export const authOtpSchema = z
-  .string()
-  .regex(/^\d{6}$/, "Enter the 6-digit code.");
+export const authOtpSchema = z.string().regex(/^\d{6}$/, "Enter the 6-digit code.");
 
 /** The 6-digit TOTP code from an authenticator app. */
 export const authTotpSchema = z
@@ -76,11 +74,7 @@ export const totpVerifySchema = z.object({
 export const changePasswordSchema = z
   .object({
     /** Absent when the account has no password yet (Google-only accounts). */
-    currentPassword: z
-      .string()
-      .max(128)
-      .optional()
-      .or(z.literal("")),
+    currentPassword: z.string().max(128).optional().or(z.literal("")),
     newPassword: authPasswordSchema,
     confirmPassword: z.string(),
   })
@@ -88,13 +82,10 @@ export const changePasswordSchema = z
     message: "The two passwords don't match.",
     path: ["confirmPassword"],
   })
-  .refine(
-    (values) => !values.currentPassword || values.currentPassword !== values.newPassword,
-    {
-      message: "The new password must be different from the current one.",
-      path: ["newPassword"],
-    },
-  );
+  .refine((values) => !values.currentPassword || values.currentPassword !== values.newPassword, {
+    message: "The new password must be different from the current one.",
+    path: ["newPassword"],
+  });
 
 export type OtpRequestValues = z.infer<typeof otpRequestSchema>;
 export type OtpResetValues = z.infer<typeof otpResetSchema>;

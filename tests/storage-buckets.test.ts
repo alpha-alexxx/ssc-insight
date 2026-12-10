@@ -64,9 +64,7 @@ test("kindFilterKinds expands a bucket, narrows a kind, and treats all/junk as n
   assert.equal(kindFilterKinds("  ALL  "), null);
   assert.equal(kindFilterKinds("nonsense"), null);
 
-  assert.deepEqual(kindFilterKinds("documents"), [
-    ...BUCKET_KINDS.documents,
-  ]);
+  assert.deepEqual(kindFilterKinds("documents"), [...BUCKET_KINDS.documents]);
   assert.deepEqual(kindFilterKinds("Documents"), [...BUCKET_KINDS.documents]);
   assert.deepEqual(kindFilterKinds("image"), ["image"]);
   assert.deepEqual(kindFilterKinds(" pdf "), ["pdf"]);

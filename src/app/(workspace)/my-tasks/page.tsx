@@ -37,11 +37,7 @@ export default async function MyTasksPage() {
     },
     {
       key: todoCalendarQueryOptions(month).queryKey,
-      load: () =>
-        personalCalendar(
-          userId,
-          new URLSearchParams({ from: month.from, to: month.to }),
-        ),
+      load: () => personalCalendar(userId, new URLSearchParams({ from: month.from, to: month.to })),
     },
   ]);
 

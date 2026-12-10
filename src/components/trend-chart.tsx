@@ -92,7 +92,12 @@ const subscribeReduced = (onChange: () => void) => {
   query.addEventListener("change", onChange);
   return () => query.removeEventListener("change", onChange);
 };
-const useReducedMotion = () => React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+const useReducedMotion = () =>
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 4);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -121,11 +126,14 @@ function niceTop(value: number, kind: TrendKind) {
   if (kind === "percent") return Math.min(100, Math.ceil(value / 20) * 20) || 100;
   const raw = value / STEPS;
   if (kind === "duration") {
-    const step = [15, 30, 60, 90, 120, 180, 300, 600, 900, 1800].find((s) => s >= raw) ?? Math.ceil(raw / 1800) * 1800;
+    const step =
+      [15, 30, 60, 90, 120, 180, 300, 600, 900, 1800].find((s) => s >= raw) ??
+      Math.ceil(raw / 1800) * 1800;
     return step * STEPS;
   }
   const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((x) => x * mag).find((s) => s >= raw) ?? 10 * mag;
+  const step =
+    [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((x) => x * mag).find((s) => s >= raw) ?? 10 * mag;
   return step * STEPS;
 }
 
@@ -138,7 +146,8 @@ function monotoneSegments(points: [number, number][]) {
   const head = `M${r2(points[0][0])},${r2(points[0][1])}`;
   if (n === 1) return { head, segments: [] as string[] };
   const m: number[] = [];
-  for (let i = 0; i < n - 1; i++) m.push((points[i + 1][1] - points[i][1]) / (points[i + 1][0] - points[i][0] || 1));
+  for (let i = 0; i < n - 1; i++)
+    m.push((points[i + 1][1] - points[i][1]) / (points[i + 1][0] - points[i][0] || 1));
   const t: number[] = [m[0]];
   for (let i = 1; i < n - 1; i++) t.push(m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2);
   t.push(m[n - 2]);
@@ -162,7 +171,9 @@ function monotoneSegments(points: [number, number][]) {
     const [x0, y0] = points[i];
     const [x1, y1] = points[i + 1];
     const dx = (x1 - x0) / 3;
-    segments.push(`C${r2(x0 + dx)},${r2(y0 + t[i] * dx)} ${r2(x1 - dx)},${r2(y1 - t[i + 1] * dx)} ${r2(x1)},${r2(y1)}`);
+    segments.push(
+      `C${r2(x0 + dx)},${r2(y0 + t[i] * dx)} ${r2(x1 - dx)},${r2(y1 - t[i + 1] * dx)} ${r2(x1)},${r2(y1)}`,
+    );
   }
   return { head, segments };
 }
@@ -178,7 +189,8 @@ function dateWords(locale: string | undefined) {
   // An unreadable instant must degrade to a neutral dash, never throw: Intl
   // raises RangeError("Invalid time value") on NaN, and that used to take the
   // whole route down with it.
-  const safe = (formatter: Intl.DateTimeFormat, t: number) => (Number.isFinite(t) ? formatter.format(t) : "—");
+  const safe = (formatter: Intl.DateTimeFormat, t: number) =>
+    Number.isFinite(t) ? formatter.format(t) : "—";
   return {
     /** "Fri 18 Sep" · "Fri 18 Sep, 2 PM" · "Week of 14 Sep" · "September 2026". */
     title: (t: number, interval: TrendInterval) =>
@@ -191,13 +203,30 @@ function dateWords(locale: string | undefined) {
             : safe(day, t),
     /** "18 Sep", "2 PM", "Sep". */
     tick: (t: number, interval: TrendInterval) =>
-      interval === "hour" ? safe(hour, t) : interval === "month" ? safe(monthShort, t) : safe(short, t),
+      interval === "hour"
+        ? safe(hour, t)
+        : interval === "month"
+          ? safe(monthShort, t)
+          : safe(short, t),
     edge: (t: number, interval: TrendInterval) =>
-      interval === "hour" ? safe(clock, t) : interval === "month" ? safe(monthShort, t) : safe(short, t),
+      interval === "hour"
+        ? safe(clock, t)
+        : interval === "month"
+          ? safe(monthShort, t)
+          : safe(short, t),
   };
 }
 
-function snapshotOf(p: { buckets: number[]; values: number[]; previous: number[] | null; interval: TrendInterval; kind: TrendKind; now: number | null; missing?: boolean[]; fixedMax?: number }): Snapshot | null {
+function snapshotOf(p: {
+  buckets: number[];
+  values: number[];
+  previous: number[] | null;
+  interval: TrendInterval;
+  kind: TrendKind;
+  now: number | null;
+  missing?: boolean[];
+  fixedMax?: number;
+}): Snapshot | null {
   const n = p.buckets.length;
   if (!n) return null;
   // A bucket that is not a real instant cannot be drawn or formatted. Refusing
@@ -219,13 +248,24 @@ function snapshotOf(p: { buckets: number[]; values: number[]; previous: number[]
   };
 }
 
-const sameBuckets = (a: Snapshot, b: Snapshot) => a.interval === b.interval && a.buckets.length === b.buckets.length && a.buckets[0] === b.buckets[0];
+const sameBuckets = (a: Snapshot, b: Snapshot) =>
+  a.interval === b.interval &&
+  a.buckets.length === b.buckets.length &&
+  a.buckets[0] === b.buckets[0];
 
 /**
  * A sentence that changes crossfades whole: the old one lifts away through a blur while the
  * new one rises in. (Letters of two sentences don't morph well; labels use TextMorph.)
  */
-function Swap({ text, reduced, className = "" }: { text: string; reduced: boolean; className?: string }) {
+function Swap({
+  text,
+  reduced,
+  className = "",
+}: {
+  text: string;
+  reduced: boolean;
+  className?: string;
+}) {
   const [shown, setShown] = React.useState({ text, key: 0 });
   const [leaving, setLeaving] = React.useState<{ text: string; key: number }[]>([]);
   if (text !== shown.text) {
@@ -240,7 +280,13 @@ function Swap({ text, reduced, className = "" }: { text: string; reduced: boolea
         ref={(el) => {
           if (!el || reduced || shown.key === 0 || el.dataset.in) return;
           el.dataset.in = "1";
-          el.animate([{ opacity: 0, transform: "translateY(0.3em)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], { duration: 320, delay: 40, easing: EASE, fill: "backwards" });
+          el.animate(
+            [
+              { opacity: 0, transform: "translateY(0.3em)", filter: "blur(4px)" },
+              { opacity: 1, transform: "none", filter: "blur(0px)" },
+            ],
+            { duration: 320, delay: 40, easing: EASE, fill: "backwards" },
+          );
         }}
       >
         {shown.text || " "}
@@ -253,8 +299,13 @@ function Swap({ text, reduced, className = "" }: { text: string; reduced: boolea
           ref={(el) => {
             if (!el || el.dataset.out) return;
             el.dataset.out = "1";
-            el.animate([{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, transform: "translateY(-0.3em)", filter: "blur(4px)" }], { duration: 160, easing: EASE, fill: "forwards" }).onfinish = () =>
-              setLeaving((all) => all.filter((x) => x.key !== l.key));
+            el.animate(
+              [
+                { opacity: 1, filter: "blur(0px)" },
+                { opacity: 0, transform: "translateY(-0.3em)", filter: "blur(4px)" },
+              ],
+              { duration: 160, easing: EASE, fill: "forwards" },
+            ).onfinish = () => setLeaving((all) => all.filter((x) => x.key !== l.key));
           }}
         >
           {l.text}
@@ -292,8 +343,16 @@ export function TrendChart({
     return () => window.clearTimeout(timer);
   }, []);
   const now = nowProp ?? mountedAt;
-  const target = React.useMemo(() => snapshotOf({ buckets, values, previous, interval, kind, now, missing, fixedMax }), [buckets, values, previous, interval, kind, now, missing, fixedMax]);
-  const [frame, setFrame] = React.useState<{ from: Snapshot | null; to: Snapshot | null; morph: boolean; p: number }>({ from: null, to: null, morph: false, p: 1 });
+  const target = React.useMemo(
+    () => snapshotOf({ buckets, values, previous, interval, kind, now, missing, fixedMax }),
+    [buckets, values, previous, interval, kind, now, missing, fixedMax],
+  );
+  const [frame, setFrame] = React.useState<{
+    from: Snapshot | null;
+    to: Snapshot | null;
+    morph: boolean;
+    p: number;
+  }>({ from: null, to: null, morph: false, p: 1 });
   const drawnRef = React.useRef(frame);
   React.useLayoutEffect(() => {
     drawnRef.current = frame;
@@ -308,7 +367,10 @@ export function TrendChart({
   const boxRef = React.useRef<HTMLDivElement>(null);
   const cardRef = React.useRef<HTMLDivElement>(null);
   const words = React.useMemo(() => dateWords(locale), [locale]);
-  const numbers = React.useMemo(() => new Intl.NumberFormat(locale, format ?? WHOLE), [locale, format]);
+  const numbers = React.useMemo(
+    () => new Intl.NumberFormat(locale, format ?? WHOLE),
+    [locale, format],
+  );
 
   // A new target: start from wherever the drawing is now (mid-change included).
   React.useLayoutEffect(() => {
@@ -325,7 +387,10 @@ export function TrendChart({
       ? {
           ...cur.to,
           values: cur.morph ? lerpAll(cur.from.values, cur.to.values, e) : cur.to.values,
-          domain: [lerp(cur.from.domain[0], cur.to.domain[0], e), lerp(cur.from.domain[1], cur.to.domain[1], e)],
+          domain: [
+            lerp(cur.from.domain[0], cur.to.domain[0], e),
+            lerp(cur.from.domain[1], cur.to.domain[1], e),
+          ],
           max: lerp(cur.from.max, cur.to.max, e),
         }
       : cur.to;
@@ -349,7 +414,9 @@ export function TrendChart({
     const plot = plotRef.current;
     if (!el || !plot) return;
     const measure = () => {
-      setPlotH((h) => (el.offsetHeight - AXIS > 0 && el.offsetHeight - AXIS !== h ? el.offsetHeight - AXIS : h));
+      setPlotH((h) =>
+        el.offsetHeight - AXIS > 0 && el.offsetHeight - AXIS !== h ? el.offsetHeight - AXIS : h,
+      );
       setWidth((w) => (plot.offsetWidth === w ? w : plot.offsetWidth));
     };
     measure();
@@ -361,7 +428,12 @@ export function TrendChart({
 
   React.useLayoutEffect(() => {
     const el = cardRef.current;
-    if (el && active !== null) setCard((c) => (Math.abs(c.w - el.offsetWidth) < 1 && Math.abs(c.h - el.offsetHeight) < 1 ? c : { w: el.offsetWidth, h: el.offsetHeight }));
+    if (el && active !== null)
+      setCard((c) =>
+        Math.abs(c.w - el.offsetWidth) < 1 && Math.abs(c.h - el.offsetHeight) < 1
+          ? c
+          : { w: el.offsetWidth, h: el.offsetHeight },
+      );
   }, [active]);
 
   const activeRef = React.useRef<number | null>(null);
@@ -374,7 +446,11 @@ export function TrendChart({
 
   const { from, to, morph, p } = frame;
   const e = ease(p);
-  const domain: [number, number] = to ? (from ? [lerp(from.domain[0], to.domain[0], e), lerp(from.domain[1], to.domain[1], e)] : to.domain) : [0, 1];
+  const domain: [number, number] = to
+    ? from
+      ? [lerp(from.domain[0], to.domain[0], e), lerp(from.domain[1], to.domain[1], e)]
+      : to.domain
+    : [0, 1];
   const max = to ? (from ? lerp(from.max, to.max, e) : to.max) : niceTop(0, kind);
   const x = (t: number) => ((t - domain[0]) / (domain[1] - domain[0] || 1)) * width;
   const y = (v: number) => TOP + (plotH - TOP) * (1 - Math.min(1.08, v / (max || 1)));
@@ -382,7 +458,8 @@ export function TrendChart({
   // What's drawn: one morphing series, or the old one fading under the new one.
   const layers: { snap: Snapshot; values: number[]; alpha: number }[] = [];
   if (to) {
-    if (from && morph) layers.push({ snap: to, values: lerpAll(from.values, to.values, e), alpha: 1 });
+    if (from && morph)
+      layers.push({ snap: to, values: lerpAll(from.values, to.values, e), alpha: 1 });
     else {
       if (from && p < 1) layers.push({ snap: from, values: from.values, alpha: 1 - e });
       layers.push({ snap: to, values: to.values, alpha: from ? e : 1 });
@@ -399,10 +476,13 @@ export function TrendChart({
         if (i === 0 || snap.missing[i - 1]) groups.push([]);
         groups[groups.length - 1].push(points[i]);
       }
-      const solid = groups.map(group => {
-        if (group.length === 1) return `M${group[0][0] - 1},${group[0][1]}h2`;
-        const curve = monotoneSegments(group); return curve.head + curve.segments.join("");
-      }).join("");
+      const solid = groups
+        .map((group) => {
+          if (group.length === 1) return `M${group[0][0] - 1},${group[0][1]}h2`;
+          const curve = monotoneSegments(group);
+          return curve.head + curve.segments.join("");
+        })
+        .join("");
       return { solid, dashed: "", area: "" };
     }
     const { head, segments } = monotoneSegments(points);
@@ -410,7 +490,10 @@ export function TrendChart({
     const tail = snap.partial && n > 1;
     const solid = head + (tail ? segments.slice(0, -1) : segments).join("");
     const dashed = tail ? `M${points[n - 2][0]},${points[n - 2][1]}${segments[n - 2]}` : "";
-    const area = n > 1 ? `${head}${segments.join("")}L${points[n - 1][0]},${plotH}L${points[0][0]},${plotH}Z` : "";
+    const area =
+      n > 1
+        ? `${head}${segments.join("")}L${points[n - 1][0]},${plotH}L${points[0][0]},${plotH}Z`
+        : "";
     return { solid, dashed, area };
   };
   const prevPath = (snap: Snapshot, prev: number[]) => {
@@ -444,13 +527,19 @@ export function TrendChart({
     if (!r || !to || !n) return null;
     const t = domain[0] + ((clientX - r.left) / r.width) * (domain[1] - domain[0]);
     let best = 0;
-    for (let i = 1; i < n; i++) if (Math.abs(to.centers[i] - t) < Math.abs(to.centers[best] - t)) best = i;
+    for (let i = 1; i < n; i++)
+      if (Math.abs(to.centers[i] - t) < Math.abs(to.centers[best] - t)) best = i;
     return best;
   };
   const onKeyDown = (ev: React.KeyboardEvent) => {
     if (!n) return;
     const at = active ?? n - 1;
-    const moves: Record<string, number> = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: n - 1 };
+    const moves: Record<string, number> = {
+      ArrowLeft: at - 1,
+      ArrowRight: at + 1,
+      Home: 0,
+      End: n - 1,
+    };
     if (ev.key === "Escape") return setActiveIndex(null);
     if (!(ev.key in moves)) return;
     ev.preventDefault();
@@ -461,20 +550,46 @@ export function TrendChart({
   // Ticks along the bottom: as many as fit, counted back from the newest so it always has one.
   const ticks = (snap: Snapshot) => {
     const gap = snap.interval === "hour" ? 52 : 64;
-    const every = width ? Math.max(1, Math.ceil(gap / (width / snap.buckets.length))) : snap.buckets.length;
-    return snap.buckets.map((b, i) => ({ b, i })).filter(({ i }) => (snap.buckets.length - 1 - i) % every === 0);
+    const every = width
+      ? Math.max(1, Math.ceil(gap / (width / snap.buckets.length)))
+      : snap.buckets.length;
+    return snap.buckets
+      .map((b, i) => ({ b, i }))
+      .filter(({ i }) => (snap.buckets.length - 1 - i) % every === 0);
   };
 
-  const fmt = (v: number) => (kind === "percent" ? `${Math.round(v)}%` : kind === "duration" ? formatDuration(v) : numbers.format(v));
+  const fmt = (v: number) =>
+    kind === "percent"
+      ? `${Math.round(v)}%`
+      : kind === "duration"
+        ? formatDuration(v)
+        : numbers.format(v);
   const scale = (f: number) => {
     const v = (to?.max ?? max) * f;
-    if (kind === "duration") return <TextMorph>{v ? formatDuration(v).replace(/ 0s$/, "") : "0"}</TextMorph>;
-    if (kind === "percent") return <NumberRoll value={v} format={WHOLE} suffix="%" locales={locale} duration={700} />;
-    return <NumberRoll value={v} format={{ ...format, notation: "compact", minimumFractionDigits: 0, maximumFractionDigits: 1 }} locales={locale} duration={700} />;
+    if (kind === "duration")
+      return <TextMorph>{v ? formatDuration(v).replace(/ 0s$/, "") : "0"}</TextMorph>;
+    if (kind === "percent")
+      return <NumberRoll value={v} format={WHOLE} suffix="%" locales={locale} duration={700} />;
+    return (
+      <NumberRoll
+        value={v}
+        format={{
+          ...format,
+          notation: "compact",
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 1,
+        }}
+        locales={locale}
+        duration={700}
+      />
+    );
   };
 
   // The brush snaps to bucket edges, so what it covers is whole buckets.
-  const brush = React.useMemo(() => (to ? { start: new Date(to.domain[0]), end: new Date(to.domain[1]) } : null), [to]);
+  const brush = React.useMemo(
+    () => (to ? { start: new Date(to.domain[0]), end: new Date(to.domain[1]) } : null),
+    [to],
+  );
   const snap = (t: number) => {
     if (!to) return t;
     const edges = [...to.buckets, to.domain[1]];
@@ -482,8 +597,16 @@ export function TrendChart({
     for (const edge of edges) if (Math.abs(edge - t) < Math.abs(best - t)) best = edge;
     return best;
   };
-  const minSpan = interval === "hour" ? HOUR : interval === "day" ? DAY - 2 * HOUR : interval === "week" ? 6 * DAY : 27 * DAY;
-  const tag = (d: Date, edge: "start" | "end") => words.edge(edge === "end" && interval !== "hour" ? d.getTime() - 1 : d.getTime(), interval);
+  const minSpan =
+    interval === "hour"
+      ? HOUR
+      : interval === "day"
+        ? DAY - 2 * HOUR
+        : interval === "week"
+          ? 6 * DAY
+          : 27 * DAY;
+  const tag = (d: Date, edge: "start" | "end") =>
+    words.edge(edge === "end" && interval !== "hour" ? d.getTime() - 1 : d.getTime(), interval);
 
   const activeValue = active !== null ? (to?.values[active] ?? 0) : 0;
   const activePrev = active !== null ? (to?.previous?.[active] ?? null) : null;
@@ -499,15 +622,28 @@ export function TrendChart({
   const brushable = !!onZoom && !!to && n > 1;
 
   return (
-    <div className={`@container relative [--gutter:34px] [--plot:170px] @[560px]:[--gutter:44px] @[560px]:[--plot:232px] ${className}`}>
+    <div
+      className={`@container relative [--gutter:34px] [--plot:170px] @[560px]:[--gutter:44px] @[560px]:[--plot:232px] ${className}`}
+    >
       <div ref={boxRef} className="relative" style={{ height: `calc(var(--plot) + ${AXIS}px)` }}>
         {/* The scale: hairlines at fixed heights, figures that roll to the new top. */}
         {Array.from({ length: STEPS + 1 }, (_, k) => 1 - k / STEPS).map((f) => (
-          <div key={f} aria-hidden="true" className="absolute inset-x-0" style={{ top: TOP + (plotH - TOP) * (1 - f) }}>
-            <span className="absolute left-0 top-0 -translate-y-1/2 whitespace-nowrap text-right text-[10.5px] leading-none tabular-nums text-muted-foreground" style={{ width: "calc(var(--gutter) - 10px)" }}>
+          <div
+            key={f}
+            aria-hidden="true"
+            className="absolute inset-x-0"
+            style={{ top: TOP + (plotH - TOP) * (1 - f) }}
+          >
+            <span
+              className="absolute left-0 top-0 -translate-y-1/2 whitespace-nowrap text-right text-[10.5px] leading-none tabular-nums text-muted-foreground"
+              style={{ width: "calc(var(--gutter) - 10px)" }}
+            >
               {to ? scale(f) : null}
             </span>
-            <div className={`border-t ${f === 0 ? "border-border" : "border-dashed border-border/80"}`} style={{ marginLeft: "var(--gutter)" }} />
+            <div
+              className={`border-t ${f === 0 ? "border-border" : "border-dashed border-border/80"}`}
+              style={{ marginLeft: "var(--gutter)" }}
+            />
           </div>
         ))}
 
@@ -537,18 +673,27 @@ export function TrendChart({
                 setKeyboard(false);
                 setActiveIndex(indexAt(ev.clientX));
               }}
-              onPointerDown={(ev) => ev.pointerType !== "mouse" && setActiveIndex(indexAt(ev.clientX))}
+              onPointerDown={(ev) =>
+                ev.pointerType !== "mouse" && setActiveIndex(indexAt(ev.clientX))
+              }
               onPointerLeave={(ev) => ev.pointerType === "mouse" && setActiveIndex(null)}
               className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             >
               <div
                 className="absolute inset-0"
                 style={{
-                  clipPath: arrived ? "inset(-12px -12px -12px -12px)" : "inset(-12px 100% -12px -12px)",
+                  clipPath: arrived
+                    ? "inset(-12px -12px -12px -12px)"
+                    : "inset(-12px 100% -12px -12px)",
                   transition: reduced ? "none" : `clip-path 1100ms ${EASE}`,
                 }}
               >
-                <svg aria-hidden="true" width={width} height={plotH} className="absolute inset-0 overflow-visible">
+                <svg
+                  aria-hidden="true"
+                  width={width}
+                  height={plotH}
+                  className="absolute inset-0 overflow-visible"
+                >
                   <defs>
                     <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
                       <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.16" />
@@ -561,8 +706,24 @@ export function TrendChart({
                       return (
                         <g key={li === layers.length - 1 ? "now" : "was"} opacity={alpha}>
                           <path d={d.area} fill={`url(#${gradientId})`} />
-                          <path d={d.solid} fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                          {d.dashed && <path d={d.dashed} fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeDasharray="3 5" />}
+                          <path
+                            d={d.solid}
+                            fill="none"
+                            stroke="var(--primary)"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                          {d.dashed && (
+                            <path
+                              d={d.dashed}
+                              fill="none"
+                              stroke="var(--primary)"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeDasharray="3 5"
+                            />
+                          )}
                         </g>
                       );
                     })}
@@ -574,7 +735,9 @@ export function TrendChart({
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0"
                 style={{
-                  clipPath: compareShown ? "inset(-12px -12px -12px -12px)" : "inset(-12px 100% -12px -12px)",
+                  clipPath: compareShown
+                    ? "inset(-12px -12px -12px -12px)"
+                    : "inset(-12px 100% -12px -12px)",
                   opacity: compareShown ? 1 : 0,
                   transition: reduced ? "none" : `clip-path 900ms ${EASE}, opacity 300ms ${EASE}`,
                 }}
@@ -585,7 +748,12 @@ export function TrendChart({
                       snap.previous ? (
                         <path
                           key={li === layers.length - 1 ? "now" : "was"}
-                          d={prevPath(snap, morph && from?.previous && li === layers.length - 1 ? lerpAll(from.previous, snap.previous, e) : snap.previous)}
+                          d={prevPath(
+                            snap,
+                            morph && from?.previous && li === layers.length - 1
+                              ? lerpAll(from.previous, snap.previous, e)
+                              : snap.previous,
+                          )}
                           opacity={alpha}
                           fill="none"
                           stroke="var(--muted-foreground)"
@@ -602,7 +770,12 @@ export function TrendChart({
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute top-0 w-px bg-foreground/15"
-                style={{ height: plotH, transform: `translateX(${ax}px)`, opacity: active !== null ? 1 : 0, transition: reduced ? "none" : `transform 240ms ${THROW}, opacity 180ms ${EASE}` }}
+                style={{
+                  height: plotH,
+                  transform: `translateX(${ax}px)`,
+                  opacity: active !== null ? 1 : 0,
+                  transition: reduced ? "none" : `transform 240ms ${THROW}, opacity 180ms ${EASE}`,
+                }}
               />
               <span
                 aria-hidden="true"
@@ -624,32 +797,60 @@ export function TrendChart({
                 }}
               >
                 <p className="whitespace-nowrap text-[11.5px] text-muted-foreground">
-                  <TextMorph>{active !== null && to ? words.title(to.buckets[active], to.interval) : " "}</TextMorph>
+                  <TextMorph>
+                    {active !== null && to ? words.title(to.buckets[active], to.interval) : " "}
+                  </TextMorph>
                 </p>
                 <p className="mt-1 flex items-baseline gap-1.5 whitespace-nowrap">
-                  <span data-slot="figure" className="text-[19px] font-semibold leading-none tracking-[-0.03em] tabular-nums">
-                    {active !== null && to?.missing?.[active] ? "Not rated" : kind === "duration" ? (
+                  <span
+                    data-slot="figure"
+                    className="text-[19px] font-semibold leading-none tracking-[-0.03em] tabular-nums"
+                  >
+                    {active !== null && to?.missing?.[active] ? (
+                      "Not rated"
+                    ) : kind === "duration" ? (
                       <TextMorph>{formatDuration(activeValue)}</TextMorph>
                     ) : (
-                      <NumberRoll value={activeValue} suffix={kind === "percent" ? "%" : ""} format={kind === "percent" ? WHOLE : (format ?? WHOLE)} locales={locale} duration={500} />
+                      <NumberRoll
+                        value={activeValue}
+                        suffix={kind === "percent" ? "%" : ""}
+                        format={kind === "percent" ? WHOLE : (format ?? WHOLE)}
+                        locales={locale}
+                        duration={500}
+                      />
                     )}
                   </span>
-                  {unit && !(active !== null && to?.missing?.[active]) && <span className="text-[12px] text-muted-foreground">{unit}</span>}
+                  {unit && !(active !== null && to?.missing?.[active]) && (
+                    <span className="text-[12px] text-muted-foreground">{unit}</span>
+                  )}
                 </p>
                 {activePrev !== null && (
                   <p className="mt-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11.5px] text-muted-foreground">
-                    <span aria-hidden="true" className="w-3 border-t border-dashed border-muted-foreground" />
+                    <span
+                      aria-hidden="true"
+                      className="w-3 border-t border-dashed border-muted-foreground"
+                    />
                     <span className="tabular-nums">{fmt(activePrev)}</span> {previousLabel}
                   </p>
                 )}
-                {noteText !== null && <Swap text={noteText} reduced={reduced} className="mt-1.5 border-t border-border pt-1.5 text-[11.5px] text-foreground" />}
+                {noteText !== null && (
+                  <Swap
+                    text={noteText}
+                    reduced={reduced}
+                    className="mt-1.5 border-t border-border pt-1.5 text-[11.5px] text-foreground"
+                  />
+                )}
               </div>
             </div>
           </TimeBrush>
         </div>
 
         {/* Along the bottom. */}
-        <div aria-hidden="true" className="pointer-events-none absolute right-0 [clip-path:inset(-4px_0)]" style={{ left: "var(--gutter)", top: plotH + 9, height: 16 }}>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 [clip-path:inset(-4px_0)]"
+          style={{ left: "var(--gutter)", top: plotH + 9, height: 16 }}
+        >
           {width > 0 &&
             layers.map(({ snap, alpha }, li) => (
               <div key={li === layers.length - 1 ? "now" : "was"} style={{ opacity: alpha }}>
@@ -678,25 +879,29 @@ export function TrendChart({
           : ""}
       </p>
       {to && (
-        <div className="sr-only"><table>
-          <caption>{label}</caption>
-          <thead>
-            <tr>
-              <th scope="col">Period</th>
-              <th scope="col">{unit ?? "Value"}</th>
-              {to.previous && <th scope="col">{previousLabel.replace(/^\w/, (c) => c.toUpperCase())}</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {to.buckets.map((b, i) => (
-              <tr key={`${b}:${i}`}>
-                <th scope="row">{words.title(b, to.interval)}</th>
-                <td>{to.missing?.[i] ? "Not rated" : fmt(to.values[i] ?? 0)}</td>
-                {to.previous && <td>{fmt(to.previous[i] ?? 0)}</td>}
+        <div className="sr-only">
+          <table>
+            <caption>{label}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Period</th>
+                <th scope="col">{unit ?? "Value"}</th>
+                {to.previous && (
+                  <th scope="col">{previousLabel.replace(/^\w/, (c) => c.toUpperCase())}</th>
+                )}
               </tr>
-            ))}
-          </tbody>
-        </table></div>
+            </thead>
+            <tbody>
+              {to.buckets.map((b, i) => (
+                <tr key={`${b}:${i}`}>
+                  <th scope="row">{words.title(b, to.interval)}</th>
+                  <td>{to.missing?.[i] ? "Not rated" : fmt(to.values[i] ?? 0)}</td>
+                  {to.previous && <td>{fmt(to.previous[i] ?? 0)}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

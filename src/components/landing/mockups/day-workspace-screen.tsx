@@ -24,7 +24,9 @@ export function DayWorkspaceScreen({ plan }: { plan: LandingPlanData }) {
       <div className="border-b border-border px-[1em] pb-[0.7em] pt-[0.9em]">
         <div className="flex flex-wrap items-end justify-between gap-[0.5em]">
           <div>
-            <p className={MOCK_LABEL}>{day.dayType} · day {day.day} of 50</p>
+            <p className={MOCK_LABEL}>
+              {day.dayType} · day {day.day} of 50
+            </p>
             <h3 className="mt-[0.15em] text-[1.7em] font-[450] tracking-[-0.03em] text-foreground">
               Day {day.day}
             </h3>
@@ -58,9 +60,7 @@ export function DayWorkspaceScreen({ plan }: { plan: LandingPlanData }) {
                   className="size-[0.7em] shrink-0 rounded-[2px] border border-border"
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[0.86em] text-foreground">
-                    {task.name}
-                  </span>
+                  <span className="block truncate text-[0.86em] text-foreground">{task.name}</span>
                   <span className="block text-[0.72em] text-muted-foreground">
                     {task.questions} Q · {task.marks} marks
                   </span>
@@ -82,12 +82,14 @@ export function DayWorkspaceScreen({ plan }: { plan: LandingPlanData }) {
         </section>
 
         <div className="flex flex-col gap-[0.7em]">
-          <section className={cn("rounded-xl bg-card px-[0.85em] py-[0.7em] shadow-[inset_0_0_0_1px_var(--border)]")}>
+          <section
+            className={cn(
+              "rounded-xl bg-card px-[0.85em] py-[0.7em] shadow-[inset_0_0_0_1px_var(--border)]",
+            )}
+          >
             <div className="flex items-baseline justify-between">
               <h4 className="text-[1.02em] font-[450] text-foreground">Daily checklist</h4>
-              <span className="text-[0.72em] text-muted-foreground">
-                0/{day.checklist.length}
-              </span>
+              <span className="text-[0.72em] text-muted-foreground">0/{day.checklist.length}</span>
             </div>
             <p className="mt-[0.15em] text-[0.75em] text-muted-foreground">
               The plan&apos;s four habits for every study day.
@@ -111,8 +113,8 @@ export function DayWorkspaceScreen({ plan }: { plan: LandingPlanData }) {
           <section className="rounded-xl bg-card px-[0.85em] py-[0.7em] shadow-[inset_0_0_0_1px_var(--border)]">
             <h4 className="text-[1.02em] font-[450] text-foreground">Revision</h4>
             <p className="mt-[0.15em] text-[0.75em] leading-snug text-muted-foreground">
-              Same day: re-solve wrong and unattempted questions without seeing
-              solutions; note tricks and formulas.
+              Same day: re-solve wrong and unattempted questions without seeing solutions; note
+              tricks and formulas.
             </p>
             <div className="mt-[0.45em] flex items-center gap-[0.4em]">
               <MockChip tone="warning">Rev-1</MockChip>

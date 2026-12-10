@@ -6,35 +6,35 @@
 
 ## 1. Project detection
 
-| Property | Detected value |
-|---|---|
-| Type | Single Next.js application (no monorepo, no published packages) |
-| Framework | Next.js **16.4.6** (App Router, `src/` dir, `src/proxy.ts` edge proxy) |
-| Runtime | Node 22 in CI (`.github/workflows/ci.yml`); Node 24 in sandbox; README pins Node 22.20+/24 |
-| Package manager | **npm** (`package-lock.json` is the only tracked lockfile; `bun.lock` is untracked sandbox residue) |
-| TypeScript | 5.9, `strict: true`, `moduleResolution: bundler`, `paths: {"@/*": ["./src/*"]}` |
-| Styling | Tailwind CSS **v4** (CSS-first, no `tailwind.config.*`), `@theme inline` bridge in `src/app/globals.css` (800 lines), 2 CSS modules, 21 hoisted `<style>` blocks |
-| Component libs | Hand-rolled Hairline-style primitives (no Radix), `@base-ui/react` (1 consumer: `ui/scroll-area.tsx`), `components.json` with `@animateicons`/`@hairline`/`@dashboardblocks` registries |
-| Icons | `@animateicons/react` via a single facade `src/components/icon.tsx` (123 names); `lucide-react` leaking into 11 files; `google-glyph.tsx` brand mark |
-| Database | PostgreSQL on **Neon** via Prisma **7.10.1** driver adapters (`@prisma/adapter-neon` default, `@prisma/adapter-pg` behind `DATABASE_DRIVER=pg`); single schema `ssc_insight`; 24 models; 25 migrations |
-| Auth | Neon Auth (`@neondatabase/auth` 0.7-beta, better-auth wire) + `src/proxy.ts` gates + per-route `requireUser()` + `DEV_AUTH_BYPASS` local bypass |
-| Storage | Hand-rolled S3-compatible client for Backblaze B2 (SigV4 signer, no AWS SDK) in `src/lib/storage/` |
-| CI | GitHub Actions: `npm ci` → `prisma generate` → `next typegen` → typecheck → lint → test → build |
-| Deployment | Vercel (`vercel.json` with 3 cron jobs: trash/error-log/storage cleanup); `.vercelignore` |
-| Tests | Node test runner via `tsx --test tests/*.test.ts` — **99 test files, 1023 tests** |
-| Tooling present | ESLint 9 flat config, `scripts/check-env.ts` doctor, `scripts/check-ui-tokens.ts` token gate, graphify knowledge-graph toolchain |
-| Tooling missing | Prettier, EditorConfig, Husky/lint-staged, Storybook, commit linting, format scripts, coverage config |
-| MCP config | `.mcp.json` tracks `aicanvas`, `animateicons`, `backblaze-b2`, `hairline-ui` (http), `next-devtools`, `shadcn` |
+| Property        | Detected value                                                                                                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Type            | Single Next.js application (no monorepo, no published packages)                                                                                                                                        |
+| Framework       | Next.js **16.4.6** (App Router, `src/` dir, `src/proxy.ts` edge proxy)                                                                                                                                 |
+| Runtime         | Node 22 in CI (`.github/workflows/ci.yml`); Node 24 in sandbox; README pins Node 22.20+/24                                                                                                             |
+| Package manager | **npm** (`package-lock.json` is the only tracked lockfile; `bun.lock` is untracked sandbox residue)                                                                                                    |
+| TypeScript      | 5.9, `strict: true`, `moduleResolution: bundler`, `paths: {"@/*": ["./src/*"]}`                                                                                                                        |
+| Styling         | Tailwind CSS **v4** (CSS-first, no `tailwind.config.*`), `@theme inline` bridge in `src/app/globals.css` (800 lines), 2 CSS modules, 21 hoisted `<style>` blocks                                       |
+| Component libs  | Hand-rolled Hairline-style primitives (no Radix), `@base-ui/react` (1 consumer: `ui/scroll-area.tsx`), `components.json` with `@animateicons`/`@hairline`/`@dashboardblocks` registries                |
+| Icons           | `@animateicons/react` via a single facade `src/components/icon.tsx` (123 names); `lucide-react` leaking into 11 files; `google-glyph.tsx` brand mark                                                   |
+| Database        | PostgreSQL on **Neon** via Prisma **7.10.1** driver adapters (`@prisma/adapter-neon` default, `@prisma/adapter-pg` behind `DATABASE_DRIVER=pg`); single schema `ssc_insight`; 24 models; 25 migrations |
+| Auth            | Neon Auth (`@neondatabase/auth` 0.7-beta, better-auth wire) + `src/proxy.ts` gates + per-route `requireUser()` + `DEV_AUTH_BYPASS` local bypass                                                        |
+| Storage         | Hand-rolled S3-compatible client for Backblaze B2 (SigV4 signer, no AWS SDK) in `src/lib/storage/`                                                                                                     |
+| CI              | GitHub Actions: `npm ci` → `prisma generate` → `next typegen` → typecheck → lint → test → build                                                                                                        |
+| Deployment      | Vercel (`vercel.json` with 3 cron jobs: trash/error-log/storage cleanup); `.vercelignore`                                                                                                              |
+| Tests           | Node test runner via `tsx --test tests/*.test.ts` — **99 test files, 1023 tests**                                                                                                                      |
+| Tooling present | ESLint 9 flat config, `scripts/check-env.ts` doctor, `scripts/check-ui-tokens.ts` token gate, graphify knowledge-graph toolchain                                                                       |
+| Tooling missing | Prettier, EditorConfig, Husky/lint-staged, Storybook, commit linting, format scripts, coverage config                                                                                                  |
+| MCP config      | `.mcp.json` tracks `aicanvas`, `animateicons`, `backblaze-b2`, `hairline-ui` (http), `next-devtools`, `shadcn`                                                                                         |
 
 ## 2. Baseline verification (actual results, pre-change)
 
-| Check | Command | Result |
-|---|---|---|
-| Install | `npm ci` | **Pass** (762 packages; `postinstall` ran `prisma generate`) |
-| Typecheck | `npm run typecheck` | **Pass** (0 errors) |
-| Lint | `npm run lint` | **Pass** — 0 errors, **14 pre-existing warnings** (unused vars in `tools/` + `skills/` scripts) |
-| Tests | `npm test` | **Pass** — 1023/1023 (5 suites, 40.8s) |
-| Build | `npm run build` | See `plan.md` §0 (run in background; result recorded there) |
+| Check     | Command             | Result                                                                                          |
+| --------- | ------------------- | ----------------------------------------------------------------------------------------------- |
+| Install   | `npm ci`            | **Pass** (762 packages; `postinstall` ran `prisma generate`)                                    |
+| Typecheck | `npm run typecheck` | **Pass** (0 errors)                                                                             |
+| Lint      | `npm run lint`      | **Pass** — 0 errors, **14 pre-existing warnings** (unused vars in `tools/` + `skills/` scripts) |
+| Tests     | `npm test`          | **Pass** — 1023/1023 (5 suites, 40.8s)                                                          |
+| Build     | `npm run build`     | See `plan.md` §0 (run in background; result recorded there)                                     |
 
 Pre-existing failures: **none blocking.** The 14 lint warnings are recorded as the pre-existing baseline; they must not grow.
 

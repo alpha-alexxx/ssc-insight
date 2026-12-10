@@ -12,8 +12,7 @@ import { StorageRoute } from "./_storage/storage-route";
 
 export const dynamic = "force-dynamic";
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * `/storage` — the cloud library: the ledger that says how full it is, the
@@ -50,14 +49,10 @@ export default async function StoragePage({
   const params = await searchParams;
 
   const claimed =
-    typeof params.folder === "string" && UUID.test(params.folder)
-      ? params.folder
-      : null;
+    typeof params.folder === "string" && UUID.test(params.folder) ? params.folder : null;
 
   const folder =
-    claimed && config.enabled
-      ? ((await getOwnedFolder(userId, claimed))?.id ?? null)
-      : null;
+    claimed && config.enabled ? ((await getOwnedFolder(userId, claimed))?.id ?? null) : null;
 
   const location = resolveStorageUrl({ ...params, folder });
   const scope = listingScope(location);

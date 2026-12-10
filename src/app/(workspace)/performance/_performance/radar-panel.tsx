@@ -66,30 +66,20 @@ export function RadarPanel({ analytics }: { analytics: Analytics }) {
   const ranked = [...populated].sort((a, b) => b.percentage - a.percentage);
   const top = ranked[0];
   const bottom = ranked[ranked.length - 1];
-  const spread =
-    top && bottom && populated.length >= 2
-      ? top.percentage - bottom.percentage
-      : 0;
+  const spread = top && bottom && populated.length >= 2 ? top.percentage - bottom.percentage : 0;
   const empty = axes.filter((axis) => axis.percentage == null);
 
-  const angle = (index: number) =>
-    (Math.PI * 2 * index) / Math.max(1, axes.length) - Math.PI / 2;
+  const angle = (index: number) => (Math.PI * 2 * index) / Math.max(1, axes.length) - Math.PI / 2;
   const pointAt = (index: number, radius: number) => [
     CX + Math.cos(angle(index)) * radius,
     CY + Math.sin(angle(index)) * radius,
   ];
   const radiusOf = (axis: Axis) =>
     axis.percentage == null ? 0 : Math.max(4, (axis.percentage / 100) * R);
-  const polygon = axes
-    .map((axis, i) => pointAt(i, radiusOf(axis)).join(","))
-    .join(" ");
+  const polygon = axes.map((axis, i) => pointAt(i, radiusOf(axis)).join(",")).join(" ");
 
   return (
-    <Panel
-      icon="target"
-      title="The shape"
-      description="Score percentage per series in this scope."
-    >
+    <Panel icon="target" title="The shape" description="Score percentage per series in this scope.">
       <div className="@container h-full">
         <div className="grid h-full grid-cols-1 items-center gap-5 @xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] @xl:gap-6">
           <svg
@@ -111,14 +101,7 @@ export function RadarPanel({ analytics }: { analytics: Analytics }) {
                 strokeDasharray="3 4"
               />
             ))}
-            <circle
-              cx={CX}
-              cy={CY}
-              r={R}
-              fill="none"
-              stroke="var(--border)"
-              strokeWidth="1"
-            />
+            <circle cx={CX} cy={CY} r={R} fill="none" stroke="var(--border)" strokeWidth="1" />
             {/* scale labels on the top axis */}
             <text
               x={CX + 4}
@@ -211,9 +194,7 @@ export function RadarPanel({ analytics }: { analytics: Analytics }) {
                   <text
                     x={lx}
                     y={ly + 3}
-                    textAnchor={
-                      Math.abs(cos) < 0.3 ? "middle" : cos > 0 ? "start" : "end"
-                    }
+                    textAnchor={Math.abs(cos) < 0.3 ? "middle" : cos > 0 ? "start" : "end"}
                     className="fill-muted-foreground text-[11px] font-medium"
                   >
                     {axis.short}
@@ -231,10 +212,7 @@ export function RadarPanel({ analytics }: { analytics: Analytics }) {
 
           <div className="min-w-0 space-y-4">
             {/* ranked series — the numbers behind the polygon */}
-            <ol
-              aria-label="Series ranked by score percentage"
-              className="space-y-2.5"
-            >
+            <ol aria-label="Series ranked by score percentage" className="space-y-2.5">
               {ranked.map((axis, i) => (
                 <li key={axis.id} className="min-w-0">
                   <div className="flex items-center gap-2 text-[12.5px]">
@@ -278,29 +256,29 @@ export function RadarPanel({ analytics }: { analytics: Analytics }) {
             <InsightCallout title="Reading the shape">
               {populated.length === 0 ? (
                 <>
-                  Nothing has been attempted in this scope yet, so there is no
-                  shape to read — the radar fills as results arrive.
+                  Nothing has been attempted in this scope yet, so there is no shape to read — the
+                  radar fills as results arrive.
                 </>
               ) : populated.length === 1 || spread <= 0.5 ? (
                 <>
                   {top ? (
                     <>
-                      {top.short} holds the profile at {n(top.percentage)}% —
-                      one level, no spread worth acting on yet.
+                      {top.short} holds the profile at {n(top.percentage)}% — one level, no spread
+                      worth acting on yet.
                     </>
                   ) : null}
                 </>
               ) : (
                 <>
-                  {top?.short} leads {bottom?.short} by {n(spread)} points. The
-                  low vertex is where the next sectional pays most.
+                  {top?.short} leads {bottom?.short} by {n(spread)} points. The low vertex is where
+                  the next sectional pays most.
                 </>
               )}
             </InsightCallout>
             {empty.length > 0 ? (
               <p className="text-[11px] leading-relaxed text-muted-foreground">
-                No results yet for {empty.map((axis) => axis.short).join(", ")}{" "}
-                — drawn as an honest blank, never a zero.
+                No results yet for {empty.map((axis) => axis.short).join(", ")} — drawn as an honest
+                blank, never a zero.
               </p>
             ) : null}
           </div>

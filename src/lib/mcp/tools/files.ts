@@ -35,21 +35,17 @@ function requireStorage() {
 }
 
 const listSchema = z.object({
-  folderId: z
-    .uuid()
-    .nullable()
-    .optional()
-    .describe("A folder to list; omit for the library root."),
+  folderId: z.uuid().nullable().optional().describe("A folder to list; omit for the library root."),
   q: z.string().max(120).optional().describe("Search filename text; always spans the library."),
   kind: z
     .string()
     .max(40)
     .optional()
-    .describe("A kind (image, pdf, doc, sheet, text, video, audio, archive) or a bucket (documents, images, videos, audio, others)."),
+    .describe(
+      "A kind (image, pdf, doc, sheet, text, video, audio, archive) or a bucket (documents, images, videos, audio, others).",
+    ),
   source: z.enum(CLOUD_FILE_SOURCES).optional(),
-  sort: z
-    .enum(["newest", "oldest", "name", "nameDesc", "largest", "smallest"])
-    .optional(),
+  sort: z.enum(["newest", "oldest", "name", "nameDesc", "largest", "smallest"]).optional(),
   cursor: z.string().max(400).optional().describe("The nextCursor from the previous page."),
   limit: z.number().int().min(1).max(50).default(20),
   everywhere: z
@@ -117,11 +113,7 @@ export const getFileLink = {
     const config = requireStorage();
     const file = await getOwnedFile(ctx.userId, input.fileId);
     if (!file)
-      throw new StorageError(
-        "STORAGE_NOT_FOUND",
-        "That file is no longer in cloud storage.",
-        404,
-      );
+      throw new StorageError("STORAGE_NOT_FOUND", "That file is no longer in cloud storage.", 404);
 
     const ttlSeconds = Math.min(config.signedUrlTtlSeconds, MAX_LINK_TTL_SECONDS);
     return {

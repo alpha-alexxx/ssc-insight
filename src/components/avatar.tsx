@@ -29,19 +29,36 @@ export interface AvatarProps extends Omit<React.HTMLAttributes<HTMLSpanElement>,
 }
 
 const PX: Record<AvatarSize, number> = { xs: 20, sm: 28, md: 36, lg: 48 };
-const STATUS: Record<AvatarStatus, string> = { online: "bg-success", away: "bg-warning", busy: "bg-destructive", offline: "bg-muted-foreground/50" };
+const STATUS: Record<AvatarStatus, string> = {
+  online: "bg-success",
+  away: "bg-warning",
+  busy: "bg-destructive",
+  offline: "bg-muted-foreground/50",
+};
 
 export function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+  return (
+    (parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")
+  ).toUpperCase();
 }
 
-export function Avatar({ name, src, size = "md", status, shape = "circle", className = "", style, ...props }: AvatarProps) {
+export function Avatar({
+  name,
+  src,
+  size = "md",
+  status,
+  shape = "circle",
+  className = "",
+  style,
+  ...props
+}: AvatarProps) {
   const reduced = useInteractionReducedMotion();
   const [loaded, setLoaded] = React.useState<string | null>(null);
   const ready = !!src && loaded === src;
   const px = PX[size];
-  const radius = shape === "circle" ? "rounded-full" : px >= 36 ? "rounded-[10px]" : "rounded-[7px]";
+  const radius =
+    shape === "circle" ? "rounded-full" : px >= 36 ? "rounded-[10px]" : "rounded-[7px]";
 
   return (
     <span
@@ -51,7 +68,10 @@ export function Avatar({ name, src, size = "md", status, shape = "circle", class
       style={{ width: px, height: px, ...style }}
       {...props}
     >
-      <span className={`absolute inset-0 flex items-center justify-center overflow-hidden bg-muted font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] ${radius}`} style={{ fontSize: Math.round(px * 0.38) }}>
+      <span
+        className={`absolute inset-0 flex items-center justify-center overflow-hidden bg-muted font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] ${radius}`}
+        style={{ fontSize: Math.round(px * 0.38) }}
+      >
         {initials(name)}
         {src && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -69,7 +89,9 @@ export function Avatar({ name, src, size = "md", status, shape = "circle", class
               opacity: ready ? 1 : 0,
               filter: ready || reduced ? "none" : "blur(6px)",
               scale: ready || reduced ? "1" : "1.08",
-              transition: reduced ? "opacity 150ms" : `opacity 360ms ${EASE_OUT}, filter 420ms ${EASE_OUT}, scale 520ms ${EASE_OUT}`,
+              transition: reduced
+                ? "opacity 150ms"
+                : `opacity 360ms ${EASE_OUT}, filter 420ms ${EASE_OUT}, scale 520ms ${EASE_OUT}`,
             }}
           />
         )}
@@ -78,7 +100,10 @@ export function Avatar({ name, src, size = "md", status, shape = "circle", class
         <span
           aria-hidden="true"
           className={`absolute bottom-0 right-0 rounded-full shadow-[0_0_0_2px_var(--background)] transition-colors duration-300 ${STATUS[status]}`}
-          style={{ width: Math.max(6, Math.round(px * 0.26)), height: Math.max(6, Math.round(px * 0.26)) }}
+          style={{
+            width: Math.max(6, Math.round(px * 0.26)),
+            height: Math.max(6, Math.round(px * 0.26)),
+          }}
         />
       )}
     </span>
@@ -116,7 +141,11 @@ export function AvatarGroup({ people, max = 4, size = "sm", className = "" }: Av
           // A block-level wrapper the size of the face, so the cut-out ring is a true circle
           // and every face (and the +N) sits on the same line.
           className="relative flex shrink-0 rounded-full shadow-[0_0_0_2px_var(--background)]"
-          style={{ marginLeft: i ? gap : 0, zIndex: shown.length - i, transition: reduced ? "none" : `margin-left 380ms ${EASE_OUT} ${i * 20}ms` }}
+          style={{
+            marginLeft: i ? gap : 0,
+            zIndex: shown.length - i,
+            transition: reduced ? "none" : `margin-left 380ms ${EASE_OUT} ${i * 20}ms`,
+          }}
         >
           <Avatar name={p.name} src={p.src} size={size} />
         </span>
@@ -124,7 +153,13 @@ export function AvatarGroup({ people, max = 4, size = "sm", className = "" }: Av
       {rest > 0 && (
         <span
           className="relative flex shrink-0 items-center justify-center rounded-full bg-muted font-medium tabular-nums text-muted-foreground shadow-[inset_0_0_0_1px_var(--border),0_0_0_2px_var(--background)]"
-          style={{ width: px, height: px, fontSize: Math.round(px * 0.34), marginLeft: gap, transition: reduced ? "none" : `margin-left 380ms ${EASE_OUT} ${shown.length * 20}ms` }}
+          style={{
+            width: px,
+            height: px,
+            fontSize: Math.round(px * 0.34),
+            marginLeft: gap,
+            transition: reduced ? "none" : `margin-left 380ms ${EASE_OUT} ${shown.length * 20}ms`,
+          }}
           aria-label={`and ${rest} more`}
         >
           +<NumberRoll value={rest} />

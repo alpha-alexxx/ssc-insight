@@ -33,8 +33,7 @@ export default async function AddPage({
   await prefetchInto(queryClient, [
     {
       key: attemptKeys.full(),
-      load: async () =>
-        (await loadScopedAttemptsOrNull(userId, ctx)) ?? undefined,
+      load: async () => (await loadScopedAttemptsOrNull(userId, ctx)) ?? undefined,
     },
     ...(id
       ? [

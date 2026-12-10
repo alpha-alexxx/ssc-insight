@@ -31,14 +31,16 @@ export const metadata: Metadata = {
  *   to graphite.
  * Toasts come from Hairline's toast-stack (toast() is module-level).
  */
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
         {/* Blocking inline script: resolves palette before first paint. */}
-        <Script id="ssc-theme-prefs" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: THEME_PREFS_SCRIPT }} />
+        <Script
+          id="ssc-theme-prefs"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: THEME_PREFS_SCRIPT }}
+        />
         <ThemeProvider
           attribute="class"
           storageKey="ssc.theme"

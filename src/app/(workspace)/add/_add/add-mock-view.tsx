@@ -42,9 +42,7 @@ export function AddMockView({
     : isIsoDate(dateParam)
       ? dateParam
       : undefined;
-  const nameParam = prefill
-    ? ""
-    : (params.get("name") ?? "").trim().slice(0, 150);
+  const nameParam = prefill ? "" : (params.get("name") ?? "").trim().slice(0, 150);
   const initialName = nameParam || undefined;
   const returnTo = safeWorkspaceReturnTo(params.get("returnTo"));
   return (

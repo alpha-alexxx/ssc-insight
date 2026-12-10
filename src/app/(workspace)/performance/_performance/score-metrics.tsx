@@ -67,18 +67,12 @@ export function ScoreMetrics({ analytics }: { analytics: Analytics }) {
       ? {
           grid: "grid-cols-2 sm:grid-cols-6 xl:grid-cols-5",
           span: (i: number) =>
-            cn(
-              i === 4 && "col-span-2",
-              i < 3 ? "sm:col-span-2" : "sm:col-span-3",
-              "xl:col-span-1",
-            ),
+            cn(i === 4 && "col-span-2", i < 3 ? "sm:col-span-2" : "sm:col-span-3", "xl:col-span-1"),
         }
       : {
           grid: "grid-cols-2 lg:grid-cols-4",
           span: (i: number) =>
-            count % 2 === 1 && i === count - 1
-              ? "col-span-2 lg:col-span-1"
-              : "",
+            count % 2 === 1 && i === count - 1 ? "col-span-2 lg:col-span-1" : "",
         };
 
   const cells = [
@@ -88,9 +82,7 @@ export function ScoreMetrics({ analytics }: { analytics: Analytics }) {
       icon: "history" as const,
       ...latestFigure,
       delta: deltaEntry,
-      hint: latest
-        ? `${dateLabel(latest.date)} · ${n(latest.percentage)}%`
-        : "Log a mock to begin",
+      hint: latest ? `${dateLabel(latest.date)} · ${n(latest.percentage)}%` : "Log a mock to begin",
       tone: undefined,
     },
     {
@@ -116,10 +108,7 @@ export function ScoreMetrics({ analytics }: { analytics: Analytics }) {
       label: "Accuracy",
       icon: "success" as const,
       value: accuracy.value == null ? "—" : `${n(accuracy.value)}%`,
-      roll:
-        accuracy.value == null
-          ? null
-          : { value: accuracy.value, suffix: "%" },
+      roll: accuracy.value == null ? null : { value: accuracy.value, suffix: "%" },
       delta: null,
       hint: accuracy.hint,
       tone: undefined,

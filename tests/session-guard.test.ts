@@ -36,10 +36,7 @@ test("the verified workspace renders unconditionally — a re-check never hides 
 test("a network failure during a re-check does not block the session", () => {
   const catchBlock = guard.match(/catch \{([\s\S]*?)\} finally/);
   assert.ok(catchBlock, "the re-check catch block exists");
-  assert.ok(
-    !/setBlocked\(true\)/.test(catchBlock[1]),
-    "a dropped request is not a logout",
-  );
+  assert.ok(!/setBlocked\(true\)/.test(catchBlock[1]), "a dropped request is not a logout");
 });
 
 test("the periodic re-check itself is kept", () => {

@@ -90,11 +90,20 @@ export class FetchEngine {
   play(clip: Clip) {
     if (this.clip === clip) return;
     this.clip = clip;
-    playStrip(this.parts.sprite as HTMLElement | null, { src: ART[clip], frames: F.clips[clip].frames, fps: F.clips[clip].fps, size: FRAME, reduced: this.reduced });
+    playStrip(this.parts.sprite as HTMLElement | null, {
+      src: ART[clip],
+      frames: F.clips[clip].frames,
+      fps: F.clips[clip].fps,
+      size: FRAME,
+      reduced: this.reduced,
+    });
   }
 
   place(x: number, flip: number) {
-    (this.parts.dog as HTMLElement | null)?.style.setProperty("transform", `translateX(${(x - FRAME / 2).toFixed(1)}px) scaleX(${flip})`);
+    (this.parts.dog as HTMLElement | null)?.style.setProperty(
+      "transform",
+      `translateX(${(x - FRAME / 2).toFixed(1)}px) scaleX(${flip})`,
+    );
   }
 
   sniff() {
@@ -168,7 +177,17 @@ export class FetchEngine {
   }
 }
 
-export function Fetch({ reduced, ref, children, className = "" }: { reduced: boolean; ref?: React.Ref<FetchHandle>; children?: React.ReactNode; className?: string }) {
+export function Fetch({
+  reduced,
+  ref,
+  children,
+  className = "",
+}: {
+  reduced: boolean;
+  ref?: React.Ref<FetchHandle>;
+  children?: React.ReactNode;
+  className?: string;
+}) {
   const [engine] = React.useState(() => new FetchEngine());
 
   React.useLayoutEffect(() => {
@@ -176,13 +195,30 @@ export function Fetch({ reduced, ref, children, className = "" }: { reduced: boo
     return () => engine.destroy();
   }, [engine, reduced]);
 
-  React.useImperativeHandle(ref, () => ({ sniff: () => engine.sniff(), go: () => engine.go(), back: (c) => engine.back(c) }), [engine]);
+  React.useImperativeHandle(
+    ref,
+    () => ({ sniff: () => engine.sniff(), go: () => engine.go(), back: (c) => engine.back(c) }),
+    [engine],
+  );
 
   return (
-    <div ref={engine.part("host")} aria-hidden="true" className={`relative w-full ${className}`} style={{ aspectRatio: `${W} / ${H}` }}>
-      <div ref={engine.part("scene")} className="absolute left-0 top-0 origin-top-left" style={{ width: W, height: H }}>
+    <div
+      ref={engine.part("host")}
+      aria-hidden="true"
+      className={`relative w-full ${className}`}
+      style={{ aspectRatio: `${W} / ${H}` }}
+    >
+      <div
+        ref={engine.part("scene")}
+        className="absolute left-0 top-0 origin-top-left"
+        style={{ width: W, height: H }}
+      >
         {children}
-        <div ref={engine.part("dog")} className="absolute left-0 will-change-transform" style={{ top: 154 - FRAME, width: FRAME, height: FRAME }}>
+        <div
+          ref={engine.part("dog")}
+          className="absolute left-0 will-change-transform"
+          style={{ top: 154 - FRAME, width: FRAME, height: FRAME }}
+        >
           <div ref={engine.part("sprite")} className="size-full" />
         </div>
       </div>

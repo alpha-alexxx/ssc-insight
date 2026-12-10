@@ -1,10 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  attemptData,
-  attemptWhere,
-  toAttempt,
-} from "../src/lib/attempt-persistence";
+import { attemptData, attemptWhere, toAttempt } from "../src/lib/attempt-persistence";
 import { attemptSchemaFor, totals } from "../src/lib/domain";
 import { T2 } from "./fixtures/exam";
 

@@ -57,9 +57,7 @@ export function AiPanel() {
           <ul className="mt-[0.35em] list-disc pl-[1.1em] text-muted-foreground">
             <li>
               Your last full mock reached{" "}
-              <span className="font-medium text-foreground">
-                {s.latestPercentage.toFixed(1)}%
-              </span>{" "}
+              <span className="font-medium text-foreground">{s.latestPercentage.toFixed(1)}%</span>{" "}
               — {Math.abs(s.gapToTarget).toFixed(1)} points under target.
             </li>
             <li>
@@ -72,8 +70,7 @@ export function AiPanel() {
             </li>
           </ul>
           <p className="mt-[0.45em] text-muted-foreground">
-            A short sectional this week would test whether the gap is recall or
-            time.
+            A short sectional this week would test whether the gap is recall or time.
           </p>
         </div>
         <div className="flex items-center gap-[0.35em] text-[0.75em] text-muted-foreground">
@@ -83,8 +80,8 @@ export function AiPanel() {
       </div>
 
       <div className="border-t border-border px-[1em] py-[0.55em] text-[0.72em] leading-snug text-muted-foreground">
-        Notes, email and user identity are never sent. The coach never creates,
-        edits or schedules anything.
+        Notes, email and user identity are never sent. The coach never creates, edits or schedules
+        anything.
       </div>
       <div className="mx-[1em] mb-[0.9em] flex items-center justify-between rounded-full px-[0.6em] py-[0.4em] text-[0.78em] text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">
         Ask about a mock, a weak subject, or what to do next…

@@ -41,8 +41,7 @@ export default async function CalendarPage() {
     },
     {
       key: attemptKeys.full(),
-      load: async () =>
-        (await loadScopedAttemptsOrNull(userId, ctx)) ?? undefined,
+      load: async () => (await loadScopedAttemptsOrNull(userId, ctx)) ?? undefined,
     },
   ]);
 

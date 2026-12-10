@@ -57,19 +57,14 @@ export function StatusMark({
           strokeWidth="1.7"
           strokeLinejoin="round"
           fill={
-            status === "completed"
-              ? "color-mix(in oklab, currentColor 16%, transparent)"
-              : "none"
+            status === "completed" ? "color-mix(in oklab, currentColor 16%, transparent)" : "none"
           }
           opacity={status === "todo" ? 0.75 : 1}
           style={{
-            transition:
-              "d 300ms var(--ease-out-soft, cubic-bezier(.22,1,.36,1)), opacity 200ms",
+            transition: "d 300ms var(--ease-out-soft, cubic-bezier(.22,1,.36,1)), opacity 200ms",
           }}
         />
-        {status === "in_progress" ? (
-          <circle cx="12" cy="12" r="2.1" fill="currentColor" />
-        ) : null}
+        {status === "in_progress" ? <circle cx="12" cy="12" r="2.1" fill="currentColor" /> : null}
         {status === "completed" ? (
           <path
             d="M7.6 12.3 10.8 15.5 16.5 9"
@@ -81,12 +76,7 @@ export function StatusMark({
         ) : null}
         {status === "overdue" ? (
           <>
-            <path
-              d="M12 10v4.4"
-              stroke="currentColor"
-              strokeWidth="1.9"
-              strokeLinecap="round"
-            />
+            <path d="M12 10v4.4" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
             <circle cx="12" cy="17" r="1.05" fill="currentColor" />
           </>
         ) : null}

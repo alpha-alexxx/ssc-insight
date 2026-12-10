@@ -9,11 +9,7 @@ import { PlainIcon } from "@/components/icon";
 import { Select } from "@/components/select";
 import { Sheet } from "@/components/sheet";
 import { Skeleton } from "@/components/skeleton";
-import {
-  istTodayIso,
-  linkHost,
-  safeHttpUrlCore,
-} from "@/lib/plan/view-model";
+import { istTodayIso, linkHost, safeHttpUrlCore } from "@/lib/plan/view-model";
 import { cn } from "@/lib/utils";
 import { shortDate as dateLabel, longDate } from "@/lib/format";
 import { PersonalCalendar } from "./personal-calendar";
@@ -46,14 +42,7 @@ type Response = {
   limit: number;
   counts: Record<string, number>;
 };
-type View =
-  | "day"
-  | "today"
-  | "overdue"
-  | "upcoming"
-  | "all"
-  | "needsdate"
-  | "completed";
+type View = "day" | "today" | "overdue" | "upcoming" | "all" | "needsdate" | "completed";
 const VIEWS: { id: View; label: string }[] = [
   { id: "day", label: "Selected day" },
   { id: "today", label: "Today" },
@@ -69,7 +58,12 @@ const VIEWS: { id: View; label: string }[] = [
 const TASK_CATEGORIES: { id: string; label: string; icon: string; tile: string }[] = [
   { id: "practice", label: "Practice", icon: "file", tile: "bg-primary/10 text-primary" },
   { id: "revision", label: "Revision", icon: "refresh", tile: "bg-warning/10 text-warning" },
-  { id: "error_review", label: "Error review", icon: "warning", tile: "bg-destructive/10 text-destructive" },
+  {
+    id: "error_review",
+    label: "Error review",
+    icon: "warning",
+    tile: "bg-destructive/10 text-destructive",
+  },
   { id: "notes", label: "Notes", icon: "fileCheck", tile: "bg-success/10 text-success" },
   { id: "formula", label: "Formula sheet", icon: "quant", tile: "bg-primary/10 text-primary" },
   { id: "other", label: "Custom", icon: "layers", tile: "bg-muted text-muted-foreground" },
@@ -109,9 +103,7 @@ export function PersonalTodos({
   onChanged?: () => void;
   aiAction?: React.ReactNode;
 }) {
-  const [internalDate, setInternalDate] = useState(
-    initialDate ?? istTodayIso(),
-  );
+  const [internalDate, setInternalDate] = useState(initialDate ?? istTodayIso());
   /** Controlled when the dashboard's day stepper drives this panel. */
   const date = focusDate ?? internalDate;
   const [view, setView] = useState<View>("day");
@@ -134,9 +126,7 @@ export function PersonalTodos({
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   /** Pending bulk confirm: "selected" ids or "all" matching the query. */
-  const [bulkConfirm, setBulkConfirm] = useState<null | "selected" | "all">(
-    null,
-  );
+  const [bulkConfirm, setBulkConfirm] = useState<null | "selected" | "all">(null);
   const [rescheduling, setRescheduling] = useState<Todo | null>(null);
   const [newDate, setNewDate] = useState("");
   const [creating, setCreating] = useState(false);
@@ -179,9 +169,7 @@ export function PersonalTodos({
       onChanged?.();
       return true;
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Could not save. Try again.",
-      );
+      setError(cause instanceof Error ? cause.message : "Could not save. Try again.");
       load();
       return false;
     } finally {
@@ -227,11 +215,8 @@ export function PersonalTodos({
     bucket.push(task);
     buckets.set(key, bucket);
   }
-  const dashboardCompleted =
-    data?.items.filter((task) => task.status === "completed").length ?? 0;
-  const dashboardProgress = data?.total
-    ? Math.round((dashboardCompleted / data.total) * 100)
-    : 0;
+  const dashboardCompleted = data?.items.filter((task) => task.status === "completed").length ?? 0;
+  const dashboardProgress = data?.total ? Math.round((dashboardCompleted / data.total) * 100) : 0;
   /** Selection honored only for ids on the current page — stale ids from
    * filters/search changes drop off without needing an effect. */
   const pageIds = new Set((data?.items ?? []).map((task) => task.id));
@@ -270,11 +255,7 @@ export function PersonalTodos({
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <div
-                role="group"
-                aria-label="Task layout"
-                className="inline-flex gap-1"
-              >
+              <div role="group" aria-label="Task layout" className="inline-flex gap-1">
                 {(
                   [
                     { id: "list", label: "List", icon: "list" },
@@ -351,9 +332,7 @@ export function PersonalTodos({
                 aria-pressed={view === kpi.id}
                 className={cn(
                   "group flex items-center gap-3 rounded-2xl bg-card px-3.5 py-3 text-left shadow-[inset_0_0_0_1px_var(--border)] transition-colors",
-                  view === kpi.id
-                    ? "ring-2 ring-primary"
-                    : "hover:bg-accent",
+                  view === kpi.id ? "ring-2 ring-primary" : "hover:bg-accent",
                 )}
               >
                 <span
@@ -386,8 +365,7 @@ export function PersonalTodos({
       <div
         className={cn(
           "grid min-w-0 items-start gap-5",
-          !dashboardColumn &&
-            "lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]",
+          !dashboardColumn && "lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]",
         )}
       >
         {!dashboardColumn && (
@@ -411,7 +389,13 @@ export function PersonalTodos({
                   <PlainIcon name="report" size={14} className="text-primary" />
                   Tasks summary{" "}
                   <span className="text-xs font-normal text-muted-foreground">
-                    ({new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })})
+                    (
+                    {new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", {
+                      month: "short",
+                      year: "numeric",
+                      timeZone: "UTC",
+                    })}
+                    )
                   </span>
                 </p>
                 <ul className="mt-3 divide-y divide-border text-xs">
@@ -423,15 +407,9 @@ export function PersonalTodos({
                       ["Total tasks", data.counts.all, "bg-primary"],
                     ] as const
                   ).map(([label, count, dot]) => (
-                    <li
-                      key={label}
-                      className="flex items-center justify-between gap-2 py-2"
-                    >
+                    <li key={label} className="flex items-center justify-between gap-2 py-2">
                       <span className="flex items-center gap-2 text-muted-foreground">
-                        <span
-                          className={cn("size-2 rounded-full", dot)}
-                          aria-hidden="true"
-                        />
+                        <span className={cn("size-2 rounded-full", dot)} aria-hidden="true" />
                         {label}
                       </span>
                       <span className="font-medium tabular-nums text-foreground">
@@ -486,8 +464,7 @@ export function PersonalTodos({
               aria-label="Focus tools"
             >
               <p className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <PlainIcon name="target" size={14} className="text-primary" />{" "}
-                Focus tools
+                <PlainIcon name="target" size={14} className="text-primary" /> Focus tools
               </p>
               <div className="mt-3 grid gap-2">
                 <a
@@ -512,20 +489,13 @@ export function PersonalTodos({
             !dashboardColumn && "lg:col-start-1 lg:row-start-1",
           )}
         >
-          {compact && (
-            <OverdueTodoPreview selectedDate={date} onEdit={setEditing} />
-          )}
+          {compact && <OverdueTodoPreview selectedDate={date} onEdit={setEditing} />}
           {!compact && !dashboardColumn && (
-            <details
-              data-ai-planner
-              className="border-b border-border pb-3"
-            >
+            <details data-ai-planner className="border-b border-border pb-3">
               <summary className="cursor-pointer text-xs font-medium text-foreground">
                 Plan tasks with AI
               </summary>
-              <div className="mt-3">
-                {aiAction ?? <TodoAiComposer onChanged={onChanged} />}
-              </div>
+              <div className="mt-3">{aiAction ?? <TodoAiComposer onChanged={onChanged} />}</div>
             </details>
           )}
           {!dashboardColumn && layout === "kanban" ? (
@@ -537,793 +507,750 @@ export function PersonalTodos({
               onToggleGroups={() => setGroupsOpen(!groupsOpen)}
             />
           ) : (
-          <>
-          <div className="overflow-hidden">
-            <div
-              className={cn(
-                "flex flex-wrap items-center justify-between gap-2",
-                dashboardColumn ? "mb-4" : "mb-3",
-              )}
-            >
-              <div className="flex min-w-0 items-center gap-2">
-                <h3
-                  id={dashboardColumn ? "dashboard-personal-date" : undefined}
+            <>
+              <div className="overflow-hidden">
+                <div
                   className={cn(
-                    "font-serif text-foreground",
-                    dashboardColumn ? "text-[1.1875rem]" : "text-xl",
+                    "flex flex-wrap items-center justify-between gap-2",
+                    dashboardColumn ? "mb-4" : "mb-3",
                   )}
                 >
-                  {dashboardColumn
-                    ? dateLabel(date)
-                    : `Tasks for ${longDate(date)}`}
-                </h3>
-                {!dashboardColumn && (
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                    {new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", {
-                      weekday: "short",
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                      timeZone: "UTC",
-                    })}
-                  </span>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <h3
+                      id={dashboardColumn ? "dashboard-personal-date" : undefined}
+                      className={cn(
+                        "font-serif text-foreground",
+                        dashboardColumn ? "text-[1.1875rem]" : "text-xl",
+                      )}
+                    >
+                      {dashboardColumn ? dateLabel(date) : `Tasks for ${longDate(date)}`}
+                    </h3>
+                    {!dashboardColumn && (
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                        {new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", {
+                          weekday: "short",
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                          timeZone: "UTC",
+                        })}
+                      </span>
+                    )}
+                  </div>
+                  {dashboardColumn ? (
+                    <p className="text-xs tabular-nums text-muted-foreground">
+                      {data ? `${data.total} ${data.total === 1 ? "task" : "tasks"}` : "…"}
+                    </p>
+                  ) : (
+                    !compact && (
+                      <div className="flex shrink-0 items-center gap-3">
+                        <div className="flex items-center gap-2 text-[11px] tabular-nums text-muted-foreground">
+                          <span>
+                            {data?.items.filter((t) => t.status === "completed").length ?? 0}/
+                            {data?.total ?? 0} completed
+                          </span>
+                          <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
+                            <span
+                              className="block h-full rounded-full bg-primary transition-[width] duration-200"
+                              style={{
+                                width: `${
+                                  data?.total
+                                    ? (data.items.filter((t) => t.status === "completed").length /
+                                        data.total) *
+                                      100
+                                    : 0
+                                }%`,
+                              }}
+                            />
+                          </span>
+                        </div>
+                        {date !== istTodayIso() && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => selectDate(istTodayIso())}
+                          >
+                            Today
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setGroupsOpen(!groupsOpen)}
+                          aria-expanded={groupsOpen}
+                        >
+                          Manage groups
+                        </Button>
+                      </div>
+                    )
+                  )}
+                </div>
+                <div className="flex flex-col gap-2">
+                  <form
+                    className={cn(
+                      dashboardColumn
+                        ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(7rem,9rem)_auto]"
+                        : "flex flex-wrap items-center gap-2",
+                    )}
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!title.trim()) return;
+                      if (
+                        await mutate("/api/todos", "POST", {
+                          title: title.trim(),
+                          dueDate: date,
+                          groupId: groupId || null,
+                        })
+                      ) {
+                        setTitle("");
+                        selectView("day");
+                        input.current?.focus();
+                      }
+                    }}
+                  >
+                    <label className="sr-only" htmlFor="quick-todo-title">
+                      New todo title
+                    </label>
+                    <div
+                      className={cn(
+                        "relative min-w-0 flex-1",
+                        dashboardColumn && "col-span-2 sm:col-span-1",
+                        !dashboardColumn && "basis-48",
+                      )}
+                    >
+                      <Input
+                        ref={input}
+                        id="quick-todo-title"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        maxLength={200}
+                        required
+                        aria-label="New todo title"
+                        placeholder={`Add a todo for ${dateLabel(date)}…`}
+                        leading={dashboardColumn ? <PlainIcon name="list" size={14} /> : undefined}
+                        disabled={busy}
+                      />
+                    </div>
+                    <label className="sr-only" htmlFor="quick-todo-group">
+                      Todo group
+                    </label>
+                    <div className={cn(dashboardColumn ? "min-w-0" : "w-auto max-w-40")}>
+                      <Select
+                        hideLabel
+                        size="sm"
+                        label="Todo group"
+                        value={groupId}
+                        onValueChange={setGroupId}
+                        disabled={busy}
+                        options={visibleGroups.map((g) => ({
+                          value: g.id,
+                          label: g.name,
+                        }))}
+                      />
+                    </div>
+                    {dashboardColumn ? (
+                      <Button
+                        type="submit"
+                        size="sm"
+                        disabled={busy || !title.trim()}
+                        className="shrink-0 px-3"
+                      >
+                        <PlainIcon name="plus" size={14} /> Add
+                      </Button>
+                    ) : (
+                      <Button disabled={busy || !title.trim()}>
+                        <PlainIcon name="plus" size={16} />
+                        Add todo
+                      </Button>
+                    )}
+                  </form>
+                  {dashboardColumn && (
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">
+                      Press Enter to add. Open a task to add notes, priority, or subtasks.
+                    </p>
+                  )}
+                  {!dashboardColumn && (
+                    <p className="text-xs text-muted-foreground">
+                      Press Enter to add another. Add notes, priority, or subtasks using Edit.
+                    </p>
+                  )}
+                </div>
+                {!dashboardColumn && !compact && (
+                  <div
+                    className="mt-3 flex flex-wrap items-center gap-1.5"
+                    aria-label="Personal task categories"
+                  >
+                    {TASK_CATEGORIES.map((cat) => (
+                      <span
+                        key={cat.id}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]"
+                      >
+                        <span
+                          className={cn(
+                            "flex size-4 items-center justify-center rounded-[3px]",
+                            cat.tile,
+                          )}
+                          aria-hidden="true"
+                        >
+                          <PlainIcon name={cat.icon as "file"} size={10} />
+                        </span>
+                        {cat.label}
+                      </span>
+                    ))}
+                  </div>
                 )}
               </div>
-              {dashboardColumn ? (
-                <p className="text-xs tabular-nums text-muted-foreground">
-                  {data
-                    ? `${data.total} ${data.total === 1 ? "task" : "tasks"}`
-                    : "…"}
-                </p>
-              ) : (
-                !compact && (
-                  <div className="flex shrink-0 items-center gap-3">
-                    <div className="flex items-center gap-2 text-[11px] tabular-nums text-muted-foreground">
-                      <span>
-                        {data?.items.filter((t) => t.status === "completed")
-                          .length ?? 0}
-                        /{data?.total ?? 0} completed
-                      </span>
-                      <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
-                        <span
-                          className="block h-full rounded-full bg-primary transition-[width] duration-200"
-                          style={{
-                            width: `${
-                              data?.total
-                                ? (data.items.filter(
-                                    (t) => t.status === "completed",
-                                  ).length /
-                                    data.total) *
-                                  100
-                                : 0
-                            }%`,
-                          }}
-                        />
-                      </span>
-                    </div>
-                    {date !== istTodayIso() && (
+              {groupsOpen && (
+                <section
+                  className="space-y-4 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]"
+                  aria-label="Manage todo groups"
+                >
+                  <div>
+                    <h3 className="text-base font-semibold text-foreground">Your groups</h3>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Groups are shared across dates. Removing a group keeps its todos under
+                      Ungrouped.
+                    </p>
+                  </div>
+                  <form
+                    className="flex gap-2"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (
+                        await mutate("/api/todos/groups", "POST", {
+                          name: groupName.trim(),
+                        })
+                      )
+                        setGroupName("");
+                    }}
+                  >
+                    <Input
+                      aria-label="New group name"
+                      placeholder="e.g. Maths revision"
+                      value={groupName}
+                      maxLength={80}
+                      onChange={(e) => setGroupName(e.target.value)}
+                      required
+                      className="flex-1"
+                    />
+                    <Button disabled={busy || !groupName.trim()}>Create group</Button>
+                  </form>
+                  {data?.groups.map((g) => (
+                    <GroupRow
+                      key={g.id}
+                      group={g}
+                      busy={busy}
+                      mutate={mutate}
+                      onDelete={() => {
+                        if (groupId === g.id) setGroupId("");
+                      }}
+                    />
+                  ))}
+                </section>
+              )}
+              <Sheet
+                open={filtersOpen}
+                onOpenChange={setFiltersOpen}
+                side="right"
+                width={384}
+                title="Filters & sorting"
+                description="Filter your task list. Calendar markers show every personal task."
+              >
+                <div className="grid grid-cols-2 gap-3 pb-2">
+                  <Select
+                    hideLabel
+                    label="Status"
+                    value={completion}
+                    onValueChange={(value) => {
+                      setCompletion(value);
+                      setPage(1);
+                      clearSelection();
+                    }}
+                    options={[
+                      { value: "all", label: "All statuses" },
+                      { value: "pending", label: "Pending" },
+                      { value: "completed", label: "Completed" },
+                    ]}
+                  />
+                  <Select
+                    hideLabel
+                    label="Priority"
+                    value={priority}
+                    onValueChange={(value) => {
+                      setPriority(value);
+                      setPage(1);
+                      clearSelection();
+                    }}
+                    options={[
+                      { value: "all", label: "All priorities" },
+                      { value: "high", label: "High" },
+                      { value: "normal", label: "Normal" },
+                      { value: "low", label: "Low" },
+                    ]}
+                  />
+                  <Select
+                    hideLabel
+                    label="Group"
+                    value={groupFilter}
+                    onValueChange={(value) => {
+                      setGroupFilter(value);
+                      setPage(1);
+                      clearSelection();
+                    }}
+                    options={[
+                      { value: "all", label: "All groups" },
+                      { value: "ungrouped", label: "Ungrouped" },
+                      ...(data?.groups ?? []).map((g) => ({
+                        value: g.id,
+                        label: g.name,
+                      })),
+                    ]}
+                  />
+                  <Select
+                    hideLabel
+                    label="Sort"
+                    value={sort}
+                    onValueChange={(value) => {
+                      setSort(value);
+                      setPage(1);
+                      clearSelection();
+                    }}
+                    options={[
+                      { value: "priority", label: "Priority" },
+                      { value: "date", label: "Due date" },
+                      { value: "newest", label: "Newest first" },
+                      { value: "title", label: "Title" },
+                    ]}
+                  />
+                </div>
+              </Sheet>
+              {!dashboardColumn && (
+                <div className="flex flex-wrap items-center gap-2 border-b border-border pb-2">
+                  <div
+                    role="group"
+                    aria-label="Personal todo views"
+                    className="flex flex-wrap items-center gap-1"
+                  >
+                    {(compact
+                      ? VIEWS.filter((item) => item.id === "day")
+                      : VIEWS.filter((item) => item.id !== "needsdate")
+                    ).map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={view === item.id}
+                        onClick={() => selectView(item.id)}
+                        className={cn(
+                          "min-h-9 border-b-2 px-3 text-[13px] font-medium transition-colors",
+                          view === item.id
+                            ? "border-primary text-foreground"
+                            : "border-transparent text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {item.label === "Selected day" ? "All tasks" : item.label}
+                        {data?.counts[item.id] != null && item.id !== "day" ? (
+                          <span className="ml-1 tabular-nums">{data.counts[item.id]}</span>
+                        ) : null}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant={selectMode ? "primary" : "outline"}
+                      size="sm"
+                      aria-pressed={selectMode}
+                      onClick={() => toggleSelectMode()}
+                    >
+                      <PlainIcon name="check" size={13} /> Select
+                    </Button>
+                    {(data?.total ?? 0) > 0 && (
                       <Button
                         type="button"
+                        variant="destructive"
                         size="sm"
-                        variant="outline"
-                        onClick={() => selectDate(istTodayIso())}
+                        onClick={() => setBulkConfirm("all")}
                       >
-                        Today
+                        <PlainIcon name="trash" size={13} /> Delete all
+                        {data?.total != null ? (
+                          <span className="tabular-nums">({data.total})</span>
+                        ) : null}
                       </Button>
                     )}
                     <Button
                       type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setGroupsOpen(!groupsOpen)}
-                      aria-expanded={groupsOpen}
-                    >
-                      Manage groups
-                    </Button>
-                  </div>
-                )
-              )}
-            </div>
-            <div className="flex flex-col gap-2">
-              <form
-                className={cn(
-                  dashboardColumn
-                    ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(7rem,9rem)_auto]"
-                    : "flex flex-wrap items-center gap-2",
-                )}
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (!title.trim()) return;
-                  if (
-                    await mutate("/api/todos", "POST", {
-                      title: title.trim(),
-                      dueDate: date,
-                      groupId: groupId || null,
-                    })
-                  ) {
-                    setTitle("");
-                    selectView("day");
-                    input.current?.focus();
-                  }
-                }}
-              >
-                <label className="sr-only" htmlFor="quick-todo-title">
-                  New todo title
-                </label>
-                <div
-                  className={cn(
-                    "relative min-w-0 flex-1",
-                    dashboardColumn && "col-span-2 sm:col-span-1",
-                    !dashboardColumn && "basis-48",
-                  )}
-                >
-                  <Input
-                    ref={input}
-                    id="quick-todo-title"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    maxLength={200}
-                    required
-                    aria-label="New todo title"
-                    placeholder={`Add a todo for ${dateLabel(date)}…`}
-                    leading={
-                      dashboardColumn ? (
-                        <PlainIcon name="list" size={14} />
-                      ) : undefined
-                    }
-                    disabled={busy}
-                  />
-                </div>
-                <label className="sr-only" htmlFor="quick-todo-group">
-                  Todo group
-                </label>
-                <div
-                  className={cn(
-                    dashboardColumn
-                      ? "min-w-0"
-                      : "w-auto max-w-40",
-                  )}
-                >
-                  <Select
-                    hideLabel
-                    size="sm"
-                    label="Todo group"
-                    value={groupId}
-                    onValueChange={setGroupId}
-                    disabled={busy}
-                    options={visibleGroups.map((g) => ({
-                      value: g.id,
-                      label: g.name,
-                    }))}
-                  />
-                </div>
-                {dashboardColumn ? (
-                  <Button
-                    type="submit"
-                    size="sm"
-                    disabled={busy || !title.trim()}
-                    className="shrink-0 px-3"
-                  >
-                    <PlainIcon name="plus" size={14} /> Add
-                  </Button>
-                ) : (
-                  <Button disabled={busy || !title.trim()}>
-                    <PlainIcon name="plus" size={16} />
-                    Add todo
-                  </Button>
-                )}
-              </form>
-              {dashboardColumn && (
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
-                  Press Enter to add. Open a task to add notes, priority, or
-                  subtasks.
-                </p>
-              )}
-              {!dashboardColumn && (
-                <p className="text-xs text-muted-foreground">
-                  Press Enter to add another. Add notes, priority, or subtasks
-                  using Edit.
-                </p>
-              )}
-            </div>
-            {!dashboardColumn && !compact && (
-              <div
-                className="mt-3 flex flex-wrap items-center gap-1.5"
-                aria-label="Personal task categories"
-              >
-                {TASK_CATEGORIES.map((cat) => (
-                  <span
-                    key={cat.id}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]"
-                  >
-                    <span
-                      className={cn(
-                        "flex size-4 items-center justify-center rounded-[3px]",
-                        cat.tile,
-                      )}
-                      aria-hidden="true"
-                    >
-                      <PlainIcon name={cat.icon as "file"} size={10} />
-                    </span>
-                    {cat.label}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-          {groupsOpen && (
-            <section
-              className="space-y-4 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]"
-              aria-label="Manage todo groups"
-            >
-              <div>
-                <h3 className="text-base font-semibold text-foreground">Your groups</h3>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Groups are shared across dates. Removing a group keeps its
-                  todos under Ungrouped.
-                </p>
-              </div>
-              <form
-                className="flex gap-2"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (
-                    await mutate("/api/todos/groups", "POST", {
-                      name: groupName.trim(),
-                    })
-                  )
-                    setGroupName("");
-                }}
-              >
-                <Input
-                  aria-label="New group name"
-                  placeholder="e.g. Maths revision"
-                  value={groupName}
-                  maxLength={80}
-                  onChange={(e) => setGroupName(e.target.value)}
-                  required
-                  className="flex-1"
-                />
-                <Button disabled={busy || !groupName.trim()}>
-                  Create group
-                </Button>
-              </form>
-              {data?.groups.map((g) => (
-                <GroupRow
-                  key={g.id}
-                  group={g}
-                  busy={busy}
-                  mutate={mutate}
-                  onDelete={() => {
-                    if (groupId === g.id) setGroupId("");
-                  }}
-                />
-              ))}
-            </section>
-          )}
-          <Sheet
-            open={filtersOpen}
-            onOpenChange={setFiltersOpen}
-            side="right"
-            width={384}
-            title="Filters & sorting"
-            description="Filter your task list. Calendar markers show every personal task."
-          >
-            <div className="grid grid-cols-2 gap-3 pb-2">
-              <Select
-                hideLabel
-                label="Status"
-                value={completion}
-                onValueChange={(value) => {
-                  setCompletion(value);
-                  setPage(1);
-                  clearSelection();
-                }}
-                options={[
-                  { value: "all", label: "All statuses" },
-                  { value: "pending", label: "Pending" },
-                  { value: "completed", label: "Completed" },
-                ]}
-              />
-              <Select
-                hideLabel
-                label="Priority"
-                value={priority}
-                onValueChange={(value) => {
-                  setPriority(value);
-                  setPage(1);
-                  clearSelection();
-                }}
-                options={[
-                  { value: "all", label: "All priorities" },
-                  { value: "high", label: "High" },
-                  { value: "normal", label: "Normal" },
-                  { value: "low", label: "Low" },
-                ]}
-              />
-              <Select
-                hideLabel
-                label="Group"
-                value={groupFilter}
-                onValueChange={(value) => {
-                  setGroupFilter(value);
-                  setPage(1);
-                  clearSelection();
-                }}
-                options={[
-                  { value: "all", label: "All groups" },
-                  { value: "ungrouped", label: "Ungrouped" },
-                  ...(data?.groups ?? []).map((g) => ({
-                    value: g.id,
-                    label: g.name,
-                  })),
-                ]}
-              />
-              <Select
-                hideLabel
-                label="Sort"
-                value={sort}
-                onValueChange={(value) => {
-                  setSort(value);
-                  setPage(1);
-                  clearSelection();
-                }}
-                options={[
-                  { value: "priority", label: "Priority" },
-                  { value: "date", label: "Due date" },
-                  { value: "newest", label: "Newest first" },
-                  { value: "title", label: "Title" },
-                ]}
-              />
-            </div>
-          </Sheet>
-          {!dashboardColumn && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-border pb-2">
-              <div
-                role="group"
-                aria-label="Personal todo views"
-                className="flex flex-wrap items-center gap-1"
-              >
-              {(compact
-                ? VIEWS.filter((item) => item.id === "day")
-                : VIEWS.filter((item) => item.id !== "needsdate")
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={view === item.id}
-                  onClick={() => selectView(item.id)}
-                  className={cn(
-                    "min-h-9 border-b-2 px-3 text-[13px] font-medium transition-colors",
-                    view === item.id
-                      ? "border-primary text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {item.label === "Selected day" ? "All tasks" : item.label}
-                  {data?.counts[item.id] != null && item.id !== "day" ? (
-                    <span className="ml-1 tabular-nums">
-                      {data.counts[item.id]}
-                    </span>
-                  ) : null}
-                </button>
-              ))}
-            </div>
-            <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant={selectMode ? "primary" : "outline"}
-                size="sm"
-                aria-pressed={selectMode}
-                onClick={() => toggleSelectMode()}
-              >
-                <PlainIcon name="check" size={13} /> Select
-              </Button>
-              {(data?.total ?? 0) > 0 && (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => setBulkConfirm("all")}
-                >
-                  <PlainIcon name="trash" size={13} /> Delete all
-                  {data?.total != null ? (
-                    <span className="tabular-nums">({data.total})</span>
-                  ) : null}
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setFiltersOpen(true)}
-              >
-                <PlainIcon name="sliders" size={13} /> Filter &amp; sort
-              </Button>
-              <div className="relative min-w-44">
-                <Input
-                  aria-label="Search personal todos"
-                  value={search}
-                  leading={<PlainIcon name="search" size={14} />}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                    clearSelection();
-                  }}
-                  placeholder="Search tasks…"
-                />
-              </div>
-            </div>
-            </div>
-          )}
-          {(error || loadError) && (
-            <div
-              role="alert"
-              className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_30%,transparent)]"
-            >
-              {error || loadError}
-              <button
-                type="button"
-                className="ml-3 underline underline-offset-4"
-                onClick={() => void load()}
-              >
-                Retry
-              </button>
-            </div>
-          )}
-          {loading ? (
-            <div
-              className="space-y-2 py-2"
-              role="status"
-              aria-label="Loading your todos"
-            >
-              <span className="sr-only">Loading your todos…</span>
-              {Array.from({ length: 6 }, (_, row) => (
-                <Skeleton key={row} height={56} />
-              ))}
-            </div>
-          ) : !data?.items.length ? (
-            <div
-              className={cn(
-                "border-y border-border text-center",
-                dashboardColumn ? "px-4 py-7" : "px-4 py-8",
-              )}
-            >
-              <h3 className="font-serif text-lg text-foreground">
-                {view === "needsdate"
-                  ? "Every todo has a date"
-                  : search
-                    ? "No matching todos"
-                    : dashboardColumn
-                      ? "No personal tasks for this day"
-                      : "A clear page for your work"}
-              </h3>
-              <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-muted-foreground">
-                {view === "needsdate"
-                  ? "Older tasks without a date will appear here. Assign a date to bring them into your planner."
-                  : search
-                    ? "Try another search or choose a different view."
-                    : dashboardColumn
-                      ? "Use the quick-add field above, or open the full task workspace for more options."
-                      : "Add a title above to begin your checklist, or ask AI to prepare a draft for review."}
-              </p>
-              {!search && view !== "needsdate" && !compact && (
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  <Button size="sm" onClick={() => setCreating(true)}>
-                    <PlainIcon name="plus" size={14} /> Add your first task
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      const details = document.querySelector<HTMLDetailsElement>("details[data-ai-planner]");
-                      if (details) {
-                        details.open = true;
-                        details.scrollIntoView({ block: "nearest" });
-                      }
-                    }}
-                  >
-                    <PlainIcon name="sparkles" size={14} /> Plan with AI
-                  </Button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-5">
-              {selectMode && (
-                <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/40 px-3 py-2 shadow-[inset_0_0_0_1px_var(--border)]">
-                  <span className="text-xs font-medium tabular-nums text-foreground">
-                    {visibleSelected.length} selected
-                  </span>
-                  <div className="ml-auto flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
                       variant="outline"
                       size="sm"
-                      disabled={busy || visibleSelected.length === data?.items.length}
-                      onClick={() =>
-                        setSelectedIds(
-                          new Set((data?.items ?? []).map((task) => task.id)),
-                        )
-                      }
+                      onClick={() => setFiltersOpen(true)}
                     >
-                      <PlainIcon name="check" size={13} /> Select all
+                      <PlainIcon name="sliders" size={13} /> Filter &amp; sort
+                    </Button>
+                    <div className="relative min-w-44">
+                      <Input
+                        aria-label="Search personal todos"
+                        value={search}
+                        leading={<PlainIcon name="search" size={14} />}
+                        onChange={(e) => {
+                          setSearch(e.target.value);
+                          setPage(1);
+                          clearSelection();
+                        }}
+                        placeholder="Search tasks…"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+              {(error || loadError) && (
+                <div
+                  role="alert"
+                  className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_30%,transparent)]"
+                >
+                  {error || loadError}
+                  <button
+                    type="button"
+                    className="ml-3 underline underline-offset-4"
+                    onClick={() => void load()}
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+              {loading ? (
+                <div className="space-y-2 py-2" role="status" aria-label="Loading your todos">
+                  <span className="sr-only">Loading your todos…</span>
+                  {Array.from({ length: 6 }, (_, row) => (
+                    <Skeleton key={row} height={56} />
+                  ))}
+                </div>
+              ) : !data?.items.length ? (
+                <div
+                  className={cn(
+                    "border-y border-border text-center",
+                    dashboardColumn ? "px-4 py-7" : "px-4 py-8",
+                  )}
+                >
+                  <h3 className="font-serif text-lg text-foreground">
+                    {view === "needsdate"
+                      ? "Every todo has a date"
+                      : search
+                        ? "No matching todos"
+                        : dashboardColumn
+                          ? "No personal tasks for this day"
+                          : "A clear page for your work"}
+                  </h3>
+                  <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-muted-foreground">
+                    {view === "needsdate"
+                      ? "Older tasks without a date will appear here. Assign a date to bring them into your planner."
+                      : search
+                        ? "Try another search or choose a different view."
+                        : dashboardColumn
+                          ? "Use the quick-add field above, or open the full task workspace for more options."
+                          : "Add a title above to begin your checklist, or ask AI to prepare a draft for review."}
+                  </p>
+                  {!search && view !== "needsdate" && !compact && (
+                    <div className="mt-4 flex flex-wrap justify-center gap-2">
+                      <Button size="sm" onClick={() => setCreating(true)}>
+                        <PlainIcon name="plus" size={14} /> Add your first task
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const details = document.querySelector<HTMLDetailsElement>(
+                            "details[data-ai-planner]",
+                          );
+                          if (details) {
+                            details.open = true;
+                            details.scrollIntoView({ block: "nearest" });
+                          }
+                        }}
+                      >
+                        <PlainIcon name="sparkles" size={14} /> Plan with AI
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {selectMode && (
+                    <div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/40 px-3 py-2 shadow-[inset_0_0_0_1px_var(--border)]">
+                      <span className="text-xs font-medium tabular-nums text-foreground">
+                        {visibleSelected.length} selected
+                      </span>
+                      <div className="ml-auto flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={busy || visibleSelected.length === data?.items.length}
+                          onClick={() =>
+                            setSelectedIds(new Set((data?.items ?? []).map((task) => task.id)))
+                          }
+                        >
+                          <PlainIcon name="check" size={13} /> Select all
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={busy || !visibleSelected.length}
+                          onClick={clearSelection}
+                        >
+                          Clear
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          disabled={busy || !visibleSelected.length}
+                          onClick={() => setBulkConfirm("selected")}
+                        >
+                          <PlainIcon name="trash" size={13} /> Delete selected
+                          {visibleSelected.length > 0 && (
+                            <span className="tabular-nums">({visibleSelected.length})</span>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                  {[...buckets.entries()].map(([key, items]) => {
+                    const first = items[0];
+                    const group = visibleGroups.find((g) => g.id === (first.groupId ?? ""));
+                    return (
+                      <section
+                        key={key}
+                        className={cn(
+                          "overflow-hidden border-y border-border",
+                          dashboardColumn && "first:border-t-0",
+                        )}
+                      >
+                        <div
+                          className={cn(
+                            "flex flex-wrap items-baseline justify-between gap-2 border-b border-border bg-muted/30",
+                            dashboardColumn ? "px-3 py-2.5" : "px-4 py-3",
+                          )}
+                        >
+                          <h3
+                            className={cn(
+                              "font-serif text-foreground",
+                              dashboardColumn ? "text-[15px]" : "text-lg",
+                            )}
+                          >
+                            {group?.name ?? "Ungrouped"}
+                          </h3>
+                          <p className="text-xs text-muted-foreground">
+                            {first.dueDate ? dateLabel(first.dueDate) : "Needs date"} ·{" "}
+                            {items.length} {items.length === 1 ? "todo" : "todos"}
+                          </p>
+                        </div>
+                        {items.map((todo) => (
+                          <article
+                            key={todo.id}
+                            className={cn(
+                              "group/task border-b border-border last:border-b-0",
+                              dashboardColumn ? "px-3 py-3" : "py-3",
+                            )}
+                          >
+                            <div className="flex items-start gap-3">
+                              {selectMode && (
+                                <Checkbox
+                                  size="sm"
+                                  className="mt-1"
+                                  aria-label={`Select ${todo.title}`}
+                                  checked={selectedIds.has(todo.id)}
+                                  disabled={busy}
+                                  onCheckedChange={() => toggleSelected(todo.id)}
+                                />
+                              )}
+                              <Checkbox
+                                size="sm"
+                                className="mt-1"
+                                aria-label={`Complete ${todo.title}`}
+                                checked={todo.status === "completed"}
+                                disabled={busy}
+                                onCheckedChange={(checked) =>
+                                  void mutate(`/api/todos/${todo.id}`, "PATCH", {
+                                    version: todo.version,
+                                    completed: checked,
+                                  })
+                                }
+                              />
+                              <div className="min-w-0 flex-1">
+                                {dashboardColumn ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditing(todo)}
+                                    className={cn(
+                                      "block w-full break-words text-left text-sm font-medium leading-snug underline-offset-4 hover:text-primary hover:underline",
+                                      todo.status === "completed" &&
+                                        "text-muted-foreground line-through",
+                                    )}
+                                  >
+                                    {todo.title}
+                                    <span className="sr-only"> — open task details</span>
+                                  </button>
+                                ) : (
+                                  <h4
+                                    className={cn(
+                                      "break-words text-sm font-medium text-foreground",
+                                      todo.status === "completed" &&
+                                        "text-muted-foreground line-through",
+                                    )}
+                                  >
+                                    {todo.title}
+                                  </h4>
+                                )}
+                                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                                  <span>
+                                    {todo.priority === "high"
+                                      ? "High priority"
+                                      : todo.priority === "low"
+                                        ? "Low priority"
+                                        : "Normal priority"}
+                                  </span>
+                                  {todo.dueDate &&
+                                    todo.dueDate < istTodayIso() &&
+                                    todo.status !== "completed" && (
+                                      <span className="text-destructive">Overdue</span>
+                                    )}
+                                  {todo.subtasks.length > 0 && (
+                                    <span>
+                                      {todo.subtasks.filter((s) => s.completed).length}/
+                                      {todo.subtasks.length} subtasks
+                                    </span>
+                                  )}
+                                </div>
+                                {todo.url && safeHttpUrlCore(todo.url) && (
+                                  <a
+                                    href={todo.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer nofollow"
+                                    className="mt-1 block break-all text-xs text-primary underline underline-offset-4"
+                                  >
+                                    {linkHost(todo.url)}
+                                  </a>
+                                )}
+                                {todo.notes && (
+                                  <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-muted-foreground">
+                                    {todo.notes}
+                                  </p>
+                                )}
+                              </div>
+                              {!dashboardColumn && (
+                                <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    aria-label={`Edit ${todo.title}`}
+                                    disabled={busy}
+                                    onClick={() => setEditing(todo)}
+                                  >
+                                    <PlainIcon name="edit" size={15} />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="icon"
+                                    variant="ghost"
+                                    aria-label={`Reschedule ${todo.title}`}
+                                    disabled={busy}
+                                    onClick={() => {
+                                      setRescheduling(todo);
+                                      setNewDate(todo.dueDate ?? date);
+                                    }}
+                                  >
+                                    <PlainIcon name="calendarPlus" size={15} />
+                                  </Button>
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    aria-label={`Move ${todo.title} to Trash`}
+                                    disabled={busy}
+                                    onClick={() => setConfirmTrash(todo)}
+                                  >
+                                    <PlainIcon name="trash" size={15} />
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                            {todo.subtasks.length > 0 && (
+                              <ul className="mt-3 space-y-2 pl-7">
+                                {todo.subtasks.map((sub) => (
+                                  <li key={sub.id}>
+                                    <Checkbox
+                                      size="sm"
+                                      checked={sub.completed}
+                                      disabled={busy}
+                                      label={
+                                        <span
+                                          className={
+                                            sub.completed
+                                              ? "text-muted-foreground line-through"
+                                              : "text-foreground"
+                                          }
+                                        >
+                                          {sub.title}
+                                        </span>
+                                      }
+                                      onCheckedChange={(checked) =>
+                                        void mutate(`/api/todos/${todo.id}`, "PATCH", {
+                                          version: todo.version,
+                                          subtasks: todo.subtasks.map((s) =>
+                                            s.id === sub.id
+                                              ? {
+                                                  ...s,
+                                                  completed: checked,
+                                                }
+                                              : s,
+                                          ),
+                                        })
+                                      }
+                                    />
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </article>
+                        ))}
+                      </section>
+                    );
+                  })}
+                </div>
+              )}
+              {data && !dashboardColumn && (data.total > data.limit || page > 1) && (
+                <div className="flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">
+                  <span>
+                    {data.total} todos · Page {page} of {Math.ceil(data.total / data.limit)}
+                  </span>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={page === 1}
+                      onClick={() => {
+                        setPage(page - 1);
+                        clearSelection();
+                      }}
+                    >
+                      Previous
                     </Button>
                     <Button
-                      type="button"
-                      variant="ghost"
                       size="sm"
-                      disabled={busy || !visibleSelected.length}
-                      onClick={clearSelection}
+                      variant="outline"
+                      disabled={page * data.limit >= data.total}
+                      onClick={() => {
+                        setPage(page + 1);
+                        clearSelection();
+                      }}
                     >
-                      Clear
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="sm"
-                      disabled={busy || !visibleSelected.length}
-                      onClick={() => setBulkConfirm("selected")}
-                    >
-                      <PlainIcon name="trash" size={13} /> Delete selected
-                      {visibleSelected.length > 0 && (
-                        <span className="tabular-nums">
-                          ({visibleSelected.length})
-                        </span>
-                      )}
+                      Next
                     </Button>
                   </div>
                 </div>
               )}
-              {[...buckets.entries()].map(([key, items]) => {
-                const first = items[0];
-                const group = visibleGroups.find(
-                  (g) => g.id === (first.groupId ?? ""),
-                );
-                return (
-                  <section
-                    key={key}
-                    className={cn(
-                      "overflow-hidden border-y border-border",
-                      dashboardColumn && "first:border-t-0",
-                    )}
-                  >
-                    <div
-                      className={cn(
-                        "flex flex-wrap items-baseline justify-between gap-2 border-b border-border bg-muted/30",
-                        dashboardColumn ? "px-3 py-2.5" : "px-4 py-3",
-                      )}
-                    >
-                      <h3
-                        className={cn(
-                          "font-serif text-foreground",
-                          dashboardColumn ? "text-[15px]" : "text-lg",
-                        )}
-                      >
-                        {group?.name ?? "Ungrouped"}
-                      </h3>
-                      <p className="text-xs text-muted-foreground">
-                        {first.dueDate
-                          ? dateLabel(first.dueDate)
-                          : "Needs date"}{" "}
-                        · {items.length} {items.length === 1 ? "todo" : "todos"}
-                      </p>
-                    </div>
-                    {items.map((todo) => (
-                      <article
-                        key={todo.id}
-                        className={cn(
-                          "group/task border-b border-border last:border-b-0",
-                          dashboardColumn ? "px-3 py-3" : "py-3",
-                        )}
-                      >
-                        <div className="flex items-start gap-3">
-                          {selectMode && (
-                            <Checkbox
-                              size="sm"
-                              className="mt-1"
-                              aria-label={`Select ${todo.title}`}
-                              checked={selectedIds.has(todo.id)}
-                              disabled={busy}
-                              onCheckedChange={() => toggleSelected(todo.id)}
-                            />
-                          )}
-                          <Checkbox
-                            size="sm"
-                            className="mt-1"
-                            aria-label={`Complete ${todo.title}`}
-                            checked={todo.status === "completed"}
-                            disabled={busy}
-                            onCheckedChange={(checked) =>
-                              void mutate(`/api/todos/${todo.id}`, "PATCH", {
-                                version: todo.version,
-                                completed: checked,
-                              })
-                            }
-                          />
-                          <div className="min-w-0 flex-1">
-                            {dashboardColumn ? (
-                              <button
-                                type="button"
-                                onClick={() => setEditing(todo)}
-                                className={cn(
-                                  "block w-full break-words text-left text-sm font-medium leading-snug underline-offset-4 hover:text-primary hover:underline",
-                                  todo.status === "completed" &&
-                                    "text-muted-foreground line-through",
-                                )}
-                              >
-                                {todo.title}
-                                <span className="sr-only">
-                                  {" "}— open task details
-                                </span>
-                              </button>
-                            ) : (
-                              <h4
-                                className={cn(
-                                  "break-words text-sm font-medium text-foreground",
-                                  todo.status === "completed" &&
-                                    "text-muted-foreground line-through",
-                                )}
-                              >
-                                {todo.title}
-                              </h4>
-                            )}
-                            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                              <span>
-                                {todo.priority === "high"
-                                  ? "High priority"
-                                  : todo.priority === "low"
-                                    ? "Low priority"
-                                    : "Normal priority"}
-                              </span>
-                              {todo.dueDate &&
-                                todo.dueDate < istTodayIso() &&
-                                todo.status !== "completed" && (
-                                  <span className="text-destructive">Overdue</span>
-                                )}
-                              {todo.subtasks.length > 0 && (
-                                <span>
-                                  {
-                                    todo.subtasks.filter((s) => s.completed)
-                                      .length
-                                  }
-                                  /{todo.subtasks.length} subtasks
-                                </span>
-                              )}
-                            </div>
-                            {todo.url && safeHttpUrlCore(todo.url) && (
-                              <a
-                                href={todo.url}
-                                target="_blank"
-                                rel="noopener noreferrer nofollow"
-                                className="mt-1 block break-all text-xs text-primary underline underline-offset-4"
-                              >
-                                {linkHost(todo.url)}
-                              </a>
-                            )}
-                            {todo.notes && (
-                              <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-muted-foreground">
-                                {todo.notes}
-                              </p>
-                            )}
-                          </div>
-                          {!dashboardColumn && (
-                          <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              aria-label={`Edit ${todo.title}`}
-                              disabled={busy}
-                              onClick={() => setEditing(todo)}
-                            >
-                              <PlainIcon name="edit" size={15} />
-                            </Button>
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="ghost"
-                              aria-label={`Reschedule ${todo.title}`}
-                              disabled={busy}
-                              onClick={() => {
-                                setRescheduling(todo);
-                                setNewDate(todo.dueDate ?? date);
-                              }}
-                            >
-                              <PlainIcon name="calendarPlus" size={15} />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              aria-label={`Move ${todo.title} to Trash`}
-                              disabled={busy}
-                              onClick={() => setConfirmTrash(todo)}
-                            >
-                              <PlainIcon name="trash" size={15} />
-                            </Button>
-                          </div>
-                          )}
-                        </div>
-                        {todo.subtasks.length > 0 && (
-                          <ul className="mt-3 space-y-2 pl-7">
-                            {todo.subtasks.map((sub) => (
-                              <li key={sub.id}>
-                                <Checkbox
-                                  size="sm"
-                                  checked={sub.completed}
-                                  disabled={busy}
-                                  label={
-                                    <span
-                                      className={
-                                        sub.completed
-                                          ? "text-muted-foreground line-through"
-                                          : "text-foreground"
-                                      }
-                                    >
-                                      {sub.title}
-                                    </span>
-                                  }
-                                  onCheckedChange={(checked) =>
-                                    void mutate(
-                                      `/api/todos/${todo.id}`,
-                                      "PATCH",
-                                      {
-                                        version: todo.version,
-                                        subtasks: todo.subtasks.map((s) =>
-                                          s.id === sub.id
-                                            ? {
-                                                ...s,
-                                                completed: checked,
-                                              }
-                                            : s,
-                                        ),
-                                      },
-                                    )
-                                  }
-                                />
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </article>
-                    ))}
-                  </section>
-                );
-              })}
-            </div>
-          )}
-          {data && !dashboardColumn && (data.total > data.limit || page > 1) && (
-            <div className="flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">
-              <span>
-                {data.total} todos · Page {page} of{" "}
-                {Math.ceil(data.total / data.limit)}
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={page === 1}
-                  onClick={() => {
-                    setPage(page - 1);
-                    clearSelection();
-                  }}
-                >
-                  Previous
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={page * data.limit >= data.total}
-                  onClick={() => {
-                    setPage(page + 1);
-                    clearSelection();
-                  }}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          )}
-          </>
+            </>
           )}
         </div>
       </div>
@@ -1410,10 +1337,7 @@ export function PersonalTodos({
             </div>
           </div>
 
-          <div
-            className="px-4 py-4"
-            aria-labelledby="dashboard-personal-date"
-          >
+          <div className="px-4 py-4" aria-labelledby="dashboard-personal-date">
             {body}
           </div>
         </section>
@@ -1456,11 +1380,7 @@ export function PersonalTodos({
           description={`${confirmTrash.title} and its subtasks can be restored later.`}
           footer={
             <>
-              <Button
-                variant="ghost"
-                disabled={busy}
-                onClick={() => setConfirmTrash(null)}
-              >
+              <Button variant="ghost" disabled={busy} onClick={() => setConfirmTrash(null)}>
                 Cancel
               </Button>
               <Button
@@ -1502,11 +1422,7 @@ export function PersonalTodos({
           }
           footer={
             <>
-              <Button
-                variant="ghost"
-                disabled={busy}
-                onClick={() => setBulkConfirm(null)}
-              >
+              <Button variant="ghost" disabled={busy} onClick={() => setBulkConfirm(null)}>
                 Cancel
               </Button>
               <Button variant="destructive" disabled={busy} onClick={() => void runBulkDelete()}>
@@ -1573,14 +1489,10 @@ export function PersonalTodos({
           error={error}
           onClose={() => setEditing(null)}
           onSave={async (body) => {
-            const ok = await mutate(
-              `/api/todos/${editing.id}`,
-              "PATCH",
-              {
-                version: editing.version,
-                ...body,
-              },
-            );
+            const ok = await mutate(`/api/todos/${editing.id}`, "PATCH", {
+              version: editing.version,
+              ...body,
+            });
             if (ok) setEditing(null);
             return ok;
           }}
@@ -1623,7 +1535,13 @@ function KanbanBoard({
         <p className="text-sm text-muted-foreground">
           Drag-free board: toggle a card&apos;s checkbox to move it across.
         </p>
-        <Button type="button" size="sm" variant="ghost" onClick={onToggleGroups} aria-expanded={groupsOpen}>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={onToggleGroups}
+          aria-expanded={groupsOpen}
+        >
           Manage groups
         </Button>
       </div>
@@ -1636,11 +1554,7 @@ function KanbanBoard({
         </p>
       )}
       {loading ? (
-        <div
-          className="grid gap-3 sm:grid-cols-2"
-          role="status"
-          aria-label="Loading your board"
-        >
+        <div className="grid gap-3 sm:grid-cols-2" role="status" aria-label="Loading your board">
           <span className="sr-only">Loading your board…</span>
           {Array.from({ length: 2 }, (_, column) => (
             <div
@@ -1706,9 +1620,7 @@ function KanbanBoard({
                           {todo.title}
                         </span>
                         <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-                          <span
-                            className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 shadow-[inset_0_0_0_1px_var(--border)]"
-                          >
+                          <span className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 shadow-[inset_0_0_0_1px_var(--border)]">
                             <span
                               className={cn(
                                 "size-2.5 rounded-[3px]",
@@ -1718,7 +1630,9 @@ function KanbanBoard({
                             />
                             {categoryMeta(todo.category ?? "other").label}
                           </span>
-                          {todo.dueDate && <span className="tabular-nums">{dateLabel(todo.dueDate)}</span>}
+                          {todo.dueDate && (
+                            <span className="tabular-nums">{dateLabel(todo.dueDate)}</span>
+                          )}
                           {todo.priority === "high" && (
                             <span className="font-medium text-primary">High</span>
                           )}
@@ -1840,8 +1754,7 @@ function GroupRow({
         size="sm"
         disabled={busy}
         onClick={async () => {
-          if (await mutate(`/api/todos/groups/${group.id}`, "DELETE"))
-            onDelete();
+          if (await mutate(`/api/todos/groups/${group.id}`, "DELETE")) onDelete();
         }}
       >
         Remove group
@@ -1849,7 +1762,6 @@ function GroupRow({
     </div>
   );
 }
-
 
 /** The AI todo planner lives in components/tasks/ai-composer.tsx; this
  * re-export keeps the AI sheet import stable. */

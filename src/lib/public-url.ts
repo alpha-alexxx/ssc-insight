@@ -7,14 +7,9 @@ export function publicOrigin(request: Request) {
   const internal = new URL(request.url);
   const host = request.headers.get("host")?.trim();
   if (!host) return internal.origin;
-  const forwarded = request.headers
-    .get("x-forwarded-proto")
-    ?.split(",")[0]
-    ?.trim();
+  const forwarded = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
   const protocol =
-    forwarded === "http" || forwarded === "https"
-      ? `${forwarded}:`
-      : internal.protocol;
+    forwarded === "http" || forwarded === "https" ? `${forwarded}:` : internal.protocol;
   try {
     const candidate = new URL(`${protocol}//${host}`);
     // Host must be an authority only: no credentials, path, query, or hash.

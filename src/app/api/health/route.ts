@@ -49,9 +49,7 @@ export const GET = defineRoute(
         ok: envReport.blocking.length === 0,
         ...(envReport.blocking.length > 0
           ? {
-              issues: envReport.blocking.map(
-                (v) => `${v.name}: ${v.problems.join("; ")}`,
-              ),
+              issues: envReport.blocking.map((v) => `${v.name}: ${v.problems.join("; ")}`),
             }
           : {}),
       };

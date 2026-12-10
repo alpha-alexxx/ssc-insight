@@ -4,15 +4,9 @@ import { defineRoute } from "@/lib/route-handler";
 import { deleteObject, headObjectSize } from "@/lib/storage/client";
 import { storageConfig } from "@/lib/storage/config";
 import { StorageError } from "@/lib/storage/errors";
-import {
-  deleteAfterFor,
-} from "@/lib/storage/lifecycle-core";
+import { deleteAfterFor } from "@/lib/storage/lifecycle-core";
 import { completeDecision } from "@/lib/storage/presign-core";
-import {
-  kindForMime,
-  objectKeyPrefix,
-  sanitiseFileName,
-} from "@/lib/storage/keys-core";
+import { kindForMime, objectKeyPrefix, sanitiseFileName } from "@/lib/storage/keys-core";
 import { insertFile, getOwnedFolder } from "@/lib/storage/store";
 import { toFileView, toUsageView } from "@/lib/storage/view";
 

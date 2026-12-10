@@ -2,15 +2,11 @@
 import * as React from "react";
 import { useCloudFiles } from "@/components/use-cloud-files";
 import { listingScope } from "@/lib/storage/list-query";
-import {
-  storageUrlParams,
-  type StorageUrlState,
-} from "@/lib/storage/view-state";
+import { storageUrlParams, type StorageUrlState } from "@/lib/storage/view-state";
 import { StorageView } from "./storage-view";
 
 function newestRecent(location: StorageUrlState): StorageUrlState {
-  if (location.view !== "recent" || location.query.sort === "newest")
-    return location;
+  if (location.view !== "recent" || location.query.sort === "newest") return location;
   return { ...location, query: { ...location.query, sort: "newest" } };
 }
 
@@ -45,16 +41,7 @@ export function StorageRoute({
     const url = new URL(window.location.href);
     // Drop every key this page owns, then write only what the location needs —
     // so the unfiltered overview stays a bare `/storage`.
-    for (const key of [
-      "folder",
-      "view",
-      "kind",
-      "kindNot",
-      "source",
-      "sourceNot",
-      "sort",
-      "q",
-    ])
+    for (const key of ["folder", "view", "kind", "kindNot", "source", "sourceNot", "sort", "q"])
       url.searchParams.delete(key);
     for (const [key, value] of Object.entries(storageUrlParams(resolved)))
       url.searchParams.set(key, value);

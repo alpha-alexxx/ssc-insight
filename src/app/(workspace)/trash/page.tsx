@@ -29,10 +29,7 @@ export default async function TrashPage({
   // A repeated query key arrives as an array; take the first value, matching
   // how the rest of the app treats duplicates.
   const flat = Object.fromEntries(
-    Object.entries(params).map(([key, value]) => [
-      key,
-      Array.isArray(value) ? value[0] : value,
-    ]),
+    Object.entries(params).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]),
   );
 
   const listParams = trashListParams({

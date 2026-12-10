@@ -3,11 +3,7 @@
 import { Button } from "@/components/button";
 import { PlainIcon } from "@/components/icon";
 import { useTodoCalendar } from "@/components/use-todos-data";
-import {
-  addIsoDays,
-  istTodayIso,
-  personalMonthRange,
-} from "@/lib/plan/view-model";
+import { addIsoDays, istTodayIso, personalMonthRange } from "@/lib/plan/view-model";
 import { monthDate, longDate } from "@/lib/format";
 import { bandColor } from "@/lib/band-color";
 import { cn } from "@/lib/utils";
@@ -40,11 +36,7 @@ export function PersonalCalendar({
     setMonth(value.toISOString().slice(0, 10));
   };
   return (
-    <section
-      className="min-w-0"
-      aria-label="Personal task calendar"
-      aria-busy={loading}
-    >
+    <section className="min-w-0" aria-label="Personal task calendar" aria-busy={loading}>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="font-serif text-lg text-foreground">{monthDate(month)}</h3>
         <div className="flex items-center gap-1">
@@ -97,9 +89,7 @@ export function PersonalCalendar({
           // arc = subtask-weighted completion, color = the band scale.
           const units = data?.units[date];
           const progress =
-            units && units.total > 0
-              ? Math.min(1, Math.max(0, units.done / units.total))
-              : null;
+            units && units.total > 0 ? Math.min(1, Math.max(0, units.done / units.total)) : null;
           return (
             <button
               key={date}
@@ -193,9 +183,7 @@ function MiniRing({
         strokeLinecap="round"
         strokeDasharray={`${(c * progress).toFixed(2)} ${c.toFixed(2)}`}
         transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        stroke={
-          inverted ? "var(--background)" : bandColor(progress)
-        }
+        stroke={inverted ? "var(--background)" : bandColor(progress)}
       />
     </svg>
   );

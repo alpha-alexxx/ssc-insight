@@ -38,13 +38,15 @@ export function SettingsRoute({
   const download = useCallback(
     async (format: "json" | "csv", includeJournal = false): Promise<boolean> => {
       try {
-        const response = await fetch(`/api/backup?format=${format}&includeJournal=${includeJournal}`, {
-          cache: "no-store",
-        });
+        const response = await fetch(
+          `/api/backup?format=${format}&includeJournal=${includeJournal}`,
+          {
+            cache: "no-store",
+          },
+        );
         if (!response.ok) {
           const body = await response.json().catch(() => null);
-          if (response.status === 401)
-            window.dispatchEvent(new Event("ssc:session-ended"));
+          if (response.status === 401) window.dispatchEvent(new Event("ssc:session-ended"));
           if (body?.error?.code === "AUTH_UNAVAILABLE")
             window.dispatchEvent(new Event("ssc:auth-unavailable"));
           throw new Error(body?.error?.message ?? "Export failed");
@@ -58,9 +60,7 @@ export function SettingsRoute({
         const anchor = document.createElement("a");
         anchor.href = url;
         anchor.download =
-          format === "json"
-            ? `ssc-insight-backup-${date}.json`
-            : `ssc-insight-export-${date}.csv`;
+          format === "json" ? `ssc-insight-backup-${date}.json` : `ssc-insight-export-${date}.csv`;
         anchor.click();
         URL.revokeObjectURL(url);
         return true;
@@ -119,12 +119,7 @@ export function SettingsRoute({
         description={`Signed in as ${userEmail || "the current account"}. This action cannot be undone from the app.`}
         footer={({ close }) => (
           <>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              onClick={() => close()}
-            >
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => close()}>
               Cancel
             </Button>
             <Button
@@ -142,14 +137,10 @@ export function SettingsRoute({
           <div className="space-y-3 text-sm">
             <p>
               This permanently deletes{" "}
-              <strong className="tabular-nums">
-                {backup.preview.willDelete}
-              </strong>{" "}
-              existing mocks in this account and imports{" "}
-              <strong className="tabular-nums">
-                {backup.preview.importable}
-              </strong>{" "}
-              mocks from the backup.
+              <strong className="tabular-nums">{backup.preview.willDelete}</strong> existing mocks
+              in this account and imports{" "}
+              <strong className="tabular-nums">{backup.preview.importable}</strong> mocks from the
+              backup.
             </p>
             <p className="text-xs leading-relaxed text-muted-foreground">
               Settings:{" "}
@@ -163,7 +154,10 @@ export function SettingsRoute({
                 ? "A safety backup was downloaded."
                 : "Download a safety backup first."}
             </p>
-            <Alert tone="danger" title="Keep the downloaded safety backup until you have verified the imported data.">
+            <Alert
+              tone="danger"
+              title="Keep the downloaded safety backup until you have verified the imported data."
+            >
               This cannot be undone from the app. Your Trash is not affected.
             </Alert>
           </div>

@@ -11,11 +11,7 @@ import {
   type CalendarEntry,
 } from "@/lib/plan/calendar-entries";
 import { getPlanPayload, listPersonalTasks } from "@/lib/plan/progress";
-import {
-  addIsoDays,
-  istTodayIso,
-  weekRange,
-} from "@/lib/plan/view-model";
+import { addIsoDays, istTodayIso, weekRange } from "@/lib/plan/view-model";
 import { loadScopedAttemptsOrNull } from "@/lib/services/attempts";
 import type { ToolContext, ToolDefinition } from "../types";
 
@@ -49,8 +45,14 @@ function projectEntry(entry: CalendarEntry) {
 }
 
 const schema = z.object({
-  from: z.iso.date().optional().describe("Inclusive start date; defaults to the current week's Monday."),
-  to: z.iso.date().optional().describe("Inclusive end date; defaults to the current week's Sunday."),
+  from: z.iso
+    .date()
+    .optional()
+    .describe("Inclusive start date; defaults to the current week's Monday."),
+  to: z.iso
+    .date()
+    .optional()
+    .describe("Inclusive end date; defaults to the current week's Sunday."),
 });
 
 export const getCalendar = {
@@ -65,8 +67,7 @@ export const getCalendar = {
     const week = weekRange(today);
     const from = input.from ?? week.from;
     const to = input.to ?? week.to;
-    if (from > to)
-      throw new RequestError("`from` must not be after `to`.", 400);
+    if (from > to) throw new RequestError("`from` must not be after `to`.", 400);
 
     let span = 0;
     for (let date = from; date <= to; date = addIsoDays(date, 1)) {

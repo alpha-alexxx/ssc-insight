@@ -3,20 +3,10 @@
 import * as React from "react";
 import { useIconDrive } from "./icon-drive";
 import { TextMorph } from "./text-morph";
-import {
-  EASE_OUT,
-  INTERACTION_PRESS,
-  interactionIcon,
-} from "./ui-interaction-motion";
+import { EASE_OUT, INTERACTION_PRESS, interactionIcon } from "./ui-interaction-motion";
 
 export type ButtonVariant =
-  | "primary"
-  | "brand"
-  | "secondary"
-  | "outline"
-  | "ghost"
-  | "destructive"
-  | "link";
+  "primary" | "brand" | "secondary" | "outline" | "ghost" | "destructive" | "link";
 
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "icon";
 export type ActionStatus = "idle" | "pending" | "success" | "error";
@@ -42,12 +32,9 @@ const FOCUS =
 const variantStyles: Record<ButtonVariant, string> = {
   primary: "bg-primary text-primary-foreground hover:bg-primary/90",
   brand: "bg-primary text-primary-foreground hover:bg-primary/90",
-  secondary:
-    "bg-card text-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent",
-  outline:
-    "bg-transparent text-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent",
-  ghost:
-    "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+  secondary: "bg-card text-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent",
+  outline: "bg-transparent text-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent",
+  ghost: "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
   destructive:
     "bg-destructive/10 text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_30%,transparent)] hover:bg-destructive/15",
   link: "bg-transparent text-primary underline-offset-4 hover:underline p-0 h-auto font-normal",
@@ -122,13 +109,7 @@ function SelfDrawingCheck({
   size: number;
 }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className="shrink-0"
-    >
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" className="shrink-0">
       <path
         d="M3.5 8.5 6.5 11.5 12.5 4.5"
         stroke="currentColor"
@@ -139,10 +120,7 @@ function SelfDrawingCheck({
         strokeDasharray={1}
         style={{
           strokeDashoffset: drawn ? 0 : 1,
-          transition:
-            drawn && !reduced
-              ? `stroke-dashoffset 420ms ${EASE_OUT} 100ms`
-              : "none",
+          transition: drawn && !reduced ? `stroke-dashoffset 420ms ${EASE_OUT} 100ms` : "none",
         }}
       />
     </svg>
@@ -151,20 +129,9 @@ function SelfDrawingCheck({
 
 function StatusAlert({ size }: { size: number }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      className="shrink-0"
-    >
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" className="shrink-0">
       <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-      <path
-        d="M8 4.75v3.75"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-      />
+      <path d="M8 4.75v3.75" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
       <circle cx="8" cy="11" r="1" fill="currentColor" />
     </svg>
   );
@@ -209,8 +176,7 @@ export function Button({
   const isAsyncFlow = status !== undefined || loading;
 
   // Resolve current text label
-  const idleLabel =
-    typeof children === "string" ? children : DEFAULT_LABELS.idle;
+  const idleLabel = typeof children === "string" ? children : DEFAULT_LABELS.idle;
   const labels: Record<ActionStatus, string> = {
     idle: statusLabels?.idle ?? idleLabel,
     pending: statusLabels?.pending ?? DEFAULT_LABELS.pending,
@@ -221,8 +187,7 @@ export function Button({
 
   // Auto-reset timer for success or error states
   React.useEffect(() => {
-    if ((currentStatus !== "success" && currentStatus !== "error") || !onReset)
-      return;
+    if ((currentStatus !== "success" && currentStatus !== "error") || !onReset) return;
     const timer = window.setTimeout(onReset, resetAfter);
     return () => window.clearTimeout(timer);
   }, [currentStatus, onReset, resetAfter]);
@@ -253,8 +218,7 @@ export function Button({
 
   // Icon slot state: open if an icon was provided, or if in async status
   const showLeadingSlot =
-    size !== "icon" &&
-    (Boolean(icon) || (isAsyncFlow && currentStatus !== "idle"));
+    size !== "icon" && (Boolean(icon) || (isAsyncFlow && currentStatus !== "idle"));
 
   const icons: Record<ActionStatus, React.ReactNode> = {
     idle: icon,
@@ -267,11 +231,7 @@ export function Button({
       />
     ),
     success: (
-      <span
-        className={
-          variant === "primary" ? "text-primary-foreground" : "text-success"
-        }
-      >
+      <span className={variant === "primary" ? "text-primary-foreground" : "text-success"}>
         <SelfDrawingCheck
           drawn={currentStatus === "success"}
           reduced={reduced}
@@ -326,72 +286,72 @@ export function Button({
           } ${cfg.height} ${cfg.padding} ${cfg.fontSize} ${className}`}
           {...props}
         >
-        {/* Leading Icon / Status Slot with explicit width, height, and marginRight */}
-        {size !== "icon" && (
-          <span
-            aria-hidden="true"
-            className="relative flex shrink-0 items-center justify-center overflow-hidden"
-            style={{
-              width: showLeadingSlot ? cfg.iconSize : 0,
-              height: cfg.iconSize,
-              marginRight: showLeadingSlot ? cfg.iconGap : 0,
-              transition: reduced
-                ? "none"
-                : `width 360ms ${EASE_OUT}, margin-right 360ms ${EASE_OUT}`,
-            }}
-          >
-            {(Object.keys(icons) as ActionStatus[]).map((st) => (
-              <span
-                key={st}
-                className="absolute inset-0 flex items-center justify-center"
-                style={interactionIcon(st === currentStatus, reduced)}
-              >
-                {icons[st]}
-              </span>
-            ))}
-          </span>
-        )}
+          {/* Leading Icon / Status Slot with explicit width, height, and marginRight */}
+          {size !== "icon" && (
+            <span
+              aria-hidden="true"
+              className="relative flex shrink-0 items-center justify-center overflow-hidden"
+              style={{
+                width: showLeadingSlot ? cfg.iconSize : 0,
+                height: cfg.iconSize,
+                marginRight: showLeadingSlot ? cfg.iconGap : 0,
+                transition: reduced
+                  ? "none"
+                  : `width 360ms ${EASE_OUT}, margin-right 360ms ${EASE_OUT}`,
+              }}
+            >
+              {(Object.keys(icons) as ActionStatus[]).map((st) => (
+                <span
+                  key={st}
+                  className="absolute inset-0 flex items-center justify-center"
+                  style={interactionIcon(st === currentStatus, reduced)}
+                >
+                  {icons[st]}
+                </span>
+              ))}
+            </span>
+          )}
 
-        {/* Icon-only mode: the same stacked layers, so the icon never hard-swaps. */}
-        {size === "icon" && (
-          <span
-            aria-hidden="true"
-            className="relative shrink-0"
-            style={{ width: cfg.iconSize, height: cfg.iconSize }}
-          >
-            {(Object.keys(icons) as ActionStatus[]).map((st) => (
-              <span
-                key={st}
-                className="absolute inset-0 flex items-center justify-center"
-                style={interactionIcon(st === currentStatus, reduced)}
-              >
-                {st === "idle" ? (icon ?? children) : icons[st]}
-              </span>
-            ))}
-          </span>
-        )}
+          {/* Icon-only mode: the same stacked layers, so the icon never hard-swaps. */}
+          {size === "icon" && (
+            <span
+              aria-hidden="true"
+              className="relative shrink-0"
+              style={{ width: cfg.iconSize, height: cfg.iconSize }}
+            >
+              {(Object.keys(icons) as ActionStatus[]).map((st) => (
+                <span
+                  key={st}
+                  className="absolute inset-0 flex items-center justify-center"
+                  style={interactionIcon(st === currentStatus, reduced)}
+                >
+                  {st === "idle" ? (icon ?? children) : icons[st]}
+                </span>
+              ))}
+            </span>
+          )}
 
-        {/* Text Label: uses TextMorph for silky label transitions */}
-        {size !== "icon" && (
-          <span className="inline-flex items-center">
-            {typeof children === "string" || isAsyncFlow ? (
-              <TextMorph>{activeLabel}</TextMorph>
-            ) : (
-              children
-            )}
-          </span>
-        )}
+          {/* Text Label: uses TextMorph for silky label transitions */}
+          {size !== "icon" && (
+            <span className="inline-flex items-center">
+              {typeof children === "string" || isAsyncFlow ? (
+                <TextMorph>{activeLabel}</TextMorph>
+              ) : (
+                children
+              )}
+            </span>
+          )}
 
-        {/* Trailing Icon with guaranteed calibrated spacing */}
-        {trailingIcon && size !== "icon" && (
-          <span
-            aria-hidden="true"
-            className="inline-flex shrink-0 items-center justify-center"
-            style={{ marginLeft: cfg.iconGap }}
-          >
-            {trailingIcon}
-          </span>
-        )}
+          {/* Trailing Icon with guaranteed calibrated spacing */}
+          {trailingIcon && size !== "icon" && (
+            <span
+              aria-hidden="true"
+              className="inline-flex shrink-0 items-center justify-center"
+              style={{ marginLeft: cfg.iconGap }}
+            >
+              {trailingIcon}
+            </span>
+          )}
         </button>
       </Scope>
 

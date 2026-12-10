@@ -29,12 +29,7 @@ test("normalizeSearchQuery collapses whitespace and clamps length", () => {
 });
 
 test("parseSearchTypes filters unknown values and de-duplicates", () => {
-  assert.deepEqual(parseSearchTypes(null), [
-    "attempts",
-    "tasks",
-    "groups",
-    "plan",
-  ]);
+  assert.deepEqual(parseSearchTypes(null), ["attempts", "tasks", "groups", "plan"]);
   assert.deepEqual(parseSearchTypes("plan,attempts"), ["plan", "attempts"]);
   assert.deepEqual(parseSearchTypes("plan,plan,bogus"), ["plan"]);
   assert.deepEqual(parseSearchTypes(""), ["attempts", "tasks", "groups", "plan"]);
@@ -67,10 +62,7 @@ test("search cursor round-trips per type and degrades gracefully", () => {
   // Malformed values degrade to page 1 instead of failing the search.
   assert.deepEqual(decodeSearchCursors(undefined), {});
   assert.deepEqual(decodeSearchCursors("!!!not-base64!!!"), {});
-  assert.deepEqual(
-    decodeSearchCursors(Buffer.from("not json").toString("base64url")),
-    {},
-  );
+  assert.deepEqual(decodeSearchCursors(Buffer.from("not json").toString("base64url")), {});
   assert.deepEqual(
     decodeSearchCursors(Buffer.from(JSON.stringify({ attempts: "junk" })).toString("base64url")),
     {},

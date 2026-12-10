@@ -4,11 +4,7 @@ import { defineRoute } from "@/lib/route-handler";
 import { publicOrigin } from "@/lib/public-url";
 import { storageConfig } from "@/lib/storage/config";
 import { StorageError } from "@/lib/storage/errors";
-import {
-  deleteShare,
-  getShareForFile,
-  upsertShare,
-} from "@/lib/storage/share";
+import { deleteShare, getShareForFile, upsertShare } from "@/lib/storage/share";
 import {
   expiresAtFor,
   isShareExpiryId,
@@ -81,9 +77,7 @@ export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => {
 export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => {
   requireStorage();
   const body = createBody.parse(await request.json());
-  const expiry = body.expiry && isShareExpiryId(body.expiry)
-    ? body.expiry
-    : SHARE_DEFAULT_EXPIRY;
+  const expiry = body.expiry && isShareExpiryId(body.expiry) ? body.expiry : SHARE_DEFAULT_EXPIRY;
 
   const record = await upsertShare({
     userId: user.id,
@@ -93,11 +87,7 @@ export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => 
   // A file that is not this account's live file is indistinguishable from one
   // that does not exist — the store's own filter decides.
   if (!record)
-    throw new StorageError(
-      "STORAGE_NOT_FOUND",
-      "That file is no longer in cloud storage.",
-      404,
-    );
+    throw new StorageError("STORAGE_NOT_FOUND", "That file is no longer in cloud storage.", 404);
 
   return ok({ share: toView(record, publicOrigin(request)) }, 201);
 });
@@ -106,11 +96,6 @@ export const DELETE = defineRoute({ kind: "write" }, async ({ request, user }) =
   requireStorage();
   const body = createBody.parse(await request.json());
   const revoked = await deleteShare(user.id, body.fileId);
-  if (!revoked)
-    throw new StorageError(
-      "STORAGE_NOT_FOUND",
-      "That file is not shared.",
-      404,
-    );
+  if (!revoked) throw new StorageError("STORAGE_NOT_FOUND", "That file is not shared.", 404);
   return ok({ revoked: true });
 });

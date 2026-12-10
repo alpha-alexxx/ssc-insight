@@ -64,10 +64,7 @@ export function normaliseKindFilter(value: string | null | undefined): string {
 }
 
 export function isStorageView(value: unknown): value is StorageListView {
-  return (
-    typeof value === "string" &&
-    (STORAGE_VIEWS as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (STORAGE_VIEWS as readonly string[]).includes(value);
 }
 
 /**
@@ -84,14 +81,10 @@ export function resolveStorageLocation(input: {
   narrowed?: boolean;
 }): StorageLocation {
   const kind = normaliseKindFilter(input.kind);
-  const folder =
-    typeof input.folder === "string" && input.folder.length > 0
-      ? input.folder
-      : null;
+  const folder = typeof input.folder === "string" && input.folder.length > 0 ? input.folder : null;
 
   if (folder) return { view: "folder", folder, kind };
-  if (kind !== "all" || input.narrowed)
-    return { view: "all", folder: null, kind };
+  if (kind !== "all" || input.narrowed) return { view: "all", folder: null, kind };
   if (isStorageView(input.view)) return { view: input.view, folder: null, kind };
   return { view: "overview", folder: null, kind };
 }
@@ -118,7 +111,7 @@ export function resolveStorageUrl(input: {
   // so their values join (`?kind=pdf&kind=image` means both types); a scalar
   // key takes its first value.
   const one = (value: string | string[] | null | undefined) =>
-    Array.isArray(value) ? (value.filter(Boolean).join(",") || null) : (value ?? null);
+    Array.isArray(value) ? value.filter(Boolean).join(",") || null : (value ?? null);
   const first = (value: string | string[] | null | undefined) =>
     Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
   const query = resolveViewQuery({
@@ -136,7 +129,10 @@ export function resolveStorageUrl(input: {
     kind: query.kind.length === 1 ? query.kind[0] : null,
     narrowed: isNarrowed(query),
   });
-  return { ...location, query: location.view === "folder" || location.view === "all" ? query : DEFAULT_VIEW_QUERY };
+  return {
+    ...location,
+    query: location.view === "folder" || location.view === "all" ? query : DEFAULT_VIEW_QUERY,
+  };
 }
 
 /**
@@ -146,12 +142,9 @@ export function resolveStorageUrl(input: {
  * route itself, a folder deletes the view key rather than setting "folder",
  * and a URL never carries two ways to say the same thing.
  */
-export function storageLocationParams(
-  location: StorageLocation,
-): Record<string, string> {
+export function storageLocationParams(location: StorageLocation): Record<string, string> {
   const params: Record<string, string> = {};
-  if (location.view === "folder" && location.folder)
-    params.folder = location.folder;
+  if (location.view === "folder" && location.folder) params.folder = location.folder;
   else if (location.view === "all" || location.view === "recent")
     params[STORAGE_VIEW_PARAM] = location.view;
   if (location.kind !== "all") params.kind = location.kind;

@@ -76,12 +76,17 @@ function FilterMenu({
           variant="outline"
           size="sm"
           aria-expanded={open}
-          className={cn("min-h-10 gap-1.5 sm:min-h-8", active && "border-primary/30 bg-primary/10 text-primary")}
+          className={cn(
+            "min-h-10 gap-1.5 sm:min-h-8",
+            active && "border-primary/30 bg-primary/10 text-primary",
+          )}
         >
           <PlainIcon name={icon} size={14} aria-hidden="true" />
           <span>{label}</span>
           {badge ? (
-            <span className="rounded-full bg-primary/20 px-1.5 text-[10px] font-semibold text-primary">{badge}</span>
+            <span className="rounded-full bg-primary/20 px-1.5 text-[10px] font-semibold text-primary">
+              {badge}
+            </span>
           ) : null}
         </Button>
       }
@@ -105,15 +110,16 @@ export const ErrorFilters = memo(function ErrorFilters({
 }: ErrorFiltersProps) {
   const hasActive = Boolean(
     filters.search ||
-      filters.type ||
-      filters.severity ||
-      filters.resolved !== undefined ||
-      filters.dateFrom ||
-      filters.dateTo ||
-      sort !== "lastSeenAt" ||
-      dir !== "desc",
+    filters.type ||
+    filters.severity ||
+    filters.resolved !== undefined ||
+    filters.dateFrom ||
+    filters.dateTo ||
+    sort !== "lastSeenAt" ||
+    dir !== "desc",
   );
-  const status = filters.resolved === undefined ? "all" : filters.resolved ? "resolved" : "unresolved";
+  const status =
+    filters.resolved === undefined ? "all" : filters.resolved ? "resolved" : "unresolved";
 
   const toggleMulti = (key: "type" | "severity", value: string, checked: boolean) => {
     const current = filters[key];
@@ -125,15 +131,19 @@ export const ErrorFilters = memo(function ErrorFilters({
     onChange({ ...filters, [key]: narrowed } as ErrorLogFilters);
   };
 
-  const range: DateRange | null = filters.dateFrom || filters.dateTo
-    ? {
-        start: localDate(filters.dateFrom ?? filters.dateTo!),
-        end: localDate(filters.dateTo ?? filters.dateFrom!),
-      }
-    : null;
+  const range: DateRange | null =
+    filters.dateFrom || filters.dateTo
+      ? {
+          start: localDate(filters.dateFrom ?? filters.dateTo!),
+          end: localDate(filters.dateTo ?? filters.dateFrom!),
+        }
+      : null;
 
   return (
-    <section aria-label="Error log filters" className="space-y-3 rounded-[var(--radius-panel)] border border-border bg-card p-3 sm:p-4">
+    <section
+      aria-label="Error log filters"
+      className="space-y-3 rounded-[var(--radius-panel)] border border-border bg-card p-3 sm:p-4"
+    >
       <div className="flex min-w-0 flex-col gap-2.5 xl:flex-row xl:items-center">
         <div className="relative min-w-0 flex-1 xl:max-w-md">
           <PlainIcon

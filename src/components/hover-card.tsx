@@ -35,7 +35,16 @@ export interface HoverCardProps {
   className?: string;
 }
 
-export function HoverCard({ children, content, side = "bottom", align = "start", openDelay = 600, closeDelay = 300, width = 300, className = "" }: HoverCardProps) {
+export function HoverCard({
+  children,
+  content,
+  side = "bottom",
+  align = "start",
+  openDelay = 600,
+  closeDelay = 300,
+  width = 300,
+  className = "",
+}: HoverCardProps) {
   const reduced = useInteractionReducedMotion();
   const anchor = React.useRef<HTMLSpanElement>(null);
   const surface = React.useRef<HTMLDivElement>(null);
@@ -50,7 +59,8 @@ export function HoverCard({ children, content, side = "bottom", align = "start",
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setOpen(next), ms);
   };
-  const enter = (e: React.PointerEvent) => e.pointerType === "mouse" && later(true, open ? 0 : openDelay);
+  const enter = (e: React.PointerEvent) =>
+    e.pointerType === "mouse" && later(true, open ? 0 : openDelay);
   const leave = (e: React.PointerEvent) => e.pointerType === "mouse" && later(false, closeDelay);
 
   React.useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -81,7 +91,9 @@ export function HoverCard({ children, content, side = "bottom", align = "start",
           if (!surface.current?.contains(e.relatedTarget as Node)) later(false, 0);
         }}
       >
-        {React.cloneElement(children, { "aria-describedby": open ? id : children.props["aria-describedby"] })}
+        {React.cloneElement(children, {
+          "aria-describedby": open ? id : children.props["aria-describedby"],
+        })}
       </span>
       {mounted &&
         createPortal(
@@ -92,7 +104,14 @@ export function HoverCard({ children, content, side = "bottom", align = "start",
             onPointerEnter={enter}
             onPointerLeave={leave}
             className={`fixed left-0 top-0 z-[55] max-w-[calc(100vw_-_16px)] rounded-[16px] bg-popover p-4 text-[13.5px] text-popover-foreground shadow-[0_0_0_1px_var(--border)] ${className}`}
-            style={{ ...vars, width, left: place.x, top: place.y, transformOrigin: place.origin, ...enterStyle(shown, place.side, reduced) }}
+            style={{
+              ...vars,
+              width,
+              left: place.x,
+              top: place.y,
+              transformOrigin: place.origin,
+              ...enterStyle(shown, place.side, reduced),
+            }}
           >
             {content}
           </div>,

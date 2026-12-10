@@ -44,11 +44,7 @@ export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => 
   // A folder claim is refused before the upload URL exists, so a large upload
   // can never be aimed at a folder the caller does not own.
   if (body.folderId && !(await getOwnedFolder(user.id, body.folderId)))
-    throw new StorageError(
-      "STORAGE_FOLDER_NOT_FOUND",
-      "That folder is gone.",
-      404,
-    );
+    throw new StorageError("STORAGE_FOLDER_NOT_FOUND", "That folder is gone.", 404);
   const usage = await usageFor(user.id);
   const decision = presignDecision({
     byteSize: body.byteSize,

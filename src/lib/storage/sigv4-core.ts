@@ -20,8 +20,7 @@ import { encodeRfc3986 } from "./config-core";
  *  - a presigned URL signs the literal string `UNSIGNED-PAYLOAD`.
  */
 
-export const EMPTY_SHA256 =
-  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+export const EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
 export const UNSIGNED_PAYLOAD = "UNSIGNED-PAYLOAD";
 
@@ -83,10 +82,7 @@ function canonicalHeaders(headers: Record<string, string>): {
   signed: string;
 } {
   const normalised = Object.entries(headers)
-    .map(([key, value]) => [
-      key.toLowerCase().trim(),
-      value.trim().replace(/\s+/g, " "),
-    ] as const)
+    .map(([key, value]) => [key.toLowerCase().trim(), value.trim().replace(/\s+/g, " ")] as const)
     .filter(([key]) => key.length > 0)
     .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 
@@ -124,10 +120,7 @@ export function canonicalRequest(input: SignInput): {
   };
 }
 
-export function stringToSign(
-  input: SignInput,
-  canonical: string,
-): string {
+export function stringToSign(input: SignInput, canonical: string): string {
   return [
     ALGORITHM,
     amzDate(input.now),
@@ -157,12 +150,7 @@ function signature(input: SignInput, canonical: string): string {
   const service = input.service ?? "s3";
   return createHmac(
     "sha256",
-    signingKey(
-      input.secretAccessKey,
-      dateStamp(input.now),
-      input.region,
-      service,
-    ),
+    signingKey(input.secretAccessKey, dateStamp(input.now), input.region, service),
   )
     .update(stringToSign(input, canonical), "utf8")
     .digest("hex");
@@ -184,8 +172,7 @@ export function signHeaders(input: SignInput): Record<string, string> {
         input.now,
         input.region,
         input.service ?? "s3",
-      )}, ` +
-      `SignedHeaders=${signedHeaders}, Signature=${signatureHex}`,
+      )}, ` + `SignedHeaders=${signedHeaders}, Signature=${signatureHex}`,
   };
 }
 
@@ -206,9 +193,11 @@ export function signHeaders(input: SignInput): Record<string, string> {
  * headers in: doing so signed three headers while advertising `SignedHeaders=host`
  * and every B2 PUT answered `SignatureDoesNotMatch`.
  */
-export function presignPath(
-  input: Omit<SignInput, "payloadHash"> & { expiresSeconds: number },
-): { path: string; query: string; canonical: string } {
+export function presignPath(input: Omit<SignInput, "payloadHash"> & { expiresSeconds: number }): {
+  path: string;
+  query: string;
+  canonical: string;
+} {
   const service = input.service ?? "s3";
   const scope = credentialScope(input.now, input.region, service);
   const signed = canonicalHeaders({
@@ -235,12 +224,7 @@ export function presignPath(
     UNSIGNED_PAYLOAD,
   ].join("\n");
 
-  const stringToSignValue = [
-    ALGORITHM,
-    amzDate(input.now),
-    scope,
-    sha256Hex(canonical),
-  ].join("\n");
+  const stringToSignValue = [ALGORITHM, amzDate(input.now), scope, sha256Hex(canonical)].join("\n");
 
   const signatureHex = createHmac(
     "sha256",

@@ -120,10 +120,7 @@ export const CUSTOM_FIRST_TIER_ID = "main";
 /** Combined pseudo-tier: every enabled tier of the active exam at once. */
 export const ALL_TIERS_ID = "all";
 
-export function customExamPattern(
-  exam: CustomExamDef,
-  tierId: string,
-): TierPattern | null {
+export function customExamPattern(exam: CustomExamDef, tierId: string): TierPattern | null {
   const tier = exam.tiers.find((t) => t.id === tierId);
   if (!tier) return null;
   return {
@@ -151,9 +148,7 @@ export function tierKey(examId: string, tierId: string): string {
   return `${examId}:${tierId}`;
 }
 
-export function parseTierKey(
-  key: string,
-): { examId: string; tierId: string } | null {
+export function parseTierKey(key: string): { examId: string; tierId: string } | null {
   const sep = key.indexOf(":");
   if (sep <= 0 || sep === key.length - 1) return null;
   const examId = key.slice(0, sep);
@@ -168,9 +163,8 @@ export function patternMaxScore(pattern: {
   marking: Marking;
 }): number {
   return (
-    pattern.subjects
-      .filter((s) => !s.qualifying)
-      .reduce((sum, s) => sum + s.questions, 0) * pattern.marking.correct
+    pattern.subjects.filter((s) => !s.qualifying).reduce((sum, s) => sum + s.questions, 0) *
+    pattern.marking.correct
   );
 }
 

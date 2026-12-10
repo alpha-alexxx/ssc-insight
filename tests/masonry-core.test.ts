@@ -29,10 +29,7 @@ test("masonry: column count never overflows or under-fills", () => {
   for (let width = MIN; width <= 2200; width += 7) {
     const count = masonryColumnCount(width, MIN, GAP);
     assert.ok(count * MIN + (count - 1) * GAP <= width, `overflow at ${width}`);
-    assert.ok(
-      (count + 1) * MIN + count * GAP > width,
-      `a narrower column still fit at ${width}`,
-    );
+    assert.ok((count + 1) * MIN + count * GAP > width, `a narrower column still fit at ${width}`);
     assert.ok(count >= 1);
   }
 });
@@ -63,12 +60,7 @@ test("masonry: remToPx resolves the card tokens", () => {
 test("masonry: each card goes into the currently shortest column", () => {
   // 336px columns, 12px gap: a tall opener, then three short cards — the
   // fourth card must land on top of the short column, never under the tall one.
-  const { placements } = computeMasonryLayout(
-    [300, 100, 100, 100],
-    3,
-    336,
-    GAP,
-  );
+  const { placements } = computeMasonryLayout([300, 100, 100, 100], 3, 336, GAP);
   assert.deepEqual(placements[0], { x: 0, y: 0 });
   assert.deepEqual(placements[1], { x: 348, y: 0 });
   assert.deepEqual(placements[2], { x: 696, y: 0 });
@@ -77,7 +69,10 @@ test("masonry: each card goes into the currently shortest column", () => {
 
 test("masonry: ties break to the leftmost column", () => {
   const { placements } = computeMasonryLayout([50, 50, 50], 3, 100, GAP);
-  assert.deepEqual(placements.map((p) => p.x), [0, 112, 224]);
+  assert.deepEqual(
+    placements.map((p) => p.x),
+    [0, 112, 224],
+  );
 });
 
 test("masonry: container height is the tallest column bottom", () => {

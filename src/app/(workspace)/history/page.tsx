@@ -80,8 +80,7 @@ export default async function HistoryPage({
     {
       // The filter row's platform list and the account total.
       key: attemptKeys.full(),
-      load: async () =>
-        (await loadScopedAttemptsOrNull(userId, ctx)) ?? undefined,
+      load: async () => (await loadScopedAttemptsOrNull(userId, ctx)) ?? undefined,
     },
   ]);
 

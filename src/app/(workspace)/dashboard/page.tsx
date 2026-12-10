@@ -7,10 +7,7 @@ import { getPlanPayload } from "@/lib/plan/progress";
 import { istTodayIso } from "@/lib/plan/view-model";
 import { loadAnalytics } from "@/lib/services/analytics";
 import { loadExamContext } from "@/lib/exam-settings";
-import {
-  analyticsKeys,
-  serializeAnalyticsParams,
-} from "@/lib/queries/analytics";
+import { analyticsKeys, serializeAnalyticsParams } from "@/lib/queries/analytics";
 import { attemptKeys } from "@/lib/queries/attempts";
 import { planKeys } from "@/lib/queries/plan";
 import { DashboardRoute } from "./_dashboard/dashboard-route";
@@ -48,8 +45,7 @@ export default async function DashboardPage() {
     },
     {
       key: attemptKeys.full(),
-      load: async () =>
-        (await loadScopedAttemptsOrNull(userId, ctx)) ?? undefined,
+      load: async () => (await loadScopedAttemptsOrNull(userId, ctx)) ?? undefined,
     },
   ]);
 

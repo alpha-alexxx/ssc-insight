@@ -6,7 +6,9 @@ let noise: AudioBuffer | null = null;
 function audio() {
   if (typeof window === "undefined") return null;
   if (!context) {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const Ctx =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return null;
     context = new Ctx();
   }
@@ -23,7 +25,19 @@ function noiseBuffer(ctx: AudioContext) {
 }
 
 /** A burst of filtered noise. */
-function burst(ctx: AudioContext, out: AudioNode, at: number, length: number, { type = "bandpass", from = 2000, to = from, q = 0.9, level = 0.5 }: { type?: BiquadFilterType; from?: number; to?: number; q?: number; level?: number }) {
+function burst(
+  ctx: AudioContext,
+  out: AudioNode,
+  at: number,
+  length: number,
+  {
+    type = "bandpass",
+    from = 2000,
+    to = from,
+    q = 0.9,
+    level = 0.5,
+  }: { type?: BiquadFilterType; from?: number; to?: number; q?: number; level?: number },
+) {
   const src = ctx.createBufferSource();
   src.buffer = noiseBuffer(ctx);
   const filter = ctx.createBiquadFilter();
@@ -40,7 +54,18 @@ function burst(ctx: AudioContext, out: AudioNode, at: number, length: number, { 
 }
 
 /** A tone that glides from one pitch to another. */
-function tone(ctx: AudioContext, out: AudioNode, at: number, length: number, { type = "sine", from, to = from, level = 0.4 }: { type?: OscillatorType; from: number; to?: number; level?: number }) {
+function tone(
+  ctx: AudioContext,
+  out: AudioNode,
+  at: number,
+  length: number,
+  {
+    type = "sine",
+    from,
+    to = from,
+    level = 0.4,
+  }: { type?: OscillatorType; from: number; to?: number; level?: number },
+) {
   const osc = ctx.createOscillator();
   osc.type = type;
   osc.frequency.setValueAtTime(from, at);
@@ -65,7 +90,13 @@ export function playSound(name: UiSound, volume = 0.5) {
   switch (name) {
     case "fold":
       burst(ctx, out, t, 0.05, { type: "highpass", from: 2600, q: 0.7, level: 0.45 });
-      burst(ctx, out, t + 0.07, 0.07, { type: "bandpass", from: 3200, to: 1800, q: 1.2, level: 0.35 });
+      burst(ctx, out, t + 0.07, 0.07, {
+        type: "bandpass",
+        from: 3200,
+        to: 1800,
+        q: 1.2,
+        level: 0.35,
+      });
       break;
     case "unfold":
       burst(ctx, out, t, 0.16, { type: "bandpass", from: 900, to: 2800, q: 0.8, level: 0.3 });

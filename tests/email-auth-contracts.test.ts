@@ -70,8 +70,7 @@ describe("isTwoFactorRedirect", () => {
 describe("email auth schemas", () => {
   it("requires a real email and an 8+ character password", () => {
     assert.equal(
-      registerEmailSchema.safeParse({ name: "A", email: "nope", password: "longenough1" })
-        .success,
+      registerEmailSchema.safeParse({ name: "A", email: "nope", password: "longenough1" }).success,
       false,
     );
     assert.equal(
@@ -162,8 +161,7 @@ describe("otpResetSchema", () => {
 
   it("enforces the minimum password length", () => {
     assert.equal(
-      otpResetSchema.safeParse({ ...base, newPassword: "short", confirmPassword: "short" })
-        .success,
+      otpResetSchema.safeParse({ ...base, newPassword: "short", confirmPassword: "short" }).success,
       false,
     );
   });

@@ -1,11 +1,7 @@
 import "server-only";
 import { readAiConfig, type AiConfig, type AiThinking } from "./config-core";
 import { getAiCredential } from "./credentials";
-import {
-  resolveSourcePolicy,
-  userReplyCaps,
-  type AiConfigSource,
-} from "./resolve-core";
+import { resolveSourcePolicy, userReplyCaps, type AiConfigSource } from "./resolve-core";
 import {
   generationPathFor,
   modelsPathFor,
@@ -32,9 +28,7 @@ export type ResolvedAiConfig = {
   source: AiConfigSource;
 };
 
-export async function resolveAiConfig(
-  userId: string,
-): Promise<ResolvedAiConfig | null> {
+export async function resolveAiConfig(userId: string): Promise<ResolvedAiConfig | null> {
   const envConfig = readAiConfig(process.env);
 
   let stored:
@@ -129,10 +123,7 @@ export async function resolveAiConfig(
         allowPrivate: stored.allowPrivate,
         // Personal keys have no token limit and no maxOutputTokens cap.
         // Timeout windows come from env config as a safety net.
-        ...userReplyCaps(
-          envConfig?.timeoutMs,
-          envConfig?.firstTokenTimeoutMs,
-        ),
+        ...userReplyCaps(envConfig?.timeoutMs, envConfig?.firstTokenTimeoutMs),
         thinking: stored.thinking,
         visionEnabled: stored.visionEnabled,
         dailyRequestLimit: 400,

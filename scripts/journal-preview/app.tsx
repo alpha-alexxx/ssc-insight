@@ -20,13 +20,27 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: Infinity } },
 });
 queryClient.setQueryData(examsKeys.current(), {
-  builtIn: [], customExams: [], activeExamId: "cgl", activeTierId: "tier2",
-  enabledTiers: [], targets: {}, resolvedTargets: {}, percentiles: {}, targetPeers: {},
+  builtIn: [],
+  customExams: [],
+  activeExamId: "cgl",
+  activeTierId: "tier2",
+  enabledTiers: [],
+  targets: {},
+  resolvedTargets: {},
+  percentiles: {},
+  targetPeers: {},
 });
 // Refuse all network data access: all journal actions use in-memory fixtures.
-window.fetch = async () => new Response(JSON.stringify({
-  error: { code: "PREVIEW_ONLY", message: "Account actions are unavailable in the synthetic preview." },
-}), { status: 503, headers: { "Content-Type": "application/json" } });
+window.fetch = async () =>
+  new Response(
+    JSON.stringify({
+      error: {
+        code: "PREVIEW_ONLY",
+        message: "Account actions are unavailable in the synthetic preview.",
+      },
+    }),
+    { status: 503, headers: { "Content-Type": "application/json" } },
+  );
 
 const preferences = document.createElement("script");
 preferences.textContent = THEME_PREFS_SCRIPT;
@@ -40,11 +54,25 @@ function PreviewBody() {
 const noop = () => {};
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={queryClient}>
-    <ThemeProvider attribute="class" storageKey="ssc.journal-preview.theme" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
+    <ThemeProvider
+      attribute="class"
+      storageKey="ssc.journal-preview.theme"
+      defaultTheme="light"
+      enableSystem={false}
+      disableTransitionOnChange
+    >
       <ThemeStyleProvider>
         <ExamScopeProvider>
-          <AppFrame view="journal" userName="Preview Student" userEmail="preview@example.invalid" userImage=""
-            immersive onRouteIntent={noop} onAddMock={noop} onOpenSearch={noop}>
+          <AppFrame
+            view="journal"
+            userName="Preview Student"
+            userEmail="preview@example.invalid"
+            userImage=""
+            immersive
+            onRouteIntent={noop}
+            onAddMock={noop}
+            onOpenSearch={noop}
+          >
             <PreviewBody />
           </AppFrame>
         </ExamScopeProvider>

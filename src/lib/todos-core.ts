@@ -1,9 +1,7 @@
 import { z } from "zod";
 
 export const todoListOptions = z.object({
-  completion: z
-    .enum(["all", "pending", "in_progress", "completed"])
-    .default("all"),
+  completion: z.enum(["all", "pending", "in_progress", "completed"]).default("all"),
   priority: z.enum(["all", "high", "normal", "low"]).default("all"),
   group: z.string().max(100).default("all"),
   sort: z.enum(["priority", "date", "newest", "title"]).default("priority"),
@@ -20,10 +18,7 @@ export const todoCalendarRange = z
     return days >= 0 && days < 42;
   }, "Choose an inclusive range of at most 42 days.");
 
-export function todoCalendarWhere(
-  userId: string,
-  range: z.infer<typeof todoCalendarRange>,
-) {
+export function todoCalendarWhere(userId: string, range: z.infer<typeof todoCalendarRange>) {
   return {
     userId,
     deletedAt: null,
@@ -38,8 +33,7 @@ export function calendarCounts(
   for (const row of rows) {
     if (!row.dueDate) continue;
     const day = (days[row.dueDate] ??= { pending: 0, completed: 0 });
-    day[row.status === "completed" ? "completed" : "pending"] +=
-      row._count._all;
+    day[row.status === "completed" ? "completed" : "pending"] += row._count._all;
   }
   return days;
 }
@@ -64,9 +58,7 @@ export function calendarUnits(
       // "in_progress" is the only state that can carry partial subtask
       // progress; "completed" is authoritative over stored ticks.
       day.done +=
-        row.status === "completed"
-          ? subtasks.length
-          : subtasks.filter((s) => s.completed).length;
+        row.status === "completed" ? subtasks.length : subtasks.filter((s) => s.completed).length;
     } else {
       day.total += 1;
       if (row.status === "completed") day.done += 1;
@@ -89,9 +81,7 @@ export const todoGroupPatchSchema = z
  * Date.parse anchors ISO dates to UTC midnight, so the arithmetic never
  * shifts a key across a day boundary. */
 export function shiftIsoDate(iso: string, days: number) {
-  return new Date(Date.parse(iso) + days * 86400000)
-    .toISOString()
-    .slice(0, 10);
+  return new Date(Date.parse(iso) + days * 86400000).toISOString().slice(0, 10);
 }
 
 /** Fold grouped (dueDate, status) rows into per-day scheduled/done counts. */
@@ -118,9 +108,7 @@ export function boardStatsFromDays(
   today: string,
 ): { streak: number; rate7: { done: number; total: number } } {
   let streak = 0;
-  let cursor = (byDay.get(today)?.done ?? 0) > 0
-    ? today
-    : shiftIsoDate(today, -1);
+  let cursor = (byDay.get(today)?.done ?? 0) > 0 ? today : shiftIsoDate(today, -1);
   while ((byDay.get(cursor)?.done ?? 0) > 0) {
     streak += 1;
     cursor = shiftIsoDate(cursor, -1);
@@ -152,8 +140,7 @@ export const safeTodoUrl = z
     try {
       const parsed = new URL(value);
       return (
-        (parsed.protocol === "https:" || parsed.protocol === "http:") &&
-        Boolean(parsed.hostname)
+        (parsed.protocol === "https:" || parsed.protocol === "http:") && Boolean(parsed.hostname)
       );
     } catch {
       return false;
@@ -232,15 +219,8 @@ export function normalizeSubtasks(value: unknown): TodoSubtask[] {
   const r = z.array(subtaskSchema).safeParse(value);
   return r.success ? r.data : [];
 }
-export function completionState(
-  subtasks: TodoSubtask[],
-  prior: string,
-  completed?: boolean,
-) {
-  const next =
-    completed === undefined
-      ? subtasks
-      : subtasks.map((s) => ({ ...s, completed }));
+export function completionState(subtasks: TodoSubtask[], prior: string, completed?: boolean) {
+  const next = completed === undefined ? subtasks : subtasks.map((s) => ({ ...s, completed }));
   const status =
     completed !== undefined
       ? completed

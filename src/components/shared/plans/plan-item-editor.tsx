@@ -76,10 +76,7 @@ export function PlanItemEditor({
   date: string;
   /** The item being edited, or null when creating. */
   item: PlanItemView | null;
-  onSubmit: (
-    targetPlanId: string,
-    values: PlanItemDraft,
-  ) => Promise<boolean>;
+  onSubmit: (targetPlanId: string, values: PlanItemDraft) => Promise<boolean>;
   onDelete?: (targetPlanId: string, itemId: string) => Promise<void>;
 }) {
   /* The form initialises from its props and is never reset by an effect: the
@@ -217,9 +214,7 @@ export function PlanItemEditor({
           <DatePicker
             label="Date"
             value={draft.date}
-            onValueChange={(value) =>
-              setDraft((d) => ({ ...d, date: value ?? d.date }))
-            }
+            onValueChange={(value) => setDraft((d) => ({ ...d, date: value ?? d.date }))}
           />
           <Input
             label="Start time"
@@ -248,9 +243,7 @@ export function PlanItemEditor({
             label="Kind"
             options={kindOptions}
             value={draft.kind}
-            onValueChange={(value) =>
-              setDraft((d) => ({ ...d, kind: value as PlanKind }))
-            }
+            onValueChange={(value) => setDraft((d) => ({ ...d, kind: value as PlanKind }))}
           />
         </div>
 
@@ -284,7 +277,6 @@ export function PlanItemEditor({
     </Dialog>
   );
 }
-
 
 function blankDraft(date: string): PlanItemDraft {
   return {

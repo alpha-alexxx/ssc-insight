@@ -20,13 +20,7 @@ export const DEFAULT_AI_BASE_URL = "https://api.openai.com/v1";
  */
 export type AiThinking = "default" | "off" | "low" | "medium" | "high";
 
-const AI_THINKING_LEVELS: readonly AiThinking[] = [
-  "default",
-  "off",
-  "low",
-  "medium",
-  "high",
-];
+const AI_THINKING_LEVELS: readonly AiThinking[] = ["default", "off", "low", "medium", "high"];
 
 /** Shared with the zod schemas that validate a stored credential row. */
 export const AI_THINKING_VALUES = AI_THINKING_LEVELS;
@@ -99,16 +93,11 @@ export function readAiConfig(env: Env): AiConfig | null {
   if (rawAuthMode && !isAiAuthMode(rawAuthMode)) return null;
   const provider = env.AI_PROVIDER?.trim() || "env";
   const authMode: AiAuthMode =
-    rawAuthMode && isAiAuthMode(rawAuthMode)
-      ? rawAuthMode
-      : authModeFor(protocol, provider);
+    rawAuthMode && isAiAuthMode(rawAuthMode) ? rawAuthMode : authModeFor(protocol, provider);
   const apiKey = env.AI_API_KEY?.trim() ?? "";
   const model = env.AI_MODEL?.trim() ?? "";
-  if ((authMode !== "none" && !apiKey) || !model || model.length > 120)
-    return null;
-  const baseUrl = normaliseBaseUrl(
-    env.AI_BASE_URL?.trim() || DEFAULT_AI_BASE_URL,
-  );
+  if ((authMode !== "none" && !apiKey) || !model || model.length > 120) return null;
+  const baseUrl = normaliseBaseUrl(env.AI_BASE_URL?.trim() || DEFAULT_AI_BASE_URL);
   if (!baseUrl) return null;
   let generationPath: string;
   let modelsPath: string | null;
@@ -120,9 +109,7 @@ export function readAiConfig(env: Env): AiConfig | null {
     modelsPath =
       rawModelsPath != null && !rawModelsPath.trim()
         ? null
-        : normaliseProviderPath(
-            rawModelsPath?.trim() || modelsPathFor(protocol),
-          );
+        : normaliseProviderPath(rawModelsPath?.trim() || modelsPathFor(protocol));
   } catch {
     return null;
   }
@@ -174,8 +161,6 @@ export function readAiConfig(env: Env): AiConfig | null {
     thinking: isAiThinking(env.AI_THINKING?.trim().toLowerCase() ?? "")
       ? (env.AI_THINKING!.trim().toLowerCase() as AiThinking)
       : "default",
-    visionEnabled: ["1", "true", "yes"].includes(
-      (env.AI_VISION?.trim().toLowerCase() ?? ""),
-    ),
+    visionEnabled: ["1", "true", "yes"].includes(env.AI_VISION?.trim().toLowerCase() ?? ""),
   };
 }

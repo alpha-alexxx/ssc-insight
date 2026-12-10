@@ -1,9 +1,5 @@
 import "server-only";
-import {
-  attemptListSchema,
-  filtersSchema,
-  type Filters,
-} from "@/lib/domain";
+import { attemptListSchema, filtersSchema, type Filters } from "@/lib/domain";
 import {
   LIST_ATTEMPTS_MAX,
   listAttempts,
@@ -60,9 +56,7 @@ export function attemptFiltersFrom(
  * carrying them never matches and the dehydrated payload is silently discarded.
  * Key from this; load with the full filters.
  */
-export function clientFiltersFrom(
-  list: ReturnType<typeof attemptListSchema.parse>,
-): Filters {
+export function clientFiltersFrom(list: ReturnType<typeof attemptListSchema.parse>): Filters {
   return filtersSchema.parse({
     type: list.type,
     subject: list.subject,
@@ -92,11 +86,7 @@ export async function loadAttemptList(
 }
 
 /** One page of the history/compare list, optionally with KPI aggregates. */
-export function loadAttemptPage(
-  userId: string,
-  filters: Filters,
-  paging: ListAttemptsPagedParams,
-) {
+export function loadAttemptPage(userId: string, filters: Filters, paging: ListAttemptsPagedParams) {
   return listAttemptsPaged(userId, filters, paging);
 }
 

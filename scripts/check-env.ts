@@ -1,8 +1,5 @@
 import { loadEnvConfig } from "@next/env";
-import {
-  formatEnvReport,
-  validateEnv,
-} from "../src/lib/env-core";
+import { formatEnvReport, validateEnv } from "../src/lib/env-core";
 
 /**
  * The env doctor: verify every declared variable against the contract in

@@ -77,10 +77,7 @@ export function BrandPanel({
 
   React.useEffect(() => {
     if (!auto) return;
-    const id = window.setInterval(
-      () => setIndex((current) => (current + 1) % count),
-      INTERVAL,
-    );
+    const id = window.setInterval(() => setIndex((current) => (current + 1) % count), INTERVAL);
     return () => window.clearInterval(id);
   }, [auto, count]);
 
@@ -121,10 +118,8 @@ export function BrandPanel({
           backgroundImage:
             "linear-gradient(color-mix(in oklab, var(--primary-foreground) 9%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--primary-foreground) 9%, transparent) 1px, transparent 1px)",
           backgroundSize: "44px 44px",
-          maskImage:
-            "radial-gradient(ellipse at 28% 16%, #000 6%, transparent 76%)",
-          WebkitMaskImage:
-            "radial-gradient(ellipse at 28% 16%, #000 6%, transparent 76%)",
+          maskImage: "radial-gradient(ellipse at 28% 16%, #000 6%, transparent 76%)",
+          WebkitMaskImage: "radial-gradient(ellipse at 28% 16%, #000 6%, transparent 76%)",
         }}
       />
 
@@ -138,10 +133,7 @@ export function BrandPanel({
           {eyebrow}
         </p>
 
-        <div
-          className="relative mt-auto grid"
-          aria-roledescription="carousel"
-        >
+        <div className="relative mt-auto grid" aria-roledescription="carousel">
           {slides.map((slide, i) => (
             <div
               key={slide.label}

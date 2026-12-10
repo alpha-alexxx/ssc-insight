@@ -2,7 +2,13 @@
 
 import * as React from "react";
 import { NumberRoll } from "./number-roll";
-import { EASE_OUT, EASE_THROW, INTERACTION_FOCUS, INTERACTION_PRESS, useInteractionReducedMotion } from "./ui-interaction-motion";
+import {
+  EASE_OUT,
+  EASE_THROW,
+  INTERACTION_FOCUS,
+  INTERACTION_PRESS,
+  useInteractionReducedMotion,
+} from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * PAGINATION: pages of a long list
@@ -36,20 +42,46 @@ function windowFor(page: number, count: number, siblings: number): Slot[] {
   const right = Math.min(page + siblings, count - 1);
   const showLeftGap = left > 3;
   const showRightGap = right < count - 2;
-  if (!showLeftGap) return [...Array.from({ length: 3 + siblings * 2 }, (_, i) => i + 1), "gap-end", count];
-  if (!showRightGap) return [1, "gap-start", ...Array.from({ length: 3 + siblings * 2 }, (_, i) => count - (2 + siblings * 2) + i)];
-  return [1, "gap-start", ...Array.from({ length: right - left + 1 }, (_, i) => left + i), "gap-end", count];
+  if (!showLeftGap)
+    return [...Array.from({ length: 3 + siblings * 2 }, (_, i) => i + 1), "gap-end", count];
+  if (!showRightGap)
+    return [
+      1,
+      "gap-start",
+      ...Array.from({ length: 3 + siblings * 2 }, (_, i) => count - (2 + siblings * 2) + i),
+    ];
+  return [
+    1,
+    "gap-start",
+    ...Array.from({ length: right - left + 1 }, (_, i) => left + i),
+    "gap-end",
+    count,
+  ];
 }
 
 function Arrow({ back }: { back?: boolean }) {
   return (
     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="size-3.5">
-      <path d={back ? "M10 3.5 5.5 8l4.5 4.5" : "M6 3.5 10.5 8 6 12.5"} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d={back ? "M10 3.5 5.5 8l4.5 4.5" : "M6 3.5 10.5 8 6 12.5"}
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
 
-export function Pagination({ page: controlled, defaultPage = 1, pageCount, onPageChange, siblings = 1, hrefFor, className = "" }: PaginationProps) {
+export function Pagination({
+  page: controlled,
+  defaultPage = 1,
+  pageCount,
+  onPageChange,
+  siblings = 1,
+  hrefFor,
+  className = "",
+}: PaginationProps) {
   const reduced = useInteractionReducedMotion();
   const listRef = React.useRef<HTMLDivElement>(null);
   const [own, setOwn] = React.useState(defaultPage);
@@ -103,7 +135,13 @@ export function Pagination({ page: controlled, defaultPage = 1, pageCount, onPag
   return (
     <nav aria-label="Pagination" className={`@container w-full ${className}`}>
       <div className="flex items-center justify-center gap-1">
-        <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => go(page - 1)} className={`${btn} text-muted-foreground hover:bg-accent hover:text-foreground`}>
+        <button
+          type="button"
+          aria-label="Previous page"
+          disabled={page <= 1}
+          onClick={() => go(page - 1)}
+          className={`${btn} text-muted-foreground hover:bg-accent hover:text-foreground`}
+        >
           <Arrow back />
         </button>
 
@@ -116,7 +154,10 @@ export function Pagination({ page: controlled, defaultPage = 1, pageCount, onPag
               transform: `translateX(${mark?.x ?? 0}px)`,
               width: mark?.w ?? 0,
               opacity: mark ? 1 : 0,
-              transition: reduced || !ready ? "none" : `transform 420ms ${EASE_THROW}, width 300ms ${EASE_OUT}`,
+              transition:
+                reduced || !ready
+                  ? "none"
+                  : `transform 420ms ${EASE_THROW}, width 300ms ${EASE_OUT}`,
             }}
           />
           {slots.map((slot) =>
@@ -131,7 +172,11 @@ export function Pagination({ page: controlled, defaultPage = 1, pageCount, onPag
                 {slot}
               </Tag>
             ) : (
-              <span key={slot} aria-hidden="true" className="inline-flex size-8 items-center justify-center text-[13px] text-muted-foreground">
+              <span
+                key={slot}
+                aria-hidden="true"
+                className="inline-flex size-8 items-center justify-center text-[13px] text-muted-foreground"
+              >
                 …
               </span>
             ),
@@ -146,7 +191,13 @@ export function Pagination({ page: controlled, defaultPage = 1, pageCount, onPag
           of {pageCount}
         </span>
 
-        <button type="button" aria-label="Next page" disabled={page >= pageCount} onClick={() => go(page + 1)} className={`${btn} text-muted-foreground hover:bg-accent hover:text-foreground`}>
+        <button
+          type="button"
+          aria-label="Next page"
+          disabled={page >= pageCount}
+          onClick={() => go(page + 1)}
+          className={`${btn} text-muted-foreground hover:bg-accent hover:text-foreground`}
+        >
           <Arrow />
         </button>
       </div>

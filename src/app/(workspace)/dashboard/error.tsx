@@ -12,13 +12,7 @@ import { describeError } from "@/components/shared/route-error";
  * tokens so this boundary never depends on another route's chrome; the
  * message/digest narrowing stays in the shared helper.
  */
-export default function DashboardError({
-  error,
-  retry,
-}: {
-  error: unknown;
-  retry: () => void;
-}) {
+export default function DashboardError({ error, retry }: { error: unknown; retry: () => void }) {
   const { message, digest } = describeError(error);
 
   useEffect(() => {
@@ -36,15 +30,13 @@ export default function DashboardError({
           The dashboard didn&apos;t load
         </h1>
         <p className="mt-4 text-sm leading-6 text-muted-foreground">
-          We couldn&apos;t render your dashboard. Try again — if it keeps failing,
-          the database connection is the usual cause.
+          We couldn&apos;t render your dashboard. Try again — if it keeps failing, the database
+          connection is the usual cause.
         </p>
         {message ? (
           <p className="mt-4 rounded-[10px] bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground">
             {message}
-            {digest ? (
-              <span className="mt-1 block opacity-70">Reference: {digest}</span>
-            ) : null}
+            {digest ? <span className="mt-1 block opacity-70">Reference: {digest}</span> : null}
           </p>
         ) : null}
         <div className="mt-7 flex flex-wrap items-center gap-3">

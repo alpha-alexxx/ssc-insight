@@ -29,7 +29,10 @@ import { TextMorph } from "./text-morph";
  * only what you see.
  * ───────────────────────────────────────────────────────── */
 
-export interface CodeInputProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "onChange" | "defaultValue"> {
+export interface CodeInputProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "onChange" | "defaultValue"
+> {
   length?: number;
   value?: string;
   defaultValue?: string;
@@ -61,10 +64,22 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** One character: rises in out of a blur when it arrives, lifts away when it goes. */
-function Glyph({ char, delay, reduced }: { char: string | undefined; delay: number; reduced: boolean }) {
+function Glyph({
+  char,
+  delay,
+  reduced,
+}: {
+  char: string | undefined;
+  delay: number;
+  reduced: boolean;
+}) {
   const [shown, setShown] = React.useState(char);
   const [leaving, setLeaving] = React.useState(false);
   const ref = React.useRef<HTMLSpanElement>(null);
@@ -182,23 +197,34 @@ export function CodeInput({
     setPhase("wrong");
     if (!reduced) {
       rowRef.current?.animate(
-        [{ transform: "none" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "none" }],
+        [
+          { transform: "none" },
+          { transform: "translateX(-5px)" },
+          { transform: "translateX(5px)" },
+          { transform: "translateX(-3px)" },
+          { transform: "none" },
+        ],
         { duration: 380, easing: "ease-out" },
       );
     }
     // Let the shake land, then clear from the right and start again at the first box.
-    window.setTimeout(() => {
-      setClearing(true);
-      setCode("");
-      inputRef.current?.focus();
-      window.setTimeout(() => setClearing(false), 400);
-    }, reduced ? 0 : 650);
+    window.setTimeout(
+      () => {
+        setClearing(true);
+        setCode("");
+        inputRef.current?.focus();
+        window.setTimeout(() => setClearing(false), 400);
+      },
+      reduced ? 0 : 650,
+    );
   };
 
   const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (phase === "checking" || phase === "right") return;
     const raw = e.target.value;
-    const clean = (alphanumeric ? raw.replace(/[^a-z0-9]/gi, "").toUpperCase() : raw.replace(/\D/g, "")).slice(0, length);
+    const clean = (
+      alphanumeric ? raw.replace(/[^a-z0-9]/gi, "").toUpperCase() : raw.replace(/\D/g, "")
+    ).slice(0, length);
     if (phase === "wrong") setPhase("idle");
     setCode(clean);
   };
@@ -206,7 +232,12 @@ export function CodeInput({
   // A full code, however it arrived (typed, pasted, autofilled or set from outside), gets checked once.
   const lastLength = React.useRef(code.length);
   React.useEffect(() => {
-    if (code.length === length && lastLength.current < length && (phase === "idle" || phase === "wrong")) check(code);
+    if (
+      code.length === length &&
+      lastLength.current < length &&
+      (phase === "idle" || phase === "wrong")
+    )
+      check(code);
     lastLength.current = code.length;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
@@ -217,10 +248,13 @@ export function CodeInput({
     try {
       await onResend();
       setResend("success");
-      window.setTimeout(() => {
-        setResend("idle");
-        startClock();
-      }, reduced ? 0 : 1100);
+      window.setTimeout(
+        () => {
+          setResend("idle");
+          startClock();
+        },
+        reduced ? 0 : 1100,
+      );
     } catch {
       setResend("error");
     }
@@ -232,11 +266,20 @@ export function CodeInput({
   const right = phase === "right";
   const wrong = phase === "wrong";
   const active = focused && phase !== "checking" && !right ? Math.min(code.length, length - 1) : -1;
-  const labelText = right ? "Verified" : wrong ? "That code didn't work" : phase === "checking" ? "Checking the code" : label;
+  const labelText = right
+    ? "Verified"
+    : wrong
+      ? "That code didn't work"
+      : phase === "checking"
+        ? "Checking the code"
+        : label;
 
   return (
     <div className={`@container w-full ${className}`} {...props}>
-      <label htmlFor={id} className={`block text-[12.5px] transition-colors duration-300 ${wrong ? "text-destructive" : "text-muted-foreground"}`}>
+      <label
+        htmlFor={id}
+        className={`block text-[12.5px] transition-colors duration-300 ${wrong ? "text-destructive" : "text-muted-foreground"}`}
+      >
         <TextMorph>{labelText}</TextMorph>
       </label>
 
@@ -255,7 +298,8 @@ export function CodeInput({
           onSelect={(e) => {
             // The caret always sits at the end; the boxes show where you are.
             const el = e.currentTarget;
-            if (el.selectionStart !== el.value.length) el.setSelectionRange(el.value.length, el.value.length);
+            if (el.selectionStart !== el.value.length)
+              el.setSelectionRange(el.value.length, el.value.length);
           }}
           readOnly={phase === "checking" || right}
           autoFocus={autoFocus}
@@ -274,21 +318,31 @@ export function CodeInput({
           aria-hidden="true"
           className={`relative flex items-center gap-[var(--code-gap,8px)] rounded-[12px] @max-[19rem]:gap-[var(--code-gap,4px)] transition-[box-shadow,background-color] duration-500 ${phase === "checking" ? SHEEN : ""}`}
           style={{
-            boxShadow: right ? "0 0 0 1px color-mix(in oklab, var(--success) 55%, transparent)" : "0 0 0 1px transparent",
-            background: right ? "color-mix(in oklab, var(--success) 6%, var(--background))" : "transparent",
+            boxShadow: right
+              ? "0 0 0 1px color-mix(in oklab, var(--success) 55%, transparent)"
+              : "0 0 0 1px transparent",
+            background: right
+              ? "color-mix(in oklab, var(--success) 6%, var(--background))"
+              : "transparent",
             transitionTimingFunction: EASE,
           }}
         >
           {Array.from({ length }, (_, i) => {
             const char = code[i];
             const isActive = i === active;
-            const cascade = !clearing && code.length - arrivedFrom > 1 && i >= arrivedFrom ? (i - arrivedFrom) * 45 : 0;
+            const cascade =
+              !clearing && code.length - arrivedFrom > 1 && i >= arrivedFrom
+                ? (i - arrivedFrom) * 45
+                : 0;
             const exitDelay = clearing ? (length - 1 - i) * 30 : 0;
             return (
               <React.Fragment key={i}>
                 {/* The dash fades but keeps its place, so no digit moves when the code is right. */}
                 {breaks.has(i) && i > 0 && (
-                  <span className="mx-0.5 block h-px w-2 bg-muted-foreground/40 transition-opacity duration-300" style={{ opacity: right ? 0 : 1 }} />
+                  <span
+                    className="mx-0.5 block h-px w-2 bg-muted-foreground/40 transition-opacity duration-300"
+                    style={{ opacity: right ? 0 : 1 }}
+                  />
                 )}
                 <span
                   className="relative flex h-10 w-[34px] shrink-0 items-center justify-center text-[18px] font-medium tabular-nums text-foreground transition-[box-shadow,background-color] duration-300 @max-[19rem]:w-[30px] @min-[22rem]:h-11 @min-[22rem]:w-9 @min-[22rem]:text-[19px]"
@@ -304,7 +358,11 @@ export function CodeInput({
                     background: right ? "transparent" : "var(--background)",
                   }}
                 >
-                  <Glyph char={char} delay={char !== undefined ? cascade : exitDelay} reduced={reduced} />
+                  <Glyph
+                    char={char}
+                    delay={char !== undefined ? cascade : exitDelay}
+                    reduced={reduced}
+                  />
                   {/* The caret, blinking only in the box you're on. */}
                   {isActive && char === undefined && (
                     <span className="absolute h-5 w-px bg-foreground animate-[ui-blink_1s_steps(1)_infinite] motion-reduce:animate-none" />
@@ -317,10 +375,18 @@ export function CodeInput({
           {/* The check at the end of the pill: the pill grows to the right for it, the digits stay put. */}
           <span
             className="grid transition-[grid-template-columns,opacity] duration-500"
-            style={{ gridTemplateColumns: right ? "1fr" : "0fr", opacity: right ? 1 : 0, transitionTimingFunction: EASE }}
+            style={{
+              gridTemplateColumns: right ? "1fr" : "0fr",
+              opacity: right ? 1 : 0,
+              transitionTimingFunction: EASE,
+            }}
           >
             <span className="flex min-w-0 items-center overflow-hidden">
-              <svg viewBox="0 0 16 16" className="ml-1 mr-3 size-4 shrink-0 text-success" fill="none">
+              <svg
+                viewBox="0 0 16 16"
+                className="ml-1 mr-3 size-4 shrink-0 text-success"
+                fill="none"
+              >
                 <path
                   d="M3.5 8.5 6.5 11.5 12.5 4.5"
                   stroke="currentColor"
@@ -329,7 +395,10 @@ export function CodeInput({
                   strokeLinejoin="round"
                   pathLength={1}
                   strokeDasharray={1}
-                  style={{ strokeDashoffset: right ? 0 : 1, transition: reduced ? "none" : `stroke-dashoffset 420ms ${EASE} 260ms` }}
+                  style={{
+                    strokeDashoffset: right ? 0 : 1,
+                    transition: reduced ? "none" : `stroke-dashoffset 420ms ${EASE} 260ms`,
+                  }}
                 />
               </svg>
             </span>
@@ -343,7 +412,9 @@ export function CodeInput({
           {/* The countdown and the button share one place; each fades through a blur into the other. */}
           <span className="grid items-center">
             {/* The ticking digits stay out of screen readers; they hear that a resend is coming instead. */}
-            <span className="sr-only">{left && left > 0 ? "You can resend the code shortly." : ""}</span>
+            <span className="sr-only">
+              {left && left > 0 ? "You can resend the code shortly." : ""}
+            </span>
             <span
               className="col-start-1 row-start-1 flex items-baseline whitespace-nowrap tabular-nums"
               aria-hidden="true"
@@ -354,7 +425,12 @@ export function CodeInput({
               }}
             >
               Resend in 0:
-              <NumberRoll value={left ?? resendAfter} format={{ minimumIntegerDigits: 2 }} direction="down" duration={700} />
+              <NumberRoll
+                value={left ?? resendAfter}
+                format={{ minimumIntegerDigits: 2 }}
+                direction="down"
+                duration={700}
+              />
             </span>
             <span
               className="col-start-1 row-start-1"
@@ -369,7 +445,12 @@ export function CodeInput({
                 variant="ghost"
                 size="sm"
                 status={resend}
-                labels={{ idle: "Resend code", pending: "Sending", success: "Sent", error: "Try again" }}
+                labels={{
+                  idle: "Resend code",
+                  pending: "Sending",
+                  success: "Sent",
+                  error: "Try again",
+                }}
                 onClick={doResend}
                 className="-ml-2"
               />
@@ -379,7 +460,13 @@ export function CodeInput({
       )}
 
       <p role="status" aria-live="polite" className="sr-only">
-        {right ? "Code verified" : wrong ? "That code didn't work. Enter it again." : phase === "checking" ? "Checking the code" : ""}
+        {right
+          ? "Code verified"
+          : wrong
+            ? "That code didn't work. Enter it again."
+            : phase === "checking"
+              ? "Checking the code"
+              : ""}
       </p>
     </div>
   );

@@ -40,7 +40,10 @@ import { Dropzone, type DropzoneHandle } from "./hyperblur/dropzone";
 
 export type ComposerStatus = "ready" | "submitted" | "streaming" | "error";
 
-export interface PromptComposerProps extends Omit<React.FormHTMLAttributes<HTMLFormElement>, "onSubmit" | "defaultValue"> {
+export interface PromptComposerProps extends Omit<
+  React.FormHTMLAttributes<HTMLFormElement>,
+  "onSubmit" | "defaultValue"
+> {
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
@@ -89,18 +92,32 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** Icons trade places through a blur: the old one shrinks away as the new one grows in. */
 const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   transform: on ? "none" : "scale(0.6)",
   filter: on ? "none" : "blur(3px)",
-  transition: reduced ? "none" : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
+  transition: reduced
+    ? "none"
+    : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
 });
 
 /** A block that folds open to its height and shut again, keeping what it showed while it closes. */
-function Fold({ show, reduced, children }: { show: boolean; reduced: boolean; children: React.ReactNode }) {
+function Fold({
+  show,
+  reduced,
+  children,
+}: {
+  show: boolean;
+  reduced: boolean;
+  children: React.ReactNode;
+}) {
   const [last, setLast] = React.useState(children);
   if (show && children !== last) setLast(children);
   return (
@@ -111,7 +128,9 @@ function Fold({ show, reduced, children }: { show: boolean; reduced: boolean; ch
       style={{
         gridTemplateRows: show ? "1fr" : "0fr",
         opacity: show ? 1 : 0,
-        transition: reduced ? "none" : `grid-template-rows 380ms ${MORPH}, opacity ${show ? "280ms" : "140ms"} ${MORPH}`,
+        transition: reduced
+          ? "none"
+          : `grid-template-rows 380ms ${MORPH}, opacity ${show ? "280ms" : "140ms"} ${MORPH}`,
       }}
     >
       <div className="min-h-0 overflow-hidden">{show ? children : last}</div>
@@ -158,7 +177,11 @@ export function PromptComposer({
   const drag = React.useRef<{ y: number; top: number } | null>(null);
   const [overflows, setOverflows] = React.useState(false);
   const busy = status === "submitted" || status === "streaming";
-  const canSend = !disabled && !busy && (allowEmpty || text.trim().length > 0) && (maxLength === undefined || text.length <= maxLength);
+  const canSend =
+    !disabled &&
+    !busy &&
+    (allowEmpty || text.trim().length > 0) &&
+    (maxLength === undefined || text.length <= maxLength);
 
   const setText = (next: string) => {
     if (value === undefined) setOwn(next);
@@ -166,36 +189,33 @@ export function PromptComposer({
   };
 
   // Edge fades and custom scroll thumb, painted straight to the elements.
-  const paint = React.useCallback(
-    (show: boolean) => {
-      const el = textareaRef.current;
-      const t = thumb.current;
-      if (!el) return;
-      const max = el.scrollHeight - el.clientHeight;
-      const top = max > 1 ? Math.min(FADE, el.scrollTop) : 0;
-      const bottom = max > 1 ? Math.min(FADE, max - el.scrollTop) : 0;
-      const mask = `linear-gradient(to bottom, transparent 0, #000 ${top}px, #000 calc(100% - ${bottom}px), transparent 100%)`;
-      el.style.maskImage = mask;
-      el.style.webkitMaskImage = mask;
-      if (!t) return;
-      if (max <= 1) {
-        t.style.opacity = "0";
-        return;
-      }
-      const track = el.clientHeight - 12;
-      const size = Math.max(24, (el.clientHeight / el.scrollHeight) * track);
-      t.style.height = `${size}px`;
-      t.style.transform = `translateY(${6 + (el.scrollTop / max) * (track - size)}px)`;
-      if (show) {
-        t.style.opacity = "1";
-        window.clearTimeout(fadeTimer.current);
-        fadeTimer.current = window.setTimeout(() => {
-          if (!drag.current && thumb.current) thumb.current.style.opacity = "0";
-        }, 900);
-      }
-    },
-    [],
-  );
+  const paint = React.useCallback((show: boolean) => {
+    const el = textareaRef.current;
+    const t = thumb.current;
+    if (!el) return;
+    const max = el.scrollHeight - el.clientHeight;
+    const top = max > 1 ? Math.min(FADE, el.scrollTop) : 0;
+    const bottom = max > 1 ? Math.min(FADE, max - el.scrollTop) : 0;
+    const mask = `linear-gradient(to bottom, transparent 0, #000 ${top}px, #000 calc(100% - ${bottom}px), transparent 100%)`;
+    el.style.maskImage = mask;
+    el.style.webkitMaskImage = mask;
+    if (!t) return;
+    if (max <= 1) {
+      t.style.opacity = "0";
+      return;
+    }
+    const track = el.clientHeight - 12;
+    const size = Math.max(24, (el.clientHeight / el.scrollHeight) * track);
+    t.style.height = `${size}px`;
+    t.style.transform = `translateY(${6 + (el.scrollTop / max) * (track - size)}px)`;
+    if (show) {
+      t.style.opacity = "1";
+      window.clearTimeout(fadeTimer.current);
+      fadeTimer.current = window.setTimeout(() => {
+        if (!drag.current && thumb.current) thumb.current.style.opacity = "0";
+      }, 900);
+    }
+  }, []);
 
   React.useEffect(() => () => window.clearTimeout(fadeTimer.current), []);
 
@@ -209,7 +229,9 @@ export function PromptComposer({
       const scrollTop = el.scrollTop;
       const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
       let maximum = expandable
-        ? expanded ? Math.max(48, Math.min(viewportHeight * 0.4, 360)) : 128
+        ? expanded
+          ? Math.max(48, Math.min(viewportHeight * 0.4, 360))
+          : 128
         : 200;
       const frame = form.closest<HTMLElement>("[data-ask-frame]");
       const dock = form.closest<HTMLElement>("[data-composer-dock]");
@@ -217,7 +239,8 @@ export function PromptComposer({
         const heading = frame.firstElementChild as HTMLElement | null;
         const overhead = dock.offsetHeight - el.offsetHeight;
         const padding = parseFloat(getComputedStyle(frame).paddingTop) || 0;
-        const available = frame.clientHeight - padding - (heading?.offsetHeight ?? 0) - overhead - 56;
+        const available =
+          frame.clientHeight - padding - (heading?.offsetHeight ?? 0) - overhead - 56;
         maximum = Math.max(48, Math.min(maximum, available));
       }
       el.style.maxHeight = `${maximum}px`;
@@ -250,7 +273,7 @@ export function PromptComposer({
 
   const toggleExpanded = () => {
     const el = textareaRef.current;
-    const selection = el ? [el.selectionStart, el.selectionEnd] as const : null;
+    const selection = el ? ([el.selectionStart, el.selectionEnd] as const) : null;
     setExpanded((current) => !current);
     requestAnimationFrame(() => {
       if (!el) return;
@@ -274,8 +297,7 @@ export function PromptComposer({
   };
 
   const takeFiles = (list: FileList | null) => {
-    if (!list || list.length === 0 || !onFilesSelected || disabled || busy)
-      return false;
+    if (!list || list.length === 0 || !onFilesSelected || disabled || busy) return false;
     fileRef.current?.add(Array.from(list));
     return true;
   };
@@ -312,7 +334,9 @@ export function PromptComposer({
       {...props}
     >
       <Fold show={Boolean(disabled && disabledReason)} reduced={reduced}>
-        <div className="border-b border-border px-4 py-2 text-[11.5px] text-muted-foreground sm:text-[12px]">{disabledReason}</div>
+        <div className="border-b border-border px-4 py-2 text-[11.5px] text-muted-foreground sm:text-[12px]">
+          {disabledReason}
+        </div>
       </Fold>
 
       {/* A mode's own controls, above the field and never in its place. */}
@@ -364,7 +388,9 @@ export function PromptComposer({
               if (!el || !d) return;
               const size = parseFloat(thumb.current?.style.height ?? "24");
               const track = el.clientHeight - 12 - size;
-              el.scrollTop = d.top + ((e.clientY - d.y) / Math.max(1, track)) * (el.scrollHeight - el.clientHeight);
+              el.scrollTop =
+                d.top +
+                ((e.clientY - d.y) / Math.max(1, track)) * (el.scrollHeight - el.clientHeight);
             }}
             onPointerUp={() => {
               drag.current = null;
@@ -457,7 +483,17 @@ export function PromptComposer({
               onClick={toggleExpanded}
               className={`flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:size-8 ${FOCUS}`}
             >
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d={expanded ? "M2 4l4 4-4 4M14 4l-4 4 4 4" : "M6 4L2 8l4 4M10 4l4 4-4 4"} />
               </svg>
             </button>
@@ -470,7 +506,9 @@ export function PromptComposer({
               style={{
                 gridTemplateColumns: text.length > maxLength * 0.8 ? "1fr" : "0fr",
                 opacity: text.length > maxLength * 0.8 ? 1 : 0,
-                transition: reduced ? "none" : `grid-template-columns 380ms ${MORPH}, opacity 260ms ${MORPH}`,
+                transition: reduced
+                  ? "none"
+                  : `grid-template-columns 380ms ${MORPH}, opacity 260ms ${MORPH}`,
               }}
             >
               <span
@@ -489,15 +527,29 @@ export function PromptComposer({
             onClick={action === "stop" ? onStop : undefined}
             className={`cursor-pointer disabled:cursor-default relative flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-[opacity,transform] duration-200 before:absolute before:-inset-0.5 before:content-[''] active:scale-95 disabled:opacity-45 sm:size-8 ${FOCUS}`}
           >
-            <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(action === "send", reduced)}>
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 flex items-center justify-center"
+              style={swap(action === "send", reduced)}
+            >
               <Icon name="arrowUp" size={16} className="size-4" />
             </span>
-            <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(action === "stop", reduced)}>
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 flex items-center justify-center"
+              style={swap(action === "stop", reduced)}
+            >
               <Icon name="stop" size={12} className="size-3" fill="currentColor" />
             </span>
-            <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(action === "wait", reduced)}>
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 flex items-center justify-center"
+              style={swap(action === "wait", reduced)}
+            >
               {/* Spins only while it's showing. */}
-              <span className={`size-3.5 rounded-full border-[1.5px] border-current/35 border-t-current motion-reduce:animate-none ${action === "wait" ? "animate-spin" : ""}`} />
+              <span
+                className={`size-3.5 rounded-full border-[1.5px] border-current/35 border-t-current motion-reduce:animate-none ${action === "wait" ? "animate-spin" : ""}`}
+              />
             </span>
           </button>
         </div>
@@ -506,7 +558,10 @@ export function PromptComposer({
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-background/85 text-[13px] font-medium text-foreground"
-        style={{ opacity: dragging ? 1 : 0, transition: reduced ? "none" : `opacity 200ms ${MORPH}` }}
+        style={{
+          opacity: dragging ? 1 : 0,
+          transition: reduced ? "none" : `opacity 200ms ${MORPH}`,
+        }}
       >
         Drop files to attach
       </div>

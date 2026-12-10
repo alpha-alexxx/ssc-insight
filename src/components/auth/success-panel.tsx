@@ -21,12 +21,7 @@ export interface SuccessPanelProps {
   footnote?: React.ReactNode;
 }
 
-export function SuccessPanel({
-  title,
-  description,
-  action,
-  footnote,
-}: SuccessPanelProps) {
+export function SuccessPanel({ title, description, action, footnote }: SuccessPanelProps) {
   return (
     <div className="flex flex-col items-center gap-3 py-2 text-center">
       <span
@@ -49,20 +44,14 @@ export function SuccessPanel({
         {title}
       </h1>
       {description ? (
-        <p
-          role="status"
-          className="max-w-[34ch] text-sm leading-relaxed text-muted-foreground"
-        >
+        <p role="status" className="max-w-[34ch] text-sm leading-relaxed text-muted-foreground">
           {description}
         </p>
       ) : null}
       {action ? <div className="mt-2 w-full">{action}</div> : null}
       {footnote ? (
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          {footnote}
-        </p>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{footnote}</p>
       ) : null}
     </div>
   );
 }
-

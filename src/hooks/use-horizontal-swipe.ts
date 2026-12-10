@@ -17,8 +17,7 @@ export function useHorizontalSwipe(onSwipe: (direction: 1 | -1) => void) {
     // notes/result editors) never navigate — a horizontal drag there is
     // editing, not paging.
     const target = event.target as HTMLElement | null;
-    if (target?.closest?.("input, textarea, select, [contenteditable='true']"))
-      return;
+    if (target?.closest?.("input, textarea, select, [contenteditable='true']")) return;
     if (touch) start.current = { x: touch.clientX, y: touch.clientY };
   };
 

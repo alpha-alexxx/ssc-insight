@@ -46,10 +46,24 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** A piece of a line that opens out of nothing and folds back into it. */
-function Reveal({ show, reduced, className = "", children }: { show: boolean; reduced: boolean; className?: string; children: React.ReactNode }) {
+function Reveal({
+  show,
+  reduced,
+  className = "",
+  children,
+}: {
+  show: boolean;
+  reduced: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
     <span
       aria-hidden={!show || undefined}
@@ -58,7 +72,9 @@ function Reveal({ show, reduced, className = "", children }: { show: boolean; re
         gridTemplateColumns: show ? "1fr" : "0fr",
         opacity: show ? 1 : 0,
         filter: show ? "none" : "blur(3px)",
-        transition: reduced ? "none" : `grid-template-columns 460ms ${MORPH}, opacity ${show ? "320ms" : "160ms"} ${MORPH}, filter 320ms ${MORPH}`,
+        transition: reduced
+          ? "none"
+          : `grid-template-columns 460ms ${MORPH}, opacity ${show ? "320ms" : "160ms"} ${MORPH}, filter 320ms ${MORPH}`,
       }}
     >
       <span className="min-w-0 whitespace-nowrap [clip-path:inset(-4px_-2px)]">{children}</span>
@@ -87,8 +103,12 @@ export function UsageMeter({
   const tone = out ? "bg-red-500" : low ? "bg-amber-500" : "bg-foreground";
   const stroke = out ? "stroke-red-500" : low ? "stroke-amber-500" : "stroke-foreground";
   const resets =
-    resetAt !== undefined ? new Date(resetAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : undefined;
-  const summary = out ? `No ${unit} left` : `${number.format(left)} of ${number.format(limit)} ${unit} left`;
+    resetAt !== undefined
+      ? new Date(resetAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+      : undefined;
+  const summary = out
+    ? `No ${unit} left`
+    : `${number.format(left)} of ${number.format(limit)} ${unit} left`;
 
   if (variant === "ring") {
     const c = 2 * Math.PI * 8;
@@ -118,7 +138,10 @@ export function UsageMeter({
             className={`${stroke} transition-[stroke-dashoffset,stroke] duration-500 motion-reduce:transition-none`}
           />
         </svg>
-        <span aria-hidden="true" className={`font-mono tabular-nums transition-colors duration-300 ${out ? "text-red-500" : ""}`}>
+        <span
+          aria-hidden="true"
+          className={`font-mono tabular-nums transition-colors duration-300 ${out ? "text-red-500" : ""}`}
+        >
           <NumberRoll value={Math.round(share * 100)} suffix="%" duration={700} />
         </span>
       </div>
@@ -130,7 +153,10 @@ export function UsageMeter({
       <div className="flex items-baseline justify-between gap-4 text-[12.5px]">
         <span className="font-medium text-foreground">{label}</span>
         {/* The numbers fold away when it runs out; the words that stay glide into "No credits left". */}
-        <span aria-hidden="true" className={`flex items-baseline font-mono text-[12px] tabular-nums transition-colors duration-300 ${out ? "text-red-500" : "text-muted-foreground"}`}>
+        <span
+          aria-hidden="true"
+          className={`flex items-baseline font-mono text-[12px] tabular-nums transition-colors duration-300 ${out ? "text-red-500" : "text-muted-foreground"}`}
+        >
           <Reveal show={!out} reduced={reduced}>
             <span className="inline-flex items-baseline">
               <NumberRoll value={left} format={GROUPED} locales="en-US" duration={700} />
@@ -159,7 +185,13 @@ export function UsageMeter({
       {(resets || onUpgrade) && (
         <div className="mt-2 flex min-h-[18px] items-center justify-between gap-4 text-[12px] text-muted-foreground">
           <span className="min-w-0">
-            <TextMorph>{out ? `You’re out until ${resets ?? "the next reset"}.` : resets ? `Resets ${resets}` : ""}</TextMorph>
+            <TextMorph>
+              {out
+                ? `You’re out until ${resets ?? "the next reset"}.`
+                : resets
+                  ? `Resets ${resets}`
+                  : ""}
+            </TextMorph>
           </span>
           {onUpgrade && (
             // Opens in once it matters: when it's low or out.

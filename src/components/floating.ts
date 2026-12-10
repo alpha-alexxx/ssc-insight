@@ -19,7 +19,21 @@ import * as React from "react";
 export type Side = "top" | "bottom" | "left" | "right";
 export type Align = "start" | "center" | "end";
 
-const TOKENS = ["--background", "--foreground", "--popover", "--popover-foreground", "--border", "--accent", "--accent-foreground", "--primary", "--primary-foreground", "--muted", "--muted-foreground", "--ring", "--card"];
+const TOKENS = [
+  "--background",
+  "--foreground",
+  "--popover",
+  "--popover-foreground",
+  "--border",
+  "--accent",
+  "--accent-foreground",
+  "--primary",
+  "--primary-foreground",
+  "--muted",
+  "--muted-foreground",
+  "--ring",
+  "--card",
+];
 
 /**
  * The element a floating surface must portal into. Portals default to
@@ -80,7 +94,13 @@ export function useFloating({
   offset?: number;
   padding?: number;
 }): Placement {
-  const [place, setPlace] = React.useState<Placement>({ x: -9999, y: -9999, side, origin: "center", ready: false });
+  const [place, setPlace] = React.useState<Placement>({
+    x: -9999,
+    y: -9999,
+    side,
+    origin: "center",
+    ready: false,
+  });
 
   React.useLayoutEffect(() => {
     if (!open) return;
@@ -96,26 +116,57 @@ export function useFloating({
       const h = el.offsetHeight;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const room: Record<Side, number> = { top: a.top - padding, bottom: vh - a.bottom - padding, left: a.left - padding, right: vw - a.right - padding };
+      const room: Record<Side, number> = {
+        top: a.top - padding,
+        bottom: vh - a.bottom - padding,
+        left: a.left - padding,
+        right: vw - a.right - padding,
+      };
       const need = side === "top" || side === "bottom" ? h + offset : w + offset;
       const s = room[side] < need && room[OPPOSITE[side]] > room[side] ? OPPOSITE[side] : side;
       let x: number;
       let y: number;
       if (s === "top" || s === "bottom") {
         y = s === "bottom" ? a.bottom + offset : a.top - offset - h;
-        x = align === "start" ? a.left : align === "end" ? a.right - w : a.left + a.width / 2 - w / 2;
+        x =
+          align === "start" ? a.left : align === "end" ? a.right - w : a.left + a.width / 2 - w / 2;
         if (point) x = a.left;
       } else {
         x = s === "right" ? a.right + offset : a.left - offset - w;
-        y = align === "start" ? a.top : align === "end" ? a.bottom - h : a.top + a.height / 2 - h / 2;
+        y =
+          align === "start" ? a.top : align === "end" ? a.bottom - h : a.top + a.height / 2 - h / 2;
       }
       x = Math.max(padding, Math.min(vw - padding - w, x));
       y = Math.max(padding, Math.min(vh - padding - h, y));
       // Grow from the point on the anchor's edge nearest the surface.
-      const ox = s === "left" ? "100%" : s === "right" ? "0%" : `${Math.max(0, Math.min(w, a.left + a.width / 2 - x))}px`;
-      const oy = s === "top" ? "100%" : s === "bottom" ? "0%" : `${Math.max(0, Math.min(h, a.top + a.height / 2 - y))}px`;
-      const next = { x: Math.round(x), y: Math.round(y), side: s, origin: `${ox} ${oy}`, ready: true };
-      setPlace((p) => (p.x === next.x && p.y === next.y && p.side === next.side && p.origin === next.origin && p.ready ? p : next));
+      const ox =
+        s === "left"
+          ? "100%"
+          : s === "right"
+            ? "0%"
+            : `${Math.max(0, Math.min(w, a.left + a.width / 2 - x))}px`;
+      const oy =
+        s === "top"
+          ? "100%"
+          : s === "bottom"
+            ? "0%"
+            : `${Math.max(0, Math.min(h, a.top + a.height / 2 - y))}px`;
+      const next = {
+        x: Math.round(x),
+        y: Math.round(y),
+        side: s,
+        origin: `${ox} ${oy}`,
+        ready: true,
+      };
+      setPlace((p) =>
+        p.x === next.x &&
+        p.y === next.y &&
+        p.side === next.side &&
+        p.origin === next.origin &&
+        p.ready
+          ? p
+          : next,
+      );
     };
     const schedule = () => {
       cancelAnimationFrame(frame);
@@ -163,7 +214,11 @@ export function usePresence(open: boolean, exit = 160) {
 }
 
 /** Escape and presses outside `refs` call onDismiss while `open`. */
-export function useDismiss(open: boolean, onDismiss: (reason: "escape" | "outside") => void, refs: React.RefObject<Element | null>[]) {
+export function useDismiss(
+  open: boolean,
+  onDismiss: (reason: "escape" | "outside") => void,
+  refs: React.RefObject<Element | null>[],
+) {
   const latest = React.useRef({ onDismiss, refs });
   React.useEffect(() => {
     latest.current = { onDismiss, refs };
@@ -190,9 +245,21 @@ export function useDismiss(open: boolean, onDismiss: (reason: "escape" | "outsid
 }
 
 /** The entry pose for a surface on `side`: it comes 6px from the anchor, 0.96 and blurred. */
-export function enterStyle(shown: boolean, side: Side, reduced: boolean, ease = "cubic-bezier(0.16,1,0.3,1)"): React.CSSProperties {
+export function enterStyle(
+  shown: boolean,
+  side: Side,
+  reduced: boolean,
+  ease = "cubic-bezier(0.16,1,0.3,1)",
+): React.CSSProperties {
   const d = 6;
-  const shift = side === "top" ? `0 ${d}px` : side === "bottom" ? `0 -${d}px` : side === "left" ? `${d}px 0` : `-${d}px 0`;
+  const shift =
+    side === "top"
+      ? `0 ${d}px`
+      : side === "bottom"
+        ? `0 -${d}px`
+        : side === "left"
+          ? `${d}px 0`
+          : `-${d}px 0`;
   return {
     opacity: shown ? 1 : 0,
     translate: shown || reduced ? "0 0" : shift,

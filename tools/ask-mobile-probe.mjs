@@ -7,7 +7,10 @@ const base = process.env.CDP_BASE ?? "http://localhost:3000";
 const targets = await fetch("http://127.0.0.1:9222/json/list").then((r) => r.json());
 const target = targets.find((item) => item.type === "page");
 if (!target) throw new Error("No CDP page target");
-const ws = new WebSocket(target.webSocketDebuggerUrl, { perMessageDeflate: false, maxPayload: 256 * 1024 * 1024 });
+const ws = new WebSocket(target.webSocketDebuggerUrl, {
+  perMessageDeflate: false,
+  maxPayload: 256 * 1024 * 1024,
+});
 let nextId = 0;
 const pending = new Map();
 function send(method, params = {}) {
@@ -26,12 +29,20 @@ ws.on("message", (raw) => {
     m.error ? item.reject(new Error(m.error.message)) : item.resolve(m.result);
   }
 });
-await new Promise((res, rej) => { ws.on("open", res); ws.on("error", rej); });
+await new Promise((res, rej) => {
+  ws.on("open", res);
+  ws.on("error", rej);
+});
 await send("Runtime.enable");
 await send("Page.enable");
 
 // Real phone viewport, no full-page expansion.
-await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+await send("Emulation.setDeviceMetricsOverride", {
+  width: 390,
+  height: 844,
+  deviceScaleFactor: 2,
+  mobile: true,
+});
 await send("Page.navigate", { url: base + "/ask" });
 await new Promise((r) => setTimeout(r, 9000));
 
@@ -77,5 +88,7 @@ writeFileSync(".impeccable/ask-mobile/ask-390-select-open.png", Buffer.from(shot
 console.log("SHOT ask-390-select-open.png");
 
 // Close it again.
-await send("Runtime.evaluate", { expression: `document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))` });
+await send("Runtime.evaluate", {
+  expression: `document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`,
+});
 ws.close();

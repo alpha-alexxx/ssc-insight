@@ -26,11 +26,7 @@ export const dynamic = "force-dynamic";
  * The segment is already decoded by Next. Decoding it again throws on a stray
  * `%` and used to take the whole view down, so the check is a plain shape test.
  */
-export default async function PlanDayPage({
-  params,
-}: {
-  params: Promise<{ date: string }>;
-}) {
+export default async function PlanDayPage({ params }: { params: Promise<{ date: string }> }) {
   const { date } = await params;
   if (!isIsoDate(date)) notFound();
 
@@ -53,8 +49,7 @@ export default async function PlanDayPage({
     },
     {
       key: attemptKeys.full(),
-      load: async () =>
-        (await loadScopedAttemptsOrNull(userId, ctx)) ?? undefined,
+      load: async () => (await loadScopedAttemptsOrNull(userId, ctx)) ?? undefined,
     },
   ]);
 

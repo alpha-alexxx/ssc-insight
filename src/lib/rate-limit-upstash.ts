@@ -104,10 +104,7 @@ function getAiLimiter(): Ratelimit | null {
   try {
     aiLimiter = new Ratelimit({
       redis: Redis.fromEnv(),
-      limiter: Ratelimit.slidingWindow(
-        AI_RATE_LIMIT,
-        `${AI_WINDOW_SECONDS} s`,
-      ),
+      limiter: Ratelimit.slidingWindow(AI_RATE_LIMIT, `${AI_WINDOW_SECONDS} s`),
       prefix: "ssc:rl:ai",
       timeout: L2_TIMEOUT_MS,
       analytics: false,

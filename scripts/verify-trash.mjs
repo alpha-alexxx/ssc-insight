@@ -20,10 +20,7 @@ import { randomUUID } from "node:crypto";
  */
 
 const base = process.env.APP_URL ?? "http://localhost:3000";
-const cookies = [
-  process.env.TEST_SESSION_COOKIE,
-  process.env.TEST_OTHER_SESSION_COOKIE,
-];
+const cookies = [process.env.TEST_SESSION_COOKIE, process.env.TEST_OTHER_SESSION_COOKIE];
 if (cookies.some((c) => !c))
   throw new Error(
     "Two real disposable QA session cookies are required. Never use production accounts.",
@@ -93,10 +90,7 @@ try {
   );
   // Reading or editing a trashed record 404s exactly like a missing one.
   assert.equal((await raw(0, `/api/mock-attempts/${attempt.id}`)).status, 404);
-  assert.equal(
-    (await raw(0, `/api/mock-attempts/${attempt.id}`, "PUT", input)).status,
-    404,
-  );
+  assert.equal((await raw(0, `/api/mock-attempts/${attempt.id}`, "PUT", input)).status, 404);
 
   const listed = await api(0, "/api/trash?kind=all&limit=100");
   const row = listed.items.find((item) => item.id === attempt.id);
@@ -110,9 +104,7 @@ try {
   assert.ok(onlyAttempts.counts.attempt >= 1);
   // The pills the user is about to click must not read zero just because one
   // kind is selected.
-  const otherKinds = ["task", "exam", "group"].filter(
-    (kind) => kind !== "attempt",
-  );
+  const otherKinds = ["task", "exam", "group"].filter((kind) => kind !== "attempt");
   assert.ok(
     otherKinds.every((kind) => onlyAttempts.counts[kind] >= 0),
     "counts for the unselected kinds must still be reported",
@@ -145,11 +137,7 @@ try {
     assert.equal(outcome.done, 0, `${route} must be owner-scoped`);
     assert.equal(outcome.failed[0]?.code, "NOT_FOUND");
   }
-  assert.equal(
-    await visible(0, attempt.id),
-    false,
-    "a foreign attempt left the record in Trash",
-  );
+  assert.equal(await visible(0, attempt.id), false, "a foreign attempt left the record in Trash");
 
   /* ---- 5. restore returns the same record, intact ---- */
   const restored = await api(0, "/api/trash/restore", "POST", {
@@ -157,11 +145,7 @@ try {
   });
   assert.equal(restored.done, 1);
   assert.equal(restored.failed.length, 0);
-  assert.equal(
-    await visible(0, attempt.id),
-    true,
-    "the same id is back in the list",
-  );
+  assert.equal(await visible(0, attempt.id), true, "the same id is back in the list");
   const back = await api(0, `/api/mock-attempts/${attempt.id}`);
   assert.equal(back.subjects.length, attempt.subjects.length);
   assert.equal(back.marking.correct, attempt.marking.correct);
@@ -178,11 +162,7 @@ try {
     items: [{ kind: "attempt", id: attempt.id }],
   });
   assert.equal(purged.done, 1);
-  assert.equal(
-    await visible(0, attempt.id),
-    false,
-    "a purged record never comes back",
-  );
+  assert.equal(await visible(0, attempt.id), false, "a purged record never comes back");
   // Idempotent: a second purge reports a miss, never an error.
   const again = await api(0, "/api/trash/purge", "POST", {
     items: [{ kind: "attempt", id: attempt.id }],
@@ -224,10 +204,7 @@ try {
   });
   created.push(`exam:${exam.id}`);
   await api(0, "/api/exams", "DELETE", { id: exam.id });
-  const examRows = await api(
-    0,
-    "/api/trash?kind=exam&q=" + encodeURIComponent(marker),
-  );
+  const examRows = await api(0, "/api/trash?kind=exam&q=" + encodeURIComponent(marker));
   const examRow = examRows.items.find((item) => item.id === exam.id);
   assert.ok(examRow, "the trashed exam must appear in Trash");
   assert.equal(examRow.kind, "exam");
@@ -291,8 +268,7 @@ try {
         ? "exam"
         : "attempt";
     const id = entry.slice(kind === "attempt" ? 0 : kind.length + 1);
-    if (kind === "attempt")
-      await raw(0, `/api/mock-attempts/${id}`, "DELETE", {});
+    if (kind === "attempt") await raw(0, `/api/mock-attempts/${id}`, "DELETE", {});
     if (kind === "exam") await raw(0, "/api/exams", "DELETE", { id });
     await raw(0, "/api/trash/purge", "POST", { items: [{ kind, id }] });
   }

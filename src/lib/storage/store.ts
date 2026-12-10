@@ -50,9 +50,7 @@ export type CloudFileRecord = Prisma.CloudFileGetPayload<{
   select: typeof FILE_SELECT;
 }>;
 
-export function quotaErrorFor(
-  decision: Extract<QuotaDecision, { ok: false }>,
-): StorageError {
+export function quotaErrorFor(decision: Extract<QuotaDecision, { ok: false }>): StorageError {
   const used = formatBytes(decision.usage.usedBytes);
   const limit = formatBytes(decision.limits.quotaBytes);
   return decision.code === "QUOTA_FILES"
@@ -92,9 +90,7 @@ export async function usageFor(userId: string): Promise<StorageUsage> {
  * only, so the picker's flat list and a folder level never pay for figures
  * they do not draw.
  */
-export async function kindTotalsFor(
-  userId: string,
-): Promise<CloudKindSummary[]> {
+export async function kindTotalsFor(userId: string): Promise<CloudKindSummary[]> {
   const rows = await database().cloudFile.groupBy({
     by: ["kind"],
     where: { userId, deletedAt: null },
@@ -118,10 +114,7 @@ export async function kindTotalsFor(
  * root-only "recent" would hide it. One indexed `findMany` (the
  * `(userId, deletedAt, createdAt)` index leads with the scope).
  */
-export async function recentFilesFor(
-  userId: string,
-  limit = 6,
-): Promise<CloudFileRecord[]> {
+export async function recentFilesFor(userId: string, limit = 6): Promise<CloudFileRecord[]> {
   return database().cloudFile.findMany({
     where: { userId, deletedAt: null },
     select: FILE_SELECT,
@@ -183,9 +176,7 @@ export type InsertFileResult = {
   deduped: boolean;
 };
 
-export async function insertFile(
-  input: InsertFileInput,
-): Promise<InsertFileResult> {
+export async function insertFile(input: InsertFileInput): Promise<InsertFileResult> {
   const db = database();
   const existing = await findFileByHash(input.userId, input.sha256);
   if (existing) {
@@ -200,9 +191,7 @@ export async function insertFile(
             data: {
               deletedAt: null,
               deleteAfter: input.deleteAfter,
-              ...(input.folderId !== undefined
-                ? { folderId: input.folderId }
-                : {}),
+              ...(input.folderId !== undefined ? { folderId: input.folderId } : {}),
             },
             select: FILE_SELECT,
           })
@@ -362,31 +351,19 @@ function afterCursor(cursor: CursorValue): Prisma.CloudFileWhereInput {
   switch (cursor.sort) {
     case "newest":
       return {
-        OR: [
-          { createdAt: { lt: cursor.at } },
-          { createdAt: cursor.at, id: { lt: cursor.id } },
-        ],
+        OR: [{ createdAt: { lt: cursor.at } }, { createdAt: cursor.at, id: { lt: cursor.id } }],
       };
     case "oldest":
       return {
-        OR: [
-          { createdAt: { gt: cursor.at } },
-          { createdAt: cursor.at, id: { gt: cursor.id } },
-        ],
+        OR: [{ createdAt: { gt: cursor.at } }, { createdAt: cursor.at, id: { gt: cursor.id } }],
       };
     case "largest":
       return {
-        OR: [
-          { byteSize: { lt: cursor.size } },
-          { byteSize: cursor.size, id: { lt: cursor.id } },
-        ],
+        OR: [{ byteSize: { lt: cursor.size } }, { byteSize: cursor.size, id: { lt: cursor.id } }],
       };
     case "smallest":
       return {
-        OR: [
-          { byteSize: { gt: cursor.size } },
-          { byteSize: cursor.size, id: { gt: cursor.id } },
-        ],
+        OR: [{ byteSize: { gt: cursor.size } }, { byteSize: cursor.size, id: { gt: cursor.id } }],
       };
     case "name":
       return {
@@ -439,9 +416,7 @@ export async function listFiles(
     ...(query.sourceNot ? { source: { not: query.sourceNot } } : {}),
     ...(query.kinds?.length ? { kind: { in: [...query.kinds] } } : {}),
     ...(query.kindsNot?.length ? { kind: { notIn: [...query.kindsNot] } } : {}),
-    ...(query.query
-      ? { name: { contains: query.query, mode: "insensitive" } }
-      : {}),
+    ...(query.query ? { name: { contains: query.query, mode: "insensitive" } } : {}),
     // Keyset pagination on the same values the ordering uses, so a file added
     // between two pages can never shift an unwatched row out of the page.
     ...(cursor ? afterCursor(cursor) : {}),
@@ -461,10 +436,7 @@ export async function listFiles(
 }
 
 /** One live file the caller owns, or null — the picker's read path. */
-export async function getOwnedFile(
-  userId: string,
-  id: string,
-): Promise<CloudFileRecord | null> {
+export async function getOwnedFile(userId: string, id: string): Promise<CloudFileRecord | null> {
   return database().cloudFile.findFirst({
     where: { id, userId, deletedAt: null },
     select: FILE_SELECT,
@@ -487,11 +459,7 @@ export async function getOwnedFiles(
   });
 }
 
-export async function renameFile(
-  userId: string,
-  id: string,
-  name: string,
-): Promise<boolean> {
+export async function renameFile(userId: string, id: string, name: string): Promise<boolean> {
   const result = await database().cloudFile.updateMany({
     where: { id, userId, deletedAt: null },
     data: { name },
@@ -511,10 +479,7 @@ export async function setExtractionState(
 }
 
 /** Soft delete: the row moves to Trash and the object stays until the purge. */
-export async function softDeleteFiles(
-  userId: string,
-  ids: readonly string[],
-): Promise<number> {
+export async function softDeleteFiles(userId: string, ids: readonly string[]): Promise<number> {
   if (!ids.length) return 0;
   const result = await database().cloudFile.updateMany({
     where: { id: { in: [...ids] }, userId, deletedAt: null },
@@ -539,10 +504,7 @@ export async function listTrashedFiles(
  * reached, and refusing to delete the row would strand it forever. A storage
  * outage IS a failure, and it leaves the row for the next attempt.
  */
-export async function purgeTrashedFile(
-  userId: string,
-  id: string,
-): Promise<boolean> {
+export async function purgeTrashedFile(userId: string, id: string): Promise<boolean> {
   const db = database();
   const row = await db.cloudFile.findFirst({
     where: { id, userId, deletedAt: { not: null } },
@@ -621,12 +583,8 @@ export async function listFolderChildren(
     }),
   ]);
 
-  const files = new Map(
-    fileCounts.map((row) => [row.folderId ?? "", row._count._all]),
-  );
-  const children = new Map(
-    childCounts.map((row) => [row.parentId ?? "", row._count._all]),
-  );
+  const files = new Map(fileCounts.map((row) => [row.folderId ?? "", row._count._all]));
+  const children = new Map(childCounts.map((row) => [row.parentId ?? "", row._count._all]));
 
   return folders.map((folder) => ({
     ...folder,
@@ -635,10 +593,7 @@ export async function listFolderChildren(
   }));
 }
 
-export async function getOwnedFolder(
-  userId: string,
-  id: string,
-): Promise<FolderRecord | null> {
+export async function getOwnedFolder(userId: string, id: string): Promise<FolderRecord | null> {
   return database().cloudFolder.findFirst({
     where: { id, userId, deletedAt: null },
     select: FOLDER_SELECT,
@@ -651,10 +606,7 @@ export async function folderCountFor(userId: string): Promise<number> {
 }
 
 /** The names already used at one level, so a caller can pick a free one. */
-export async function folderNamesAt(
-  userId: string,
-  parentId: string | null,
-): Promise<string[]> {
+export async function folderNamesAt(userId: string, parentId: string | null): Promise<string[]> {
   const rows = await database().cloudFolder.findMany({
     where: { userId, parentId, deletedAt: null },
     select: { name: true },
@@ -677,11 +629,7 @@ export async function createFolder(input: {
   });
 }
 
-export async function renameFolder(
-  userId: string,
-  id: string,
-  name: string,
-): Promise<boolean> {
+export async function renameFolder(userId: string, id: string, name: string): Promise<boolean> {
   const result = await database().cloudFolder.updateMany({
     where: { id, userId, deletedAt: null },
     data: { name },
@@ -799,4 +747,3 @@ export async function restoreFolderTree(
   );
   return restoredFolders > 0;
 }
-

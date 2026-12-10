@@ -64,10 +64,7 @@ export function createPlanRequest(input: PlanCreateRequest) {
   });
 }
 
-export function appendPlanItemsRequest(
-  planId: string,
-  items: PlanItemCreateInput[],
-) {
+export function appendPlanItemsRequest(planId: string, items: PlanItemCreateInput[]) {
   return api<PlanView>(`/api/plans/${planId}/items`, {
     method: "POST",
     body: JSON.stringify({ items }),
@@ -88,11 +85,7 @@ export function deletePlanRequest(planId: string) {
   return api<{ id: string }>(`/api/plans/${planId}`, { method: "DELETE" });
 }
 
-export function updatePlanItemRequest(
-  planId: string,
-  itemId: string,
-  patch: PlanItemPatchInput,
-) {
+export function updatePlanItemRequest(planId: string, itemId: string, patch: PlanItemPatchInput) {
   return api<PlanItemView>(`/api/plans/${planId}/items/${itemId}`, {
     method: "PATCH",
     body: JSON.stringify(patch),

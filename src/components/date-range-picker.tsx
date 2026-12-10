@@ -40,7 +40,10 @@ export interface DateRangePreset {
   range: (today: Date) => DateRange;
 }
 
-export interface DateRangePickerProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "onChange" | "defaultValue"> {
+export interface DateRangePickerProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "onChange" | "defaultValue"
+> {
   value?: DateRange | null;
   defaultValue?: DateRange | null;
   onValueChange?: (range: DateRange) => void;
@@ -78,9 +81,14 @@ const INSET = "calc((var(--cell) - var(--dot)) / 2)";
 const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const monthOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
-const same = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-const order = (a: Date, b: Date): DateRange => (a <= b ? { start: day(a), end: day(b) } : { start: day(b), end: day(a) });
-const span = (r: DateRange) => Math.round((day(r.end).getTime() - day(r.start).getTime()) / 86_400_000) + 1;
+const same = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate();
+const order = (a: Date, b: Date): DateRange =>
+  a <= b ? { start: day(a), end: day(b) } : { start: day(b), end: day(a) };
+const span = (r: DateRange) =>
+  Math.round((day(r.end).getTime() - day(r.start).getTime()) / 86_400_000) + 1;
 /** The same day of the month n months on, kept inside that month. */
 const shiftMonth = (d: Date, n: number) => {
   const last = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate();
@@ -91,8 +99,17 @@ export const DATE_RANGE_PRESETS: DateRangePreset[] = [
   { label: "Today", range: (t) => ({ start: t, end: t }) },
   { label: "Last 7 days", range: (t) => ({ start: addDays(t, -6), end: t }) },
   { label: "Last 30 days", range: (t) => ({ start: addDays(t, -29), end: t }) },
-  { label: "This month", range: (t) => ({ start: new Date(t.getFullYear(), t.getMonth(), 1), end: t }) },
-  { label: "Last month", range: (t) => ({ start: new Date(t.getFullYear(), t.getMonth() - 1, 1), end: new Date(t.getFullYear(), t.getMonth(), 0) }) },
+  {
+    label: "This month",
+    range: (t) => ({ start: new Date(t.getFullYear(), t.getMonth(), 1), end: t }),
+  },
+  {
+    label: "Last month",
+    range: (t) => ({
+      start: new Date(t.getFullYear(), t.getMonth() - 1, 1),
+      end: new Date(t.getFullYear(), t.getMonth(), 0),
+    }),
+  },
   { label: "This year", range: (t) => ({ start: new Date(t.getFullYear(), 0, 1), end: t }) },
 ];
 
@@ -103,13 +120,19 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** Six weeks of days for the month, starting on the week's first day. */
 function weeksOf(month: Date, weekStartsOn: number) {
   const lead = (month.getDay() - weekStartsOn + 7) % 7;
   const start = addDays(month, -lead);
-  return Array.from({ length: 6 }, (_, w) => Array.from({ length: 7 }, (_, d) => addDays(start, w * 7 + d)));
+  return Array.from({ length: 6 }, (_, w) =>
+    Array.from({ length: 7 }, (_, d) => addDays(start, w * 7 + d)),
+  );
 }
 
 /**
@@ -123,7 +146,7 @@ function PickerPortal({ children, dialog }: { children: React.ReactNode; dialog:
   return (
     <>
       <span
-        ref={(node) => setHost(dialog ? node?.closest("dialog") ?? document.body : null)}
+        ref={(node) => setHost(dialog ? (node?.closest("dialog") ?? document.body) : null)}
         hidden
         aria-hidden="true"
       />
@@ -132,11 +155,27 @@ function PickerPortal({ children, dialog }: { children: React.ReactNode; dialog:
   );
 }
 
-function Dot({ row, col, reduced, light }: { row: number; col: number; reduced: boolean; light: boolean }) {
+function Dot({
+  row,
+  col,
+  reduced,
+  light,
+}: {
+  row: number;
+  col: number;
+  reduced: boolean;
+  light: boolean;
+}) {
   const ref = React.useRef<HTMLSpanElement>(null);
   React.useEffect(() => {
     if (reduced) return;
-    ref.current?.animate([{ transform: "scale(0.5)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 300, easing: THROW });
+    ref.current?.animate(
+      [
+        { transform: "scale(0.5)", opacity: 0 },
+        { transform: "scale(1)", opacity: 1 },
+      ],
+      { duration: 300, easing: THROW },
+    );
   }, [reduced]);
   return (
     <span
@@ -148,7 +187,9 @@ function Dot({ row, col, reduced, light }: { row: number; col: number; reduced: 
         top: `calc(var(--cell) * ${row} + ${INSET})`,
         width: "var(--dot)",
         height: "var(--dot)",
-        transition: reduced ? "none" : `left ${GLIDE}ms ${EASE}, top ${GLIDE}ms ${EASE}, background-color 200ms`,
+        transition: reduced
+          ? "none"
+          : `left ${GLIDE}ms ${EASE}, top ${GLIDE}ms ${EASE}, background-color 200ms`,
       }}
     />
   );
@@ -180,8 +221,12 @@ export function DateRangePicker({
   const [today] = React.useState(() => day(new Date()));
   const [own, setOwn] = React.useState<DateRange | null>(defaultValue);
   const committed = value === undefined ? own : value;
-  const [phase, setPhase] = React.useState<"closed" | "opening" | "open" | "closing">(() => ((openProp ?? defaultOpen) ? "open" : "closed"));
-  const [draft, setDraft] = React.useState<DateRange | null>(() => committed && order(committed.start, committed.end));
+  const [phase, setPhase] = React.useState<"closed" | "opening" | "open" | "closing">(() =>
+    (openProp ?? defaultOpen) ? "open" : "closed",
+  );
+  const [draft, setDraft] = React.useState<DateRange | null>(
+    () => committed && order(committed.start, committed.end),
+  );
   const [anchor, setAnchor] = React.useState<Date | null>(null);
   const [hover, setHover] = React.useState<Date | null>(null);
   const [month, setMonth] = React.useState(() => monthOf(committed?.end ?? today));
@@ -204,13 +249,40 @@ export function DateRangePicker({
   const hi = max ? day(max) : null;
   const blocked = (d: Date) => Boolean((lo && d < lo) || (hi && d > hi));
 
-  const fmt = React.useMemo(() => new Intl.DateTimeFormat(locales ?? "en-GB", { day: "numeric", month: "short", year: "numeric" }), [locales]);
-  const longFmt = React.useMemo(() => new Intl.DateTimeFormat(locales ?? "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }), [locales]);
-  const label = (r: DateRange | null) => (r ? (same(r.start, r.end) ? fmt.format(r.start) : fmt.formatRange(r.start, r.end)) : placeholder);
-  const monthTitle = new Intl.DateTimeFormat(locales ?? "en-GB", { month: "long", year: "numeric" }).format(month);
+  const fmt = React.useMemo(
+    () =>
+      new Intl.DateTimeFormat(locales ?? "en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+    [locales],
+  );
+  const longFmt = React.useMemo(
+    () =>
+      new Intl.DateTimeFormat(locales ?? "en-GB", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }),
+    [locales],
+  );
+  const label = (r: DateRange | null) =>
+    r
+      ? same(r.start, r.end)
+        ? fmt.format(r.start)
+        : fmt.formatRange(r.start, r.end)
+      : placeholder;
+  const monthTitle = new Intl.DateTimeFormat(locales ?? "en-GB", {
+    month: "long",
+    year: "numeric",
+  }).format(month);
   const weekdays = React.useMemo(() => {
     const narrow = new Intl.DateTimeFormat(locales ?? "en-GB", { weekday: "narrow" });
-    return Array.from({ length: 7 }, (_, i) => narrow.format(new Date(2024, 0, 7 + i + weekStartsOn))); // 7 Jan 2024 was a Sunday
+    return Array.from({ length: 7 }, (_, i) =>
+      narrow.format(new Date(2024, 0, 7 + i + weekStartsOn)),
+    ); // 7 Jan 2024 was a Sunday
   }, [locales, weekStartsOn]);
   const weeks = React.useMemo(() => weeksOf(month, weekStartsOn), [month, weekStartsOn]);
 
@@ -249,7 +321,11 @@ export function DateRangePicker({
     let lo = 0;
     let hi = window.innerWidth;
     if (!portal) {
-      for (let el = rootRef.current?.parentElement; el && el !== document.body; el = el.parentElement) {
+      for (
+        let el = rootRef.current?.parentElement;
+        el && el !== document.body;
+        el = el.parentElement
+      ) {
         if (getComputedStyle(el).overflowX === "visible") continue;
         const r = el.getBoundingClientRect();
         lo = Math.max(lo, r.left);
@@ -309,7 +385,9 @@ export function DateRangePicker({
   React.useEffect(() => {
     if (phase === "opening") {
       let inner = 0;
-      const outer = requestAnimationFrame(() => (inner = requestAnimationFrame(() => setPhase("open"))));
+      const outer = requestAnimationFrame(
+        () => (inner = requestAnimationFrame(() => setPhase("open"))),
+      );
       return () => {
         cancelAnimationFrame(outer);
         cancelAnimationFrame(inner);
@@ -409,13 +487,23 @@ export function DateRangePicker({
     const el = presetRefs.current[presetIndex];
     setMark((m) =>
       el
-        ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, on: true, slide: m.on }
+        ? {
+            x: el.offsetLeft,
+            y: el.offsetTop,
+            w: el.offsetWidth,
+            h: el.offsetHeight,
+            on: true,
+            slide: m.on,
+          }
         : { ...m, on: false, slide: false },
     );
     // In the narrow row of chips, scroll the chosen one into the middle.
     const row = el?.parentElement;
     if (el && row && row.scrollWidth > row.clientWidth)
-      row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: phase === "open" && !reduced ? "smooth" : "auto" });
+      row.scrollTo({
+        left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2,
+        behavior: phase === "open" && !reduced ? "smooth" : "auto",
+      });
   }, [presetIndex, mounted, phase, reduced]);
 
   const tabDay = weeks.some((w) => w.some((d) => same(d, focusDay))) ? focusDay : month;
@@ -441,7 +529,8 @@ export function DateRangePicker({
   };
 
   const find = (d: Date) => {
-    for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) if (same(weeks[r][c], d)) return { r, c };
+    for (let r = 0; r < 6; r++)
+      for (let c = 0; c < 7; c++) if (same(weeks[r][c], d)) return { r, c };
     return null;
   };
   const startAt = band ? find(band.start) : null;
@@ -482,262 +571,312 @@ export function DateRangePicker({
           name="chevronDown"
           size={14}
           className="size-3.5 shrink-0 text-muted-foreground"
-          style={{ transform: isOpen ? "rotate(180deg)" : "none", transition: reduced ? "none" : `transform 320ms ${EASE}` }}
+          style={{
+            transform: isOpen ? "rotate(180deg)" : "none",
+            transition: reduced ? "none" : `transform 320ms ${EASE}`,
+          }}
         />
       </button>
 
       {mounted && (
         <PickerPortal dialog={portal}>
-        <div
-          ref={panelRef}
-          id={`${id}-panel`}
-          role="dialog"
-          aria-label="Choose dates"
-          onKeyDown={(event) => {
-            if (event.key !== "Escape" || !isOpen) return;
-            event.stopPropagation();
-            request(false);
-          }}
-          className={`@container z-50 rounded-[20px] border border-border bg-popover text-popover-foreground ${
-            portal ? "fixed left-0 top-0" : `absolute top-full mt-2 ${align === "end" ? "right-0" : "left-0"}`
-          } ${
-            presets.length ? "w-[min(400px,calc(100vw-24px))]" : "w-[min(292px,calc(100vw-24px))]"
-          }`}
-          style={portal ? {
-            top: position.top,
-            left: position.left,
-            clipPath: phase === "open" ? "inset(0 0 0 0 round 20px)" : "inset(0 0 100% 0 round 20px)",
-            opacity: phase === "open" ? 1 : 0,
-            transition: reduced
-              ? "none"
-              : `clip-path ${phase === "closing" ? 240 : 440}ms ${EASE}, opacity 200ms ${EASE}`,
-          } : {
-            translate: `${frame.shift}px 0`,
-            maxWidth: frame.max || undefined,
-            clipPath: phase === "open" ? "inset(0 0 0 0 round 20px)" : closedClip,
-            opacity: phase === "open" ? 1 : 0,
-            transition: reduced
-              ? "none"
-              : phase === "closing"
-                ? `clip-path 240ms ${EASE}, opacity 180ms ${EASE} 40ms`
-                : `clip-path 440ms ${EASE}, opacity 200ms ${EASE}`,
-          }}
-        >
           <div
-            className={`grid p-2 [--cell:min(40px,calc((100cqw_-_26px)/7))] [--dot:calc(var(--cell)_-_6px)] ${
-              presets.length ? "@min-[390px]:grid-cols-[112px_1fr] @min-[390px]:[--cell:36px]" : ""
+            ref={panelRef}
+            id={`${id}-panel`}
+            role="dialog"
+            aria-label="Choose dates"
+            onKeyDown={(event) => {
+              if (event.key !== "Escape" || !isOpen) return;
+              event.stopPropagation();
+              request(false);
+            }}
+            className={`@container z-50 rounded-[20px] border border-border bg-popover text-popover-foreground ${
+              portal
+                ? "fixed left-0 top-0"
+                : `absolute top-full mt-2 ${align === "end" ? "right-0" : "left-0"}`
+            } ${
+              presets.length ? "w-[min(400px,calc(100vw-24px))]" : "w-[min(292px,calc(100vw-24px))]"
             }`}
-          >
-            {presets.length > 0 && (
-              <div
-                role="group"
-                aria-label="Presets"
-                className="relative -mx-2 flex gap-1 overflow-x-auto px-2 pb-2 pr-8 [mask-image:linear-gradient(to_right,transparent,black_10px,black_calc(100%_-_32px),transparent)] [scrollbar-width:none] @min-[390px]:mx-0 @min-[390px]:flex-col @min-[390px]:overflow-visible @min-[390px]:border-r @min-[390px]:border-border @min-[390px]:px-0 @min-[390px]:pb-0 @min-[390px]:pr-2 @min-[390px]:[mask-image:none] [&::-webkit-scrollbar]:hidden"
-              >
-                <span
-                  aria-hidden="true"
-                  className="absolute left-0 top-0 rounded-full bg-accent @min-[390px]:rounded-[10px]"
-                  style={{
-                    transform: `translate(${mark.x}px, ${mark.y}px)`,
-                    width: mark.w,
-                    height: mark.h,
-                    opacity: mark.on ? 1 : 0,
+            style={
+              portal
+                ? {
+                    top: position.top,
+                    left: position.left,
+                    clipPath:
+                      phase === "open"
+                        ? "inset(0 0 0 0 round 20px)"
+                        : "inset(0 0 100% 0 round 20px)",
+                    opacity: phase === "open" ? 1 : 0,
                     transition: reduced
                       ? "none"
-                      : `${mark.slide ? `transform 380ms ${EASE}, width 380ms ${EASE}, height 380ms ${EASE}, ` : ""}opacity 200ms ${EASE}`,
-                  }}
-                />
-                {presets.map((p, i) => (
-                  <button
-                    key={p.label}
-                    ref={(el) => {
-                      presetRefs.current[i] = el;
+                      : `clip-path ${phase === "closing" ? 240 : 440}ms ${EASE}, opacity 200ms ${EASE}`,
+                  }
+                : {
+                    translate: `${frame.shift}px 0`,
+                    maxWidth: frame.max || undefined,
+                    clipPath: phase === "open" ? "inset(0 0 0 0 round 20px)" : closedClip,
+                    opacity: phase === "open" ? 1 : 0,
+                    transition: reduced
+                      ? "none"
+                      : phase === "closing"
+                        ? `clip-path 240ms ${EASE}, opacity 180ms ${EASE} 40ms`
+                        : `clip-path 440ms ${EASE}, opacity 200ms ${EASE}`,
+                  }
+            }
+          >
+            <div
+              className={`grid p-2 [--cell:min(40px,calc((100cqw_-_26px)/7))] [--dot:calc(var(--cell)_-_6px)] ${
+                presets.length
+                  ? "@min-[390px]:grid-cols-[112px_1fr] @min-[390px]:[--cell:36px]"
+                  : ""
+              }`}
+            >
+              {presets.length > 0 && (
+                <div
+                  role="group"
+                  aria-label="Presets"
+                  className="relative -mx-2 flex gap-1 overflow-x-auto px-2 pb-2 pr-8 [mask-image:linear-gradient(to_right,transparent,black_10px,black_calc(100%_-_32px),transparent)] [scrollbar-width:none] @min-[390px]:mx-0 @min-[390px]:flex-col @min-[390px]:overflow-visible @min-[390px]:border-r @min-[390px]:border-border @min-[390px]:px-0 @min-[390px]:pb-0 @min-[390px]:pr-2 @min-[390px]:[mask-image:none] [&::-webkit-scrollbar]:hidden"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-0 rounded-full bg-accent @min-[390px]:rounded-[10px]"
+                    style={{
+                      transform: `translate(${mark.x}px, ${mark.y}px)`,
+                      width: mark.w,
+                      height: mark.h,
+                      opacity: mark.on ? 1 : 0,
+                      transition: reduced
+                        ? "none"
+                        : `${mark.slide ? `transform 380ms ${EASE}, width 380ms ${EASE}, height 380ms ${EASE}, ` : ""}opacity 200ms ${EASE}`,
                     }}
+                  />
+                  {presets.map((p, i) => (
+                    <button
+                      key={p.label}
+                      ref={(el) => {
+                        presetRefs.current[i] = el;
+                      }}
+                      type="button"
+                      aria-pressed={i === presetIndex}
+                      onClick={() => choose(p)}
+                      className={`cursor-pointer relative flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-left text-[12.5px] transition-colors duration-200 [@media(pointer:coarse)]:h-11 @min-[390px]:rounded-[10px] @min-[390px]:px-2.5 ${FOCUS} ${
+                        i === presetIndex
+                          ? "font-medium text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="mx-auto" style={{ width: "calc(var(--cell) * 7)" }}>
+                <div className="flex h-9 items-center justify-between">
+                  <button
                     type="button"
-                    aria-pressed={i === presetIndex}
-                    onClick={() => choose(p)}
-                    className={`cursor-pointer relative flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-left text-[12.5px] transition-colors duration-200 [@media(pointer:coarse)]:h-11 @min-[390px]:rounded-[10px] @min-[390px]:px-2.5 ${FOCUS} ${
-                      i === presetIndex ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground"
-                    }`}
+                    aria-label="Previous month"
+                    disabled={prevOff}
+                    onClick={() => step(-1)}
+                    className={`cursor-pointer disabled:cursor-default -ml-1 flex size-8 items-center justify-center rounded-full text-foreground transition-opacity hover:bg-secondary disabled:pointer-events-none disabled:opacity-30 ${FOCUS}`}
                   >
-                    {p.label}
+                    <Icon name="chevronLeft" size={16} className="size-4" />
                   </button>
-                ))}
-              </div>
-            )}
-
-            <div className="mx-auto" style={{ width: "calc(var(--cell) * 7)" }}>
-              <div className="flex h-9 items-center justify-between">
-                <button
-                  type="button"
-                  aria-label="Previous month"
-                  disabled={prevOff}
-                  onClick={() => step(-1)}
-                  className={`cursor-pointer disabled:cursor-default -ml-1 flex size-8 items-center justify-center rounded-full text-foreground transition-opacity hover:bg-secondary disabled:pointer-events-none disabled:opacity-30 ${FOCUS}`}
-                >
-                  <Icon name="chevronLeft" size={16} className="size-4" />
-                </button>
-                <p className="text-[13px] font-medium text-foreground" aria-live="polite">
-                  <TextMorph>{monthTitle}</TextMorph>
-                </p>
-                <button
-                  type="button"
-                  aria-label="Next month"
-                  disabled={nextOff}
-                  onClick={() => step(1)}
-                  className={`cursor-pointer disabled:cursor-default -mr-1 flex size-8 items-center justify-center rounded-full text-foreground transition-opacity hover:bg-secondary disabled:pointer-events-none disabled:opacity-30 ${FOCUS}`}
-                >
-                  <Icon name="chevronRight" size={16} className="size-4" />
-                </button>
-              </div>
-
-              <div className="flex text-[11px] text-muted-foreground" aria-hidden="true">
-                {weekdays.map((w, i) => (
-                  <span key={i} className="flex h-7 items-center justify-center" style={{ width: "var(--cell)" }}>
-                    {w}
-                  </span>
-                ))}
-              </div>
-
-              <div ref={gridRef} role="grid" aria-label={monthTitle} onKeyDown={onGridKey} onPointerLeave={() => setHover(null)} className="relative">
-                {/* The band and its dots, laid out per month so they never glide across a month change. */}
-                <div key={monthKey} aria-hidden="true" className="pointer-events-none absolute inset-0">
-                  {weeks.map((row, r) => {
-                    let a = -1;
-                    let b = -1;
-                    if (band)
-                      row.forEach((d, c) => {
-                        if (d >= band.start && d <= band.end) {
-                          if (a === -1) a = c;
-                          b = c;
-                        }
-                      });
-                    const on = a !== -1 && band !== null;
-                    const opens = on && same(row[a], band.start);
-                    const closes = on && same(row[b], band.end);
-                    const after = band !== null && row[0] > band.end;
-                    return (
-                      <span
-                        key={r}
-                        className={`absolute ${anchor ? "bg-primary/[0.07]" : "bg-primary/[0.1]"}`}
-                        style={{
-                          top: `calc(var(--cell) * ${r} + ${INSET})`,
-                          height: "var(--dot)",
-                          left: on ? `calc(var(--cell) * ${a} + ${opens ? INSET : "2px"})` : after ? "2px" : "calc(var(--cell) * 7 - 2px)",
-                          width: on ? `calc(var(--cell) * ${b - a + 1} - ${opens ? INSET : "2px"} - ${closes ? INSET : "2px"})` : "0px",
-                          opacity: on ? 1 : 0,
-                          borderRadius: `${opens ? 999 : 8}px ${closes ? 999 : 8}px ${closes ? 999 : 8}px ${opens ? 999 : 8}px`,
-                          transition: reduced
-                            ? "none"
-                            : `left ${GLIDE}ms ${EASE}, width ${GLIDE}ms ${EASE}, opacity 220ms ${EASE}, border-radius 260ms ${EASE}, background-color 200ms`,
-                        }}
-                      />
-                    );
-                  })}
-                  {startAt && <Dot row={startAt.r} col={startAt.c} reduced={reduced} light={false} />}
-                  {endAt && <Dot row={endAt.r} col={endAt.c} reduced={reduced} light={Boolean(anchor && hover)} />}
+                  <p className="text-[13px] font-medium text-foreground" aria-live="polite">
+                    <TextMorph>{monthTitle}</TextMorph>
+                  </p>
+                  <button
+                    type="button"
+                    aria-label="Next month"
+                    disabled={nextOff}
+                    onClick={() => step(1)}
+                    className={`cursor-pointer disabled:cursor-default -mr-1 flex size-8 items-center justify-center rounded-full text-foreground transition-opacity hover:bg-secondary disabled:pointer-events-none disabled:opacity-30 ${FOCUS}`}
+                  >
+                    <Icon name="chevronRight" size={16} className="size-4" />
+                  </button>
                 </div>
 
-                {weeks.map((row, r) => (
-                  <div key={r} role="row" className="relative flex">
-                    {row.map((d) => {
-                      const inMonth = d.getMonth() === month.getMonth();
-                      const edge = band !== null && (same(d, band.start) || same(d, band.end));
-                      const off = blocked(d);
+                <div className="flex text-[11px] text-muted-foreground" aria-hidden="true">
+                  {weekdays.map((w, i) => (
+                    <span
+                      key={i}
+                      className="flex h-7 items-center justify-center"
+                      style={{ width: "var(--cell)" }}
+                    >
+                      {w}
+                    </span>
+                  ))}
+                </div>
+
+                <div
+                  ref={gridRef}
+                  role="grid"
+                  aria-label={monthTitle}
+                  onKeyDown={onGridKey}
+                  onPointerLeave={() => setHover(null)}
+                  className="relative"
+                >
+                  {/* The band and its dots, laid out per month so they never glide across a month change. */}
+                  <div
+                    key={monthKey}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                  >
+                    {weeks.map((row, r) => {
+                      let a = -1;
+                      let b = -1;
+                      if (band)
+                        row.forEach((d, c) => {
+                          if (d >= band.start && d <= band.end) {
+                            if (a === -1) a = c;
+                            b = c;
+                          }
+                        });
+                      const on = a !== -1 && band !== null;
+                      const opens = on && same(row[a], band.start);
+                      const closes = on && same(row[b], band.end);
+                      const after = band !== null && row[0] > band.end;
                       return (
-                        <button
-                          key={d.toDateString()}
-                          ref={(el) => {
-                            if (el) dayRefs.current.set(d.toDateString(), el);
-                            else dayRefs.current.delete(d.toDateString());
+                        <span
+                          key={r}
+                          className={`absolute ${anchor ? "bg-primary/[0.07]" : "bg-primary/[0.1]"}`}
+                          style={{
+                            top: `calc(var(--cell) * ${r} + ${INSET})`,
+                            height: "var(--dot)",
+                            left: on
+                              ? `calc(var(--cell) * ${a} + ${opens ? INSET : "2px"})`
+                              : after
+                                ? "2px"
+                                : "calc(var(--cell) * 7 - 2px)",
+                            width: on
+                              ? `calc(var(--cell) * ${b - a + 1} - ${opens ? INSET : "2px"} - ${closes ? INSET : "2px"})`
+                              : "0px",
+                            opacity: on ? 1 : 0,
+                            borderRadius: `${opens ? 999 : 8}px ${closes ? 999 : 8}px ${closes ? 999 : 8}px ${opens ? 999 : 8}px`,
+                            transition: reduced
+                              ? "none"
+                              : `left ${GLIDE}ms ${EASE}, width ${GLIDE}ms ${EASE}, opacity 220ms ${EASE}, border-radius 260ms ${EASE}, background-color 200ms`,
                           }}
-                          type="button"
-                          role="gridcell"
-                          tabIndex={same(d, tabDay) ? 0 : -1}
-                          aria-selected={band !== null && d >= band.start && d <= band.end}
-                          aria-disabled={off || undefined}
-                          aria-current={same(d, today) ? "date" : undefined}
-                          aria-label={longFmt.format(d)}
-                          onClick={() => {
-                            setFocusDay(d);
-                            pick(d);
-                          }}
-                          onPointerEnter={() => {
-                            if (anchor && !off) setHover(d);
-                          }}
-                          className={`group flex items-center justify-center outline-none ${off ? "cursor-default" : ""}`}
-                          style={{ width: "var(--cell)", height: "var(--cell)" }}
-                        >
-                          <span
-                            className={`flex items-center justify-center rounded-full text-[13px] tabular-nums group-focus-visible:ring-2 group-focus-visible:ring-ring/40 @min-[390px]:text-[12.5px] ${
-                              edge
-                                ? "font-medium text-primary-foreground"
-                                : off
-                                  ? "text-muted-foreground/35"
-                                  : `${inMonth ? "text-foreground" : "text-muted-foreground"} group-hover:bg-secondary`
-                            } ${same(d, today) && !edge ? "shadow-[inset_0_0_0_1px_var(--border)]" : ""}`}
-                            style={{
-                              width: "var(--dot)",
-                              height: "var(--dot)",
-                              transition: reduced ? "none" : `color 220ms ${EASE} ${edge ? 90 : 0}ms, background-color 160ms`,
-                            }}
-                          >
-                            {d.getDate()}
-                          </span>
-                        </button>
+                        />
                       );
                     })}
+                    {startAt && (
+                      <Dot row={startAt.r} col={startAt.c} reduced={reduced} light={false} />
+                    )}
+                    {endAt && (
+                      <Dot
+                        row={endAt.r}
+                        col={endAt.c}
+                        reduced={reduced}
+                        light={Boolean(anchor && hover)}
+                      />
+                    )}
                   </div>
-                ))}
+
+                  {weeks.map((row, r) => (
+                    <div key={r} role="row" className="relative flex">
+                      {row.map((d) => {
+                        const inMonth = d.getMonth() === month.getMonth();
+                        const edge = band !== null && (same(d, band.start) || same(d, band.end));
+                        const off = blocked(d);
+                        return (
+                          <button
+                            key={d.toDateString()}
+                            ref={(el) => {
+                              if (el) dayRefs.current.set(d.toDateString(), el);
+                              else dayRefs.current.delete(d.toDateString());
+                            }}
+                            type="button"
+                            role="gridcell"
+                            tabIndex={same(d, tabDay) ? 0 : -1}
+                            aria-selected={band !== null && d >= band.start && d <= band.end}
+                            aria-disabled={off || undefined}
+                            aria-current={same(d, today) ? "date" : undefined}
+                            aria-label={longFmt.format(d)}
+                            onClick={() => {
+                              setFocusDay(d);
+                              pick(d);
+                            }}
+                            onPointerEnter={() => {
+                              if (anchor && !off) setHover(d);
+                            }}
+                            className={`group flex items-center justify-center outline-none ${off ? "cursor-default" : ""}`}
+                            style={{ width: "var(--cell)", height: "var(--cell)" }}
+                          >
+                            <span
+                              className={`flex items-center justify-center rounded-full text-[13px] tabular-nums group-focus-visible:ring-2 group-focus-visible:ring-ring/40 @min-[390px]:text-[12.5px] ${
+                                edge
+                                  ? "font-medium text-primary-foreground"
+                                  : off
+                                    ? "text-muted-foreground/35"
+                                    : `${inMonth ? "text-foreground" : "text-muted-foreground"} group-hover:bg-secondary`
+                              } ${same(d, today) && !edge ? "shadow-[inset_0_0_0_1px_var(--border)]" : ""}`}
+                              style={{
+                                width: "var(--dot)",
+                                height: "var(--dot)",
+                                transition: reduced
+                                  ? "none"
+                                  : `color 220ms ${EASE} ${edge ? 90 : 0}ms, background-color 160ms`,
+                              }}
+                            >
+                              {d.getDate()}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* The range as it stands, morphing while you pick, and the way out. */}
-          <div className="flex items-center justify-between gap-3 border-t border-border py-2 pl-3.5 pr-2">
-            <div className="min-w-0 leading-tight">
-              <p className="truncate text-[12.5px] font-medium tabular-nums text-foreground">
-                <TextMorph>{band ? label(band) : placeholder}</TextMorph>
-              </p>
-              <p className="mt-0.5 text-[11.5px] text-muted-foreground" aria-hidden="true">
-                <NumberRoll value={count} />{" "}
-                <TextMorph>{nights ? (count === 1 ? "night" : "nights") : count === 1 ? "day" : "days"}</TextMorph>
-              </p>
-            </div>
-            <div className="flex shrink-0 gap-1">
-              {onClear && committed ? (
+            {/* The range as it stands, morphing while you pick, and the way out. */}
+            <div className="flex items-center justify-between gap-3 border-t border-border py-2 pl-3.5 pr-2">
+              <div className="min-w-0 leading-tight">
+                <p className="truncate text-[12.5px] font-medium tabular-nums text-foreground">
+                  <TextMorph>{band ? label(band) : placeholder}</TextMorph>
+                </p>
+                <p className="mt-0.5 text-[11.5px] text-muted-foreground" aria-hidden="true">
+                  <NumberRoll value={count} />{" "}
+                  <TextMorph>
+                    {nights ? (count === 1 ? "night" : "nights") : count === 1 ? "day" : "days"}
+                  </TextMorph>
+                </p>
+              </div>
+              <div className="flex shrink-0 gap-1">
+                {onClear && committed ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClear();
+                      request(false);
+                    }}
+                    className={`cursor-pointer h-8 rounded-full px-3 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${FOCUS}`}
+                  >
+                    Clear
+                  </button>
+                ) : null}
                 <button
                   type="button"
-                  onClick={() => {
-                    onClear();
-                    request(false);
-                  }}
+                  onClick={() => request(false)}
                   className={`cursor-pointer h-8 rounded-full px-3 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${FOCUS}`}
                 >
-                  Clear
+                  Cancel
                 </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => request(false)}
-                className={`cursor-pointer h-8 rounded-full px-3 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${FOCUS}`}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={apply}
-                disabled={!ready}
-                className={`cursor-pointer disabled:cursor-default h-8 rounded-full bg-primary px-3.5 text-[12.5px] font-medium text-primary-foreground transition-opacity disabled:opacity-40 ${FOCUS}`}
-              >
-                Apply
-              </button>
+                <button
+                  type="button"
+                  onClick={apply}
+                  disabled={!ready}
+                  className={`cursor-pointer disabled:cursor-default h-8 rounded-full bg-primary px-3.5 text-[12.5px] font-medium text-primary-foreground transition-opacity disabled:opacity-40 ${FOCUS}`}
+                >
+                  Apply
+                </button>
+              </div>
             </div>
+            <p className="sr-only" role="status">
+              {announce}
+            </p>
           </div>
-          <p className="sr-only" role="status">
-            {announce}
-          </p>
-        </div>
         </PickerPortal>
       )}
     </div>

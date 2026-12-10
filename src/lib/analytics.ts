@@ -27,20 +27,14 @@ export function filterAttempts(attempts: AnalyticsAttempt[], f: Filters) {
       (!f.type || f.type === "all" || a.type === f.type) &&
       // Multi-check filters: an empty list filters nothing; a non-empty one
       // matches when ANY checked value is present (same OR as attemptWhere).
-      (!f.subject?.length ||
-        a.subjects.some((s) => f.subject!.includes(s.subjectId))) &&
+      (!f.subject?.length || a.subjects.some((s) => f.subject!.includes(s.subjectId))) &&
       (!f.platform?.length || f.platform.includes(a.platform)) &&
       (!f.tier || f.tier === "all" || a.tierId === f.tier) &&
       (!f.from ||
-        new Date(a.completedAt).getTime() >=
-          new Date(`${f.from}T00:00:00+05:30`).getTime()) &&
+        new Date(a.completedAt).getTime() >= new Date(`${f.from}T00:00:00+05:30`).getTime()) &&
       (!f.to ||
-        new Date(a.completedAt).getTime() <=
-          new Date(`${f.to}T23:59:59.999+05:30`).getTime()) &&
-      (!f.search ||
-        `${a.name} ${a.platform}`
-          .toLowerCase()
-          .includes(f.search.toLowerCase())),
+        new Date(a.completedAt).getTime() <= new Date(`${f.to}T23:59:59.999+05:30`).getTime()) &&
+      (!f.search || `${a.name} ${a.platform}`.toLowerCase().includes(f.search.toLowerCase())),
   );
 }
 
@@ -159,9 +153,7 @@ export type DeepDiveSubject = {
  * exactly the papers with a qualifying section.
  */
 const paceOf = (meritTimeSeconds: number | null, attempted: number) =>
-  meritTimeSeconds != null && attempted > 0
-    ? meritTimeSeconds / attempted
-    : null;
+  meritTimeSeconds != null && attempted > 0 ? meritTimeSeconds / attempted : null;
 
 const comparePoints = (a: PerformancePoint, b: PerformancePoint) =>
   a.date.localeCompare(b.date) ||
@@ -262,9 +254,7 @@ function derivedSectionPoint(
 function explicitSectionPoint(attempt: AnalyticsAttempt): PerformancePoint | null {
   const sections = sectionsForAttempt(attempt.examId, attempt.tierId);
   const section = sectionForSubjects(attempt.subjects, sections);
-  return section
-    ? parentPoint(attempt, section.id, section.id, section.name)
-    : null;
+  return section ? parentPoint(attempt, section.id, section.id, section.name) : null;
 }
 /* Uses the shared matcher rather than a private copy: this ran identical
  * logic to domain.sectionForSubjects, and two implementations of "is this the
@@ -300,8 +290,7 @@ function subjectPoints(attempt: AnalyticsAttempt): PerformancePoint[] {
       participants: attempt.participants ?? null,
       // A full or sectional percentile describes the whole paper, not this
       // individual subject result. Only standalone subject attempts own one.
-      percentile:
-        attempt.type === "subject" ? (attempt.percentile ?? null) : null,
+      percentile: attempt.type === "subject" ? (attempt.percentile ?? null) : null,
     };
   });
 }
@@ -313,9 +302,7 @@ export function projectPerformance(
   const points = attempts.flatMap((attempt) => {
     switch (scope) {
       case "full":
-        return attempt.type === "full"
-          ? [parentPoint(attempt, "full", "full", "Full mocks")]
-          : [];
+        return attempt.type === "full" ? [parentPoint(attempt, "full", "full", "Full mocks")] : [];
       case "subject":
         return subjectPoints(attempt);
       case "sectional":
@@ -344,22 +331,14 @@ export function projectPerformance(
   return points.sort(comparePoints);
 }
 
-function trendSeriesFor(
-  scope: DashboardScope,
-  points: PerformancePoint[],
-): TrendSeries[] {
+function trendSeriesFor(scope: DashboardScope, points: PerformancePoint[]): TrendSeries[] {
   if (scope === "full") {
     return [{ id: "full", label: "Full mocks", pointCount: points.length }];
   }
   if (scope === "all") {
-    return [
-      { id: "all", label: "All mocks", pointCount: points.length },
-    ];
+    return [{ id: "all", label: "All mocks", pointCount: points.length }];
   }
-  const ids =
-    scope === "subject"
-      ? subjectIds
-      : (sectionIds as readonly string[]);
+  const ids = scope === "subject" ? subjectIds : (sectionIds as readonly string[]);
   return ids.flatMap((id) => {
     const matching = points.filter((point) => point.seriesId === id);
     if (!matching.length) return [];
@@ -372,19 +351,14 @@ function trendSeriesFor(
     ];
   });
 }
-function stacksFor(
-  scope: DashboardScope,
-  points: PerformancePoint[],
-): AnswerStack[] {
+function stacksFor(scope: DashboardScope, points: PerformancePoint[]): AnswerStack[] {
   if (!points.length) return [];
   const groups =
     scope === "full"
       ? [{ id: "full", label: "Full mocks", points }]
       : scope === "all"
         ? (["full", "sectional", "subject"] as const).flatMap((type) => {
-            const matching = points.filter(
-              (point) => point.sourceType === type,
-            );
+            const matching = points.filter((point) => point.sourceType === type);
             return matching.length
               ? [
                   {
@@ -400,10 +374,7 @@ function stacksFor(
                 ]
               : [];
           })
-        : (scope === "subject"
-            ? subjectIds
-            : (sectionIds as readonly string[])
-          ).flatMap((id) => {
+        : (scope === "subject" ? subjectIds : (sectionIds as readonly string[])).flatMap((id) => {
             const matching = points.filter((point) => point.entityId === id);
             return matching.length
               ? [
@@ -430,9 +401,7 @@ function stacksFor(
       if (scope === "sectional") return row.origin === "attempt";
       return true;
     });
-    const percentile = average(
-      percentileRows.map((row) => row.percentile!),
-    );
+    const percentile = average(percentileRows.map((row) => row.percentile!));
     /* Time is WEIGHTED, not a mean of means: one long mock and one short mock
      * averaged per-point would let the short one pull the figure around. Total
      * seconds over total attempted questions is what "how long do I take per
@@ -442,10 +411,7 @@ function stacksFor(
     const averageTimeSeconds =
       timedCount > 0
         ? sum(timedRows.map((row) => row.paceSeconds! * row.attempted)) /
-          Math.max(
-            1,
-            sum(timedRows.map((row) => row.attempted)),
-          )
+          Math.max(1, sum(timedRows.map((row) => row.attempted)))
         : null;
     return {
       id,
@@ -459,8 +425,7 @@ function stacksFor(
       correctPercentage: total ? (correct / total) * 100 : 0,
       incorrectPercentage: total ? (incorrect / total) * 100 : 0,
       unattemptedPercentage: total ? (unattempted / total) * 100 : 0,
-      accuracy:
-        correct + incorrect ? (correct / (correct + incorrect)) * 100 : null,
+      accuracy: correct + incorrect ? (correct / (correct + incorrect)) * 100 : null,
       score,
       maxScore,
       scorePercentage: maxScore > 0 ? (score / maxScore) * 100 : 0,
@@ -468,14 +433,11 @@ function stacksFor(
       timedCount,
       percentile,
       percentileCount: percentileRows.length,
-      centerMetric:
-        percentile != null ? ("percentile" as const) : ("score" as const),
+      centerMetric: percentile != null ? ("percentile" as const) : ("score" as const),
     };
   });
 }
-export function buildWhereYouStand(
-  attempts: AnalyticsAttempt[],
-): WhereYouStandRow[] {
+export function buildWhereYouStand(attempts: AnalyticsAttempt[]): WhereYouStandRow[] {
   return subjectIds.map((subjectId) => {
     const rows = attempts.flatMap((attempt) =>
       attempt.subjects
@@ -483,16 +445,12 @@ export function buildWhereYouStand(
         .map((subject) => ({ attempt, subject })),
     );
     const correct = sum(rows.map(({ subject: row }) => row.correct));
-    const attempted = sum(
-      rows.map(({ subject: row }) => row.correct + row.incorrect),
-    );
+    const attempted = sum(rows.map(({ subject: row }) => row.correct + row.incorrect));
     return {
       subjectId,
       label: SUBJECTS[subjectId].short,
       averagePercentage: average(
-        rows.map(({ attempt, subject: row }) =>
-          subjectStats(row, attempt.marking).percentage,
-        ),
+        rows.map(({ attempt, subject: row }) => subjectStats(row, attempt.marking).percentage),
       ),
       weightedAccuracy: attempted ? (correct / attempted) * 100 : null,
       resultCount: rows.length,
@@ -508,22 +466,16 @@ function deepDiveFor(
     const include =
       scope === "all" ||
       (scope === "full" && isFull) ||
-      (scope === "sectional" &&
-        (attempt.type === "sectional" || isFull));
+      (scope === "sectional" && (attempt.type === "sectional" || isFull));
     if (!include) return [];
     // Sectional scope reads merit-bearing subjects only; qualifying papers
     // (CGL Tier 2 Computer) never appear there.
     return attempt.subjects
-      .filter(
-        (subject) =>
-          scope !== "sectional" || !subject.qualifying,
-      )
+      .filter((subject) => scope !== "sectional" || !subject.qualifying)
       .map((subject) => ({ attempt, subject }));
   });
   return subjectIds.flatMap((subjectId) => {
-    const matching = rows.filter(
-      (row) => row.subject.subjectId === subjectId,
-    );
+    const matching = rows.filter((row) => row.subject.subjectId === subjectId);
     if (!matching.length) return [];
     const stats = matching.map(({ attempt, subject: row }) => ({
       row,
@@ -566,8 +518,7 @@ function deepDiveFor(
           }))
           .sort(
             (a, b) =>
-              a.date.localeCompare(b.date) ||
-              a.sourceAttemptId.localeCompare(b.sourceAttemptId),
+              a.date.localeCompare(b.date) || a.sourceAttemptId.localeCompare(b.sourceAttemptId),
           ),
       },
     ];
@@ -660,11 +611,8 @@ export function analyze(
     pointCount: points.length,
     summary: {
       averagePercentage: average(points.map((p) => p.percentage)),
-      bestPercentage: points.length
-        ? Math.max(...points.map((p) => p.percentage))
-        : null,
-      weightedAccuracy:
-        correct + incorrect ? (correct / (correct + incorrect)) * 100 : null,
+      bestPercentage: points.length ? Math.max(...points.map((p) => p.percentage)) : null,
+      weightedAccuracy: correct + incorrect ? (correct / (correct + incorrect)) * 100 : null,
       attemptRate: questions ? ((correct + incorrect) / questions) * 100 : null,
       latestSnapshotPercentage: latest?.percentage ?? null,
       previousSnapshotPercentage: previous?.percentage ?? null,
@@ -710,10 +658,7 @@ export type Analytics = ReturnType<typeof analyze>;
  * as a percentage, and 0 would read as "no target set" all the same while
  * silently drawing a line at zero.
  */
-export function targetPercentage(
-  targetScore: number | null,
-  maxScore: number | null,
-) {
+export function targetPercentage(targetScore: number | null, maxScore: number | null) {
   return targetScore == null || maxScore == null || maxScore <= 0
     ? null
     : (targetScore / maxScore) * 100;

@@ -41,27 +41,22 @@ export function useAnalyticsData({
   // typing burst. Seeded instantly so the first load is never delayed.
   const debouncedFilters = useDebouncedValue(filters, 350);
 
-  const analyticsQuery = useQuery(
-    analyticsQueryOptions(scope, debouncedFilters, { enabled }),
-  );
+  const analyticsQuery = useQuery(analyticsQueryOptions(scope, debouncedFilters, { enabled }));
   const allAttemptsQuery = useQuery(allAttemptsQueryOptions);
 
   const target = activeTarget?.marks ?? null;
   const targetMaxScore =
     activeTarget?.maxScore ??
     (activeShape
-      ? activeShape.subjects
-          .filter((s) => !s.qualifying)
-          .reduce((sum, s) => sum + s.questions, 0) * activeShape.marking.correct
+      ? activeShape.subjects.filter((s) => !s.qualifying).reduce((sum, s) => sum + s.questions, 0) *
+        activeShape.marking.correct
       : null);
 
   const analytics: Analytics | null = analyticsQuery.data ?? null;
   const allAttempts = allAttemptsQuery.data ?? EMPTY_ATTEMPTS;
 
   const error =
-    (enabled ? analyticsQuery.error?.message : undefined) ??
-    allAttemptsQuery.error?.message ??
-    "";
+    (enabled ? analyticsQuery.error?.message : undefined) ?? allAttemptsQuery.error?.message ?? "";
   const loading = (enabled && analyticsQuery.isPending) || allAttemptsQuery.isPending;
 
   // A plain object, not a useMemo: the returned fields are primitives and the

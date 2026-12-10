@@ -6,10 +6,7 @@ import { isSameOrigin, VARY_ORIGIN } from "./origin-core";
 import { StorageError } from "./storage/errors";
 export const privateHeaders = { "Cache-Control": "private, no-store" };
 
-function privateJson(
-  body: unknown,
-  init: { status: number; headers?: HeadersInit },
-) {
+function privateJson(body: unknown, init: { status: number; headers?: HeadersInit }) {
   const headers = new Headers(init.headers);
   headers.set("Cache-Control", "private, no-store");
   headers.set("Vary", VARY_ORIGIN);
@@ -28,11 +25,7 @@ export function ok(data: unknown, status = 200) {
  * copy while revalidating for up to `swrSec` more. Use only for GET responses
  * whose underlying data changes at most every few seconds.
  */
-export function okCached(
-  data: unknown,
-  opts: { maxAgeSec: number; swrSec: number },
-  status = 200,
-) {
+export function okCached(data: unknown, opts: { maxAgeSec: number; swrSec: number }, status = 200) {
   const headers = new Headers(privateHeaders);
   headers.set(
     "Cache-Control",
@@ -50,8 +43,7 @@ export function apiError(error: unknown) {
   // AI failures must not fall through to the database mapping below.
   if (error instanceof AiError) {
     const headers = new Headers(privateHeaders);
-    if (error.retryAfterSeconds)
-      headers.set("Retry-After", String(error.retryAfterSeconds));
+    if (error.retryAfterSeconds) headers.set("Retry-After", String(error.retryAfterSeconds));
     return privateJson(
       { error: { code: error.code, message: error.message } },
       { status: error.status, headers },
@@ -62,9 +54,7 @@ export function apiError(error: unknown) {
       {
         error: {
           code: "VALIDATION_ERROR",
-          message: error.issues
-            .map((i) => `${i.path.join(".")}: ${i.message}`)
-            .join("; "),
+          message: error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
         },
       },
       { status: 400 },
@@ -81,8 +71,7 @@ export function apiError(error: unknown) {
       { error: { code: "REQUEST_ERROR", message: error.message } },
       { status: error.status },
     );
-  const prismaCode =
-    error && typeof error === "object" && "code" in error ? error.code : null;
+  const prismaCode = error && typeof error === "object" && "code" in error ? error.code : null;
   if (prismaCode === "P2025" || prismaCode === "P2016")
     return privateJson(
       { error: { code: "NOT_FOUND", message: "Mock not found" } },
@@ -93,8 +82,7 @@ export function apiError(error: unknown) {
       {
         error: {
           code: "CONFLICT",
-          message:
-            "This change conflicts with an existing record. Refresh and retry.",
+          message: "This change conflicts with an existing record. Refresh and retry.",
         },
       },
       { status: 409 },
@@ -104,8 +92,7 @@ export function apiError(error: unknown) {
       {
         error: {
           code: "CONFLICT",
-          message:
-            "Data changed during the import. Review the backup and try again.",
+          message: "Data changed during the import. Review the backup and try again.",
         },
       },
       { status: 409 },

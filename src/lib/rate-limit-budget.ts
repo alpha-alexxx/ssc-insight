@@ -44,11 +44,7 @@ export function initialBudget(day: string): BudgetState {
  * is monotonic because the only writer is {@link noteCommand}, which always
  * increments the value it just read — a stale copy is never written back.
  */
-export function nextBudget(
-  prev: BudgetState,
-  prevDay: string,
-  nowDay: string,
-): BudgetState {
+export function nextBudget(prev: BudgetState, prevDay: string, nowDay: string): BudgetState {
   if (prevDay !== nowDay) return initialBudget(nowDay);
   return prev;
 }

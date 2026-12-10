@@ -5,7 +5,5 @@ import { devAuthBypassActive, devBypassUser } from "./dev-bypass";
 
 export function requireUser() {
   if (devAuthBypassActive()) return Promise.resolve(devBypassUser());
-  return verifiedUser(() =>
-    auth().getSession({ query: { disableCookieCache: "true" } }),
-  );
+  return verifiedUser(() => auth().getSession({ query: { disableCookieCache: "true" } }));
 }

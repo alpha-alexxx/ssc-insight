@@ -5,11 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion, useReducedMotion } from "motion/react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Reveal,
-  RevealItem,
-  switchBounce,
-} from "./_lib/motion-presets";
+import { Reveal, RevealItem, switchBounce } from "./_lib/motion-presets";
 import { PanelCard } from "./_lib/panel";
 import { remindersSchema, type ReminderValues } from "@/components/shared/settings-schema";
 import { Badge } from "@/components/badge";
@@ -113,10 +109,7 @@ export function RemindersPanel() {
     [queryClient, scope.exams],
   );
 
-  const save = useCallback(() => handleSubmit(savePreferences)(), [
-    handleSubmit,
-    savePreferences,
-  ]);
+  const save = useCallback(() => handleSubmit(savePreferences)(), [handleSubmit, savePreferences]);
   const reset = useCallback(() => form.reset(), [form]);
   usePanelDraft("reminders", {
     isDirty: formState.isDirty,
@@ -147,10 +140,9 @@ export function RemindersPanel() {
             <Badge tone="neutral">In-app only · no email</Badge>
           </div>
           <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-            SSC Insight runs entirely in your browser session. It cannot send a
-            push notification, an email, or a reminder while it is closed —
-            there is no background delivery of any kind. Everything below
-            changes what you see on screen while the app is open.
+            SSC Insight runs entirely in your browser session. It cannot send a push notification,
+            an email, or a reminder while it is closed — there is no background delivery of any
+            kind. Everything below changes what you see on screen while the app is open.
           </p>
         </div>
 
@@ -265,9 +257,7 @@ export function RemindersPanel() {
                 />
               )}
             />
-            <p className="text-[13px] text-muted-foreground">
-              All times are India Standard Time.
-            </p>
+            <p className="text-[13px] text-muted-foreground">All times are India Standard Time.</p>
           </RevealItem>
         )}
 
@@ -301,12 +291,8 @@ function ReminderRow({
   return (
     <div className="flex items-start justify-between gap-3 py-2.5">
       <div className="min-w-0">
-        <p className="text-[13.5px] font-medium leading-5 text-foreground">
-          {title}
-        </p>
-        <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">
-          {description}
-        </p>
+        <p className="text-[13.5px] font-medium leading-5 text-foreground">{title}</p>
+        <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">{description}</p>
       </div>
       {control}
     </div>

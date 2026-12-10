@@ -92,18 +92,34 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** Icons trade places through a blur: the old one shrinks away as the new one grows in. */
 const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   transform: on ? "none" : "scale(0.6)",
   filter: on ? "none" : "blur(3px)",
-  transition: reduced ? "none" : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
+  transition: reduced
+    ? "none"
+    : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
 });
 
 /** A piece of a line that opens out of nothing and folds back into it. */
-function Reveal({ show, reduced, className = "", children }: { show: boolean; reduced: boolean; className?: string; children: React.ReactNode }) {
+function Reveal({
+  show,
+  reduced,
+  className = "",
+  children,
+}: {
+  show: boolean;
+  reduced: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
     <span
       aria-hidden={!show || undefined}
@@ -112,7 +128,9 @@ function Reveal({ show, reduced, className = "", children }: { show: boolean; re
         gridTemplateColumns: show ? "1fr" : "0fr",
         opacity: show ? 1 : 0,
         filter: show ? "none" : "blur(3px)",
-        transition: reduced ? "none" : `grid-template-columns 420ms ${MORPH}, opacity ${show ? "300ms" : "160ms"} ${MORPH}, filter 300ms ${MORPH}`,
+        transition: reduced
+          ? "none"
+          : `grid-template-columns 420ms ${MORPH}, opacity ${show ? "300ms" : "160ms"} ${MORPH}, filter 300ms ${MORPH}`,
       }}
     >
       <span className="min-w-0 whitespace-nowrap [clip-path:inset(-4px_0)]">{children}</span>
@@ -130,7 +148,13 @@ function Elapsed({ ms, reduced }: { ms: number; reduced: boolean }) {
         <NumberRoll value={minutes} suffix="m" duration={500} />
         &nbsp;
       </Reveal>
-      <NumberRoll value={minutes ? total % 60 : total} format={minutes ? TWO_DIGITS : undefined} suffix="s" direction="up" duration={500} />
+      <NumberRoll
+        value={minutes ? total % 60 : total}
+        format={minutes ? TWO_DIGITS : undefined}
+        suffix="s"
+        direction="up"
+        duration={500}
+      />
     </span>
   );
 }
@@ -146,7 +170,10 @@ function StepCheck({ drawn, reduced }: { drawn: boolean; reduced: boolean }) {
         strokeLinejoin="round"
         pathLength={1}
         strokeDasharray={1}
-        style={{ strokeDashoffset: drawn ? 0 : 1, transition: drawn && !reduced ? `stroke-dashoffset 380ms ${MORPH} 100ms` : "none" }}
+        style={{
+          strokeDashoffset: drawn ? 0 : 1,
+          transition: drawn && !reduced ? `stroke-dashoffset 380ms ${MORPH} 100ms` : "none",
+        }}
       />
     </svg>
   );
@@ -247,9 +274,15 @@ export function ThinkingTrace({
     onOpenChange?.(next);
   };
 
-  const took = duration ?? (startedAt !== undefined && endedAt !== undefined ? endedAt - startedAt : undefined);
+  const took =
+    duration ??
+    (startedAt !== undefined && endedAt !== undefined ? endedAt - startedAt : undefined);
   // "Thought for" keeps the timer beside it, so the seconds that ran become the answer.
-  const timed = status === "done" && !doneLabel && (variant === "steps" || variant === "reasoning") && took !== undefined;
+  const timed =
+    status === "done" &&
+    !doneLabel &&
+    (variant === "steps" || variant === "reasoning") &&
+    took !== undefined;
   const settledLabel =
     status === "error"
       ? "Couldn’t finish"
@@ -268,7 +301,9 @@ export function ThinkingTrace({
   const spoken = running ? text : timed ? `${text} ${formatDuration(time)}` : text;
 
   const headerIcons: Record<"sparkle" | "error" | "cancelled", React.ReactNode> = {
-    sparkle: <Icon name="sparkles" size={16} className="size-4" fill="currentColor" strokeWidth={0} />,
+    sparkle: (
+      <Icon name="sparkles" size={16} className="size-4" fill="currentColor" strokeWidth={0} />
+    ),
     error: <Icon name="warning" size={16} className="size-4 text-red-500" />,
     cancelled: <Icon name="circleSlash" size={16} className="size-4" />,
   };
@@ -283,16 +318,25 @@ export function ThinkingTrace({
         onClick={toggle}
         className={`cursor-pointer -mx-1.5 flex w-fit max-w-full items-center gap-2 rounded-lg px-1.5 py-1 text-[13px] font-medium transition-colors duration-100 hover:bg-accent ${FOCUS}`}
       >
-        <span aria-hidden="true" className={`relative flex size-4 shrink-0 transition-colors duration-200 ${running ? "text-foreground/70" : "text-muted-foreground"}`}>
+        <span
+          aria-hidden="true"
+          className={`relative flex size-4 shrink-0 transition-colors duration-200 ${running ? "text-foreground/70" : "text-muted-foreground"}`}
+        >
           {icon ??
             (Object.keys(headerIcons) as (keyof typeof headerIcons)[]).map((k) => (
-              <span key={k} className="absolute inset-0 flex items-center justify-center" style={swap(k === headerKey, reduced)}>
+              <span
+                key={k}
+                className="absolute inset-0 flex items-center justify-center"
+                style={swap(k === headerKey, reduced)}
+              >
                 {headerIcons[k]}
               </span>
             ))}
         </span>
         <span className="flex min-w-0 items-baseline">
-          <span className={`min-w-0 truncate transition-colors duration-300 ${running ? SHEEN : "text-foreground/75"}`}>
+          <span
+            className={`min-w-0 truncate transition-colors duration-300 ${running ? SHEEN : "text-foreground/75"}`}
+          >
             <TextMorph>{text}</TextMorph>
           </span>
           {(startedAt !== undefined || duration !== undefined) && (
@@ -321,12 +365,18 @@ export function ThinkingTrace({
         style={{
           height: expanded ? (listHeight ?? "auto") : 0,
           opacity: expanded ? 1 : 0,
-          transition: reduced || listHeight === null ? "none" : `height 420ms ${MORPH}, opacity 320ms ${MORPH}`,
+          transition:
+            reduced || listHeight === null
+              ? "none"
+              : `height 420ms ${MORPH}, opacity 320ms ${MORPH}`,
         }}
       >
         <div ref={listRef}>
           <div className="relative ml-[5px] mt-1 pl-4">
-            <span aria-hidden="true" className="absolute bottom-1.5 left-[3px] top-0 w-px bg-border" />
+            <span
+              aria-hidden="true"
+              className="absolute bottom-1.5 left-[3px] top-0 w-px bg-border"
+            />
             <ul className="flex flex-col gap-0.5 py-1">
               {query && (
                 <li className="flex h-7 items-center gap-2 px-1.5 text-[12.5px] text-muted-foreground animate-[ui-fade-up_300ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none">
@@ -338,7 +388,8 @@ export function ThinkingTrace({
               {steps.map((step, i) => {
                 const last = i === steps.length - 1;
                 const stepStatus: ThinkingStepStatus =
-                  step.status ?? (last && running ? "running" : last && status === "error" ? "error" : "done");
+                  step.status ??
+                  (last && running ? "running" : last && status === "error" ? "error" : "done");
                 const failed = stepStatus === "error";
                 const pending = stepStatus === "pending";
                 const align = variant === "reasoning" ? "items-start" : "items-center";
@@ -346,23 +397,41 @@ export function ThinkingTrace({
                 const mark =
                   variant === "steps" ? (
                     // Every mark is there at once; the one for this step's status shows, and they trade places through a blur.
-                    <span aria-hidden="true" className={`relative flex size-3.5 shrink-0 items-center justify-center ${align === "items-start" ? "mt-px" : ""}`}>
-                      <span className="absolute inset-0 flex items-center justify-center" style={swap(pending, reduced)}>
+                    <span
+                      aria-hidden="true"
+                      className={`relative flex size-3.5 shrink-0 items-center justify-center ${align === "items-start" ? "mt-px" : ""}`}
+                    >
+                      <span
+                        className="absolute inset-0 flex items-center justify-center"
+                        style={swap(pending, reduced)}
+                      >
                         <span className="size-3 rounded-full border-[1.5px] border-border" />
                       </span>
-                      <span className="absolute inset-0 flex items-center justify-center" style={swap(stepStatus === "running", reduced)}>
+                      <span
+                        className="absolute inset-0 flex items-center justify-center"
+                        style={swap(stepStatus === "running", reduced)}
+                      >
                         <Spinner spinning={stepStatus === "running"} />
                       </span>
-                      <span className="absolute inset-0 flex items-center justify-center text-muted-foreground" style={swap(stepStatus === "done", reduced)}>
+                      <span
+                        className="absolute inset-0 flex items-center justify-center text-muted-foreground"
+                        style={swap(stepStatus === "done", reduced)}
+                      >
                         <StepCheck drawn={stepStatus === "done"} reduced={reduced} />
                       </span>
-                      <span className="absolute inset-0 flex items-center justify-center text-red-500" style={swap(failed, reduced)}>
+                      <span
+                        className="absolute inset-0 flex items-center justify-center text-red-500"
+                        style={swap(failed, reduced)}
+                      >
                         <Icon name="close" size={14} className="size-3.5" strokeWidth={2.5} />
                       </span>
                     </span>
                   ) : variant === "search" ? (
                     step.icon ? (
-                      <span aria-hidden="true" className="flex size-3.5 shrink-0 items-center justify-center overflow-hidden rounded-full">
+                      <span
+                        aria-hidden="true"
+                        className="flex size-3.5 shrink-0 items-center justify-center overflow-hidden rounded-full"
+                      >
                         {step.icon}
                       </span>
                     ) : (
@@ -380,7 +449,13 @@ export function ThinkingTrace({
                     <span className="ml-auto flex shrink-0 items-center pl-2">
                       <span
                         className="flex justify-end overflow-hidden"
-                        style={{ width: stepStatus === "running" ? 12 : 0, ...swap(stepStatus === "running", reduced), transition: reduced ? "none" : `width 380ms ${MORPH}, opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}` }}
+                        style={{
+                          width: stepStatus === "running" ? 12 : 0,
+                          ...swap(stepStatus === "running", reduced),
+                          transition: reduced
+                            ? "none"
+                            : `width 380ms ${MORPH}, opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
+                        }}
                       >
                         <Spinner spinning={stepStatus === "running"} />
                       </span>
@@ -395,8 +470,16 @@ export function ThinkingTrace({
                     {mark}
                     {variant === "tools" ? (
                       <>
-                        <span className={`shrink-0 text-[12.5px] font-medium ${pending ? "text-muted-foreground" : "text-foreground"}`}>{step.label}</span>
-                        {step.detail && <span className="min-w-0 truncate font-mono text-[11.5px] text-muted-foreground">{step.detail}</span>}
+                        <span
+                          className={`shrink-0 text-[12.5px] font-medium ${pending ? "text-muted-foreground" : "text-foreground"}`}
+                        >
+                          {step.label}
+                        </span>
+                        {step.detail && (
+                          <span className="min-w-0 truncate font-mono text-[11.5px] text-muted-foreground">
+                            {step.detail}
+                          </span>
+                        )}
                       </>
                     ) : (
                       <>
@@ -409,12 +492,17 @@ export function ThinkingTrace({
                         >
                           {step.label}
                         </span>
-                        {step.detail && <span className="shrink-0 text-[11.5px] text-muted-foreground">{step.detail}</span>}
+                        {step.detail && (
+                          <span className="shrink-0 text-[11.5px] text-muted-foreground">
+                            {step.detail}
+                          </span>
+                        )}
                       </>
                     )}
                     {step.additions !== undefined && (
                       <span className="shrink-0 font-mono text-[11px] tabular-nums">
-                        <span className="text-emerald-600">+{step.additions}</span> <span className="text-red-500">−{step.deletions ?? 0}</span>
+                        <span className="text-emerald-600">+{step.additions}</span>{" "}
+                        <span className="text-red-500">−{step.deletions ?? 0}</span>
                       </span>
                     )}
                     {trailing}
@@ -429,7 +517,12 @@ export function ThinkingTrace({
                     style={{ animationDelay: `${delay}ms` }}
                   >
                     {step.href ? (
-                      <a href={step.href} target="_blank" rel="noreferrer" className={`${ROW} ${align} transition-colors duration-150 hover:bg-accent ${FOCUS}`}>
+                      <a
+                        href={step.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`${ROW} ${align} transition-colors duration-150 hover:bg-accent ${FOCUS}`}
+                      >
                         {content}
                       </a>
                     ) : onStepClick ? (
@@ -448,7 +541,9 @@ export function ThinkingTrace({
               })}
 
               {more ? (
-                <li className="px-1.5 pt-0.5 text-xs text-muted-foreground animate-[ui-fade-in_300ms_ease-out_both] motion-reduce:animate-none">+{more} more</li>
+                <li className="px-1.5 pt-0.5 text-xs text-muted-foreground animate-[ui-fade-in_300ms_ease-out_both] motion-reduce:animate-none">
+                  +{more} more
+                </li>
               ) : null}
             </ul>
           </div>

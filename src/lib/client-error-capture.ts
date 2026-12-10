@@ -56,10 +56,7 @@ export async function flushClientErrors(): Promise<void> {
     });
   } catch {
     // Keep what still fits so a transient failure retries, but never loop.
-    queue = [...batch.slice(-CLIENT_ERROR_BATCH_MAX), ...queue].slice(
-      0,
-      CLIENT_ERROR_BATCH_MAX,
-    );
+    queue = [...batch.slice(-CLIENT_ERROR_BATCH_MAX), ...queue].slice(0, CLIENT_ERROR_BATCH_MAX);
   }
 }
 

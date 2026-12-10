@@ -44,10 +44,7 @@ export function DistributionPanel({ analytics }: { analytics: Analytics }) {
   const rawMax = Math.max(...buckets.map((bucket) => bucket.count), 0);
   const modalIndex =
     rawMax > 1
-      ? buckets.reduce(
-          (best, bucket, i) => (bucket.count > buckets[best]!.count ? i : best),
-          0,
-        )
+      ? buckets.reduce((best, bucket, i) => (bucket.count > buckets[best]!.count ? i : best), 0)
       : null;
 
   // y-axis: raw counts, rounded up to an even ceiling, ticked 1/2/4 apart.
@@ -75,16 +72,12 @@ export function DistributionPanel({ analytics }: { analytics: Analytics }) {
     {
       label: "Highest band",
       value: highest ? highest.label : "—",
-      hint: highest
-        ? `${highest.count} result${highest.count === 1 ? "" : "s"}`
-        : "no results",
+      hint: highest ? `${highest.count} result${highest.count === 1 ? "" : "s"}` : "no results",
     },
     {
       label: "Lowest band",
       value: lowest ? lowest.label : "—",
-      hint: lowest
-        ? `${lowest.count} result${lowest.count === 1 ? "" : "s"}`
-        : "no results",
+      hint: lowest ? `${lowest.count} result${lowest.count === 1 ? "" : "s"}` : "no results",
     },
   ];
 
@@ -121,35 +114,34 @@ export function DistributionPanel({ analytics }: { analytics: Analytics }) {
                     }
                   >
                     {/* y grid + ticks */}
-                    {Array.from(
-                      { length: Math.floor(yMax / step) + 1 },
-                      (_, i) => i * step,
-                    ).map((tick) => {
-                      const y = PAD.t + innerH * (1 - tick / yMax);
-                      return (
-                        <g key={tick}>
-                          <line
-                            x1={PAD.l}
-                            x2={width - PAD.r}
-                            y1={y}
-                            y2={y}
-                            stroke="var(--border)"
-                            strokeWidth={tick === 0 ? 1 : 0.75}
-                            strokeOpacity={tick === 0 ? 1 : 0.7}
-                            strokeDasharray={tick === 0 ? undefined : "3 4"}
-                          />
-                          <text
-                            x={PAD.l - 8}
-                            y={y + 3}
-                            textAnchor="end"
-                            className="tabular-nums fill-muted-foreground"
-                            style={{ fontSize: 10 }}
-                          >
-                            {tick}
-                          </text>
-                        </g>
-                      );
-                    })}
+                    {Array.from({ length: Math.floor(yMax / step) + 1 }, (_, i) => i * step).map(
+                      (tick) => {
+                        const y = PAD.t + innerH * (1 - tick / yMax);
+                        return (
+                          <g key={tick}>
+                            <line
+                              x1={PAD.l}
+                              x2={width - PAD.r}
+                              y1={y}
+                              y2={y}
+                              stroke="var(--border)"
+                              strokeWidth={tick === 0 ? 1 : 0.75}
+                              strokeOpacity={tick === 0 ? 1 : 0.7}
+                              strokeDasharray={tick === 0 ? undefined : "3 4"}
+                            />
+                            <text
+                              x={PAD.l - 8}
+                              y={y + 3}
+                              textAnchor="end"
+                              className="tabular-nums fill-muted-foreground"
+                              style={{ fontSize: 10 }}
+                            >
+                              {tick}
+                            </text>
+                          </g>
+                        );
+                      },
+                    )}
 
                     {buckets.map((bucket, i) => {
                       const isHover = hover === i;
@@ -234,8 +226,7 @@ export function DistributionPanel({ analytics }: { analytics: Analytics }) {
                 )}
               </div>
               <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
-                Percentage of the paper, 0–100. The accent band is where most
-                results land.
+                Percentage of the paper, 0–100. The accent band is where most results land.
               </p>
             </div>
 
@@ -248,9 +239,7 @@ export function DistributionPanel({ analytics }: { analytics: Analytics }) {
                   <dd className="mt-1 truncate text-lg font-semibold tabular-nums leading-none text-foreground">
                     {item.value}
                   </dd>
-                  <dd className="mt-1 truncate text-[11.5px] text-muted-foreground">
-                    {item.hint}
-                  </dd>
+                  <dd className="mt-1 truncate text-[11.5px] text-muted-foreground">{item.hint}</dd>
                 </div>
               ))}
             </dl>
