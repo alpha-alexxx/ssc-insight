@@ -52,7 +52,7 @@ export function PageHeader({
             title={compact ? title : undefined}
             className={cn(
               "font-semibold tracking-tight text-foreground",
-              compact ? "min-w-0 truncate text-base leading-6" : "text-xl",
+              compact ? "min-w-0 truncate text-base leading-6" : "text-lg",
             )}
           >
             {title}

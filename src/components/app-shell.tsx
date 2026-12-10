@@ -230,7 +230,7 @@ export function AppHeader({
   return (
     <header
       className={cn(
-        "sticky inset-x-0 top-0 z-20 flex h-14 w-full shrink-0 items-center gap-1 border-b border-border bg-background/95 px-2 backdrop-blur-sm sm:gap-2 sm:px-4",
+        "sticky inset-x-0 top-0 z-20 flex h-[var(--app-header-h)] w-full shrink-0 items-center gap-1 border-b border-border bg-background/95 px-2 backdrop-blur-sm sm:gap-2 sm:px-4",
         className,
       )}
     >

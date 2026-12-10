@@ -73,7 +73,13 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 - ☐ CI: add format check + keep existing job green; no duplicate tooling
 - ☐ Do NOT mass-reformat existing source in the same commit as functional changes
 
-### P6 — Design tokens (`feat(design-system)`)
+### P6 — Design tokens (`feat(design-system)`) — core landed
+
+- ☑ Three-level architecture in globals.css (L1 primitives: radius/z/opacity/motion/gutters; L2 = existing palettes untouched; L3 component tokens)
+- ☑ All 49 dangling usages resolve (radius-control/card/panel ×40, ease-out-soft ×8, elev-pop ×1); regression guard: scripts/check-ui-tokens.ts --dangling-only + tests/token-contracts.test.ts in CI
+- ☑ Density pass 1: buttons/input/icon-button on --control-height tokens (36→32px md, 40→36px lg), app header 56→48px (--app-header-h), page titles text-xl→text-lg, phone tap floor + iOS zoom guard restored
+- ☑ AGENTS.md + CLAUDE.md mirrors updated (header height, ask-message path)
+- ☐ P7: per-surface density + hierarchy refinement with browser verification
 
 - ☐ Three-level token architecture in `globals.css`: primitives (scales) → semantic (existing palette/OKLCH layer) → **component tokens (missing layer — restores the 48 dangling usages in 24 files)**
 - ☐ Define: `--radius-{control,card,panel,floating,segment,pill}`, `--control-height(-sm)`, `--control-pad-{x,y}`, `--table-cell-pad-*`, `--dur-{quick,enter,view}`, `--ease-out-soft`, `--focus-ring`, `--app-header-h`, `--tap-min`, `--sidebar-row-h(-lg)`, `--panel-border-*`, `--stat-rule-width`, `--day-nav-size`, `--label-gap`, spacing/z-index/opacity/shadow scales

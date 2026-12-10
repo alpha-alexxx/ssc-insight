@@ -858,12 +858,12 @@ export function AskView({
   ) : null;
 
   return (
-    // Reclaim the one main wrapper's vertical padding. Only the actual 56px
-    // app header sits outside this frame; transcript and composer share the
+    // Reclaim the one main wrapper's vertical padding. Only the app header
+    // (--app-header-h) sits outside this frame; transcript and composer share the
     // remaining dynamic viewport, including when the keyboard resizes it.
     <div
       data-ask-frame
-      className="-my-4 flex h-[calc(100dvh-3.5rem)] min-h-0 min-w-0 flex-col gap-2 overflow-hidden pt-3 md:-my-5 md:pt-4"
+      className="-my-4 flex h-[calc(100dvh-var(--app-header-h))] min-h-0 min-w-0 flex-col gap-2 overflow-hidden pt-3 md:-my-5 md:pt-4"
     >
       {/* ── header ───────────────────────────────────────── */}
       <PageHeader

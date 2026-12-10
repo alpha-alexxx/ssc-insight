@@ -1,23 +1,84 @@
 @import "tailwindcss";
 
 /* ============================================================
-   SSC Insight — Hairline UI theme system
+   SSC Insight — three-level token system
 
-   Two theme axes, both on <html>, set before paint:
-   - class="dark"          light/dark   (owned by next-themes)
-   - data-theme="terracotta|blue|lime|violet|rose|graphite"
-                            palette      (owned by ThemeStyleProvider;
-                            default graphite = :root, no attribute)
+   Level 1 · PRIMITIVES  — scales with no meaning attached: radii,
+                          spacing foundation, z-index, opacity,
+                          motion durations/easings, gutters.
+   Level 2 · SEMANTIC    — the six OKLCH palettes below (meaning:
+                          background, primary, danger...) on two axes:
+                          - class="dark"       light/dark (next-themes)
+                          - data-theme="terracotta|blue|lime|violet|rose|graphite"
+                                 palette (ThemeStyleProvider; default
+                                 graphite = :root, no attribute)
+   Level 3 · COMPONENT   — decisions: control heights, cell padding,
+                          sidebar rows, radius per usage, focus ring.
+                          Anchored to Level 1 scales and Level 2
+                          semantics; never re-declared per palette.
 
    Hairline UI reads the standard shadcn/ui CSS variables; every
-   value below is OKLCH. Geometry (radius, border width, density)
-   is Hairline's own per-component default and is never themed.
-   Chart hues are global subject identity and never vary per
-   palette: quant=terracotta, reasoning=blue, english=green,
-   ga=gold, computer=graphite.
+   palette value below is OKLCH. Chart hues are global subject
+   identity and never vary per palette: quant=terracotta,
+   reasoning=blue, english=green, ga=gold, computer=graphite.
    ============================================================ */
 
 @custom-variant dark (&:is(.dark *));
+
+/* ============================================================
+   Level 1 — primitive tokens (scales, no semantics)
+   ============================================================ */
+:root {
+  /* Radius scale: none → full */
+  --radius-none: 0;
+  --radius-xs: 0.125rem; /* 2px — hairline chips */
+  --radius-sm: 0.25rem; /* 4px — inline marks */
+  --radius-md: 0.375rem; /* 6px — small controls */
+  --radius-lg: 0.5rem; /* 8px — controls (default) */
+  --radius-xl: 0.75rem; /* 12px — panels, floating */
+  --radius-2xl: 1rem; /* 16px — large surfaces */
+  --radius-full: 999rem; /* pill */
+
+  /* Spacing foundation: Tailwind v4 derives its whole scale from
+     --spacing (0.25rem = 4px). Layout rhythm uses the 8px steps
+     (gap-2 / gap-4 / gap-6); repeated component spacing is named in
+     the Level 3 block below so density is adjustable in one place. */
+
+  /* Z-index layers (documented stops; use these, not magic numbers) */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-sticky: 20;
+  --z-header: 30;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-tooltip: 70;
+
+  /* Opacity steps */
+  --opacity-faint: 0.4;
+  --opacity-muted: 0.6;
+  --opacity-strong: 0.85;
+
+  /* Motion */
+  --dur-quick: 140ms;
+  --dur-enter: 180ms;
+  --dur-exit: 160ms;
+  --dur-view: 200ms;
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-soft: cubic-bezier(0.45, 0, 0.55, 1);
+  --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
+
+  /* Container gutters (responsive) */
+  --gutter: 1rem;
+  --gutter-lg: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 1.5rem;
+    --gutter-lg: 2rem;
+  }
+}
 
 /* ---------- Graphite (default palette, light) ---------- */
 :root {
@@ -493,6 +554,86 @@
   --sidebar-accent-foreground: oklch(0.93 0.008 10);
   --sidebar-border: oklch(0.31 0.012 10);
   --sidebar-ring: var(--primary);
+}
+
+/* ============================================================
+   Level 3 — component tokens (decisions, anchored to L1 + L2)
+
+   Density reference: ~80% of the pre-2026-12 footprint, delivered
+   through these tokens — never via transform/zoom/global font cuts.
+   Body text sizes in markup are unchanged (readability wins).
+   ============================================================ */
+:root {
+  /* Radius per usage (resolves the rounded-[var(--radius-*)] usages) */
+  --radius-control: var(--radius-lg); /* 8px — buttons, inputs */
+  --radius-card: 0.625rem; /* 10px — cards, tiles */
+  --radius-panel: var(--radius-xl); /* 12px — panels, sheets */
+  --radius-floating: var(--radius-xl); /* 12px — popovers, menus */
+  --radius-segment: var(--radius-lg); /* 8px — segmented controls */
+  --radius-pill: var(--radius-full); /* pill */
+
+  /* Controls */
+  --control-height: 2rem; /* 32px default */
+  --control-height-sm: 1.75rem; /* 28px compact */
+  --control-height-lg: 2.25rem; /* 36px large */
+  --control-pad-x: 0.75rem;
+  --control-pad-y: 0.375rem;
+  --control-gap: 0.5rem;
+  --label-gap: 0.375rem;
+
+  /* Touch floor — phones never drop below 44px targets */
+  --tap-min: 2.75rem;
+
+  /* Surfaces */
+  --panel-border-width: 1px;
+  --panel-border-color: var(--border);
+  --panel-pad: 1rem;
+  --card-pad: 1rem;
+  --stat-rule-width: 1px;
+
+  /* Tables */
+  --table-cell-pad-y: 0.5rem;
+  --table-cell-pad-x: 0.75rem;
+
+  /* Sidebar */
+  --sidebar-rule-w: 1px;
+  --sidebar-rule-color: var(--sidebar-border);
+  --sidebar-row-h: 2rem;
+  --sidebar-row-h-lg: 2.25rem;
+  --sidebar-header-pad-y: 0.5rem;
+
+  /* App chrome */
+  --app-header-h: 3rem; /* 48px (was 56px — density) */
+  --day-nav-size: 2rem;
+
+  /* Focus */
+  --focus-ring: var(--ring);
+  --focus-keyline: var(--background);
+  --focus-ring-width: 2px;
+
+  /* Elevation (theme-aware through color-mix, no fixed rgba) */
+  --elev-pop:
+    0 1px 2px color-mix(in oklab, var(--foreground) 5%, transparent),
+    0 8px 20px -7px color-mix(in oklab, var(--foreground) 18%, transparent);
+  --landing-lift:
+    0 1px 2px color-mix(in oklab, var(--foreground) 6%, transparent),
+    0 16px 40px -12px color-mix(in oklab, var(--foreground) 25%, transparent);
+}
+
+/* Phone breakpoint: controls rise to the touch floor (a11y), and the
+   iOS zoom guard pins form controls to 16px so focus never zooms. */
+@media (max-width: 639px) {
+  :root {
+    --control-height: var(--tap-min);
+    --control-height-sm: var(--tap-min);
+    --control-height-lg: 3rem;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
 }
 
 /* ============================================================
