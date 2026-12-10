@@ -312,7 +312,7 @@ The phrase is matched **exactly, capitals included**: `I confirm`, `i confirm` a
 ## ⚙️ Client Data Layer
 - **TanStack Query**: All server state goes through a single in-memory cache per session (nothing persisted to storage). `stale-while-revalidate` headers remain for non-app consumers, but the client always fetches `no-store` at the HTTP layer.
 - **Zustand**: A small store (`src/stores/ui-store.ts`) carries only global UI state (⌘K palette, AI drawer, planner date, quick-add handoff).
-- **Architecture**: Query keys and caching policies live in `src/lib/queries/` (see `docs/caching.md` and `AGENTS.md`).
+- **Architecture**: Query keys and caching policies live in `src/lib/queries/` (see `AGENTS.md`).
 
 ---
 

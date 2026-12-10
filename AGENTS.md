@@ -28,7 +28,6 @@ This file gives a coding agent the working knowledge needed to change this repos
 - `DESIGN.md` — paper-and-ink visual system, chart tokens, interaction rules.
 - `README.md` — Neon/Vercel setup, environment variables, migrations, verification scripts.
 - `docs/private-accounts.md`, `docs/neon-migration.md` — ownership and migration history.
-- `docs/caching.md` — the client cache-policy matrix.
 - `docs/ui-overhaul/*` — the 15-phase design overhaul history.
 
 ### Design before code (2026-12-09)
@@ -357,7 +356,7 @@ AI is optional, **strictly read-only**, and server-only. It must fail closed wit
   - Workspace-scoped in-memory cache (`components/query-provider.tsx`); never persisted to localStorage. Logout unmounts the shell and `ssc:session-ended` calls `queryClient.clear()`.
   - All query keys and `queryOptions` live in `src/lib/queries/*` (settings, attempts, analytics, plan, todos, ai, search) using hierarchical factories (`["mock-attempts", "list", params]`, `["mock-attempts", "detail", id]`). Never inline query keys or use raw URLs as keys.
   - Mutations invalidate by prefix, never the whole cache. Optimistic updates snapshot in `onMutate` and roll back via `setQueryData` (see `usePlanOptimistic`).
-  - Defaults (`docs/caching.md`): `30s` `staleTime`, `5m` `gcTime`, `refetchOnWindowFocus: false`, 1 retry (skipping auth/validation/abort and honoring `Retry-After` on `429`).
+  - Defaults (`src/lib/query-client.ts`): `30s` `staleTime`, `5m` `gcTime`, `refetchOnWindowFocus: false`, 1 retry (skipping auth/validation/abort and honoring `Retry-After` on `429`). Per-resource overrides live in that resource's `src/lib/queries/*` factory.
 - **Global UI State = Zustand (`src/stores/ui-store.ts` only):**
   - Holds only ⌘K palette visibility, planner date, quick-add nonce, and the attempt-detail id. **The AI drawer open/tab fields are gone** with the Sheet; `/ask` owns its own mode/rail state locally. **The reviewed-mock-draft hand-off is NOT here** — it crosses in device storage (`src/lib/ai/mock-handoff.ts`), because a hand-off must outlive the navigation it triggers. Never put server data in Zustand.
 - **URL Mirroring (`src/components/shared/use-filters-state.ts`, `src/lib/filters-url.ts`):**
@@ -619,7 +618,7 @@ round**. Neither is optional.
 When changing behavior or architecture, update in this order:
 
 1. Implementation and unit tests (`tests/*.test.ts`).
-2. Relevant product/design/setup docs: `PRODUCT.md`, `DESIGN.md`, `README.md`, `docs/caching.md`.
+2. Relevant product/design/setup docs: `PRODUCT.md`, `DESIGN.md`, `README.md`.
 3. Both **`AGENTS.md` and `CLAUDE.md` together** when any architectural rule or invariant changes.
 4. Run `graphify update .` after code edits (and `/graphify --update` when architecture docs change).
 
