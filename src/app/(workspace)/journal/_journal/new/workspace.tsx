@@ -521,7 +521,7 @@ export function JournalWorkspace({
   return (
     <div
       ref={wrapper}
-      className="@container/journal flex h-full min-h-0 min-w-0 flex-col bg-background text-foreground [&_button]:focus-visible:outline-ring"
+      className="@container/journal flex h-full min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground [&_button]:focus-visible:outline-ring"
     >
       <header className="flex min-h-14 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-card px-3 py-2 @min-[640px]/journal:px-5">
         <nav

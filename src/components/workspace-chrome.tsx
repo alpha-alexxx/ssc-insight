@@ -163,6 +163,7 @@ export function WorkspaceChrome({
       <div className="min-h-dvh">
         <ErrorBoundary>
           <AppFrame
+            immersive={view === "journal"}
             defaultSidebarOpen={defaultSidebarOpen}
             view={view}
             userName={userName}
@@ -174,7 +175,7 @@ export function WorkspaceChrome({
             searchSlot={commandPalette}
           >
             {/* px-* lives here once, so a route cannot forget it (one did). */}
-            <div className="workspace-content mx-auto w-full max-w-[1560px]">
+            <div className={view === "journal" ? "workspace-content flex min-h-0 w-full flex-1 flex-col" : "workspace-content mx-auto w-full max-w-[1560px]"}>
               <ScopeGate pathname={pathname}>{children}</ScopeGate>
             </div>
           </AppFrame>

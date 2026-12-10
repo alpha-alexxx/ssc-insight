@@ -59,6 +59,7 @@ export function ScopeGate({
   const scope = useExamScope();
   const noScope = scope.exams != null && scope.exams.enabledTiers.length === 0;
   const unscoped =
+    pathname === "/journal" ||
     pathname === "/settings" ||
     pathname === "/trash" ||
     pathname === "/error-log";

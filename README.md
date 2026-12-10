@@ -407,7 +407,7 @@ The journal editor uses the npm dependency `overtype` (bundled locally, no CDN).
 
 ### Journal collections and check-ins (browser review)
 
-The journal replacement is being reviewed as a standalone browser preview with synthetic data. Its components use Tailwind CSS and Hairline UI, and its immersive shell reuses the workspace sidebar. The current `/journal` route remains in place until the preview is approved.
+The approved journal replacement now renders at `/journal`. Its components use Tailwind CSS and Hairline UI, and its immersive shell reuses the workspace sidebar. The standalone synthetic browser preview remains available for reviewing states without account data.
 
 Run `npm run preview:journal` and open `http://127.0.0.1:4174`. The preview uses the existing `AppFrame` and sidebar, self-hosted fonts, and the app stylesheet. Journal writes live only in memory and reset on reload; account navigation and network data requests are disabled. It needs no session, database, or encryption key. Set `JOURNAL_PREVIEW_PORT` to choose another loopback port. Restart the command after source edits to rebuild.
 
