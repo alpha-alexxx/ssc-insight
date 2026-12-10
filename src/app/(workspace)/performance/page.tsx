@@ -12,6 +12,9 @@ import { PerformanceRoute } from "./_performance/performance-route";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Performance" };
+
 /**
  * `/performance` — the analytical workspace, served as a Server Component.
  *

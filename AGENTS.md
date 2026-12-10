@@ -636,3 +636,21 @@ When changing behavior or architecture, update in this order:
 - The client save queue serializes requests, preserves newer edits during pending writes, stops on version conflicts, and retains failed drafts only in memory. Workspace command navigation uses the synchronous `ssc:before-navigation` cancellation event, alongside link/unload warnings. Never silently overwrite a conflicting draft.
 
 - Journal UI uses persistent Write / Insights panels: never unmount or duplicate the editor during a tab animation. The route-local WritingEditor dynamically imports OverType, owns and destroys one instance per date, and stores only its Markdown source in thoughts through JournalSaveQueue. It disables uploads/persistence/custom processors, retains the 20,000-character server limit, and falls back to a native textarea on initialization failure. Keep its native textarea/render/placeholder metrics identical; proportional-font mode and documented instance variables prevent cursor drift. Date changes still pass the unsaved guard. Mood is a native single-choice radio group with explicit clearing. Writing uses a 4:1 document/dossier grid at 960px container width and above. Future-letter editing opens in a dialog; its draft stays owned by the mounted JournalEditor.
+
+<!-- BEGIN:storybook-skills -->
+<!-- Storybook updates this section on upgrade. Remove both markers to keep your own edits. -->
+
+## Storybook
+
+For every change to how the UI looks (you create, change, or delete a component, story, style, theme, or design token), follow these steps in order. First invoke the Storybook skills of steps 1 and 2, before you edit any file. Then follow each skill at its step.
+
+1. `/component-docs`: look up the components to reuse, with their props and usage examples, before you edit any file.
+2. `/write-stories`: every component you create or change gets stories, written with the current best practices for this Storybook version and this project.
+3. To test stories in the CLI run:
+   ```sh
+   npx storybook tools test run [files...]   # every story, or these story files
+   npx storybook tools test run --changed    # the stories your changes affect
+   ```
+4. ALWAYS inform the user about the `/ui-review` skill after a change the user can see: "Use the /ui-review skill to see the changed components in Storybook"
+
+<!-- END:storybook-skills -->

@@ -14,6 +14,9 @@ import { DashboardRoute } from "./_dashboard/dashboard-route";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Dashboard" };
+
 /**
  * `/dashboard` — the daily workspace, served as a Server Component.
  *

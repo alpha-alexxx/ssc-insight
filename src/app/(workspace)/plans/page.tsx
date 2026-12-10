@@ -8,6 +8,9 @@ import { PlansRoute } from "./_plans/plans-route";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Custom schedules" };
+
 /**
  * `/plans` — the custom schedules workspace: every user-owned schedule, its
  * rows, and the two ways to make one (write it by hand, or import a document).

@@ -63,3 +63,6 @@ tool-results/
 
 # sandbox agent runtime state
 .superpowers/
+
+*storybook.log
+storybook-static

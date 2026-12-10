@@ -6,6 +6,9 @@ import { resolveSettingsSection } from "./_settings/sections";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Settings" };
+
 /**
  * `/settings` — the account workspace.
  *
@@ -28,7 +31,7 @@ export default async function SettingsPage({
   try {
     user = await requireUser();
   } catch (error) {
-    if (error instanceof SessionError && error.status === 401) redirect("/");
+    if (error instanceof SessionError && error.status === 401) redirect("/sign-in");
     redirect("/?error=unavailable");
   }
   const { section } = await searchParams;

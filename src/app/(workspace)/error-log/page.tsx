@@ -9,6 +9,9 @@ import { ErrorLogRoute } from "./_error-log/error-log-route";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Error log" };
+
 /**
  * `/error-log` — the error monitor, served as a Server Component.
  *

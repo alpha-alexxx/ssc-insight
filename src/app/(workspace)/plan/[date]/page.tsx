@@ -16,6 +16,9 @@ import { PlanDayRoute } from "./_plan/plan-day-route";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Study plan" };
+
 /**
  * `/plan/[date]` — the daily study workspace.
  *
