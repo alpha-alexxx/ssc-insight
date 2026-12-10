@@ -41,9 +41,10 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 - ☐ Note: repo already tracks a `skills/` dir + `skills-lock.json` — installs must land there cleanly
 
 ### P3 — MCP servers (`chore(mcp)`)
-- ☐ Merge `hyperblur` into `.mcp.json` (hairline-ui + animateicons already present; keep existing `type: "http"` format for hairline-ui — it is the valid HTTP form; do not downgrade)
-- ☐ Verify connectivity: hairline-ui HTTP endpoint handshake; `npx @animateicons/mcp` + `@hyperblur/mcp` launch probes; record tool lists
-- ☐ Commit config only after verification (no secrets; env vars stay `${VAR}` refs)
+- ☑ Merge `hyperblur` into `.mcp.json` (hairline-ui + animateicons already present; kept existing `type: "http"` format — valid HTTP form)
+- ☑ Verified hairline-ui: HTTP 200 handshake at `https://hairlineui.com/api/mcp` — server `hairline-ui` v2.0.0, **7 tools** (`search_components`, `search_icons`, `find_for_screen`, `get_component`, `get_component_source`, `get_install_command`, `list_components`); catalog: 266 MIT components + 36 landing blocks
+- ☑ Verified `@animateicons/mcp` via stdio JSON-RPC probe — **5 tools** (`search_icons`, `get_icon`, `add_icon`, `get_docs`, `list_libraries`)
+- ☑ Verified `@hyperblur/mcp` via stdio JSON-RPC probe — **5 tools** (`search_effects`, `list_categories`, `get_effect`, `get_effect_source`, `install_effect`)
 
 ### P4 — Architecture & conventions (`refactor(architecture)` / `docs(playbook)`)
 - ☐ `docs/engineering-playbook.md` consolidating AGENTS.md rules + naming conventions (kebab-case files, PascalCase components, `useThing`, `handleThing`/`onThing`, boolean prefixes, named exports, server-only boundaries)
