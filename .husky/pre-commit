@@ -1,0 +1,2 @@
+# Fast pre-commit: only staged files. Full checks run in CI.
+npx lint-staged
