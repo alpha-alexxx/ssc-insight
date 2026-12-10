@@ -15,7 +15,10 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export const metadata: Metadata = {
-  title: "SSC Insight · Mock tracker",
+  title: {
+    default: "SSC Insight · Mock tracker",
+    template: "%s · SSC Insight",
+  },
   description: "A clear view of your SSC CGL Tier 2 preparation.",
 };
 

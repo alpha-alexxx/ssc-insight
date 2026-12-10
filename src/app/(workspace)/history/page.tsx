@@ -15,6 +15,9 @@ import { HistoryRoute } from "./_history/history-route";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Mock history" };
+
 /**
  * `/history` — the server-paged record list, served as a Server Component.
  *

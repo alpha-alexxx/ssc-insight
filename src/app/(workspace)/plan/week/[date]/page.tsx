@@ -11,6 +11,9 @@ import { PlanWeekRoute } from "./_plan-week/plan-week-route";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Plan week" };
+
 /** `/plan/week/[date]` — the seven-day schedule around the named date. */
 export default async function PlanWeekPage({ params }: { params: Promise<{ date: string }> }) {
   const { date } = await params;

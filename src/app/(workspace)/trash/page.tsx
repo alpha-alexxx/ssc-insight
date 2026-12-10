@@ -9,6 +9,9 @@ import { TrashView } from "./_trash/trash-view";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Trash" };
+
 /**
  * `/trash` — recoverable records, served as a Server Component.
  *

@@ -13,6 +13,9 @@ import { journalKeys } from "@/lib/queries/journal";
 import { JournalRouteV2 } from "./_journal/new/journal-route-v2";
 import { readJournalLocation } from "./_journal/new/location";
 export const dynamic = "force-dynamic";
+
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Journal" };
 export default async function JournalPage({
   searchParams,
 }: {

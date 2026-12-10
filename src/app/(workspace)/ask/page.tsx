@@ -5,6 +5,9 @@ import { AskRoute } from "./_ask/ask-route";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Ask AI" };
+
 /**
  * The Android keyboard resizes the layout viewport instead of only the visual
  * one, which used to slide this whole fixed-height page upward under the

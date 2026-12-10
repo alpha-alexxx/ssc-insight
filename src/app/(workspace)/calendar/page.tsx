@@ -13,6 +13,9 @@ import { CalendarRoute } from "./_calendar/calendar-route";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Study calendar" };
+
 /**
  * `/calendar` — the unified ledger, served as a Server Component.
  *
