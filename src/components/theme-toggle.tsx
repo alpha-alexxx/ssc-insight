@@ -40,7 +40,8 @@ export interface ThemeToggleProps extends Omit<React.HTMLAttributes<HTMLDivEleme
 
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
 const THROW = "cubic-bezier(0.34,1.36,0.64,1)";
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 const OPTIONS: { value: Theme; label: string }[] = [
   { value: "light", label: "Light" },
   { value: "system", label: "System" },
@@ -55,20 +56,42 @@ const subscribeQuery = (q: string) => (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useMedia = (q: string) =>
-  React.useSyncExternalStore(subscribeQuery(q), () => window.matchMedia(q).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeQuery(q),
+    () => window.matchMedia(q).matches,
+    () => false,
+  );
 
 /**
  * The sun and moon are one drawing: a disc that grows into the moon, eight rays that fold in,
  * and a shadow (a masked-out circle) that slides across to carve the crescent.
  */
-function SunMoon({ dark, reduced, className = "size-[18px]" }: { dark: boolean; reduced: boolean; className?: string }) {
+function SunMoon({
+  dark,
+  reduced,
+  className = "size-[18px]",
+}: {
+  dark: boolean;
+  reduced: boolean;
+  className?: string;
+}) {
   const id = React.useId().replace(/:/g, "");
-  const t = (ms: number, ease = EASE) => (reduced ? "none" : `transform ${ms}ms ${ease}, opacity ${Math.round(ms * 0.6)}ms ${EASE}`);
+  const t = (ms: number, ease = EASE) =>
+    reduced ? "none" : `transform ${ms}ms ${ease}, opacity ${Math.round(ms * 0.6)}ms ${EASE}`;
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className={className}>
       <mask id={`${id}-shadow`}>
         <rect width="24" height="24" fill="white" />
-        <circle cx="12" cy="12" r="8" fill="black" style={{ transform: dark ? "translate(5px,-5px)" : "translate(14px,-14px)", transition: t(560) }} />
+        <circle
+          cx="12"
+          cy="12"
+          r="8"
+          fill="black"
+          style={{
+            transform: dark ? "translate(5px,-5px)" : "translate(14px,-14px)",
+            transition: t(560),
+          }}
+        />
       </mask>
       <circle
         cx="12"
@@ -76,13 +99,22 @@ function SunMoon({ dark, reduced, className = "size-[18px]" }: { dark: boolean; 
         r="8"
         fill="currentColor"
         mask={`url(#${id}-shadow)`}
-        style={{ transformOrigin: "12px 12px", transform: dark ? "scale(1.05)" : "scale(0.55)", transition: t(560, THROW) }}
+        style={{
+          transformOrigin: "12px 12px",
+          transform: dark ? "scale(1.05)" : "scale(0.55)",
+          transition: t(560, THROW),
+        }}
       />
       <g
         stroke="currentColor"
         strokeWidth="1.8"
         strokeLinecap="round"
-        style={{ transformOrigin: "12px 12px", transform: dark ? "rotate(-90deg) scale(0.4)" : "none", opacity: dark ? 0 : 1, transition: t(520) }}
+        style={{
+          transformOrigin: "12px 12px",
+          transform: dark ? "rotate(-90deg) scale(0.4)" : "none",
+          opacity: dark ? 0 : 1,
+          transition: t(520),
+        }}
       >
         {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
           <line key={a} x1="12" y1="2.5" x2="12" y2="4.5" transform={`rotate(${a} 12 12)`} />
@@ -95,7 +127,15 @@ function SunMoon({ dark, reduced, className = "size-[18px]" }: { dark: boolean; 
 function SystemIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-4">
-      <rect x="3" y="4.5" width="18" height="12.5" rx="2.5" stroke="currentColor" strokeWidth="1.7" />
+      <rect
+        x="3"
+        y="4.5"
+        width="18"
+        height="12.5"
+        rx="2.5"
+        stroke="currentColor"
+        strokeWidth="1.7"
+      />
       <path d="M9 20.5h6M12 17v3.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
   );
@@ -103,7 +143,9 @@ function SystemIcon() {
 
 /** Switch themes inside a View Transition, revealed as a circle growing out of the button. */
 function withReveal(from: HTMLElement | null, apply: () => void, enabled: boolean) {
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> } };
+  const doc = document as Document & {
+    startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> };
+  };
   if (!enabled || !from || !doc.startViewTransition) {
     // No transition API: switch with colour transitions held for a frame, so nothing flickers mid-change.
     const hold = document.createElement("style");
@@ -120,15 +162,20 @@ function withReveal(from: HTMLElement | null, apply: () => void, enabled: boolea
   const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
   // Only the circle should move: switch off the browser's default crossfade for this one transition.
   const style = document.createElement("style");
-  style.textContent = "::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}";
+  style.textContent =
+    "::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}";
   document.head.appendChild(style);
   const transition = doc.startViewTransition(() => flushSync(apply));
   transition.ready
     .then(() =>
       document.documentElement.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-        { duration: 620, easing: "cubic-bezier(0.65,0,0.35,1)", pseudoElement: "::view-transition-new(root)" }
-      )
+        {
+          duration: 620,
+          easing: "cubic-bezier(0.65,0,0.35,1)",
+          pseudoElement: "::view-transition-new(root)",
+        },
+      ),
     )
     .catch(() => {});
   transition.finished.finally(() => style.remove());
@@ -164,7 +211,11 @@ export function ThemeToggle({
   const controlled = value !== undefined;
   // Uncontrolled: what was picked here, else what this browser saved, else the default. The server and the first paint
   // use the default, and the saved choice lands right after hydration (the first paint never animates).
-  const saved = React.useSyncExternalStore(subscribeSaved, () => readSaved(storageKey), () => null);
+  const saved = React.useSyncExternalStore(
+    subscribeSaved,
+    () => readSaved(storageKey),
+    () => null,
+  );
   const [picked, setPicked] = React.useState<Theme | null>(null);
   const [ready, setReady] = React.useState(false);
   const theme = value ?? picked ?? saved ?? defaultValue;
@@ -211,13 +262,20 @@ export function ThemeToggle({
   };
 
   // Segmented: the thumb sits under the choice.
-  const index = Math.max(0, OPTIONS.findIndex((o) => o.value === theme));
+  const index = Math.max(
+    0,
+    OPTIONS.findIndex((o) => o.value === theme),
+  );
   React.useLayoutEffect(() => {
     if (variant !== "segmented") return;
     const measure = () => {
       const el = segRefs.current[index];
       if (!el) return;
-      setThumb((t) => (t.left === el.offsetLeft && t.width === el.offsetWidth ? t : { left: el.offsetLeft, width: el.offsetWidth, ready: t.width > 0 }));
+      setThumb((t) =>
+        t.left === el.offsetLeft && t.width === el.offsetWidth
+          ? t
+          : { left: el.offsetLeft, width: el.offsetWidth, ready: t.width > 0 },
+      );
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -235,7 +293,12 @@ export function ThemeToggle({
         role="radiogroup"
         aria-label="Theme"
         onKeyDown={(e) => {
-          const moves: Record<string, number> = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: OPTIONS.length - 1 };
+          const moves: Record<string, number> = {
+            ArrowRight: index + 1,
+            ArrowLeft: index - 1,
+            Home: 0,
+            End: OPTIONS.length - 1,
+          };
           if (!(e.key in moves)) return;
           e.preventDefault();
           const next = (moves[e.key] + OPTIONS.length) % OPTIONS.length;
@@ -252,7 +315,8 @@ export function ThemeToggle({
             width: thumb.width,
             transform: `translateX(${thumb.left}px)`,
             opacity: thumb.width ? 1 : 0,
-            transition: thumb.ready && !reduced ? `transform 460ms ${THROW}, width 380ms ${EASE}` : "none",
+            transition:
+              thumb.ready && !reduced ? `transform 460ms ${THROW}, width 380ms ${EASE}` : "none",
           }}
         />
         {OPTIONS.map((o, i) => {
@@ -271,7 +335,11 @@ export function ThemeToggle({
               onClick={() => choose(o.value)}
               className={`cursor-pointer relative flex h-8 w-10 items-center justify-center rounded-full transition-colors duration-300 ${FOCUS} ${selected ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
-              {o.value === "system" ? <SystemIcon /> : <SunMoon dark={o.value === "dark"} reduced={motion} className="size-4" />}
+              {o.value === "system" ? (
+                <SystemIcon />
+              ) : (
+                <SunMoon dark={o.value === "dark"} reduced={motion} className="size-4" />
+              )}
             </button>
           );
         })}
@@ -284,7 +352,11 @@ export function ThemeToggle({
       <button
         type="button"
         // The pill's name starts with the word it shows, so voice control can say it.
-        aria-label={variant === "pill" ? `${label} theme, switch to ${dark ? "light" : "dark"}` : `Switch to ${dark ? "light" : "dark"} theme`}
+        aria-label={
+          variant === "pill"
+            ? `${label} theme, switch to ${dark ? "light" : "dark"}`
+            : `Switch to ${dark ? "light" : "dark"} theme`
+        }
         aria-pressed={dark}
         onClick={() => choose(dark ? "light" : "dark")}
         className={`cursor-pointer inline-flex h-9 items-center justify-center rounded-full text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-[background-color,box-shadow] duration-300 hover:bg-accent active:scale-[0.96] ${FOCUS} ${

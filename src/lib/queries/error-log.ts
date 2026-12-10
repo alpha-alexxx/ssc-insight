@@ -1,7 +1,4 @@
-import {
-  type ErrorLogFilters,
-  type ErrorLogListParams,
-} from "@/lib/error-log-core";
+import { type ErrorLogFilters, type ErrorLogListParams } from "@/lib/error-log-core";
 
 /**
  * TanStack Query keys for the error log.
@@ -13,10 +10,7 @@ import {
 /** Stable, order-independent serialization for the list key. */
 export function serializeErrorLogParams(params: ErrorLogListParams): string {
   const types = params.filters.type
-    ? (Array.isArray(params.filters.type)
-        ? [...params.filters.type]
-        : [params.filters.type]
-      )
+    ? (Array.isArray(params.filters.type) ? [...params.filters.type] : [params.filters.type])
         .slice()
         .sort()
     : [];

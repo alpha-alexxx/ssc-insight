@@ -10,10 +10,7 @@ import { sameCredentialTarget } from "./connection-target";
  * The saved key is reused only when the whole target — provider, protocol,
  * auth mode, and endpoint paths — is unchanged.
  */
-export async function resolveDraftConnection(
-  userId: string,
-  input: AiConnectionInput,
-) {
+export async function resolveDraftConnection(userId: string, input: AiConnectionInput) {
   let baseUrl: string;
   try {
     baseUrl = await assertSafeBaseUrl(input.baseUrl, {
@@ -28,17 +25,9 @@ export async function resolveDraftConnection(
   if (input.authMode === "none") return { baseUrl, apiKey: "" };
   if (!apiKey) {
     const stored = await getAiCredential(userId);
-    if (
-      stored &&
-      stored !== "invalid" &&
-      sameCredentialTarget(stored, { ...input, baseUrl })
-    )
+    if (stored && stored !== "invalid" && sameCredentialTarget(stored, { ...input, baseUrl }))
       apiKey = stored.apiKey;
   }
-  if (!apiKey)
-    throw new RequestError(
-      "Enter an API key for this provider and endpoint.",
-      400,
-    );
+  if (!apiKey) throw new RequestError("Enter an API key for this provider and endpoint.", 400);
   return { baseUrl, apiKey };
 }

@@ -23,15 +23,44 @@ export interface SpinnerProps extends React.HTMLAttributes<HTMLSpanElement> {
 
 const PX = { xs: 12, sm: 16, md: 20, lg: 28 };
 
-export function Spinner({ variant = "ring", size = "sm", label = "Loading", className = "", style, ...props }: SpinnerProps) {
+export function Spinner({
+  variant = "ring",
+  size = "sm",
+  label = "Loading",
+  className = "",
+  style,
+  ...props
+}: SpinnerProps) {
   const px = PX[size];
   return (
-    <span role="status" className={`inline-flex shrink-0 items-center justify-center text-current ${className}`} style={{ width: px, height: px, ...style }} {...props}>
+    <span
+      role="status"
+      className={`inline-flex shrink-0 items-center justify-center text-current ${className}`}
+      style={{ width: px, height: px, ...style }}
+      {...props}
+    >
       <span className="sr-only">{label}</span>
       {variant === "ring" && (
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-full animate-spin [animation-duration:800ms] motion-reduce:animate-pulse">
-          <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeOpacity="0.18" strokeWidth="2.5" />
-          <path d="M21.5 12a9.5 9.5 0 0 0-9.5-9.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+          className="size-full animate-spin [animation-duration:800ms] motion-reduce:animate-pulse"
+        >
+          <circle
+            cx="12"
+            cy="12"
+            r="9.5"
+            stroke="currentColor"
+            strokeOpacity="0.18"
+            strokeWidth="2.5"
+          />
+          <path
+            d="M21.5 12a9.5 9.5 0 0 0-9.5-9.5"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
         </svg>
       )}
       {variant === "dots" && (

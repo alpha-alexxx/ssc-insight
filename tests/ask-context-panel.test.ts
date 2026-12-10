@@ -58,7 +58,10 @@ test("the panel is a Hairline Popover (desktop) and Sheet (below lg), not an abs
 });
 
 test("the ring trigger is a real button, not a div role=button", () => {
-  const trigger = view.match(/aria-label="Open context window[^>]*>|<button[\s\S]{0,400}?aria-haspopup="dialog"/)?.[0] ?? "";
+  const trigger =
+    view.match(
+      /aria-label="Open context window[^>]*>|<button[\s\S]{0,400}?aria-haspopup="dialog"/,
+    )?.[0] ?? "";
   assert.ok(trigger, "a dialog trigger exists");
   assert.ok(
     !/role="button"[\s\S]{0,300}?aria-label="Toggle context window/.test(view),
@@ -73,20 +76,14 @@ test("the ring trigger is a real button, not a div role=button", () => {
 
 test("the panel has exactly one heading — no duplicated 'Context window'", () => {
   // The view must not restate the heading the body already renders.
-  assert.ok(
-    !/Context Window & Scope/.test(view),
-    "the wrapper's duplicate heading is removed",
-  );
+  assert.ok(!/Context Window & Scope/.test(view), "the wrapper's duplicate heading is removed");
   // The body owns the heading, once.
-  const headings = [
-    ...panel.matchAll(/Context window/g),
-  ];
+  const headings = [...panel.matchAll(/Context window/g)];
+  assert.ok(headings.length >= 1, "the body names the context window");
   assert.ok(
-    headings.length >= 1,
-    "the body names the context window",
-  );
-  assert.ok(
-    !/aria-labelledby=\{`\$\{id\}-context`\}[\s\S]{0,600}?Context window[\s\S]{0,600}?Context window/.test(panel),
+    !/aria-labelledby=\{`\$\{id\}-context`\}[\s\S]{0,600}?Context window[\s\S]{0,600}?Context window/.test(
+      panel,
+    ),
     "the body must not label the same section twice",
   );
 });
@@ -113,23 +110,14 @@ test("the panel body owns no scroll container", () => {
     !/ScrollArea/.test(panel),
     "usage-limits must not create a second scroller inside the panel",
   );
-  assert.ok(
-    !/overflow-y-auto/.test(panel),
-    "nor an overflow-y-auto region",
-  );
+  assert.ok(!/overflow-y-auto/.test(panel), "nor an overflow-y-auto region");
 });
 
 test("scope and keyboard hints left the panel", () => {
   // These describe the composer, not the context window; they now live at the
   // composer's foot so the panel has one job.
-  assert.ok(
-    !/What the coach sees/.test(view),
-    "the scope section is removed from the panel",
-  );
-  assert.ok(
-    !/shift\+enter/i.test(view),
-    "the keyboard hints are removed from the panel",
-  );
+  assert.ok(!/What the coach sees/.test(view), "the scope section is removed from the panel");
+  assert.ok(!/shift\+enter/i.test(view), "the keyboard hints are removed from the panel");
   // …and the approval promise left the composer entirely: it now ships beside
   // every answer, in the reply footer where reviewed writes are actually
   // offered.

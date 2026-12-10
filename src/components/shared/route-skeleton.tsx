@@ -12,11 +12,7 @@ import { cn } from "@/lib/utils";
  */
 export function RouteSkeleton({ children }: { children?: React.ReactNode }) {
   return (
-    <div
-      aria-busy="true"
-      aria-live="polite"
-      className="mx-auto w-full max-w-[1560px]"
-    >
+    <div aria-busy="true" aria-live="polite" className="mx-auto w-full max-w-[1560px]">
       <span className="sr-only">Loading…</span>
       {children ?? <SkeletonHeader />}
     </div>
@@ -37,16 +33,12 @@ export function SkeletonHeader({ action = true }: { action?: boolean }) {
 }
 
 /** A bordered panel box the height of one chart or list card. */
-export function SkeletonPanel({
-  className,
-  rows,
-}: {
-  className?: string;
-  rows?: number;
-}) {
+export function SkeletonPanel({ className, rows }: { className?: string; rows?: number }) {
   if (rows) {
     return (
-      <div className={cn("rounded-2xl bg-card p-5 shadow-[inset_0_0_0_1px_var(--border)]", className)}>
+      <div
+        className={cn("rounded-2xl bg-card p-5 shadow-[inset_0_0_0_1px_var(--border)]", className)}
+      >
         <Skeleton className="h-3.5 w-28" />
         <div className="mt-4 space-y-3">
           {Array.from({ length: rows }, (_, i) => (
@@ -57,7 +49,9 @@ export function SkeletonPanel({
     );
   }
   return (
-    <div className={cn("rounded-2xl bg-card p-5 shadow-[inset_0_0_0_1px_var(--border)]", className)}>
+    <div
+      className={cn("rounded-2xl bg-card p-5 shadow-[inset_0_0_0_1px_var(--border)]", className)}
+    >
       <Skeleton className="h-3.5 w-28" />
       <Skeleton className="mt-4 h-40 w-full" />
     </div>

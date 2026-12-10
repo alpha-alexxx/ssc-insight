@@ -21,10 +21,7 @@ const FORMAT = {
   },
 };
 
-function config(
-  protocol: AiProtocol,
-  overrides: Partial<AiConfig> = {},
-): AiConfig {
+function config(protocol: AiProtocol, overrides: Partial<AiConfig> = {}): AiConfig {
   return {
     provider: "custom",
     protocol,
@@ -110,10 +107,7 @@ test("provider presets distinguish provider identity from wire protocol", () => 
 
 test("custom endpoint canonicalization accepts a known full endpoint without duplicating its suffix", () => {
   assert.deepEqual(
-    canonicalizeAiEndpoint(
-      "https://gateway.example/team/v1/responses/",
-      "openai-responses",
-    ),
+    canonicalizeAiEndpoint("https://gateway.example/team/v1/responses/", "openai-responses"),
     {
       baseUrl: "https://gateway.example/team/v1",
       generationPath: "responses",
@@ -163,10 +157,7 @@ test("OpenAI Responses maps request, structured output, response text and usage"
       usage: { input_tokens: 9, output_tokens: 4, total_tokens: 13 },
     });
   };
-  const result = await createAiProvider(
-    config("openai-responses"),
-    fetcher,
-  ).completeJson({
+  const result = await createAiProvider(config("openai-responses"), fetcher).completeJson({
     messages: [
       { role: "system", content: "Return JSON." },
       { role: "user", content: "Connection test." },
@@ -200,10 +191,7 @@ test("official OpenAI Responses disables provider-side storage", async () => {
       ],
     });
   };
-  await createAiProvider(
-    config("openai-responses", { provider: "openai" }),
-    fetcher,
-  ).complete({
+  await createAiProvider(config("openai-responses", { provider: "openai" }), fetcher).complete({
     messages: [{ role: "user", content: "test" }],
     maxOutputTokens: 10,
     signal: new AbortController().signal,
@@ -218,10 +206,7 @@ test("OpenAI Responses streams typed SSE deltas and final usage", async () => {
       'event: response.completed\ndata: {"type":"response.completed","response":{"usage":{"input_tokens":7,"output_tokens":2,"total_tokens":9}}}\n\n',
     ]);
   const deltas: string[] = [];
-  const result = await createAiProvider(
-    config("openai-responses"),
-    fetcher,
-  ).stream({
+  const result = await createAiProvider(config("openai-responses"), fetcher).stream({
     messages: [{ role: "user", content: "hello" }],
     maxOutputTokens: 20,
     signal: new AbortController().signal,
@@ -242,9 +227,7 @@ test("Anthropic Messages maps system content, headers, structured output and blo
     assert.equal(headers.get("Authorization"), null);
     const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
     assert.equal(body.system, "System rule.");
-    assert.deepEqual(body.messages, [
-      { role: "user", content: "Return JSON." },
-    ]);
+    assert.deepEqual(body.messages, [{ role: "user", content: "Return JSON." }]);
     assert.deepEqual(body.output_config, {
       format: { type: "json_schema", schema: FORMAT.jsonSchema },
     });
@@ -258,10 +241,7 @@ test("Anthropic Messages maps system content, headers, structured output and blo
       usage: { input_tokens: 11, output_tokens: 5 },
     });
   };
-  const result = await createAiProvider(
-    config("anthropic-messages"),
-    fetcher,
-  ).completeJson({
+  const result = await createAiProvider(config("anthropic-messages"), fetcher).completeJson({
     messages: [
       { role: "system", content: "System rule." },
       { role: "user", content: "Return JSON." },
@@ -282,10 +262,7 @@ test("Anthropic Messages streams text deltas while merging split usage", async (
       'event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Hi"}}\n\n',
       'event: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":3}}\n\nevent: message_stop\ndata: {"type":"message_stop"}\n\n',
     ]);
-  const result = await createAiProvider(
-    config("anthropic-messages"),
-    fetcher,
-  ).stream({
+  const result = await createAiProvider(config("anthropic-messages"), fetcher).stream({
     messages: [{ role: "user", content: "hello" }],
     maxOutputTokens: 20,
     signal: new AbortController().signal,
@@ -314,10 +291,7 @@ test("legacy Completions flattens role-tagged messages and parses text", async (
       usage: { prompt_tokens: 6, completion_tokens: 2, total_tokens: 8 },
     });
   };
-  const result = await createAiProvider(
-    config("openai-completions"),
-    fetcher,
-  ).complete({
+  const result = await createAiProvider(config("openai-completions"), fetcher).complete({
     messages: [
       { role: "system", content: "Rule" },
       { role: "user", content: "Question" },
@@ -378,8 +352,7 @@ test("chat completions reasoning-only truncation reports incomplete output, not 
         maxOutputTokens: 16,
         signal: new AbortController().signal,
       }),
-    (error: unknown) =>
-      error instanceof AiError && error.code === "AI_OUTPUT_INCOMPLETE",
+    (error: unknown) => error instanceof AiError && error.code === "AI_OUTPUT_INCOMPLETE",
   );
 });
 
@@ -401,8 +374,7 @@ test("chat completions content filter with empty content is a refusal", async ()
         maxOutputTokens: 10,
         signal: new AbortController().signal,
       }),
-    (error: unknown) =>
-      error instanceof AiError && error.code === "AI_REFUSED",
+    (error: unknown) => error instanceof AiError && error.code === "AI_REFUSED",
   );
 });
 
@@ -424,8 +396,7 @@ test("chat completions empty content with a clean stop is still unreadable outpu
         maxOutputTokens: 10,
         signal: new AbortController().signal,
       }),
-    (error: unknown) =>
-      error instanceof AiError && error.code === "AI_INVALID_OUTPUT",
+    (error: unknown) => error instanceof AiError && error.code === "AI_INVALID_OUTPUT",
   );
 });
 
@@ -448,8 +419,7 @@ test("chat completions streaming forwards reasoning deltas and reports length tr
         onDelta: (text) => deltas.push(text),
         onReasoning: (text) => reasoning.push(text),
       }),
-    (error: unknown) =>
-      error instanceof AiError && error.code === "AI_OUTPUT_INCOMPLETE",
+    (error: unknown) => error instanceof AiError && error.code === "AI_OUTPUT_INCOMPLETE",
   );
   // Reasoning reaches the caller even though the answer itself never came.
   assert.deepEqual(deltas, []);
@@ -487,10 +457,7 @@ test("anthropic messages streaming forwards thinking deltas before text", async 
     ]);
   const reasoning: string[] = [];
   const deltas: string[] = [];
-  const result = await createAiProvider(
-    config("anthropic-messages"),
-    fetcher,
-  ).stream({
+  const result = await createAiProvider(config("anthropic-messages"), fetcher).stream({
     messages: [{ role: "user", content: "hello" }],
     maxOutputTokens: 20,
     signal: new AbortController().signal,
@@ -510,10 +477,7 @@ test("openai responses streaming forwards reasoning summary deltas", async () =>
       'event: response.completed\ndata: {"type":"response.completed","response":{"usage":{"input_tokens":7,"output_tokens":2,"total_tokens":9,"output_tokens_details":{"reasoning_tokens":1}}}}\n\n',
     ]);
   const reasoning: string[] = [];
-  const result = await createAiProvider(
-    config("openai-responses"),
-    fetcher,
-  ).stream({
+  const result = await createAiProvider(config("openai-responses"), fetcher).stream({
     messages: [{ role: "user", content: "hello" }],
     maxOutputTokens: 20,
     signal: new AbortController().signal,
@@ -540,7 +504,11 @@ test("thinking level maps to per-protocol request parameters", async () => {
     bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
     return json(anyShape);
   };
-  const complete = (protocol: AiProtocol, thinking: AiConfig["thinking"], maxOutputTokens = 8_000) =>
+  const complete = (
+    protocol: AiProtocol,
+    thinking: AiConfig["thinking"],
+    maxOutputTokens = 8_000,
+  ) =>
     createAiProvider(config(protocol, { thinking }), fetcher).complete({
       messages: [{ role: "user", content: "hi" }],
       maxOutputTokens,
@@ -579,10 +547,7 @@ test("structured JSON output requests never send thinking parameters", async () 
       content: [{ type: "text", text: '{"ok":true}' }],
     });
   };
-  await createAiProvider(
-    config("anthropic-messages", { thinking: "high" }),
-    fetcher,
-  ).completeJson({
+  await createAiProvider(config("anthropic-messages", { thinking: "high" }), fetcher).completeJson({
     messages: [{ role: "user", content: "Return JSON." }],
     maxOutputTokens: 8_000,
     signal: new AbortController().signal,
@@ -608,8 +573,7 @@ test("anthropic messages truncation inside thinking reports incomplete output", 
         maxOutputTokens: 20,
         signal: new AbortController().signal,
       }),
-    (error: unknown) =>
-      error instanceof AiError && error.code === "AI_OUTPUT_INCOMPLETE",
+    (error: unknown) => error instanceof AiError && error.code === "AI_OUTPUT_INCOMPLETE",
   );
 });
 
@@ -627,10 +591,7 @@ test("stream timeout re-arms per chunk so a slow but flowing stream completes", 
     120,
   );
   const deltas: string[] = [];
-  const result = await createAiProvider(
-    config("openai-chat", { timeoutMs: 250 }),
-    fetcher,
-  ).stream({
+  const result = await createAiProvider(config("openai-chat", { timeoutMs: 250 }), fetcher).stream({
     messages: [{ role: "user", content: "hello" }],
     maxOutputTokens: 20,
     signal: new AbortController().signal,
@@ -651,16 +612,13 @@ test("stream stall beyond the timeout aborts with AI_TIMEOUT", async () => {
   );
   await assert.rejects(
     () =>
-      createAiProvider(config("openai-chat", { timeoutMs: 120 }), fetcher).stream(
-        {
-          messages: [{ role: "user", content: "hello" }],
-          maxOutputTokens: 20,
-          signal: new AbortController().signal,
-          onDelta: () => undefined,
-        },
-      ),
-    (error: unknown) =>
-      error instanceof AiError && error.code === "AI_TIMEOUT",
+      createAiProvider(config("openai-chat", { timeoutMs: 120 }), fetcher).stream({
+        messages: [{ role: "user", content: "hello" }],
+        maxOutputTokens: 20,
+        signal: new AbortController().signal,
+        onDelta: () => undefined,
+      }),
+    (error: unknown) => error instanceof AiError && error.code === "AI_TIMEOUT",
   );
 });
 
@@ -743,10 +701,7 @@ test("first-byte grace lets a silent thinking model survive past the stall windo
 
 test("silence beyond the first-byte grace still aborts with AI_TIMEOUT", async () => {
   const fetcher: typeof fetch = gappedSseFetch(
-    [
-      'data: {"choices":[{"index":0,"delta":{"content":"never"}}]}\n\n',
-      "data: [DONE]\n\n",
-    ],
+    ['data: {"choices":[{"index":0,"delta":{"content":"never"}}]}\n\n', "data: [DONE]\n\n"],
     [400, 0],
   );
   await assert.rejects(
@@ -760,8 +715,7 @@ test("silence beyond the first-byte grace still aborts with AI_TIMEOUT", async (
         signal: new AbortController().signal,
         onDelta: () => undefined,
       }),
-    (error: unknown) =>
-      error instanceof AiError && error.code === "AI_TIMEOUT",
+    (error: unknown) => error instanceof AiError && error.code === "AI_TIMEOUT",
   );
 });
 
@@ -793,7 +747,6 @@ test("complete keeps its total wall-clock contract regardless of the first-byte 
         maxOutputTokens: 20,
         signal: new AbortController().signal,
       }),
-    (error: unknown) =>
-      error instanceof AiError && error.code === "AI_TIMEOUT",
+    (error: unknown) => error instanceof AiError && error.code === "AI_TIMEOUT",
   );
 });

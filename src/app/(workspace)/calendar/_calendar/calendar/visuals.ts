@@ -80,9 +80,7 @@ export const LAYER_META: Record<
  * mock keeps the plan's primary ink, the mixed set stays neutral. */
 export type PlanSubjectHue = 1 | 2 | 3 | 4 | 5;
 
-export function planSubjectHue(task: {
-  type: PlanTaskType;
-}): PlanSubjectHue | null {
+export function planSubjectHue(task: { type: PlanTaskType }): PlanSubjectHue | null {
   switch (task.type) {
     case "maths_sectional":
     case "maths_topic":
@@ -126,24 +124,16 @@ const SUBJECT_PILL: Record<PlanSubjectHue, string> = {
 };
 
 /** Category → row tint plus the 2px left rule that carries the subject hue. */
-export function planRowClass(task: {
-  type: PlanTaskType;
-  completed: boolean;
-}): string {
-  if (task.completed)
-    return "border-l-2 border-l-success bg-success/5 text-muted-foreground";
+export function planRowClass(task: { type: PlanTaskType; completed: boolean }): string {
+  if (task.completed) return "border-l-2 border-l-success bg-success/5 text-muted-foreground";
   const hue = planSubjectHue(task);
   if (hue) return `border-l-2 ${SUBJECT_ROW[hue]}`;
-  if (isMockType(task.type))
-    return "border-l-2 border-l-primary bg-primary/10 text-foreground";
+  if (isMockType(task.type)) return "border-l-2 border-l-primary bg-primary/10 text-foreground";
   return "border-l-2 border-l-border bg-muted text-foreground";
 }
 
 /** The solid fill for the 2px rule and the <sm compact marker. */
-export function planTickClass(task: {
-  type: PlanTaskType;
-  completed: boolean;
-}): string {
+export function planTickClass(task: { type: PlanTaskType; completed: boolean }): string {
   if (task.completed) return "bg-success";
   const hue = planSubjectHue(task);
   if (hue) return SUBJECT_TICK[hue];
@@ -153,10 +143,7 @@ export function planTickClass(task: {
 
 /** The month-grid cell pill: a token-tinted wash whose text carries the
  * subject hue, the solid tick inside carrying the same hue. */
-export function planPillClass(task: {
-  type: PlanTaskType;
-  completed: boolean;
-}): string {
+export function planPillClass(task: { type: PlanTaskType; completed: boolean }): string {
   if (task.completed) return "bg-success/10 text-muted-foreground";
   const hue = planSubjectHue(task);
   if (hue) return SUBJECT_PILL[hue];
@@ -200,8 +187,7 @@ type PlanItemInk = Pick<PlanItemView, "kind" | "subject" | "completed">;
  * a glance, so a plan item never borrows the built-in plan's tinted body.
  */
 export function planItemRowClass(item: PlanItemInk): string {
-  if (item.completed)
-    return "border-l-2 border-dashed border-l-success text-muted-foreground";
+  if (item.completed) return "border-l-2 border-dashed border-l-success text-muted-foreground";
   const hue = planKindHue(item);
   if (hue) return `border-l-2 border-dashed ${SUBJECT_RULE[hue]} text-foreground`;
   if (item.kind === "mock" || item.kind === "class")

@@ -28,11 +28,7 @@ export const dynamic = "force-dynamic";
  * what keeps the sidebar mounted and the AI drawer's transcript alive while
  * /dashboard becomes /history.
  */
-export default async function WorkspaceLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   let user;
   try {
     user = await requireUser();
@@ -46,25 +42,23 @@ export default async function WorkspaceLayout({
   // with a colon the first segment is COLLAPSED, without one it is OPEN. A
   // missing cookie opens the panel, and the next toggle rewrites the bare value.
   const raw = (await cookies()).get("sidebar_state")?.value ?? "";
-  const defaultSidebarOpen = raw.includes(":")
-    ? raw.split(":")[0] !== "true"
-    : raw !== "false";
+  const defaultSidebarOpen = raw.includes(":") ? raw.split(":")[0] !== "true" : raw !== "false";
   return (
     <PrivateWorkspace key={user.id} userId={user.id} devBypass={devAuthBypassActive()}>
       <QueryProvider>
         <CloudUploadProvider>
-        <ExamScopeProvider>
-          <AiWorkspaceProvider>
-            <WorkspaceChrome
-              defaultSidebarOpen={defaultSidebarOpen}
-              userEmail={user.email ?? ""}
-              userName={user.name ?? ""}
-              userImage={user.image ?? ""}
-            >
-              {children}
-            </WorkspaceChrome>
-          </AiWorkspaceProvider>
-        </ExamScopeProvider>
+          <ExamScopeProvider>
+            <AiWorkspaceProvider>
+              <WorkspaceChrome
+                defaultSidebarOpen={defaultSidebarOpen}
+                userEmail={user.email ?? ""}
+                userName={user.name ?? ""}
+                userImage={user.image ?? ""}
+              >
+                {children}
+              </WorkspaceChrome>
+            </AiWorkspaceProvider>
+          </ExamScopeProvider>
         </CloudUploadProvider>
       </QueryProvider>
     </PrivateWorkspace>

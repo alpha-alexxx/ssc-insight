@@ -36,8 +36,7 @@ import { tail } from "./shared";
  */
 
 const daySchema = z.object({
-  date: z
-    .iso
+  date: z.iso
     .date()
     .optional()
     .describe("YYYY-MM-DD. Defaults to today in IST, which is the plan's clock."),
@@ -71,9 +70,7 @@ export const getPlanDay = {
         404,
       );
 
-    const todos = personalTasksByDate(await listPersonalTasks(ctx.userId)).get(
-      day.date,
-    ) ?? [];
+    const todos = personalTasksByDate(await listPersonalTasks(ctx.userId)).get(day.date) ?? [];
     const neighbours = dayNeighbours(payload.days, day.date);
     return {
       plan: {
@@ -108,11 +105,7 @@ export const getPlanDay = {
 } satisfies ToolDefinition<typeof daySchema>;
 
 const progressSchema = z.object({
-  date: z
-    .iso
-    .date()
-    .optional()
-    .describe("Only used to report position; defaults to today in IST."),
+  date: z.iso.date().optional().describe("Only used to report position; defaults to today in IST."),
 });
 
 export const getPlanProgress = {
@@ -152,9 +145,7 @@ export const getPlanProgress = {
 } satisfies ToolDefinition<typeof progressSchema>;
 
 const taskPatchSchema = writeInput({
-  taskKey: z
-    .string()
-    .regex(/^d\d+:\d+$/, "Use the taskKey from get_plan_day, like d12:2."),
+  taskKey: z.string().regex(/^d\d+:\d+$/, "Use the taskKey from get_plan_day, like d12:2."),
   completed: z.boolean().optional(),
   score: z.number().int().min(0).max(390).nullable().optional(),
   percentile: z.number().min(0).max(100).nullable().optional(),
@@ -190,11 +181,7 @@ export const setPlanTask = {
 
 const revisionSchema = writeInput({
   day: z.number().int().min(1).max(50).describe("The plan day number."),
-  revisionIndex: z
-    .number()
-    .int()
-    .min(0)
-    .describe("Index into that day's revisionTasks."),
+  revisionIndex: z.number().int().min(0).describe("Index into that day's revisionTasks."),
   done: z.boolean().describe("true marks the pass complete."),
 });
 
@@ -209,12 +196,7 @@ export const setPlanRevision = {
     return `Mark revision #${input.revisionIndex + 1} on plan day ${input.day} as ${input.done ? "done" : "not done"}.`;
   },
   async handle(ctx: ToolContext, input: z.infer<typeof revisionSchema>) {
-    const saved = await setDayRevision(
-      ctx.userId,
-      input.day,
-      input.revisionIndex,
-      input.done,
-    );
+    const saved = await setDayRevision(ctx.userId, input.day, input.revisionIndex, input.done);
     return { updated: true, ...saved };
   },
 } satisfies ToolDefinition<typeof revisionSchema>;

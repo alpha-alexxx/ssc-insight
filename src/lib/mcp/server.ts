@@ -98,12 +98,9 @@ function render(result: ToolResult): CallToolResult {
         content: [
           {
             type: "text",
-            text: [
-              result.message,
-              "",
-              "Error details (JSON):",
-              jsonBlock(structuredContent),
-            ].join("\n"),
+            text: [result.message, "", "Error details (JSON):", jsonBlock(structuredContent)].join(
+              "\n",
+            ),
           },
         ],
         structuredContent,
@@ -133,8 +130,7 @@ export function createMcpServer(ctx: ToolContext): McpServer {
           idempotentHint: def.scope === "read",
         },
       },
-      async (args) =>
-        render(await runTool(ctx, def, (args ?? {}) as Record<string, unknown>)),
+      async (args) => render(await runTool(ctx, def, (args ?? {}) as Record<string, unknown>)),
     );
   }
 

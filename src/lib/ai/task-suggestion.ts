@@ -44,25 +44,14 @@ export type ParsedChatContent = {
 };
 
 const PRIORITIES: TaskSuggestion["priority"][] = ["low", "normal", "high"];
-const SUGGESTABLE_STATUSES: NonNullable<TaskSuggestion["status"]>[] = [
-  "todo",
-  "in_progress",
-];
-const CATEGORIES = [
-  "revision",
-  "practice",
-  "error_review",
-  "notes",
-  "formula",
-  "other",
-];
+const SUGGESTABLE_STATUSES: NonNullable<TaskSuggestion["status"]>[] = ["todo", "in_progress"];
+const CATEGORIES = ["revision", "practice", "error_review", "notes", "formula", "other"];
 
 function isHttpUrl(value: string): boolean {
   try {
     const parsed = new URL(value);
     return (
-      (parsed.protocol === "https:" || parsed.protocol === "http:") &&
-      Boolean(parsed.hostname)
+      (parsed.protocol === "https:" || parsed.protocol === "http:") && Boolean(parsed.hostname)
     );
   } catch {
     return false;
@@ -86,8 +75,7 @@ function parseSuggestionBody(body: string): TaskSuggestion | null {
   const title = typeof record.title === "string" ? record.title.trim().slice(0, 200) : "";
   if (!title) return null;
 
-  const dueDateRaw =
-    typeof record.dueDate === "string" ? record.dueDate.trim() : "";
+  const dueDateRaw = typeof record.dueDate === "string" ? record.dueDate.trim() : "";
   const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(dueDateRaw) ? dueDateRaw : null;
 
   const priorityRaw =
@@ -96,36 +84,29 @@ function parseSuggestionBody(body: string): TaskSuggestion | null {
       : "normal";
   const priority = PRIORITIES.includes(priorityRaw) ? priorityRaw : "normal";
 
-  const statusRaw =
-    typeof record.status === "string" ? record.status.trim().toLowerCase() : "";
+  const statusRaw = typeof record.status === "string" ? record.status.trim().toLowerCase() : "";
   const status = (SUGGESTABLE_STATUSES as readonly string[]).includes(statusRaw)
     ? (statusRaw as NonNullable<TaskSuggestion["status"]>)
     : null;
 
-  const groupNameRaw =
-    typeof record.groupName === "string" ? record.groupName.trim() : "";
+  const groupNameRaw = typeof record.groupName === "string" ? record.groupName.trim() : "";
   const groupName = groupNameRaw ? groupNameRaw.slice(0, 80) : null;
 
   const categoryRaw =
     typeof record.category === "string" && record.category.trim().length
       ? record.category.trim().toLowerCase()
       : "other";
-  const category = (CATEGORIES as string[]).includes(categoryRaw)
-    ? categoryRaw
-    : "other";
+  const category = (CATEGORIES as string[]).includes(categoryRaw) ? categoryRaw : "other";
 
   let url: string | null = null;
   let urlRemovedReason: string | null = null;
   if (typeof record.url === "string" && record.url.trim()) {
     const candidate = record.url.trim().slice(0, 2048);
     if (isHttpUrl(candidate)) url = candidate;
-    else
-      urlRemovedReason =
-        "Link removed — only http(s) links are allowed in this app.";
+    else urlRemovedReason = "Link removed — only http(s) links are allowed in this app.";
   }
 
-  const notes =
-    typeof record.notes === "string" ? record.notes.trim().slice(0, 2000) : "";
+  const notes = typeof record.notes === "string" ? record.notes.trim().slice(0, 2000) : "";
 
   return {
     title,

@@ -6,11 +6,7 @@ import { api } from "@/lib/api-client";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { longDate, shortDate } from "@/lib/format";
-import {
-  capsuleIsDue,
-  type CapsuleSummary,
-  type JournalSummary,
-} from "@/lib/journal/core";
+import { capsuleIsDue, type CapsuleSummary, type JournalSummary } from "@/lib/journal/core";
 import styles from "./journal.module.css";
 
 export function JournalRail({
@@ -165,12 +161,7 @@ function CapsuleReader({
   };
 
   const remove = async () => {
-    if (
-      !window.confirm(
-        "Move this letter to Trash? You can restore it for 15 days.",
-      )
-    )
-      return;
+    if (!window.confirm("Move this letter to Trash? You can restore it for 15 days.")) return;
     setBusy(true);
     try {
       await api("/api/journal/capsules", {
@@ -189,9 +180,7 @@ function CapsuleReader({
   return (
     <div className={styles.capsuleItem}>
       <div className={styles.capsuleItemHead}>
-        <p className={styles.capsuleItemDate}>
-          From {shortDate(capsule.date)}
-        </p>
+        <p className={styles.capsuleItemDate}>From {shortDate(capsule.date)}</p>
         <span className={styles.capsuleBadge} data-due={due}>
           {due ? "Ready to open" : `Opens ${shortDate(capsule.opensOn)}`}
         </span>
@@ -201,9 +190,7 @@ function CapsuleReader({
           Sealed until {longDate(capsule.opensOn)}
         </p>
       )}
-      {letter !== null && (
-        <p className={styles.capsuleLetterBody}>{letter}</p>
-      )}
+      {letter !== null && <p className={styles.capsuleLetterBody}>{letter}</p>}
       <div className={styles.capsuleItemActions}>
         {due ? (
           <Button

@@ -123,10 +123,7 @@ function AreaTrendChart({
           {target != null && (
             <>
               <span aria-hidden="true"> · </span>
-              Target{" "}
-              <span className="font-medium text-foreground">
-                {n(target, 1)}%
-              </span>
+              Target <span className="font-medium text-foreground">{n(target, 1)}%</span>
             </>
           )}
         </p>
@@ -172,9 +169,7 @@ function seriesOf(points: PerformancePoint[]): SubjectSeries[] {
     byId.set(point.seriesId, series);
   }
   for (const series of byId.values())
-    series.points.sort((a, b) =>
-      istDateKey(a.date).localeCompare(istDateKey(b.date)),
-    );
+    series.points.sort((a, b) => istDateKey(a.date).localeCompare(istDateKey(b.date)));
   return [...byId.values()].sort((a, b) => b.points.length - a.points.length);
 }
 
@@ -185,17 +180,11 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
   // Every point is keyed by its IST day, read from the full timestamp it
   // carries — never re-suffixed. A point with an unreadable date is dropped
   // rather than plotted at NaN, which used to collapse the whole line.
-  const usable = useMemo(
-    () => points.filter((point) => istDateKey(point.date) !== ""),
-    [points],
-  );
+  const usable = useMemo(() => points.filter((point) => istDateKey(point.date) !== ""), [points]);
   const series = useMemo(() => seriesOf(usable), [usable]);
 
   const dates = useMemo(
-    () =>
-      [...new Set(usable.map((p) => istDateKey(p.date)))].sort((a, b) =>
-        a.localeCompare(b),
-      ),
+    () => [...new Set(usable.map((p) => istDateKey(p.date)))].sort((a, b) => a.localeCompare(b)),
     [usable],
   );
   const values = usable.map((p) => p.percentage);
@@ -214,8 +203,7 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
     dates.length > 1
       ? PAD.l + ((timeOf(dayKey) - tMin) / Math.max(1, tMax - tMin)) * innerW
       : PAD.l + innerW / 2;
-  const yAt = (v: number) =>
-    PAD.t + innerH * (1 - (v - min) / Math.max(1, max - min));
+  const yAt = (v: number) => PAD.t + innerH * (1 - (v - min) / Math.max(1, max - min));
 
   if (usable.length === 0) return null;
 
@@ -227,9 +215,8 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
           series: s,
           point: s.points.find((p) => istDateKey(p.date) === hoverDate),
         }))
-        .filter(
-          (row): row is { series: SubjectSeries; point: PerformancePoint } =>
-            Boolean(row.point),
+        .filter((row): row is { series: SubjectSeries; point: PerformancePoint } =>
+          Boolean(row.point),
         )
     : [];
 
@@ -330,11 +317,7 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
               const stroke = colorOf(s);
               const path = smoothPath(
                 s.points.map(
-                  (p) =>
-                    [xAt(istDateKey(p.date)), yAt(p.percentage)] as [
-                      number,
-                      number,
-                    ],
+                  (p) => [xAt(istDateKey(p.date)), yAt(p.percentage)] as [number, number],
                 ),
               );
               return (
@@ -395,15 +378,10 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
             role="status"
             className="pointer-events-none absolute top-2 z-10 min-w-44 rounded-xl bg-popover px-3 py-2 text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
             style={{
-              left: Math.min(
-                Math.max(xAt(hoverDate) * scale - 88, 0),
-                Math.max(0, width - 184),
-              ),
+              left: Math.min(Math.max(xAt(hoverDate) * scale - 88, 0), Math.max(0, width - 184)),
             }}
           >
-            <p className="tabular-nums text-[11px] text-muted-foreground">
-              {shortDate(hoverDate)}
-            </p>
+            <p className="tabular-nums text-[11px] text-muted-foreground">{shortDate(hoverDate)}</p>
             <ul className="mt-1 space-y-0.5">
               {hoverPoints.map(({ series: s, point }) => (
                 <li

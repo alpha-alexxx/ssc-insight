@@ -15,14 +15,10 @@ type ReservationInput = {
 };
 
 function prismaCode(error: unknown) {
-  return error && typeof error === "object" && "code" in error
-    ? error.code
-    : null;
+  return error && typeof error === "object" && "code" in error ? error.code : null;
 }
 
-async function serializable<T>(
-  work: (tx: Prisma.TransactionClient) => Promise<T>,
-): Promise<T> {
+async function serializable<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       return await database().$transaction(work, {
@@ -116,11 +112,7 @@ export async function settleAiUsage(input: Settlement) {
 }
 
 /** Pre-call validation/context failures are not billed. */
-export async function releaseAiUsage(
-  id: string,
-  userId: string,
-  errorCode: string,
-) {
+export async function releaseAiUsage(id: string, userId: string, errorCode: string) {
   return settleAiUsage({
     id,
     userId,
@@ -145,11 +137,7 @@ export async function settleSafely(input: Settlement) {
   }
 }
 
-export async function releaseSafely(
-  id: string,
-  userId: string,
-  errorCode: string,
-) {
+export async function releaseSafely(id: string, userId: string, errorCode: string) {
   try {
     return await releaseAiUsage(id, userId, errorCode);
   } catch {
@@ -189,10 +177,7 @@ export type AiActivityEntry = {
 
 /** The most recent ledger rows for one account, newest first. Owner-scoped
  * by the caller; rows carry no prompt or response content by design. */
-export async function listRecentAiUsage(
-  userId: string,
-  limit = 30,
-): Promise<AiActivityEntry[]> {
+export async function listRecentAiUsage(userId: string, limit = 30): Promise<AiActivityEntry[]> {
   const rows = await database().aiUsage.findMany({
     where: { userId },
     orderBy: { createdAt: "desc" },

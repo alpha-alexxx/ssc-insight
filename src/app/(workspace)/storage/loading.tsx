@@ -7,11 +7,7 @@ import { Skeleton } from "@/components/skeleton";
  */
 export default function FilesLoading() {
   return (
-    <div
-      className="min-w-0"
-      aria-busy="true"
-      aria-label="Loading your cloud files"
-    >
+    <div className="min-w-0" aria-busy="true" aria-label="Loading your cloud files">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
         <div>
           <Skeleton shape="block" width={208} height={32} className="rounded-md" />

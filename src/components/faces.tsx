@@ -39,7 +39,9 @@ export function Faces({
     const els = refs.current.slice(0, count);
     const observer = new ResizeObserver(() => {
       const next = els.map((el) => el?.offsetHeight ?? 0);
-      setHeights((p) => (p && p.length === next.length && p.every((h, i) => h === next[i]) ? p : next));
+      setHeights((p) =>
+        p && p.length === next.length && p.every((h, i) => h === next[i]) ? p : next,
+      );
     });
     els.forEach((el) => el && observer.observe(el));
     return () => observer.disconnect();
@@ -62,7 +64,13 @@ export function Faces({
   };
 
   return (
-    <div className={`relative overflow-clip ${className}`} style={{ height: heights ? heights[active] : undefined, transition: ready && !reduced ? `height ${FACES_MORPH}ms ${EASE}` : "none" }}>
+    <div
+      className={`relative overflow-clip ${className}`}
+      style={{
+        height: heights ? heights[active] : undefined,
+        transition: ready && !reduced ? `height ${FACES_MORPH}ms ${EASE}` : "none",
+      }}
+    >
       {children.map((child, i) => (
         <div
           key={i}

@@ -16,9 +16,7 @@ export function EmptyChart({
       >
         <Icon name="activity" size={20} tone="muted" />
       </span>
-      <p className="max-w-sm text-[13px] leading-relaxed text-muted-foreground">
-        {children}
-      </p>
+      <p className="max-w-sm text-[13px] leading-relaxed text-muted-foreground">{children}</p>
     </div>
   );
 }

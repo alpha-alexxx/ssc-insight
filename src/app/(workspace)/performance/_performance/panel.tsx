@@ -53,19 +53,12 @@ export function Panel({
             <span className="min-w-0 truncate">{title}</span>
           </h2>
           {description && (
-            <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
-              {description}
-            </p>
+            <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{description}</p>
           )}
         </div>
         {action}
       </div>
-      <div
-        className={cn(
-          "min-w-0 flex-1 px-4 pb-4 sm:px-5 sm:pb-5",
-          bodyClassName,
-        )}
-      >
+      <div className={cn("min-w-0 flex-1 px-4 pb-4 sm:px-5 sm:pb-5", bodyClassName)}>
         {children}
       </div>
     </section>
@@ -90,12 +83,10 @@ const SUBJECT_CHART: Record<string, string> = {
 };
 
 /** Any CSS colour string (SVG stroke/fill attributes). */
-export const subjectColor = (id: string): string =>
-  SUBJECT_CHART[id] ?? "var(--chart-1)";
+export const subjectColor = (id: string): string => SUBJECT_CHART[id] ?? "var(--chart-1)";
 
 /** Tailwind utility form, for components that colour themselves by class. */
-export const subjectColorClass = (id: string): string =>
-  `text-chart-${subjectChartIndex(id)}`;
+export const subjectColorClass = (id: string): string => `text-chart-${subjectChartIndex(id)}`;
 
 const SUBJECT_INDEX: Record<string, number> = {
   quant: 1,

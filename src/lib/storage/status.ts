@@ -27,11 +27,7 @@ import type { StorageReason } from "./config-core";
  */
 
 export type StorageConnectionState =
-  | "connected"
-  | "checking"
-  | "credentials"
-  | "unreachable"
-  | "unconfigured";
+  "connected" | "checking" | "credentials" | "unreachable" | "unconfigured";
 
 export type StorageStatus = {
   state: StorageConnectionState;
@@ -88,10 +84,7 @@ export async function probeStorage(input: {
     };
   } catch (error) {
     const latencyMs = Date.now() - started;
-    if (
-      error instanceof StorageError &&
-      error.code === "STORAGE_CREDENTIALS_REJECTED"
-    ) {
+    if (error instanceof StorageError && error.code === "STORAGE_CREDENTIALS_REJECTED") {
       return {
         state: "credentials",
         reason: "ready",

@@ -24,8 +24,14 @@ test("rejects unsupported, oversized, and exact duplicate files", () => {
     },
   );
 
-  assert.deepEqual(result.accepted.map((entry) => entry.lastModified), [101]);
-  assert.deepEqual(result.rejected.map(({ name }) => name), ["report.pdf", "notes.txt", "large.pdf"]);
+  assert.deepEqual(
+    result.accepted.map((entry) => entry.lastModified),
+    [101],
+  );
+  assert.deepEqual(
+    result.rejected.map(({ name }) => name),
+    ["report.pdf", "notes.txt", "large.pdf"],
+  );
   assert.match(result.rejected[0].reason, /already added/);
   assert.match(result.rejected[1].reason, /type is not accepted/);
   assert.match(result.rejected[2].reason, /10 B limit/);
@@ -37,10 +43,11 @@ test("counts existing and incoming files toward the total cap", () => {
     { maxFiles: 2, existingFiles: [file("first.png", 1, "image/png", 1)] },
   );
 
-  assert.deepEqual(result.accepted.map((entry) => entry.name), ["second.png"]);
-  assert.deepEqual(result.rejected, [
-    { name: "third.png", reason: "Only 2 files are allowed." },
-  ]);
+  assert.deepEqual(
+    result.accepted.map((entry) => entry.name),
+    ["second.png"],
+  );
+  assert.deepEqual(result.rejected, [{ name: "third.png", reason: "Only 2 files are allowed." }]);
 });
 
 test("zero maxFiles rejects every file", () => {
@@ -49,9 +56,7 @@ test("zero maxFiles rejects every file", () => {
   });
 
   assert.deepEqual(result.accepted, []);
-  assert.deepEqual(result.rejected, [
-    { name: "first.png", reason: "Only 0 files are allowed." },
-  ]);
+  assert.deepEqual(result.rejected, [{ name: "first.png", reason: "Only 0 files are allowed." }]);
 });
 
 test("single-file selection can replace a different existing file", () => {
@@ -62,6 +67,9 @@ test("single-file selection can replace a different existing file", () => {
     existingFiles: [oldFile],
   });
 
-  assert.deepEqual(result.accepted.map((entry) => entry.name), ["new.pdf"]);
+  assert.deepEqual(
+    result.accepted.map((entry) => entry.name),
+    ["new.pdf"],
+  );
   assert.deepEqual(result.rejected, []);
 });

@@ -68,10 +68,7 @@ test("the L2 timeout is small enough that Upstash cannot become the bottleneck",
 test("write cost exceeds a read in the shared window; AI has its own tighter budget", () => {
   assert.ok(RATE_COST.write > RATE_COST.read);
   assert.equal(AI_L2_COST, 1);
-  assert.ok(
-    AI_RATE_LIMIT < L2_WINDOW.limit,
-    "the AI window must be tighter than the shared one",
-  );
+  assert.ok(AI_RATE_LIMIT < L2_WINDOW.limit, "the AI window must be tighter than the shared one");
   assert.equal(AI_WINDOW_SECONDS, 60);
 });
 
@@ -158,10 +155,7 @@ test("a null scope source is documented as tolerated, not thrown on", () => {
   // import `server-only`, which this runner cannot resolve, so the contract is
   // asserted from source rather than by import — a weaker check, recorded in the
   // ledger as such.
-  const source = readFileSync(
-    join(process.cwd(), "src", "lib", "services", "attempts.ts"),
-    "utf8",
-  );
+  const source = readFileSync(join(process.cwd(), "src", "lib", "services", "attempts.ts"), "utf8");
   assert.ok(
     /ctx:\s*Awaited<ReturnType<typeof loadExamContext>> \| null/.test(source),
     "attemptFiltersFrom must accept a null ctx",
@@ -171,10 +165,7 @@ test("a null scope source is documented as tolerated, not thrown on", () => {
     join(process.cwd(), "src", "lib", "services", "analytics.ts"),
     "utf8",
   );
-  assert.ok(
-    analytics.includes("if (!ctx)"),
-    "loadAnalytics must handle an unresolved scope",
-  );
+  assert.ok(analytics.includes("if (!ctx)"), "loadAnalytics must handle an unresolved scope");
 });
 
 test("filters cannot be parsed from a relative query string", () => {

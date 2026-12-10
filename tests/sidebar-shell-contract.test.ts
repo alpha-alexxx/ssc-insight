@@ -66,8 +66,16 @@ test("the shell has one sidebar composition, not a vendored panel", () => {
     "the body is exported for the aside and the sheet",
   );
   assert.match(sidebar, /export function SidebarUserMenu\(/, "the account row lives with the nav");
-  assert.doesNotMatch(shell, /SidebarTrigger|useSidebar|\bSidebarProvider\b/, "no vendored sidebar API");
-  assert.doesNotMatch(sidebar, /from "@\/components\/sidebar"/, "the body imports no vendored sidebar");
+  assert.doesNotMatch(
+    shell,
+    /SidebarTrigger|useSidebar|\bSidebarProvider\b/,
+    "no vendored sidebar API",
+  );
+  assert.doesNotMatch(
+    sidebar,
+    /from "@\/components\/sidebar"/,
+    "the body imports no vendored sidebar",
+  );
   assert.equal(
     existsSync(new URL("../src/components/sidebar.tsx", import.meta.url)),
     false,
@@ -182,11 +190,7 @@ test("the active nav row defers its fill to the liquid drop", () => {
     /ring-1 ring-sidebar-border/,
     "the active row must not paint its own ring",
   );
-  assert.doesNotMatch(
-    navItem,
-    /rounded-r-full bg-primary/,
-    "the old left accent bar must be gone",
-  );
+  assert.doesNotMatch(navItem, /rounded-r-full bg-primary/, "the old left accent bar must be gone");
   assert.match(
     navItem,
     /active\s*\?\s*"font-semibold text-primary-foreground"/,
@@ -221,7 +225,8 @@ test("Custom schedules is a demoted child row of Study calendar", () => {
   );
 });
 
-test("the drop is decoration: hidden from AT and never in front of the rows", () => {  assert.match(nav, /<svg\s+aria-hidden="true"/s, "the drop layer is decorative");
+test("the drop is decoration: hidden from AT and never in front of the rows", () => {
+  assert.match(nav, /<svg\s+aria-hidden="true"/s, "the drop layer is decorative");
   assert.match(nav, /pointer-events-none absolute inset-0 z-0/, "the drop sits behind");
   assert.match(nav, /relative z-10/, "the rows sit above the drop");
   assert.match(
@@ -263,11 +268,7 @@ test("the phone nav sheet is flush, not a floating card", () => {
   assert.match(sheet, /flush\?: boolean;/, "Sheet must expose flush");
   assert.match(sheet, /flush \? "p-0" : "p-2"/, "flush removes the gutter");
   assert.match(sheet, /flush \? "" : "rounded-\[20px\]"/, "flush squares the side panel");
-  assert.match(
-    sheet,
-    /border-r border-border/,
-    "flush draws one rule on the sheet's inner edge",
-  );
+  assert.match(sheet, /border-r border-border/, "flush draws one rule on the sheet's inner edge");
   assert.doesNotMatch(
     shell,
     /p-0 bg-sidebar text-sidebar-foreground border-sidebar-border/,
@@ -286,31 +287,47 @@ test("the sheet's floating close button clears the wordmark", () => {
 test("the fold round-trips through the one sidebar_state cookie", () => {
   // The shell writes the bare boolean it has always written…
   assert.match(shell, /const SIDEBAR_COOKIE = "sidebar_state"/, "the cookie name is unchanged");
-  assert.match(
-    shell,
-    /SIDEBAR_COOKIE\}=\$\{next\}/,
-    "app-shell writes sidebar_state=<open>",
-  );
+  assert.match(shell, /SIDEBAR_COOKIE\}=\$\{next\}/, "app-shell writes sidebar_state=<open>");
   assert.doesNotMatch(shell, /collapsed\}:\$\{/, "the <collapsed>:<width> format is gone");
   // …and the layout reads both it and the format the reverted build left behind.
   assert.match(layout, /get\("sidebar_state"\)/, "the layout reads the cookie");
   assert.match(layout, /raw\.includes\(":"\)/, "the newer format is detected, not assumed");
-  assert.match(layout, /raw\.split\(":"\)\[0\] !== "true"/, "with a colon the first segment is collapsed");
+  assert.match(
+    layout,
+    /raw\.split\(":"\)\[0\] !== "true"/,
+    "with a colon the first segment is collapsed",
+  );
   assert.match(layout, /raw !== "false"/, "a bare value records whether the panel is open");
   assert.match(layout, /defaultSidebarOpen=/, "the fold is passed to the chrome");
   assert.match(chrome, /defaultSidebarOpen = true/, "chrome owns the default fold");
-  assert.match(chrome, /defaultSidebarOpen=\{defaultSidebarOpen\}/, "chrome forwards it to the shell");
+  assert.match(
+    chrome,
+    /defaultSidebarOpen=\{defaultSidebarOpen\}/,
+    "chrome forwards it to the shell",
+  );
   // The fold is owned by AppFrame state, seeded from the server-read cookie, so
   // the first paint already matches the user's choice; no second source of truth.
-  assert.match(shell, /useState\(defaultSidebarOpen\)/, "the fold starts from the server-rendered default");
-  assert.match(shell, /SIDEBAR_COOKIE\}=\$\{expanded\}/, "the mount effect mirrors the resolved fold");
+  assert.match(
+    shell,
+    /useState\(defaultSidebarOpen\)/,
+    "the fold starts from the server-rendered default",
+  );
+  assert.match(
+    shell,
+    /SIDEBAR_COOKIE\}=\$\{expanded\}/,
+    "the mount effect mirrors the resolved fold",
+  );
   // The reverted props must not survive anywhere.
   for (const [name, text] of [
     ["app-shell", shell],
     ["chrome", chrome],
     ["layout", layout],
   ] as const) {
-    assert.doesNotMatch(text, /defaultSidebarCollapsed|defaultSidebarWidth/, `${name}: Hairline props are gone`);
+    assert.doesNotMatch(
+      text,
+      /defaultSidebarCollapsed|defaultSidebarWidth/,
+      `${name}: Hairline props are gone`,
+    );
   }
 });
 
@@ -319,8 +336,16 @@ test("the chrome keeps the shell's route callbacks wired", () => {
     assert.match(chrome, new RegExp(`${prop}=`), `chrome must pass ${prop} to AppFrame`);
   }
   assert.match(shell, /onAddMock: \(\) => void;/, "the shell owns the Log-a-mock action");
-  assert.doesNotMatch(shell, /onOpenSettings|onOpenTrash/, "Settings/Trash route through the shell's own go()");
-  assert.match(sidebar, /onGoTo: \(next: "settings"\) => void;/, "Trash joined the System group; the footer routes Settings only");
+  assert.doesNotMatch(
+    shell,
+    /onOpenSettings|onOpenTrash/,
+    "Settings/Trash route through the shell's own go()",
+  );
+  assert.match(
+    sidebar,
+    /onGoTo: \(next: "settings"\) => void;/,
+    "Trash joined the System group; the footer routes Settings only",
+  );
 });
 
 test("the app header carries the universal two-crumb trail", () => {
@@ -334,12 +359,12 @@ test("the app header carries the universal two-crumb trail", () => {
       header.indexOf("<Breadcrumb") < header.indexOf("ml-auto flex"),
     "the trail sits between the nav trigger and the controls",
   );
-  assert.doesNotMatch(shell, /aria-label="Breadcrumb"/, "no second breadcrumb landmark in the shell");
   assert.doesNotMatch(
     shell,
-    /px-3 pt-3 sm:px-5/,
-    "the separate where-you-are strip is gone",
+    /aria-label="Breadcrumb"/,
+    "no second breadcrumb landmark in the shell",
   );
+  assert.doesNotMatch(shell, /px-3 pt-3 sm:px-5/, "the separate where-you-are strip is gone");
   assert.match(
     shell,
     /\{ label: "Workspace", href: VIEW_HREF\.dashboard, hideOnPhone: true \}/,
@@ -358,13 +383,25 @@ test("the breadcrumb speaks the Hyperblur grammar in house tokens", () => {
   assert.match(breadcrumb, /aria-current="page"/, "the last crumb is the page");
   assert.match(breadcrumb, /brc-label/, "labels truncate through the width var");
   assert.match(breadcrumb, /brc-link/, "links carry the hover underline sweep");
-  assert.match(breadcrumb, /m4\.5 2\.5 3\.5 3\.5-3\.5 3\.5/, "the separator is the Hyperblur chevron");
-  assert.match(breadcrumb, /@container \(max-width: 359px\)/, "labels shrink under a 359px container");
+  assert.match(
+    breadcrumb,
+    /m4\.5 2\.5 3\.5 3\.5-3\.5 3\.5/,
+    "the separator is the Hyperblur chevron",
+  );
+  assert.match(
+    breadcrumb,
+    /@container \(max-width: 359px\)/,
+    "labels shrink under a 359px container",
+  );
   // The header hands the trail a hideOnPhone crumb: the li (link AND chevron
   // together) drops below sm through a variant, never a JS viewport read, so
   // the first paint is already right.
   assert.match(breadcrumb, /hideOnPhone\?: boolean/, "a crumb can opt out below sm");
-  assert.match(breadcrumb, /item\.hideOnPhone \? " max-sm:hidden" : ""/, "the opt-out is the max-sm variant on the li");
+  assert.match(
+    breadcrumb,
+    /item\.hideOnPhone \? " max-sm:hidden" : ""/,
+    "the opt-out is the max-sm variant on the li",
+  );
   assert.doesNotMatch(breadcrumb, /useIsMobile/, "the fold is CSS, not a viewport hook");
   assert.doesNotMatch(breadcrumb, /#[0-9a-fA-F]{3,8}\b/, "no hardcoded hexes — tokens only");
 });

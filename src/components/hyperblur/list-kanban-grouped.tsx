@@ -28,8 +28,10 @@ export interface KanbanGroup {
   done?: boolean;
 }
 
-export interface ListKanbanGroupedProps
-  extends Omit<React.HTMLAttributes<HTMLDivElement>, "children" | "onChange"> {
+export interface ListKanbanGroupedProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "children" | "onChange"
+> {
   groups?: KanbanGroup[];
   tasks?: KanbanTask[];
   defaultTasks?: KanbanTask[];
@@ -314,8 +316,7 @@ export function ListKanbanGrouped({
     [tasks, onChange],
   );
 
-  const pageTop = (el: HTMLElement) =>
-    el.getBoundingClientRect().top + window.scrollY;
+  const pageTop = (el: HTMLElement) => el.getBoundingClientRect().top + window.scrollY;
 
   React.useLayoutEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -329,24 +330,16 @@ export function ListKanbanGrouped({
         const a = tops.current.get(id);
         const b = next.get(id);
         if (a === undefined || b === undefined || Math.abs(a - b) < 1) return;
-        el.animate(
-          [
-            { transform: `translateY(${a - b}px)` },
-            { transform: "translateY(0)" },
-          ],
-          { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-        );
+        el.animate([{ transform: `translateY(${a - b}px)` }, { transform: "translateY(0)" }], {
+          duration: 260,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        });
       });
     }
     tops.current = next;
   });
 
-  const move = (
-    id: string,
-    group: string,
-    index: number,
-    source: KanbanTask[] = list,
-  ) => {
+  const move = (id: string, group: string, index: number, source: KanbanTask[] = list) => {
     const item = source.find((t) => t.id === id);
     if (!item) return source;
     const rest = source.filter((t) => t.id !== id);
@@ -368,10 +361,7 @@ export function ListKanbanGrouped({
     return rest;
   };
 
-  const onPointerDown = (
-    e: React.PointerEvent<HTMLButtonElement>,
-    id: string,
-  ) => {
+  const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>, id: string) => {
     if (e.button !== 0) return;
     const row = rowRefs.current.get(id);
     if (!row) return;
@@ -395,9 +385,7 @@ export function ListKanbanGrouped({
       if (e.clientY >= r.top && e.clientY <= r.bottom) target = gid;
     });
     if (!collapsed.includes(target)) {
-      const members = list.filter(
-        (t) => t.group === target && t.id !== info.id,
-      );
+      const members = list.filter((t) => t.group === target && t.id !== info.id);
       index = members.length;
       for (let k = 0; k < members.length; k++) {
         const el = rowRefs.current.get(members[k].id);
@@ -408,20 +396,13 @@ export function ListKanbanGrouped({
           break;
         }
       }
-    } else
-      index = list.filter((t) => t.group === target && t.id !== info.id).length;
+    } else index = list.filter((t) => t.group === target && t.id !== info.id).length;
     const current = list.filter((t) => t.group === target && t.id !== info.id);
     const item = list.find((t) => t.id === info.id);
     const currentIndex =
-      item && item.group === target
-        ? list.filter((t) => t.group === target).indexOf(item)
-        : -1;
+      item && item.group === target ? list.filter((t) => t.group === target).indexOf(item) : -1;
     let next = list;
-    if (
-      item &&
-      (item.group !== target || currentIndex !== index) &&
-      index <= current.length
-    ) {
+    if (item && (item.group !== target || currentIndex !== index) && index <= current.length) {
       next = move(info.id, target, index);
       commit(next);
     }
@@ -437,15 +418,11 @@ export function ListKanbanGrouped({
       const g = groups.find((x) => x.id === t?.group);
       if (t && g) setMessage(`${t.title} dropped in ${g.label}`);
       const row = rowRefs.current.get(info.id);
-      if (
-        row &&
-        drag &&
-        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ) {
-        row.animate(
-          [{ transform: `translateY(${drag.dy}px)` }, { transform: "translateY(0)" }],
-          { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-        );
+      if (row && drag && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        row.animate([{ transform: `translateY(${drag.dy}px)` }, { transform: "translateY(0)" }], {
+          duration: 240,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        });
       }
     }
     setDrag(null);
@@ -454,9 +431,7 @@ export function ListKanbanGrouped({
   const keyMove = (id: string, dir: number) => {
     const t = list.find((x) => x.id === id);
     if (!t) return;
-    const order = groups
-      .map((g) => g.id)
-      .filter((g) => !collapsed.includes(g) || g === t.group);
+    const order = groups.map((g) => g.id).filter((g) => !collapsed.includes(g) || g === t.group);
     const members = list.filter((x) => x.group === t.group);
     const idx = members.indexOf(t);
     let group = t.group;
@@ -470,8 +445,7 @@ export function ListKanbanGrouped({
     const next = move(id, group, index);
     commit(next);
     const g = groups.find((x) => x.id === group);
-    const pos =
-      next.filter((x) => x.group === group).findIndex((x) => x.id === id) + 1;
+    const pos = next.filter((x) => x.group === group).findIndex((x) => x.id === id) + 1;
     setMessage(`${t.title}, ${g?.label ?? group}, position ${pos}`);
     requestAnimationFrame(() => handleRefs.current.get(id)?.focus());
   };
@@ -541,9 +515,7 @@ export function ListKanbanGrouped({
               className="hb-wi7-gh"
               aria-expanded={!isCollapsed}
               onClick={() =>
-                setCollapsed((c) =>
-                  c.includes(g.id) ? c.filter((x) => x !== g.id) : [...c, g.id],
-                )
+                setCollapsed((c) => (c.includes(g.id) ? c.filter((x) => x !== g.id) : [...c, g.id]))
               }
             >
               <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
@@ -567,12 +539,9 @@ export function ListKanbanGrouped({
                 >
                   {over ? "Over limit" : `${items.length}/${g.limit}`}
                   <i aria-hidden="true">
-                    {Array.from(
-                      { length: Math.max(g.limit, items.length) },
-                      (_, k) => (
-                        <b key={k} data-on={k < items.length} />
-                      ),
-                    )}
+                    {Array.from({ length: Math.max(g.limit, items.length) }, (_, k) => (
+                      <b key={k} data-on={k < items.length} />
+                    ))}
                   </i>
                 </span>
               ) : null}
@@ -616,35 +585,17 @@ export function ListKanbanGrouped({
                             }
                           }}
                         >
-                          <svg
-                            width="8"
-                            height="14"
-                            viewBox="0 0 8 14"
-                            aria-hidden="true"
-                          >
+                          <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true">
                             {[2, 7, 12].map((y) => (
                               <React.Fragment key={y}>
-                                <circle
-                                  cx="2"
-                                  cy={y}
-                                  r="1.2"
-                                  fill="currentColor"
-                                />
-                                <circle
-                                  cx="6"
-                                  cy={y}
-                                  r="1.2"
-                                  fill="currentColor"
-                                />
+                                <circle cx="2" cy={y} r="1.2" fill="currentColor" />
+                                <circle cx="6" cy={y} r="1.2" fill="currentColor" />
                               </React.Fragment>
                             ))}
                           </svg>
                         </button>
                         {t.leading ? (
-                          <span
-                            className="hb-wi7-ld"
-                            onClick={(e) => e.stopPropagation()}
-                          >
+                          <span className="hb-wi7-ld" onClick={(e) => e.stopPropagation()}>
                             {t.leading}
                           </span>
                         ) : null}
@@ -663,16 +614,12 @@ export function ListKanbanGrouped({
                           ) : (
                             <span className="hb-wi7-tt">{t.title}</span>
                           )}
-                          {t.chips ? (
-                            <span className="hb-wi7-chips">{t.chips}</span>
-                          ) : null}
+                          {t.chips ? <span className="hb-wi7-chips">{t.chips}</span> : null}
                         </span>
                         <span className="hb-wi7-mt">
                           {t.meta}
                           {t.actions ? (
-                            <span onClick={(e) => e.stopPropagation()}>
-                              {t.actions}
-                            </span>
+                            <span onClick={(e) => e.stopPropagation()}>{t.actions}</span>
                           ) : null}
                         </span>
                       </li>

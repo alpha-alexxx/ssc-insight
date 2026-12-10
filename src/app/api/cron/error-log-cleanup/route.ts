@@ -37,10 +37,8 @@ export const GET = defineRoute(
   { auth: "public", rateLimit: false, kind: "read" },
   async ({ request }) => {
     const expected = envTrimmed(serverEnv(), "CRON_SECRET");
-    if (!expected)
-      throw new RequestError("Cleanup is not configured on this deployment.", 503);
-    if (!secretMatches(bearerToken(request), expected))
-      throw new RequestError("Unauthorized", 401);
+    if (!expected) throw new RequestError("Cleanup is not configured on this deployment.", 503);
+    if (!secretMatches(bearerToken(request), expected)) throw new RequestError("Unauthorized", 401);
 
     const result = await purgeResolvedErrorLogs();
     return { data: result };

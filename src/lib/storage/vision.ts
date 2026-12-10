@@ -35,10 +35,7 @@ function unavailable(): AiError {
   );
 }
 
-export async function resolveImageIds(
-  userId: string,
-  ids: readonly string[],
-): Promise<string[]> {
+export async function resolveImageIds(userId: string, ids: readonly string[]): Promise<string[]> {
   if (!ids.length) return [];
 
   const records = await getOwnedFiles(userId, ids);
@@ -64,9 +61,7 @@ export async function resolveImageIds(
       // A 404 (swept) and an outage are both "this turn cannot include it".
       throw unavailable();
     }
-    urls.push(
-      `data:${record.contentType};${BASE64},${Buffer.from(bytes).toString(BASE64)}`,
-    );
+    urls.push(`data:${record.contentType};${BASE64},${Buffer.from(bytes).toString(BASE64)}`);
   }
   return urls;
 }

@@ -52,10 +52,7 @@ const PILL =
  * real anchors while reading as buttons.
  */
 export const LINK_BUTTON = {
-  primary: cn(
-    PILL,
-    "bg-primary px-6 py-3 text-[15px] text-primary-foreground hover:bg-primary/90",
-  ),
+  primary: cn(PILL, "bg-primary px-6 py-3 text-[15px] text-primary-foreground hover:bg-primary/90"),
   ghost: cn(
     PILL,
     "px-4 py-3 text-[15px] text-muted-foreground hover:bg-accent hover:text-foreground",

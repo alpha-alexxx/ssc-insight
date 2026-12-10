@@ -29,10 +29,7 @@ export const TOOL_AI_DEADLINE_MS = 110_000;
 export const PLAN_IMPORT_AI_DEADLINE_MS = 110_000;
 
 /** The combined signal handed to the provider: client disconnect OR deadline. */
-export function combinedSignal(
-  requestSignal: AbortSignal,
-  deadline: AbortSignal,
-) {
+export function combinedSignal(requestSignal: AbortSignal, deadline: AbortSignal) {
   return AbortSignal.any([requestSignal, deadline]);
 }
 
@@ -51,7 +48,5 @@ export function classifyDeadlineError(
 ): unknown {
   if (requestSignal.aborted || !deadline.aborted) return error;
   if (error instanceof AiError && error.code !== "AI_ABORTED") return error;
-  return error instanceof AiError && error.code === "AI_TIMEOUT"
-    ? error
-    : aiTimeout();
+  return error instanceof AiError && error.code === "AI_TIMEOUT" ? error : aiTimeout();
 }

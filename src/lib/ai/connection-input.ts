@@ -76,9 +76,7 @@ type NormalisedConnection = Omit<
  * they intentionally retain the old OpenAI-compatible Chat Completions shape.
  * New clients always submit their selected protocol explicitly.
  */
-export function normaliseAiConnectionInput(
-  input: RawConnection,
-): NormalisedConnection {
+export function normaliseAiConnectionInput(input: RawConnection): NormalisedConnection {
   const protocol = input.protocol ?? "openai-chat";
   const endpoint = input.generationPath
     ? {
@@ -96,8 +94,7 @@ export function normaliseAiConnectionInput(
     protocol,
     // Legacy payloads always used Bearer auth, including secured local proxies.
     authMode: input.authMode ?? "bearer",
-    generationPath:
-      endpoint.generationPath || generationPathFor(protocol),
+    generationPath: endpoint.generationPath || generationPathFor(protocol),
     modelsPath,
     jsonMode: input.jsonMode ?? true,
     allowHttp: input.allowHttp ?? false,
@@ -108,10 +105,7 @@ export function normaliseAiConnectionInput(
   };
 }
 
-function connectionPolicy(
-  value: RawConnection,
-  ctx: z.RefinementCtx,
-) {
+function connectionPolicy(value: RawConnection, ctx: z.RefinementCtx) {
   const preset = providerPreset(value.provider);
   const local = preset?.local === true;
   if ((value.allowPrivate || value.allowHttp) && !local) {

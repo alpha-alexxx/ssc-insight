@@ -1,11 +1,6 @@
 import { z } from "zod";
 import { apiError, ok, readBody, RequestError } from "@/lib/api";
-import {
-  AiError,
-  aiNotConfigured,
-  aiProviderError,
-  aiRateLimited,
-} from "@/lib/ai/errors";
+import { AiError, aiNotConfigured, aiProviderError, aiRateLimited } from "@/lib/ai/errors";
 import { parsePlanDraft } from "@/lib/ai/plan-extraction";
 import {
   MAX_EXTRACT_CHARS,
@@ -28,10 +23,7 @@ import { requireUser } from "@/lib/auth/require-user";
 import { captureServerError } from "@/lib/error-capture";
 import type { AccountUser } from "@/lib/auth/session-policy";
 import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
-import {
-  assertFileSize,
-  extractDocumentText,
-} from "@/lib/plans/documents";
+import { assertFileSize, extractDocumentText } from "@/lib/plans/documents";
 import { getObject } from "@/lib/storage/client";
 import { getOwnedFile, setExtractionState } from "@/lib/storage/store";
 
@@ -93,11 +85,7 @@ export async function POST(request: Request) {
     if (!resolved) throw aiNotConfigured();
     const config = resolved.config;
     const hasPersonalKey = resolved.source === "user";
-    const limit = await consumeRateLimit(
-      "ai",
-      requestIdentity(userId, request),
-      hasPersonalKey,
-    );
+    const limit = await consumeRateLimit("ai", requestIdentity(userId, request), hasPersonalKey);
     if (limit.outcome === "denied") throw aiRateLimited(limit.retryAfter);
 
     const body = bodySchema.parse(await readBody(request, 8 * 1024));
@@ -106,19 +94,13 @@ export async function POST(request: Request) {
     // indistinguishable from a swept one, which is the correct answer to both.
     const file = await getOwnedFile(userId, body.fileId);
     if (!file || file.source !== "schedule")
-      throw new RequestError(
-        "That document is no longer available. Upload it again.",
-        404,
-      );
+      throw new RequestError("That document is no longer available. Upload it again.", 404);
 
     let bytes: Uint8Array;
     try {
       bytes = await getObject(file.objectKey);
     } catch {
-      throw new RequestError(
-        "That document is no longer in cloud storage. Upload it again.",
-        404,
-      );
+      throw new RequestError("That document is no longer in cloud storage. Upload it again.", 404);
     }
     // The sweep's one protection: while this is `pending` the source is not a
     // candidate for deletion.

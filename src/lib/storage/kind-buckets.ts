@@ -18,13 +18,7 @@ import type { CloudKindSummary } from "./file-view";
  * test asserts the two lists are exhaustive and disjoint.
  */
 
-export const CLOUD_BUCKETS = [
-  "documents",
-  "images",
-  "videos",
-  "audio",
-  "others",
-] as const;
+export const CLOUD_BUCKETS = ["documents", "images", "videos", "audio", "others"] as const;
 
 export type CloudBucket = (typeof CLOUD_BUCKETS)[number];
 
@@ -71,9 +65,7 @@ export const BUCKETED_KINDS: readonly CloudFileKind[] = CLOUD_BUCKETS.flatMap(
 );
 
 const KIND_TO_BUCKET = new Map<string, CloudBucket>(
-  CLOUD_BUCKETS.flatMap((bucket) =>
-    BUCKET_KINDS[bucket].map((kind) => [kind, bucket] as const),
-  ),
+  CLOUD_BUCKETS.flatMap((bucket) => BUCKET_KINDS[bucket].map((kind) => [kind, bucket] as const)),
 );
 
 const KIND_SET = new Set<string>(BUCKETED_KINDS);

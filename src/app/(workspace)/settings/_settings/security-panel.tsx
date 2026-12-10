@@ -43,13 +43,7 @@ import { toast } from "@/components/toast-stack";
  * instead of pretending an Off state it cannot verify.
  */
 
-export function SecurityPanel({
-  userName,
-  userEmail,
-}: {
-  userName: string;
-  userEmail: string;
-}) {
+export function SecurityPanel({ userName, userEmail }: { userName: string; userEmail: string }) {
   const { user, actions } = useAuthSecurity();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [enrollOpen, setEnrollOpen] = useState(false);
@@ -63,11 +57,7 @@ export function SecurityPanel({
   return (
     <div className={cn("space-y-4")}>
       {/* ── Account Identity Card ── */}
-      <PanelCard
-        icon="user"
-        title="This account"
-        description="Who you are signed in as, and how."
-      >
+      <PanelCard icon="user" title="This account" description="Who you are signed in as, and how.">
         <div
           className={cn(
             "flex flex-col justify-between gap-4 rounded-xl border border-border/60",
@@ -87,14 +77,10 @@ export function SecurityPanel({
             </div>
 
             <div className={cn("min-w-0 flex-1")}>
-              <p
-                className={cn("truncate text-sm font-semibold text-foreground")}
-              >
+              <p className={cn("truncate text-sm font-semibold text-foreground")}>
                 {name || "Private workspace"}
               </p>
-              <p
-                className={cn("mt-0.5 truncate text-xs text-muted-foreground")}
-              >
+              <p className={cn("mt-0.5 truncate text-xs text-muted-foreground")}>
                 {email || "Account email unavailable"}
               </p>
 
@@ -103,28 +89,16 @@ export function SecurityPanel({
                   Google
                 </Badge>
                 {email && user?.emailVerified === false ? (
-                  <Badge
-                    tone="warning"
-                    outline
-                    icon={<PlainIcon name="mail" size={12} />}
-                  >
+                  <Badge tone="warning" outline icon={<PlainIcon name="mail" size={12} />}>
                     Email unverified
                   </Badge>
                 ) : email && user?.emailVerified === true ? (
-                  <Badge
-                    tone="success"
-                    outline
-                    icon={<PlainIcon name="check" size={12} />}
-                  >
+                  <Badge tone="success" outline icon={<PlainIcon name="check" size={12} />}>
                     Email verified
                   </Badge>
                 ) : null}
                 {twoFactorEnabled === true && (
-                  <Badge
-                    tone="success"
-                    outline
-                    icon={<PlainIcon name="lock" size={12} />}
-                  >
+                  <Badge tone="success" outline icon={<PlainIcon name="lock" size={12} />}>
                     2FA active
                   </Badge>
                 )}
@@ -135,11 +109,7 @@ export function SecurityPanel({
       </PanelCard>
 
       {/* ── Password Card ── */}
-      <PanelCard
-        icon="shield"
-        title="Password"
-        description="For accounts that sign in with email."
-      >
+      <PanelCard icon="shield" title="Password" description="For accounts that sign in with email.">
         <div
           className={cn(
             "flex flex-col justify-between gap-4 rounded-xl border border-border/60",
@@ -159,24 +129,17 @@ export function SecurityPanel({
               <p className={cn("text-xs font-semibold text-foreground")}>
                 Email &amp; password credentials
               </p>
-              <p
-                className={cn("text-xs leading-relaxed text-muted-foreground")}
-              >
-                Confirm a change with your current password, or with a code
-                emailed to your account address — the emailed code also sets a{" "}
-                <span className={cn("font-medium text-foreground")}>first</span>{" "}
-                password on a Google-only account. It adds an email way in;
-                Google sign-in stays.
+              <p className={cn("text-xs leading-relaxed text-muted-foreground")}>
+                Confirm a change with your current password, or with a code emailed to your account
+                address — the emailed code also sets a{" "}
+                <span className={cn("font-medium text-foreground")}>first</span> password on a
+                Google-only account. It adds an email way in; Google sign-in stays.
               </p>
             </div>
           </div>
 
           <div className={cn("flex shrink-0 items-center sm:pl-2")}>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPasswordOpen(true)}
-            >
+            <Button variant="outline" size="sm" onClick={() => setPasswordOpen(true)}>
               Set or change password
             </Button>
           </div>
@@ -206,11 +169,7 @@ export function SecurityPanel({
                   : "border-border/70 bg-background text-muted-foreground",
               )}
             >
-              <PlainIcon
-                name="lock"
-                size={16}
-                tone={twoFactorEnabled ? "success" : "muted"}
-              />
+              <PlainIcon name="lock" size={16} tone={twoFactorEnabled ? "success" : "muted"} />
             </span>
 
             <div className={cn("min-w-0 flex-1 space-y-1")}>
@@ -228,21 +187,12 @@ export function SecurityPanel({
               </div>
 
               {twoFactorEnabled == null ? (
-                <p
-                  className={cn(
-                    "text-xs leading-relaxed text-muted-foreground",
-                  )}
-                >
-                  Two-factor isn&apos;t available on this project&apos;s auth
-                  provider — the hosted auth service needs the two-factor plugin
-                  enabled first.
+                <p className={cn("text-xs leading-relaxed text-muted-foreground")}>
+                  Two-factor isn&apos;t available on this project&apos;s auth provider — the hosted
+                  auth service needs the two-factor plugin enabled first.
                 </p>
               ) : (
-                <p
-                  className={cn(
-                    "text-xs leading-relaxed text-muted-foreground",
-                  )}
-                >
+                <p className={cn("text-xs leading-relaxed text-muted-foreground")}>
                   {twoFactorEnabled
                     ? "On. Password sign-ins ask for an authenticator code; backup codes unlock a lost device."
                     : "Off. Password sign-ins only need the password. Adding an authenticator app protects the email path."}
@@ -252,25 +202,13 @@ export function SecurityPanel({
           </div>
 
           {twoFactorEnabled != null && (
-            <div
-              className={cn(
-                "flex shrink-0 flex-wrap items-center gap-2 sm:pl-2",
-              )}
-            >
+            <div className={cn("flex shrink-0 flex-wrap items-center gap-2 sm:pl-2")}>
               {twoFactorEnabled ? (
                 <>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setRegenerateOpen(true)}
-                  >
+                  <Button variant="outline" size="sm" onClick={() => setRegenerateOpen(true)}>
                     New backup codes
                   </Button>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => setDisableOpen(true)}
-                  >
+                  <Button variant="destructive" size="sm" onClick={() => setDisableOpen(true)}>
                     Turn off
                   </Button>
                 </>
@@ -325,8 +263,7 @@ export function SecurityPanel({
 /* ------------------------------------------------------------------ */
 
 function SessionsCard() {
-  const { sessions, sessionsBusy, actions, refreshSessions } =
-    useAuthSecurity();
+  const { sessions, sessionsBusy, actions, refreshSessions } = useAuthSecurity();
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [revokeError, setRevokeError] = useState("");
 
@@ -346,18 +283,10 @@ function SessionsCard() {
                   "flex items-center gap-3 rounded-xl border border-border/50 bg-muted/20 p-3",
                 )}
               >
-                <div
-                  className={cn("size-8 animate-pulse rounded-lg bg-muted")}
-                />
+                <div className={cn("size-8 animate-pulse rounded-lg bg-muted")} />
                 <div className={cn("flex-1 space-y-1.5")}>
-                  <div
-                    className={cn("h-3 w-32 animate-pulse rounded bg-muted")}
-                  />
-                  <div
-                    className={cn(
-                      "h-2.5 w-20 animate-pulse rounded bg-muted/70",
-                    )}
-                  />
+                  <div className={cn("h-3 w-32 animate-pulse rounded bg-muted")} />
+                  <div className={cn("h-2.5 w-20 animate-pulse rounded bg-muted/70")} />
                 </div>
               </div>
             ))}
@@ -402,32 +331,20 @@ function SessionsCard() {
                         "border border-border/70 bg-background text-muted-foreground shadow-2xs",
                       )}
                     >
-                      <PlainIcon
-                        name="computer"
-                        size={15}
-                        tone={idx === 0 ? "primary" : "muted"}
-                      />
+                      <PlainIcon name="computer" size={15} tone={idx === 0 ? "primary" : "muted"} />
                     </span>
 
                     <span className={cn("min-w-0 flex-1")}>
                       <span className={cn("flex flex-wrap items-center gap-2")}>
-                        <span
-                          className={cn(
-                            "truncate text-xs font-semibold text-foreground",
-                          )}
-                        >
+                        <span className={cn("truncate text-xs font-semibold text-foreground")}>
                           {describeDevice(session.userAgent)}
                         </span>
                       </span>
                       <span
-                        className={cn(
-                          "mt-0.5 block text-xs tabular-nums text-muted-foreground",
-                        )}
+                        className={cn("mt-0.5 block text-xs tabular-nums text-muted-foreground")}
                       >
                         {session.createdAt
-                          ? `Since ${new Date(
-                              session.createdAt,
-                            ).toLocaleDateString("en-IN", {
+                          ? `Since ${new Date(session.createdAt).toLocaleDateString("en-IN", {
                               day: "numeric",
                               month: "short",
                             })}`
@@ -442,20 +359,14 @@ function SessionsCard() {
                       "bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400",
                     )}
                   >
-                    <span
-                      className={cn("size-1.5 rounded-full bg-emerald-500")}
-                    />
+                    <span className={cn("size-1.5 rounded-full bg-emerald-500")} />
                     Active
                   </span>
                 </li>
               ))}
             </ul>
 
-            <div
-              className={cn(
-                "flex flex-wrap items-center justify-between gap-2 pt-0.5",
-              )}
-            >
+            <div className={cn("flex flex-wrap items-center justify-between gap-2 pt-0.5")}>
               <button
                 type="button"
                 disabled={sessionsBusy}
@@ -469,11 +380,7 @@ function SessionsCard() {
                 <span>Refresh list</span>
               </button>
 
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setRevokeOpen(true)}
-              >
+              <Button variant="outline" size="sm" onClick={() => setRevokeOpen(true)}>
                 Sign out other sessions
               </Button>
             </div>
@@ -494,11 +401,7 @@ function SessionsCard() {
         description="All sessions except this browser lose access immediately. Any device still open there must sign in again."
         footer={
           <>
-            <Button
-              variant="outline"
-              disabled={sessionsBusy}
-              onClick={() => setRevokeOpen(false)}
-            >
+            <Button variant="outline" disabled={sessionsBusy} onClick={() => setRevokeOpen(false)}>
               Cancel
             </Button>
             <Button
@@ -511,9 +414,7 @@ function SessionsCard() {
                     setRevokeOpen(false);
                     setRevokeError("");
                   } else {
-                    setRevokeError(
-                      result.failure ?? "Could not revoke sessions.",
-                    );
+                    setRevokeError(result.failure ?? "Could not revoke sessions.");
                   }
                 })();
               }}
@@ -698,11 +599,7 @@ function ChangePasswordDialog({
 
           {error ? <ErrorBanner message={error} /> : null}
 
-          <div
-            className={cn(
-              "flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end",
-            )}
-          >
+          <div className={cn("flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end")}>
             <Button type="button" variant="outline" onClick={close}>
               Cancel
             </Button>
@@ -736,11 +633,7 @@ function ChangePasswordDialog({
                   >
                     Code goes to
                   </p>
-                  <p
-                    className={cn(
-                      "truncate text-sm font-medium text-foreground",
-                    )}
-                  >
+                  <p className={cn("truncate text-sm font-medium text-foreground")}>
                     {email || "your account address"}
                   </p>
                 </div>
@@ -780,8 +673,7 @@ function ChangePasswordDialog({
                     "rounded-xl border border-border/50 bg-muted/20 px-3 py-2 text-xs leading-relaxed text-muted-foreground",
                   )}
                 >
-                  No password yet (Google-only account)? This same code sets
-                  your first password.
+                  No password yet (Google-only account)? This same code sets your first password.
                 </p>
               </div>
             </>
@@ -814,17 +706,12 @@ function ChangePasswordDialog({
                 )}
               >
                 <span className={cn("truncate text-muted-foreground")}>
-                  Code sent to{" "}
-                  <span className={cn("font-medium text-foreground")}>
-                    {email}
-                  </span>
+                  Code sent to <span className={cn("font-medium text-foreground")}>{email}</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setCodeStage("request")}
-                  className={cn(
-                    "shrink-0 font-medium text-primary hover:underline",
-                  )}
+                  className={cn("shrink-0 font-medium text-primary hover:underline")}
                 >
                   Resend
                 </button>
@@ -855,18 +742,11 @@ function ChangePasswordDialog({
 
               {error ? <ErrorBanner message={error} /> : null}
 
-              <div
-                className={cn(
-                  "flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end",
-                )}
-              >
+              <div className={cn("flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end")}>
                 <Button type="button" variant="outline" onClick={close}>
                   Cancel
                 </Button>
-                <Button
-                  type="submit"
-                  loading={resetForm.formState.isSubmitting}
-                >
+                <Button type="submit" loading={resetForm.formState.isSubmitting}>
                   Save password
                 </Button>
               </div>
@@ -998,11 +878,7 @@ function EnrollDialog({
               <p
                 className={cn(
                   "truncate text-xs font-medium",
-                  active
-                    ? "text-foreground"
-                    : done
-                      ? "text-primary"
-                      : "text-muted-foreground/60",
+                  active ? "text-foreground" : done ? "text-primary" : "text-muted-foreground/60",
                 )}
               >
                 {idx + 1}. {item.label}
@@ -1049,11 +925,7 @@ function EnrollDialog({
             autoFocus
           />
           {error ? <ErrorBanner message={error} /> : null}
-          <div
-            className={cn(
-              "flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end",
-            )}
-          >
+          <div className={cn("flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end")}>
             <Button type="button" variant="outline" onClick={close}>
               Cancel
             </Button>
@@ -1067,11 +939,7 @@ function EnrollDialog({
       {step === "scan" ? (
         <div className={cn("flex flex-col items-center gap-4")}>
           {qrDataUrl ? (
-            <div
-              className={cn(
-                "rounded-2xl border border-border/80 bg-muted/30 p-3 shadow-2xs",
-              )}
-            >
+            <div className={cn("rounded-2xl border border-border/80 bg-muted/30 p-3 shadow-2xs")}>
               {/* A QR code needs a light quiet zone to scan; bg-white is functional, not decorative. */}
               {/* eslint-disable-next-line @next/next/no-img-element -- locally generated QR data URL */}
               <img
@@ -1085,9 +953,7 @@ function EnrollDialog({
           {enrollment?.secret ? (
             <div className={cn("w-full space-y-1.5")}>
               <div className={cn("flex items-center justify-between")}>
-                <p className={cn("text-xs font-medium text-foreground")}>
-                  Secret key
-                </p>
+                <p className={cn("text-xs font-medium text-foreground")}>Secret key</p>
                 <button
                   type="button"
                   onClick={() => void copySecret()}
@@ -1116,11 +982,7 @@ function EnrollDialog({
 
           {error ? <ErrorBanner message={error} /> : null}
 
-          <div
-            className={cn(
-              "flex w-full flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end",
-            )}
-          >
+          <div className={cn("flex w-full flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end")}>
             <Button variant="outline" onClick={close}>
               Cancel
             </Button>
@@ -1145,19 +1007,9 @@ function EnrollDialog({
             }
           }}
         >
-          <CodeInput
-            label="Code"
-            length={6}
-            value={code}
-            onValueChange={setCode}
-            autoFocus
-          />
+          <CodeInput label="Code" length={6} value={code} onValueChange={setCode} autoFocus />
           {error ? <ErrorBanner message={error} /> : null}
-          <div
-            className={cn(
-              "flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end",
-            )}
-          >
+          <div className={cn("flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end")}>
             <Button type="button" variant="outline" onClick={close}>
               Cancel
             </Button>
@@ -1171,11 +1023,7 @@ function EnrollDialog({
       {step === "codes" ? (
         <div className={cn("flex flex-col gap-3.5")}>
           <BackupCodesGrid codes={enrollment?.backupCodes ?? []} />
-          <div
-            className={cn(
-              "flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-between",
-            )}
-          >
+          <div className={cn("flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-between")}>
             <Button
               type="button"
               variant="outline"
@@ -1246,11 +1094,7 @@ function DisableTwoFactorDialog({
           autoFocus
         />
         {error ? <ErrorBanner message={error} /> : null}
-        <div
-          className={cn(
-            "flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end",
-          )}
-        >
+        <div className={cn("flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end")}>
           <Button type="button" variant="outline" onClick={close}>
             Keep it on
           </Button>
@@ -1300,9 +1144,7 @@ function RegenerateCodesDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => (next ? onOpenChange(true) : close())}
-      title={
-        codes == null ? "Generate new backup codes?" : "Your new backup codes"
-      }
+      title={codes == null ? "Generate new backup codes?" : "Your new backup codes"}
       size="sm"
       description={
         codes == null
@@ -1339,11 +1181,7 @@ function RegenerateCodesDialog({
             autoFocus
           />
           {error ? <ErrorBanner message={error} /> : null}
-          <div
-            className={cn(
-              "flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end",
-            )}
-          >
+          <div className={cn("flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end")}>
             <Button type="button" variant="outline" onClick={close}>
               Cancel
             </Button>
@@ -1355,11 +1193,7 @@ function RegenerateCodesDialog({
       ) : (
         <div className={cn("flex flex-col gap-3.5")}>
           <BackupCodesGrid codes={codes} />
-          <div
-            className={cn(
-              "flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-between",
-            )}
-          >
+          <div className={cn("flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-between")}>
             <Button
               type="button"
               variant="outline"
@@ -1404,12 +1238,7 @@ function ErrorBanner({ message }: { message: string }) {
         "bg-destructive/10 px-3 py-2.5 text-xs leading-relaxed text-destructive",
       )}
     >
-      <PlainIcon
-        name="danger"
-        size={14}
-        tone="destructive"
-        className={cn("mt-0.5 shrink-0")}
-      />
+      <PlainIcon name="danger" size={14} tone="destructive" className={cn("mt-0.5 shrink-0")} />
       <span>{message}</span>
     </div>
   );
@@ -1423,8 +1252,7 @@ function BackupCodesGrid({ codes }: { codes: string[] }) {
           "rounded-xl border border-border bg-muted/40 px-3.5 py-3 text-xs text-muted-foreground",
         )}
       >
-        The provider didn&apos;t return backup codes — you can generate a set
-        later.
+        The provider didn&apos;t return backup codes — you can generate a set later.
       </div>
     );
   }
@@ -1440,9 +1268,7 @@ function BackupCodesGrid({ codes }: { codes: string[] }) {
               "bg-background/80 px-2.5 py-1.5 font-mono text-xs tabular-nums text-foreground",
             )}
           >
-            <span
-              className={cn("select-none text-xs text-muted-foreground/70")}
-            >
+            <span className={cn("select-none text-xs text-muted-foreground/70")}>
               {String(index + 1).padStart(2, "0")}
             </span>
             <span className={cn("select-all font-medium")}>{backup}</span>

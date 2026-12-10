@@ -176,40 +176,30 @@ export function resolvePatternFrom(
 /** The active tier's pattern; the combined "all" view anchors on the
  * exam's default (else primary) tier. */
 export function activeExamPattern(response: ExamsResponse): PatternShape | null {
-  const builtIn = response.builtIn.find(
-    (exam) => exam.id === response.activeExamId,
-  );
+  const builtIn = response.builtIn.find((exam) => exam.id === response.activeExamId);
   const tierId =
     response.activeTierId === ALL_TIERS_ID
       ? (builtIn?.defaultTierId ??
         builtIn?.primaryTierId ??
-        response.customExams.find(
-          (exam) => exam.id === response.activeExamId,
-        )?.tiers[0]?.id ??
+        response.customExams.find((exam) => exam.id === response.activeExamId)?.tiers[0]?.id ??
         response.activeTierId)
       : response.activeTierId;
   return resolvePatternFrom(response, response.activeExamId, tierId);
 }
 
 /** "SSC CGL · Tier 2 — Paper I" / "My Exam · Mains" for any attempt. */
-export function examTierLabel(
-  response: ExamsResponse,
-  examId: string,
-  tierId: string,
-): string {
+export function examTierLabel(response: ExamsResponse, examId: string, tierId: string): string {
   const examName =
     response.builtIn.find((exam) => exam.id === examId)?.name ??
     response.customExams.find((exam) => exam.id === examId)?.name;
-  if (tierId === ALL_TIERS_ID)
-    return examName ? `${examName} · All tiers` : "All tiers";
+  if (tierId === ALL_TIERS_ID) return examName ? `${examName} · All tiers` : "All tiers";
   const builtIn = response.builtIn.find((exam) => exam.id === examId);
   const tierLabel =
     builtIn?.tiers.find((t) => t.id === tierId)?.label ??
     (builtIn
       ? null
-      : response.customExams
-          .find((exam) => exam.id === examId)
-          ?.tiers.find((t) => t.id === tierId)?.label) ??
+      : response.customExams.find((exam) => exam.id === examId)?.tiers.find((t) => t.id === tierId)
+          ?.label) ??
     (tierId === "main" ? "Main" : tierId);
   return examName ? `${examName} · ${tierLabel}` : tierLabel;
 }
@@ -246,8 +236,7 @@ export function switcherEntries(response: ExamsResponse): SwitcherEntry[] {
     // enabled tier — the fine-grained pick lives in Settings.
     const tierId =
       response.activeExamId === examId &&
-      (response.activeTierId === ALL_TIERS_ID ||
-        tierIds.includes(response.activeTierId))
+      (response.activeTierId === ALL_TIERS_ID || tierIds.includes(response.activeTierId))
         ? response.activeTierId
         : tierIds[0]!;
     entries.push({
@@ -258,9 +247,7 @@ export function switcherEntries(response: ExamsResponse): SwitcherEntry[] {
       isCustom,
     });
   };
-  for (const exam of response.builtIn)
-    pushExam(exam.id, exam.name, false);
-  for (const exam of response.customExams)
-    pushExam(exam.id, exam.name, true);
+  for (const exam of response.builtIn) pushExam(exam.id, exam.name, false);
+  for (const exam of response.customExams) pushExam(exam.id, exam.name, true);
   return entries;
 }

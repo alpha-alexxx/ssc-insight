@@ -1,20 +1,10 @@
 "use client";
 
-import {
-  StreamingText,
-  AnswerActions,
-  type AnswerSource,
-} from "@/components/streaming-answer";
+import { StreamingText, AnswerActions, type AnswerSource } from "@/components/streaming-answer";
 import type { AiScreenContext, ChatAnswerVersion } from "@/lib/ai/client-types";
-import {
-  parseTaskSuggestions,
-  type TaskSuggestion,
-} from "@/lib/ai/task-suggestion";
+import { parseTaskSuggestions, type TaskSuggestion } from "@/lib/ai/task-suggestion";
 import { ResponseVersions } from "@/components/response-versions";
-import {
-  SelectionActions,
-  type SelectionRequest,
-} from "@/components/selection-actions";
+import { SelectionActions, type SelectionRequest } from "@/components/selection-actions";
 import { Button } from "@/components/button";
 import { ThinkingTrace } from "@/components/thinking-trace";
 import { ThinkingIndicator } from "@/components/thinking-indicator";
@@ -46,9 +36,7 @@ export interface AskMessageProps {
   message: {
     id: string;
     role: "user" | "assistant";
-    content:
-      | string
-      | Array<string | { type: "citation"; label: string; href?: string }>;
+    content: string | Array<string | { type: "citation"; label: string; href?: string }>;
     at?: string;
     model?: string;
     reasoning?: string;
@@ -82,9 +70,7 @@ const clock = (iso?: string) => {
 };
 
 /** Streams one passage's rewrite; a failed request makes the pill offer Try again. */
-async function* rewritePassage(
-  request: SelectionRequest,
-): AsyncIterable<string> {
+async function* rewritePassage(request: SelectionRequest): AsyncIterable<string> {
   const answer = await api<{ text: string }>("/api/ai/rewrite", {
     method: "POST",
     signal: request.signal,
@@ -145,9 +131,7 @@ function AssistantTurn({
     typeof message.content === "string"
       ? message.content
       : message.content
-          .map((segment) =>
-            typeof segment === "string" ? segment : segment.label,
-          )
+          .map((segment) => (typeof segment === "string" ? segment : segment.label))
           .join("");
   const steps = message.reasoning
     ? message.reasoning
@@ -186,10 +170,7 @@ function AssistantTurn({
           ]}
           onAction={rewritePassage}
           placeholder="Describe an edit"
-          className={cn(
-            "text-[14px] leading-[1.65] text-foreground",
-            markdownColumnClass,
-          )}
+          className={cn("text-[14px] leading-[1.65] text-foreground", markdownColumnClass)}
         />
       ) : (
         <StreamingText
@@ -213,12 +194,8 @@ function AssistantTurn({
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
             {[
-              suggestion.dueDate
-                ? `Due ${shortDate(suggestion.dueDate)}`
-                : null,
-              suggestion.priority !== "normal"
-                ? `${suggestion.priority} priority`
-                : null,
+              suggestion.dueDate ? `Due ${shortDate(suggestion.dueDate)}` : null,
+              suggestion.priority !== "normal" ? `${suggestion.priority} priority` : null,
               suggestion.status
                 ? suggestion.status === "in_progress"
                   ? "starts in progress"
@@ -230,9 +207,7 @@ function AssistantTurn({
               .join(" · ") || "Review the date and details before adding it."}
           </p>
           {suggestion.urlRemovedReason ? (
-            <p className="mt-2 text-xs text-warning">
-              {suggestion.urlRemovedReason}
-            </p>
+            <p className="mt-2 text-xs text-warning">{suggestion.urlRemovedReason}</p>
           ) : null}
           <Button
             type="button"
@@ -255,20 +230,12 @@ function AssistantTurn({
   if (!hasAnswer && !live && !message.reasoning) return null;
 
   return (
-    <article
-      aria-label="Coach reply"
-      className="group/turn flex w-full flex-col"
-    >
+    <article aria-label="Coach reply" className="group/turn flex w-full flex-col">
       <header className="mb-1.5 flex items-center gap-x-2 gap-y-0.5">
-        <span className="text-[12px] font-medium leading-none text-muted-foreground/90">
-          Coach
-        </span>
+        <span className="text-[12px] font-medium leading-none text-muted-foreground/90">Coach</span>
         {time ? (
           <>
-            <span
-              aria-hidden="true"
-              className="text-[11px] text-muted-foreground/50"
-            >
+            <span aria-hidden="true" className="text-[11px] text-muted-foreground/50">
               ·
             </span>
             <span className="text-[11px] tabular-nums leading-none text-muted-foreground/80">
@@ -283,11 +250,7 @@ function AssistantTurn({
           variant="reasoning"
           status={live && !hasAnswer ? "running" : "done"}
           startedAt={message.reasoningStartedAt}
-          duration={
-            message.reasoningSeconds
-              ? message.reasoningSeconds * 1000
-              : undefined
-          }
+          duration={message.reasoningSeconds ? message.reasoningSeconds * 1000 : undefined}
           steps={steps}
           className="mb-2 text-[12.5px] [&_svg]:size-3.5"
         />
@@ -296,11 +259,7 @@ function AssistantTurn({
       {live && !hasAnswer && !message.reasoning ? (
         <ThinkingIndicator
           variant="orbit"
-          label={
-            phase === "thinking"
-              ? "Thinking it through"
-              : "Reading your workspace"
-          }
+          label={phase === "thinking" ? "Thinking it through" : "Reading your workspace"}
           startedAt={waitingSince}
         />
       ) : hasAnswer ? (

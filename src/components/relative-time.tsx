@@ -33,7 +33,8 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-export const toTime = (d: DateLike) => (d instanceof Date ? d.getTime() : typeof d === "number" ? d : new Date(d).getTime());
+export const toTime = (d: DateLike) =>
+  d instanceof Date ? d.getTime() : typeof d === "number" ? d : new Date(d).getTime();
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -41,7 +42,13 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export function formatDate(d: DateLike, locales?: string | string[]) {
   const t = new Date(toTime(d));
   const sameYear = t.getFullYear() === new Date().getFullYear();
-  if (locales) return t.toLocaleDateString(locales, sameYear ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" });
+  if (locales)
+    return t.toLocaleDateString(
+      locales,
+      sameYear
+        ? { day: "numeric", month: "short" }
+        : { day: "numeric", month: "short", year: "numeric" },
+    );
   return `${t.getDate()} ${MONTHS[t.getMonth()]}${sameYear ? "" : ` ${t.getFullYear()}`}`;
 }
 
@@ -50,7 +57,8 @@ type Parts = { n: number | null; unit: string; next: number };
 function parts(at: number, now: number, justNow: string, locales?: string | string[]): Parts {
   const ago = Math.max(0, now - at);
   if (ago < MINUTE) return { n: null, unit: justNow, next: MINUTE - ago };
-  if (ago < HOUR) return { n: Math.floor(ago / MINUTE), unit: "min ago", next: MINUTE - (ago % MINUTE) };
+  if (ago < HOUR)
+    return { n: Math.floor(ago / MINUTE), unit: "min ago", next: MINUTE - (ago % MINUTE) };
   if (ago < DAY) {
     const h = Math.floor(ago / HOUR);
     return { n: h, unit: h === 1 ? "hour ago" : "hours ago", next: HOUR - (ago % HOUR) };
@@ -64,9 +72,20 @@ function parts(at: number, now: number, justNow: string, locales?: string | stri
 
 const subscribeMounted = () => () => {};
 
-export function RelativeTime({ date, prefix, justNow = "just now", locales, className = "", ...props }: RelativeTimeProps) {
+export function RelativeTime({
+  date,
+  prefix,
+  justNow = "just now",
+  locales,
+  className = "",
+  ...props
+}: RelativeTimeProps) {
   const at = toTime(date);
-  const mounted = React.useSyncExternalStore(subscribeMounted, () => true, () => false);
+  const mounted = React.useSyncExternalStore(
+    subscribeMounted,
+    () => true,
+    () => false,
+  );
   const [now, setNow] = React.useState(() => Date.now());
   const p = parts(at, mounted ? now : at + 8 * DAY, justNow, locales);
 
@@ -86,7 +105,10 @@ export function RelativeTime({ date, prefix, justNow = "just now", locales, clas
   return (
     <time
       dateTime={iso}
-      title={new Date(at).toLocaleString(locales ?? "en-GB", { dateStyle: "medium", timeStyle: "short" })}
+      title={new Date(at).toLocaleString(locales ?? "en-GB", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      })}
       className={`inline-flex items-baseline whitespace-nowrap tabular-nums ${className}`}
       {...props}
     >

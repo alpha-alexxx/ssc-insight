@@ -13,10 +13,7 @@
  * requests are denied — never enabled with CORS Allow headers.
  */
 
-export function isSameOrigin(
-  originHeader: string | null,
-  host: string | null,
-): boolean {
+export function isSameOrigin(originHeader: string | null, host: string | null): boolean {
   if (!originHeader) return true; // Non-browser clients may omit Origin entirely.
   if (!host) return false;
   let originUrl: URL;

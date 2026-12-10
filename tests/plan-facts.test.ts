@@ -15,10 +15,7 @@ const source = studyPlanSchema.parse(planJson);
 const plan = buildLandingPlan(source.daily_targets, source.phases);
 
 test("task count comes from the rows, not the declared total", () => {
-  const rows = source.daily_targets.reduce(
-    (sum, day) => sum + day.tasks.length,
-    0,
-  );
+  const rows = source.daily_targets.reduce((sum, day) => sum + day.tasks.length, 0);
   assert.equal(plan.taskCount, rows);
   assert.equal(plan.taskCount, source.planned_tests_total);
 });
@@ -41,18 +38,14 @@ test("each day's task count matches its source row", () => {
 
 test("mock days are the days with a live or paid mock", () => {
   const expected = source.daily_targets.filter((day) =>
-    day.tasks.some(
-      (task) => task.type === "live_mock" || task.type === "paid_mock",
-    ),
+    day.tasks.some((task) => task.type === "live_mock" || task.type === "paid_mock"),
   ).length;
   assert.equal(plan.mockDayCount, expected);
   for (const day of plan.days) {
     const raw = source.daily_targets.find((row) => row.day === day.day)!;
     assert.equal(
       day.hasMock,
-      raw.tasks.some(
-        (task) => task.type === "live_mock" || task.type === "paid_mock",
-      ),
+      raw.tasks.some((task) => task.type === "live_mock" || task.type === "paid_mock"),
     );
   }
 });

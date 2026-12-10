@@ -68,15 +68,11 @@ export async function runSearch(
   const wants = (type: SearchType) => input.types.includes(type);
 
   const [attempts, tasksAndGroups, plan] = await Promise.all([
-    wants("attempts")
-      ? searchAttempts(input, cursors.attempts, userId)
-      : Promise.resolve(null),
+    wants("attempts") ? searchAttempts(input, cursors.attempts, userId) : Promise.resolve(null),
     wants("tasks") || wants("groups")
       ? searchTasksAndGroups(input, cursors, userId)
       : Promise.resolve(null),
-    wants("plan")
-      ? Promise.resolve(searchPlan(input, cursors.plan))
-      : Promise.resolve(null),
+    wants("plan") ? Promise.resolve(searchPlan(input, cursors.plan)) : Promise.resolve(null),
   ]);
 
   if (attempts) results.attempts = attempts;
@@ -167,12 +163,8 @@ async function searchTasksAndGroups(
   if (!wantsTasks && !wantsGroups) return null;
 
   const [tasks, groups] = await Promise.all([
-    wantsTasks
-      ? searchTasksPhasewise(input, cursors.tasks, userId)
-      : Promise.resolve(null),
-    wantsGroups
-      ? searchGroups(input, cursors.groups, userId)
-      : Promise.resolve(null),
+    wantsTasks ? searchTasksPhasewise(input, cursors.tasks, userId) : Promise.resolve(null),
+    wantsGroups ? searchGroups(input, cursors.groups, userId) : Promise.resolve(null),
   ]);
   return { tasks: tasks ?? undefined, groups: groups ?? undefined };
 }
@@ -227,17 +219,12 @@ function taskItem(
   },
   today: string,
 ): SearchResultItem {
-  const status = effectiveStatus(
-    { dueDate: row.dueDate, status: row.status },
-    today,
-  );
+  const status = effectiveStatus({ dueDate: row.dueDate, status: row.status }, today);
   return {
     kind: "task",
     id: row.id,
     title: row.title,
-    subtitle: row.dueDate
-      ? `Due ${shortDate(row.dueDate)}`
-      : (STATUS_LABELS[status] ?? "Task"),
+    subtitle: row.dueDate ? `Due ${shortDate(row.dueDate)}` : (STATUS_LABELS[status] ?? "Task"),
   };
 }
 
@@ -269,8 +256,7 @@ async function searchGroups(
     kind: "group",
     id: row.id,
     title: row.name,
-    subtitle:
-      row._count.tasks === 1 ? "1 task" : `${row._count.tasks} tasks`,
+    subtitle: row._count.tasks === 1 ? "1 task" : `${row._count.tasks} tasks`,
   }));
   if (!hasMore || page.length === 0) return { items };
   const boundary = page[page.length - 1]!;
@@ -285,10 +271,7 @@ async function searchGroups(
 /** The plan is a server-resident static module: rank every task name and
  *  exact day number against the query, then paginate the flat ranked list.
  *  No progress merge — the palette row needs identity, not state. */
-function searchPlan(
-  input: SearchRequest,
-  cursor: SearchCursors["plan"],
-): SearchTypeResult {
+function searchPlan(input: SearchRequest, cursor: SearchCursors["plan"]): SearchTypeResult {
   const plan = getStudyPlan();
   type Candidate = { tier: number; order: number; item: SearchResultItem };
   const candidates: Candidate[] = [];

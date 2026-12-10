@@ -287,9 +287,7 @@ function CoachRow({
         >
           <PlainIcon name={VIEW_META.ask.icon} size={14} tone="current" />
         </span>
-        {expanded && (
-          <span className="min-w-0 flex-1 truncate">{AI_COACH_ITEM.label}</span>
-        )}
+        {expanded && <span className="min-w-0 flex-1 truncate">{AI_COACH_ITEM.label}</span>}
       </Link>
     </Scope>
   );
@@ -316,9 +314,7 @@ function CoachRow({
 function ActiveExamLine({ expanded }: { expanded: boolean }) {
   const scope = useExamScope();
   const entries = scope.exams ? switcherEntries(scope.exams) : [];
-  const activeKey = scope.exams
-    ? `${scope.exams.activeExamId}:${scope.exams.activeTierId}`
-    : "";
+  const activeKey = scope.exams ? `${scope.exams.activeExamId}:${scope.exams.activeTierId}` : "";
   const active = entries.find((entry) => entry.key === activeKey);
   const label = active?.label ?? "No exam selected";
   if (!expanded) {
@@ -383,9 +379,7 @@ export function SidebarUserMenu({
   const displayEmail = email || "Private account";
 
   const entries = scope.exams ? switcherEntries(scope.exams) : [];
-  const activeKey = scope.exams
-    ? `${scope.exams.activeExamId}:${scope.exams.activeTierId}`
-    : "";
+  const activeKey = scope.exams ? `${scope.exams.activeExamId}:${scope.exams.activeTierId}` : "";
   const activeEntry = entries.find((entry) => entry.key === activeKey);
 
   const switchScope = async (entry: SwitcherEntry) => {
@@ -415,9 +409,7 @@ export function SidebarUserMenu({
       aria-label="Account and exam scope menu"
       className={cn(
         "group flex items-center rounded-lg border border-transparent text-left transition-all duration-150 hover:border-sidebar-border/80 hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-        expanded
-          ? "w-full justify-start gap-2 p-1"
-          : "mx-auto size-8 justify-center p-0",
+        expanded ? "w-full justify-start gap-2 p-1" : "mx-auto size-8 justify-center p-0",
       )}
     >
       <Avatar
@@ -438,11 +430,7 @@ export function SidebarUserMenu({
             </span>
           </span>
           <span className="shrink-0 pr-0.5 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100">
-            <ChevronsUpDownIcon
-              ref={chevronRef}
-              size={14}
-              isAnimated={false}
-            />
+            <ChevronsUpDownIcon ref={chevronRef} size={14} isAnimated={false} />
           </span>
         </>
       )}
@@ -522,12 +510,7 @@ export function SidebarUserMenu({
         size="sm"
         footer={({ close }) => (
           <>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={close}
-              disabled={signingOut}
-            >
+            <Button variant="outline" size="sm" onClick={close} disabled={signingOut}>
               Cancel
             </Button>
             <Button
@@ -544,15 +527,10 @@ export function SidebarUserMenu({
         )}
       >
         <div className="overflow-hidden rounded-xl border border-sidebar-border/80 bg-accent/40 shadow-2xs">
-        <div className="flex items-center gap-2.5 p-2.5">
-          <Avatar
-            name={displayName}
-            src={imageUrl || undefined}
-            size="sm"
-            status="online"
-          />
+          <div className="flex items-center gap-2.5 p-2.5">
+            <Avatar name={displayName} src={imageUrl || undefined} size="sm" status="online" />
 
-          <div className="grid min-w-0 flex-1 text-left">
+            <div className="grid min-w-0 flex-1 text-left">
               <span className="truncate text-[12px] font-semibold leading-tight text-foreground">
                 {displayName}
               </span>
@@ -566,16 +544,11 @@ export function SidebarUserMenu({
             </span>
           </div>
 
-          <div
-            className="h-px w-full bg-sidebar-border/70"
-            aria-hidden="true"
-          />
+          <div className="h-px w-full bg-sidebar-border/70" aria-hidden="true" />
 
           <div className="flex items-center gap-2 bg-background/50 px-2.5 py-2 text-[11px] text-muted-foreground">
             <PlainIcon name="layers" size={14} tone="primary" />
-            <span className="truncate">
-              Your study plan, mock history, and tasks stay saved.
-            </span>
+            <span className="truncate">Your study plan, mock history, and tasks stay saved.</span>
           </div>
         </div>
       </Dialog>
@@ -586,11 +559,7 @@ export function SidebarUserMenu({
 
   return (
     <Tooltip
-      content={
-        activeEntry
-          ? `${displayName} · ${activeEntry.label}`
-          : `${displayName} · Account`
-      }
+      content={activeEntry ? `${displayName} · ${activeEntry.label}` : `${displayName} · Account`}
       side="right"
     >
       <span className="flex w-full justify-center">{menu}</span>
@@ -693,20 +662,14 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
               </li>
             </ul>
 
-            <div
-              className="mx-1 h-px bg-sidebar-border/70"
-              aria-hidden="true"
-            />
+            <div className="mx-1 h-px bg-sidebar-border/70" aria-hidden="true" />
 
             {NAV_GROUPS.map((group, groupIdx) => (
               <div key={group.label}>
                 {expanded ? (
                   <p className="mb-1 flex items-center gap-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
                     <span>{group.label}</span>
-                    <span
-                      className="h-px flex-1 bg-sidebar-border/70"
-                      aria-hidden="true"
-                    />
+                    <span className="h-px flex-1 bg-sidebar-border/70" aria-hidden="true" />
                   </p>
                 ) : (
                   groupIdx > 0 && (
@@ -733,11 +696,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                   {/* Mock-Logging Action CTA: Styled with a primary-tinted surface so it
                       never visually collides with the solid LiquidNav active indicator. */}
                   {group.label === "Results" && (
-                    <li
-                      className={
-                        expanded ? "pt-1" : "flex justify-center pt-1"
-                      }
-                    >
+                    <li className={expanded ? "pt-1" : "flex justify-center pt-1"}>
                       {expanded ? (
                         <Button
                           variant={isAddActive ? "primary" : "outline"}
@@ -754,9 +713,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                             name="plus"
                             size={14}
                             style={{
-                              color: isAddActive
-                                ? "var(--primary-foreground)"
-                                : "var(--primary)",
+                              color: isAddActive ? "var(--primary-foreground)" : "var(--primary)",
                             }}
                           />
                           <span className="truncate">Log a mock</span>
@@ -779,9 +736,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                               name="plus"
                               size={14}
                               style={{
-                                color: isAddActive
-                                  ? "var(--primary-foreground)"
-                                  : "var(--primary)",
+                                color: isAddActive ? "var(--primary-foreground)" : "var(--primary)",
                               }}
                             />
                           </Button>
@@ -835,9 +790,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                   <span
                     className={cn(
                       "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
-                      active
-                        ? "text-primary"
-                        : "text-muted-foreground group-hover:text-foreground",
+                      active ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
                     )}
                   >
                     <PlainIcon
@@ -856,11 +809,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
             {FOOTER_UTILITIES.map((target) => {
               const active = view === target;
               return (
-                <Tooltip
-                  key={target}
-                  content={VIEW_META[target].label}
-                  side="right"
-                >
+                <Tooltip key={target} content={VIEW_META[target].label} side="right">
                   <Button
                     variant="ghost"
                     size="icon"

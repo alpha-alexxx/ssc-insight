@@ -48,14 +48,20 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** Icons trade places through a blur: the old one shrinks away as the new one grows in. */
 const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   transform: on ? "none" : "scale(0.6)",
   filter: on ? "none" : "blur(3px)",
-  transition: reduced ? "none" : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
+  transition: reduced
+    ? "none"
+    : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
 });
 
 /* ── StreamingText ───────────────────────────────────────── */
@@ -87,7 +93,11 @@ function toParagraphs(content: AnswerSegment[]): Token[][] {
         continue;
       }
       for (const text of part.split(/(\s+)/)) {
-        if (text) paragraphs[paragraphs.length - 1].push({ kind: /^\s+$/.test(text) ? "space" : "word", text });
+        if (text)
+          paragraphs[paragraphs.length - 1].push({
+            kind: /^\s+$/.test(text) ? "space" : "word",
+            text,
+          });
       }
     }
   }
@@ -103,7 +113,12 @@ function CitationChip({ citation }: { citation: AnswerCitation }) {
     </>
   );
   return citation.href ? (
-    <a href={citation.href} target="_blank" rel="noreferrer" className={`${className} transition-colors hover:bg-accent`}>
+    <a
+      href={citation.href}
+      target="_blank"
+      rel="noreferrer"
+      className={`${className} transition-colors hover:bg-accent`}
+    >
       {inner}
     </a>
   ) : (
@@ -129,35 +144,56 @@ const Paragraph = React.memo(
           ) : token.kind === "space" ? (
             token.text
           ) : (
-            <span key={i} className="animate-[ui-fade-in_420ms_ease-out_both] motion-reduce:animate-none">
+            <span
+              key={i}
+              className="animate-[ui-fade-in_420ms_ease-out_both] motion-reduce:animate-none"
+            >
               {token.text}
             </span>
-          )
+          ),
         )}
         {caret && <Caret />}
       </p>
     );
   },
-  (a, b) => a.signature === b.signature && a.caret === b.caret
+  (a, b) => a.signature === b.signature && a.caret === b.caret,
 );
 
-export function StreamingText({ content = [], status = "done", onRetry, children, density = "default", className = "", ...props }: StreamingTextProps) {
+export function StreamingText({
+  content = [],
+  status = "done",
+  onRetry,
+  children,
+  density = "default",
+  className = "",
+  ...props
+}: StreamingTextProps) {
   const streaming = status === "streaming";
   const paragraphs = children === undefined ? toParagraphs(content) : [];
 
   return (
-    <div aria-busy={streaming} className={`flex flex-col ${density === "compact" ? "gap-2.5" : "gap-3"} text-[13.5px] leading-relaxed text-foreground ${className}`} {...props}>
+    <div
+      aria-busy={streaming}
+      className={`flex flex-col ${density === "compact" ? "gap-2.5" : "gap-3"} text-[13.5px] leading-relaxed text-foreground ${className}`}
+      {...props}
+    >
       {children ??
         paragraphs.map((tokens, i) => (
           <Paragraph
             key={i}
             tokens={tokens}
-            signature={tokens.map((t) => (t.kind === "cite" ? `\u0000${t.citation.label}` : t.text)).join("")}
+            signature={tokens
+              .map((t) => (t.kind === "cite" ? `\u0000${t.citation.label}` : t.text))
+              .join("")}
             caret={streaming && i === paragraphs.length - 1}
           />
         ))}
 
-      {status === "stopped" && <p className="text-xs text-muted-foreground animate-[ui-fade-in_300ms_ease-out_both]">Stopped</p>}
+      {status === "stopped" && (
+        <p className="text-xs text-muted-foreground animate-[ui-fade-in_300ms_ease-out_both]">
+          Stopped
+        </p>
+      )}
 
       {status === "error" && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground animate-[ui-fade-in_300ms_ease-out_both]">
@@ -194,7 +230,19 @@ export interface AnswerActionsProps extends React.HTMLAttributes<HTMLDivElement>
   disabled?: boolean;
 }
 
-function IconButton({ label, pressed, disabled, onClick, children }: { label: string; pressed?: boolean; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
+function IconButton({
+  label,
+  pressed,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  pressed?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -221,12 +269,23 @@ function Thumb({ down, filled, reduced }: { down?: boolean; filled: boolean; red
       return;
     }
     if (!filled || reduced) return;
-    ref.current?.animate([{ transform: "scale(0.8) rotate(-8deg)" }, { transform: "none" }], { duration: 420, easing: THROW });
+    ref.current?.animate([{ transform: "scale(0.8) rotate(-8deg)" }, { transform: "none" }], {
+      duration: 420,
+      easing: THROW,
+    });
   }, [filled, reduced]);
   const glyph = down ? "thumbsDown" : "thumbsUp";
   return (
     <span ref={ref} className="flex">
-      <Icon name={glyph} size={14} className="size-3.5" style={{ fill: filled ? "currentColor" : "transparent", transition: reduced ? "none" : `fill 220ms ${MORPH}` }} />
+      <Icon
+        name={glyph}
+        size={14}
+        className="size-3.5"
+        style={{
+          fill: filled ? "currentColor" : "transparent",
+          transition: reduced ? "none" : `fill 220ms ${MORPH}`,
+        }}
+      />
     </span>
   );
 }
@@ -275,12 +334,18 @@ export function AnswerActions({
       <span className="flex items-center -space-x-1.5" aria-hidden="true">
         {sources.slice(0, 3).map((s, i) =>
           s.icon ? (
-            <span key={s.name} className="flex size-3.5 items-center justify-center overflow-hidden rounded-full bg-background ring-2 ring-background">
+            <span
+              key={s.name}
+              className="flex size-3.5 items-center justify-center overflow-hidden rounded-full bg-background ring-2 ring-background"
+            >
               {s.icon}
             </span>
           ) : (
-            <span key={s.name} className={`size-3.5 rounded-full ring-2 ring-background ${s.color ?? DOTS[i % DOTS.length]}`} />
-          )
+            <span
+              key={s.name}
+              className={`size-3.5 rounded-full ring-2 ring-background ${s.color ?? DOTS[i % DOTS.length]}`}
+            />
+          ),
         )}
       </span>
       <span className="inline-flex items-baseline gap-[0.3em] tabular-nums">
@@ -294,12 +359,28 @@ export function AnswerActions({
     <div className={`flex items-center justify-between gap-4 ${className}`} {...props}>
       <div className="flex items-center gap-1">
         {copyText !== undefined && (
-          <Tooltip content={copyState === "failed" ? "Copy failed — try again" : copyState === "copied" ? "Copied" : "Copy answer"}>
+          <Tooltip
+            content={
+              copyState === "failed"
+                ? "Copy failed — try again"
+                : copyState === "copied"
+                  ? "Copied"
+                  : "Copy answer"
+            }
+          >
             <IconButton label="Copy answer" disabled={disabled} onClick={copy}>
-              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(copyState !== "copied", reduced)}>
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 flex items-center justify-center"
+                style={swap(copyState !== "copied", reduced)}
+              >
                 <Icon name="copy" size={14} className="size-3.5" />
               </span>
-              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-emerald-600 dark:text-emerald-400" style={swap(copyState === "copied", reduced)}>
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 flex items-center justify-center text-emerald-600 dark:text-emerald-400"
+                style={swap(copyState === "copied", reduced)}
+              >
                 <svg viewBox="0 0 16 16" fill="none" className="size-3.5">
                   <path
                     d="M3.5 8.5 6.5 11.5 12.5 4.5"
@@ -309,7 +390,13 @@ export function AnswerActions({
                     strokeLinejoin="round"
                     pathLength={1}
                     strokeDasharray={1}
-                    style={{ strokeDashoffset: copyState === "copied" ? 0 : 1, transition: copyState === "copied" && !reduced ? `stroke-dashoffset 380ms ${MORPH} 100ms` : "none" }}
+                    style={{
+                      strokeDashoffset: copyState === "copied" ? 0 : 1,
+                      transition:
+                        copyState === "copied" && !reduced
+                          ? `stroke-dashoffset 380ms ${MORPH} 100ms`
+                          : "none",
+                    }}
                   />
                 </svg>
               </span>
@@ -323,10 +410,20 @@ export function AnswerActions({
             </IconButton>
           </Tooltip>
         )}
-        <IconButton label="Helpful" pressed={current === "up"} disabled={disabled} onClick={() => rate("up")}>
+        <IconButton
+          label="Helpful"
+          pressed={current === "up"}
+          disabled={disabled}
+          onClick={() => rate("up")}
+        >
           <Thumb filled={current === "up"} reduced={reduced} />
         </IconButton>
-        <IconButton label="Not helpful" pressed={current === "down"} disabled={disabled} onClick={() => rate("down")}>
+        <IconButton
+          label="Not helpful"
+          pressed={current === "down"}
+          disabled={disabled}
+          onClick={() => rate("down")}
+        >
           <Thumb down filled={current === "down"} reduced={reduced} />
         </IconButton>
       </div>
@@ -335,7 +432,9 @@ export function AnswerActions({
         {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : ""}
       </span>
       {copyState === "failed" ? (
-        <span role="status" className="text-[11.5px] text-destructive">Copy failed — try again</span>
+        <span role="status" className="text-[11.5px] text-destructive">
+          Copy failed — try again
+        </span>
       ) : null}
 
       {stack &&
@@ -348,7 +447,9 @@ export function AnswerActions({
             {stack}
           </button>
         ) : (
-          <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">{stack}</span>
+          <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">
+            {stack}
+          </span>
         ))}
     </div>
   );
@@ -362,7 +463,13 @@ export interface FollowUpsProps extends Omit<React.HTMLAttributes<HTMLDivElement
   label?: string;
 }
 
-export function FollowUps({ items, onSelect, label = "Follow-ups", className = "", ...props }: FollowUpsProps) {
+export function FollowUps({
+  items,
+  onSelect,
+  label = "Follow-ups",
+  className = "",
+  ...props
+}: FollowUpsProps) {
   return (
     <div className={`border-t border-border pt-3 ${className}`} {...props}>
       <p className="mb-1 text-[11.5px] font-medium text-muted-foreground">{label}</p>

@@ -3,7 +3,15 @@
 import * as React from "react";
 import { NumberRoll } from "./number-roll";
 import { TextMorph } from "./text-morph";
-import { createSpring, projectInertia, releaseVelocity, rubberBand, samplePointer, type PointerSample, type Spring } from "./ui-interaction-motion";
+import {
+  createSpring,
+  projectInertia,
+  releaseVelocity,
+  rubberBand,
+  samplePointer,
+  type PointerSample,
+  type Spring,
+} from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * THRESHOLD LINE: set an alert by seeing what it would have done
@@ -34,7 +42,10 @@ export interface ThresholdLineDatum {
   tick?: string;
 }
 
-export interface ThresholdLineProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "defaultValue" | "onChange"> {
+export interface ThresholdLineProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "defaultValue" | "onChange"
+> {
   data: ThresholdLineDatum[];
   value?: number;
   defaultValue?: number;
@@ -73,11 +84,20 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 // Formatting waits for hydration: the server and the hydrating render share one fixed locale, then the visitor's takes over.
 const subscribeNothing = () => () => {};
-const useHydrated = () => React.useSyncExternalStore(subscribeNothing, () => true, () => false);
+const useHydrated = () =>
+  React.useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
 
 function niceMax(value: number) {
   if (value <= 0) return 1;
@@ -93,7 +113,8 @@ function niceStep(range: number) {
   return 10 * base;
 }
 
-const snap = (v: number, step: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round((v - min) / step) * step + min));
+const snap = (v: number, step: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, Math.round((v - min) / step) * step + min));
 
 export function ThresholdLine({
   data,
@@ -124,7 +145,9 @@ export function ThresholdLine({
   const above = direction === "above";
 
   const [visible, setVisible] = React.useState(false);
-  const [firing, setFiring] = React.useState(() => data.map((d) => (above ? d.value > current : d.value < current)));
+  const [firing, setFiring] = React.useState(() =>
+    data.map((d) => (above ? d.value > current : d.value < current)),
+  );
   const [plotH, setPlotH] = React.useState(160);
   const [dragging, setDragging] = React.useState(false);
   const count = firing.filter(Boolean).length;
@@ -136,15 +159,39 @@ export function ThresholdLine({
   const fillRefs = React.useRef<(HTMLDivElement | null)[]>([]);
   const ghostRefs = React.useRef<(HTMLDivElement | null)[]>([]);
   const springRef = React.useRef<Spring | null>(null);
-  const live = React.useRef({ data, top, min, unit, plotH, above, shown: current, firingKey: "", format, locales: locale });
-  const callbacks = React.useRef({ onValueChange, onValueCommit, setOwn: (v: number) => setOwn(v), controlled: value !== undefined });
+  const live = React.useRef({
+    data,
+    top,
+    min,
+    unit,
+    plotH,
+    above,
+    shown: current,
+    firingKey: "",
+    format,
+    locales: locale,
+  });
+  const callbacks = React.useRef({
+    onValueChange,
+    onValueCommit,
+    setOwn: (v: number) => setOwn(v),
+    controlled: value !== undefined,
+  });
   // Layout effect, declared first: the paints below must see this render's sizes.
   React.useLayoutEffect(() => {
     live.current = { ...live.current, data, top, min, unit, plotH, above, format, locales: locale };
-    callbacks.current = { onValueChange, onValueCommit, setOwn: (v: number) => setOwn(v), controlled: value !== undefined };
+    callbacks.current = {
+      onValueChange,
+      onValueCommit,
+      setOwn: (v: number) => setOwn(v),
+      controlled: value !== undefined,
+    };
   });
 
-  const fmt = React.useCallback((v: number) => new Intl.NumberFormat(locale, format).format(v), [format, locale]);
+  const fmt = React.useCallback(
+    (v: number) => new Intl.NumberFormat(locale, format).format(v),
+    [format, locale],
+  );
 
   // One frame: the line, every bar's red part, and the count when the set of firing days changes.
   const paint = React.useCallback(() => {
@@ -171,12 +218,18 @@ export function ThresholdLine({
     const shown = snap(v, L.unit, L.min, L.top);
     if (shown !== L.shown) {
       L.shown = shown;
-      if (tagTextRef.current) tagTextRef.current.textContent = new Intl.NumberFormat(L.locales, L.format).format(shown);
+      if (tagTextRef.current)
+        tagTextRef.current.textContent = new Intl.NumberFormat(L.locales, L.format).format(shown);
     }
   }, []);
 
   React.useEffect(() => {
-    const s = createSpring(live.current.shown, { stiffness: 520, damping: 44 }, paint, 0.0005 * (live.current.top - live.current.min));
+    const s = createSpring(
+      live.current.shown,
+      { stiffness: 520, damping: 44 },
+      paint,
+      0.0005 * (live.current.top - live.current.min),
+    );
     springRef.current = s;
     paint();
     return () => {
@@ -198,7 +251,8 @@ export function ThresholdLine({
   React.useLayoutEffect(() => {
     const el = plotRef.current;
     if (!el) return;
-    const measure = () => setPlotH((p) => (el.offsetHeight === p || !el.offsetHeight ? p : el.offsetHeight));
+    const measure = () =>
+      setPlotH((p) => (el.offsetHeight === p || !el.offsetHeight ? p : el.offsetHeight));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
@@ -229,7 +283,13 @@ export function ThresholdLine({
   }, []);
 
   // Dragging: the line follows the hand 1:1, rubber-bands past the ends, and is thrown onto a step when let go.
-  const drag = React.useRef<{ id: number; startY: number; startV: number; samples: PointerSample[]; lastStep: number } | null>(null);
+  const drag = React.useRef<{
+    id: number;
+    startY: number;
+    startV: number;
+    samples: PointerSample[];
+    lastStep: number;
+  } | null>(null);
   const toValue = (dy: number) => {
     const L = live.current;
     return (dy / L.plotH) * (L.top - L.min);
@@ -240,7 +300,13 @@ export function ThresholdLine({
     const s = springRef.current;
     if (!s) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { id: e.pointerId, startY: e.clientY, startV: s.get(), samples: [], lastStep: snap(s.get(), unit, min, top) };
+    drag.current = {
+      id: e.pointerId,
+      startY: e.clientY,
+      startV: s.get(),
+      samples: [],
+      lastStep: snap(s.get(), unit, min, top),
+    };
     samplePointer(drag.current.samples, e.clientY, e.timeStamp);
     s.jump(s.get());
     setDragging(true);
@@ -304,176 +370,244 @@ export function ThresholdLine({
 
   const slot = data.length ? 100 / data.length : 100;
   const every = data.length > 16 ? Math.ceil(data.length / 7) : 1;
-  const compact = { ...format, notation: "compact" as const, minimumFractionDigits: 0, maximumFractionDigits: 1 };
+  const compact = {
+    ...format,
+    notation: "compact" as const,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  };
 
   return (
-    <div ref={rootRef} className={`w-full rounded-[22px] bg-background shadow-[0_0_0_1px_var(--border)] ${className}`} {...props}>
+    <div
+      ref={rootRef}
+      className={`w-full rounded-[22px] bg-background shadow-[0_0_0_1px_var(--border)] ${className}`}
+      {...props}
+    >
       {/* Its natural width where the parent sizes to its content (a centred flex column), without forcing it on narrow screens. */}
-      <div aria-hidden="true" data-natural-width className="grid h-0" style={{ gridTemplateColumns: "minmax(0, 600px)" }} />
+      <div
+        aria-hidden="true"
+        data-natural-width
+        className="grid h-0"
+        style={{ gridTemplateColumns: "minmax(0, 600px)" }}
+      />
       <div className="@container w-full">
-      <div className="p-4 @md:p-5 [--plot:150px] @md:[--plot:180px] [--gutter:30px] @md:[--gutter:38px]">
-        <p className="text-[12px] text-muted-foreground @md:text-[13px]">{title}</p>
-        <p className="mt-0.5 flex items-baseline gap-1.5 text-foreground">
-          <span className="text-[22px] font-medium leading-tight tracking-[-0.03em] tabular-nums @md:text-[26px]">
-            <NumberRoll value={count} duration={700} />
-          </span>
-          <span className="text-[13px] text-muted-foreground @md:text-[14px]">
-            <TextMorph>{count === 1 ? "alert" : "alerts"}</TextMorph>
-          </span>
-        </p>
-        <p className="mt-0.5 text-[11.5px] text-muted-foreground @md:text-[12.5px]">{period}</p>
+        <div className="p-4 @md:p-5 [--plot:150px] @md:[--plot:180px] [--gutter:30px] @md:[--gutter:38px]">
+          <p className="text-[12px] text-muted-foreground @md:text-[13px]">{title}</p>
+          <p className="mt-0.5 flex items-baseline gap-1.5 text-foreground">
+            <span className="text-[22px] font-medium leading-tight tracking-[-0.03em] tabular-nums @md:text-[26px]">
+              <NumberRoll value={count} duration={700} />
+            </span>
+            <span className="text-[13px] text-muted-foreground @md:text-[14px]">
+              <TextMorph>{count === 1 ? "alert" : "alerts"}</TextMorph>
+            </span>
+          </p>
+          <p className="mt-0.5 text-[11.5px] text-muted-foreground @md:text-[12.5px]">{period}</p>
 
-        <div className="relative mt-4 select-none @md:mt-5" style={{ paddingLeft: "var(--gutter)" }}>
-          {/* The scale: top and middle as hairlines with rolling labels. */}
-          {[1, 0.5].map((f) => (
-            <div key={f} aria-hidden="true" className="pointer-events-none absolute inset-x-0" style={{ top: (1 - f) * plotH }}>
-              <span
-                className="absolute left-0 top-0 -translate-y-1/2 text-right text-[10.5px] tabular-nums leading-none text-muted-foreground/80"
-                style={{ width: "calc(var(--gutter) - 8px)" }}
-              >
-                <NumberRoll value={min + (top - min) * f} format={compact} locales={locale} duration={700} />
-              </span>
-              <div className="border-t border-dashed border-border" style={{ marginLeft: "var(--gutter)" }} />
-            </div>
-          ))}
-
-          <div ref={plotRef} className="relative" style={{ height: "var(--plot)" }}>
-            {data.map((d, i) => {
-              const barH = (Math.max(0, d.value - min) / (top - min)) * plotH;
-              const fires = firing[i];
-              return (
-                <div key={d.key} aria-hidden="true" className="absolute inset-y-0" style={{ left: `${i * slot}%`, width: `${slot}%` }}>
-                  {/* The mark: one column of 2px hairlines (a mask counted up from the baseline). Its empty part is the
-                      same lines, faint; the bar lights the lines it reaches, and the alert colour lights the lines past the line. */}
-                  <div className="absolute inset-y-0 left-1/2 w-[min(18px,64%)] -translate-x-1/2" style={{ maskImage: RULE, WebkitMaskImage: RULE }}>
-                    <div className="absolute inset-0 bg-foreground/[0.07]" />
-                    {/* Below mode: the shortfall from the bar's top up to the line. */}
-                    {!above && (
-                      <div className="absolute inset-x-0 top-0 overflow-clip" style={{ bottom: barH, opacity: visible ? 1 : 0, transition: reduced ? "none" : `opacity 300ms ${EASE}` }}>
-                        <div
-                          ref={(el) => {
-                            ghostRefs.current[i] = el;
-                          }}
-                          className="absolute inset-x-0 top-0 bg-destructive/40"
-                          style={{ height: plotH, willChange: "transform" }}
-                        />
-                      </div>
-                    )}
-                    <div
-                      className="absolute inset-x-0 bottom-0 overflow-clip bg-foreground/[0.3]"
-                      style={{
-                        height: visible ? Math.max(2, barH) : 0,
-                        transition: reduced ? "none" : `height 640ms ${EASE} ${Math.min(i, 30) * 18}ms`,
-                      }}
-                    >
-                      <div
-                        ref={(el) => {
-                          fillRefs.current[i] = el;
-                        }}
-                        className="absolute inset-x-0 bottom-0 bg-destructive"
-                        style={{
-                          height: above ? plotH : "100%",
-                          opacity: above || fires ? 1 : 0,
-                          willChange: above ? "transform" : undefined,
-                          transition: reduced || above ? "none" : `opacity 220ms ${EASE}`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-
-            {/* The line and its tag: a wide grab band with a 1px line through it. */}
-            <div
-              ref={lineRef}
-              className="absolute inset-x-0 top-0 z-10"
-              style={{ height: 0, willChange: "transform", marginLeft: "calc(var(--gutter) * -1)" }}
-            >
+          <div
+            className="relative mt-4 select-none @md:mt-5"
+            style={{ paddingLeft: "var(--gutter)" }}
+          >
+            {/* The scale: top and middle as hairlines with rolling labels. */}
+            {[1, 0.5].map((f) => (
               <div
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={onPointerUp}
-                className="group absolute inset-x-0 flex cursor-ns-resize touch-none items-center"
-                style={{ top: -HIT / 2, height: HIT }}
+                key={f}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0"
+                style={{ top: (1 - f) * plotH }}
               >
+                <span
+                  className="absolute left-0 top-0 -translate-y-1/2 text-right text-[10.5px] tabular-nums leading-none text-muted-foreground/80"
+                  style={{ width: "calc(var(--gutter) - 8px)" }}
+                >
+                  <NumberRoll
+                    value={min + (top - min) * f}
+                    format={compact}
+                    locales={locale}
+                    duration={700}
+                  />
+                </span>
                 <div
-                  className={`h-px flex-1 transition-colors duration-300 ${count ? "bg-destructive" : "bg-foreground/55"}`}
+                  className="border-t border-dashed border-border"
                   style={{ marginLeft: "var(--gutter)" }}
                 />
+              </div>
+            ))}
+
+            <div ref={plotRef} className="relative" style={{ height: "var(--plot)" }}>
+              {data.map((d, i) => {
+                const barH = (Math.max(0, d.value - min) / (top - min)) * plotH;
+                const fires = firing[i];
+                return (
+                  <div
+                    key={d.key}
+                    aria-hidden="true"
+                    className="absolute inset-y-0"
+                    style={{ left: `${i * slot}%`, width: `${slot}%` }}
+                  >
+                    {/* The mark: one column of 2px hairlines (a mask counted up from the baseline). Its empty part is the
+                      same lines, faint; the bar lights the lines it reaches, and the alert colour lights the lines past the line. */}
+                    <div
+                      className="absolute inset-y-0 left-1/2 w-[min(18px,64%)] -translate-x-1/2"
+                      style={{ maskImage: RULE, WebkitMaskImage: RULE }}
+                    >
+                      <div className="absolute inset-0 bg-foreground/[0.07]" />
+                      {/* Below mode: the shortfall from the bar's top up to the line. */}
+                      {!above && (
+                        <div
+                          className="absolute inset-x-0 top-0 overflow-clip"
+                          style={{
+                            bottom: barH,
+                            opacity: visible ? 1 : 0,
+                            transition: reduced ? "none" : `opacity 300ms ${EASE}`,
+                          }}
+                        >
+                          <div
+                            ref={(el) => {
+                              ghostRefs.current[i] = el;
+                            }}
+                            className="absolute inset-x-0 top-0 bg-destructive/40"
+                            style={{ height: plotH, willChange: "transform" }}
+                          />
+                        </div>
+                      )}
+                      <div
+                        className="absolute inset-x-0 bottom-0 overflow-clip bg-foreground/[0.3]"
+                        style={{
+                          height: visible ? Math.max(2, barH) : 0,
+                          transition: reduced
+                            ? "none"
+                            : `height 640ms ${EASE} ${Math.min(i, 30) * 18}ms`,
+                        }}
+                      >
+                        <div
+                          ref={(el) => {
+                            fillRefs.current[i] = el;
+                          }}
+                          className="absolute inset-x-0 bottom-0 bg-destructive"
+                          style={{
+                            height: above ? plotH : "100%",
+                            opacity: above || fires ? 1 : 0,
+                            willChange: above ? "transform" : undefined,
+                            transition: reduced || above ? "none" : `opacity 220ms ${EASE}`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* The line and its tag: a wide grab band with a 1px line through it. */}
+              <div
+                ref={lineRef}
+                className="absolute inset-x-0 top-0 z-10"
+                style={{
+                  height: 0,
+                  willChange: "transform",
+                  marginLeft: "calc(var(--gutter) * -1)",
+                }}
+              >
                 <div
-                  role="slider"
-                  tabIndex={0}
-                  aria-label={label}
-                  aria-valuemin={min}
-                  aria-valuemax={top}
-                  aria-valuenow={current}
-                  aria-valuetext={`${fmt(current)}, ${count} ${count === 1 ? "alert" : "alerts"} ${period}`}
-                  aria-orientation="vertical"
-                  onKeyDown={onKeyDown}
-                  className={`flex h-[24px] shrink-0 cursor-ns-resize items-center gap-1.5 rounded-full bg-background pl-2 pr-2.5 text-[11.5px] font-medium tabular-nums text-foreground shadow-[0_0_0_1px_var(--border)] transition-[scale,box-shadow] duration-200 ${FOCUS} ${
-                    dragging ? "scale-[1.04]" : "group-hover:shadow-[0_0_0_1px_color-mix(in_oklab,var(--foreground)_30%,var(--border))]"
-                  }`}
-                  style={{ transitionTimingFunction: EASE }}
+                  onPointerDown={onPointerDown}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={onPointerUp}
+                  onPointerCancel={onPointerUp}
+                  className="group absolute inset-x-0 flex cursor-ns-resize touch-none items-center"
+                  style={{ top: -HIT / 2, height: HIT }}
                 >
-                  <svg viewBox="0 0 8 10" aria-hidden="true" className="h-2.5 w-2 text-muted-foreground">
-                    <path d="M1 3.5 4 1l3 2.5M1 6.5 4 9l3-2.5" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span ref={tagTextRef}>{fmt(snap(current, unit, min, top))}</span>
+                  <div
+                    className={`h-px flex-1 transition-colors duration-300 ${count ? "bg-destructive" : "bg-foreground/55"}`}
+                    style={{ marginLeft: "var(--gutter)" }}
+                  />
+                  <div
+                    role="slider"
+                    tabIndex={0}
+                    aria-label={label}
+                    aria-valuemin={min}
+                    aria-valuemax={top}
+                    aria-valuenow={current}
+                    aria-valuetext={`${fmt(current)}, ${count} ${count === 1 ? "alert" : "alerts"} ${period}`}
+                    aria-orientation="vertical"
+                    onKeyDown={onKeyDown}
+                    className={`flex h-[24px] shrink-0 cursor-ns-resize items-center gap-1.5 rounded-full bg-background pl-2 pr-2.5 text-[11.5px] font-medium tabular-nums text-foreground shadow-[0_0_0_1px_var(--border)] transition-[scale,box-shadow] duration-200 ${FOCUS} ${
+                      dragging
+                        ? "scale-[1.04]"
+                        : "group-hover:shadow-[0_0_0_1px_color-mix(in_oklab,var(--foreground)_30%,var(--border))]"
+                    }`}
+                    style={{ transitionTimingFunction: EASE }}
+                  >
+                    <svg
+                      viewBox="0 0 8 10"
+                      aria-hidden="true"
+                      className="h-2.5 w-2 text-muted-foreground"
+                    >
+                      <path
+                        d="M1 3.5 4 1l3 2.5M1 6.5 4 9l3-2.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span ref={tagTextRef}>{fmt(snap(current, unit, min, top))}</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <div aria-hidden="true" className="border-t border-border" />
-          {/* One dot under each day that would have fired. */}
-          <div aria-hidden="true" className="relative h-3">
-            {data.map((d, i) => (
-              <span
-                key={d.key}
-                className="absolute top-[5px] size-[5px] -translate-x-1/2 rounded-full bg-destructive"
-                style={{
-                  left: `${(i + 0.5) * slot}%`,
-                  scale: firing[i] ? "1" : "0",
-                  opacity: firing[i] ? 1 : 0,
-                  transition: reduced ? "none" : `scale 320ms ${firing[i] ? THROW : EASE}, opacity 200ms ${EASE}`,
-                }}
-              />
-            ))}
-          </div>
-          <div aria-hidden="true" className="relative h-4">
-            {data.map((d, i) =>
-              d.tick && (data.length - 1 - i) % every === 0 ? (
+            <div aria-hidden="true" className="border-t border-border" />
+            {/* One dot under each day that would have fired. */}
+            <div aria-hidden="true" className="relative h-3">
+              {data.map((d, i) => (
                 <span
                   key={d.key}
-                  className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-[10.5px] leading-4 text-muted-foreground"
-                  style={{ left: `clamp(14px, ${(i + 0.5) * slot}%, calc(100% - 14px))` }}
-                >
-                  {d.tick}
-                </span>
-              ) : null,
-            )}
+                  className="absolute top-[5px] size-[5px] -translate-x-1/2 rounded-full bg-destructive"
+                  style={{
+                    left: `${(i + 0.5) * slot}%`,
+                    scale: firing[i] ? "1" : "0",
+                    opacity: firing[i] ? 1 : 0,
+                    transition: reduced
+                      ? "none"
+                      : `scale 320ms ${firing[i] ? THROW : EASE}, opacity 200ms ${EASE}`,
+                  }}
+                />
+              ))}
+            </div>
+            <div aria-hidden="true" className="relative h-4">
+              {data.map((d, i) =>
+                d.tick && (data.length - 1 - i) % every === 0 ? (
+                  <span
+                    key={d.key}
+                    className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-[10.5px] leading-4 text-muted-foreground"
+                    style={{ left: `clamp(14px, ${(i + 0.5) * slot}%, calc(100% - 14px))` }}
+                  >
+                    {d.tick}
+                  </span>
+                ) : null,
+              )}
+            </div>
+          </div>
+
+          <div className="sr-only">
+            <table>
+              <caption>
+                {label} at {fmt(current)}: {count} {count === 1 ? "alert" : "alerts"} {period}
+              </caption>
+              <tbody>
+                {data.map((d, i) => (
+                  <tr key={d.key}>
+                    <th scope="row">{d.label}</th>
+                    <td>
+                      {fmt(d.value)}
+                      {firing[i] ? ", would fire" : ""}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
-
-        <div className="sr-only"><table>
-          <caption>
-            {label} at {fmt(current)}: {count} {count === 1 ? "alert" : "alerts"} {period}
-          </caption>
-          <tbody>
-            {data.map((d, i) => (
-              <tr key={d.key}>
-                <th scope="row">{d.label}</th>
-                <td>
-                  {fmt(d.value)}
-                  {firing[i] ? ", would fire" : ""}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>
-      </div>
       </div>
     </div>
   );

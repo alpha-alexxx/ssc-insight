@@ -2,7 +2,16 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { enterStyle, findFloatingPortal, themeVars, useDismiss, useFloating, usePresence, type Align, type Side } from "./floating";
+import {
+  enterStyle,
+  findFloatingPortal,
+  themeVars,
+  useDismiss,
+  useFloating,
+  usePresence,
+  type Align,
+  type Side,
+} from "./floating";
 import { MenuList, type MenuEntry } from "./menu-list";
 import { useInteractionReducedMotion } from "./ui-interaction-motion";
 
@@ -36,7 +45,16 @@ export interface DropdownMenuProps {
   minWidth?: number;
 }
 
-export function DropdownMenu({ trigger, items, side = "bottom", align = "start", open: controlled, onOpenChange, label, minWidth = 200 }: DropdownMenuProps) {
+export function DropdownMenu({
+  trigger,
+  items,
+  side = "bottom",
+  align = "start",
+  open: controlled,
+  onOpenChange,
+  label,
+  minWidth = 200,
+}: DropdownMenuProps) {
   const reduced = useInteractionReducedMotion();
   const anchor = React.useRef<HTMLSpanElement>(null);
   const surface = React.useRef<HTMLDivElement>(null);
@@ -67,7 +85,14 @@ export function DropdownMenu({ trigger, items, side = "bottom", align = "start",
   React.useLayoutEffect(() => {
     setPortalEl(mounted ? findFloatingPortal(anchor.current) : null);
   }, [mounted]);
-  const place = useFloating({ open: mounted && !!portalEl, anchor, floating: surface, side, align, offset: 6 });
+  const place = useFloating({
+    open: mounted && !!portalEl,
+    anchor,
+    floating: surface,
+    side,
+    align,
+    offset: 6,
+  });
   React.useLayoutEffect(() => {
     if (!mounted) return;
     setVars(themeVars(anchor.current));
@@ -104,9 +129,21 @@ export function DropdownMenu({ trigger, items, side = "bottom", align = "start",
             ref={surface}
             id={id}
             className="fixed left-0 top-0 z-[55] overflow-hidden rounded-[14px] bg-popover text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
-            style={{ ...vars, left: place.x, top: place.y, minWidth: width, transformOrigin: place.origin, ...enterStyle(shown, place.side, reduced) }}
+            style={{
+              ...vars,
+              left: place.x,
+              top: place.y,
+              minWidth: width,
+              transformOrigin: place.origin,
+              ...enterStyle(shown, place.side, reduced),
+            }}
           >
-            <MenuList items={items} label={label} autoFocus={focusOn} onClose={() => setOpen(false, true)} />
+            <MenuList
+              items={items}
+              label={label}
+              autoFocus={focusOn}
+              onClose={() => setOpen(false, true)}
+            />
           </div>,
           portalEl,
         )}

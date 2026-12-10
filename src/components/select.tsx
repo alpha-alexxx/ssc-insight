@@ -34,12 +34,31 @@ export interface SelectProps extends Omit<PillSelectProps, "label" | "value" | "
   id?: string;
 }
 
-export function Select({ label, hideLabel, hint, error, value, defaultValue = null, onValueChange, id, className = "", block = true, size = "md", ...props }: SelectProps) {
+export function Select({
+  label,
+  hideLabel,
+  hint,
+  error,
+  value,
+  defaultValue = null,
+  onValueChange,
+  id,
+  className = "",
+  block = true,
+  size = "md",
+  ...props
+}: SelectProps) {
   const ids = useFieldIds(id);
   const [own, setOwn] = React.useState<string | null>(defaultValue);
   const current = value !== undefined ? value : own;
   return (
-    <Field id={ids.id} label={hideLabel ? undefined : label} hint={hint} error={error} className={className}>
+    <Field
+      id={ids.id}
+      label={hideLabel ? undefined : label}
+      hint={hint}
+      error={error}
+      className={className}
+    >
       <PillSelect
         {...props}
         block={block}

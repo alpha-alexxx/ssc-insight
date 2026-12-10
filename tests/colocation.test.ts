@@ -51,11 +51,7 @@ function privateFiles(
   return out;
 }
 
-function walkInto(
-  dir: string,
-  owner: string,
-  out: { file: string; owner: string }[],
-) {
+function walkInto(dir: string, owner: string, out: { file: string; owner: string }[]) {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) walkInto(full, owner, out);
@@ -127,10 +123,7 @@ test("shared components live outside route folders", () => {
   for (const { file } of privates) {
     const rel = relative(SRC, file);
     for (const anchor of anchors) {
-      assert.ok(
-        !rel.startsWith(anchor),
-        `private route file ${rel} must not live under ${anchor}`,
-      );
+      assert.ok(!rel.startsWith(anchor), `private route file ${rel} must not live under ${anchor}`);
     }
   }
 });

@@ -12,7 +12,10 @@ export type LandingDevicePreviewProps = {
 /** The actual static product mockups, recomposed at three device widths. */
 export function DevicePreview({ device, plan }: LandingDevicePreviewProps) {
   return (
-    <div className="@container h-full overflow-hidden bg-background text-[8px] text-foreground" data-device={device}>
+    <div
+      className="@container h-full overflow-hidden bg-background text-[8px] text-foreground"
+      data-device={device}
+    >
       {device === "phone" ? <DayWorkspaceScreen plan={plan} /> : null}
       {device === "tablet" ? <PlannerScreen plan={plan} /> : null}
       {device === "laptop" ? <DashboardScreen /> : null}

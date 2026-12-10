@@ -190,10 +190,8 @@ export function FilterSegment<T extends string>({
       )}
       onKeyDown={(event) => {
         let next = -1;
-        if (event.key === "ArrowRight" || event.key === "ArrowDown")
-          next = step(valueIndex, 1);
-        else if (event.key === "ArrowLeft" || event.key === "ArrowUp")
-          next = step(valueIndex, -1);
+        if (event.key === "ArrowRight" || event.key === "ArrowDown") next = step(valueIndex, 1);
+        else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = step(valueIndex, -1);
         else if (event.key === "Home") next = 0;
         else if (event.key === "End") next = options.length - 1;
         else return;
@@ -224,18 +222,13 @@ export function FilterSegment<T extends string>({
             onClick={() => onChange(option.value)}
             className={cn(
               "relative z-1 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition-colors sm:min-h-7",
-              active
-                ? "text-foreground"
-                : "text-muted-foreground hover:text-foreground",
+              active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {option.label}
             {typeof option.count === "number" && (
               <span
-                className={cn(
-                  "tabular-nums",
-                  active ? "text-primary" : "text-muted-foreground",
-                )}
+                className={cn("tabular-nums", active ? "text-primary" : "text-muted-foreground")}
               >
                 {option.count}
               </span>

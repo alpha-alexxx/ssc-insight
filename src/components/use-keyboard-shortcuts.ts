@@ -33,8 +33,7 @@ export function useKeyboardShortcuts(handlers: Handlers) {
     function isTypingTarget(target: EventTarget | null): boolean {
       if (!(target instanceof HTMLElement)) return false;
       const tag = target.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT")
-        return true;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
       return target.isContentEditable;
     }
 
@@ -42,11 +41,7 @@ export function useKeyboardShortcuts(handlers: Handlers) {
       // Mod+K opens the search palette — checked before the mod-key
       // bail-out below, so a ⌘/Ctrl chord never falls through to the
       // single-key navigation handlers.
-      if (
-        (event.metaKey || event.ctrlKey) &&
-        !event.altKey &&
-        event.key.toLowerCase() === "k"
-      ) {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
         event.preventDefault();
         handlers.onOpenSearch?.();
         return;

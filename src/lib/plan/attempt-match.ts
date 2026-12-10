@@ -27,17 +27,11 @@ export function namesMatch(a: string, b: string): boolean {
   if (!left.flat || !right.flat) return false;
   if (left.flat === right.flat) return true;
   const shorter = Math.min(left.flat.length, right.flat.length);
-  if (
-    shorter >= 8 &&
-    (left.flat.includes(right.flat) || right.flat.includes(left.flat))
-  )
+  if (shorter >= 8 && (left.flat.includes(right.flat) || right.flat.includes(left.flat)))
     return true;
-  const smaller =
-    left.tokens.length <= right.tokens.length ? left.tokens : right.tokens;
+  const smaller = left.tokens.length <= right.tokens.length ? left.tokens : right.tokens;
   if (smaller.length < 2) return false;
-  const larger = new Set(
-    left.tokens.length <= right.tokens.length ? right.tokens : left.tokens,
-  );
+  const larger = new Set(left.tokens.length <= right.tokens.length ? right.tokens : left.tokens);
   const hits = smaller.filter((token) => larger.has(token)).length;
   return hits >= Math.ceil(smaller.length / 2);
 }
@@ -51,11 +45,7 @@ function overlapScore(taskName: string, attemptName: string): number {
  * the sectional/computer tests (practice topics and best-questions sets are
  * not tracker material). */
 function isLoggableType(type: PlanTaskView["type"]): boolean {
-  return (
-    isMockType(type) ||
-    type.endsWith("_sectional") ||
-    type.startsWith("computer_")
-  );
+  return isMockType(type) || type.endsWith("_sectional") || type.startsWith("computer_");
 }
 
 /** The best tracker attempt matching this plan task (same IST date, loggable

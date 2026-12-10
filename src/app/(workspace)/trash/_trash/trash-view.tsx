@@ -53,14 +53,11 @@ import {
 type KindFilter = TrashKind | "all";
 
 /** Stable identity for a trashed row: the same shape the API accepts. */
-const rowKey = (item: { kind: TrashKind; id: string }) =>
-  `${item.kind}:${item.id}`;
+const rowKey = (item: { kind: TrashKind; id: string }) => `${item.kind}:${item.id}`;
 const toItemRef = (item: TrashItem) => ({ kind: item.kind, id: item.id });
 
 /** Maps each trashed record kind to its workspace icon. */
-function kindIconName(
-  kind: TrashKind,
-): Parameters<typeof PlainIcon>[0]["name"] {
+function kindIconName(kind: TrashKind): Parameters<typeof PlainIcon>[0]["name"] {
   switch (kind) {
     case "journal":
       return "book";
@@ -114,11 +111,7 @@ function TrashPanel({
             )}
           </div>
         </div>
-        {action && (
-          <div className="flex shrink-0 items-center justify-end gap-2">
-            {action}
-          </div>
-        )}
+        {action && <div className="flex shrink-0 items-center justify-end gap-2">{action}</div>}
       </div>
       <div className="p-3.5 sm:p-6 sm:pt-4">{children}</div>
     </section>
@@ -141,16 +134,11 @@ export function TrashView() {
     () => (initialQuery.get("status") as "all" | "expiring" | null) ?? "all",
   );
   const [sort, setSort] = useState<"recent" | "expiring">(
-    () =>
-      (initialQuery.get("sort") as "recent" | "expiring" | null) ?? "recent",
+    () => (initialQuery.get("sort") as "recent" | "expiring" | null) ?? "recent",
   );
-  const [page, setPage] = useState(
-    () => Number(initialQuery.get("page") ?? 1) || 1,
-  );
+  const [page, setPage] = useState(() => Number(initialQuery.get("page") ?? 1) || 1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [detail, setDetail] = useState<{ kind: TrashKind; id: string } | null>(
-    null,
-  );
+  const [detail, setDetail] = useState<{ kind: TrashKind; id: string } | null>(null);
   const [confirm, setConfirm] = useState<
     | {
         mode: "purge";
@@ -184,10 +172,7 @@ export function TrashView() {
   const retentionDays = data?.retentionDays ?? TRASH_RETENTION_DAYS;
 
   const hasActiveFilters =
-    kind !== "all" ||
-    status !== "all" ||
-    sort !== "recent" ||
-    search.trim().length > 0;
+    kind !== "all" || status !== "all" || sort !== "recent" || search.trim().length > 0;
 
   const resetFilters = useCallback(() => {
     setKind("all");
@@ -206,10 +191,9 @@ export function TrashView() {
    * action must say which record did not move. */
   const report = (outcome: TrashOutcome, successTitle: string) => {
     if (outcome.failed.length) {
-      toast.warning(
-        `${successTitle} — ${outcome.done} done, ${outcome.failed.length} not`,
-        { description: outcome.failed[0]?.message },
-      );
+      toast.warning(`${successTitle} — ${outcome.done} done, ${outcome.failed.length} not`, {
+        description: outcome.failed[0]?.message,
+      });
     } else {
       toast.success(successTitle, {
         description: `${outcome.done} item${outcome.done === 1 ? "" : "s"}`,
@@ -262,10 +246,7 @@ export function TrashView() {
     [],
   );
 
-  const pageCount = Math.max(
-    1,
-    Math.ceil((data?.total ?? 0) / (data?.limit || 50)),
-  );
+  const pageCount = Math.max(1, Math.ceil((data?.total ?? 0) / (data?.limit || 50)));
   const busy = restoreMut.isPending || purgeMut.isPending || emptyMut.isPending;
   // The table's dim waits for a genuinely slow fetch: a fast refetch must
   // not flash the whole table dim and back. Hoisted here — the results scene
@@ -274,17 +255,13 @@ export function TrashView() {
 
   /** The live tasks that lose their grouping when the chosen groups go. */
   const ungroupedOf = (rows: TrashItem[]) =>
-    rows
-      .filter((row) => row.kind === "group")
-      .reduce((sum, row) => sum + (row.affected ?? 0), 0);
+    rows.filter((row) => row.kind === "group").reduce((sum, row) => sum + (row.affected ?? 0), 0);
 
   /** Single item lookup when confirming a 1-row permanent delete. */
   const singleConfirmItem = useMemo(() => {
     if (confirm?.mode !== "purge" || confirm.items.length !== 1) return null;
     const target = confirm.items[0];
-    return (
-      items.find((r) => r.kind === target.kind && r.id === target.id) ?? null
-    );
+    return items.find((r) => r.kind === target.kind && r.id === target.id) ?? null;
   }, [confirm, items]);
 
   const columns = useMemo<DataTableColumn<TrashItem>[]>(
@@ -300,11 +277,7 @@ export function TrashView() {
               aria-hidden="true"
               className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl border border-border/80 bg-accent/50 text-muted-foreground shadow-2xs"
             >
-              <PlainIcon
-                name={kindIconName(row.kind)}
-                size={15}
-                tone="primary"
-              />
+              <PlainIcon name={kindIconName(row.kind)} size={15} tone="primary" />
             </span>
 
             <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
@@ -323,19 +296,13 @@ export function TrashView() {
                 </Badge>
 
                 {row.subtitle ? (
-                  <span className="max-w-[220px] truncate sm:max-w-[300px]">
-                    {row.subtitle}
-                  </span>
+                  <span className="max-w-[220px] truncate sm:max-w-[300px]">{row.subtitle}</span>
                 ) : null}
 
                 {row.context ? (
                   <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground/90">
-                    <span
-                      aria-hidden="true"
-                      className="size-1 rounded-full bg-border"
-                    />
-                    {row.kind === "task" ? "Due" : "Mock date"}{" "}
-                    {shortDate(row.context)}
+                    <span aria-hidden="true" className="size-1 rounded-full bg-border" />
+                    {row.kind === "task" ? "Due" : "Mock date"} {shortDate(row.context)}
                   </span>
                 ) : null}
 
@@ -383,10 +350,7 @@ export function TrashView() {
               title={`Expires ${longDate(row.expiresAt)}`}
             >
               {expiringSoon && (
-                <span
-                  aria-hidden="true"
-                  className="size-1.5 rounded-full bg-current"
-                />
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
               )}
               {row.daysLeft}d left
             </span>
@@ -416,11 +380,7 @@ export function TrashView() {
               align="end"
               label={`Actions for ${row.title}`}
               trigger={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Actions for ${row.title}`}
-                >
+                <Button variant="ghost" size="icon" aria-label={`Actions for ${row.title}`}>
                   <PlainIcon name="more" size={16} />
                 </Button>
               }
@@ -445,8 +405,7 @@ export function TrashView() {
                   icon: <PlainIcon name="trash" size={14} />,
                   destructive: true,
                   disabled: busy,
-                  onSelect: () =>
-                    purgeItems([toItemRef(row)], row.affected ?? 0),
+                  onSelect: () => purgeItems([toItemRef(row)], row.affected ?? 0),
                 },
               ]}
             />
@@ -488,10 +447,7 @@ export function TrashView() {
         />
         <p className="text-[11.5px] leading-relaxed text-muted-foreground">
           Records purge automatically after{" "}
-          <span className="font-semibold text-foreground">
-            {retentionDays} days
-          </span>
-          .
+          <span className="font-semibold text-foreground">{retentionDays} days</span>.
         </p>
       </div>
 
@@ -530,9 +486,7 @@ export function TrashView() {
             </span>
           }
           description={`${data.total} item${data.total === 1 ? "" : "s"} recoverable${
-            kind !== "all"
-              ? ` in ${TRASH_KIND_META[kind].plural.toLowerCase()}`
-              : ""
+            kind !== "all" ? ` in ${TRASH_KIND_META[kind].plural.toLowerCase()}` : ""
           }`}
           action={
             <Button
@@ -544,19 +498,12 @@ export function TrashView() {
             >
               Empty Trash
               {allCount > 0 && (
-                <span className="ml-1 tabular-nums text-muted-foreground">
-                  ({allCount})
-                </span>
+                <span className="ml-1 tabular-nums text-muted-foreground">({allCount})</span>
               )}
             </Button>
           }
         >
-          <div
-            className={cn(
-              "transition-opacity",
-              tableDim && "opacity-60",
-            )}
-          >
+          <div className={cn("transition-opacity", tableDim && "opacity-60")}>
             <DataTable
               label="Deleted records"
               noun={["record", "records"]}
@@ -579,8 +526,7 @@ export function TrashView() {
                   id: "purge",
                   label: "Delete permanently",
                   tone: "destructive",
-                  run: (rows) =>
-                    purgeItems(rows.map(toItemRef), ungroupedOf(rows)),
+                  run: (rows) => purgeItems(rows.map(toItemRef), ungroupedOf(rows)),
                 },
               ]}
             />
@@ -608,9 +554,7 @@ export function TrashView() {
           <EmptyState
             scene={hasActiveFilters ? "search" : "done"}
             title={
-              hasActiveFilters
-                ? "Nothing matches your filters."
-                : "Trash is completely empty."
+              hasActiveFilters ? "Nothing matches your filters." : "Trash is completely empty."
             }
             description={
               hasActiveFilters
@@ -642,14 +586,11 @@ export function TrashView() {
         }}
         onPurge={() => {
           if (!detail) return;
-          const matchingRow = items.find(
-            (r) => r.kind === detail.kind && r.id === detail.id,
-          );
+          const matchingRow = items.find((r) => r.kind === detail.kind && r.id === detail.id);
           setConfirm({
             mode: "purge",
             items: [detail],
-            ungrouped:
-              detail.kind === "group" ? (matchingRow?.affected ?? 0) : 0,
+            ungrouped: detail.kind === "group" ? (matchingRow?.affected ?? 0) : 0,
           });
         }}
       />
@@ -660,11 +601,7 @@ export function TrashView() {
         onOpenChange={(open) => {
           if (!open && !busy) setConfirm(null);
         }}
-        title={
-          confirm?.mode === "empty"
-            ? "Empty entire Trash?"
-            : "Delete permanently?"
-        }
+        title={confirm?.mode === "empty" ? "Empty entire Trash?" : "Delete permanently?"}
         size="sm"
         description={
           confirm?.mode === "empty"
@@ -705,11 +642,7 @@ export function TrashView() {
             <div className="flex items-center gap-2.5 p-2.5">
               <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-border bg-background text-foreground shadow-2xs">
                 <PlainIcon
-                  name={
-                    singleConfirmItem
-                      ? kindIconName(singleConfirmItem.kind)
-                      : "trash"
-                  }
+                  name={singleConfirmItem ? kindIconName(singleConfirmItem.kind) : "trash"}
                   size={15}
                   tone="primary"
                 />
@@ -745,8 +678,8 @@ export function TrashView() {
                   <PlainIcon name="layers" size={14} tone="current" />
                   <span className="min-w-0 flex-1">
                     {confirm.ungrouped} live task
-                    {confirm.ungrouped === 1 ? "" : "s"} will become ungrouped
-                    (tasks themselves are kept).
+                    {confirm.ungrouped === 1 ? "" : "s"} will become ungrouped (tasks themselves are
+                    kept).
                   </span>
                 </div>
               </>
@@ -756,9 +689,7 @@ export function TrashView() {
             <div className="h-px w-full bg-border/70" aria-hidden="true" />
             <div className="flex items-center gap-2 bg-background/50 px-2.5 py-2 text-[11px] text-muted-foreground">
               <PlainIcon name="clock" size={14} tone="muted" />
-              <span className="truncate">
-                This action is immediate and cannot be undone.
-              </span>
+              <span className="truncate">This action is immediate and cannot be undone.</span>
             </div>
           </div>
         )}
@@ -768,7 +699,5 @@ export function TrashView() {
 }
 
 function messageOf(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message
-    : "Try again in a moment.";
+  return error instanceof Error && error.message ? error.message : "Try again in a moment.";
 }

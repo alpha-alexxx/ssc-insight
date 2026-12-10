@@ -127,16 +127,11 @@ function classify(input: {
 function probeMethod(spec: ApiRouteSpec): { method: ApiMethod; anonymous: boolean } {
   if (spec.probe.kind === "live") return { method: "GET", anonymous: false };
   if (spec.probe.kind === "method") return { method: "GET", anonymous: false };
-  if (spec.probe.kind === "auth-gate")
-    return { method: spec.probe.method, anonymous: true };
+  if (spec.probe.kind === "auth-gate") return { method: spec.probe.method, anonymous: true };
   return { method: spec.methods[0] ?? "GET", anonymous: false };
 }
 
-function routeProbe(
-  spec: ApiRouteSpec,
-  request: Request,
-  outcomes: OutcomeMap,
-): Probe | null {
+function routeProbe(spec: ApiRouteSpec, request: Request, outcomes: OutcomeMap): Probe | null {
   if (spec.probe.kind === "self") return null;
 
   const target = spec.probePath ?? spec.path;
@@ -202,9 +197,7 @@ async function runBatched(
   for (let index = 0; index < probes.length; index += ROUTE_BATCH_SIZE) {
     const remaining = options.deadlineAt - Date.now();
     if (remaining < 250) {
-      unfinished.push(
-        ...probes.slice(index).map((entry) => entry.name),
-      );
+      unfinished.push(...probes.slice(index).map((entry) => entry.name));
       break;
     }
     const batch = probes.slice(index, index + ROUTE_BATCH_SIZE);
@@ -265,9 +258,7 @@ function routeResults(
         observedStatus: null,
         expected: expectedStatuses(spec),
         latencyMs: 0,
-        note: missing.has(spec.key)
-          ? "not reached before the sweep deadline"
-          : "no result",
+        note: missing.has(spec.key) ? "not reached before the sweep deadline" : "no result",
       });
       continue;
     }
@@ -320,16 +311,10 @@ function overallOf(
   dependencies: readonly SweepDependencyResult[],
   routes: readonly SweepRouteResult[],
 ): SweepOverall {
-  const dependencyDown = dependencies.some(
-    (entry) => entry.critical && entry.status !== "ok",
-  );
-  const routeDown = routes.some(
-    (entry) => entry.status === "failed" || entry.status === "timeout",
-  );
+  const dependencyDown = dependencies.some((entry) => entry.critical && entry.status !== "ok");
+  const routeDown = routes.some((entry) => entry.status === "failed" || entry.status === "timeout");
   if (dependencyDown || routeDown) return "unhealthy";
-  const dependencyDegraded = dependencies.some(
-    (entry) => !entry.critical && entry.status !== "ok",
-  );
+  const dependencyDegraded = dependencies.some((entry) => !entry.critical && entry.status !== "ok");
   const routeDegraded = routes.some((entry) => entry.status === "degraded");
   if (dependencyDegraded || routeDegraded) return "degraded";
   return "ok";
@@ -348,10 +333,7 @@ export interface SweepInput {
  * their burst. Thirty seconds is short enough that "Check now" right after an
  * automatic round still feels like it did something.
  */
-export async function runSweep({
-  userId,
-  request,
-}: SweepInput): Promise<SweepReport> {
+export async function runSweep({ userId, request }: SweepInput): Promise<SweepReport> {
   const cached = recent.get(userId);
   if (cached && Date.now() - cached.at < SWEEP_CACHE_MS) return cached.report;
 
@@ -367,9 +349,7 @@ export async function runSweep({
   });
   const dependencies = dependencyResults(dependencyReport.checks);
 
-  const probes = API_ROUTE_SPECS.map((spec) =>
-    routeProbe(spec, request, outcomes),
-  ).filter(
+  const probes = API_ROUTE_SPECS.map((spec) => routeProbe(spec, request, outcomes)).filter(
     (entry): entry is Probe => entry !== null,
   );
   const { checks, unfinished } = await runBatched(probes, {

@@ -51,8 +51,7 @@ export interface UsageLimitsProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 const COLORS = [
   "var(--chart-1, var(--primary))",
   "var(--chart-4, #8b6fe8)",
@@ -65,8 +64,7 @@ const compact = (n: number, locales?: string | string[]) =>
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(n);
-const percent = (part: number, whole: number) =>
-  whole > 0 ? Math.min(1, part / whole) : 0;
+const percent = (part: number, whole: number) => (whole > 0 ? Math.min(1, part / whole) : 0);
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (onChange: () => void) => {
@@ -81,8 +79,7 @@ const useReducedMotion = () =>
     () => false,
   );
 
-const tone = (share: number) =>
-  share >= 1 ? "bg-red-500" : share >= 0.8 ? "bg-amber-500" : "";
+const tone = (share: number) => (share >= 1 ? "bg-red-500" : share >= 0.8 ? "bg-amber-500" : "");
 
 /** "Resets in 2 h 46 min" under a day away, the minutes rolling down; "Resets Tue 3:00 pm" further out. */
 function Resets({
@@ -174,18 +171,12 @@ export function UsageLimits({
   const full = contextShare >= 1;
 
   return (
-    <div
-      ref={rootRef}
-      className={cnBase(className)}
-      {...props}
-    >
+    <div ref={rootRef} className={cnBase(className)} {...props}>
       {context && (
         <section aria-labelledby={`${id}-context`}>
           {/* One heading, one figure. The share is stated, not implied. */}
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-[13px] font-medium text-foreground">
-              Context window
-            </h2>
+            <h2 className="text-[13px] font-medium text-foreground">Context window</h2>
             <span className="flex items-baseline gap-1.5 whitespace-nowrap font-mono text-[12px] tabular-nums">
               <span className="text-muted-foreground">
                 {compact(used, locales)} / {compact(context.limit, locales)}
@@ -245,12 +236,8 @@ export function UsageLimits({
                   className="size-[7px] shrink-0 rounded-full"
                   style={{ background: COLORS[i % COLORS.length] }}
                 />
-                <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                  {p.label}
-                </span>
-                <span className="tabular-nums text-foreground">
-                  {compact(p.tokens, locales)}
-                </span>
+                <span className="min-w-0 flex-1 truncate text-muted-foreground">{p.label}</span>
+                <span className="tabular-nums text-foreground">{compact(p.tokens, locales)}</span>
                 <span className="w-9 text-right tabular-nums text-muted-foreground">
                   {Math.round(percent(p.tokens, context.limit) * 100)}%
                 </span>
@@ -291,9 +278,7 @@ export function UsageLimits({
             return (
               <li key={l.id} className="pt-2 first:pt-1">
                 <div className="flex items-baseline justify-between gap-3 text-[12px]">
-                  <span className="min-w-0 truncate text-foreground">
-                    {l.label}
-                  </span>
+                  <span className="min-w-0 truncate text-foreground">{l.label}</span>
                   <span className="flex shrink-0 items-baseline gap-2.5 text-[11px] text-muted-foreground">
                     {l.resetsAt !== undefined && (
                       <Resets at={+new Date(l.resetsAt)} now={now} locales={locales} />
@@ -322,17 +307,12 @@ export function UsageLimits({
                     </span>
                   </span>
                 </div>
-                <div
-                  aria-hidden="true"
-                  className="mt-1 h-1 overflow-hidden rounded-full bg-muted"
-                >
+                <div aria-hidden="true" className="mt-1 h-1 overflow-hidden rounded-full bg-muted">
                   <div
                     className={`h-full rounded-full transition-colors duration-300 ${tone(share)}`}
                     style={{
                       width: `${visible ? Math.max(share > 0 ? 1.5 : 0, Math.min(share, 1) * 100) : 0}%`,
-                      background: tone(share)
-                        ? undefined
-                        : "var(--chart-1, var(--primary))",
+                      background: tone(share) ? undefined : "var(--chart-1, var(--primary))",
                       transition: reduced
                         ? "none"
                         : `width 900ms ${EASE} ${i * 90}ms, background-color 300ms ${EASE}`,
@@ -355,5 +335,3 @@ export function UsageLimits({
 function cnBase(className: string) {
   return className ? `w-full ${className}` : "w-full";
 }
-
-

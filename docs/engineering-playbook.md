@@ -8,32 +8,32 @@
 
 ## 1. Stack contract (do not drift these)
 
-| Layer | Choice | Notes |
-|---|---|---|
-| Framework | Next.js **16.4.x**, App Router, `src/` dir | `src/proxy.ts` is the middleware file (Next 16 naming) |
-| Bundler | **Turbopack** (default; `--webpack` deliberately removed in `4e1ca57`) | AGENTS.md mirrors saying "intentionally webpack" are stale |
-| Language | TypeScript 5.9, `strict` | `moduleResolution: bundler`, path alias `@/* → ./src/*` |
-| Styling | Tailwind CSS **v4**, CSS-first (`src/app/globals.css` only; no `tailwind.config.*`) | Token rules in `docs/design-system.md` |
-| Data | Prisma 7 + PostgreSQL (Neon); driver adapters | See `docs/data-and-storage.md` |
-| Auth | Neon Auth (better-auth wire) + `requireUser()` per route | Never trust the client alone; proxy is not the only layer |
-| Package manager | **npm** (`package-lock.json`); Node 22.20+ / 24 | Never introduce a second lockfile |
-| Tests | Node test runner via `tsx --test tests/*.test.ts` | Colocated `*.test.ts` also allowed next to pure modules |
-| CI | `.github/workflows/ci.yml` — install → typegen → typecheck → lint → test → build → storybook | All must pass before merge |
+| Layer           | Choice                                                                                       | Notes                                                      |
+| --------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Framework       | Next.js **16.4.x**, App Router, `src/` dir                                                   | `src/proxy.ts` is the middleware file (Next 16 naming)     |
+| Bundler         | **Turbopack** (default; `--webpack` deliberately removed in `4e1ca57`)                       | AGENTS.md mirrors saying "intentionally webpack" are stale |
+| Language        | TypeScript 5.9, `strict`                                                                     | `moduleResolution: bundler`, path alias `@/* → ./src/*`    |
+| Styling         | Tailwind CSS **v4**, CSS-first (`src/app/globals.css` only; no `tailwind.config.*`)          | Token rules in `docs/design-system.md`                     |
+| Data            | Prisma 7 + PostgreSQL (Neon); driver adapters                                                | See `docs/data-and-storage.md`                             |
+| Auth            | Neon Auth (better-auth wire) + `requireUser()` per route                                     | Never trust the client alone; proxy is not the only layer  |
+| Package manager | **npm** (`package-lock.json`); Node 22.20+ / 24                                              | Never introduce a second lockfile                          |
+| Tests           | Node test runner via `tsx --test tests/*.test.ts`                                            | Colocated `*.test.ts` also allowed next to pure modules    |
+| CI              | `.github/workflows/ci.yml` — install → typegen → typecheck → lint → test → build → storybook | All must pass before merge                                 |
 
 ## 2. Naming conventions (mechanically checked where possible)
 
-| Thing | Convention | Examples |
-|---|---|---|
-| Files & folders | `kebab-case` | `workspace-sidebar.tsx`, `rate-limit-core.ts` |
-| Framework-reserved files | Next's exact names | `page.tsx`, `layout.tsx`, `route.ts`, `error.tsx`, `loading.tsx`, `not-found.tsx`, `proxy.ts` |
-| React components & types | `PascalCase` | `WorkspaceChrome`, `PersonalTask` |
-| Functions & variables | `camelCase` | `parseStorageConfig` |
-| Hooks | `useThing` | `useDebouncedValue` |
-| Event-handler impls / props | `handleThing` / `onThing` | `handleSubmit` / `onSelect` |
-| Booleans | `is/has/can/should` prefix | `isSameOrigin`, `hasQuota` |
-| Env vars & true globals | `UPPER_SNAKE_CASE` | `DATABASE_URL`, `TRASH_RETENTION_MS` |
-| Prisma tables/columns | snake_case via Prisma conventions | `MockAttempt.mock_attempt` mapping is Prisma-managed |
-| Tests / stories | colocated `*.test.ts(x)` / `*.stories.tsx` | `trash-core.test.ts` |
+| Thing                       | Convention                                 | Examples                                                                                      |
+| --------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Files & folders             | `kebab-case`                               | `workspace-sidebar.tsx`, `rate-limit-core.ts`                                                 |
+| Framework-reserved files    | Next's exact names                         | `page.tsx`, `layout.tsx`, `route.ts`, `error.tsx`, `loading.tsx`, `not-found.tsx`, `proxy.ts` |
+| React components & types    | `PascalCase`                               | `WorkspaceChrome`, `PersonalTask`                                                             |
+| Functions & variables       | `camelCase`                                | `parseStorageConfig`                                                                          |
+| Hooks                       | `useThing`                                 | `useDebouncedValue`                                                                           |
+| Event-handler impls / props | `handleThing` / `onThing`                  | `handleSubmit` / `onSelect`                                                                   |
+| Booleans                    | `is/has/can/should` prefix                 | `isSameOrigin`, `hasQuota`                                                                    |
+| Env vars & true globals     | `UPPER_SNAKE_CASE`                         | `DATABASE_URL`, `TRASH_RETENTION_MS`                                                          |
+| Prisma tables/columns       | snake_case via Prisma conventions          | `MockAttempt.mock_attempt` mapping is Prisma-managed                                          |
+| Tests / stories             | colocated `*.test.ts(x)` / `*.stories.tsx` | `trash-core.test.ts`                                                                          |
 
 Forbidden: `I` interface prefix; vague names (`data2`, `newService`, `helpersFinal`); default exports except where the framework requires them (Next pages/layouts/route handlers).
 
@@ -58,6 +58,7 @@ docs/                       # durable documentation + revamp records
 ```
 
 Rules:
+
 - **Route files stay thin.** `page.tsx` authenticates, prefetches, and delegates to its colocated `_folder` route component (pattern: `(workspace)/dashboard/_dashboard/dashboard-route.tsx`). Enforced by `tests/routes.test.ts` + `tests/colocation.test.ts`.
 - **Private `_folders`** (underscore prefix) colocate route components without becoming routes.
 - **`-core.ts` twins**: pure, client-safe, side-effect-free logic lives in `*-core.ts` (e.g. `ssrf-core.ts`, `env-core.ts`); the server wrapper (`ssrf.ts`) adds `import "server-only"` and I/O. Tests import the `-core` twin.

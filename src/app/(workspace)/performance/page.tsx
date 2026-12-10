@@ -5,10 +5,7 @@ import { requireUser } from "@/lib/auth/require-user";
 import { loadScopedAttemptsOrNull } from "@/lib/services/attempts";
 import { loadExamContext } from "@/lib/exam-settings";
 import { loadAnalytics, parseScope } from "@/lib/services/analytics";
-import {
-  analyticsKeys,
-  serializeAnalyticsParams,
-} from "@/lib/queries/analytics";
+import { analyticsKeys, serializeAnalyticsParams } from "@/lib/queries/analytics";
 import { allAttemptsQueryOptions } from "@/lib/queries/attempts";
 import { filtersSchema } from "@/lib/domain";
 import { PerformanceRoute } from "./_performance/performance-route";
@@ -60,8 +57,7 @@ export default async function PerformancePage({
     {
       key: allAttemptsQueryOptions.queryKey,
       // The filter row's platform list comes from the account's own attempts.
-      load: async () =>
-        (await loadScopedAttemptsOrNull(userId, ctx)) ?? undefined,
+      load: async () => (await loadScopedAttemptsOrNull(userId, ctx)) ?? undefined,
     },
   ]);
 

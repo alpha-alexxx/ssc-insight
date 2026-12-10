@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import { writeFile, readFile, unlink } from "node:fs/promises";
 const base = process.env.APP_URL ?? "http://localhost:3000";
 const cookie = process.env.TEST_SESSION_COOKIE;
-if (!cookie)
-  throw new Error(
-    "TEST_SESSION_COOKIE is required; use a disposable QA session.",
-  );
+if (!cookie) throw new Error("TEST_SESSION_COOKIE is required; use a disposable QA session.");
 async function request(path, method = "GET", body) {
   const response = await fetch(base + path, {
     method,
@@ -17,8 +14,7 @@ async function request(path, method = "GET", body) {
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   const json = await response.json();
-  if (!response.ok)
-    throw new Error(`${response.status}: ${json.error?.message}`);
+  if (!response.ok) throw new Error(`${response.status}: ${json.error?.message}`);
   return json.data;
 }
 const marker = ".local/integration-records.json";
@@ -81,9 +77,7 @@ if (process.argv.includes("--cleanup")) {
     assert.equal(updated.notes, "Updated verification record");
     const fetched = await request(`/api/mock-attempts/${created.id}`);
     assert.equal(fetched.id, created.id);
-    const stats = await request(
-      "/api/analytics?platform=Verification%20only&view=full",
-    );
+    const stats = await request("/api/analytics?platform=Verification%20only&view=full");
     assert.equal(stats.trend.points[0].score, 245);
     assert.equal(stats.summary.weightedAccuracy.toFixed(2), "78.26");
     const csv = await fetch(base + "/api/backup?format=csv");
@@ -113,9 +107,7 @@ if (process.argv.includes("--cleanup")) {
       preview: false,
     });
     assert.equal(imported.imported, 1);
-    const rows = await request(
-      "/api/mock-attempts?platform=Verification%20only",
-    );
+    const rows = await request("/api/mock-attempts?platform=Verification%20only");
     const restored = rows.find((a) => a.name === second.name);
     assert.ok(restored);
     ids.push(restored.id);
@@ -141,8 +133,7 @@ if (process.argv.includes("--cleanup")) {
       "PASS: create, read, edit, analytics, CSV, backup duplicate preview, restore, cross-origin rejection, validation. Temporary records retained for browser checks; run --cleanup.",
     );
   } catch (e) {
-    for (const id of ids)
-      await request(`/api/mock-attempts/${id}`, "DELETE", {});
+    for (const id of ids) await request(`/api/mock-attempts/${id}`, "DELETE", {});
     throw e;
   }
 }

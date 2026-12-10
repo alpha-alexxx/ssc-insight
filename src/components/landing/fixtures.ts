@@ -198,13 +198,10 @@ export const LANDING_ATTEMPTS: readonly AnalyticsAttempt[] = [
 ].sort((a, b) => a.completedAt.localeCompare(b.completedAt));
 
 /** The full-mock subset, used by the hero and the dashboard trend. */
-export const LANDING_FULL_MOCKS = LANDING_ATTEMPTS.filter(
-  (attempt) => attempt.type === "full",
-);
+export const LANDING_FULL_MOCKS = LANDING_ATTEMPTS.filter((attempt) => attempt.type === "full");
 
 /** Latest attempt by attempt date — the one the hero showcases. */
-export const LANDING_LATEST =
-  LANDING_FULL_MOCKS[LANDING_FULL_MOCKS.length - 1]!;
+export const LANDING_LATEST = LANDING_FULL_MOCKS[LANDING_FULL_MOCKS.length - 1]!;
 
 /** The saved target, in marks out of 390. */
 export const LANDING_TARGET = 320;

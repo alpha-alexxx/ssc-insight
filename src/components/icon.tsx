@@ -589,8 +589,7 @@ export function Icon({
   // gestures, so they keep their own controls and override the parent.
   const ownsState = still || loopOnly || active !== undefined;
   const drivenByParent = Animated !== undefined && drive !== null && !ownsState;
-  const ownTrigger =
-    Animated !== undefined && !still && !loopOnly && !drivenByParent;
+  const ownTrigger = Animated !== undefined && !still && !loopOnly && !drivenByParent;
 
   const handle = React.useRef<IconHandle | null>(null);
   const play = React.useCallback(() => handle.current?.startAnimation(), []);
@@ -716,15 +715,7 @@ export function DuotoneIcon({
   className?: string;
   title?: string;
 }) {
-  return (
-    <Icon
-      name={name}
-      size={size}
-      tone={tone}
-      className={className}
-      title={title}
-    />
-  );
+  return <Icon name={name} size={size} tone={tone} className={className} title={title} />;
 }
 
 export function DuotoneTile({
@@ -753,11 +744,7 @@ export function DuotoneTile({
       role={title ? "img" : undefined}
       aria-label={title}
     >
-      <Icon
-        name={name}
-        size={size}
-        tone={tile === "accent" ? "primary" : "current"}
-      />
+      <Icon name={name} size={size} tone={tile === "accent" ? "primary" : "current"} />
     </span>
   );
 }

@@ -2,9 +2,15 @@ import { Skeleton } from "@/components/skeleton";
 
 export default function Loading() {
   return (
-    <div className="@container/journal flex min-h-0 flex-1 flex-col" aria-label="Loading journal" role="status">
+    <div
+      className="@container/journal flex min-h-0 flex-1 flex-col"
+      aria-label="Loading journal"
+      role="status"
+    >
       <div className="flex shrink-0 flex-wrap gap-3 border-b border-border px-5 py-3">
-        {["Today", "Timeline", "Insights", "Letters"].map((view) => <Skeleton key={view} className="h-9 w-20" />)}
+        {["Today", "Timeline", "Insights", "Letters"].map((view) => (
+          <Skeleton key={view} className="h-9 w-20" />
+        ))}
       </div>
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <div className="min-w-0 flex-1 space-y-6 overflow-hidden p-4 sm:p-10">

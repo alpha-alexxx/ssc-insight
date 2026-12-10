@@ -86,10 +86,7 @@ function withPublicLocation(response: NextResponse, request: NextRequest) {
     if (!rewrite) return response;
     response.headers.set(
       "location",
-      new URL(
-        `${target.pathname}${target.search}${target.hash}`,
-        publicOrigin(request),
-      ).toString(),
+      new URL(`${target.pathname}${target.search}${target.hash}`, publicOrigin(request)).toString(),
     );
   } catch {
     // Leave malformed or external redirects untouched.
@@ -156,10 +153,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   };
 
   const passThrough = (note?: string) =>
-    finish(
-      NextResponse.next({ request: { headers: downstreamHeaders } }),
-      note,
-    );
+    finish(NextResponse.next({ request: { headers: downstreamHeaders } }), note);
 
   // ── 0. Case slips on a verbatim route ──────────────────────────────────
   // `/api/MCP` matches no route, so it falls through to the app shell and
@@ -205,11 +199,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     const host = forwarded.headers.get("host") ?? forwarded.nextUrl.host;
     if (!sameOrigin(origin, host)) {
       return gate(
-        jsonError(
-          403,
-          "CROSS_ORIGIN_BLOCKED",
-          "Cross-origin changes are not allowed",
-        ),
+        jsonError(403, "CROSS_ORIGIN_BLOCKED", "Cross-origin changes are not allowed"),
         "csrf",
       );
     }
@@ -238,16 +228,11 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   if (cls.route === "auth") {
     try {
       return finish(
-        withPublicLocation(
-          await auth().middleware({ loginUrl: LOGIN_URL })(forwarded),
-          forwarded,
-        ),
+        withPublicLocation(await auth().middleware({ loginUrl: LOGIN_URL })(forwarded), forwarded),
       );
     } catch {
       return gate(
-        NextResponse.redirect(
-          new URL(`${LOGIN_URL}?error=unavailable`, forwarded.url),
-        ),
+        NextResponse.redirect(new URL(`${LOGIN_URL}?error=unavailable`, forwarded.url)),
         "auth-flow-unavailable",
       );
     }
@@ -267,16 +252,11 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // ── 7. Private pages: session guard ───────────────────────────────────
   try {
     return finish(
-      withPublicLocation(
-        await auth().middleware({ loginUrl: LOGIN_URL })(forwarded),
-        forwarded,
-      ),
+      withPublicLocation(await auth().middleware({ loginUrl: LOGIN_URL })(forwarded), forwarded),
     );
   } catch {
     return gate(
-      NextResponse.redirect(
-        new URL(`${LOGIN_URL}?error=unavailable`, forwarded.url),
-      ),
+      NextResponse.redirect(new URL(`${LOGIN_URL}?error=unavailable`, forwarded.url)),
       "auth-unavailable",
     );
   }

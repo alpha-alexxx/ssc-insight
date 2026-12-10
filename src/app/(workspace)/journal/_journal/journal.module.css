@@ -97,7 +97,10 @@
   font-weight: 500;
   cursor: pointer;
   list-style: none;
-  transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease,
+    background 150ms ease;
 }
 
 .privacy > summary:hover,
@@ -237,7 +240,9 @@
   border-radius: 7px;
   color: var(--muted-foreground);
   background: transparent;
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 }
 
 .stepperBtn:hover:not(:disabled) {
@@ -376,7 +381,9 @@
   width: 30px;
   height: 30px;
   color: var(--muted-foreground);
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 }
 
 .editorHost :global(.overtype-toolbar-button:hover) {
@@ -497,7 +504,9 @@
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 4px;
-  transition: color 140ms ease, text-decoration-color 140ms ease;
+  transition:
+    color 140ms ease,
+    text-decoration-color 140ms ease;
 }
 
 .textAction:hover:not(:disabled),
@@ -518,7 +527,10 @@
   font-weight: 500;
   color: var(--muted-foreground);
   background: transparent;
-  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
 }
 
 .sourceToggle:hover {
@@ -737,7 +749,10 @@
   font-weight: 500;
   text-align: center;
   overflow-wrap: anywhere;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 }
 
 .moodChoice:hover .moodFace {
@@ -934,7 +949,9 @@
   font-weight: 500;
   color: var(--foreground);
   text-align: left;
-  transition: background 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 }
 
 .memoryLink:hover {

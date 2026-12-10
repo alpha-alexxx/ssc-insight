@@ -9,12 +9,7 @@ import { Collapsible } from "@/components/collapsible";
 import { Badge } from "@/components/badge";
 import { Button } from "@/components/button";
 import { cn } from "@/lib/utils";
-import {
-  SUBJECTS,
-  type AttemptInput,
-  type PatternShape,
-  type SubjectId,
-} from "@/lib/domain";
+import { SUBJECTS, type AttemptInput, type PatternShape, type SubjectId } from "@/lib/domain";
 import {
   blankExtractedSubject,
   validateExtractionDraft,
@@ -68,8 +63,7 @@ function NullableDuration({
       setError("Use hh:mm:ss, for example 00:18:42.");
       return;
     }
-    const seconds =
-      Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
+    const seconds = Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
     if (seconds > 86_400) {
       setError("Time cannot exceed 24:00:00.");
       return;
@@ -106,8 +100,7 @@ function FieldIssues({
   nested?: boolean;
 }) {
   const entries = draft.issues.filter(
-    (entry) =>
-      entry.path === path || (nested && entry.path?.startsWith(`${path}.`)),
+    (entry) => entry.path === path || (nested && entry.path?.startsWith(`${path}.`)),
   );
   if (!entries.length) return null;
   return (
@@ -158,10 +151,7 @@ export function ExtractionReview({
   const blockers = draft.issues.filter((entry) => entry.severity === "blocker");
   const warnings = draft.issues.filter((entry) => entry.severity === "warning");
   const hasBlocker = (path: string, nested = false) =>
-    blockers.some(
-      (entry) =>
-        entry.path === path || (nested && entry.path?.startsWith(`${path}.`)),
-    );
+    blockers.some((entry) => entry.path === path || (nested && entry.path?.startsWith(`${path}.`)));
 
   function update(changes: Partial<ExtractionDraft>) {
     onChange(validateExtractionDraft(shape, { ...draft, ...changes }));
@@ -211,7 +201,8 @@ export function ExtractionReview({
           <div className="mt-4 border-t border-border pt-3" role="status">
             {blockers.length > 0 && (
               <p className="text-sm font-medium text-destructive">
-                Resolve {blockers.length} highlighted field{blockers.length === 1 ? "" : "s"} before continuing.
+                Resolve {blockers.length} highlighted field{blockers.length === 1 ? "" : "s"} before
+                continuing.
               </p>
             )}
             {draft.issues.slice(0, 4).map((entry, index) => (
@@ -227,7 +218,8 @@ export function ExtractionReview({
             ))}
             {draft.issues.length > 4 && (
               <p className="mt-1 text-[11px] text-muted-foreground">
-                +{draft.issues.length - 4} more issue{draft.issues.length - 4 === 1 ? "" : "s"} shown beside the affected fields.
+                +{draft.issues.length - 4} more issue{draft.issues.length - 4 === 1 ? "" : "s"}{" "}
+                shown beside the affected fields.
               </p>
             )}
             {draft.modelWarnings.map((message, index) => (
@@ -245,7 +237,9 @@ export function ExtractionReview({
           <Input
             id="extraction-mock-name"
             label="Mock name"
-            error={hasBlocker("name") ? draft.issues.find((e) => e.path === "name")?.message : undefined}
+            error={
+              hasBlocker("name") ? draft.issues.find((e) => e.path === "name")?.message : undefined
+            }
             maxLength={150}
             value={draft.name ?? ""}
             onChange={(event) => update({ name: event.target.value || null })}
@@ -253,7 +247,11 @@ export function ExtractionReview({
           <Input
             id="extraction-platform"
             label="Platform"
-            error={hasBlocker("platform") ? draft.issues.find((e) => e.path === "platform")?.message : undefined}
+            error={
+              hasBlocker("platform")
+                ? draft.issues.find((e) => e.path === "platform")?.message
+                : undefined
+            }
             maxLength={80}
             value={draft.platform ?? ""}
             onChange={(event) => update({ platform: event.target.value || null })}
@@ -261,14 +259,18 @@ export function ExtractionReview({
           <Input
             id="extraction-date"
             label="Completed on"
-            error={hasBlocker("date") ? draft.issues.find((e) => e.path === "date")?.message : undefined}
+            error={
+              hasBlocker("date") ? draft.issues.find((e) => e.path === "date")?.message : undefined
+            }
             type="date"
             value={draft.date ?? ""}
             onChange={(event) => update({ date: event.target.value || null })}
           />
           <Select
             label="Mock type"
-            error={hasBlocker("type") ? draft.issues.find((e) => e.path === "type")?.message : undefined}
+            error={
+              hasBlocker("type") ? draft.issues.find((e) => e.path === "type")?.message : undefined
+            }
             value={draft.type ?? ""}
             onValueChange={(type) => {
               update({
@@ -299,7 +301,9 @@ export function ExtractionReview({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h4 className="font-serif text-base">Subject results</h4>
-            <p className="mt-1 text-xs text-muted-foreground">Blank means the report did not provide a reliable value.</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Blank means the report did not provide a reliable value.
+            </p>
           </div>
           <Button
             size="sm"
@@ -308,10 +312,7 @@ export function ExtractionReview({
             onClick={() => {
               const nextId = shape.subjects
                 .map((s) => s.subjectId)
-                .find(
-                  (id) =>
-                    !draft.subjects.some((subject) => subject.subjectId === id),
-                );
+                .find((id) => !draft.subjects.some((subject) => subject.subjectId === id));
               if (nextId) update({ subjects: [...draft.subjects, blankExtractedSubject(nextId)] });
             }}
           >
@@ -351,7 +352,9 @@ export function ExtractionReview({
                     size="sm"
                     variant="outline"
                     aria-label={`Remove ${SUBJECTS[subject.subjectId].short}`}
-                    onClick={() => update({ subjects: draft.subjects.filter((_, row) => row !== index) })}
+                    onClick={() =>
+                      update({ subjects: draft.subjects.filter((_, row) => row !== index) })
+                    }
                   >
                     <Icon name="trash" size={14} /> Remove
                   </Button>
@@ -362,20 +365,18 @@ export function ExtractionReview({
                       key={field}
                       id={`extraction-${field}-${index}`}
                       label={field[0].toUpperCase() + field.slice(1)}
-                      error={hasBlocker(`${path}.${field}`)
-                        ? draft.issues.find((e) => e.path === `${path}.${field}`)?.message
-                        : undefined}
+                      error={
+                        hasBlocker(`${path}.${field}`)
+                          ? draft.issues.find((e) => e.path === `${path}.${field}`)?.message
+                          : undefined
+                      }
                       type="number"
                       min={field === "questions" ? 1 : 0}
                       max={500}
                       step={1}
                       value={subject[field] ?? ""}
                       onChange={(event) =>
-                        updateSubject(
-                          index,
-                          { [field]: optionalNumber(event.target.value) },
-                          field,
-                        )
+                        updateSubject(index, { [field]: optionalNumber(event.target.value) }, field)
                       }
                     />
                   ))}
@@ -419,7 +420,8 @@ export function ExtractionReview({
                       </p>
                     )}
                     <p className="mt-2 text-[11px] text-muted-foreground">
-                      Used only to cross-check editable counts. Clear a value if the AI read it incorrectly.
+                      Used only to cross-check editable counts. Clear a value if the AI read it
+                      incorrectly.
                     </p>
                   </div>
                 </Collapsible>
@@ -437,8 +439,16 @@ export function ExtractionReview({
             <Input
               key={field}
               id={`extraction-${field}`}
-              label={field === "participants" ? "Participants" : field === "percentile" ? "Percentile (%)" : "Rank"}
-              error={hasBlocker(field) ? draft.issues.find((e) => e.path === field)?.message : undefined}
+              label={
+                field === "participants"
+                  ? "Participants"
+                  : field === "percentile"
+                    ? "Percentile (%)"
+                    : "Rank"
+              }
+              error={
+                hasBlocker(field) ? draft.issues.find((e) => e.path === field)?.message : undefined
+              }
               type="number"
               min={field === "percentile" ? 0 : 1}
               max={field === "percentile" ? 100 : undefined}
@@ -458,9 +468,15 @@ export function ExtractionReview({
             ? `Complete ${blockers.length} required field${blockers.length === 1 ? "" : "s"}`
             : "Use reviewed values"}
         </Button>
-        <Button variant="outline" onClick={onBack}>Back to report</Button>
-        <Button variant="ghost" onClick={onDiscard}>Discard AI draft</Button>
-        <span className="ml-auto text-[11px] text-muted-foreground">Copies to form · does not save</span>
+        <Button variant="outline" onClick={onBack}>
+          Back to report
+        </Button>
+        <Button variant="ghost" onClick={onDiscard}>
+          Discard AI draft
+        </Button>
+        <span className="ml-auto text-[11px] text-muted-foreground">
+          Copies to form · does not save
+        </span>
       </div>
     </section>
   );

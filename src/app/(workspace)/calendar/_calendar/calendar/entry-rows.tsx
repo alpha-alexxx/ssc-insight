@@ -4,19 +4,11 @@ import { PlainIcon } from "@/components/icon";
 import { cn } from "@/lib/utils";
 import { CategoryChip, CompleteToggle, ResultLine } from "@/components/shared/plan/plan-shared";
 import { PlanTaskRow } from "@/components/shared/plan/plan-task-row";
-import {
-  PLAN_CATEGORIES,
-  isMockType,
-  type PlanTaskView,
-} from "@/lib/plan/view-model";
+import { PLAN_CATEGORIES, isMockType, type PlanTaskView } from "@/lib/plan/view-model";
 import { PLAN_KIND_META, planItemTime, type PlanItemView } from "@/lib/plans/model";
 import { mockTypeLabel } from "@/lib/format";
 import type { Attempt } from "@/lib/domain";
-import type {
-  CalendarEntry,
-  PersonalEntry,
-  PlanItemEntry,
-} from "@/lib/plan/calendar-entries";
+import type { CalendarEntry, PersonalEntry, PlanItemEntry } from "@/lib/plan/calendar-entries";
 import { planItemRowClass, planRowClass } from "./visuals";
 
 /**
@@ -80,13 +72,7 @@ export function PlanItemRow({
   const time = planItemTime(item);
   const completed = item.completed;
   return (
-    <li
-      className={cn(
-        "px-4",
-        dense ? "py-2" : "py-2.5",
-        planItemRowClass(item),
-      )}
-    >
+    <li className={cn("px-4", dense ? "py-2" : "py-2.5", planItemRowClass(item))}>
       <div className="flex items-start gap-2.5">
         <CompleteToggle
           completed={completed}
@@ -145,7 +131,11 @@ export function PlanItemRow({
 }
 
 /** Personal status dot — square is wrong here; the Frame Rule reserves round
- * for status dots, and this is exactly one. */export function StatusDot({ status }: { status: PersonalEntry["status"] }) {
+ * for status dots, and this is exactly one. */ export function StatusDot({
+  status,
+}: {
+  status: PersonalEntry["status"];
+}) {
   const cls =
     status === "completed"
       ? "bg-success border-success"
@@ -201,12 +191,14 @@ export function PersonalEntryRow({
               {entry.task.priority !== "normal" && (
                 <span className="capitalize">{entry.task.priority} priority</span>
               )}
-              {entry.task.notes && (
-                <span className="truncate">{entry.task.notes}</span>
-              )}
+              {entry.task.notes && <span className="truncate">{entry.task.notes}</span>}
             </span>
           </span>
-          <PlainIcon name="chevronRight" size={13} className="mt-0.5 shrink-0 text-muted-foreground" />
+          <PlainIcon
+            name="chevronRight"
+            size={13}
+            className="mt-0.5 shrink-0 text-muted-foreground"
+          />
         </button>
       </div>
     </li>
@@ -322,12 +314,15 @@ export function categoryLabel(task: PlanTaskView): string {
 }
 
 /** The one plan-row adapter used by every surface. */
-export function entryPlanRow(entry: Extract<CalendarEntry, { kind: "plan-task" }>, opts: {
-  onOpen: () => void;
-  onToggle?: (next: boolean) => void;
-  onLogAttempt?: () => void;
-  dense?: boolean;
-}) {
+export function entryPlanRow(
+  entry: Extract<CalendarEntry, { kind: "plan-task" }>,
+  opts: {
+    onOpen: () => void;
+    onToggle?: (next: boolean) => void;
+    onLogAttempt?: () => void;
+    dense?: boolean;
+  },
+) {
   return (
     <PlanEntryRow
       task={entry.task}

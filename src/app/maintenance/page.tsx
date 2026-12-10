@@ -27,10 +27,7 @@ export default async function MaintenancePage({
   const { retryAfter } = await searchParams;
   const seconds = Math.max(0, Number(retryAfter ?? "") || 3600);
   const minutes = Math.round(seconds / 60);
-  const backIn =
-    seconds >= 90
-      ? `about ${minutes} minutes`
-      : "less than a minute";
+  const backIn = seconds >= 90 ? `about ${minutes} minutes` : "less than a minute";
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background px-5 py-16 text-foreground">
@@ -48,14 +45,17 @@ export default async function MaintenancePage({
         </div>
 
         <div className="mt-5">
-          <Alert tone="info" title="SSC Insight is briefly offline while we run upkeep on the service.">
-            Your mocks, subject results and settings are untouched and safe —
-            nothing is being written or changed during this window.
+          <Alert
+            tone="info"
+            title="SSC Insight is briefly offline while we run upkeep on the service."
+          >
+            Your mocks, subject results and settings are untouched and safe — nothing is being
+            written or changed during this window.
           </Alert>
         </div>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          This page will return automatically. The work is expected to finish
-          in {backIn}; you can head back and retry whenever you like.
+          This page will return automatically. The work is expected to finish in {backIn}; you can
+          head back and retry whenever you like.
         </p>
 
         <div className="mt-7 flex flex-wrap items-center gap-3">

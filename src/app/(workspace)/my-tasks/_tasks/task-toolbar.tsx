@@ -25,12 +25,7 @@ const PRIORITY_LABELS: Record<string, string> = {
 };
 
 /** An option row that carries a drawn check when it is the active choice. */
-function menuOption(
-  id: string,
-  label: string,
-  active: boolean,
-  onSelect: () => void,
-): MenuEntry {
+function menuOption(id: string, label: string, active: boolean, onSelect: () => void): MenuEntry {
   return {
     type: "item",
     id,
@@ -85,11 +80,8 @@ export function TaskToolbar({
   const filtersItems: MenuEntry[] = [
     { type: "label", label: "Priority" } as MenuEntry,
     ...(["all", "high", "normal", "low"] as const).map((value) =>
-      menuOption(
-        `priority-${value}`,
-        PRIORITY_LABELS[value],
-        filters.priority === value,
-        () => onPatchFilters({ priority: value }),
+      menuOption(`priority-${value}`, PRIORITY_LABELS[value], filters.priority === value, () =>
+        onPatchFilters({ priority: value }),
       ),
     ),
     { type: "separator" } as MenuEntry,
@@ -106,7 +98,7 @@ export function TaskToolbar({
       ),
     ),
     ...(active > 0
-      ? ([
+      ? [
           { type: "separator" } as MenuEntry,
           {
             type: "item",
@@ -114,7 +106,7 @@ export function TaskToolbar({
             label: "Clear all filters",
             onSelect: onClearFilters,
           } as MenuEntry,
-        ])
+        ]
       : []),
   ];
 
@@ -170,14 +162,10 @@ export function TaskToolbar({
               }
               align="end"
               label="Sort the day list"
-              items={(["priority", "newest", "title"] as TaskSort[]).map(
-                (value) =>
-                  menuOption(
-                    `sort-${value}`,
-                    SORT_LABELS[value],
-                    filters.sort === value,
-                    () => onPatchFilters({ sort: value }),
-                  ),
+              items={(["priority", "newest", "title"] as TaskSort[]).map((value) =>
+                menuOption(`sort-${value}`, SORT_LABELS[value], filters.sort === value, () =>
+                  onPatchFilters({ sort: value }),
+                ),
               )}
             />
           )}
@@ -208,12 +196,7 @@ export function TaskToolbar({
           >
             <PlainIcon name="calendar" size={14} />
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setSheetOpen(true)}
-          >
+          <Button type="button" variant="outline" size="sm" onClick={() => setSheetOpen(true)}>
             Filters
             {active > 0 && (
               <span className="ml-1 rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-4 text-primary-foreground">
@@ -255,16 +238,19 @@ export function TaskToolbar({
               label="Sort"
               value={filters.sort}
               onValueChange={(value) => onPatchFilters({ sort: value as TaskSort })}
-              options={(["priority", "newest", "title"] as TaskSort[]).map(
-                (value) => ({ value, label: SORT_LABELS[value] }),
-              )}
+              options={(["priority", "newest", "title"] as TaskSort[]).map((value) => ({
+                value,
+                label: SORT_LABELS[value],
+              }))}
             />
           )}
           <Select
             hideLabel
             label="Priority filter"
             value={filters.priority}
-            onValueChange={(value) => onPatchFilters({ priority: value as TaskFilters["priority"] })}
+            onValueChange={(value) =>
+              onPatchFilters({ priority: value as TaskFilters["priority"] })
+            }
             options={(["all", "high", "normal", "low"] as const).map((value) => ({
               value,
               label: PRIORITY_LABELS[value],

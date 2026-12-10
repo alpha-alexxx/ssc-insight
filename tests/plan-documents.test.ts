@@ -21,10 +21,7 @@ import {
 
 test("documentKind reads the extension before the MIME type", () => {
   assert.equal(documentKind("plan.pdf", "application/octet-stream"), "pdf");
-  assert.equal(
-    documentKind("syllabus.docx", "application/octet-stream"),
-    "docx",
-  );
+  assert.equal(documentKind("syllabus.docx", "application/octet-stream"), "docx");
   assert.equal(documentKind("timetable.xlsx", "text/plain"), "xlsx");
   assert.equal(documentKind("subjects.csv", "text/plain"), "csv");
   assert.equal(documentKind("notes.txt", "text/html"), "txt");
@@ -54,17 +51,11 @@ test("documentKind falls back to the MIME type when there is no extension", () =
   assert.equal(documentKind("plan", "text/csv"), "csv");
   assert.equal(documentKind("plan", "text/plain; charset=utf-8"), "txt");
   assert.equal(
-    documentKind(
-      "plan",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ),
+    documentKind("plan", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
     "docx",
   );
   assert.equal(
-    documentKind(
-      "plan",
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    ),
+    documentKind("plan", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
     "xlsx",
   );
 });
@@ -86,10 +77,7 @@ test("htmlToRows flattens a table into one tab-separated line per row", () => {
     "<tr><td><p>12 Jan</p></td><td><p>Quant</p></td><td><p>Ratio &amp; Proportion</p></td></tr>" +
     "</tbody></table>";
 
-  assert.equal(
-    htmlToRows(html),
-    "Date\tSubject\tTopic\n12 Jan\tQuant\tRatio & Proportion",
-  );
+  assert.equal(htmlToRows(html), "Date\tSubject\tTopic\n12 Jan\tQuant\tRatio & Proportion");
 });
 
 test("htmlToRows keeps a table nested inside a table cell readable", () => {
@@ -106,13 +94,9 @@ test("htmlToRows keeps a table nested inside a table cell readable", () => {
 });
 
 test("htmlToRows keeps a bulleted list on consecutive prefixed lines", () => {
-  const html =
-    "<ul><li>Quant revision</li><li>English sectional</li><li>GA notes</li></ul>";
+  const html = "<ul><li>Quant revision</li><li>English sectional</li><li>GA notes</li></ul>";
 
-  assert.equal(
-    htmlToRows(html),
-    "- Quant revision\n- English sectional\n- GA notes",
-  );
+  assert.equal(htmlToRows(html), "- Quant revision\n- English sectional\n- GA notes");
 });
 
 test("htmlToRows decodes the common entities exactly once", () => {
@@ -120,10 +104,7 @@ test("htmlToRows decodes the common entities exactly once", () => {
     "<p>Ratio &amp; Proportion &mdash; 40 &lt; 50 &quot;ok&quot;" +
     " &nbsp;done &#39;x&#39; &amp;lt;kept&amp;gt;</p>";
 
-  assert.equal(
-    htmlToRows(html),
-    "Ratio & Proportion — 40 < 50 \"ok\" done 'x' &lt;kept&gt;",
-  );
+  assert.equal(htmlToRows(html), "Ratio & Proportion — 40 < 50 \"ok\" done 'x' &lt;kept&gt;");
 });
 
 test("htmlToRows keeps a plain paragraph as one line", () => {
@@ -134,10 +115,7 @@ test("htmlToRows keeps a plain paragraph as one line", () => {
 });
 
 test("htmlToRows collapses runs of blank lines", () => {
-  assert.equal(
-    htmlToRows("<p>Day 1</p><p></p><p></p><p>Day 2</p>"),
-    "Day 1\n\nDay 2",
-  );
+  assert.equal(htmlToRows("<p>Day 1</p><p></p><p></p><p>Day 2</p>"), "Day 1\n\nDay 2");
   assert.equal(htmlToRows(""), "");
 });
 

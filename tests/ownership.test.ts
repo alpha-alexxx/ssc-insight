@@ -20,10 +20,7 @@ test("session guard derives identity only from a verified session", async () => 
   ]) {
     await assert.rejects(
       verifiedUser(async () => result),
-      (e: unknown) =>
-        e instanceof SessionError &&
-        e.status === 401 &&
-        e.code === "UNAUTHENTICATED",
+      (e: unknown) => e instanceof SessionError && e.status === 401 && e.code === "UNAUTHENTICATED",
     );
   }
 });

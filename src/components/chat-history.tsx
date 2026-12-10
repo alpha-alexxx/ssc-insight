@@ -71,25 +71,45 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** Icons trade places through a blur: the old one shrinks away as the new one grows in. */
 const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   transform: on ? "none" : "scale(0.6)",
   filter: on ? "none" : "blur(3px)",
-  transition: reduced ? "none" : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
+  transition: reduced
+    ? "none"
+    : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
 });
 
 /** One layer of a row: it fades in through a blur when it becomes the row, and out when it stops being it. */
 const layer = (on: boolean, reduced: boolean): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   filter: on ? "none" : "blur(4px)",
-  transition: reduced ? "none" : on ? `opacity 280ms ${MORPH} 60ms, filter 280ms ${MORPH} 60ms` : "opacity 140ms ease-out, filter 140ms ease-out",
+  transition: reduced
+    ? "none"
+    : on
+      ? `opacity 280ms ${MORPH} 60ms, filter 280ms ${MORPH} 60ms`
+      : "opacity 140ms ease-out, filter 140ms ease-out",
 });
 
 /** Rows that weren't in the list before rise in; rows that were (even if they moved group) don't replay it. */
-function Arrive({ id, isFresh, reduced, children }: { id: string; isFresh: (id: string) => boolean; reduced: boolean; children: React.ReactNode }) {
+function Arrive({
+  id,
+  isFresh,
+  reduced,
+  children,
+}: {
+  id: string;
+  isFresh: (id: string) => boolean;
+  reduced: boolean;
+  children: React.ReactNode;
+}) {
   const ref = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
     const el = ref.current;
@@ -100,7 +120,7 @@ function Arrive({ id, isFresh, reduced, children }: { id: string; isFresh: (id: 
         { opacity: 0, transform: "translateY(4px)" },
         { opacity: 1, transform: "none" },
       ],
-      { duration: 280, easing: "cubic-bezier(0.23,1,0.32,1)", fill: "backwards" }
+      { duration: 280, easing: "cubic-bezier(0.23,1,0.32,1)", fill: "backwards" },
     );
     return () => a.cancel();
   }, [id, isFresh, reduced]);
@@ -116,7 +136,10 @@ function bucket(date: Date, today: number) {
   if (days === 1) return "Yesterday";
   if (days < 7) return "Previous 7 days";
   if (days < 30) return "Previous 30 days";
-  return date.toLocaleDateString("en-US", { month: "long", year: new Date(today).getFullYear() === date.getFullYear() ? undefined : "numeric" });
+  return date.toLocaleDateString("en-US", {
+    month: "long",
+    year: new Date(today).getFullYear() === date.getFullYear() ? undefined : "numeric",
+  });
 }
 
 function Mark({ text, query }: { text: string; query: string }) {
@@ -125,7 +148,9 @@ function Mark({ text, query }: { text: string; query: string }) {
   return (
     <>
       {text.slice(0, i)}
-      <mark className="rounded-[3px] bg-primary/15 text-foreground">{text.slice(i, i + query.length)}</mark>
+      <mark className="rounded-[3px] bg-primary/15 text-foreground">
+        {text.slice(i, i + query.length)}
+      </mark>
       {text.slice(i + query.length)}
     </>
   );
@@ -221,7 +246,7 @@ function Row({
             filter: "blur(4px)",
           },
         ],
-        { duration: 300, easing: MORPH, fill: "forwards" }
+        { duration: 300, easing: MORPH, fill: "forwards" },
       );
     }
     const delEl = deletedContentRef.current;
@@ -231,7 +256,7 @@ function Row({
           { opacity: 0, transform: "translateX(8px)", filter: "blur(3px)" },
           { opacity: 1, transform: "translateX(0)", filter: "blur(0px)" },
         ],
-        { duration: 280, delay: 50, easing: MORPH, fill: "backwards" }
+        { duration: 280, delay: 50, easing: MORPH, fill: "backwards" },
       );
     }
   }, [deleted, reduced]);
@@ -273,18 +298,35 @@ function Row({
           className={`cursor-pointer flex h-9 min-w-0 flex-1 items-center rounded-xl pl-3 pr-2 text-left text-[13px] outline-none transition-[padding] duration-150 group-hover/row:pr-24 group-focus-within/row:pr-24 focus-visible:ring-2 focus-visible:ring-ring/40 ${active ? "font-medium text-foreground" : "text-foreground/80"}`}
         >
           <span className="min-w-0 flex-1 truncate">
-            {generating ? <span className={SHIMMER}>New chat</span> : <Mark text={title} query={query} />}
+            {generating ? (
+              <span className={SHIMMER}>New chat</span>
+            ) : (
+              <Mark text={title} query={query} />
+            )}
           </span>
         </button>
         {!generating && (onPin || onRename || onDelete) && (
           <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center justify-end pl-8 pr-1.5 rounded-r-xl opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100 bg-gradient-to-l from-accent via-accent/80 to-transparent">
             <span className="pointer-events-auto flex items-center gap-0.5">
               {onPin && (
-                <button type="button" aria-label={chat.pinned ? `Unpin ${chat.title}` : `Pin ${chat.title}`} onClick={onPin} className={`cursor-pointer relative ${ICON}`}>
-                  <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(!chat.pinned, reduced)}>
+                <button
+                  type="button"
+                  aria-label={chat.pinned ? `Unpin ${chat.title}` : `Pin ${chat.title}`}
+                  onClick={onPin}
+                  className={`cursor-pointer relative ${ICON}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 flex items-center justify-center"
+                    style={swap(!chat.pinned, reduced)}
+                  >
                     <Icon name="pin" size={14} />
                   </span>
-                  <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(Boolean(chat.pinned), reduced)}>
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 flex items-center justify-center"
+                    style={swap(Boolean(chat.pinned), reduced)}
+                  >
                     <Icon name="pinOff" size={14} />
                   </span>
                 </button>
@@ -303,7 +345,12 @@ function Row({
                 </button>
               )}
               {onDelete && (
-                <button type="button" aria-label={`Delete ${chat.title}`} onClick={onDelete} className={`cursor-pointer ${ICON} hover:text-red-600`}>
+                <button
+                  type="button"
+                  aria-label={`Delete ${chat.title}`}
+                  onClick={onDelete}
+                  className={`cursor-pointer ${ICON} hover:text-red-600`}
+                >
                   <Icon name="trash" size={14} />
                 </button>
               )}
@@ -313,7 +360,11 @@ function Row({
       </div>
 
       {(onRename || renaming) && (
-        <div inert={mode !== "renaming"} className="absolute inset-0 flex items-center gap-1.5 px-1" style={layer(mode === "renaming", reduced)}>
+        <div
+          inert={mode !== "renaming"}
+          className="absolute inset-0 flex items-center gap-1.5 px-1"
+          style={layer(mode === "renaming", reduced)}
+        >
           <input
             ref={fieldRef}
             value={draft}
@@ -361,7 +412,11 @@ function Row({
         <span role="status" className="truncate">
           {deleted ? "Chat deleted" : ""}
         </span>
-        <button type="button" onClick={onUndo} className={`cursor-pointer rounded font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground ${FOCUS}`}>
+        <button
+          type="button"
+          onClick={onUndo}
+          className={`cursor-pointer rounded font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground ${FOCUS}`}
+        >
           Undo
         </button>
       </div>
@@ -401,7 +456,9 @@ export function ChatHistory({
   // Just before a reorder (a pin, a search keystroke), note where every row is...
   const capture = () => {
     const tops = new Map<string, number>();
-    listRef.current?.querySelectorAll<HTMLElement>("[data-row]").forEach((el) => tops.set(el.dataset.row ?? "", el.offsetTop));
+    listRef.current
+      ?.querySelectorAll<HTMLElement>("[data-row]")
+      .forEach((el) => tops.set(el.dataset.row ?? "", el.offsetTop));
     snapshot.current = { at: performance.now(), tops };
   };
 
@@ -409,14 +466,20 @@ export function ChatHistory({
   React.useLayoutEffect(() => {
     const list = listRef.current;
     const before = snapshot.current;
-    if (list) known.current = new Set([...list.querySelectorAll<HTMLElement>("[data-row]")].map((el) => el.dataset.row ?? ""));
+    if (list)
+      known.current = new Set(
+        [...list.querySelectorAll<HTMLElement>("[data-row]")].map((el) => el.dataset.row ?? ""),
+      );
     if (!list || !before) return;
     snapshot.current = null;
     if (reduced || performance.now() - before.at > 1000) return;
     list.querySelectorAll<HTMLElement>("[data-row]").forEach((el) => {
       const from = before.tops.get(el.dataset.row ?? "");
       if (from !== undefined && Math.abs(from - el.offsetTop) > 1) {
-        el.animate([{ transform: `translateY(${from - el.offsetTop}px)` }, { transform: "none" }], { duration: 420, easing: MORPH });
+        el.animate([{ transform: `translateY(${from - el.offsetTop}px)` }, { transform: "none" }], {
+          duration: 420,
+          easing: MORPH,
+        });
       }
     });
   });
@@ -428,7 +491,10 @@ export function ChatHistory({
 
   // Regroup at midnight.
   React.useEffect(() => {
-    const timer = window.setTimeout(() => setToday(startOfDay(new Date())), today + DAY - Date.now() + 1000);
+    const timer = window.setTimeout(
+      () => setToday(startOfDay(new Date())),
+      today + DAY - Date.now() + 1000,
+    );
     return () => window.clearTimeout(timer);
   }, [today]);
 
@@ -441,7 +507,7 @@ export function ChatHistory({
         setGone((g) => new Set(g).add(id));
         // Let the row fold away before the parent drops it.
         window.setTimeout(() => onDelete?.(id), reduced ? 0 : 360);
-      }, undoWindow)
+      }, undoWindow),
     );
   };
 
@@ -462,22 +528,32 @@ export function ChatHistory({
     const name = chat.pinned ? "Pinned" : bucket(new Date(chat.updatedAt), today);
     groups.set(name, [...(groups.get(name) ?? []), chat]);
   }
-  const ordered = [...groups.entries()].sort(([a], [b]) => (a === "Pinned" ? -1 : b === "Pinned" ? 1 : 0));
+  const ordered = [...groups.entries()].sort(([a], [b]) =>
+    a === "Pinned" ? -1 : b === "Pinned" ? 1 : 0,
+  );
 
   // Up and down move between chats.
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     if (e.target instanceof HTMLInputElement && e.key === "ArrowUp") return;
-    const rows = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>("[data-chat]") ?? []);
+    const rows = Array.from(
+      listRef.current?.querySelectorAll<HTMLButtonElement>("[data-chat]") ?? [],
+    );
     if (!rows.length) return;
     e.preventDefault();
     const i = rows.indexOf(document.activeElement as HTMLButtonElement);
-    const next = e.key === "ArrowDown" ? (i < 0 ? 0 : Math.min(rows.length - 1, i + 1)) : Math.max(0, i - 1);
+    const next =
+      e.key === "ArrowDown" ? (i < 0 ? 0 : Math.min(rows.length - 1, i + 1)) : Math.max(0, i - 1);
     rows[next]?.focus();
   };
 
   return (
-    <nav aria-label="Chat history" onKeyDown={onKeyDown} className={`flex min-h-0 flex-col ${className}`} {...props}>
+    <nav
+      aria-label="Chat history"
+      onKeyDown={onKeyDown}
+      className={`flex min-h-0 flex-col ${className}`}
+      {...props}
+    >
       {(searchable || onNew) && (
         <div className="flex items-center gap-1.5 pb-2">
           {searchable && (
@@ -527,7 +603,10 @@ export function ChatHistory({
         </div>
       )}
 
-      <div ref={listRef} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]">
+      <div
+        ref={listRef}
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]"
+      >
         {ordered.length === 0 && (
           <p role="status" className="px-3 py-6 text-center text-[12.5px] text-muted-foreground">
             {q ? `No chats match “${query.trim()}”` : "No chats yet"}
@@ -535,7 +614,9 @@ export function ChatHistory({
         )}
         {ordered.map(([name, items]) => (
           <section key={name} aria-label={name} className="pb-2">
-            <h3 className="px-3 pb-1 pt-2 text-[11.5px] font-medium text-muted-foreground">{name}</h3>
+            <h3 className="px-3 pb-1 pt-2 text-[11.5px] font-medium text-muted-foreground">
+              {name}
+            </h3>
             <ul>
               {items.map((chat) => (
                 <li
@@ -545,7 +626,9 @@ export function ChatHistory({
                   style={{
                     gridTemplateRows: gone.has(chat.id) ? "0fr" : "1fr",
                     opacity: gone.has(chat.id) ? 0 : 1,
-                    transition: reduced ? "none" : `grid-template-rows 340ms ${EASE}, opacity 240ms ease-out`,
+                    transition: reduced
+                      ? "none"
+                      : `grid-template-rows 340ms ${EASE}, opacity 240ms ease-out`,
                   }}
                 >
                   <div className="min-h-0 overflow-hidden px-1 py-0.5">

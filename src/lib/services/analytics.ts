@@ -7,11 +7,7 @@ import {
   type Filters,
 } from "@/lib/domain";
 import { listAttempts } from "@/lib/repository";
-import {
-  activeResolved,
-  loadExamContext,
-  targetForTier,
-} from "@/lib/exam-settings";
+import { activeResolved, loadExamContext, targetForTier } from "@/lib/exam-settings";
 import { ALL_TIERS_ID, resolvePattern } from "@/lib/exams";
 
 /**
@@ -55,11 +51,9 @@ export async function loadAnalytics(
 
   // An explicit tier filter wins when choosing the target's paper; otherwise
   // the active tier anchors it.
-  const explicitTier =
-    filters.tier && filters.tier !== ALL_TIERS_ID ? filters.tier : null;
+  const explicitTier = filters.tier && filters.tier !== ALL_TIERS_ID ? filters.tier : null;
   const anchor = explicitTier
-    ? (resolvePattern(ctx.activeExamId, explicitTier, ctx.customExams)?.tier ??
-      null)
+    ? (resolvePattern(ctx.activeExamId, explicitTier, ctx.customExams)?.tier ?? null)
     : (activeResolved(ctx)?.tier ?? null);
   const effective = explicitTier
     ? targetForTier(ctx, ctx.activeExamId, explicitTier)
@@ -72,10 +66,7 @@ export async function loadAnalytics(
       ? {
           marks: effective.marks,
           maxScore: effective.maxScore,
-          percentage:
-            effective.marks == null
-              ? null
-              : (effective.marks / effective.maxScore) * 100,
+          percentage: effective.marks == null ? null : (effective.marks / effective.maxScore) * 100,
           tierLabel: anchor.label,
           comparable: explicitTier != null || ctx.activeTierId !== ALL_TIERS_ID,
         }

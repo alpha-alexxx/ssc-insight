@@ -2,7 +2,15 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { enterStyle, themeVars, useDismiss, useFloating, usePresence, type Align, type Side } from "./floating";
+import {
+  enterStyle,
+  themeVars,
+  useDismiss,
+  useFloating,
+  usePresence,
+  type Align,
+  type Side,
+} from "./floating";
 import { useInteractionReducedMotion } from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
@@ -36,7 +44,17 @@ export interface PopoverProps {
 
 const FOCUSABLE = 'input, textarea, select, button, [href], [tabindex]:not([tabindex="-1"])';
 
-export function Popover({ trigger, children, side = "bottom", align = "center", open: controlled, onOpenChange, width = 280, label, className = "" }: PopoverProps) {
+export function Popover({
+  trigger,
+  children,
+  side = "bottom",
+  align = "center",
+  open: controlled,
+  onOpenChange,
+  width = 280,
+  label,
+  className = "",
+}: PopoverProps) {
   const reduced = useInteractionReducedMotion();
   const anchor = React.useRef<HTMLSpanElement>(null);
   const surface = React.useRef<HTMLDivElement>(null);
@@ -92,7 +110,14 @@ export function Popover({ trigger, children, side = "bottom", align = "center", 
             aria-label={label}
             tabIndex={-1}
             className={`fixed left-0 top-0 z-[55] max-w-[calc(100vw_-_16px)] rounded-[16px] bg-popover p-4 text-[13.5px] text-popover-foreground shadow-[0_0_0_1px_var(--border)] outline-none ${className}`}
-            style={{ ...vars, width, left: place.x, top: place.y, transformOrigin: place.origin, ...enterStyle(shown, place.side, reduced) }}
+            style={{
+              ...vars,
+              width,
+              left: place.x,
+              top: place.y,
+              transformOrigin: place.origin,
+              ...enterStyle(shown, place.side, reduced),
+            }}
           >
             {typeof children === "function" ? children({ close }) : children}
           </div>,

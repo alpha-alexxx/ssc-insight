@@ -53,9 +53,7 @@ export type ToolResult =
  * `StorageError`, zod) — the server wrapper normalises them, so no handler has
  * to invent an error shape.
  */
-export type ToolDefinition<
-  S extends z.ZodObject<z.ZodRawShape> = z.ZodObject<z.ZodRawShape>,
-> = {
+export type ToolDefinition<S extends z.ZodObject<z.ZodRawShape> = z.ZodObject<z.ZodRawShape>> = {
   name: string;
   title: string;
   description: string;

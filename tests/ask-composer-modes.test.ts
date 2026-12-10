@@ -52,7 +52,10 @@ test("one composer, one field, one Send, for every mode", () => {
   // it and reports its run in the transcript.
   assert.match(composer, /leading\?: React\.ReactNode/, "the composer takes a leading slot");
   assert.match(composer, /\{toolbar && \(/, "the toolbar row is always rendered");
-  assert.ok(!/panel\?: React\.ReactNode/.test(composer), "no tool panel slot: it replaced the field");
+  assert.ok(
+    !/panel\?: React\.ReactNode/.test(composer),
+    "no tool panel slot: it replaced the field",
+  );
   assert.ok(!/\bhasPanel\b/.test(composer), "the panel's guards left with it");
   assert.ok(!/\bStage\b/.test(composer), "the panel's fold is gone");
   assert.match(view, /value=\{text\}/, "the view owns the one field's value");
@@ -82,7 +85,11 @@ test("the mode switch is Hairline's LiquidTabs in the composer's toolbar", () =>
   );
   assert.match(view, /label: on \? item\.label : null/, "only the active tab shows its name");
   assert.match(view, /ariaLabel: item\.label/, "an icon-only tab keeps its accessible name");
-  assert.match(view, /icon: <ModeIcon size=\{16\} active=\{on\} \/>/, "the active tab's icon fills in");
+  assert.match(
+    view,
+    /icon: <ModeIcon size=\{16\} active=\{on\} \/>/,
+    "the active tab's icon fills in",
+  );
   assert.match(
     view,
     /onValueChange=\{\(next\) => requestModeChange\(next as ComposerMode\)\}/,
@@ -206,7 +213,11 @@ test("the agent lifecycle parts are fed live state, not decoration", () => {
   assert.match(todos, /import \{ TaskProgress \}/);
   assert.match(todos, /phases=\{\["Reading your request", "Drafting changes"\]\}/);
   assert.match(todos, /startedAt=\{startedAt \?\? undefined\}/, "the timer is a real start time");
-  assert.match(todos, /onCancel=\{[\s\S]{0,80}abortRef\.current\?\.abort\(\)/, "Cancel aborts the request");
+  assert.match(
+    todos,
+    /onCancel=\{[\s\S]{0,80}abortRef\.current\?\.abort\(\)/,
+    "Cancel aborts the request",
+  );
   assert.match(mock, /<TaskProgress/, "the extraction reports real phases too");
   // The proposal is a plan; the applied receipt is the same plan, settled.
   assert.match(todos, /<Plan/, "the ledger summarises the proposal as a plan");
@@ -230,7 +241,11 @@ test("a run is one object the host submits and can abort", () => {
 
 test("selection actions rewrite one passage through a real route", () => {
   assert.match(answer, /import \{\s+SelectionActions,/, "the answer imports the selection pill");
-  assert.match(answer, /onValueChange=\{\(next\) => ai\.chat\.updateAnswer\(/, "Keep is a real edit");
+  assert.match(
+    answer,
+    /onValueChange=\{\(next\) => ai\.chat\.updateAnswer\(/,
+    "Keep is a real edit",
+  );
   assert.match(answer, /const proseOnly = /, "offered where the answer is one prose block");
   assert.match(rewrite, /resolveAiConfig/, "the route resolves the per-user config");
   assert.match(rewrite, /feature: "chat"/, "it books the chat feature, no new enum value");
@@ -252,8 +267,5 @@ test("the transcript receipt never claims a write the server did not confirm", (
     "the receipt follows server success",
   );
   assert.match(view, /onApplied=\{\(count, labels\) => \{/, "labels come from the tool");
-  assert.ok(
-    !/api\/todos\/apply/.test(view),
-    "the view never writes todo operations itself",
-  );
+  assert.ok(!/api\/todos\/apply/.test(view), "the view never writes todo operations itself");
 });

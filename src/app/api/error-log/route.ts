@@ -1,10 +1,7 @@
 import { z } from "zod";
 import { defineRoute } from "@/lib/route-handler";
 import { captureClientError } from "@/lib/error-capture";
-import {
-  ERROR_LOG_SEVERITIES,
-  parseErrorLogQuery,
-} from "@/lib/error-log-core";
+import { ERROR_LOG_SEVERITIES, parseErrorLogQuery } from "@/lib/error-log-core";
 import { loadErrorLogPage } from "@/lib/services/error-log";
 
 export const runtime = "nodejs";

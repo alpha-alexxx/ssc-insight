@@ -46,7 +46,8 @@ export interface NotFoundProps {
   className?: string;
 }
 
-const mix = (color: string, amount: number, into = "transparent") => `color-mix(in oklab, ${color} ${amount}%, ${into})`;
+const mix = (color: string, amount: number, into = "transparent") =>
+  `color-mix(in oklab, ${color} ${amount}%, ${into})`;
 const PF = "var(--primary-foreground)";
 const CARD: React.CSSProperties = {
   backgroundImage: `linear-gradient(180deg, var(--card), ${mix("var(--card)", 95, "var(--foreground)")})`,
@@ -63,7 +64,14 @@ const STAGE: React.CSSProperties = {
 
 type Phase = "idle" | "typing" | "fetching" | "found" | "none" | "error";
 
-export function NotFound({ search, links = [], path, homeHref = "/", name = "Fetch", className = "" }: NotFoundProps) {
+export function NotFound({
+  search,
+  links = [],
+  path,
+  homeHref = "/",
+  name = "Fetch",
+  className = "",
+}: NotFoundProps) {
   const reduced = useInteractionReducedMotion();
   const baseId = React.useId();
   const dog = React.useRef<FetchHandle>(null);
@@ -71,15 +79,21 @@ export function NotFound({ search, links = [], path, homeHref = "/", name = "Fet
   const [phase, setPhase] = React.useState<Phase>("idle");
   const [results, setResults] = React.useState<NotFoundResult[]>([]);
   const [shown, setShown] = React.useState(0);
-  const run = React.useRef<{ timer: number; ctrl: AbortController | null }>({ timer: 0, ctrl: null });
+  const run = React.useRef<{ timer: number; ctrl: AbortController | null }>({
+    timer: 0,
+    ctrl: null,
+  });
   const searchRef = React.useRef(search);
   React.useEffect(() => {
     searchRef.current = search;
   });
-  React.useEffect(() => () => {
-    window.clearTimeout(run.current.timer);
-    run.current.ctrl?.abort();
-  }, []);
+  React.useEffect(
+    () => () => {
+      window.clearTimeout(run.current.timer);
+      run.current.ctrl?.abort();
+    },
+    [],
+  );
 
   const change = (next: string) => {
     setQuery(next);
@@ -125,26 +139,54 @@ export function NotFound({ search, links = [], path, homeHref = "/", name = "Fet
             : phase === "error"
               ? `${name} couldn’t get out`
               : `${name} lost this page too`;
-  const list = phase === "found" ? results : phase === "fetching" && results.length ? results : links;
-  const listTitle = phase === "found" || (phase === "fetching" && results.length) ? "Found" : phase === "none" ? "Try one of these" : "Popular pages";
+  const list =
+    phase === "found" ? results : phase === "fetching" && results.length ? results : links;
+  const listTitle =
+    phase === "found" || (phase === "fetching" && results.length)
+      ? "Found"
+      : phase === "none"
+        ? "Try one of these"
+        : "Popular pages";
 
   return (
-    <section aria-labelledby={`${baseId}-title`} className={`relative w-full max-w-[380px] rounded-[28px] p-2 text-card-foreground ${className}`} style={CARD}>
+    <section
+      aria-labelledby={`${baseId}-title`}
+      className={`relative w-full max-w-[380px] rounded-[28px] p-2 text-card-foreground ${className}`}
+      style={CARD}
+    >
       {/* Its natural width where the parent sizes to its content, without forcing it on narrow screens. */}
-      <div aria-hidden="true" data-natural-width className="grid h-0" style={{ gridTemplateColumns: "minmax(0, 380px)" }} />
+      <div
+        aria-hidden="true"
+        data-natural-width
+        className="grid h-0"
+        style={{ gridTemplateColumns: "minmax(0, 380px)" }}
+      />
       <div className="@container w-full">
-        <div className="relative overflow-clip rounded-[22px] text-primary-foreground" style={STAGE}>
+        <div
+          className="relative overflow-clip rounded-[22px] text-primary-foreground"
+          style={STAGE}
+        >
           <Fetch ref={dog} reduced={reduced}>
             {/* the signature: a 404 engraved into the stage, outlines only */}
             <span
               aria-hidden="true"
               className="absolute select-none font-semibold leading-none tracking-[-0.06em]"
-              style={{ left: 166, top: 34, fontSize: 104, color: "transparent", WebkitTextStroke: `1px ${mix(PF, 34)}` }}
+              style={{
+                left: 166,
+                top: 34,
+                fontSize: 104,
+                color: "transparent",
+                WebkitTextStroke: `1px ${mix(PF, 34)}`,
+              }}
             >
               404
             </span>
             {/* the floor he sits on */}
-            <span aria-hidden="true" className="absolute inset-x-0 h-px" style={{ top: 152, background: mix(PF, 18) }} />
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-0 h-px"
+              style={{ top: 152, background: mix(PF, 18) }}
+            />
           </Fetch>
           <p className="absolute left-3.5 top-3 z-10 text-[12.5px] font-medium text-primary-foreground/85">
             <TextMorph>{mood}</TextMorph>
@@ -158,7 +200,8 @@ export function NotFound({ search, links = [], path, homeHref = "/", name = "Fet
           <p className="mt-0.5 text-[12.5px] text-muted-foreground">
             {path ? (
               <>
-                Nothing lives at <span className="font-mono text-[12px] text-foreground">{path}</span>.{" "}
+                Nothing lives at{" "}
+                <span className="font-mono text-[12px] text-foreground">{path}</span>.{" "}
               </>
             ) : (
               "This page moved or never existed. "
@@ -184,16 +227,31 @@ export function NotFound({ search, links = [], path, homeHref = "/", name = "Fet
               </p>
               <ul key={`${listTitle}-${shown}`} className="mt-1" aria-live="polite">
                 {list.slice(0, 5).map((r, i) => (
-                  <li key={r.href} style={reduced ? undefined : { animation: `ui-fade-up 360ms ${EASE_OUT} ${i * 50}ms backwards` }}>
+                  <li
+                    key={r.href}
+                    style={
+                      reduced
+                        ? undefined
+                        : { animation: `ui-fade-up 360ms ${EASE_OUT} ${i * 50}ms backwards` }
+                    }
+                  >
                     <a
                       href={r.href}
                       className="group flex min-h-10 items-center gap-2 rounded-[10px] px-2 py-1.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40"
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-medium">{r.title}</span>
-                        {r.hint && <span className="block truncate text-[11.5px] text-muted-foreground">{r.hint}</span>}
+                        {r.hint && (
+                          <span className="block truncate text-[11.5px] text-muted-foreground">
+                            {r.hint}
+                          </span>
+                        )}
                       </span>
-                      <Icon name="arrowUpRight" size={14} className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                      <Icon
+                        name="arrowUpRight"
+                        size={14}
+                        className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                      />
                     </a>
                   </li>
                 ))}
@@ -201,7 +259,10 @@ export function NotFound({ search, links = [], path, homeHref = "/", name = "Fet
             </div>
           )}
 
-          <a href={homeHref} className="mt-2 inline-block px-1 text-[12.5px] text-muted-foreground underline decoration-border underline-offset-2 hover:text-foreground">
+          <a
+            href={homeHref}
+            className="mt-2 inline-block px-1 text-[12.5px] text-muted-foreground underline decoration-border underline-offset-2 hover:text-foreground"
+          >
             Take me home
           </a>
         </div>

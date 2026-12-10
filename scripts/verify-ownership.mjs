@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 const base = process.env.APP_URL ?? "http://localhost:3000";
-const cookies = [
-  process.env.TEST_SESSION_COOKIE,
-  process.env.TEST_OTHER_SESSION_COOKIE,
-];
+const cookies = [process.env.TEST_SESSION_COOKIE, process.env.TEST_OTHER_SESSION_COOKIE];
 if (cookies.some((c) => !c))
   throw new Error(
     "Two real disposable QA session cookies are required. Never use production accounts.",
@@ -43,12 +40,7 @@ try {
   for (const u of [0, 1]) {
     original[u] = await api(u, "/api/settings");
     assert.equal(
-      (
-        await api(
-          u,
-          `/api/mock-attempts?platform=${encodeURIComponent(marker)}`,
-        )
-      ).length,
+      (await api(u, `/api/mock-attempts?platform=${encodeURIComponent(marker)}`)).length,
       0,
     );
   }
@@ -58,10 +50,7 @@ try {
   const sessionResponse = await fetch(base + "/api/auth/get-session", {
     headers: { Cookie: cookies[1] },
   });
-  assert.equal(
-    sessionResponse.headers.get("cache-control"),
-    "private, no-store",
-  );
+  assert.equal(sessionResponse.headers.get("cache-control"), "private, no-store");
   const sessionB = await sessionResponse.json();
   assert.ok(sessionB?.user?.id);
   for (const method of ["GET", "PUT", "DELETE"]) {
@@ -72,32 +61,18 @@ try {
           ? {}
           : undefined;
     const foreign = await raw(1, `/api/mock-attempts/${a.id}`, method, body);
-    const missing = await raw(
-      1,
-      `/api/mock-attempts/${randomUUID()}`,
-      method,
-      body,
-    );
+    const missing = await raw(1, `/api/mock-attempts/${randomUUID()}`, method, body);
     assert.equal(foreign.status, 404);
     assert.equal(missing.status, 404);
     assert.deepEqual(await foreign.json(), await missing.json());
   }
   assert.equal(
-    (
-      await api(
-        1,
-        `/api/mock-attempts?userId=forged-owner&platform=${encodeURIComponent(marker)}`,
-      )
-    ).length,
+    (await api(1, `/api/mock-attempts?userId=forged-owner&platform=${encodeURIComponent(marker)}`))
+      .length,
     0,
   );
   assert.equal(
-    (
-      await api(
-        1,
-        `/api/analytics?type=all&platform=${encodeURIComponent(marker)}`,
-      )
-    ).count,
+    (await api(1, `/api/analytics?type=all&platform=${encodeURIComponent(marker)}`)).count,
     0,
   );
   const bBackup = await (await raw(1, "/api/backup")).json();
@@ -152,10 +127,7 @@ try {
   assert.equal(imported.target.applied, true);
   assert.equal(imported.target.targetScore, 310);
   assert.equal((await api(1, "/api/settings")).targetScore, 310);
-  const bRows = await api(
-    1,
-    `/api/mock-attempts?platform=${encodeURIComponent(marker)}`,
-  );
+  const bRows = await api(1, `/api/mock-attempts?platform=${encodeURIComponent(marker)}`);
   assert.equal(bRows.length, 1);
   created[1].add(bRows[0].id);
   assert.notEqual(bRows[0].id, a.id);
@@ -179,8 +151,7 @@ try {
   });
   assert.equal(stale.status, 409);
   assert.equal(
-    (await api(0, `/api/mock-attempts?platform=${encodeURIComponent(marker)}`))
-      .length,
+    (await api(0, `/api/mock-attempts?platform=${encodeURIComponent(marker)}`)).length,
     1,
   );
   await api(0, "/api/settings", "PUT", {
@@ -194,10 +165,7 @@ try {
     ...input,
     name: marker + " edited",
   });
-  assert.equal(
-    (await api(0, `/api/mock-attempts/${a.id}`)).name,
-    marker + " edited",
-  );
+  assert.equal((await api(0, `/api/mock-attempts/${a.id}`)).name, marker + " edited");
   for (const [path, method] of [
     ["/api/mock-attempts", "GET"],
     ["/api/mock-attempts", "POST"],
@@ -230,8 +198,7 @@ try {
   assert.ok([302, 303, 307, 308].includes(signedInLanding.status));
   assert.match(signedInLanding.headers.get("location"), /\/dashboard$/);
   for (const u of [0, 1]) {
-    for (const id of created[u])
-      await api(u, `/api/mock-attempts/${id}`, "DELETE", {});
+    for (const id of created[u]) await api(u, `/api/mock-attempts/${id}`, "DELETE", {});
     created[u].clear();
     if (original[u]) await api(u, "/api/settings", "PUT", original[u]);
   }

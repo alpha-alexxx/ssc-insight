@@ -111,11 +111,7 @@ export function DayMasthead({
         >
           <PlainIcon name="layers" size={14} /> Week
         </Link>
-        <Button
-          size="sm"
-          className="ml-auto w-full sm:w-auto"
-          onClick={onAddMock}
-        >
+        <Button size="sm" className="ml-auto w-full sm:w-auto" onClick={onAddMock}>
           <Icon name="plus" size={13} />
           Add mock record
         </Button>
@@ -158,16 +154,8 @@ export function DayMasthead({
             className="grid w-full grid-cols-3 divide-x divide-border sm:w-auto"
             aria-live="polite"
           >
-            <Figure
-              label="Work"
-              done={figures.work.done}
-              total={figures.work.total}
-            />
-            <Figure
-              label="Habits"
-              done={figures.habits.done}
-              total={figures.habits.total}
-            />
+            <Figure label="Work" done={figures.work.done} total={figures.work.total} />
+            <Figure label="Habits" done={figures.habits.done} total={figures.habits.total} />
             <Figure label="Attempts" done={figures.attempts} total={null} />
           </div>
         </div>
@@ -176,15 +164,7 @@ export function DayMasthead({
   );
 }
 
-function Figure({
-  label,
-  done,
-  total,
-}: {
-  label: string;
-  done: number;
-  total: number | null;
-}) {
+function Figure({ label, done, total }: { label: string; done: number; total: number | null }) {
   return (
     <div className="min-w-0 px-3 first:pl-0 last:pr-0">
       <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
@@ -195,12 +175,7 @@ function Figure({
         ) : null}
       </p>
       {total !== null ? (
-        <ProgressRule
-          done={done}
-          total={total}
-          label={`${label} progress`}
-          className="mt-1.5"
-        />
+        <ProgressRule done={done} total={total} label={`${label} progress`} className="mt-1.5" />
       ) : (
         <span className="mt-1.5 block h-0.5" aria-hidden="true" />
       )}

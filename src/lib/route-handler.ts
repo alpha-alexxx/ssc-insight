@@ -3,11 +3,7 @@ import type { NextRequest } from "next/server";
 import { requireUser } from "@/lib/auth/require-user";
 import type { AccountUser } from "@/lib/auth/session-policy";
 import { apiError, ok, okCached, RequestError } from "@/lib/api";
-import {
-  consumeRateLimit,
-  rateLimitHeadersForDecision,
-  requestIdentity,
-} from "@/lib/rate-limit";
+import { consumeRateLimit, rateLimitHeadersForDecision, requestIdentity } from "@/lib/rate-limit";
 import { describeDecision, type LimitDecision } from "@/lib/rate-limit-core";
 import { accessLog } from "@/lib/access-log";
 import { isSameOrigin, VARY_ORIGIN } from "@/lib/origin-core";
@@ -70,11 +66,7 @@ export type RouteOptions = {
    * Failure hook for routes that audit errors/denials. Receives the raw
    * error (a RequestError with status 429 means the bucket was exhausted).
    */
-  onError?: (
-    error: unknown,
-    userId: string | undefined,
-    startedAt: number,
-  ) => void;
+  onError?: (error: unknown, userId: string | undefined, startedAt: number) => void;
 };
 
 export function defineRoute<P = Record<string, never>>(
@@ -131,17 +123,14 @@ export function defineRoute<P = Record<string, never>>(
       const origin = request.headers.get("origin");
       const host = request.headers.get("host") ?? request.nextUrl.host;
       if (!isSameOrigin(origin, host)) {
-        const response = apiError(
-          new RequestError("Cross-origin changes are not allowed", 403),
-        );
+        const response = apiError(new RequestError("Cross-origin changes are not allowed", 403));
         log(403, "csrf");
         return decorate(response);
       }
 
       // 1. Session (route handlers are the real security boundary — the
       //    proxy guard is convenience, this is enforcement).
-      const user =
-        options.auth === "public" ? null : await requireUser();
+      const user = options.auth === "public" ? null : await requireUser();
       userId = user?.id;
       sessionUser = user as AccountUser | null;
 
@@ -155,10 +144,7 @@ export function defineRoute<P = Record<string, never>>(
           requestIdentity(userId, request),
         );
         if (rl.outcome === "denied") {
-          const denied = new RequestError(
-            "Too many requests. Slow down and retry.",
-            429,
-          );
+          const denied = new RequestError("Too many requests. Slow down and retry.", 429);
           options.onError?.(denied, userId, startedAt);
           log(429, `rate-limited:${describeDecision(rl)}`);
           return decorate(apiError(denied), rl);

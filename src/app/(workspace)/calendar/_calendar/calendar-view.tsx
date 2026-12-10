@@ -122,9 +122,7 @@ export function CalendarView({
   /* null = automatic: the month grid everywhere. Derived, never effect-set.
      The workspace is client-rendered after auth (private-workspace.tsx), so
      there is no server markup to disagree with. */
-  const [explicitMode, setExplicitMode] = useState<CalendarViewMode | null>(
-    urlState.mode,
-  );
+  const [explicitMode, setExplicitMode] = useState<CalendarViewMode | null>(urlState.mode);
   const mode: CalendarMode = explicitMode ?? "month";
 
   const [requested, setRequested] = useState(() => urlState.date ?? today);
@@ -136,9 +134,7 @@ export function CalendarView({
 
   /** The open dialog is identified by task key + date; the live row is
    * resolved from the plan each render, so the dialog can never go stale. */
-  const [event, setEvent] = useState<
-    { key: string; date: string } | undefined
-  >();
+  const [event, setEvent] = useState<{ key: string; date: string } | undefined>();
   const [dayDrawerOpen, setDayDrawerOpen] = useState(false);
   /** The plan-item editor: a new row for a date, or an existing row. */
   const [planEditor, setPlanEditor] = useState<
@@ -158,10 +154,7 @@ export function CalendarView({
     window.history.replaceState(
       null,
       "",
-      serializeCalendarState(
-        { mode: explicitMode, date: requested, layers },
-        { date: today },
-      ),
+      serializeCalendarState({ mode: explicitMode, date: requested, layers }, { date: today }),
     );
   }, [explicitMode, requested, layers, today]);
 
@@ -182,13 +175,15 @@ export function CalendarView({
   /* Per-date reads plus the window totals the layer toggles report. Both come
      from one memo so a layer change recomputes once, not per surface. */
   const visible = useMemo(() => {
-    const countsFor = (iso: string) =>
-      countEntries(entriesFor(index, iso, layers));
+    const countsFor = (iso: string) => countEntries(entriesFor(index, iso, layers));
     const inRangeTotals = index.dates.reduce(
       (acc, date) => {
         const counts = countsFor(date);
         return {
-          plan: { total: acc.plan.total + counts.plan.total, done: acc.plan.done + counts.plan.done },
+          plan: {
+            total: acc.plan.total + counts.plan.total,
+            done: acc.plan.done + counts.plan.done,
+          },
           plans: {
             total: acc.plans.total + counts.plans.total,
             done: acc.plans.done + counts.plans.done,
@@ -306,11 +301,7 @@ export function CalendarView({
     async (targetPlanId: string, values: PlanItemDraft) => {
       const editable = planEditor?.mode === "edit" ? planEditor.item : null;
       if (editable) {
-        const ok = await updatePlanItem(
-          editable.planId,
-          editable.id,
-          values as PlanItemPatchInput,
-        );
+        const ok = await updatePlanItem(editable.planId, editable.id, values as PlanItemPatchInput);
         if (ok) toast.success("Schedule row updated", { description: values.title });
         return ok;
       }
@@ -344,17 +335,22 @@ export function CalendarView({
 
   const togglePersonal = useCallback(
     (entry: { task: { id: string }; status: string }, next: boolean) => {
-      void semanticsNoop(updatePersonalTask(entry.task.id, {
-        status: next ? "completed" : "todo",
-      }));
+      void semanticsNoop(
+        updatePersonalTask(entry.task.id, {
+          status: next ? "completed" : "todo",
+        }),
+      );
     },
     [updatePersonalTask],
   );
 
-  const addPersonal = useCallback((date: string) => {
-    closeDrawers();
-    setTaskDrawer({ mode: "create", dueDate: date });
-  }, [closeDrawers]);
+  const addPersonal = useCallback(
+    (date: string) => {
+      closeDrawers();
+      setTaskDrawer({ mode: "create", dueDate: date });
+    },
+    [closeDrawers],
+  );
 
   const savePersonalTask = useCallback(
     async (draft: TaskDraft) => {
@@ -399,11 +395,9 @@ export function CalendarView({
   const createGroup = useCallback(
     async (name: string) => {
       try {
-        const group = await mutateTodoRequest<{ id: string }>(
-          "/api/todos/groups",
-          "POST",
-          { name },
-        );
+        const group = await mutateTodoRequest<{ id: string }>("/api/todos/groups", "POST", {
+          name,
+        });
         return group?.id ?? null;
       } catch {
         return null;
@@ -479,9 +473,7 @@ export function CalendarView({
     onAddMock: (date: string) => onAddMock(date, undefined, currentPath()),
     onAddPersonal: addPersonal,
     onAddPlanItem: plans.length ? addPlanItem : undefined,
-    onMarkAllDone: selectedDay
-      ? () => markAllDone(selectedDay)
-      : undefined,
+    onMarkAllDone: selectedDay ? () => markAllDone(selectedDay) : undefined,
     onGoToToday: goToday,
     onGoToPlanStart: () => setRequested(plan.startDate),
   };
@@ -523,25 +515,16 @@ export function CalendarView({
             <span aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1.5 tabular-nums">
               <PlainIcon name="target" size={12} />
-              {selectedDay
-                ? `Day ${selectedDay.day} of ${planLength}`
-                : "Outside the plan"}
+              {selectedDay ? `Day ${selectedDay.day} of ${planLength}` : "Outside the plan"}
             </span>
           </>
         }
         actions={
           <>
-            <Button
-              size="sm"
-              onClick={() => onAddMock(requested, undefined, currentPath())}
-            >
+            <Button size="sm" onClick={() => onAddMock(requested, undefined, currentPath())}>
               <PlainIcon name="plus" size={13} /> Log mock
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => addPersonal(requested)}
-            >
+            <Button variant="outline" size="sm" onClick={() => addPersonal(requested)}>
               <PlainIcon name="plus" size={13} /> Add task
             </Button>
             <Button variant="outline" size="sm" onClick={onOpenPlans}>
@@ -643,15 +626,9 @@ export function CalendarView({
           if (!open) setTaskDrawer(null);
         }}
         task={
-          taskDrawer?.mode === "edit"
-            ? { id: taskDrawer.id, dueDate: taskDrawer.dueDate }
-            : null
+          taskDrawer?.mode === "edit" ? { id: taskDrawer.id, dueDate: taskDrawer.dueDate } : null
         }
-        draft={
-          taskDrawer?.mode === "create"
-            ? { dueDate: taskDrawer.dueDate }
-            : null
-        }
+        draft={taskDrawer?.mode === "create" ? { dueDate: taskDrawer.dueDate } : null}
         onSave={savePersonalTask}
         onCreateGroup={createGroup}
       />
@@ -691,9 +668,7 @@ export function CalendarView({
           router.push(`/plan/${date}`);
         }}
         onToggleChecklist={toggleDayChecklist(planApi)}
-        onToggleRevision={(day, indexAt, next) =>
-          void toggleDayRevision(day.day, indexAt, next)
-        }
+        onToggleRevision={(day, indexAt, next) => void toggleDayRevision(day.day, indexAt, next)}
       />
     </div>
   );
@@ -749,9 +724,7 @@ function shiftMonth(iso: string, direction: 1 | -1): string {
   const day = Number(iso.slice(8));
   const date = new Date(`${iso.slice(0, 7)}-01T12:00:00Z`);
   date.setUTCMonth(date.getUTCMonth() + direction);
-  const lastDay = new Date(
-    Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0),
-  ).getUTCDate();
+  const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
   date.setUTCDate(Math.min(day, lastDay));
   return date.toISOString().slice(0, 10);
 }
@@ -759,20 +732,12 @@ function shiftMonth(iso: string, direction: 1 | -1): string {
 /** Header, strip, year and surface placeholders in the real page's shape. */
 function CalendarLoading({ mode }: { mode: CalendarMode }) {
   return (
-    <div
-      className="min-w-0"
-      aria-busy="true"
-      aria-label="Loading the study calendar"
-    >
+    <div className="min-w-0" aria-busy="true" aria-label="Loading the study calendar">
       <PageHeader
         title="Study calendar"
         description="Scheduled tests and revision, your own tasks, and every result you have logged."
       />
-      <div
-        aria-hidden="true"
-        className="grid grid-cols-2 gap-3 sm:grid-cols-4"
-        role="status"
-      >
+      <div aria-hidden="true" className="grid grid-cols-2 gap-3 sm:grid-cols-4" role="status">
         {Array.from({ length: 4 }).map((_, at) => (
           <Skeleton key={at} shape="block" height={92} className="rounded-2xl" />
         ))}
@@ -792,7 +757,12 @@ function CalendarLoading({ mode }: { mode: CalendarMode }) {
       <div className="mt-4 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)] sm:p-6">
         <Skeleton className="h-5 w-40" />
         <div className="mt-4 grid grid-cols-7 gap-1.5">
-          {Array.from({ length: mode === "week" ? 7 : 35 }).map((_, at) => <Skeleton key={at} className={mode === "week" ? "h-64 w-full" : "h-14 w-full sm:h-24"} />)}
+          {Array.from({ length: mode === "week" ? 7 : 35 }).map((_, at) => (
+            <Skeleton
+              key={at}
+              className={mode === "week" ? "h-64 w-full" : "h-14 w-full sm:h-24"}
+            />
+          ))}
         </div>
       </div>
     </div>

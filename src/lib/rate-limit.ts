@@ -61,15 +61,12 @@ export class TokenBucketRateLimiter {
       return {
         allowed: tokens >= 0,
         remaining: Math.max(0, tokens),
-        retryAfter: tokens < 0 ? Math.ceil((-tokens) / this.refillPerSecond) : 0,
+        retryAfter: tokens < 0 ? Math.ceil(-tokens / this.refillPerSecond) : 0,
         limit: this.capacity,
       };
     }
     const elapsedSec = (now - bucket.lastRefill) / 1000;
-    const refilled = Math.min(
-      this.capacity,
-      bucket.tokens + elapsedSec * this.refillPerSecond,
-    );
+    const refilled = Math.min(this.capacity, bucket.tokens + elapsedSec * this.refillPerSecond);
     if (refilled < cost) {
       bucket.tokens = refilled;
       bucket.lastRefill = now;
@@ -174,7 +171,6 @@ export const aiRateLimiterPersonal = new TokenBucketRateLimiter({
   refillPerSecond: 10000 / 60,
 });
 
-
 // ── Two-layer consumption ───────────────────────────────────────────────────
 
 /**
@@ -189,7 +185,7 @@ export const aiRateLimiterPersonal = new TokenBucketRateLimiter({
  * Failure posture: a missing configuration, an open circuit or a timeout all
  * degrade to L1 — never to "allow unconditionally", and never to a failed
  * request. A rate limiter must not be able to take the app down.
- * 
+ *
  * Personal API key users bypass AI rate limits (hasPersonalKey=true).
  */
 export async function consumeRateLimit(
@@ -231,7 +227,9 @@ export async function consumeRateLimit(
       const spent = spendCommand(day);
       if (checkBudget(spent) === "soft" && checkBudget(budget) !== "soft") {
         // One line on the first crossing, not per request.
-        console.warn("[rate-limit] daily Upstash command soft cap reached; reads and writes now run on L1 only");
+        console.warn(
+          "[rate-limit] daily Upstash command soft cap reached; reads and writes now run on L1 only",
+        );
       }
     }
   }

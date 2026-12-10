@@ -38,12 +38,10 @@ async function handle(request: Request, context: Context) {
       // the request that the Neon SDK forwards upstream.
       await readBody(request.clone());
     }
-    const method = request.method as
-      "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-    const response = await auth().handler()[method](
-      method === "GET" ? request : withServiceOrigin(request),
-      context,
-    );
+    const method = request.method as "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+    const response = await auth()
+      .handler()
+      [method](method === "GET" ? request : withServiceOrigin(request), context);
     response.headers.set("Cache-Control", "private, no-store");
     return response;
   } catch (error) {
@@ -90,10 +88,4 @@ function withServiceOrigin(request: Request): Request {
   } as RequestInit);
 }
 
-export {
-  handle as GET,
-  handle as POST,
-  handle as PUT,
-  handle as PATCH,
-  handle as DELETE,
-};
+export { handle as GET, handle as POST, handle as PUT, handle as PATCH, handle as DELETE };

@@ -16,10 +16,6 @@ import type { Attempt } from "@/lib/domain";
 /** Resolved attempts for the selection, in selection order (404s from deleted
  * attempts drop out). A selection can come from any surface, so each id is
  * hydrated independently and a missing one must not break the comparison. */
-export function collectSelectedAttempts(
-  results: UseQueryResult<Attempt, Error>[],
-): Attempt[] {
-  return results
-    .map((result) => result.data)
-    .filter((attempt): attempt is Attempt => !!attempt);
+export function collectSelectedAttempts(results: UseQueryResult<Attempt, Error>[]): Attempt[] {
+  return results.map((result) => result.data).filter((attempt): attempt is Attempt => !!attempt);
 }

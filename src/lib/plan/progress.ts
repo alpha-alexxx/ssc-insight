@@ -73,9 +73,7 @@ export async function getPlanPayload(userId: string): Promise<PlanPayload> {
         done: checklistDone.includes(item.id),
       })),
       notes: progress?.dayNotes ?? "",
-      dayCompleted:
-        allTasksDone &&
-        day.daily_checklist.every((c) => checklistDone.includes(c.id)),
+      dayCompleted: allTasksDone && day.daily_checklist.every((c) => checklistDone.includes(c.id)),
     };
   });
 
@@ -111,16 +109,10 @@ export const TASK_PATCH = z.object({
 
 export type TaskPatch = z.infer<typeof TASK_PATCH>;
 
-export async function updateTaskProgress(
-  userId: string,
-  taskKey: string,
-  patch: TaskPatch,
-) {
-  if (!/^d\d+:\d+$/.test(taskKey))
-    throw new RequestError("Unknown plan task", 404);
+export async function updateTaskProgress(userId: string, taskKey: string, patch: TaskPatch) {
+  if (!/^d\d+:\d+$/.test(taskKey)) throw new RequestError("Unknown plan task", 404);
   const data: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(patch))
-    if (value !== undefined) data[key] = value;
+  for (const [key, value] of Object.entries(patch)) if (value !== undefined) data[key] = value;
   if (!Object.keys(data).length) throw new RequestError("Nothing to update");
   const row = await database().planTaskProgress.upsert({
     where: { userId_taskKey: { userId, taskKey } },
@@ -130,12 +122,7 @@ export async function updateTaskProgress(
   return { key: taskKey, completed: row.completed };
 }
 
-export async function setChecklistItem(
-  userId: string,
-  day: number,
-  itemId: string,
-  done: boolean,
-) {
+export async function setChecklistItem(userId: string, day: number, itemId: string, done: boolean) {
   const planDay = getPlanDays().find((d) => d.day === day);
   if (!planDay?.daily_checklist.some((item) => item.id === itemId))
     throw new RequestError("Unknown checklist item", 404);
@@ -160,11 +147,7 @@ export async function setDayRevision(
   done: boolean,
 ) {
   const planDay = getPlanDays().find((d) => d.day === day);
-  if (
-    !planDay ||
-    revisionIndex < 0 ||
-    revisionIndex >= planDay.revision_tasks.length
-  )
+  if (!planDay || revisionIndex < 0 || revisionIndex >= planDay.revision_tasks.length)
     throw new RequestError("Unknown revision task", 404);
   const existing = await database().planDayProgress.findUnique({
     where: { userId_day: { userId, day } },
@@ -206,11 +189,7 @@ export const personalTaskCategories = [
   "other",
 ] as const;
 export const personalTaskPriorities = ["low", "normal", "high"] as const;
-export const personalTaskStatuses = [
-  "todo",
-  "in_progress",
-  "completed",
-] as const;
+export const personalTaskStatuses = ["todo", "in_progress", "completed"] as const;
 
 /**
  * Strict external-link policy for personal tasks: only http(s) URLs are
@@ -276,12 +255,8 @@ export async function listPersonalTasks(userId: string) {
   return rows.map(toView);
 }
 
-export async function createPersonalTask(
-  userId: string,
-  input: PersonalTaskCreate,
-) {
-  if (!input.dueDate)
-    throw new RequestError("Choose a date for this todo.", 400);
+export async function createPersonalTask(userId: string, input: PersonalTaskCreate) {
+  if (!input.dueDate) throw new RequestError("Choose a date for this todo.", 400);
   const row = await database().personalTask.create({
     data: {
       userId,

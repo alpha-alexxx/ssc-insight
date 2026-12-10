@@ -2,7 +2,13 @@
 
 import { StepperInput } from "@/components/stepper-input";
 import { DurationInput } from "../duration-input";
-import { SUBJECTS, formatNumber, type AttemptInput, type PatternShape, type SubjectResult } from "@/lib/domain";
+import {
+  SUBJECTS,
+  formatNumber,
+  type AttemptInput,
+  type PatternShape,
+  type SubjectResult,
+} from "@/lib/domain";
 import { Labeled, fullMockSectionHeading } from "../form-helpers";
 
 export function SubjectResultsStep({
@@ -20,18 +26,14 @@ export function SubjectResultsStep({
     <section className="space-y-7" aria-label="Subject results">
       <p className="text-xs text-muted-foreground">
         +{shape.marking.correct} correct ·{" "}
-        {shape.marking.incorrect > 0
-          ? `−${shape.marking.incorrect} incorrect`
-          : "no penalty"}{" "}
-        · 0 unattempted
+        {shape.marking.incorrect > 0 ? `−${shape.marking.incorrect} incorrect` : "no penalty"} · 0
+        unattempted
       </p>
 
       <div className="space-y-7">
         {values.subjects.map((s, i) => {
           const sectionHeading =
-            values.type === "full"
-              ? fullMockSectionHeading(s.subjectId, shape)
-              : null;
+            values.type === "full" ? fullMockSectionHeading(s.subjectId, shape) : null;
           return (
             <div key={s.subjectId}>
               {sectionHeading && (
@@ -54,9 +56,7 @@ export function SubjectResultsStep({
                     value={s.questions}
                     min={1}
                     max={500}
-                    onValueChange={(value) =>
-                      updateSubject(i, { questions: value })
-                    }
+                    onValueChange={(value) => updateSubject(i, { questions: value })}
                     disabled={values.type === "full"}
                   />
                 </Labeled>
@@ -68,9 +68,7 @@ export function SubjectResultsStep({
                     value={s.correct}
                     min={0}
                     max={s.questions}
-                    onValueChange={(value) =>
-                      updateSubject(i, { correct: value })
-                    }
+                    onValueChange={(value) => updateSubject(i, { correct: value })}
                   />
                 </Labeled>
                 <Labeled label="Incorrect">
@@ -81,9 +79,7 @@ export function SubjectResultsStep({
                     value={s.incorrect}
                     min={0}
                     max={s.questions}
-                    onValueChange={(value) =>
-                      updateSubject(i, { incorrect: value })
-                    }
+                    onValueChange={(value) => updateSubject(i, { incorrect: value })}
                   />
                 </Labeled>
                 <Labeled label="Score">
@@ -92,8 +88,7 @@ export function SubjectResultsStep({
                     variant="field"
                     className="w-full"
                     value={
-                      s.correct * shape.marking.correct -
-                      s.incorrect * shape.marking.incorrect
+                      s.correct * shape.marking.correct - s.incorrect * shape.marking.incorrect
                     }
                     disabled
                   />
@@ -102,17 +97,14 @@ export function SubjectResultsStep({
                   key={`${s.subjectId}-${importVersion}`}
                   subjectName={SUBJECTS[s.subjectId].short}
                   value={s.timeSeconds}
-                  onChange={(seconds) =>
-                    updateSubject(i, { timeSeconds: seconds })
-                  }
+                  onChange={(seconds) => updateSubject(i, { timeSeconds: seconds })}
                 />
               </div>
               <p className="mt-3 text-xs text-muted-foreground">
-                {s.correct + s.incorrect} attempted ·{" "}
-                {s.questions - s.correct - s.incorrect} unattempted ·{" "}
+                {s.correct + s.incorrect} attempted · {s.questions - s.correct - s.incorrect}{" "}
+                unattempted ·{" "}
                 {formatNumber(
-                  s.correct * shape.marking.correct -
-                    s.incorrect * shape.marking.incorrect,
+                  s.correct * shape.marking.correct - s.incorrect * shape.marking.incorrect,
                 )}{" "}
                 calculated marks
               </p>

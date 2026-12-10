@@ -54,8 +54,7 @@ export function classifyPath(pathname: string): RouteClass {
   // API surface
   if (pathname === "/api/health" || pathname.startsWith("/api/health/"))
     return { area: "api", route: "health" };
-  if (pathname.startsWith("/api/auth/"))
-    return { area: "api", route: "auth" };
+  if (pathname.startsWith("/api/auth/")) return { area: "api", route: "auth" };
   // The deliberately public API surface: a share link must answer a recipient
   // who has never signed in. Nothing else lives under this prefix, and each
   // route under it is a read of one token-scoped object.
@@ -69,8 +68,7 @@ export function classifyPath(pathname: string): RouteClass {
   // sub-routes exist under /api/mcp, and a future one must be classified on
   // purpose rather than inherit this.
   if (pathname === "/api/mcp") return { area: "api", route: "public" };
-  if (pathname.startsWith("/api/"))
-    return { area: "api", route: "private" };
+  if (pathname.startsWith("/api/")) return { area: "api", route: "private" };
 
   // Auth flow pages (handled by the Neon Auth middleware, never gated)
   if (pathname === "/auth/complete" || pathname.startsWith("/auth/complete/"))
@@ -83,8 +81,7 @@ export function classifyPath(pathname: string): RouteClass {
   if (pathname === "/") return { area: "page", route: "public" };
   // A shared file's landing page. The token in the path IS the authorisation,
   // so gating it behind a session would defeat the link a recipient was sent.
-  if (pathname === "/s" || pathname.startsWith("/s/"))
-    return { area: "page", route: "public" };
+  if (pathname === "/s" || pathname.startsWith("/s/")) return { area: "page", route: "public" };
   if (pathname === "/maintenance" || pathname.startsWith("/maintenance/"))
     return { area: "page", route: "public" };
 
@@ -94,11 +91,7 @@ export function classifyPath(pathname: string): RouteClass {
 
 /** The dedicated sign-in surface: the pages a reader can start auth from. */
 export function isAuthPage(pathname: string): boolean {
-  return (
-    pathname === "/sign-in" ||
-    pathname === "/sign-up" ||
-    pathname === "/forgot-password"
-  );
+  return pathname === "/sign-in" || pathname === "/sign-up" || pathname === "/forgot-password";
 }
 
 const TRUTHY = new Set(["1", "true", "yes", "on"]);
@@ -195,8 +188,7 @@ export function safeNextPath(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const value = raw.trim();
   if (!value || value.length > NEXT_PARAM_MAX) return null;
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\"))
-    return null;
+  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return null;
   if (value.includes("\\") || value.includes("://")) return null;
   if (/[\u0000-\u001f\u007f]/.test(value)) return null;
   return value;

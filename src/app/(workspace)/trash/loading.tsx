@@ -1,9 +1,5 @@
 import { Skeleton } from "@/components/skeleton";
-import {
-  RouteSkeleton,
-  SkeletonHeader,
-  SkeletonList,
-} from "@/components/shared/route-skeleton";
+import { RouteSkeleton, SkeletonHeader, SkeletonList } from "@/components/shared/route-skeleton";
 
 /** Loading skeleton for trash — mirrors the route's real geometry: the
  * LiquidTabs kind strip, the search field, the View/Sort segments and the

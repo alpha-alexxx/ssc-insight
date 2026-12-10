@@ -38,23 +38,46 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 function PlusMinus({ open, reduced }: { open: boolean; reduced: boolean }) {
   const t = reduced ? "none" : `transform 420ms ${EASE}, opacity 300ms ${EASE}`;
   return (
-    <span aria-hidden="true" className="relative flex size-4 shrink-0 items-center justify-center" style={{ transform: open ? "rotate(180deg)" : "none", transition: t }}>
+    <span
+      aria-hidden="true"
+      className="relative flex size-4 shrink-0 items-center justify-center"
+      style={{ transform: open ? "rotate(180deg)" : "none", transition: t }}
+    >
       <span className="absolute h-px w-3 rounded-full bg-current" />
       {/* The upright folds flat to make the minus. */}
-      <span className="absolute h-3 w-px rounded-full bg-current" style={{ transform: open ? "rotate(90deg) scaleY(0.4)" : "none", opacity: open ? 0 : 1, transition: t }} />
+      <span
+        className="absolute h-3 w-px rounded-full bg-current"
+        style={{
+          transform: open ? "rotate(90deg) scaleY(0.4)" : "none",
+          opacity: open ? 0 : 1,
+          transition: t,
+        }}
+      />
     </span>
   );
 }
 
-export function FaqAccordion({ items, type = "single", defaultOpen = [], className = "", ...props }: FaqAccordionProps) {
+export function FaqAccordion({
+  items,
+  type = "single",
+  defaultOpen = [],
+  className = "",
+  ...props
+}: FaqAccordionProps) {
   const reduced = useReducedMotion();
   const id = React.useId();
-  const [open, setOpen] = React.useState<Set<number>>(() => new Set(type === "single" ? defaultOpen.slice(0, 1) : defaultOpen));
+  const [open, setOpen] = React.useState<Set<number>>(
+    () => new Set(type === "single" ? defaultOpen.slice(0, 1) : defaultOpen),
+  );
   const buttons = React.useRef<(HTMLButtonElement | null)[]>([]);
 
   const toggle = (i: number) =>
@@ -66,7 +89,12 @@ export function FaqAccordion({ items, type = "single", defaultOpen = [], classNa
     });
 
   const onKeyDown = (e: React.KeyboardEvent, i: number) => {
-    const moves: Record<string, number> = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 };
+    const moves: Record<string, number> = {
+      ArrowDown: i + 1,
+      ArrowUp: i - 1,
+      Home: 0,
+      End: items.length - 1,
+    };
     if (!(e.key in moves)) return;
     e.preventDefault();
     buttons.current[(moves[e.key] + items.length) % items.length]?.focus();
@@ -95,7 +123,9 @@ export function FaqAccordion({ items, type = "single", defaultOpen = [], classNa
                 }`}
               >
                 <span className="font-medium tracking-[-0.01em]">{item.question}</span>
-                <span className={`transition-colors duration-300 ${isOpen ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"}`}>
+                <span
+                  className={`transition-colors duration-300 ${isOpen ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"}`}
+                >
                   <PlusMinus open={isOpen} reduced={reduced} />
                 </span>
               </button>
@@ -106,7 +136,10 @@ export function FaqAccordion({ items, type = "single", defaultOpen = [], classNa
               aria-labelledby={`${key}-q`}
               inert={!isOpen}
               className="grid"
-              style={{ gridTemplateRows: isOpen ? "1fr" : "0fr", transition: reduced ? "none" : `grid-template-rows 460ms ${EASE}` }}
+              style={{
+                gridTemplateRows: isOpen ? "1fr" : "0fr",
+                transition: reduced ? "none" : `grid-template-rows 460ms ${EASE}`,
+              }}
             >
               <div className="min-h-0 overflow-hidden">
                 <div

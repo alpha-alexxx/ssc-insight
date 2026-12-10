@@ -4,13 +4,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { AI_VIEWS } from "../src/lib/ai/client-types";
 import { AI_COACH_ITEM, NAV_GROUPS, VIEW_META } from "../src/components/app-shell";
-import {
-  APP_VIEWS,
-  PATH_VIEW,
-  VIEW_HREF,
-  viewForPathname,
-  type AppView,
-} from "../src/lib/routes";
+import { APP_VIEWS, PATH_VIEW, VIEW_HREF, viewForPathname, type AppView } from "../src/lib/routes";
 
 /**
  * Route-registry guards.
@@ -35,11 +29,7 @@ test("every view resolves to itself through the path map", () => {
   for (const view of ALL_VIEWS) {
     if (OVERLAY_VIEWS.includes(view)) continue;
     const path = VIEW_HREF[view];
-    assert.equal(
-      viewForPathname(path),
-      view,
-      `${path} should resolve to "${view}"`,
-    );
+    assert.equal(viewForPathname(path), view, `${path} should resolve to "${view}"`);
   }
 });
 
@@ -87,7 +77,7 @@ test("sidebar navigation separates planner, results, system, and the pinned AI c
   assert.equal(VIEW_META.storage.icon, "storage");
 });
 
- test("every AI screen-context view is a real workspace view", () => {
+test("every AI screen-context view is a real workspace view", () => {
   // The interesting direction is this one: AI_VIEWS feeds the chat route's
   // zod schema, so a stale entry there would advertise a view that no longer
   // exists. The reverse (every view being an AI view) is NOT required — the
@@ -95,17 +85,11 @@ test("sidebar navigation separates planner, results, system, and the pinned AI c
   // narrows through AI_VIEWS rather than asserting a cast.
   const routable = new Set<string>(ALL_VIEWS);
   for (const view of AI_VIEWS) {
-    assert.ok(
-      routable.has(view),
-      `AI_VIEWS lists "${view}", which is not a workspace view`,
-    );
+    assert.ok(routable.has(view), `AI_VIEWS lists "${view}", which is not a workspace view`);
   }
   // Screens that genuinely carry orientation must be covered.
   for (const view of ["dashboard", "performance", "history", "compare"] as const) {
-    assert.ok(
-      (AI_VIEWS as readonly string[]).includes(view),
-      `AI_VIEWS is missing "${view}"`,
-    );
+    assert.ok((AI_VIEWS as readonly string[]).includes(view), `AI_VIEWS is missing "${view}"`);
   }
 });
 

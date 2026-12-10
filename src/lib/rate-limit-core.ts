@@ -64,15 +64,11 @@ export const BUDGET_CAPS = { softCap: 8000, hardCap: 9500 } as const;
  */
 export const ESCALATION_CAP_SECONDS = 120;
 
-export function escalatedRetryAfter(
-  baseRetryAfterSeconds: number,
-  deniedStreak: number,
-): number {
+export function escalatedRetryAfter(baseRetryAfterSeconds: number, deniedStreak: number): number {
   if (deniedStreak <= 1) return Math.max(1, Math.ceil(baseRetryAfterSeconds));
   // Clamp the exponent so a huge streak cannot overflow the multiplication
   // before the cap applies.
-  const escalated =
-    baseRetryAfterSeconds * 2 ** Math.min(deniedStreak - 1, 10);
+  const escalated = baseRetryAfterSeconds * 2 ** Math.min(deniedStreak - 1, 10);
   return Math.min(ESCALATION_CAP_SECONDS, Math.ceil(escalated));
 }
 
@@ -132,7 +128,7 @@ export type RateLimitPlan = {
  * cap) settle the request locally; then the soft cap degrades the cheap classes
  * while keeping AI — the expensive, abusable one — protected; then the class
  * decides, with reads never paying for a round trip.
- * 
+ *
  * Personal API key users bypass AI rate limits entirely (unlimited).
  */
 export function decideRateLimit(input: RateLimitInput): RateLimitPlan {

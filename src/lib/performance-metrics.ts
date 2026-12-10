@@ -57,8 +57,7 @@ export type HeadlineMetrics = {
   delta: number | null;
 };
 
-const formatPoints = (value: number) =>
-  Math.abs(value) < 0.05 ? "0" : value.toFixed(1);
+const formatPoints = (value: number) => (Math.abs(value) < 0.05 ? "0" : value.toFixed(1));
 
 /**
  * The headline figures for one analytics payload.
@@ -72,9 +71,7 @@ export function headlineMetrics(
   analytics: Pick<Analytics, "trend" | "summary" | "target" | "sourceAttemptCount">,
 ): HeadlineMetrics {
   const points = analytics.trend.points;
-  const latestPoint: PerformancePoint | null = points.length
-    ? points[points.length - 1]!
-    : null;
+  const latestPoint: PerformancePoint | null = points.length ? points[points.length - 1]! : null;
 
   const latest: LatestResult | null = latestPoint
     ? {
@@ -93,9 +90,7 @@ export function headlineMetrics(
   /* A marks average only means anything on a single-paper scope: averaging
    * marks across a 390-mark paper and a 100-mark paper is the exact
    * apples-to-oranges comparison the percentage mean exists to avoid. */
-  const singlePaper = points.every(
-    (point) => point.maxScore === points[0]!.maxScore,
-  );
+  const singlePaper = points.every((point) => point.maxScore === points[0]!.maxScore);
   const averageMarks =
     singlePaper && points.length
       ? points.reduce((total, point) => total + point.score, 0) / points.length
@@ -118,8 +113,7 @@ export function headlineMetrics(
   const bestPoint =
     bestValue == null
       ? null
-      : [...points].reverse().find((point) => point.percentage === bestValue) ??
-        null;
+      : ([...points].reverse().find((point) => point.percentage === bestValue) ?? null);
   const best: HeadlineMetrics["best"] = {
     value: bestValue,
     marks: singlePaper ? (bestPoint?.score ?? null) : null,
@@ -141,9 +135,7 @@ export function headlineMetrics(
   const targetPercentage = analytics.target.percentage;
   // An incomparable view (mixed papers) must never be described by one gap.
   const gapApplicable =
-    targetPercentage != null &&
-    analytics.target.comparable &&
-    latestSnapshot != null;
+    targetPercentage != null && analytics.target.comparable && latestSnapshot != null;
   const targetGap: MetricValue = {
     value: gapApplicable ? latestSnapshot - targetPercentage! : null,
     hint: !gapApplicable
@@ -154,9 +146,7 @@ export function headlineMetrics(
   };
 
   const delta =
-    latestSnapshot != null && previousSnapshot != null
-      ? latestSnapshot - previousSnapshot
-      : null;
+    latestSnapshot != null && previousSnapshot != null ? latestSnapshot - previousSnapshot : null;
 
   return {
     latest,
@@ -211,10 +201,7 @@ export function distributionBuckets(points: PerformancePoint[]): Distribution {
     };
   });
   for (const point of points) {
-    const index = Math.min(
-      buckets.length - 1,
-      Math.max(0, Math.floor(point.percentage / 10)),
-    );
+    const index = Math.min(buckets.length - 1, Math.max(0, Math.floor(point.percentage / 10)));
     buckets[index]!.count += 1;
   }
   const total = points.length;
@@ -263,13 +250,10 @@ export function subjectRanking(
   const populated = stacks.filter((stack) => stack.total > 0);
   if (populated.length === 0) return [];
   const mean =
-    populated.reduce((total, stack) => total + stack.scorePercentage, 0) /
-    populated.length;
+    populated.reduce((total, stack) => total + stack.scorePercentage, 0) / populated.length;
   const attemptsFor = (entityId: string) =>
     new Set(
-      points
-        .filter((point) => point.entityId === entityId)
-        .map((point) => point.sourceAttemptId),
+      points.filter((point) => point.entityId === entityId).map((point) => point.sourceAttemptId),
     ).size;
   return [...populated]
     .sort((a, b) => b.scorePercentage - a.scorePercentage)
@@ -295,13 +279,8 @@ export type SparklinePoint = { date: string; percentage: number };
  * Returns the whole series when it is shorter than `limit`, never padded and
  * never interpolated: a two-point sparkline is honest, a smoothed one is not.
  */
-export function sparklinePoints(
-  points: PerformancePoint[],
-  limit = 12,
-): SparklinePoint[] {
-  return points
-    .slice(-limit)
-    .map((point) => ({ date: point.date, percentage: point.percentage }));
+export function sparklinePoints(points: PerformancePoint[], limit = 12): SparklinePoint[] {
+  return points.slice(-limit).map((point) => ({ date: point.date, percentage: point.percentage }));
 }
 
 /**
@@ -448,11 +427,7 @@ export function findings(analytics: Analytics): Finding[] {
   }
 
   /* ---- target gap ---- */
-  if (
-    target.comparable &&
-    target.percentage != null &&
-    summary.latestSnapshotPercentage != null
-  ) {
+  if (target.comparable && target.percentage != null && summary.latestSnapshotPercentage != null) {
     const gapPoints = summary.latestSnapshotPercentage - target.percentage;
     if (Math.abs(gapPoints) >= SUBJECT_GAP_POINTS) {
       out.push({

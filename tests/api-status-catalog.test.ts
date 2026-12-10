@@ -227,10 +227,7 @@ test("probe kinds are honest — no route is left unaccounted for", () => {
   // A mutating-only route is never probed with the method it exports.
   for (const spec of API_ROUTE_SPECS) {
     if (spec.probe.kind !== "live") continue;
-    assert.ok(
-      spec.methods.includes("GET"),
-      `${spec.key} is probed live but exports no GET`,
-    );
+    assert.ok(spec.methods.includes("GET"), `${spec.key} is probed live but exports no GET`);
   }
   for (const spec of API_ROUTE_SPECS) {
     if (spec.probe.kind !== "method") continue;

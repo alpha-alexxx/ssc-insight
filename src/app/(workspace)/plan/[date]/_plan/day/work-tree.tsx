@@ -98,11 +98,7 @@ function seedOpen(nodes: WorkNode[], into: string[] = []): string[] {
   return into;
 }
 
-function visibleIds(
-  nodes: WorkNode[],
-  open: Set<string>,
-  into: string[] = [],
-): string[] {
+function visibleIds(nodes: WorkNode[], open: Set<string>, into: string[] = []): string[] {
   for (const node of nodes) {
     into.push(node.id);
     if (node.children?.length && open.has(node.id)) {
@@ -112,11 +108,7 @@ function visibleIds(
   return into;
 }
 
-function findTrail(
-  nodes: WorkNode[],
-  id: string,
-  trail: WorkNode[] = [],
-): WorkNode[] | null {
+function findTrail(nodes: WorkNode[], id: string, trail: WorkNode[] = []): WorkNode[] | null {
   for (const node of nodes) {
     const next = [...trail, node];
     if (node.id === id) return next;
@@ -138,9 +130,7 @@ export function WorkTree({
   className?: string;
 }) {
   const rootRef = React.useRef<HTMLUListElement>(null);
-  const [open, setOpen] = React.useState<Set<string>>(
-    () => new Set(seedOpen(nodes)),
-  );
+  const [open, setOpen] = React.useState<Set<string>>(() => new Set(seedOpen(nodes)));
   const [focusId, setFocusId] = React.useState<string | null>(null);
   // The tree can be re-seeded when a day's nodes arrive after hydration;
   // only the branches the caller asked to open are added, never removed.
@@ -161,9 +151,7 @@ export function WorkTree({
 
   function focusNode(id: string) {
     setFocusId(id);
-    const el = rootRef.current?.querySelector<HTMLElement>(
-      `[data-node="${CSS.escape(id)}"]`,
-    );
+    const el = rootRef.current?.querySelector<HTMLElement>(`[data-node="${CSS.escape(id)}"]`);
     el?.focus();
   }
 
@@ -253,17 +241,11 @@ export function WorkTree({
           onClick={activate}
         >
           {node.control ? (
-            <span
-              className="mt-0.5 shrink-0"
-              onClick={(event) => event.stopPropagation()}
-            >
+            <span className="mt-0.5 shrink-0" onClick={(event) => event.stopPropagation()}>
               {node.control}
             </span>
           ) : !node.plain ? (
-            <span
-              className="mt-0.5 shrink-0"
-              onClick={(event) => event.stopPropagation()}
-            >
+            <span className="mt-0.5 shrink-0" onClick={(event) => event.stopPropagation()}>
               <RowCheck
                 checked={node.checked}
                 label={typeof node.label === "string" ? node.label : node.id}

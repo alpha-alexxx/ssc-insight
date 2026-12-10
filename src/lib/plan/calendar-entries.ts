@@ -1,11 +1,7 @@
 import { istDateKey } from "@/lib/format";
 import { totals, type Attempt } from "@/lib/domain";
 import type { CalendarUnits } from "@/lib/band-color";
-import {
-  comparePlanItems,
-  type PlanItemView,
-  type PlanView,
-} from "@/lib/plans/model";
+import { comparePlanItems, type PlanItemView, type PlanView } from "@/lib/plans/model";
 import {
   effectiveStatus,
   type PersonalTaskView,
@@ -110,11 +106,7 @@ export type AttemptEntry = EntryBase & {
 };
 
 export type CalendarEntry =
-  | PlanTaskEntry
-  | PlanItemEntry
-  | RevisionEntry
-  | PersonalEntry
-  | AttemptEntry;
+  PlanTaskEntry | PlanItemEntry | RevisionEntry | PersonalEntry | AttemptEntry;
 
 export type EntryCounts = {
   plan: { total: number; done: number };
@@ -183,8 +175,7 @@ function compareEntries(a: CalendarEntry, b: CalendarEntry): number {
   const rank = kindRank(a) - kindRank(b);
   if (rank !== 0) return rank;
 
-  if (a.kind === "plan-task" && b.kind === "plan-task")
-    return a.day.day - b.day.day; // plan order, preserved
+  if (a.kind === "plan-task" && b.kind === "plan-task") return a.day.day - b.day.day; // plan order, preserved
 
   if (a.kind === "plan-item" && b.kind === "plan-item") {
     const time = comparePlanItems(a.item, b.item);
@@ -196,12 +187,9 @@ function compareEntries(a: CalendarEntry, b: CalendarEntry): number {
     return a.dayRevisionIndex - b.dayRevisionIndex;
 
   if (a.kind === "personal" && b.kind === "personal") {
-    const status =
-      personalStatusRank(a.status) - personalStatusRank(b.status);
+    const status = personalStatusRank(a.status) - personalStatusRank(b.status);
     if (status !== 0) return status;
-    const priority =
-      (PRIORITY_RANK[a.task.priority] ?? 1) -
-      (PRIORITY_RANK[b.task.priority] ?? 1);
+    const priority = (PRIORITY_RANK[a.task.priority] ?? 1) - (PRIORITY_RANK[b.task.priority] ?? 1);
     if (priority !== 0) return priority;
     return a.task.createdAt.localeCompare(b.task.createdAt);
   }
@@ -317,9 +305,7 @@ export function buildCalendarIndex(input: {
     else attemptsByDate.set(date, [attempt]);
 
     const candidates = planTaskNamesByDate.get(date) ?? [];
-    const matched = candidates.find((task) =>
-      matchAttemptForTask(task, [attempt]),
-    );
+    const matched = candidates.find((task) => matchAttemptForTask(task, [attempt]));
     pushDate(byDate, date, {
       kind: "attempt",
       layer: "mocks",
@@ -341,9 +327,7 @@ export function buildCalendarIndex(input: {
     totals: countAll(byDate.values()),
     unmatchedTodos,
     invalidAttempts,
-    range: dates.length
-      ? { min: dates[0]!, max: dates[dates.length - 1]! }
-      : null,
+    range: dates.length ? { min: dates[0]!, max: dates[dates.length - 1]! } : null,
   };
 }
 
@@ -358,9 +342,7 @@ function emptyCounts(): EntryCounts {
 }
 
 /** Count every bucket without flattening them into one array. */
-function countAll(
-  buckets: Iterable<readonly CalendarEntry[]>,
-): EntryCounts {
+function countAll(buckets: Iterable<readonly CalendarEntry[]>): EntryCounts {
   const counts = emptyCounts();
   for (const bucket of buckets) addToCounts(counts, bucket);
   return counts;
@@ -443,8 +425,7 @@ export function datesBetween(
   layers: readonly CalendarLayer[],
 ): string[] {
   return index.dates.filter(
-    (date) =>
-      date >= from && date <= to && entriesFor(index, date, layers).length > 0,
+    (date) => date >= from && date <= to && entriesFor(index, date, layers).length > 0,
   );
 }
 
@@ -464,11 +445,7 @@ export function adjacentEntryDate(
 }
 
 /** True when a date falls outside the plan's own window. */
-export function outOfPlan(
-  date: string,
-  startDate: string,
-  endDate: string,
-): boolean {
+export function outOfPlan(date: string, startDate: string, endDate: string): boolean {
   return date < startDate || date > endDate;
 }
 
@@ -527,9 +504,7 @@ export function dayUnits(entries: readonly CalendarEntry[]): CalendarUnits {
  * that IST day. Days with no completed work stay at zero — a full day of
  * scheduled-but-untouched work is honestly quiet.
  */
-export function heatmapValues(
-  index: CalendarIndex,
-): Record<string, number> {
+export function heatmapValues(index: CalendarIndex): Record<string, number> {
   const values: Record<string, number> = {};
   for (const [date, bucket] of index.byDate) {
     const mocks = bucket.filter((entry) => entry.kind === "attempt").length;

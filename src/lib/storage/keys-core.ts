@@ -62,12 +62,7 @@ export const DOCUMENT_MIME_TYPES: readonly string[] = [
 
 /** Playable in the browser's own media elements. */
 export const VIDEO_MIME_TYPES: readonly string[] = [MIME.mp4, MIME.webm];
-export const AUDIO_MIME_TYPES: readonly string[] = [
-  MIME.mp3,
-  MIME.wav,
-  MIME.m4a,
-  MIME.ogg,
-];
+export const AUDIO_MIME_TYPES: readonly string[] = [MIME.mp3, MIME.wav, MIME.m4a, MIME.ogg];
 
 /** Stored and downloadable, never opened here — there is no unzipping in this
  * app, by decision, so an archive is honest about that instead of pretending. */
@@ -227,10 +222,7 @@ function looksLikeText(head: Uint8Array): boolean {
  *    can name is allowed, because that page is a file store rather than a
  *    pipeline with a reader at the end.
  */
-export function allowedForSource(
-  source: CloudFileSource,
-  mime: string,
-): boolean {
+export function allowedForSource(source: CloudFileSource, mime: string): boolean {
   if (source === "chat") return IMAGE_MIME_TYPES.includes(mime);
   if (source === "schedule") return DOCUMENT_MIME_TYPES.includes(mime);
   return LIBRARY_MIME_TYPES.includes(mime);
@@ -242,10 +234,7 @@ export function allowedForSource(
  * separators, a length cap, and a kind-appropriate fallback so a nameless
  * upload still has something to show.
  */
-export function sanitiseFileName(
-  name: string,
-  kind: CloudFileKind = "image",
-): string {
+export function sanitiseFileName(name: string, kind: CloudFileKind = "image"): string {
   const cleaned = safeLabel(name ?? "", 200)
     // Path separators and characters that are illegal in a download's
     // Content-Disposition become spaces rather than a traversal.

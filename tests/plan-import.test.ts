@@ -53,12 +53,10 @@ test("printed dates normalise from ISO, year-first slash and day-first forms", (
     draft.items.map((item) => item.date),
     ["2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07"],
   );
-  assert.deepEqual(draft.items.map((item) => item.include), [
-    true,
-    true,
-    true,
-    true,
-  ]);
+  assert.deepEqual(
+    draft.items.map((item) => item.include),
+    [true, true, true, true],
+  );
 });
 
 test("an unreadable date is null and blocks the row instead of being guessed", () => {
@@ -149,12 +147,10 @@ test("an unsaveable duration is nulled and warned about, never offered", () => {
     [null, null, null, 45],
   );
   assert.deepEqual(codes(draft), ["INVALID_DURATION", "INVALID_DURATION"]);
-  assert.deepEqual(draft.items.map((item) => item.include), [
-    true,
-    true,
-    true,
-    true,
-  ]);
+  assert.deepEqual(
+    draft.items.map((item) => item.include),
+    [true, true, true, true],
+  );
 });
 
 /* ---------------- links ---------------- */
@@ -184,7 +180,10 @@ test("an unknown category reads as other", () => {
     { date: "2026-11-05", title: "Full mock 18", kind: "mock" },
   ]);
 
-  assert.deepEqual(draft.items.map((item) => item.kind), ["other", "mock"]);
+  assert.deepEqual(
+    draft.items.map((item) => item.kind),
+    ["other", "mock"],
+  );
   assert.equal(draft.items[0]?.issues[0]?.code, "UNKNOWN_KIND");
   assert.deepEqual(codes(draft), ["UNKNOWN_KIND"]);
 });
@@ -195,7 +194,10 @@ test("a subject outside the tracker's five is null", () => {
     { date: "2026-11-05", title: "Quant drills", subject: "QUANT" },
   ]);
 
-  assert.deepEqual(draft.items.map((item) => item.subject), [null, "quant"]);
+  assert.deepEqual(
+    draft.items.map((item) => item.subject),
+    [null, "quant"],
+  );
   assert.equal(draft.items[0]?.issues[0]?.code, "UNKNOWN_SUBJECT");
 });
 
@@ -223,7 +225,10 @@ test("a repeated (date, title) row keeps the first and excludes the later one", 
     { date: "2026-11-05", title: "Full mock 12" },
   ]);
 
-  assert.deepEqual(draft.items.map((item) => item.include), [true, false, true]);
+  assert.deepEqual(
+    draft.items.map((item) => item.include),
+    [true, false, true],
+  );
   assert.equal(draft.items[1]?.issues[0]?.code, "DUPLICATE_ROW");
   assert.equal(draft.items[1]?.issues[0]?.severity, "warning");
   assert.deepEqual(codes(draft), ["DUPLICATE_ROW"]);

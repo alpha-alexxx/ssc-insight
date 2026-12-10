@@ -58,9 +58,7 @@ export function JournalRouteV2({
     [moreBusy, setMoreBusy] = useState(false),
     [actionError, setActionError] = useState("");
   const { setFocused } = useWorkspacePresentation();
-  const day = useQuery(
-    journalDayOptions(selection.date, selection.collectionId),
-  );
+  const day = useQuery(journalDayOptions(selection.date, selection.collectionId));
   const collections = useQuery(journalCollectionsOptions());
   const capsules = useQuery(journalCapsulesOptions());
   const timeline = useQuery(journalTimelineOptions(filters));
@@ -80,16 +78,12 @@ export function JournalRouteV2({
   const onSelectionChange = useCallback(
     (date: string, collectionId: string) =>
       setSelection((old) =>
-        old.date === date && old.collectionId === collectionId
-          ? old
-          : { date, collectionId },
+        old.date === date && old.collectionId === collectionId ? old : { date, collectionId },
       ),
     [],
   );
   const onFilters = useCallback((input: Record<string, string>) => {
-    const next = Object.fromEntries(
-      Object.entries(input).filter(([, v]) => !!v),
-    );
+    const next = Object.fromEntries(Object.entries(input).filter(([, v]) => !!v));
     setFilters((old) =>
       JSON.stringify(old) === JSON.stringify({ ...next, limit: "50" })
         ? old
@@ -126,10 +120,7 @@ export function JournalRouteV2({
     for (const e of selectedTimeline)
       result.set((e.collectionId ?? "personal") + ":" + e.date, toEntry(e));
     if (selectedDayReady && day.data?.entry)
-      result.set(
-        selection.collectionId + ":" + selection.date,
-        toEntry(day.data.entry),
-      );
+      result.set(selection.collectionId + ":" + selection.date, toEntry(day.data.entry));
     return [...result.values()];
   }, [day.data, selectedDayReady, selectedTimeline, selection]);
   const model: JournalModel = {
@@ -200,8 +191,7 @@ export function JournalRouteV2({
         : { ...emptyEntry(entry.date, entry.collectionId), version: 0 };
     },
     saveCheckin: async (checkin) => {
-      const { date, version, mood, rating, energy, sleep, gratitude, factors } =
-        checkin;
+      const { date, version, mood, rating, energy, sleep, gratitude, factors } = checkin;
       const content = {
         date,
         version,
@@ -259,15 +249,11 @@ export function JournalRouteV2({
     if (!next || moreBusy) return;
     setMoreBusy(true);
     try {
-      const result = await client.fetchQuery(
-        journalTimelineOptions({ ...filters, cursor: next }),
-      );
+      const result = await client.fetchQuery(journalTimelineOptions({ ...filters, cursor: next }));
       setExtra((old) => [...old, ...result.entries]);
       setCursor(result.nextCursor ?? "");
     } catch (e) {
-      setActionError(
-        e instanceof Error ? e.message : "More entries could not load. Retry.",
-      );
+      setActionError(e instanceof Error ? e.message : "More entries could not load. Retry.");
     } finally {
       setMoreBusy(false);
     }
@@ -301,14 +287,9 @@ export function JournalRouteV2({
       timeline={{
         entries: allTimeline.map(toEntry),
         loading: timeline.isFetching || moreBusy,
-        nextCursor:
-          cursor === null
-            ? (timeline.data?.nextCursor ?? null)
-            : cursor || null,
+        nextCursor: cursor === null ? (timeline.data?.nextCursor ?? null) : cursor || null,
         onFilters,
-        error: timeline.isError
-          ? "Your timeline could not be loaded. Retry."
-          : actionError,
+        error: timeline.isError ? "Your timeline could not be loaded. Retry." : actionError,
         onRetry: () => {
           setActionError("");
           void timeline.refetch();

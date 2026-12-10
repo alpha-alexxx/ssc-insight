@@ -32,9 +32,7 @@ export function JournalInsights({
   error: boolean;
   onRetry: () => void;
 }) {
-  const dates = Array.from({ length: range }, (_, i) =>
-    addIsoDays(today, i - range + 1),
-  );
+  const dates = Array.from({ length: range }, (_, i) => addIsoDays(today, i - range + 1));
   const byDate = new Map(summary?.days.map((day) => [day.date, day]) ?? []);
 
   const topMood = summary
@@ -131,53 +129,34 @@ export function JournalInsights({
           </div>
 
           <div className={styles.insightsGrid}>
-            <section
-              className={styles.insightCard}
-              aria-labelledby="rating-history"
-            >
+            <section className={styles.insightCard} aria-labelledby="rating-history">
               <div className={styles.cardHeader}>
                 <h3 id="rating-history">Day ratings</h3>
-                <span className={styles.metaPill}>
-                  {summary.ratedDays} rated
-                </span>
+                <span className={styles.metaPill}>{summary.ratedDays} rated</span>
               </div>
               <div className={styles.chartWrap}>
                 <TrendChart
                   label="Daily ratings from 0 to 10; missing days are not rated"
-                  buckets={dates.map((date) =>
-                    Date.parse(`${date}T00:00:00+05:30`),
-                  )}
+                  buckets={dates.map((date) => Date.parse(`${date}T00:00:00+05:30`))}
                   values={dates.map((date) => byDate.get(date)?.rating ?? 0)}
-                  missing={dates.map(
-                    (date) => byDate.get(date)?.rating == null,
-                  )}
+                  missing={dates.map((date) => byDate.get(date)?.rating == null)}
                   fixedMax={10}
                   unit="out of 10"
                   locale="en-IN"
                 />
               </div>
-              <p className={styles.chartCaption}>
-                Gaps mean not recorded. Zero is a real rating.
-              </p>
+              <p className={styles.chartCaption}>Gaps mean not recorded. Zero is a real rating.</p>
             </section>
 
-            <section
-              className={styles.insightCard}
-              aria-labelledby="mood-history"
-            >
+            <section className={styles.insightCard} aria-labelledby="mood-history">
               <div className={styles.cardHeader}>
                 <h3 id="mood-history">Feelings you recorded</h3>
               </div>
-              <p className={styles.chartCaption}>
-                Each feeling, counted as it was.
-              </p>
+              <p className={styles.chartCaption}>Each feeling, counted as it was.</p>
               <ul className={styles.moodBars}>
                 {MOODS.map((mood) => {
                   const count = summary.moodCounts[mood.id] ?? 0;
-                  const highest = Math.max(
-                    1,
-                    ...Object.values(summary.moodCounts),
-                  );
+                  const highest = Math.max(1, ...Object.values(summary.moodCounts));
                   return (
                     <li key={mood.id}>
                       <span className={styles.moodBarLabel}>
@@ -185,14 +164,9 @@ export function JournalInsights({
                         <span>{mood.label}</span>
                       </span>
                       <span className={styles.moodBar} aria-hidden="true">
-                        <span
-                          style={{ width: `${(count / highest) * 100}%` }}
-                        />
+                        <span style={{ width: `${(count / highest) * 100}%` }} />
                       </span>
-                      <span
-                        className={styles.moodBarCount}
-                        aria-label={`${count} days`}
-                      >
+                      <span className={styles.moodBarCount} aria-label={`${count} days`}>
                         {count}
                       </span>
                     </li>

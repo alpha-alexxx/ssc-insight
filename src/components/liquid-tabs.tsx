@@ -89,19 +89,11 @@ const REACH = LIQUID_REACH;
 export const LIQUID_PINCH = 0.2;
 const PINCH = LIQUID_PINCH;
 
-const clamp = (n: number, low: number, high: number) =>
-  Math.min(high, Math.max(low, n));
+const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
 const n1 = (n: number) => Math.round(n * 100) / 100;
 
 /** One half's outline, end cap to waist: `tip` is the middle of the waist. */
-function half(
-  capX: number,
-  tipX: number,
-  top: number,
-  bottom: number,
-  thin: number,
-  side: 1 | -1,
-) {
+function half(capX: number, tipX: number, top: number, bottom: number, thin: number, side: 1 | -1) {
   const cy = (top + bottom) / 2;
   const r = Math.min((bottom - top) / 2, Math.abs(tipX - capX));
   const start = capX + side * r;
@@ -125,13 +117,7 @@ function half(
  * The outline from its left and right edges, its resting width, and its top and bottom. A pure function: any interruption
  * is just another pair of edges, so it never has to restart anything.
  */
-export function liquidPath(
-  left: number,
-  right: number,
-  rest: number,
-  top: number,
-  bottom: number,
-) {
+export function liquidPath(left: number, right: number, rest: number, top: number, bottom: number) {
   const height = bottom - top;
   const width = right - left;
   const mid = (left + right) / 2;
@@ -173,11 +159,7 @@ function LiquidTabControl({
   const shared = {
     "data-liquid-tab": tab.value,
     onPointerMove: (event: React.PointerEvent) => {
-      if (
-        event.pointerType === "mouse" &&
-        !tab.disabled &&
-        hovered !== tab.value
-      )
+      if (event.pointerType === "mouse" && !tab.disabled && hovered !== tab.value)
         setHovered(tab.value);
     },
     onPointerLeave: () => setHovered(null),
@@ -299,10 +281,7 @@ export function LiquidTabs({
       const tail = m.heading > 0 ? left : right;
       const done = (now: number, from: number, to: number) =>
         clamp((now - from) / (Math.abs(to - from) < 1 ? 1 : to - from), 0, 1);
-      const through =
-        (done(front, m.frontFrom, m.target) +
-          done(tail, m.tailFrom, m.tailTo)) /
-        2;
+      const through = (done(front, m.frontFrom, m.target) + done(tail, m.tailFrom, m.tailTo)) / 2;
       const soft = Math.min(20, Math.abs(front - tail) * 0.25);
       const a = front + m.heading * soft;
       const seam = a + (tail - m.heading * soft - a) * through;
@@ -364,8 +343,7 @@ export function LiquidTabs({
         paint();
         return;
       }
-      const heading =
-        mark.x + mark.w / 2 >= (s.left.get() + s.right.get()) / 2 ? 1 : -1;
+      const heading = mark.x + mark.w / 2 >= (s.left.get() + s.right.get()) / 2 ? 1 : -1;
       m.heading = heading;
       m.target = heading > 0 ? end : mark.x;
       m.frontFrom = heading > 0 ? s.right.get() : s.left.get();
@@ -430,9 +408,7 @@ export function LiquidTabs({
     toStopRef.current?.setAttribute("stop-color", colorOf(after));
     aim(current, reduced);
     const row = rowRef.current;
-    const el = row?.querySelector<HTMLElement>(
-      `[data-liquid-tab="${CSS.escape(current ?? "")}"]`,
-    );
+    const el = row?.querySelector<HTMLElement>(`[data-liquid-tab="${CSS.escape(current ?? "")}"]`);
     const scroller = row?.parentElement;
     if (el && scroller && scroller.scrollWidth > scroller.clientWidth) {
       scroller.scrollTo({
@@ -462,9 +438,7 @@ export function LiquidTabs({
     const tab = enabled[next];
     pick(tab.value);
     rowRef.current
-      ?.querySelector<HTMLElement>(
-        `[data-liquid-tab="${CSS.escape(tab.value)}"]`,
-      )
+      ?.querySelector<HTMLElement>(`[data-liquid-tab="${CSS.escape(tab.value)}"]`)
       ?.focus();
   };
 
@@ -527,16 +501,8 @@ export function LiquidTabs({
                 y1="0"
                 y2="0"
               >
-                <stop
-                  ref={fromStopRef}
-                  offset="0"
-                  stopColor={colorOf(activeTab)}
-                />
-                <stop
-                  ref={toStopRef}
-                  offset="1"
-                  stopColor={colorOf(activeTab)}
-                />
+                <stop ref={fromStopRef} offset="0" stopColor={colorOf(activeTab)} />
+                <stop ref={toStopRef} offset="1" stopColor={colorOf(activeTab)} />
               </linearGradient>
               <linearGradient id={sheenId} x1="0" x2="0" y1="0" y2="1">
                 <stop offset="0" stopColor="white" stopOpacity="0.12" />

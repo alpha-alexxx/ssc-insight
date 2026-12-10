@@ -9,9 +9,7 @@ import { Dialog } from "@/components/dialog";
 import { Textarea } from "@/components/textarea";
 import { EmptyState } from "@/components/empty-state";
 import { toast } from "@/components/toast-stack";
-import {
-  PlanErrorCard,
-} from "@/components/shared/plan/plan-shared";
+import { PlanErrorCard } from "@/components/shared/plan/plan-shared";
 import { ProgressRing } from "@/components/progress-ring";
 import { usePlanData } from "@/components/use-plan-data";
 import { useTodoList, useTodoMutations } from "@/components/use-todos-data";
@@ -85,9 +83,7 @@ export function PlanDayView({
 
   // Hooks before any conditional return: the todo list and the record-result
   // step exist for whatever day resolves below.
-  const [openResult, setOpenResult] = useState<{ date: string; key: string } | null>(
-    null,
-  );
+  const [openResult, setOpenResult] = useState<{ date: string; key: string } | null>(null);
   const [markAllOpen, setMarkAllOpen] = useState(false);
   const [filter, setFilter] = useState<TodoFilter>("all");
   const [addError, setAddError] = useState("");
@@ -99,9 +95,7 @@ export function PlanDayView({
   const [personalOverlay] = useState(
     () => new Map<string, { baseVersion: number; patch: Partial<Task> }>(),
   );
-  const [personalPending, setPersonalPending] = useState<Set<string>>(
-    new Set(),
-  );
+  const [personalPending, setPersonalPending] = useState<Set<string>>(new Set());
   const neighbours = plan
     ? dayNeighbours(plan.days, date)
     : { current: undefined, previous: undefined, next: undefined };
@@ -110,8 +104,7 @@ export function PlanDayView({
     if (target) router.push(`/plan/${target.date}`);
   });
 
-  if (loading && !plan)
-    return <DaySkeleton />;
+  if (loading && !plan) return <DaySkeleton />;
   if (!plan)
     return (
       <PlanErrorCard
@@ -120,13 +113,12 @@ export function PlanDayView({
       />
     );
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date))
-    return <PlanNotFound date={date} plan={plan} />;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return <PlanNotFound date={date} plan={plan} />;
   const { current, previous, next } = neighbours;
-  if (!current || current.date !== date)
-    return <PlanNotFound date={date} plan={plan} />;
+  if (!current || current.date !== date) return <PlanNotFound date={date} plan={plan} />;
 
-  const personalTasks = (todos.data?.items ?? []).map((task) => {    const entry = personalOverlay.get(task.id);
+  const personalTasks = (todos.data?.items ?? []).map((task) => {
+    const entry = personalOverlay.get(task.id);
     if (!entry) return task;
     // A newer server version supersedes the optimistic patch; the write that
     // created it is settling, so the entry is ignored rather than deleted here
@@ -322,8 +314,8 @@ export function PlanDayView({
                 Today&apos;s work
               </h2>
               <p className="min-w-0 flex-1 text-[11px] leading-relaxed text-muted-foreground">
-                Tick what you did, then record how it went — checking an
-                assignment opens its revision passes.
+                Tick what you did, then record how it went — checking an assignment opens its
+                revision passes.
               </p>
               {work.stats.allDone ? (
                 <ProgressRing
@@ -353,18 +345,14 @@ export function PlanDayView({
                 <PlanBlock
                   tasks={work.plan}
                   stats={work.stats}
-                  openResultKey={
-                    openResult?.date === current.date ? openResult.key : null
-                  }
+                  openResultKey={openResult?.date === current.date ? openResult.key : null}
                   onToggleTask={toggleTask}
                   onToggleRevision={(key, revision, value) =>
                     updateTask(key, { [revision]: value })
                   }
                   onToggleResult={(key) =>
                     setOpenResult((currentOpen) =>
-                      currentOpen?.key === key
-                        ? null
-                        : { date: current.date, key },
+                      currentOpen?.key === key ? null : { date: current.date, key },
                     )
                   }
                   onLogAttempt={(task) =>
@@ -378,12 +366,8 @@ export function PlanDayView({
                   filter={filter}
                   onFilter={setFilter}
                   pending={personalPending}
-                  onCycleStatus={(todo, nextStatusValue) =>
-                    void cycleStatus(todo, nextStatusValue)
-                  }
-                  onToggleSubtask={(todo, subtaskId) =>
-                    void toggleSubtask(todo, subtaskId)
-                  }
+                  onCycleStatus={(todo, nextStatusValue) => void cycleStatus(todo, nextStatusValue)}
+                  onToggleSubtask={(todo, subtaskId) => void toggleSubtask(todo, subtaskId)}
                   onAddTask={addPersonalTask}
                   adding={adding}
                   addError={addError}
@@ -433,8 +417,8 @@ export function PlanDayView({
                 </span>
               </div>
               <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                The plan&apos;s habits for every study day — they decide whether
-                the day counts as complete.
+                The plan&apos;s habits for every study day — they decide whether the day counts as
+                complete.
               </p>
               <ul className="mt-3 flex flex-col gap-2.5">
                 {current.checklist.map((item) => (
@@ -444,18 +428,12 @@ export function PlanDayView({
                       size="md"
                       label={
                         <span
-                          className={
-                            item.done
-                              ? "text-muted-foreground line-through"
-                              : undefined
-                          }
+                          className={item.done ? "text-muted-foreground line-through" : undefined}
                         >
                           {item.label}
                         </span>
                       }
-                      onCheckedChange={(done) =>
-                        toggleChecklist(current.day, item.id, done)
-                      }
+                      onCheckedChange={(done) => toggleChecklist(current.day, item.id, done)}
                     />
                   </li>
                 ))}
@@ -472,8 +450,7 @@ export function PlanDayView({
                 </h2>
                 {current.revisionTasks.length ? (
                   <span className="text-[11px] tabular-nums text-muted-foreground">
-                    {current.revisionDone.length} of{" "}
-                    {current.revisionTasks.length}
+                    {current.revisionDone.length} of {current.revisionTasks.length}
                   </span>
                 ) : null}
               </div>
@@ -492,11 +469,7 @@ export function PlanDayView({
                             size="md"
                             label={
                               <span
-                                className={
-                                  done
-                                    ? "text-muted-foreground line-through"
-                                    : undefined
-                                }
+                                className={done ? "text-muted-foreground line-through" : undefined}
                               >
                                 {label}
                               </span>
@@ -530,12 +503,13 @@ export function PlanDayView({
             </section>
           </div>
 
-          <Link href={"/journal?date=" + current.date} className="inline-flex items-center gap-2 text-sm text-primary underline underline-offset-4"><PlainIcon name="book" size={16} /> Open this day\u2019s private journal</Link>
-          <DayNotes
-            day={current.day}
-            initial={current.notes}
-            onSave={saveDayNotes}
-          />
+          <Link
+            href={"/journal?date=" + current.date}
+            className="inline-flex items-center gap-2 text-sm text-primary underline underline-offset-4"
+          >
+            <PlainIcon name="book" size={16} /> Open this day\u2019s private journal
+          </Link>
+          <DayNotes day={current.day} initial={current.notes} onSave={saveDayNotes} />
 
           <AttemptsBand
             attempts={dayAttempts}
@@ -633,9 +607,8 @@ function RestDay({
         Nothing is scheduled for this day
       </p>
       <p className="mt-1.5 max-w-lg text-[12px] leading-relaxed text-muted-foreground">
-        The 50-day plan has no work on this date and you have not added a task
-        yet. Rest is part of the schedule — or add something of your own and it
-        appears here and in My Tasks.
+        The 50-day plan has no work on this date and you have not added a task yet. Rest is part of
+        the schedule — or add something of your own and it appears here and in My Tasks.
       </p>
       <form
         className="mt-4 flex flex-wrap items-center gap-1.5"
@@ -656,11 +629,7 @@ function RestDay({
           disabled={adding}
           onChange={(event) => setTitle(event.target.value)}
         />
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={adding || !title.trim()}
-        >
+        <Button size="sm" variant="outline" disabled={adding || !title.trim()}>
           Add task
         </Button>
         <Link
@@ -698,8 +667,8 @@ function PlanNotFound({
         title={`No plan day for ${date}`}
         description={
           <>
-            The plan runs {longDate(plan.startDate)} – {longDate(plan.endDate)}.
-            Pick a date inside that window.
+            The plan runs {longDate(plan.startDate)} – {longDate(plan.endDate)}. Pick a date inside
+            that window.
           </>
         }
       >
@@ -804,9 +773,7 @@ function DayNotes({
         maxLength={2000}
         value={draft.value}
         placeholder="Weak areas, recurring mistakes, formulas to revisit…"
-        onChange={(event) =>
-          setDraft((current) => ({ ...current, value: event.target.value }))
-        }
+        onChange={(event) => setDraft((current) => ({ ...current, value: event.target.value }))}
         onBlur={() => void persist()}
       />
     </section>

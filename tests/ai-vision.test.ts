@@ -2,18 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { AiConfig } from "../src/lib/ai/config-core";
 import { createAiProvider } from "../src/lib/ai/provider";
-import {
-  chatMessages,
-  extractionMessages,
-  sanitizeReport,
-} from "../src/lib/ai/prompts";
+import { chatMessages, extractionMessages, sanitizeReport } from "../src/lib/ai/prompts";
 import { buildAiContext } from "../src/lib/ai/context";
 import { T2 } from "./fixtures/exam";
 
 const PNG =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
-const JPEG =
-  "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD//dA=";
+const JPEG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD//dA=";
 
 function config(overrides: Partial<AiConfig> = {}): AiConfig {
   return {
@@ -110,10 +105,7 @@ test("each protocol maps image parts to its own wire shape", async () => {
     image_url: { url: PNG },
   });
 
-  await createAiProvider(
-    config({ protocol: "openai-responses" }),
-    fetcher,
-  ).complete({
+  await createAiProvider(config({ protocol: "openai-responses" }), fetcher).complete({
     messages: [
       {
         role: "user",
@@ -138,10 +130,7 @@ test("each protocol maps image parts to its own wire shape", async () => {
     image_url: PNG,
   });
 
-  await createAiProvider(
-    config({ protocol: "anthropic-messages" }),
-    fetcher,
-  ).complete({
+  await createAiProvider(config({ protocol: "anthropic-messages" }), fetcher).complete({
     messages: [
       {
         role: "user",
@@ -168,10 +157,7 @@ test("each protocol maps image parts to its own wire shape", async () => {
   });
 
   // Legacy completions is text-only: the prompt flattens and images drop.
-  await createAiProvider(
-    config({ protocol: "openai-completions" }),
-    fetcher,
-  ).complete({
+  await createAiProvider(config({ protocol: "openai-completions" }), fetcher).complete({
     messages: [
       {
         role: "user",
@@ -203,9 +189,7 @@ test("extraction prompts carry the report text verbatim plus attached images", (
 
 test("without images the chat and extraction prompts stay text-only", () => {
   const context = buildAiContext([], null, T2);
-  const messages = chatMessages(context, [
-    { role: "user", content: "plain question" },
-  ]);
+  const messages = chatMessages(context, [{ role: "user", content: "plain question" }]);
   assert.equal(typeof messages.at(-1)!.content, "string");
   const report = sanitizeReport("Quant 30 25 3 2");
   const extraction = extractionMessages(report, T2);

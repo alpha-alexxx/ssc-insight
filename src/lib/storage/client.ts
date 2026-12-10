@@ -3,12 +3,7 @@ import { storageConfig } from "./config";
 import { storageTarget } from "./config-core";
 import { StorageError } from "./errors";
 import { classifyStorageFailure } from "./s3-error";
-import {
-  EMPTY_SHA256,
-  presignPath,
-  sha256Hex,
-  signHeaders,
-} from "./sigv4-core";
+import { EMPTY_SHA256, presignPath, sha256Hex, signHeaders } from "./sigv4-core";
 
 /**
  * The four S3 calls this app makes, and nothing else.
@@ -108,9 +103,7 @@ async function send(
     host: account.host,
     path: account.path,
     payloadHash,
-    headers: options.contentType
-      ? { "content-type": options.contentType }
-      : undefined,
+    headers: options.contentType ? { "content-type": options.contentType } : undefined,
     accessKeyId: account.keyId,
     secretAccessKey: account.applicationKey,
     region: account.region,
@@ -118,11 +111,7 @@ async function send(
   });
   // `host` is signed but never sent as a header: fetch derives it from the URL,
   // and the value it derives is the one that was signed.
-  const {
-    authorization,
-    "x-amz-content-sha256": contentSha,
-    "x-amz-date": amzDateHeader,
-  } = signed;
+  const { authorization, "x-amz-content-sha256": contentSha, "x-amz-date": amzDateHeader } = signed;
   const headers: Record<string, string> = {
     authorization,
     "x-amz-content-sha256": contentSha,
@@ -175,8 +164,7 @@ export async function getObject(key: string): Promise<Uint8Array> {
 /** A missing object is the desired end state, so 404 is success here. */
 export async function deleteObject(key: string): Promise<void> {
   const response = await send("DELETE", key);
-  if (!response.ok && response.status !== 404)
-    throw await failedResponse(response);
+  if (!response.ok && response.status !== 404) throw await failedResponse(response);
 }
 
 export async function objectExists(key: string): Promise<boolean> {

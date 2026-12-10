@@ -1,8 +1,5 @@
 "use client";
-import {
-  DateRangePicker,
-  type DateRange,
-} from "@/components/date-range-picker";
+import { DateRangePicker, type DateRange } from "@/components/date-range-picker";
 import type { Filters } from "@/lib/domain";
 
 /** A "YYYY-MM-DD" key as local midnight; null when it isn't one. */
@@ -59,9 +56,7 @@ export function DateRangeFilter({
       // filter card clips an inline panel to nothing), so the calendar floats.
       portal
       className="w-full sm:w-auto [&>button]:w-full sm:[&>button]:w-auto"
-      onValueChange={(range) =>
-        onChange({ from: keyOf(range.start), to: keyOf(range.end) })
-      }
+      onValueChange={(range) => onChange({ from: keyOf(range.start), to: keyOf(range.end) })}
       onClear={() => onChange({ from: "", to: "" })}
     />
   );

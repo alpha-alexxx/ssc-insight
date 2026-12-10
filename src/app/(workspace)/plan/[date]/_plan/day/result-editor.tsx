@@ -43,21 +43,14 @@ export function ResultEditor({
   const { updateTask } = planApi;
   const [score, setScore] = useState(task.score?.toString() ?? "");
   const [wrong, setWrong] = useState(task.wrong?.toString() ?? "");
-  const [unattempted, setUnattempted] = useState(
-    task.unattempted?.toString() ?? "",
-  );
-  const [percentile, setPercentile] = useState(
-    task.percentile?.toString() ?? "",
-  );
+  const [unattempted, setUnattempted] = useState(task.unattempted?.toString() ?? "");
+  const [percentile, setPercentile] = useState(task.percentile?.toString() ?? "");
   const [rev1, setRev1] = useState(task.rev1);
   const [rev2, setRev2] = useState(task.rev2);
   const [rev3, setRev3] = useState(task.rev3);
   const [notes, setNotes] = useState(task.notes);
 
-  const matched = useMemo(
-    () => matchAttemptForTask(task, attempts),
-    [task, attempts],
-  );
+  const matched = useMemo(() => matchAttemptForTask(task, attempts), [task, attempts]);
 
   const parse = (raw: string, max?: number): number | null | "invalid" => {
     const trimmed = raw.trim();
@@ -99,11 +92,9 @@ export function ResultEditor({
     if (invalid || !dirty) return;
     updateTask(task.key, {
       score: parsed.score === "invalid" ? undefined : parsed.score,
-      percentile:
-        parsed.percentile === "invalid" ? undefined : parsed.percentile,
+      percentile: parsed.percentile === "invalid" ? undefined : parsed.percentile,
       wrong: parsed.wrong === "invalid" ? undefined : parsed.wrong,
-      unattempted:
-        parsed.unattempted === "invalid" ? undefined : parsed.unattempted,
+      unattempted: parsed.unattempted === "invalid" ? undefined : parsed.unattempted,
       rev1,
       rev2,
       rev3,
@@ -140,11 +131,9 @@ export function ResultEditor({
       {matched && (
         <div className="mb-3 flex flex-col gap-2 rounded-xl bg-primary/10 px-3 py-2 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_30%,transparent)] sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-foreground">
-            <span className="font-medium">Matched attempt:</span>{" "}
-            {matched.name} · {totals(matched).score}/{totals(matched).maxScore}
-            {matched.percentile != null
-              ? ` · ${matched.percentile}%ile`
-              : ""}
+            <span className="font-medium">Matched attempt:</span> {matched.name} ·{" "}
+            {totals(matched).score}/{totals(matched).maxScore}
+            {matched.percentile != null ? ` · ${matched.percentile}%ile` : ""}
           </p>
           <Button
             type="button"
@@ -157,29 +146,19 @@ export function ResultEditor({
           </Button>
         </div>
       )}
-      <p className="mb-3 text-xs font-medium text-foreground">
-        How did “{task.name}” go?
-      </p>
+      <p className="mb-3 text-xs font-medium text-foreground">How did “{task.name}” go?</p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {numberField("score", "Score", score, setScore, task.marks)}
         {numberField("wrong", "Wrong", wrong, setWrong, task.marks)}
-        {numberField(
-          "unattempted",
-          "Unattempted",
-          unattempted,
-          setUnattempted,
-          task.questions,
-        )}
+        {numberField("unattempted", "Unattempted", unattempted, setUnattempted, task.questions)}
         {numberField("percentile", "Percentile", percentile, setPercentile, 100, "0.01")}
       </div>
       <div className="mt-3 flex flex-wrap gap-4">
-        {(
-          [
-            ["Rev-1 done", rev1, setRev1] as const,
-            ["Rev-2 done", rev2, setRev2] as const,
-            ["Rev-3 done", rev3, setRev3] as const,
-          ]
-        ).map(([label, value, set]) => (
+        {[
+          ["Rev-1 done", rev1, setRev1] as const,
+          ["Rev-2 done", rev2, setRev2] as const,
+          ["Rev-3 done", rev3, setRev3] as const,
+        ].map(([label, value, set]) => (
           <Checkbox
             key={label}
             size="sm"

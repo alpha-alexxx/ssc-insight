@@ -53,14 +53,7 @@ export type ApiProbe =
    */
   | { kind: "self" };
 
-export type ApiSurface =
-  | "core"
-  | "writes"
-  | "ai"
-  | "storage"
-  | "cron"
-  | "auth"
-  | "mcp";
+export type ApiSurface = "core" | "writes" | "ai" | "storage" | "cron" | "auth" | "mcp";
 
 export const API_SURFACE_LABEL: Record<ApiSurface, string> = {
   core: "Core reads",
@@ -115,14 +108,86 @@ const ABSENT_ID = "ssc-status-probe";
 const REFUSED_ID = [400, 404];
 
 const SPECS: ApiRouteSpec[] = [
-{"key":"GET /api/journal","path":"/api/journal","methods":["GET","PUT","DELETE"],"probe":{"kind":"auth-gate","method":"GET","expect":[401],"skip":[503]},"auth":"session","surface":"core","factors":["mutating","destructive","core-read"],"note":"Encrypted private journal and wellbeing summaries. No body is sent by the probe."},
-{"key":"POST /api/journal/question","path":"/api/journal/question","methods":["POST"],"probe":{"kind":"method"},"auth":"session","surface":"core","factors":["mutating","core-read"],"note":"Legacy library-question lookup; no journal content is sent to AI."},
-{"key":"GET /api/journal/capsules","path":"/api/journal/capsules","methods":["GET","POST","PUT","DELETE"],"probe":{"kind":"auth-gate","method":"GET","expect":[401],"skip":[503]},"auth":"session","surface":"writes","factors":["mutating","destructive"],"note":"Lists letter metadata, seals independent letters, explicitly opens due letters, or moves a letter to Trash."},
-{"key":"GET /api/journal/collections","path":"/api/journal/collections","methods":["GET","POST","PATCH"],"probe":{"kind":"auth-gate","method":"GET","expect":[401],"skip":[503]},"auth":"session","surface":"core","factors":["mutating","core-read"],"note":"Private collection names, colors, and archive state."},
-{"key":"PUT /api/journal/checkin","path":"/api/journal/checkin","methods":["PUT"],"probe":{"kind":"method"},"auth":"session","surface":"writes","factors":["mutating"],"note":"Versioned encrypted daily check-in shared across journal collections."},
-{"key":"GET /api/journal/timeline","path":"/api/journal/timeline","methods":["GET"],"probe":{"kind":"auth-gate","method":"GET","expect":[401],"skip":[503]},"auth":"session","surface":"core","factors":["core-read"],"note":"Bounded private journal search; never indexes plaintext or joins workspace search."},
-{"key":"GET /api/journal/prompts","path":"/api/journal/prompts","methods":["GET"],"probe":{"kind":"auth-gate","method":"GET","expect":[401],"skip":[503]},"auth":"session","surface":"core","factors":["core-read"],"note":"Browse reviewed reflection prompts without AI or personal context."},
-{"key":"POST /api/journal/reset","path":"/api/journal/reset","methods":["POST"],"probe":{"kind":"method"},"auth":"session","surface":"writes","factors":["mutating","destructive"],"note":"Dry-run by default; explicit execution clears only the verified account's journal records."},
+  {
+    key: "GET /api/journal",
+    path: "/api/journal",
+    methods: ["GET", "PUT", "DELETE"],
+    probe: { kind: "auth-gate", method: "GET", expect: [401], skip: [503] },
+    auth: "session",
+    surface: "core",
+    factors: ["mutating", "destructive", "core-read"],
+    note: "Encrypted private journal and wellbeing summaries. No body is sent by the probe.",
+  },
+  {
+    key: "POST /api/journal/question",
+    path: "/api/journal/question",
+    methods: ["POST"],
+    probe: { kind: "method" },
+    auth: "session",
+    surface: "core",
+    factors: ["mutating", "core-read"],
+    note: "Legacy library-question lookup; no journal content is sent to AI.",
+  },
+  {
+    key: "GET /api/journal/capsules",
+    path: "/api/journal/capsules",
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    probe: { kind: "auth-gate", method: "GET", expect: [401], skip: [503] },
+    auth: "session",
+    surface: "writes",
+    factors: ["mutating", "destructive"],
+    note: "Lists letter metadata, seals independent letters, explicitly opens due letters, or moves a letter to Trash.",
+  },
+  {
+    key: "GET /api/journal/collections",
+    path: "/api/journal/collections",
+    methods: ["GET", "POST", "PATCH"],
+    probe: { kind: "auth-gate", method: "GET", expect: [401], skip: [503] },
+    auth: "session",
+    surface: "core",
+    factors: ["mutating", "core-read"],
+    note: "Private collection names, colors, and archive state.",
+  },
+  {
+    key: "PUT /api/journal/checkin",
+    path: "/api/journal/checkin",
+    methods: ["PUT"],
+    probe: { kind: "method" },
+    auth: "session",
+    surface: "writes",
+    factors: ["mutating"],
+    note: "Versioned encrypted daily check-in shared across journal collections.",
+  },
+  {
+    key: "GET /api/journal/timeline",
+    path: "/api/journal/timeline",
+    methods: ["GET"],
+    probe: { kind: "auth-gate", method: "GET", expect: [401], skip: [503] },
+    auth: "session",
+    surface: "core",
+    factors: ["core-read"],
+    note: "Bounded private journal search; never indexes plaintext or joins workspace search.",
+  },
+  {
+    key: "GET /api/journal/prompts",
+    path: "/api/journal/prompts",
+    methods: ["GET"],
+    probe: { kind: "auth-gate", method: "GET", expect: [401], skip: [503] },
+    auth: "session",
+    surface: "core",
+    factors: ["core-read"],
+    note: "Browse reviewed reflection prompts without AI or personal context.",
+  },
+  {
+    key: "POST /api/journal/reset",
+    path: "/api/journal/reset",
+    methods: ["POST"],
+    probe: { kind: "method" },
+    auth: "session",
+    surface: "writes",
+    factors: ["mutating", "destructive"],
+    note: "Dry-run by default; explicit execution clears only the verified account's journal records.",
+  },
   // ── Auth & edge ──────────────────────────────────────────────────────────
   {
     key: "ANY /api/[...path]",
@@ -818,12 +883,10 @@ export interface RankedApiRoute extends ApiRouteSpec {
   tier: RiskTier;
 }
 
-export const RANKED_API_ROUTES: readonly RankedApiRoute[] = API_ROUTE_SPECS.map(
-  (spec) => {
-    const score = riskScore(spec.factors);
-    return { ...spec, score, tier: riskTier(score) };
-  },
-);
+export const RANKED_API_ROUTES: readonly RankedApiRoute[] = API_ROUTE_SPECS.map((spec) => {
+  const score = riskScore(spec.factors);
+  return { ...spec, score, tier: riskTier(score) };
+});
 
 export const API_ROUTE_BY_KEY: Record<string, RankedApiRoute> = Object.fromEntries(
   RANKED_API_ROUTES.map((spec) => [spec.key, spec]),

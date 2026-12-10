@@ -11,34 +11,72 @@ test("skeleton utility sizes are not overridden by default inline dimensions", (
   assert.match(html, /h-64/);
   assert.match(html, /w-28/);
   assert.doesNotMatch(html, /style="[^"]*(?:height|width):/);
-  const explicit = renderToStaticMarkup(createElement(Skeleton, { width: 144, height: 48, style: { height: 60 } }));
+  const explicit = renderToStaticMarkup(
+    createElement(Skeleton, { width: 144, height: 48, style: { height: 60 } }),
+  );
   assert.match(explicit, /width:144px/);
   assert.match(explicit, /height:60px/);
 });
 
 const noop = () => {};
 const preview: BackupPreview = {
-  mode: "merge", formatVersion: 7, legacy: false, exportedAt: null,
-  total: 0, subjectResults: 0, importable: 0, skippedDuplicates: 0, conflicts: 0,
-  existingTargetCount: 0, willDelete: 0,
+  mode: "merge",
+  formatVersion: 7,
+  legacy: false,
+  exportedAt: null,
+  total: 0,
+  subjectResults: 0,
+  importable: 0,
+  skippedDuplicates: 0,
+  conflicts: 0,
+  existingTargetCount: 0,
+  willDelete: 0,
   settings: { available: false, applied: false, changed: false },
-  planner: { planTasks: 0, planDays: 0, personalTasks: 0, todoGroups: 0, plans: 0, planItems: 0, existingPlanTasks: 0, existingPlanDays: 0, existingPersonalTasks: 0 },
-  samples: { skippedDuplicates: [], conflicts: [] }, warnings: [], previewFingerprint: "preview",
+  planner: {
+    planTasks: 0,
+    planDays: 0,
+    personalTasks: 0,
+    todoGroups: 0,
+    plans: 0,
+    planItems: 0,
+    existingPlanTasks: 0,
+    existingPlanDays: 0,
+    existingPersonalTasks: 0,
+  },
+  samples: { skippedDuplicates: [], conflicts: [] },
+  warnings: [],
+  previewFingerprint: "preview",
 };
 
 function panel(incoming: BackupPreview) {
-  return renderToStaticMarkup(createElement(DataPanel, {
-    onDownload: noop, fileInput: createElement("div", { "data-backup-dropzone": true }),
-    backup: { preview: incoming, backupName: "study.json", importMode: "merge", changeImportMode: noop,
-      applyTarget: false, applyJournal: !!incoming.journal?.selected, changeApplyJournal: noop,
-      changeApplyTarget: noop, safetyDownloaded: false, downloadSafetyBackup: async () => {},
-      resetImport: noop, commitImport: async () => {} },
-    busy: false, onOpenReplace: noop,
-  }));
+  return renderToStaticMarkup(
+    createElement(DataPanel, {
+      onDownload: noop,
+      fileInput: createElement("div", { "data-backup-dropzone": true }),
+      backup: {
+        preview: incoming,
+        backupName: "study.json",
+        importMode: "merge",
+        changeImportMode: noop,
+        applyTarget: false,
+        applyJournal: !!incoming.journal?.selected,
+        changeApplyJournal: noop,
+        changeApplyTarget: noop,
+        safetyDownloaded: false,
+        downloadSafetyBackup: async () => {},
+        resetImport: noop,
+        commitImport: async () => {},
+      },
+      busy: false,
+      onOpenReplace: noop,
+    }),
+  );
 }
 
 function importButton(html: string, label: string) {
-  const button = [...html.matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g)].find(([markup]) => markup.includes(label));
+  const button = [...html.matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g)].find(([markup]) =>
+    markup.includes(label),
+  );
   assert.ok(button, `missing ${label} button`);
   return button[0];
 }

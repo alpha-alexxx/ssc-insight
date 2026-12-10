@@ -37,91 +37,83 @@ const rewriteRequestSchema = z.object({
   after: z.string().max(400).optional(),
 });
 
-export const POST = defineRoute(
-  { kind: "write" },
-  async ({ request, user }) => {
-    const input = rewriteRequestSchema.parse(
-      await readBody(request, 64 * 1024),
-    );
-    const resolved = await resolveAiConfig(user.id);
-    if (!resolved) throw aiNotConfigured();
-    const config = resolved.config;
+export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => {
+  const input = rewriteRequestSchema.parse(await readBody(request, 64 * 1024));
+  const resolved = await resolveAiConfig(user.id);
+  if (!resolved) throw aiNotConfigured();
+  const config = resolved.config;
 
-    const reservation = await reserveAiUsage(user.id, {
-      feature: "chat",
-      model: config.model,
-      provider: config.provider,
-      protocol: config.protocol,
-      limits: aiLimits(config),
-      reservedTokens: reservationTokens({
-        promptText: input.text,
-        // No tracker context: the passage and its own surroundings only.
-        contextTokens: 0,
-        outputTokens: outputReserveForSource(resolved.source),
-        providerCalls: 1,
-      }),
+  const reservation = await reserveAiUsage(user.id, {
+    feature: "chat",
+    model: config.model,
+    provider: config.provider,
+    protocol: config.protocol,
+    limits: aiLimits(config),
+    reservedTokens: reservationTokens({
+      promptText: input.text,
+      // No tracker context: the passage and its own surroundings only.
+      contextTokens: 0,
+      outputTokens: outputReserveForSource(resolved.source),
+      providerCalls: 1,
+    }),
+  });
+
+  // The provider's own timer cannot tell its deadline from a caller cancel,
+  // so the route owns a deadline shorter than maxDuration and classifies it.
+  const deadline = AbortSignal.timeout(ROUTE_AI_DEADLINE_MS);
+  let result;
+  try {
+    result = await createAiProvider(config).complete({
+      messages: rewriteMessages(input),
+      // No maxOutputTokens cap — the provider's own default applies.
+      signal: combinedSignal(request.signal, deadline),
     });
-
-    // The provider's own timer cannot tell its deadline from a caller cancel,
-    // so the route owns a deadline shorter than maxDuration and classifies it.
-    const deadline = AbortSignal.timeout(ROUTE_AI_DEADLINE_MS);
-    let result;
-    try {
-      result = await createAiProvider(config).complete({
-        messages: rewriteMessages(input),
-        // No maxOutputTokens cap — the provider's own default applies.
-        signal: combinedSignal(request.signal, deadline),
-      });
-    } catch (original) {
-      const error = classifyDeadlineError(deadline, request.signal, original);
-      const code = error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
-      await settleSafely({
-        id: reservation.id,
-        userId: user.id,
-        status: code === "AI_ABORTED" ? "aborted" : "error",
-        inputTokens: 0,
-        outputTokens: 0,
-        tokensCharged: chargedForAiFailure(
-          original,
-          reservation.reservedTokens,
-        ),
-        providerCalls: 1,
-        errorCode: code,
-      });
-      if (error instanceof AiError) throw error;
-      console.error("AI rewrite failed", {
-        name: error instanceof Error ? error.name : "UnknownError",
-      });
-      throw aiProviderError();
-    }
-
-    const text = stripUnsafeChars(result.text ?? "").trim();
-    if (!text) {
-      // An empty rewrite is not a rewrite: the pill offers Try again instead
-      // of replacing the selection with nothing.
-      await settleSafely({
-        id: reservation.id,
-        userId: user.id,
-        status: "error",
-        inputTokens: result.usage.inputTokens,
-        outputTokens: result.usage.outputTokens,
-        tokensCharged: 0,
-        providerCalls: result.providerCalls,
-        errorCode: "AI_INVALID_OUTPUT",
-      });
-      throw aiProviderError();
-    }
-
+  } catch (original) {
+    const error = classifyDeadlineError(deadline, request.signal, original);
+    const code = error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
     await settleSafely({
       id: reservation.id,
       userId: user.id,
-      status: "success",
+      status: code === "AI_ABORTED" ? "aborted" : "error",
+      inputTokens: 0,
+      outputTokens: 0,
+      tokensCharged: chargedForAiFailure(original, reservation.reservedTokens),
+      providerCalls: 1,
+      errorCode: code,
+    });
+    if (error instanceof AiError) throw error;
+    console.error("AI rewrite failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
+    throw aiProviderError();
+  }
+
+  const text = stripUnsafeChars(result.text ?? "").trim();
+  if (!text) {
+    // An empty rewrite is not a rewrite: the pill offers Try again instead
+    // of replacing the selection with nothing.
+    await settleSafely({
+      id: reservation.id,
+      userId: user.id,
+      status: "error",
       inputTokens: result.usage.inputTokens,
       outputTokens: result.usage.outputTokens,
-      tokensCharged: result.usage.totalTokens,
+      tokensCharged: 0,
       providerCalls: result.providerCalls,
+      errorCode: "AI_INVALID_OUTPUT",
     });
+    throw aiProviderError();
+  }
 
-    return ok({ text });
-  },
-);
+  await settleSafely({
+    id: reservation.id,
+    userId: user.id,
+    status: "success",
+    inputTokens: result.usage.inputTokens,
+    outputTokens: result.usage.outputTokens,
+    tokensCharged: result.usage.totalTokens,
+    providerCalls: result.providerCalls,
+  });
+
+  return ok({ text });
+});

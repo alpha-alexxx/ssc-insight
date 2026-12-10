@@ -10,11 +10,7 @@ import { DashboardOverview } from "@/components/dashboard-overview";
 import { AttemptRecordCard } from "@/components/attempt-outcome-card";
 import { PerformancePreview } from "@/components/performance-preview";
 import { PlanErrorCard } from "@/components/shared/plan/plan-shared";
-import {
-  StudyPipelinePanel,
-  TodayFocusPanel,
-  type PlanWithToday,
-} from "./dashboard-plan-sections";
+import { StudyPipelinePanel, TodayFocusPanel, type PlanWithToday } from "./dashboard-plan-sections";
 import { DashboardLead } from "./dashboard-lead";
 import { WeekStripPanel, WeekStripSkeleton } from "./week-strip";
 import type { usePlanData } from "@/components/use-plan-data";
@@ -78,14 +74,12 @@ export function DashboardView({
   };
   const personalOverdue =
     planApi.personalTasks?.filter(
-      (task) =>
-        task.status !== "completed" && task.dueDate && task.dueDate < today,
+      (task) => task.status !== "completed" && task.dueDate && task.dueDate < today,
     ).length ?? null;
   const activeDay = plan?.days.find((day) => day.date === activeDate) ?? null;
   const totalDays = plan?.days.length ?? 0;
   const phaseName = activeDay
-    ? (plan?.phases.find((phase) => phase.phase === activeDay.phase)?.name ??
-      null)
+    ? (plan?.phases.find((phase) => phase.phase === activeDay.phase)?.name ?? null)
     : null;
 
   return (
@@ -125,9 +119,7 @@ export function DashboardView({
           block
           label="Switch between the study plan and personal tasks"
           value={mobilePane}
-          onValueChange={(value) =>
-            setMobilePane(value === "personal" ? "personal" : "study")
-          }
+          onValueChange={(value) => setMobilePane(value === "personal" ? "personal" : "study")}
           options={[
             { value: "study", label: "Study" },
             { value: "personal", label: "Personal" },
@@ -139,10 +131,7 @@ export function DashboardView({
             className={cn("min-w-0", mobilePane !== "study" && "hidden xl:block")}
           >
             {planApi.error && !plan ? (
-              <PlanErrorCard
-                message={planApi.error}
-                onRetry={() => void planApi.refresh()}
-              />
+              <PlanErrorCard message={planApi.error} onRetry={() => void planApi.refresh()} />
             ) : !plan ? (
               <div className="flex flex-col gap-4">
                 <Skeleton height={208} />
@@ -162,10 +151,7 @@ export function DashboardView({
           </div>
           <div
             id="pane-personal"
-            className={cn(
-              "min-w-0",
-              mobilePane !== "personal" && "hidden xl:block",
-            )}
+            className={cn("min-w-0", mobilePane !== "personal" && "hidden xl:block")}
           >
             <PersonalTodos
               compact
@@ -208,12 +194,7 @@ export function DashboardView({
           workspace one click away. The detailed charts live at /performance
           and are never duplicated here. */}
       <section className="mt-4" aria-label="Performance preview">
-        <PerformancePreview
-          analytics={analytics}
-          target={target}
-          loading={loading}
-          onAdd={onAdd}
-        />
+        <PerformancePreview analytics={analytics} target={target} loading={loading} onAdd={onAdd} />
       </section>
     </div>
   );
@@ -265,11 +246,7 @@ function RecentAttemptsPanel({
               <Button size="sm" variant="outline" onClick={onViewAll}>
                 Open history
               </Button>
-              <Button
-                size="sm"
-                onClick={onAdd}
-                icon={<Icon name="plus" size={13} />}
-              >
+              <Button size="sm" onClick={onAdd} icon={<Icon name="plus" size={13} />}>
                 Log a mock
               </Button>
             </div>

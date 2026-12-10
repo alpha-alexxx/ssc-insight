@@ -28,11 +28,7 @@ export default defineConfig([
     },
   },
   {
-    files: [
-      "src/lib/repository.ts",
-      "src/lib/trash.ts",
-      "src/lib/search.ts",
-    ],
+    files: ["src/lib/repository.ts", "src/lib/trash.ts", "src/lib/search.ts"],
     rules: { "no-restricted-syntax": "off" },
   },
   globalIgnores([

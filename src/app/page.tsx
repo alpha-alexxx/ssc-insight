@@ -69,7 +69,5 @@ async function LandingContent({
     // public landing rather than an error page.
   }
   if (signedIn) redirect("/dashboard");
-  return (
-    <Landing errorCode={error} />
-  );
+  return <Landing errorCode={error} />;
 }

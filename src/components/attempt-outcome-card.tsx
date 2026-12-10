@@ -1,12 +1,7 @@
 import type { CSSProperties } from "react";
 import { PlainIcon, type IconName } from "./icon";
 import type { AnswerStack } from "@/lib/analytics";
-import {
-  totals,
-  type Attempt,
-  type DashboardScope,
-  formatNumber as n,
-} from "@/lib/domain";
+import { totals, type Attempt, type DashboardScope, formatNumber as n } from "@/lib/domain";
 import { longDate, mockTypeLabel, shortDate } from "@/lib/format";
 import { tierLabelFor } from "@/lib/exams";
 import styles from "./attempt-outcome-card.module.css";
@@ -115,19 +110,14 @@ export function AttemptOutcomeCard({
       <header className={styles.header}>
         <span
           className={styles.subjectIcon}
-          style={
-            seriesColor
-              ? ({ "--outcome-color": seriesColor } as CSSProperties)
-              : undefined
-          }
+          style={seriesColor ? ({ "--outcome-color": seriesColor } as CSSProperties) : undefined}
         >
           <PlainIcon name={iconName} size={19} />
         </span>
         <div className={styles.headerText}>
           <h3 title={label}>{label}</h3>
           <p>
-            {stack.count} attempt{stack.count === 1 ? "" : "s"} ·{" "}
-            {n(stack.total)} questions
+            {stack.count} attempt{stack.count === 1 ? "" : "s"} · {n(stack.total)} questions
           </p>
         </div>
         <span className={styles.marksValue}>
@@ -147,8 +137,7 @@ export function AttemptOutcomeCard({
                 const start = outcomes
                   .slice(0, index)
                   .reduce(
-                    (sum, item) =>
-                      sum + (percent(stack[item.percentage]) / 100) * circumference,
+                    (sum, item) => sum + (percent(stack[item.percentage]) / 100) * circumference,
                     0,
                   );
                 return length > 0 ? (
@@ -182,9 +171,7 @@ export function AttemptOutcomeCard({
               <dd className={styles.count}>{stack[key]}</dd>
               <dd className={styles.share}>{n(stack[percentage])}%</dd>
               <div className={styles.bar} aria-hidden="true">
-                <span
-                  style={{ width: `${percent(stack[percentage])}%` }}
-                />
+                <span style={{ width: `${percent(stack[percentage])}%` }} />
               </div>
             </div>
           ))}
@@ -228,9 +215,7 @@ export function AttemptRecordCard({
   onOpen: (attempt: Attempt) => void;
 }) {
   const result = totals(attempt);
-  const scorePercentage = result.maxScore
-    ? (result.score / result.maxScore) * 100
-    : 0;
+  const scorePercentage = result.maxScore ? (result.score / result.maxScore) * 100 : 0;
   const attemptedDate = longDate(attempt.completedAt);
 
   return (
@@ -239,24 +224,17 @@ export function AttemptRecordCard({
       aria-label={`${attempt.name}, attempted ${attemptedDate}`}
     >
       <div className={styles.recordLayout}>
-        <ScoreRing
-          compact
-          percentage={scorePercentage}
-          label="Score"
-        />
+        <ScoreRing compact percentage={scorePercentage} label="Score" />
         <div className={styles.recordMain}>
           <div className={styles.recordMeta}>
             <span className={styles.attemptedBadge}>
               <PlainIcon name="check" size={10} /> Attempted
             </span>
-            <time dateTime={attempt.completedAt}>
-              {longDate(attempt.completedAt)}
-            </time>
+            <time dateTime={attempt.completedAt}>{longDate(attempt.completedAt)}</time>
           </div>
           <h3 title={attempt.name}>{attempt.name}</h3>
           <p>
-            {attempt.platform} <span aria-hidden="true">·</span>{" "}
-            {mockTypeLabel(attempt.type)}
+            {attempt.platform} <span aria-hidden="true">·</span> {mockTypeLabel(attempt.type)}
             {tierSuffix(attempt.examId, attempt.tierId) && (
               <>
                 {" "}

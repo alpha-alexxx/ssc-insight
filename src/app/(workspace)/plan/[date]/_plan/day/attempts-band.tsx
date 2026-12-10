@@ -39,29 +39,17 @@ export function AttemptsBand({
         </Button>
       </div>
       {attempts.length ? (
-        <MasonryGrid
-          ariaLabel="Logged attempts for this day"
-          minColumnWidthRem={19}
-          gapRem={0.75}
-        >
+        <MasonryGrid ariaLabel="Logged attempts for this day" minColumnWidthRem={19} gapRem={0.75}>
           {attempts.map((attempt) => (
-            <AttemptRecordCard
-              key={attempt.id}
-              attempt={attempt}
-              onOpen={onOpen}
-            />
+            <AttemptRecordCard key={attempt.id} attempt={attempt} onOpen={onOpen} />
           ))}
         </MasonryGrid>
       ) : (
         <div className="flex items-start gap-3 rounded-xl border border-dashed border-border px-4 py-4">
-          <PlainIcon
-            name="file"
-            size={17}
-            className="mt-0.5 shrink-0 text-muted-foreground"
-          />
+          <PlainIcon name="file" size={17} className="mt-0.5 shrink-0 text-muted-foreground" />
           <p className="text-[12px] leading-relaxed text-muted-foreground">
-            Nothing logged for this date yet. Log a mock to record how it went
-            — the plan itself never moves.
+            Nothing logged for this date yet. Log a mock to record how it went — the plan itself
+            never moves.
           </p>
         </div>
       )}

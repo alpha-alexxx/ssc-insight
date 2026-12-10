@@ -99,25 +99,19 @@ test("the list query defaults are the unfiltered first page", () => {
   assert.equal(trashQuerySchema.safeParse({ kind: "everything" }).success, false);
   assert.equal(trashQuerySchema.safeParse({ page: "0" }).success, false);
   assert.equal(trashQuerySchema.safeParse({ limit: "101" }).success, false);
-  assert.equal(trashQuerySchema.safeParse({ q: "x".repeat(201) }).success, false);});
+  assert.equal(trashQuerySchema.safeParse({ q: "x".repeat(201) }).success, false);
+});
 
 test("a bulk selection is bounded and requires real ids", () => {
   const id = "0e3ff340-17b2-42b2-b537-d858eb6fa947";
-  assert.equal(
-    trashSelectionSchema.safeParse({ items: [{ kind: "attempt", id }] }).success,
-    true,
-  );
+  assert.equal(trashSelectionSchema.safeParse({ items: [{ kind: "attempt", id }] }).success, true);
   assert.equal(trashSelectionSchema.safeParse({ items: [] }).success, false);
   assert.equal(
-    trashSelectionSchema.safeParse({ items: [{ kind: "attempt", id: "1" }] })
-      .success,
+    trashSelectionSchema.safeParse({ items: [{ kind: "attempt", id: "1" }] }).success,
     false,
     "a primary key is a uuid, not an index",
   );
-  assert.equal(
-    trashSelectionSchema.safeParse({ items: [{ kind: "nothing", id }] }).success,
-    false,
-  );
+  assert.equal(trashSelectionSchema.safeParse({ items: [{ kind: "nothing", id }] }).success, false);
   const tooMany = Array.from({ length: TRASH_BULK_MAX + 1 }, () => ({
     kind: "task" as const,
     id,
@@ -183,9 +177,7 @@ test("purging an exam drops its own targets but keeps a shared default", () => {
     },
   };
   const surviving = new Set(
-    BUILT_IN_EXAMS.flatMap((exam) =>
-      exam.tiers.map((tier) => structureSignature(tier)),
-    ),
+    BUILT_IN_EXAMS.flatMap((exam) => exam.tiers.map((tier) => structureSignature(tier))),
   );
   const pruned = pruneTargetsForExam(targets, "custom-1", surviving);
 

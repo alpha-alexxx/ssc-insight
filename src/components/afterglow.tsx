@@ -26,7 +26,8 @@ import { createAfterglowRenderer, type AfterglowRenderer, type RGB } from "./aft
  * Reduced motion: the update runs at once, with no light.
  * ───────────────────────────────────────────────────────── */
 
-export type AfterglowOrigin = "press" | "center" | "top" | "bottom" | "left" | "right" | { x: number; y: number };
+export type AfterglowOrigin =
+  "press" | "center" | "top" | "bottom" | "left" | "right" | { x: number; y: number };
 
 export interface AfterglowHandle {
   /**
@@ -62,7 +63,8 @@ const DEPTH = 0.6;
 const GLINT = 820;
 const PRESS_MEMORY = 15000;
 const DEFAULT_COLORS = ["#ffb347", "#ff4f8b", "#3d8bff"] as const;
-const PRESSABLE = 'button, a, input, select, textarea, label, summary, [role="button"], [role="switch"], [role="checkbox"], [role="tab"], [role="menuitem"]';
+const PRESSABLE =
+  'button, a, input, select, textarea, label, summary, [role="button"], [role="switch"], [role="checkbox"], [role="tab"], [role="menuitem"]';
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (onChange: () => void) => {
@@ -70,7 +72,12 @@ const subscribeReduced = (onChange: () => void) => {
   query.addEventListener("change", onChange);
   return () => query.removeEventListener("change", onChange);
 };
-const useReducedMotion = () => React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+const useReducedMotion = () =>
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 const easeIn = (t: number) => t * t;
@@ -111,7 +118,8 @@ function grainTile() {
   const ctx = c.getContext("2d");
   if (!ctx) return (grain = "");
   const img = ctx.createImageData(size, size);
-  for (let i = 0; i < size * size; i++) img.data[i * 4 + 3] = Math.round(Math.random() ** 0.55 * 255);
+  for (let i = 0; i < size * size; i++)
+    img.data[i * 4 + 3] = Math.round(Math.random() ** 0.55 * 255);
   ctx.putImageData(img, 0, 0);
   return (grain = c.toDataURL());
 }
@@ -167,13 +175,28 @@ function readLeaves(root: HTMLElement) {
 }
 
 /** A band of the light's colours runs through the letters once, in the direction the light travelled. */
-function glintText(el: HTMLElement, delay: number, rightward: boolean, light: boolean, colors: readonly [string, string, string]) {
+function glintText(
+  el: HTMLElement,
+  delay: number,
+  rightward: boolean,
+  light: boolean,
+  colors: readonly [string, string, string],
+) {
   if (getComputedStyle(el).backgroundImage !== "none") return;
   const [warm, mid, cool] = colors;
   const stops = light ? [cool, mid, warm] : [cool, "#fff", warm, mid];
-  const band = (rightward ? stops : [...stops].reverse()).map((c, i, all) => `${c} ${Math.round(36 + (i * 26) / Math.max(1, all.length - 1))}%`);
+  const band = (rightward ? stops : [...stops].reverse()).map(
+    (c, i, all) => `${c} ${Math.round(36 + (i * 26) / Math.max(1, all.length - 1))}%`,
+  );
   const s = el.style;
-  const saved = [s.backgroundImage, s.backgroundSize, s.backgroundRepeat, s.backgroundClip, s.webkitBackgroundClip, s.webkitTextFillColor];
+  const saved = [
+    s.backgroundImage,
+    s.backgroundSize,
+    s.backgroundRepeat,
+    s.backgroundClip,
+    s.webkitBackgroundClip,
+    s.webkitTextFillColor,
+  ];
   s.backgroundImage = `linear-gradient(100deg, currentColor 0 30%, ${band.join(", ")}, currentColor 68% 100%)`;
   s.backgroundSize = "300% 100%";
   s.backgroundRepeat = "no-repeat";
@@ -181,16 +204,34 @@ function glintText(el: HTMLElement, delay: number, rightward: boolean, light: bo
   s.webkitBackgroundClip = "text";
   s.webkitTextFillColor = "transparent";
   const [from, to] = rightward ? ["100% 0", "0% 0"] : ["0% 0", "100% 0"];
-  const a = el.animate([{ backgroundPosition: from }, { backgroundPosition: to }], { duration: GLINT, delay, easing: "cubic-bezier(0.45, 0, 0.2, 1)", fill: "both" });
+  const a = el.animate([{ backgroundPosition: from }, { backgroundPosition: to }], {
+    duration: GLINT,
+    delay,
+    easing: "cubic-bezier(0.45, 0, 0.2, 1)",
+    fill: "both",
+  });
   const restore = () => {
     a.cancel();
-    [s.backgroundImage, s.backgroundSize, s.backgroundRepeat, s.backgroundClip, s.webkitBackgroundClip, s.webkitTextFillColor] = saved;
+    [
+      s.backgroundImage,
+      s.backgroundSize,
+      s.backgroundRepeat,
+      s.backgroundClip,
+      s.webkitBackgroundClip,
+      s.webkitTextFillColor,
+    ] = saved;
   };
   a.onfinish = restore;
   return restore;
 }
 
-type Settings = { origin: AfterglowOrigin; colors: readonly [string, string, string]; glint: boolean; onFinish?: () => void; reduced: boolean };
+type Settings = {
+  origin: AfterglowOrigin;
+  colors: readonly [string, string, string];
+  glint: boolean;
+  onFinish?: () => void;
+  reduced: boolean;
+};
 
 type Run = {
   el: HTMLElement;
@@ -233,7 +274,8 @@ function createEngine(getRoot: () => HTMLDivElement | null, getSettings: () => S
   const subject = () => {
     const root = getRoot();
     if (!root) return null;
-    for (const c of Array.from(root.children)) if (c instanceof HTMLElement && c !== canvas) return c;
+    for (const c of Array.from(root.children))
+      if (c instanceof HTMLElement && c !== canvas) return c;
     return null;
   };
 
@@ -252,7 +294,14 @@ function createEngine(getRoot: () => HTMLDivElement | null, getSettings: () => S
     dropCanvas();
     canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
-    Object.assign(canvas.style, { position: "absolute", left: "0", top: "0", zIndex: "10", pointerEvents: "none", display: "none" });
+    Object.assign(canvas.style, {
+      position: "absolute",
+      left: "0",
+      top: "0",
+      zIndex: "10",
+      pointerEvents: "none",
+      display: "none",
+    });
     root.appendChild(canvas);
     renderer = createAfterglowRenderer(canvas);
     if (!renderer) dropCanvas();
@@ -261,7 +310,9 @@ function createEngine(getRoot: () => HTMLDivElement | null, getSettings: () => S
 
   /** Blur and dim what's inside the element and its ghost, not their boxes: the card's edge stays crisp. */
   const writeBlur = (els: (HTMLElement | null)[], blur: number) => {
-    const targets = els.flatMap((el) => (!el ? [] : el.children.length ? Array.from(el.children) : [el]));
+    const targets = els.flatMap((el) =>
+      !el ? [] : el.children.length ? Array.from(el.children) : [el],
+    );
     const on = blur > 0.05;
     for (const k of targets) {
       if (!(k instanceof HTMLElement)) continue;
@@ -297,7 +348,11 @@ function createEngine(getRoot: () => HTMLDivElement | null, getSettings: () => S
     const sy = box.height / h || 1;
     const centreOf = (t: Element) => {
       const r = t.getBoundingClientRect();
-      return { x: (r.left + r.width / 2 - box.left) / sx, y: (r.top + r.height / 2 - box.top) / sy, big: r.width * r.height > 0.4 * box.width * box.height };
+      return {
+        x: (r.left + r.width / 2 - box.left) / sx,
+        y: (r.top + r.height / 2 - box.top) / sy,
+        big: r.width * r.height > 0.4 * box.width * box.height,
+      };
     };
     if (press && performance.now() - press.at < PRESS_MEMORY) {
       // Out of the control you pressed; from the exact point when the whole element is the control.
@@ -329,7 +384,8 @@ function createEngine(getRoot: () => HTMLDivElement | null, getSettings: () => S
 
   /** Radius of the front after t ms, and when it reaches distance d (the same curve as the shader). */
   const frontAt = (r: Run, t: number) => r.r0 + (r.rmax - r.r0) * easeOut(clamp(t / FRONT, 0, 1));
-  const reachesAt = (r: Run, d: number) => (1 - Math.cbrt(1 - clamp((d - r.r0) / Math.max(1, r.rmax - r.r0), 0, 1))) * FRONT;
+  const reachesAt = (r: Run, d: number) =>
+    (1 - Math.cbrt(1 - clamp((d - r.r0) / Math.max(1, r.rmax - r.r0), 0, 1))) * FRONT;
 
   const glintChanges = (r: Run, t: number) => {
     const before = r.before;
@@ -366,7 +422,10 @@ function createEngine(getRoot: () => HTMLDivElement | null, getSettings: () => S
     if (!r) return;
     const t = Math.max(0, now - r.start);
     if (r.before && (r.mutated ? t >= 32 : t >= 300)) glintChanges(r, t);
-    r.blur = t < BLUR_IN ? PEAK_BLUR * easeIn(t / BLUR_IN) : PEAK_BLUR * (1 - easeOut(Math.min(1, (t - BLUR_IN) / BLUR_OUT)));
+    r.blur =
+      t < BLUR_IN
+        ? PEAK_BLUR * easeIn(t / BLUR_IN)
+        : PEAK_BLUR * (1 - easeOut(Math.min(1, (t - BLUR_IN) / BLUR_OUT)));
     // The old content dissolves just behind the bright line: solid ahead of it, grain fading to nothing
     // over the next stretch, gone where the light has passed.
     if (r.ghost) {
@@ -381,11 +440,20 @@ function createEngine(getRoot: () => HTMLDivElement | null, getSettings: () => S
         const fade = `radial-gradient(${at}, transparent ${Math.max(0, inner).toFixed(1)}px, #000 ${Math.max(0.5, edge).toFixed(1)}px)`;
         const tile = grainTile();
         const st = r.ghost.style;
-        st.maskImage = st.webkitMaskImage = tile ? `${solid}, url(${tile}), ${fade}` : `${solid}, ${fade}`;
-        st.maskSize = st.webkitMaskSize = tile ? "100% 100%, 64px 64px, 100% 100%" : "100% 100%, 100% 100%";
-        st.maskRepeat = st.webkitMaskRepeat = tile ? "no-repeat, repeat, no-repeat" : "no-repeat, no-repeat";
+        st.maskImage = st.webkitMaskImage = tile
+          ? `${solid}, url(${tile}), ${fade}`
+          : `${solid}, ${fade}`;
+        st.maskSize = st.webkitMaskSize = tile
+          ? "100% 100%, 64px 64px, 100% 100%"
+          : "100% 100%, 100% 100%";
+        st.maskRepeat = st.webkitMaskRepeat = tile
+          ? "no-repeat, repeat, no-repeat"
+          : "no-repeat, no-repeat";
         st.maskComposite = tile ? "add, intersect, add" : "add, add";
-        st.setProperty("-webkit-mask-composite", tile ? "source-over, source-in, source-over" : "source-over, source-over");
+        st.setProperty(
+          "-webkit-mask-composite",
+          tile ? "source-over, source-in, source-over" : "source-over, source-over",
+        );
       }
     }
     writeBlur([r.el, r.ghost], r.blur);
@@ -442,7 +510,12 @@ function createEngine(getRoot: () => HTMLDivElement | null, getSettings: () => S
       if (!el || !(target instanceof Element) || !el.contains(target)) return;
       const box = el.getBoundingClientRect();
       const r = target.getBoundingClientRect();
-      press = { el: target, x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top, at: performance.now() };
+      press = {
+        el: target,
+        x: r.left + r.width / 2 - box.left,
+        y: r.top + r.height / 2 - box.top,
+        at: performance.now(),
+      };
       warm();
     },
     play(update?: () => void, options?: { origin?: AfterglowOrigin }) {
@@ -467,7 +540,12 @@ function createEngine(getRoot: () => HTMLDivElement | null, getSettings: () => S
       const cx = o.x + (len ? dx / len : 0) * push;
       const cy = o.y + (len ? dy / len : 0) * push;
       const band = clamp(short * (push ? 0.5 : 0.36), 36, 170);
-      const far = Math.max(Math.hypot(cx, cy), Math.hypot(cx - w, cy), Math.hypot(cx, cy - h), Math.hypot(cx - w, cy - h));
+      const far = Math.max(
+        Math.hypot(cx, cy),
+        Math.hypot(cx - w, cy),
+        Math.hypot(cx, cy - h),
+        Math.hypot(cx - w, cy - h),
+      );
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const pw = Math.max(1, Math.round(w * dpr));
       const ph = Math.max(1, Math.round(h * dpr));
@@ -508,7 +586,11 @@ function createEngine(getRoot: () => HTMLDivElement | null, getSettings: () => S
           far,
           band,
           seed: Math.random() * 97,
-          rgb: [toRgb(warm, [1, 0.7, 0.28]), toRgb(mid, [1, 0.31, 0.55]), toRgb(cool, [0.24, 0.55, 1])],
+          rgb: [
+            toRgb(warm, [1, 0.7, 0.28]),
+            toRgb(mid, [1, 0.31, 0.55]),
+            toRgb(cool, [0.24, 0.55, 1]),
+          ],
           ghost,
           blur: 0,
           before,
@@ -564,7 +646,11 @@ export function Afterglow({
   });
 
   const engine = React.useCallback(
-    () => (engineRef.current ??= createEngine(() => rootRef.current, () => settings.current)),
+    () =>
+      (engineRef.current ??= createEngine(
+        () => rootRef.current,
+        () => settings.current,
+      )),
     [],
   );
 
@@ -576,7 +662,11 @@ export function Afterglow({
     [],
   );
 
-  React.useImperativeHandle(ref, () => ({ play: (update, options) => engine().play(update, options) }), [engine]);
+  React.useImperativeHandle(
+    ref,
+    () => ({ play: (update, options) => engine().play(update, options) }),
+    [engine],
+  );
 
   return (
     <div

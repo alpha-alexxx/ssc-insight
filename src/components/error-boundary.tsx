@@ -72,9 +72,7 @@ export class ErrorBoundary extends Component<Props, State> {
               </svg>
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-foreground">
-                Something went wrong
-              </h2>
+              <h2 className="text-lg font-semibold text-foreground">Something went wrong</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 We&apos;ve captured this error and it will appear in the error log.
               </p>

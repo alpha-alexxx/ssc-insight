@@ -19,10 +19,17 @@ export interface UploadDockProps {
   disabled?: boolean;
   className?: string;
 }
-const ACCEPT = "image/png,image/jpeg,image/webp,application/pdf,.docx,.xlsx,.csv,.txt,.mp4,.webm,.mp3,.wav,.m4a,.ogg,.zip,.rar";
+const ACCEPT =
+  "image/png,image/jpeg,image/webp,application/pdf,.docx,.xlsx,.csv,.txt,.mp4,.webm,.mp3,.wav,.m4a,.ogg,.zip,.rar";
 
 /** The Hyperblur surface observes workspace-owned transfers; hiding it never aborts. */
-export function UploadDock({ remaining, onUpload, onReady, disabled = false, className }: UploadDockProps) {
+export function UploadDock({
+  remaining,
+  onUpload,
+  onReady,
+  disabled = false,
+  className,
+}: UploadDockProps) {
   const { jobs, queue } = useCloudUploads();
   const rows = jobs.filter((job) => job.source === "library");
   // Returning to the page mid-upload re-opens the queue rather than hiding a
@@ -35,8 +42,16 @@ export function UploadDock({ remaining, onUpload, onReady, disabled = false, cla
 
   React.useEffect(() => {
     onReady?.({
-      browse: () => { setExpanded(true); handle.current?.browse(); },
-      add: (files) => { if (!disabled && files.length) { setExpanded(true); handle.current?.add(files); } },
+      browse: () => {
+        setExpanded(true);
+        handle.current?.browse();
+      },
+      add: (files) => {
+        if (!disabled && files.length) {
+          setExpanded(true);
+          handle.current?.add(files);
+        }
+      },
     });
   }, [disabled, onReady]);
 
@@ -47,14 +62,32 @@ export function UploadDock({ remaining, onUpload, onReady, disabled = false, cla
   }, [active.length, expanded, failed, rows.length]);
 
   return (
-    <section aria-label="Upload queue" className={cn(expanded && "rounded-xl bg-card p-4 ring-1 ring-inset ring-border", expanded && className)}>
+    <section
+      aria-label="Upload queue"
+      className={cn(
+        expanded && "rounded-xl bg-card p-4 ring-1 ring-inset ring-border",
+        expanded && className,
+      )}
+    >
       {expanded ? (
         <header className="mb-3 flex items-center justify-between gap-3">
           <h2 className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-foreground">
             <Icon name="upload" size={14} />
-            {active.length ? `Uploading ${active.length} ${active.length === 1 ? "file" : "files"}` : failed ? "Some uploads need attention" : rows.length ? "Uploads complete" : "Add files"}
+            {active.length
+              ? `Uploading ${active.length} ${active.length === 1 ? "file" : "files"}`
+              : failed
+                ? "Some uploads need attention"
+                : rows.length
+                  ? "Uploads complete"
+                  : "Add files"}
           </h2>
-          <button type="button" onClick={() => setExpanded(false)} className="cursor-pointer rounded px-2 py-1 text-[12px] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">Hide</button>
+          <button
+            type="button"
+            onClick={() => setExpanded(false)}
+            className="cursor-pointer rounded px-2 py-1 text-[12px] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            Hide
+          </button>
         </header>
       ) : null}
       <Dropzone
@@ -63,12 +96,21 @@ export function UploadDock({ remaining, onUpload, onReady, disabled = false, cla
         files={rows}
         multiple
         accept={ACCEPT}
-        maxFiles={remaining ? remaining.files + rows.filter((job) => !isUploadActive(job)).length : 500}
+        maxFiles={
+          remaining ? remaining.files + rows.filter((job) => !isUploadActive(job)).length : 500
+        }
         maxSize={Math.min(100 * 1024 * 1024, remaining?.bytes ?? Infinity)}
         disabled={disabled}
         title="Drop files here or browse"
-        hint={remaining ? `${formatBytes(remaining.bytes)} and ${remaining.files} file slots left` : "Images, documents, media and archives"}
-        onFiles={(files) => { setExpanded(true); onUpload(files); }}
+        hint={
+          remaining
+            ? `${formatBytes(remaining.bytes)} and ${remaining.files} file slots left`
+            : "Images, documents, media and archives"
+        }
+        onFiles={(files) => {
+          setExpanded(true);
+          onUpload(files);
+        }}
         onRemove={(row) => {
           // An active row's × cancels its transfer; a settled row's × clears it.
           const job = rows.find((entry) => entry.id === row.id);

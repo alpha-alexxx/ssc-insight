@@ -3,11 +3,7 @@ import { useRef, type CSSProperties, type PointerEvent } from "react";
 import { useReducedMotion } from "motion/react";
 import { totals } from "@/lib/domain";
 import { shortDate } from "@/lib/format";
-import {
-  LANDING_FULL_MOCKS,
-  LANDING_LATEST,
-  LANDING_SUMMARY,
-} from "./fixtures";
+import { LANDING_FULL_MOCKS, LANDING_LATEST, LANDING_SUMMARY } from "./fixtures";
 import { MockRing, MockTrend, subjectChartColor } from "./mockups/data-parts";
 
 /**
@@ -143,10 +139,7 @@ export function HeroArt() {
                   ssc insight · dashboard
                 </span>
                 <span className="ml-auto flex items-center gap-1.5 text-[9px] text-muted-foreground">
-                  <span
-                    className="size-1.5 rounded-full bg-success"
-                    aria-hidden="true"
-                  />
+                  <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
                   Session verified
                 </span>
               </div>
@@ -219,9 +212,7 @@ export function HeroArt() {
                     <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                       Score trend
                     </p>
-                    <p className="text-[9px] text-muted-foreground">
-                      dashed line is your target
-                    </p>
+                    <p className="text-[9px] text-muted-foreground">dashed line is your target</p>
                   </div>
                   <div className="mt-1.5 h-24 sm:h-28">
                     <MockTrend points={points} target={s.targetPercentage} />
@@ -239,19 +230,14 @@ export function HeroArt() {
                     .map((row) => (
                       <div key={row.subjectId} className="min-w-0">
                         <p className="flex items-baseline justify-between gap-1 text-[10px]">
-                          <span className="truncate text-muted-foreground">
-                            {row.label}
-                          </span>
+                          <span className="truncate text-muted-foreground">{row.label}</span>
                           <span className="shrink-0 font-medium tabular-nums text-foreground">
                             {row.averagePercentage == null
                               ? "—"
                               : `${Math.round(row.averagePercentage)}%`}
                           </span>
                         </p>
-                        <span
-                          className="mt-1 block h-0.5 rounded-full bg-muted"
-                          aria-hidden="true"
-                        >
+                        <span className="mt-1 block h-0.5 rounded-full bg-muted" aria-hidden="true">
                           <span
                             className="block h-full rounded-full"
                             style={{
@@ -296,8 +282,7 @@ export function HeroArt() {
                       {LANDING_LATEST.name}
                     </p>
                     <p className="truncate text-[9px] text-muted-foreground">
-                      {shortDate(LANDING_LATEST.completedAt)} ·{" "}
-                      {LANDING_LATEST.platform}
+                      {shortDate(LANDING_LATEST.completedAt)} · {LANDING_LATEST.platform}
                     </p>
                   </div>
                 </div>
@@ -357,20 +342,13 @@ export function HeroArt() {
                               color: "var(--muted-foreground)",
                             },
                           ].map((row) => (
-                            <div
-                              key={row.label}
-                              className="flex items-center gap-1"
-                            >
+                            <div key={row.label} className="flex items-center gap-1">
                               <span
                                 className="size-1 shrink-0 rounded-full"
                                 style={{ background: row.color }}
                               />
-                              <dt className="flex-1 truncate text-muted-foreground">
-                                {row.label}
-                              </dt>
-                              <dd className="tabular-nums text-foreground">
-                                {row.count}
-                              </dd>
+                              <dt className="flex-1 truncate text-muted-foreground">{row.label}</dt>
+                              <dd className="tabular-nums text-foreground">{row.count}</dd>
                             </div>
                           ))
                         : null}

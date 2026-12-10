@@ -183,18 +183,14 @@ test("parseTaskSuggestions reads board status and group names, rejecting invente
     suggestionBlock('{"title":"Done deal","status":"completed"}'),
   );
   assert.equal(rejected.suggestions[0]!.status, null);
-  const nonsense = parseTaskSuggestions(
-    suggestionBlock('{"title":"Odd","status":"archived"}'),
-  );
+  const nonsense = parseTaskSuggestions(suggestionBlock('{"title":"Odd","status":"archived"}'));
   assert.equal(nonsense.suggestions[0]!.status, null);
   assert.equal(nonsense.suggestions[0]!.groupName, null);
 
   // Group names are echoed strings, never fabricated identifiers — long
   // values are trimmed to the 80-char column.
   const long = parseTaskSuggestions(
-    suggestionBlock(
-      `{"title":"Trim","groupName":"${"g".repeat(120)}"}`,
-    ),
+    suggestionBlock(`{"title":"Trim","groupName":"${"g".repeat(120)}"}`),
   );
   assert.equal(long.suggestions[0]!.groupName?.length, 80);
 });

@@ -55,10 +55,7 @@ function numeric(value: unknown) {
   if (typeof value === "string") {
     const text = value.trim();
     const clock = text.match(/^(\d{1,3}):([0-5]\d):([0-5]\d)$/);
-    if (clock)
-      return (
-        Number(clock[1]) * 3_600 + Number(clock[2]) * 60 + Number(clock[3])
-      );
+    if (clock) return Number(clock[1]) * 3_600 + Number(clock[2]) * 60 + Number(clock[3]);
     const parsed = Number(text.replace(/[,%\s]/g, ""));
     return Number.isFinite(parsed) ? parsed : null;
   }
@@ -97,9 +94,7 @@ function validDate(year: number, month: number, day: number) {
   if (month < 1 || month > 12 || day < 1 || day > 31) return false;
   const date = new Date(Date.UTC(year, month - 1, day));
   return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
   );
 }
 
@@ -111,9 +106,7 @@ function normaliseDate(value: string | null | undefined) {
     const year = Number(iso[1]);
     const month = Number(iso[2]);
     const day = Number(iso[3]);
-    return validDate(year, month, day)
-      ? `${iso[1]}-${iso[2]}-${iso[3]}`
-      : null;
+    return validDate(year, month, day) ? `${iso[1]}-${iso[2]}-${iso[3]}` : null;
   }
   const indian = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
   if (!indian) return null;
@@ -130,8 +123,7 @@ function parseReportedTime(value: string | null) {
   const text = value.trim().toLowerCase();
   const hms = text.match(/^(\d{1,2}):([0-5]\d):([0-5]\d)$/);
   if (hms) {
-    const total =
-      Number(hms[1]) * 3_600 + Number(hms[2]) * 60 + Number(hms[3]);
+    const total = Number(hms[1]) * 3_600 + Number(hms[2]) * 60 + Number(hms[3]);
     return total <= 86_400 ? total : null;
   }
   const ms = text.match(/^(\d{1,3}):([0-5]\d)$/);
@@ -145,9 +137,7 @@ function parseReportedTime(value: string | null) {
   const seconds = text.match(/(\d+)\s*(?:s|sec|secs|second|seconds)\b/);
   if (!hours && !minutes && !seconds) return null;
   const total =
-    Number(hours?.[1] ?? 0) * 3_600 +
-    Number(minutes?.[1] ?? 0) * 60 +
-    Number(seconds?.[1] ?? 0);
+    Number(hours?.[1] ?? 0) * 3_600 + Number(minutes?.[1] ?? 0) * 60 + Number(seconds?.[1] ?? 0);
   return total <= 86_400 ? total : null;
 }
 
@@ -171,27 +161,19 @@ function exactInteger(
   if (value == null) return null;
   if (!Number.isInteger(value) || value < min || value > max) {
     issues.push(
-      issue(
-        "INVALID_INTEGER",
-        `${label} must be a whole number between ${min} and ${max}.`,
-        path,
-      ),
+      issue("INVALID_INTEGER", `${label} must be a whole number between ${min} and ${max}.`, path),
     );
     return null;
   }
   return value;
 }
 
-function inferType(
-  subjects: readonly { subjectId: SubjectId }[],
-  shape: PatternShape,
-) {
+function inferType(subjects: readonly { subjectId: SubjectId }[], shape: PatternShape) {
   const ids = new Set(subjects.map((subject) => subject.subjectId));
   const meritIds = shape.subjects.filter((s) => !s.qualifying).map((s) => s.subjectId);
   const knownIds = shape.subjects.map((s) => s.subjectId);
   const hasFullLayout =
-    meritIds.every((id) => ids.has(id)) &&
-    [...ids].every((id) => knownIds.includes(id));
+    meritIds.every((id) => ids.has(id)) && [...ids].every((id) => knownIds.includes(id));
   if (hasFullLayout) return "full" as const;
   if (shape.sections.length && sectionForSubjects(subjects, shape.sections))
     return "sectional" as const;
@@ -200,8 +182,7 @@ function inferType(
 }
 
 function deriveQuestions(subject: ExtractedSubjectDraft) {
-  if (subject.questions != null || subject.reported.unattempted == null)
-    return subject;
+  if (subject.questions != null || subject.reported.unattempted == null) return subject;
   const attempted =
     subject.reported.attempted ??
     (subject.correct != null && subject.incorrect != null
@@ -209,14 +190,11 @@ function deriveQuestions(subject: ExtractedSubjectDraft) {
       : null);
   if (attempted == null) return subject;
   const questions = attempted + subject.reported.unattempted;
-  if (!Number.isInteger(questions) || questions < 1 || questions > 500)
-    return subject;
+  if (!Number.isInteger(questions) || questions < 1 || questions > 500) return subject;
   return {
     ...subject,
     questions,
-    derivedFields: [
-      ...new Set([...subject.derivedFields, "questions" as const]),
-    ],
+    derivedFields: [...new Set([...subject.derivedFields, "questions" as const])],
   };
 }
 
@@ -227,11 +205,7 @@ function deriveCounts(
   marking: { correct: number; incorrect: number },
 ) {
   let attempted = subject.reported.attempted;
-  if (
-    attempted == null &&
-    subject.questions != null &&
-    subject.reported.unattempted != null
-  ) {
+  if (attempted == null && subject.questions != null && subject.reported.unattempted != null) {
     attempted = subject.questions - subject.reported.unattempted;
   }
 
@@ -289,18 +263,13 @@ function deriveCounts(
 
 function localIssues(draft: Omit<ExtractionDraft, "issues">, shape: PatternShape) {
   const issues: ExtractionIssue[] = [];
-  if (!draft.name?.trim())
-    issues.push(issue("MISSING_NAME", "Enter the mock name.", "name"));
+  if (!draft.name?.trim()) issues.push(issue("MISSING_NAME", "Enter the mock name.", "name"));
   if (!draft.platform?.trim())
     issues.push(issue("MISSING_PLATFORM", "Enter the platform.", "platform"));
-  if (!draft.date)
-    issues.push(issue("MISSING_DATE", "Enter a valid completion date.", "date"));
-  if (!draft.type)
-    issues.push(issue("MISSING_TYPE", "Choose the mock type.", "type"));
+  if (!draft.date) issues.push(issue("MISSING_DATE", "Enter a valid completion date.", "date"));
+  if (!draft.type) issues.push(issue("MISSING_TYPE", "Choose the mock type.", "type"));
   if (!draft.subjects.length)
-    issues.push(
-      issue("MISSING_SUBJECTS", "Add at least one subject result.", "subjects"),
-    );
+    issues.push(issue("MISSING_SUBJECTS", "Add at least one subject result.", "subjects"));
 
   const seen = new Set<SubjectId>();
   draft.subjects.forEach((subject, index) => {
@@ -316,9 +285,7 @@ function localIssues(draft: Omit<ExtractionDraft, "issues">, shape: PatternShape
     seen.add(subject.subjectId);
     if (
       subject.questions != null &&
-      (!Number.isInteger(subject.questions) ||
-        subject.questions < 1 ||
-        subject.questions > 500)
+      (!Number.isInteger(subject.questions) || subject.questions < 1 || subject.questions > 500)
     )
       issues.push(
         issue(
@@ -340,9 +307,7 @@ function localIssues(draft: Omit<ExtractionDraft, "issues">, shape: PatternShape
       );
     if (
       subject.incorrect != null &&
-      (!Number.isInteger(subject.incorrect) ||
-        subject.incorrect < 0 ||
-        subject.incorrect > 500)
+      (!Number.isInteger(subject.incorrect) || subject.incorrect < 0 || subject.incorrect > 500)
     )
       issues.push(
         issue(
@@ -401,9 +366,10 @@ function localIssues(draft: Omit<ExtractionDraft, "issues">, shape: PatternShape
           path,
         ),
       );
-    const attempted = subject.correct != null && subject.incorrect != null
-      ? subject.correct + subject.incorrect
-      : null;
+    const attempted =
+      subject.correct != null && subject.incorrect != null
+        ? subject.correct + subject.incorrect
+        : null;
     if (
       subject.reported.attempted != null &&
       (!Number.isInteger(subject.reported.attempted) ||
@@ -461,8 +427,7 @@ function localIssues(draft: Omit<ExtractionDraft, "issues">, shape: PatternShape
       subject.correct != null &&
       subject.incorrect != null &&
       subject.reported.score != null &&
-      subject.correct * shape.marking.correct -
-        subject.incorrect * shape.marking.incorrect !==
+      subject.correct * shape.marking.correct - subject.incorrect * shape.marking.incorrect !==
         subject.reported.score
     )
       issues.push(
@@ -486,14 +451,9 @@ function localIssues(draft: Omit<ExtractionDraft, "issues">, shape: PatternShape
 
   if (draft.type === "full") {
     const ids = draft.subjects.map((subject) => subject.subjectId);
-    const meritIds = shape.subjects
-      .filter((s) => !s.qualifying)
-      .map((s) => s.subjectId);
+    const meritIds = shape.subjects.filter((s) => !s.qualifying).map((s) => s.subjectId);
     const knownIds = shape.subjects.map((s) => s.subjectId);
-    if (
-      meritIds.some((id) => !ids.includes(id)) ||
-      ids.some((id) => !knownIds.includes(id))
-    )
+    if (meritIds.some((id) => !ids.includes(id)) || ids.some((id) => !knownIds.includes(id)))
       issues.push(
         issue(
           "INVALID_FULL_LAYOUT",
@@ -503,11 +463,7 @@ function localIssues(draft: Omit<ExtractionDraft, "issues">, shape: PatternShape
       );
     draft.subjects.forEach((subject, index) => {
       const pattern = shape.subjects.find((s) => s.subjectId === subject.subjectId);
-      if (
-        pattern != null &&
-        subject.questions != null &&
-        subject.questions !== pattern.questions
-      )
+      if (pattern != null && subject.questions != null && subject.questions !== pattern.questions)
         issues.push(
           issue(
             "INVALID_FULL_QUESTIONS",
@@ -519,11 +475,7 @@ function localIssues(draft: Omit<ExtractionDraft, "issues">, shape: PatternShape
   }
   if (draft.type === "subject" && draft.subjects.length !== 1)
     issues.push(
-      issue(
-        "INVALID_SUBJECT_LAYOUT",
-        "A subject mock needs exactly one subject.",
-        "subjects",
-      ),
+      issue("INVALID_SUBJECT_LAYOUT", "A subject mock needs exactly one subject.", "subjects"),
     );
   if (
     draft.type === "sectional" &&
@@ -540,10 +492,7 @@ function localIssues(draft: Omit<ExtractionDraft, "issues">, shape: PatternShape
         "subjects",
       ),
     );
-  if (
-    draft.rank != null &&
-    (!Number.isInteger(draft.rank) || draft.rank < 1)
-  )
+  if (draft.rank != null && (!Number.isInteger(draft.rank) || draft.rank < 1))
     issues.push(issue("INVALID_RANK_VALUE", "Rank must be a positive whole number.", "rank"));
   if (
     draft.participants != null &&
@@ -556,29 +505,12 @@ function localIssues(draft: Omit<ExtractionDraft, "issues">, shape: PatternShape
         "participants",
       ),
     );
-  if (
-    draft.percentile != null &&
-    (draft.percentile < 0 || draft.percentile > 100)
-  )
+  if (draft.percentile != null && (draft.percentile < 0 || draft.percentile > 100))
     issues.push(
-      issue(
-        "INVALID_PERCENTILE_VALUE",
-        "Percentile must be between 0 and 100.",
-        "percentile",
-      ),
+      issue("INVALID_PERCENTILE_VALUE", "Percentile must be between 0 and 100.", "percentile"),
     );
-  if (
-    draft.rank != null &&
-    draft.participants != null &&
-    draft.rank > draft.participants
-  )
-    issues.push(
-      issue(
-        "INVALID_RANK",
-        "Rank cannot exceed the participant count.",
-        "rank",
-      ),
-    );
+  if (draft.rank != null && draft.participants != null && draft.rank > draft.participants)
+    issues.push(issue("INVALID_RANK", "Rank cannot exceed the participant count.", "rank"));
   return issues;
 }
 
@@ -621,18 +553,25 @@ export function normaliseExtraction(shape: PatternShape, raw: unknown): Extracti
       incorrect: exactInteger(row.incorrect, `${path}.incorrect`, "Incorrect", inputIssues, 0, 500),
       timeSeconds:
         parsedTime ??
-        exactInteger(
-          row.timeSeconds,
-          `${path}.timeSeconds`,
-          "Time",
-          inputIssues,
-          0,
-          86_400,
-        ),
+        exactInteger(row.timeSeconds, `${path}.timeSeconds`, "Time", inputIssues, 0, 86_400),
       reported: {
         score: row.score,
-        attempted: exactInteger(row.attempted, `${path}.reported.attempted`, "Attempted", inputIssues, 0, 500),
-        unattempted: exactInteger(row.unattempted, `${path}.reported.unattempted`, "Unattempted", inputIssues, 0, 500),
+        attempted: exactInteger(
+          row.attempted,
+          `${path}.reported.attempted`,
+          "Attempted",
+          inputIssues,
+          0,
+          500,
+        ),
+        unattempted: exactInteger(
+          row.unattempted,
+          `${path}.reported.unattempted`,
+          "Unattempted",
+          inputIssues,
+          0,
+          500,
+        ),
         timeText: row.timeText,
       },
       derivedFields: [],
@@ -643,9 +582,7 @@ export function normaliseExtraction(shape: PatternShape, raw: unknown): Extracti
   const ids = new Set(subjects.map((subject) => subject.subjectId));
   const validFullLayout =
     type === "full" &&
-    shape.subjects
-      .filter((s) => !s.qualifying)
-      .every((s) => ids.has(s.subjectId));
+    shape.subjects.filter((s) => !s.qualifying).every((s) => ids.has(s.subjectId));
   if (validFullLayout) {
     subjects = subjects.map((subject) => {
       const pattern = shape.subjects.find((s) => s.subjectId === subject.subjectId);
@@ -665,9 +602,7 @@ export function normaliseExtraction(shape: PatternShape, raw: unknown): Extracti
 
   const date = normaliseDate(parsed.date);
   if (parsed.date?.trim() && !date)
-    inputIssues.push(
-      issue("INVALID_DATE", "The completion date could not be read.", "date"),
-    );
+    inputIssues.push(issue("INVALID_DATE", "The completion date could not be read.", "date"));
 
   const rank = exactInteger(parsed.rank, "rank", "Rank", inputIssues, 1, Number.MAX_SAFE_INTEGER);
   const participants = exactInteger(
@@ -679,17 +614,12 @@ export function normaliseExtraction(shape: PatternShape, raw: unknown): Extracti
     Number.MAX_SAFE_INTEGER,
   );
   const percentile =
-    parsed.percentile == null ||
-    (parsed.percentile >= 0 && parsed.percentile <= 100)
+    parsed.percentile == null || (parsed.percentile >= 0 && parsed.percentile <= 100)
       ? parsed.percentile
       : null;
   if (parsed.percentile != null && percentile == null)
     inputIssues.push(
-      issue(
-        "INVALID_PERCENTILE",
-        "Percentile must be between 0 and 100.",
-        "percentile",
-      ),
+      issue("INVALID_PERCENTILE", "Percentile must be between 0 and 100.", "percentile"),
     );
 
   const base: Omit<ExtractionDraft, "issues"> = {
@@ -742,8 +672,7 @@ export function extractionToAttempt(
       correct: subject.correct,
       incorrect: subject.incorrect,
       qualifying:
-        shape.subjects.find((s) => s.subjectId === subject.subjectId)
-          ?.qualifying ?? false,
+        shape.subjects.find((s) => s.subjectId === subject.subjectId)?.qualifying ?? false,
       timeSeconds: subject.timeSeconds,
       scoreOverride: null,
     })),

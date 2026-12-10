@@ -1,7 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { EASE_OUT, EASE_THROW, INTERACTION_FOCUS, INTERACTION_PRESS, useInteractionReducedMotion } from "./ui-interaction-motion";
+import {
+  EASE_OUT,
+  EASE_THROW,
+  INTERACTION_FOCUS,
+  INTERACTION_PRESS,
+  useInteractionReducedMotion,
+} from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * ICON MORPH: one icon becoming another
@@ -44,8 +50,10 @@ const STROKES = "path, line, polyline, polygon, circle, rect, ellipse";
 
 function hidden(mode: IconMorphMode, dir: number, leaving: boolean): Pose {
   const side = leaving ? dir : -dir;
-  if (mode === "rotate") return { opacity: "0", transform: `rotate(${90 * side}deg) scale(0.5)`, filter: "blur(2px)" };
-  if (mode === "flip") return { opacity: "0", transform: `rotateY(${90 * side}deg)`, filter: "blur(0px)" };
+  if (mode === "rotate")
+    return { opacity: "0", transform: `rotate(${90 * side}deg) scale(0.5)`, filter: "blur(2px)" };
+  if (mode === "flip")
+    return { opacity: "0", transform: `rotateY(${90 * side}deg)`, filter: "blur(0px)" };
   if (mode === "draw") return { opacity: "0", transform: "scale(0.85)", filter: "blur(3px)" };
   return { opacity: "0", transform: "scale(0.6)", filter: "blur(3px)" };
 }
@@ -57,21 +65,40 @@ function hidden(mode: IconMorphMode, dir: number, leaving: boolean): Pose {
 function startPose(el: HTMLElement, rest: Pose): Pose {
   if (!el.getAnimations().some((a) => a.playState === "running")) return rest;
   const style = getComputedStyle(el);
-  return { opacity: style.opacity, transform: style.transform, filter: style.filter === "none" ? "blur(0px)" : style.filter };
+  return {
+    opacity: style.opacity,
+    transform: style.transform,
+    filter: style.filter === "none" ? "blur(0px)" : style.filter,
+  };
 }
 
-function animateLayer(el: HTMLElement, mode: IconMorphMode, dir: number, entering: boolean, reduced: boolean) {
+function animateLayer(
+  el: HTMLElement,
+  mode: IconMorphMode,
+  dir: number,
+  entering: boolean,
+  reduced: boolean,
+) {
   const from = startPose(el, entering ? hidden(mode, dir, false) : SHOWN);
   el.getAnimations().forEach((a) => a.cancel());
-  el.querySelectorAll<SVGElement>(STROKES).forEach((s) => s.getAnimations().forEach((a) => a.cancel()));
+  el.querySelectorAll<SVGElement>(STROKES).forEach((s) =>
+    s.getAnimations().forEach((a) => a.cancel()),
+  );
 
   if (reduced) {
-    el.animate([{ opacity: from.opacity }, { opacity: entering ? "1" : "0" }], { duration: 160, easing: "ease-out" });
+    el.animate([{ opacity: from.opacity }, { opacity: entering ? "1" : "0" }], {
+      duration: 160,
+      easing: "ease-out",
+    });
     return;
   }
 
   if (!entering) {
-    if (mode === "flip") el.animate([from, hidden(mode, dir, true)], { duration: 170, easing: "cubic-bezier(0.5,0,0.75,0)" });
+    if (mode === "flip")
+      el.animate([from, hidden(mode, dir, true)], {
+        duration: 170,
+        easing: "cubic-bezier(0.5,0,0.75,0)",
+      });
     else el.animate([from, hidden(mode, dir, true)], { duration: 200, easing: EASE_OUT });
     return;
   }
@@ -79,30 +106,74 @@ function animateLayer(el: HTMLElement, mode: IconMorphMode, dir: number, enterin
   if (mode === "flip") {
     // Waits until the old face is edge-on, then comes round from behind.
     const wait = Number(from.opacity) < 0.02;
-    el.animate(wait ? [{ ...from, offset: 0 }, { ...from, offset: 0.34, easing: EASE_OUT }, { ...SHOWN, offset: 1 }] : [from, SHOWN], {
-      duration: wait ? 500 : 340,
-      easing: wait ? "linear" : EASE_OUT,
-    });
+    el.animate(
+      wait
+        ? [
+            { ...from, offset: 0 },
+            { ...from, offset: 0.34, easing: EASE_OUT },
+            { ...SHOWN, offset: 1 },
+          ]
+        : [from, SHOWN],
+      {
+        duration: wait ? 500 : 340,
+        easing: wait ? "linear" : EASE_OUT,
+      },
+    );
     return;
   }
-  el.animate([{ opacity: from.opacity, filter: from.filter }, { opacity: "1", filter: "blur(0px)" }], { duration: mode === "draw" ? 180 : 260, easing: EASE_OUT });
-  el.animate([{ transform: from.transform }, { transform: "none" }], { duration: mode === "rotate" ? 480 : 440, easing: EASE_THROW });
+  el.animate(
+    [
+      { opacity: from.opacity, filter: from.filter },
+      { opacity: "1", filter: "blur(0px)" },
+    ],
+    { duration: mode === "draw" ? 180 : 260, easing: EASE_OUT },
+  );
+  el.animate([{ transform: from.transform }, { transform: "none" }], {
+    duration: mode === "rotate" ? 480 : 440,
+    easing: EASE_THROW,
+  });
   if (mode !== "draw") return;
   el.querySelectorAll<SVGGeometryElement>(STROKES).forEach((stroke, i) => {
     const length = typeof stroke.getTotalLength === "function" ? stroke.getTotalLength() : 0;
     if (!length) return;
-    stroke.animate([{ strokeDasharray: `${length}`, strokeDashoffset: `${length}` }, { strokeDasharray: `${length}`, strokeDashoffset: "0" }], {
-      duration: 420,
-      delay: 40 + Math.min(i, 5) * 60,
-      easing: EASE_OUT,
-      fill: "backwards",
-    });
+    stroke.animate(
+      [
+        { strokeDasharray: `${length}`, strokeDashoffset: `${length}` },
+        { strokeDasharray: `${length}`, strokeDashoffset: "0" },
+      ],
+      {
+        duration: 420,
+        delay: 40 + Math.min(i, 5) * 60,
+        easing: EASE_OUT,
+        fill: "backwards",
+      },
+    );
   });
 }
 
-export function IconMorph({ from, to, active = false, icons, value, mode = "blur", size = 16, className = "", style, ...props }: IconMorphProps) {
+export function IconMorph({
+  from,
+  to,
+  active = false,
+  icons,
+  value,
+  mode = "blur",
+  size = 16,
+  className = "",
+  style,
+  ...props
+}: IconMorphProps) {
   const reduced = useInteractionReducedMotion();
-  const layers = React.useMemo<[string, React.ReactNode][]>(() => (icons ? Object.entries(icons) : [["from", from], ["to", to]]), [icons, from, to]);
+  const layers = React.useMemo<[string, React.ReactNode][]>(
+    () =>
+      icons
+        ? Object.entries(icons)
+        : [
+            ["from", from],
+            ["to", to],
+          ],
+    [icons, from, to],
+  );
   const key = icons ? (value ?? layers[0]?.[0]) : active ? "to" : "from";
   const refs = React.useRef(new Map<string, HTMLSpanElement>());
   const shownRef = React.useRef(key);
@@ -124,7 +195,12 @@ export function IconMorph({ from, to, active = false, icons, value, mode = "blur
     <span
       aria-hidden="true"
       className={`relative inline-flex shrink-0 items-center justify-center ${className}`}
-      style={{ width: size, height: size, perspective: kind === "flip" ? 240 : undefined, ...style }}
+      style={{
+        width: size,
+        height: size,
+        perspective: kind === "flip" ? 240 : undefined,
+        ...style,
+      }}
       {...props}
     >
       {layers.map(([k, node]) => (
@@ -144,7 +220,10 @@ export function IconMorph({ from, to, active = false, icons, value, mode = "blur
   );
 }
 
-export interface IconMorphButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
+export interface IconMorphButtonProps extends Omit<
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  "children"
+> {
   from: React.ReactNode;
   to: React.ReactNode;
   active?: boolean;
@@ -158,7 +237,11 @@ export interface IconMorphButtonProps extends Omit<React.ButtonHTMLAttributes<HT
   label: string;
 }
 
-const BUTTON_SIZES = { sm: { box: "size-7", icon: 14 }, md: { box: "size-9", icon: 16 }, lg: { box: "size-10", icon: 18 } };
+const BUTTON_SIZES = {
+  sm: { box: "size-7", icon: 14 },
+  md: { box: "size-9", icon: 16 },
+  lg: { box: "size-10", icon: 18 },
+};
 
 const BUTTON_TONES = {
   outline: "bg-card text-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent",

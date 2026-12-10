@@ -43,14 +43,36 @@ const FILL: Record<BadgeTone, string> = {
 };
 const LINE: Record<BadgeTone, string> = {
   neutral: "text-foreground shadow-[inset_0_0_0_1px_var(--border)]",
-  primary: "text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_40%,transparent)]",
-  success: "text-success shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-success)_40%,transparent)]",
-  warning: "text-warning shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-warning)_45%,transparent)]",
-  danger: "text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_40%,transparent)]",
+  primary:
+    "text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_40%,transparent)]",
+  success:
+    "text-success shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-success)_40%,transparent)]",
+  warning:
+    "text-warning shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-warning)_45%,transparent)]",
+  danger:
+    "text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_40%,transparent)]",
 };
-const DOT: Record<BadgeTone, string> = { neutral: "bg-muted-foreground", primary: "bg-primary", success: "bg-success", warning: "bg-warning", danger: "bg-destructive" };
+const DOT: Record<BadgeTone, string> = {
+  neutral: "bg-muted-foreground",
+  primary: "bg-primary",
+  success: "bg-success",
+  warning: "bg-warning",
+  danger: "bg-destructive",
+};
 
-export function Badge({ children, tone = "neutral", outline, dot, count, max = 99, showZero, icon, size = "md", className = "", ...props }: BadgeProps) {
+export function Badge({
+  children,
+  tone = "neutral",
+  outline,
+  dot,
+  count,
+  max = 99,
+  showZero,
+  icon,
+  size = "md",
+  className = "",
+  ...props
+}: BadgeProps) {
   const reduced = useInteractionReducedMotion();
   const isCount = count !== undefined;
   const hidden = isCount && count <= 0 && !showZero;
@@ -65,8 +87,14 @@ export function Badge({ children, tone = "neutral", outline, dot, count, max = 9
     >
       {dot && (
         <span className="relative flex size-1.5 shrink-0">
-          {dot === "pulse" && !reduced && <span className={`absolute inset-0 rounded-full ${DOT[tone]} [animation:ui-ping_1.6s_cubic-bezier(0,0,0.2,1)_infinite]`} />}
-          <span className={`relative size-1.5 rounded-full transition-colors duration-300 ${DOT[tone]}`} />
+          {dot === "pulse" && !reduced && (
+            <span
+              className={`absolute inset-0 rounded-full ${DOT[tone]} [animation:ui-ping_1.6s_cubic-bezier(0,0,0.2,1)_infinite]`}
+            />
+          )}
+          <span
+            className={`relative size-1.5 rounded-full transition-colors duration-300 ${DOT[tone]}`}
+          />
         </span>
       )}
       {icon}
@@ -94,7 +122,9 @@ export function Badge({ children, tone = "neutral", outline, dot, count, max = 9
         gridTemplateColumns: hidden ? "0fr" : "1fr",
         opacity: hidden ? 0 : 1,
         scale: hidden && !reduced ? "0.6" : "1",
-        transition: reduced ? "none" : `grid-template-columns 320ms ${EASE_OUT}, opacity 200ms ${EASE_OUT}, scale 320ms ${EASE_OUT}`,
+        transition: reduced
+          ? "none"
+          : `grid-template-columns 320ms ${EASE_OUT}, opacity 200ms ${EASE_OUT}, scale 320ms ${EASE_OUT}`,
       }}
     >
       <span className="min-w-0 overflow-hidden">{badge}</span>

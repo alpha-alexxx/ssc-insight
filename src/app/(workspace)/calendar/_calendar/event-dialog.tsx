@@ -62,11 +62,7 @@ export function EventDialog({
       footer={
         task && (
           <>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onOpenPlanDay(task.date)}
-            >
+            <Button variant="outline" size="sm" onClick={() => onOpenPlanDay(task.date)}>
               Open daily plan
             </Button>
             <a
@@ -156,9 +152,7 @@ export function EventDialog({
                         size="sm"
                         checked={item.done}
                         aria-label={`Mark ${item.label} ${item.done ? "incomplete" : "complete"}`}
-                        onCheckedChange={() =>
-                          onToggleChecklist(day, item.id, !item.done)
-                        }
+                        onCheckedChange={() => onToggleChecklist(day, item.id, !item.done)}
                       />
                     ) : (
                       <span

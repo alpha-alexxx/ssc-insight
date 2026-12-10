@@ -8,14 +8,7 @@ import {
 } from "./protocols";
 
 export type ProviderId =
-  | "openai"
-  | "anthropic"
-  | "openrouter"
-  | "groq"
-  | "together"
-  | "deepseek"
-  | "ollama"
-  | "custom";
+  "openai" | "anthropic" | "openrouter" | "groq" | "together" | "deepseek" | "ollama" | "custom";
 
 export type ProviderPreset = {
   id: ProviderId;
@@ -36,16 +29,17 @@ export type ProviderPreset = {
   note?: string;
 };
 
-function preset(input: Omit<ProviderPreset, "authMode" | "generationPath" | "modelsPath"> & {
-  authMode?: AiAuthMode;
-  generationPath?: string;
-  modelsPath?: string | null;
-}): ProviderPreset {
+function preset(
+  input: Omit<ProviderPreset, "authMode" | "generationPath" | "modelsPath"> & {
+    authMode?: AiAuthMode;
+    generationPath?: string;
+    modelsPath?: string | null;
+  },
+): ProviderPreset {
   return {
     ...input,
     authMode: input.authMode ?? authModeFor(input.protocol, input.id),
-    generationPath:
-      input.generationPath ?? generationPathFor(input.protocol),
+    generationPath: input.generationPath ?? generationPathFor(input.protocol),
     modelsPath: input.modelsPath ?? modelsPathFor(input.protocol),
   };
 }
@@ -56,11 +50,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     label: "OpenAI",
     baseUrl: "https://api.openai.com/v1",
     protocol: "openai-responses",
-    protocols: [
-      "openai-responses",
-      "openai-chat",
-      "openai-completions",
-    ],
+    protocols: ["openai-responses", "openai-chat", "openai-completions"],
     models: ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"],
     note: "Responses is recommended for new OpenAI connections.",
   }),
@@ -70,10 +60,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     baseUrl: "https://api.anthropic.com/v1",
     protocol: "anthropic-messages",
     protocols: ["anthropic-messages"],
-    models: [
-      "claude-sonnet-4-5-20250929",
-      "claude-haiku-4-5-20251001",
-    ],
+    models: ["claude-sonnet-4-5-20250929", "claude-haiku-4-5-20251001"],
   }),
   preset({
     id: "openrouter",
@@ -81,11 +68,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
     baseUrl: "https://openrouter.ai/api/v1",
     protocol: "openai-chat",
     protocols: ["openai-chat"],
-    models: [
-      "openai/gpt-4o-mini",
-      "anthropic/claude-3.5-sonnet",
-      "google/gemini-flash-1.5",
-    ],
+    models: ["openai/gpt-4o-mini", "anthropic/claude-3.5-sonnet", "google/gemini-flash-1.5"],
     note: "One key for many models.",
   }),
   preset({
@@ -135,9 +118,7 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
   }),
 ] as const;
 
-export const PROVIDER_IDS = new Set<string>(
-  PROVIDER_PRESETS.map((item) => item.id),
-);
+export const PROVIDER_IDS = new Set<string>(PROVIDER_PRESETS.map((item) => item.id));
 
 export function providerPreset(id: string): ProviderPreset | null {
   return PROVIDER_PRESETS.find((item) => item.id === id) ?? null;

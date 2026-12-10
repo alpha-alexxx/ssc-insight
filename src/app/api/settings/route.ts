@@ -37,9 +37,7 @@ import { audit } from "@/lib/audit";
  * default can only ever resolve on a tier with the same paper.
  */
 
-const TIME = z
-  .string()
-  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a 24-hour time like 22:00");
+const TIME = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a 24-hour time like 22:00");
 
 const preferencesSchema = z
   .object({
@@ -69,11 +67,7 @@ const settingsSchema = z
 export const runtime = "nodejs";
 
 function scopePayload(ctx: Awaited<ReturnType<typeof loadExamContext>>) {
-  const resolved = resolveWorkspaceTargets(
-    ctx.targets,
-    BUILT_IN_EXAMS,
-    ctx.customExams,
-  );
+  const resolved = resolveWorkspaceTargets(ctx.targets, BUILT_IN_EXAMS, ctx.customExams);
   return {
     activeExamId: ctx.activeExamId,
     activeTierId: ctx.activeTierId,
@@ -143,19 +137,13 @@ export const PUT = defineRoute(
     const activeExamExists =
       BUILT_IN_EXAMS.some((exam) => exam.id === input.activeExamId) ||
       ctx.customExams.some((exam) => exam.id === input.activeExamId);
-    if (!activeExamExists)
-      throw new RequestError(
-        `Unknown exam: ${input.activeExamId}`,
-        400,
-      );
+    if (!activeExamExists) throw new RequestError(`Unknown exam: ${input.activeExamId}`, 400);
 
     // The active context must be a real, enabled tier — or the combined
     // "all" view of an exam with enabled tiers. An EMPTY scope (fresh
     // account, nothing picked yet) skips the check: nothing is active.
     if (input.activeTierId === ALL_TIERS_ID) {
-      const anyEnabled = enabled.some(
-        (key) => parseTierKey(key)?.examId === input.activeExamId,
-      );
+      const anyEnabled = enabled.some((key) => parseTierKey(key)?.examId === input.activeExamId);
       if (!anyEnabled)
         throw new RequestError(
           "The combined view needs at least one enabled tier of the exam",
@@ -164,10 +152,7 @@ export const PUT = defineRoute(
     } else if (enabled.length > 0) {
       const key = `${input.activeExamId}:${input.activeTierId}`;
       if (!enabled.includes(key))
-        throw new RequestError(
-          "The active tier must be one of the enabled tiers",
-          400,
-        );
+        throw new RequestError("The active tier must be one of the enabled tiers", 400);
       if (!resolvePattern(input.activeExamId, input.activeTierId, ctx.customExams))
         throw new RequestError(`Unknown exam tier: ${key}`, 400);
     }
@@ -177,9 +162,7 @@ export const PUT = defineRoute(
       activeTierId: input.activeTierId,
       enabledTiers: enabled,
       targets: ctx.targets,
-      preferences:
-        (input.preferences as ReminderPreferences | undefined) ??
-        ctx.preferences,
+      preferences: (input.preferences as ReminderPreferences | undefined) ?? ctx.preferences,
     });
     audit("settings.save", user.id, {
       ms: Date.now() - startedAt,
@@ -229,13 +212,11 @@ export const PATCH = defineRoute(
         isValidExamId(edit.examId) &&
         (BUILT_IN_EXAMS.some((exam) => exam.id === edit.examId) ||
           ctx.customExams.some((exam) => exam.id === edit.examId));
-      if (!known)
-        throw new RequestError(`Unknown exam: ${edit.examId}`, 400);
+      if (!known) throw new RequestError(`Unknown exam: ${edit.examId}`, 400);
     }
 
     const applied = applyTargetEdits(ctx.targets, edits, resolve, index);
-    if ("error" in applied)
-      throw new RequestError(applied.error.message, 400);
+    if ("error" in applied) throw new RequestError(applied.error.message, 400);
 
     const result = await saveTrackerSettings(user.id, {
       ...ctx,

@@ -32,9 +32,15 @@ export interface StatusButtonProps extends React.ButtonHTMLAttributes<HTMLButton
   resetAfter?: number;
 }
 
-const LABELS: Record<ActionStatus, string> = { idle: "Save", pending: "Saving", success: "Saved", error: "Try again" };
+const LABELS: Record<ActionStatus, string> = {
+  idle: "Save",
+  pending: "Saving",
+  success: "Saved",
+  error: "Try again",
+};
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (onChange: () => void) => {
@@ -60,7 +66,10 @@ function Check({ drawn, reduced }: { drawn: boolean; reduced: boolean }) {
         strokeLinejoin="round"
         pathLength={1}
         strokeDasharray={1}
-        style={{ strokeDashoffset: drawn ? 0 : 1, transition: drawn && !reduced ? `stroke-dashoffset 420ms ${EASE} 120ms` : "none" }}
+        style={{
+          strokeDashoffset: drawn ? 0 : 1,
+          transition: drawn && !reduced ? `stroke-dashoffset 420ms ${EASE} 120ms` : "none",
+        }}
       />
     </svg>
   );
@@ -100,7 +109,13 @@ export function StatusButton({
   React.useEffect(() => {
     if (status !== "error" || reduced) return;
     ref.current?.animate(
-      [{ transform: "none" }, { transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "translateX(-2px)" }, { transform: "none" }],
+      [
+        { transform: "none" },
+        { transform: "translateX(-4px)" },
+        { transform: "translateX(4px)" },
+        { transform: "translateX(-2px)" },
+        { transform: "none" },
+      ],
       { duration: 380, easing: "ease-out" },
     );
   }, [status, reduced]);
@@ -165,7 +180,9 @@ export function StatusButton({
                 opacity: s === status ? 1 : 0,
                 transform: s === status ? "none" : "scale(0.6)",
                 filter: s === status ? "none" : "blur(3px)",
-                transition: reduced ? "none" : `opacity 260ms ${EASE}, transform 380ms ${EASE}, filter 260ms ${EASE}`,
+                transition: reduced
+                  ? "none"
+                  : `opacity 260ms ${EASE}, transform 380ms ${EASE}, filter 260ms ${EASE}`,
               }}
             >
               {icons[s]}

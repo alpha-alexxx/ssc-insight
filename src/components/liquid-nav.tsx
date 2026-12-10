@@ -50,8 +50,7 @@ type Mark = {
   r: number;
 };
 
-const clamp = (n: number, low: number, high: number) =>
-  Math.min(high, Math.max(low, n));
+const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
 const n1 = (n: number) => Math.round(n * 100) / 100;
 
 /**
@@ -138,9 +137,7 @@ export function LiquidNav({
     const path = pathRef.current;
     if (!s || !path) return;
 
-    const mark = activeRef.current
-      ? marks.current.get(activeRef.current)
-      : undefined;
+    const mark = activeRef.current ? marks.current.get(activeRef.current) : undefined;
 
     if (!mark) {
       if (!motion.current.hidden) {
@@ -163,10 +160,7 @@ export function LiquidNav({
       else bottom = top + most + kept;
     }
 
-    path.setAttribute(
-      "d",
-      liquidVerticalPath(top, bottom, size, mark.x, mark.x + mark.w, mark.r),
-    );
+    path.setAttribute("d", liquidVerticalPath(top, bottom, size, mark.x, mark.x + mark.w, mark.r));
   }, []);
 
   const measure = React.useCallback(() => {
@@ -181,13 +175,8 @@ export function LiquidNav({
       const box = el.getBoundingClientRect();
       if (!box.width || !box.height) return;
 
-      const parsedRadius = parseFloat(
-        window.getComputedStyle(el).borderTopLeftRadius,
-      );
-      const r =
-        Number.isFinite(parsedRadius) && parsedRadius > 0
-          ? parsedRadius
-          : box.height / 2;
+      const parsedRadius = parseFloat(window.getComputedStyle(el).borderTopLeftRadius);
+      const r = Number.isFinite(parsedRadius) && parsedRadius > 0 ? parsedRadius : box.height / 2;
 
       marks.current.set(key, {
         x: box.left - base.left,
@@ -246,9 +235,7 @@ export function LiquidNav({
     const root = rootRef.current;
     if (!root || !measure()) return;
 
-    const start = activeRef.current
-      ? marks.current.get(activeRef.current)
-      : undefined;
+    const start = activeRef.current ? marks.current.get(activeRef.current) : undefined;
 
     const s = {
       top: createSpring(start?.y ?? 0, LIQUID_FRONT, paint),

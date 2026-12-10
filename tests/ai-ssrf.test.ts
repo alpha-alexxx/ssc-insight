@@ -28,11 +28,7 @@ test("loopback and private IPv4 addresses are blocked", () => {
 
 test("public IPv4 addresses are allowed", () => {
   for (const address of ["8.8.8.8", "1.1.1.1", "104.18.32.7", "203.0.114.1"]) {
-    assert.equal(
-      isBlockedAddress(address),
-      false,
-      `${address} must be allowed`,
-    );
+    assert.equal(isBlockedAddress(address), false, `${address} must be allowed`);
   }
 });
 
@@ -44,15 +40,7 @@ test("test-net ranges are blocked as non-routable", () => {
 });
 
 test("IPv6 loopback, link-local, and unique-local are blocked", () => {
-  for (const address of [
-    "::1",
-    "::",
-    "fe80::1",
-    "fd00::1",
-    "fc00::1",
-    "ff02::1",
-    "2001:db8::1",
-  ]) {
+  for (const address of ["::1", "::", "fe80::1", "fd00::1", "fc00::1", "ff02::1", "2001:db8::1"]) {
     assert.equal(isBlockedAddress(address), true, `${address} must be blocked`);
   }
 });
@@ -80,14 +68,8 @@ test("a literal private URL is rejected on shape validation", () => {
     () => assertSafeBaseUrlShape("http://127.0.0.1:11434/v1", { allowHttp: true }),
     SsrfError,
   );
-  assert.throws(
-    () => assertSafeBaseUrlShape("https://169.254.169.254/latest"),
-    SsrfError,
-  );
-  assert.throws(
-    () => assertSafeBaseUrlShape("https://192.168.0.10/v1"),
-    SsrfError,
-  );
+  assert.throws(() => assertSafeBaseUrlShape("https://169.254.169.254/latest"), SsrfError);
+  assert.throws(() => assertSafeBaseUrlShape("https://192.168.0.10/v1"), SsrfError);
 });
 
 test("allowPrivate opts a local endpoint in explicitly", () => {
@@ -101,10 +83,7 @@ test("allowPrivate opts a local endpoint in explicitly", () => {
 });
 
 test("plain http is refused unless explicitly allowed", () => {
-  assert.throws(
-    () => assertSafeBaseUrlShape("http://api.example.com/v1"),
-    SsrfError,
-  );
+  assert.throws(() => assertSafeBaseUrlShape("http://api.example.com/v1"), SsrfError);
   assert.equal(
     assertSafeBaseUrlShape("http://api.example.com/v1", { allowHttp: true }),
     "http://api.example.com/v1",
@@ -112,18 +91,9 @@ test("plain http is refused unless explicitly allowed", () => {
 });
 
 test("credentials, query strings, and fragments in the URL are rejected", () => {
-  assert.throws(
-    () => assertSafeBaseUrlShape("https://user:pass@api.example.com/v1"),
-    SsrfError,
-  );
-  assert.throws(
-    () => assertSafeBaseUrlShape("https://api.example.com/v1?key=abc"),
-    SsrfError,
-  );
-  assert.throws(
-    () => assertSafeBaseUrlShape("https://api.example.com/v1#frag"),
-    SsrfError,
-  );
+  assert.throws(() => assertSafeBaseUrlShape("https://user:pass@api.example.com/v1"), SsrfError);
+  assert.throws(() => assertSafeBaseUrlShape("https://api.example.com/v1?key=abc"), SsrfError);
+  assert.throws(() => assertSafeBaseUrlShape("https://api.example.com/v1#frag"), SsrfError);
 });
 
 test("non-http protocols are rejected", () => {
@@ -138,17 +108,11 @@ test("non-http protocols are rejected", () => {
 });
 
 test("trailing slashes are normalised away", () => {
-  assert.equal(
-    assertSafeBaseUrlShape("https://api.openai.com/v1///"),
-    "https://api.openai.com/v1",
-  );
+  assert.equal(assertSafeBaseUrlShape("https://api.openai.com/v1///"), "https://api.openai.com/v1");
 });
 
 test("cloud metadata hostnames are refused by name", () => {
-  assert.throws(
-    () => assertSafeBaseUrlShape("https://metadata.google.internal/v1"),
-    SsrfError,
-  );
+  assert.throws(() => assertSafeBaseUrlShape("https://metadata.google.internal/v1"), SsrfError);
 });
 
 test("an invalid URL is rejected with a helpful message", () => {

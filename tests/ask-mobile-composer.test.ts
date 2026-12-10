@@ -66,10 +66,7 @@ test("the modes are one LiquidTabs strip on every breakpoint", () => {
     "picking a mode asks the seam before it switches",
   );
   // The old toolbar wrapped; the rebuilt one must not.
-  assert.ok(
-    !/flex w-full min-w-0 flex-wrap/.test(view),
-    "the toolbar never wraps to a second row",
-  );
+  assert.ok(!/flex w-full min-w-0 flex-wrap/.test(view), "the toolbar never wraps to a second row");
 });
 
 test("the context ring opens a Popover on lg+ and a bottom Sheet below lg", () => {
@@ -95,11 +92,7 @@ test("the header's actions clear the touch minimum on phones", () => {
     /aria-label="New chat"/,
     "the + button is a real icon button with its own label",
   );
-  assert.match(
-    view,
-    /aria-label="Conversation history"/,
-    "history is the other header action",
-  );
+  assert.match(view, /aria-label="Conversation history"/, "history is the other header action");
   // One shared PageHeader, and both icon actions are 44px on a phone and
   // shrink from sm — never a wide text-width "+" lozenge. (The icon glyph has
   // its own `size-*` class, so match the button's coarse-pointer rule.)
@@ -113,10 +106,7 @@ test("the header's actions clear the touch minimum on phones", () => {
     /aria-label="Conversation history"[\s\S]{0,400}?\[@media\(pointer:coarse\)\]:size-11 sm:size-9/,
     "the history target is 44px on phones and 36px at wider sizes",
   );
-  assert.ok(
-    !/className="inline-flex md:hidden"/.test(view),
-    "the old md-gated pill pair is gone",
-  );
+  assert.ok(!/className="inline-flex md:hidden"/.test(view), "the old md-gated pill pair is gone");
   assert.match(
     view,
     /<PageHeader[\s\S]{0,200}?density="compact"/,
@@ -183,11 +173,7 @@ test("the page pins the keyboard behavior with interactiveWidget", () => {
 });
 
 test("the conversation column contains its scroll on phones", () => {
-  assert.match(
-    view,
-    /overscroll-contain/,
-    "rubber-banding never chains to the page scroller",
-  );
+  assert.match(view, /overscroll-contain/, "rubber-banding never chains to the page scroller");
 });
 
 test("a tool's output rides the transcript, not a second scroller", () => {
@@ -212,9 +198,7 @@ test("a tool's output rides the transcript, not a second scroller", () => {
     !/overflow-y-auto/.test(panels),
     "and it owns no scroll region: the transcript scrolls",
   );
-  const flow = code(
-    source("src/components/shared/ai/log-mock-flow.tsx"),
-  );
+  const flow = code(source("src/components/shared/ai/log-mock-flow.tsx"));
   const stretchRoots = flow.match(/flex min-h-0 flex-1 flex-col/g) ?? [];
   assert.equal(
     stretchRoots.length,
@@ -226,11 +210,7 @@ test("a tool's output rides the transcript, not a second scroller", () => {
 test("the composer dock sits at the screen edge with safe-area padding", () => {
   assert.match(view, /data-composer-dock/);
   assert.match(view, /pb-\[calc\(20px\+env\(safe-area-inset-bottom,0px\)\)\]/);
-  assert.match(
-    view,
-    /h-\[calc\(100dvh-3\.5rem\)\]/,
-    "the dock shares the full-height route frame",
-  );
+  assert.match(view, /h-\[calc\(100dvh-3\.5rem\)\]/, "the dock shares the full-height route frame");
 });
 
 test("the ask composer expands in place and retains one field", () => {

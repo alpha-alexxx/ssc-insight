@@ -9,13 +9,10 @@ import { audit } from "@/lib/audit";
 const idSchema = z.uuid();
 export const runtime = "nodejs";
 
-export const GET = defineRoute<{ id: string }>(
-  { kind: "read" },
-  async ({ params, user }) => {
-    const attempt = await getAttempt(user.id, idSchema.parse(params.id));
-    return { data: attempt, cache: { maxAgeSec: 0, swrSec: 2 } };
-  },
-);
+export const GET = defineRoute<{ id: string }>({ kind: "read" }, async ({ params, user }) => {
+  const attempt = await getAttempt(user.id, idSchema.parse(params.id));
+  return { data: attempt, cache: { maxAgeSec: 0, swrSec: 2 } };
+});
 
 export const PUT = defineRoute<{ id: string }>(
   {

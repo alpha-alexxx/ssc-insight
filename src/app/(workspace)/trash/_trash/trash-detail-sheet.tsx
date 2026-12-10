@@ -61,7 +61,12 @@ export function TrashDetailSheet({
           >
             Delete permanently
           </Button>
-          <Button size="sm" onClick={onRestore} disabled={busy || !detail} icon={<PlainIcon name="refresh" size={13} />}>
+          <Button
+            size="sm"
+            onClick={onRestore}
+            disabled={busy || !detail}
+            icon={<PlainIcon name="refresh" size={13} />}
+          >
             Restore
           </Button>
         </>
@@ -88,9 +93,7 @@ export function TrashDetailSheet({
                 <dt className="text-xs uppercase tracking-[0.08em] text-muted-foreground">
                   {field.label}
                 </dt>
-                <dd className="max-w-full min-w-0 text-right text-xs break-words">
-                  {field.value}
-                </dd>
+                <dd className="max-w-full min-w-0 text-right text-xs break-words">{field.value}</dd>
               </div>
             ))}
           </dl>
@@ -101,9 +104,7 @@ export function TrashDetailSheet({
                 Subjects
               </p>
               <table className="w-full text-xs tabular-nums">
-                <caption className="sr-only">
-                  Subject-level results for this deleted mock
-                </caption>
+                <caption className="sr-only">Subject-level results for this deleted mock</caption>
                 <thead>
                   <tr className="text-left text-xs text-muted-foreground">
                     <th scope="col" className="py-1 font-medium">

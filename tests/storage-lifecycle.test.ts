@@ -42,17 +42,11 @@ test("a due, extracted, untrashed schedule document is swept", () => {
 test("a pending extraction is protected only for its grace window", () => {
   // The importer is mid-parse; deleting its source would fail a paid request.
   const recent = new Date(NOW.getTime() - 5 * 60 * 1000);
-  assert.equal(
-    canSweep(file({ extractionState: "pending", deleteAfter: recent }), NOW),
-    false,
-  );
+  assert.equal(canSweep(file({ extractionState: "pending", deleteAfter: recent }), NOW), false);
   // A deployment that died mid-import must not strand the row forever: once the
   // grace window closes the bytes are reclaimed anyway.
   const stranded = new Date(NOW.getTime() - 2 * 60 * 60 * 1000);
-  assert.equal(
-    canSweep(file({ extractionState: "pending", deleteAfter: stranded }), NOW),
-    true,
-  );
+  assert.equal(canSweep(file({ extractionState: "pending", deleteAfter: stranded }), NOW), true);
   assert.equal(canSweep(file({ extractionState: "failed" }), NOW), true);
   assert.equal(canSweep(file({ extractionState: "not_applicable" }), NOW), true);
 });
@@ -60,10 +54,7 @@ test("a pending extraction is protected only for its grace window", () => {
 test("untrashed-but-not-yet-due, expiring chat files and trashed rows wait", () => {
   assert.equal(canSweep(file({ deleteAfter: new Date(NOW.getTime() + 1) }), NOW), false);
   assert.equal(canSweep(file({ deleteAfter: null, source: "chat" }), NOW), false);
-  assert.equal(
-    canSweep(file({ deletedAt: new Date("2026-12-01T00:00:00.000Z") }), NOW),
-    false,
-  );
+  assert.equal(canSweep(file({ deletedAt: new Date("2026-12-01T00:00:00.000Z") }), NOW), false);
 });
 
 test("a chat reuse promotes a staged document to permanent storage", () => {

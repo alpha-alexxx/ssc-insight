@@ -16,11 +16,7 @@ export function ok(value: unknown): ToolResult {
   return { kind: "data", value };
 }
 
-export function fail(
-  code: string,
-  message: string,
-  details?: unknown,
-): ToolResult {
+export function fail(code: string, message: string, details?: unknown): ToolResult {
   return details === undefined
     ? { kind: "error", code, message }
     : { kind: "error", code, message, details };
@@ -47,8 +43,7 @@ export function toToolError(error: unknown): ToolResult {
       { issues },
     );
   }
-  if (error instanceof StorageError)
-    return fail(error.code, error.message);
+  if (error instanceof StorageError) return fail(error.code, error.message);
   if (error instanceof RequestError)
     return fail(error.status === 404 ? "NOT_FOUND" : "REQUEST_ERROR", error.message);
 
@@ -59,15 +54,9 @@ export function toToolError(error: unknown): ToolResult {
   if (code === "P2025" || code === "P2016")
     return fail("NOT_FOUND", "That record does not exist in your workspace.");
   if (code === "P2002" || code === "P2003")
-    return fail(
-      "CONFLICT",
-      "This change conflicts with an existing record. Re-read it and retry.",
-    );
+    return fail("CONFLICT", "This change conflicts with an existing record. Re-read it and retry.");
   if (code === "P2034")
-    return fail(
-      "CONFLICT",
-      "Data changed while this was being written. Re-read it and retry.",
-    );
+    return fail("CONFLICT", "Data changed while this was being written. Re-read it and retry.");
 
   // Anything else is an internal failure. Say so honestly; do not guess.
   return fail(

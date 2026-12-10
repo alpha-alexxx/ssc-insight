@@ -82,11 +82,7 @@ export function DashboardLead({
                 <span aria-hidden="true"> · </span>
                 <span>{phaseName ?? `Phase ${day.phase}`}</span>
                 <span aria-hidden="true"> · </span>
-                <span
-                  className={cn(
-                    day.dayType.includes("MOCK") && "text-primary",
-                  )}
-                >
+                <span className={cn(day.dayType.includes("MOCK") && "text-primary")}>
                   {dayTypeLabel(day.dayType)}
                 </span>
               </>
@@ -108,11 +104,7 @@ export function DashboardLead({
                   onClick={() => onStep(-1)}
                   className="flex size-9 items-center justify-center text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-35 motion-reduce:transition-none"
                 >
-                  <PlainIcon
-                    name="chevronRight"
-                    size={15}
-                    className="rotate-180"
-                  />
+                  <PlainIcon name="chevronRight" size={15} className="rotate-180" />
                 </button>
               </Tooltip>
               <p
@@ -165,11 +157,7 @@ export function DashboardLead({
             </p>
           </div>
           <div className="flex w-full items-center gap-2 sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">
-            <Button
-              size="sm"
-              onClick={onAdd}
-              icon={<Icon name="plus" size={13} />}
-            >
+            <Button size="sm" onClick={onAdd} icon={<Icon name="plus" size={13} />}>
               Log a mock
             </Button>
             <Button
@@ -205,9 +193,7 @@ export function DashboardLead({
           }
           ring={
             <ProgressRing
-              progress={
-                stats && stats.total > 0 ? stats.completed / stats.total : 0
-              }
+              progress={stats && stats.total > 0 ? stats.completed / stats.total : 0}
               size={28}
               color="var(--primary)"
               label={`${stats?.completed ?? 0} of ${stats?.total ?? 0} assignments done`}
@@ -225,9 +211,7 @@ export function DashboardLead({
                 : "No habits on this day"
               : "Plan unavailable"
           }
-          pct={
-            day && checklist.length > 0 ? checklistDone / checklist.length : null
-          }
+          pct={day && checklist.length > 0 ? checklistDone / checklist.length : null}
           aria={
             day
               ? `Checklist: ${checklistDone} of ${checklist.length} habits done.`
@@ -235,11 +219,7 @@ export function DashboardLead({
           }
           ring={
             <ProgressRing
-              progress={
-                day && checklist.length > 0
-                  ? checklistDone / checklist.length
-                  : 0
-              }
+              progress={day && checklist.length > 0 ? checklistDone / checklist.length : 0}
               size={28}
               color="var(--primary)"
               label={`${checklistDone} of ${checklist.length} habits done`}
@@ -308,9 +288,7 @@ function Reading({
         >
           {value == null ? "—" : value}
           {of != null && (
-            <span className="text-[13px] font-normal text-muted-foreground">
-              /{of}
-            </span>
+            <span className="text-[13px] font-normal text-muted-foreground">/{of}</span>
           )}
         </p>
         <span
@@ -327,9 +305,7 @@ function Reading({
             style={{ width: `${Math.round((pct ?? 0) * 100)}%` }}
           />
         </span>
-        <p className="mt-1.5 truncate text-[11px] leading-relaxed text-muted-foreground">
-          {hint}
-        </p>
+        <p className="mt-1.5 truncate text-[11px] leading-relaxed text-muted-foreground">{hint}</p>
       </div>
       {ring && <span className="shrink-0 self-center">{ring}</span>}
     </div>

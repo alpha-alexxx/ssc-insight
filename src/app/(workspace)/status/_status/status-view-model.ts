@@ -7,11 +7,7 @@
  * this out of the components is what lets it be unit-tested without a browser.
  */
 
-import {
-  API_SURFACE_LABEL,
-  RANKED_API_ROUTES,
-  expectedStatuses,
-} from "@/lib/status/api-catalog";
+import { API_SURFACE_LABEL, RANKED_API_ROUTES, expectedStatuses } from "@/lib/status/api-catalog";
 import type { RiskTier } from "@/lib/status/risk";
 import type { SweepCheckStatus, SweepRouteResult } from "@/lib/status/types";
 
@@ -60,9 +56,7 @@ const ROUTE_HINTS: Record<string, string> = {
  * Results are matched by `key`, so a route that a sweep never reached still
  * appears — reading `unknown` — instead of silently vanishing from the table.
  */
-export function buildStatusRows(
-  results: readonly SweepRouteResult[] | undefined,
-): StatusRow[] {
+export function buildStatusRows(results: readonly SweepRouteResult[] | undefined): StatusRow[] {
   const byKey = new Map((results ?? []).map((result) => [result.key, result]));
   return RANKED_API_ROUTES.map((spec) => {
     const result = byKey.get(spec.key);
@@ -97,10 +91,7 @@ export const STATE_LABEL: Record<StatusRowState, string> = {
 };
 
 /** The house `badge.tsx` tone for each state. */
-export const STATE_TONE: Record<
-  StatusRowState,
-  "success" | "warning" | "danger" | "neutral"
-> = {
+export const STATE_TONE: Record<StatusRowState, "success" | "warning" | "danger" | "neutral"> = {
   ok: "success",
   degraded: "warning",
   failed: "danger",
@@ -111,12 +102,10 @@ export const STATE_TONE: Record<
 
 /** Plain-language description of each probe kind, for the row's detail. */
 export const PROBE_MEANING: Record<string, string> = {
-  live:
-    "A real GET was issued with your session, and the answer had to be one of the expected statuses.",
+  live: "A real GET was issued with your session, and the answer had to be one of the expected statuses.",
   method:
     "A GET was issued against a route that does not export GET. Next answers 405 before the handler runs, which proves the route is mounted and exposes exactly the declared methods — nothing is executed.",
   "auth-gate":
     "An anonymous request was issued. The session or secret check must refuse it before the handler body runs, so the auth gate is asserted without touching data.",
-  self:
-    "Not probed. A health endpoint calling itself would recurse, so this row is inventory and risk only.",
+  self: "Not probed. A health endpoint calling itself would recurse, so this row is inventory and risk only.",
 };

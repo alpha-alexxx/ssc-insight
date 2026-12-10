@@ -4,10 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { guardedPush } from "@/lib/navigation-guard";
 import { MotionConfig } from "motion/react";
 import { AppFrame } from "./app-shell";
-import {
-  WorkspaceCommandPalette,
-  CommandPaletteTrigger,
-} from "./workspace-command-palette";
+import { WorkspaceCommandPalette, CommandPaletteTrigger } from "./workspace-command-palette";
 import { useAiWorkspace } from "./use-ai-workspace";
 import { useKeyboardShortcuts } from "./use-keyboard-shortcuts";
 import { MockDetailDialog } from "./mock-detail-dialog";
@@ -65,11 +62,7 @@ export function WorkspaceChrome({
     if (params.get("welcome") !== "1") return;
     params.delete("welcome");
     const rest = params.toString();
-    window.history.replaceState(
-      null,
-      "",
-      `/dashboard${rest ? `?${rest}` : ""}`,
-    );
+    window.history.replaceState(null, "", `/dashboard${rest ? `?${rest}` : ""}`);
     toast.success("Signed in", { description: "Your workspace is ready." });
   }, [pathname]);
 
@@ -107,16 +100,12 @@ export function WorkspaceChrome({
       });
     } catch (error) {
       toast.error("Couldn't delete", {
-        description:
-          error instanceof Error ? error.message : "Could not delete",
+        description: error instanceof Error ? error.message : "Could not delete",
       });
     }
   };
 
-  const go = useMemo(
-    () => (next: AppView) => guardedPush(router, VIEW_HREF[next]),
-    [router],
-  );
+  const go = useMemo(() => (next: AppView) => guardedPush(router, VIEW_HREF[next]), [router]);
   const addMock = useMemo(() => () => guardedPush(router, "/add"), [router]);
   const openSearch = useMemo(() => () => setSearchOpen(true), [setSearchOpen]);
 
@@ -148,8 +137,7 @@ export function WorkspaceChrome({
         onOpenSearch: openSearch,
         onShowHelp: () =>
           toast.info("Shortcuts", {
-            description:
-              "⌘K=search · n=new · g d/h/c/s=navigate · /=focus search · ?=help",
+            description: "⌘K=search · n=new · g d/h/c/s=navigate · /=focus search · ?=help",
           }),
       }),
       [addMock, go, openSearch],
@@ -175,7 +163,13 @@ export function WorkspaceChrome({
             searchSlot={commandPalette}
           >
             {/* px-* lives here once, so a route cannot forget it (one did). */}
-            <div className={view === "journal" ? "workspace-content flex min-h-0 w-full flex-1 flex-col" : "workspace-content mx-auto w-full max-w-[1560px]"}>
+            <div
+              className={
+                view === "journal"
+                  ? "workspace-content flex min-h-0 w-full flex-1 flex-col"
+                  : "workspace-content mx-auto w-full max-w-[1560px]"
+              }
+            >
               <ScopeGate pathname={pathname}>{children}</ScopeGate>
             </div>
           </AppFrame>

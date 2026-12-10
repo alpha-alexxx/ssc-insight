@@ -58,7 +58,8 @@ const CARD_SPAN = "@max-[46rem]:col-span-2";
 
 const HEAD_LABEL = "text-[11px] font-semibold tracking-[0.01em] text-muted-foreground";
 /** Visible only once rows become cards, where the column header is out of view. */
-const FIELD_LABEL = "hidden text-[11px] font-medium text-muted-foreground @max-[46rem]:mb-1 @max-[46rem]:block";
+const FIELD_LABEL =
+  "hidden text-[11px] font-medium text-muted-foreground @max-[46rem]:mb-1 @max-[46rem]:block";
 
 function SortHeader({
   label,
@@ -132,7 +133,8 @@ export const ErrorLogTable = memo(function ErrorLogTable({
       >
         <table className="w-full min-w-[54rem] text-[13px] @max-[46rem]:block @max-[46rem]:min-w-0">
           <TableCaption id="error-log-table-caption" className="sr-only">
-            Error groups for this account. Use the View details button in each row for the full record.
+            Error groups for this account. Use the View details button in each row for the full
+            record.
           </TableCaption>
           <TableHeader className="bg-secondary/40 @max-[46rem]:hidden">
             <TableRow className="hover:bg-transparent">
@@ -144,7 +146,11 @@ export const ErrorLogTable = memo(function ErrorLogTable({
                     onCheckedChange={(checked) =>
                       onSelectedChange(togglePageSelection(selectedIds, pageIds, checked))
                     }
-                    aria-label={allSelected ? "Clear selection on this page" : "Select all errors on this page"}
+                    aria-label={
+                      allSelected
+                        ? "Clear selection on this page"
+                        : "Select all errors on this page"
+                    }
                   />
                 </span>
               </TableHead>
@@ -187,7 +193,10 @@ export const ErrorLogTable = memo(function ErrorLogTable({
               </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody role="rowgroup" className="@max-[46rem]:grid @max-[46rem]:gap-2.5 @max-[46rem]:p-2.5">
+          <TableBody
+            role="rowgroup"
+            className="@max-[46rem]:grid @max-[46rem]:gap-2.5 @max-[46rem]:p-2.5"
+          >
             {items.map((row) => {
               const request = displayRequest(row);
               const disabled = isPlaceholderData;
@@ -202,8 +211,16 @@ export const ErrorLogTable = memo(function ErrorLogTable({
                     disabled && "opacity-75",
                   )}
                 >
-                  <TableCell role="cell" className={cn("w-12 px-3 py-3", CARD_CELL, CARD_SPAN, "@max-[46rem]:justify-self-end @max-[46rem]:border-0 @max-[46rem]:py-1")}>
-                     <span className="flex min-h-10 min-w-10 items-center justify-center [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11">
+                  <TableCell
+                    role="cell"
+                    className={cn(
+                      "w-12 px-3 py-3",
+                      CARD_CELL,
+                      CARD_SPAN,
+                      "@max-[46rem]:justify-self-end @max-[46rem]:border-0 @max-[46rem]:py-1",
+                    )}
+                  >
+                    <span className="flex min-h-10 min-w-10 items-center justify-center [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11">
                       <Checkbox
                         checked={selectedIds.includes(row.id)}
                         disabled={disabled}
@@ -220,7 +237,9 @@ export const ErrorLogTable = memo(function ErrorLogTable({
                   </TableCell>
 
                   <TableCell role="cell" className={cn("min-w-0 px-3 py-3", CARD_CELL, CARD_SPAN)}>
-                    <p className="break-words font-medium leading-5 text-foreground">{row.message}</p>
+                    <p className="break-words font-medium leading-5 text-foreground">
+                      {row.message}
+                    </p>
                     {(request || row.code) && (
                       <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] leading-4 text-muted-foreground">
                         {request && <span className="break-all">{request}</span>}
@@ -240,7 +259,10 @@ export const ErrorLogTable = memo(function ErrorLogTable({
                     </Badge>
                   </TableCell>
 
-                  <TableCell role="cell" className={cn("px-3 py-3 text-[12px] text-foreground", CARD_CELL)}>
+                  <TableCell
+                    role="cell"
+                    className={cn("px-3 py-3 text-[12px] text-foreground", CARD_CELL)}
+                  >
                     <span className={FIELD_LABEL}>Source</span>
                     {errorSourceLabel(row.type)}
                   </TableCell>
@@ -259,12 +281,23 @@ export const ErrorLogTable = memo(function ErrorLogTable({
 
                   <TableCell role="cell" className={cn("px-3 py-3", CARD_CELL)}>
                     <span className={FIELD_LABEL}>Last seen</span>
-                    <time dateTime={row.lastSeenAt} className="block whitespace-nowrap text-[12px] text-muted-foreground">
+                    <time
+                      dateTime={row.lastSeenAt}
+                      className="block whitespace-nowrap text-[12px] text-muted-foreground"
+                    >
                       {formatErrorStamp(row.lastSeenAt)}
                     </time>
                   </TableCell>
 
-                  <TableCell role="cell" className={cn("px-3 py-3 text-right", CARD_CELL, CARD_SPAN, "@max-[46rem]:border-0 @max-[46rem]:py-2")}>
+                  <TableCell
+                    role="cell"
+                    className={cn(
+                      "px-3 py-3 text-right",
+                      CARD_CELL,
+                      CARD_SPAN,
+                      "@max-[46rem]:border-0 @max-[46rem]:py-2",
+                    )}
+                  >
                     <Button
                       type="button"
                       variant="outline"

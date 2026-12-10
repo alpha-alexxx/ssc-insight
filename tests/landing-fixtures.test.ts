@@ -121,17 +121,9 @@ test("all-four scope projection never double-counts a full mock", () => {
   // Sectional points are derived twice per full mock plus each explicit one;
   // subject points are every subject row, including the optional Computer.
   const fullCount = LANDING_FULL_MOCKS.length;
-  const explicitSectionals = LANDING_ATTEMPTS.filter(
-    (a) => a.type === "sectional",
-  ).length;
-  assert.equal(
-    LANDING_SCOPES.sectional.pointCount,
-    fullCount * 2 + explicitSectionals,
-  );
-  const subjectRows = LANDING_ATTEMPTS.reduce(
-    (sum, attempt) => sum + attempt.subjects.length,
-    0,
-  );
+  const explicitSectionals = LANDING_ATTEMPTS.filter((a) => a.type === "sectional").length;
+  assert.equal(LANDING_SCOPES.sectional.pointCount, fullCount * 2 + explicitSectionals);
+  const subjectRows = LANDING_ATTEMPTS.reduce((sum, attempt) => sum + attempt.subjects.length, 0);
   assert.equal(LANDING_SCOPES.subject.pointCount, subjectRows);
 });
 
@@ -179,13 +171,8 @@ test("summary figures match the trend and the target", () => {
   // Answer shares sum to 100 (rounding aside) over a non-empty ledger.
   if (s.radar) {
     const shares =
-      s.radar.correctPercentage +
-      s.radar.incorrectPercentage +
-      s.radar.unattemptedPercentage;
+      s.radar.correctPercentage + s.radar.incorrectPercentage + s.radar.unattemptedPercentage;
     assert.ok(Math.abs(shares - 100) < 0.01);
-    assert.equal(
-      s.radar.correct + s.radar.incorrect + s.radar.unattempted,
-      s.radar.total,
-    );
+    assert.equal(s.radar.correct + s.radar.incorrect + s.radar.unattempted, s.radar.total);
   }
 });

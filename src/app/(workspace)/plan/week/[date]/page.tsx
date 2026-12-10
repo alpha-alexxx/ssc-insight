@@ -12,11 +12,7 @@ import { PlanWeekRoute } from "./_plan-week/plan-week-route";
 export const dynamic = "force-dynamic";
 
 /** `/plan/week/[date]` — the seven-day schedule around the named date. */
-export default async function PlanWeekPage({
-  params,
-}: {
-  params: Promise<{ date: string }>;
-}) {
+export default async function PlanWeekPage({ params }: { params: Promise<{ date: string }> }) {
   const { date } = await params;
   if (!isIsoDate(date)) notFound();
 

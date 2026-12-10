@@ -73,8 +73,7 @@ export function ProgressRing({
             reduce
               ? undefined
               : {
-                  transition:
-                    "stroke-dasharray .4s cubic-bezier(.22,1,.36,1), stroke .3s ease",
+                  transition: "stroke-dasharray .4s cubic-bezier(.22,1,.36,1), stroke .3s ease",
                 }
           }
         />

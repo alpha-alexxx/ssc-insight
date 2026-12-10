@@ -40,9 +40,7 @@ function patchItemInPlans(
       ? {
           ...plan,
           items: sortPlanItems(
-            plan.items.map((item) =>
-              item.id === itemId ? { ...item, ...patch } : item,
-            ),
+            plan.items.map((item) => (item.id === itemId ? { ...item, ...patch } : item)),
           ),
         }
       : plan,
@@ -70,9 +68,7 @@ export function usePlansData() {
     }) => updatePlanItemRequest(planId, itemId, patch),
     onMutate: async (vars) => {
       await queryClient.cancelQueries({ queryKey: planCollectionKeys.all });
-      const previous = queryClient.getQueryData<PlanView[]>(
-        planCollectionKeys.current(),
-      );
+      const previous = queryClient.getQueryData<PlanView[]>(planCollectionKeys.current());
       queryClient.setQueryData<PlanView[]>(planCollectionKeys.current(), (prev) =>
         prev ? patchItemInPlans(prev, vars.planId, vars.itemId, vars.patch) : prev,
       );
@@ -82,8 +78,7 @@ export function usePlansData() {
       if (context?.previous)
         queryClient.setQueryData(planCollectionKeys.current(), context.previous);
       toast.error("Couldn't update the plan item", {
-        description:
-          error instanceof Error ? error.message : "Could not save — retrying.",
+        description: error instanceof Error ? error.message : "Could not save — retrying.",
       });
       void queryClient.invalidateQueries({ queryKey: planCollectionKeys.all });
     },

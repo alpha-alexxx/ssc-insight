@@ -86,11 +86,11 @@ export const ErrorLogView = memo(function ErrorLogView({
   const items = useMemo(() => pageData?.items ?? [], [pageData]);
   const hasFilters = Boolean(
     params.filters.search ||
-      params.filters.type ||
-      params.filters.severity ||
-      params.filters.resolved !== undefined ||
-      params.filters.dateFrom ||
-      params.filters.dateTo,
+    params.filters.type ||
+    params.filters.severity ||
+    params.filters.resolved !== undefined ||
+    params.filters.dateFrom ||
+    params.filters.dateTo,
   );
   const hasKnownPage = Boolean(pageData);
   const pageCount = pageData?.pageCount ?? 1;
@@ -101,7 +101,8 @@ export const ErrorLogView = memo(function ErrorLogView({
   ];
   /** Only groups that can actually change state: resolved rows have nothing to resolve. */
   const resolvableSelected = useMemo(
-    () => (pageData?.items ?? []).filter((row) => !row.resolved && selectedIds.includes(row.id)).length,
+    () =>
+      (pageData?.items ?? []).filter((row) => !row.resolved && selectedIds.includes(row.id)).length,
     [pageData, selectedIds],
   );
 
@@ -112,15 +113,21 @@ export const ErrorLogView = memo(function ErrorLogView({
         description="Grouped server, API and client failures for this account."
       />
 
-      <section aria-label="Account totals" aria-busy={statsLoading || undefined} className="min-w-0">
+      <section
+        aria-label="Account totals"
+        aria-busy={statsLoading || undefined}
+        className="min-w-0"
+      >
         <dl className="grid grid-cols-3 divide-x divide-border border-y border-border">
           {summary.map((cell) => (
             <div key={cell.label} className="min-w-0 px-3 py-3 first:pl-0 sm:px-5">
               <dt className="text-[12px] font-medium text-muted-foreground">{cell.label}</dt>
               <dd className={cn("mt-1 font-serif text-2xl font-semibold tabular-nums", cell.tone)}>
-                {cell.value === undefined && statsLoading
-                  ? <Skeleton width={48} height={29} />
-                  : statValue(cell.value, statsLoading)}
+                {cell.value === undefined && statsLoading ? (
+                  <Skeleton width={48} height={29} />
+                ) : (
+                  statValue(cell.value, statsLoading)
+                )}
               </dd>
             </div>
           ))}
@@ -130,7 +137,13 @@ export const ErrorLogView = memo(function ErrorLogView({
           {statsError ? (
             <>
               <span className="text-destructive">Totals couldn’t refresh.</span>
-              <Button type="button" variant="ghost" size="sm" onClick={onRetryStats} className="min-h-8 px-2 text-[11px] [@media(pointer:coarse)]:min-h-11">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onRetryStats}
+                className="min-h-8 px-2 text-[11px] [@media(pointer:coarse)]:min-h-11"
+              >
                 Retry
               </Button>
             </>
@@ -183,15 +196,29 @@ export const ErrorLogView = memo(function ErrorLogView({
       )}
 
       {mutationError && (
-        <div role="alert" className="rounded-[var(--radius-panel)] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13px] leading-relaxed text-destructive">
+        <div
+          role="alert"
+          className="rounded-[var(--radius-panel)] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13px] leading-relaxed text-destructive"
+        >
           {mutationError}
         </div>
       )}
 
       {error && hasKnownPage && (
-        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-[var(--radius-panel)] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13px] text-destructive">
-          <span className="mr-auto">Couldn’t refresh the error log. Showing the last known page.</span>
-          <Button type="button" variant="ghost" size="sm" onClick={onRetry} className="min-h-9 text-destructive hover:bg-destructive/10 [@media(pointer:coarse)]:min-h-11">
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-2 rounded-[var(--radius-panel)] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13px] text-destructive"
+        >
+          <span className="mr-auto">
+            Couldn’t refresh the error log. Showing the last known page.
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onRetry}
+            className="min-h-9 text-destructive hover:bg-destructive/10 [@media(pointer:coarse)]:min-h-11"
+          >
             Retry
           </Button>
         </div>
@@ -203,7 +230,10 @@ export const ErrorLogView = memo(function ErrorLogView({
           aria-hidden={isPlaceholderData ? undefined : true}
           className="flex items-center gap-2 text-[12px] text-muted-foreground"
         >
-          <span className="inline-block size-1.5 animate-pulse rounded-full bg-primary" aria-hidden="true" />
+          <span
+            className="inline-block size-1.5 animate-pulse rounded-full bg-primary"
+            aria-hidden="true"
+          />
           Fetching the latest groups…
         </div>
       )}
@@ -213,11 +243,19 @@ export const ErrorLogView = memo(function ErrorLogView({
       ) : error && !hasKnownPage ? (
         // A read that never arrived is not an empty log: say so, and offer the way back.
         <div className="rounded-[var(--radius-panel)] border border-border bg-card px-4 py-8 text-center">
-          <p className="text-[13px] font-medium text-foreground">The error log couldn’t be loaded</p>
+          <p className="text-[13px] font-medium text-foreground">
+            The error log couldn’t be loaded
+          </p>
           <p className="mx-auto mt-1 max-w-[48ch] text-[13px] leading-relaxed text-muted-foreground">
             Nothing has been lost — this view just couldn’t be read right now.
           </p>
-          <Button type="button" variant="outline" size="sm" onClick={onRetry} className="mt-4 min-h-9 [@media(pointer:coarse)]:min-h-11">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onRetry}
+            className="mt-4 min-h-9 [@media(pointer:coarse)]:min-h-11"
+          >
             Try again
           </Button>
         </div>
@@ -248,7 +286,8 @@ export const ErrorLogView = memo(function ErrorLogView({
       )}
 
       <footer className="border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">
-        Resolved groups are retained for 90 days. Unresolved groups remain until you resolve or delete them.
+        Resolved groups are retained for 90 days. Unresolved groups remain until you resolve or
+        delete them.
       </footer>
 
       {detailId && (
@@ -269,6 +308,3 @@ export const ErrorLogView = memo(function ErrorLogView({
 });
 
 export default ErrorLogView;
-
-
-

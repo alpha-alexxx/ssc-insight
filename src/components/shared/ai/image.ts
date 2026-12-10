@@ -27,10 +27,7 @@ export function isImageFile(file: File | Blob): boolean {
 export async function downscaleToDataUrl(file: Blob): Promise<string | null> {
   try {
     const bitmap = await createImageBitmap(file);
-    const scale = Math.min(
-      1,
-      IMAGE_MAX_EDGE / Math.max(bitmap.width, bitmap.height),
-    );
+    const scale = Math.min(1, IMAGE_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
     const width = Math.max(1, Math.round(bitmap.width * scale));
     const height = Math.max(1, Math.round(bitmap.height * scale));
     const canvas = document.createElement("canvas");

@@ -1,9 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  parseStorageConfig,
-  STORAGE_MAX_FILE_BYTES_CAP,
-} from "../src/lib/storage/config-core";
+import { parseStorageConfig, STORAGE_MAX_FILE_BYTES_CAP } from "../src/lib/storage/config-core";
 
 /**
  * A half-configured deployment must say so at boot, not at the first upload.
@@ -99,10 +96,7 @@ test("the kill switch wins over a fully configured deployment", () => {
 
 test("path style is opt-in and defaults off", () => {
   assert.equal(parseStorageConfig(COMPLETE).pathStyle, false);
-  assert.equal(
-    parseStorageConfig({ ...COMPLETE, STORAGE_PATH_STYLE: "TRUE" }).pathStyle,
-    true,
-  );
+  assert.equal(parseStorageConfig({ ...COMPLETE, STORAGE_PATH_STYLE: "TRUE" }).pathStyle, true);
 });
 
 test("numeric knobs clamp instead of trusting the environment", () => {

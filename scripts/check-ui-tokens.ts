@@ -24,21 +24,24 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 const ALLOW = [
-  /^src\/components\/google-glyph\.tsx$/,          // Google brand colors
-  /^src\/components\/code-block\.tsx$/,             // syntax-highlight content pairs
-  /^src\/components\/.*art.*\.(ts|tsx)$/,           // empty-state decorative art data
-  /^src\/components\/coo-/, /^src\/components\/hide-/, /^src\/components\/fetch-/, /^src\/components\/cast-sprite/,
-  /^src\/components\/fluted-footer\.tsx$/,         // canvas dither/pixel art generation
+  /^src\/components\/google-glyph\.tsx$/, // Google brand colors
+  /^src\/components\/code-block\.tsx$/, // syntax-highlight content pairs
+  /^src\/components\/.*art.*\.(ts|tsx)$/, // empty-state decorative art data
+  /^src\/components\/coo-/,
+  /^src\/components\/hide-/,
+  /^src\/components\/fetch-/,
+  /^src\/components\/cast-sprite/,
+  /^src\/components\/fluted-footer\.tsx$/, // canvas dither/pixel art generation
   /^src\/generated\//,
-  /^src\/app\/globals\.css$/,                       // token definitions + css masks
-  /^src\/lib\/theme-style\.ts$/,                    // palette swatch definitions (oklch data)
+  /^src\/app\/globals\.css$/, // token definitions + css masks
+  /^src\/lib\/theme-style\.ts$/, // palette swatch definitions (oklch data)
 ];
 
 // Tailwind default palette names (v4 keeps these as utilities).
 const PALETTE =
   "red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|slate|gray|zinc|neutral|stone";
 const PALETTE_CLASS = new RegExp(
-  `(?:text|bg|border|ring|fill|stroke|from|to|via|shadow|outline|decoration|divide|accent|caret)-(?:${PALETTE})-(?:50|100|200|300|400|500|600|700|800|900|950)`
+  `(?:text|bg|border|ring|fill|stroke|from|to|via|shadow|outline|decoration|divide|accent|caret)-(?:${PALETTE})-(?:50|100|200|300|400|500|600|700|800|900|950)`,
 );
 const HEX = /#(?:[0-9a-fA-F]{3,4}){1,2}\b/;
 const FUNC_COLOR = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/;
@@ -72,7 +75,12 @@ for (const file of files) {
       const h = line.match(HEX);
       if (h) hits.push(h[0]);
     }
-    if (FUNC_COLOR.test(line) && !/ask-image|mask/i.test(line) && !/color-mix\(in oklab, oklch\(/.test(line)) hits.push("rgb/hsl/oklch-func");
+    if (
+      FUNC_COLOR.test(line) &&
+      !/ask-image|mask/i.test(line) &&
+      !/color-mix\(in oklab, oklch\(/.test(line)
+    )
+      hits.push("rgb/hsl/oklch-func");
     if (hits.length) {
       // oklch() in globals.css token definitions is the token system itself;
       // inline var() color-mix() usages are token-based. Only flag literals.

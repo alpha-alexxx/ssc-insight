@@ -30,7 +30,10 @@ export const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
 const clamp = (n: number, lo: number, hi: number) => (n < lo ? lo : n > hi ? hi : n);
 
 export function reducedMotion() {
-  return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  return (
+    typeof window !== "undefined" &&
+    !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+  );
 }
 
 /* ── where each grain lets go, and how it moves ────────── */
@@ -42,7 +45,8 @@ export function releaseAt(style: GrainStyle | "gather", nx: number, ny: number, 
   if (style === "sand") raw = nx * 0.58 + ny * 0.1 + n * 0.24;
   else if (style === "burn") raw = (1 - nx) * 0.42 + (1 - ny) * 0.34 + n * 0.22;
   else if (style === "drain") raw = (1 - centre) * 0.54 + n * 0.24;
-  else if (style === "shatter") raw = hash2(Math.floor(nx * 7), Math.floor(ny * 9)) * 0.42 + (1 - ny) * 0.28 + n * 0.14;
+  else if (style === "shatter")
+    raw = hash2(Math.floor(nx * 7), Math.floor(ny * 9)) * 0.42 + (1 - ny) * 0.28 + n * 0.14;
   else raw = centre * 0.38 + n * 0.32;
   return (clamp(raw, 0, 0.78) / 0.78) * 0.58;
 }
@@ -58,7 +62,14 @@ export interface Motion {
 const MOTION: Motion = { dx: 0, dy: 0, alpha: 1, scale: 1, heat: 0 };
 
 /** Where a grain is at `life` (0 just let go, 1 gone), written into one shared object (no allocation per grain). */
-export function move(style: GrainStyle | "gather", life: number, nx: number, ny: number, a: number, b: number): Motion {
+export function move(
+  style: GrainStyle | "gather",
+  life: number,
+  nx: number,
+  ny: number,
+  a: number,
+  b: number,
+): Motion {
   const t = clamp01(life);
   const out = MOTION;
   out.heat = 0;
@@ -115,17 +126,37 @@ export function move(style: GrainStyle | "gather", life: number, nx: number, ny:
 type Media = HTMLImageElement | HTMLCanvasElement | HTMLVideoElement;
 
 export function findMedia(el: Element): Media | null {
-  if (el instanceof HTMLImageElement || el instanceof HTMLCanvasElement || el instanceof HTMLVideoElement) return el;
+  if (
+    el instanceof HTMLImageElement ||
+    el instanceof HTMLCanvasElement ||
+    el instanceof HTMLVideoElement
+  )
+    return el;
   return el.querySelector<Media>("img, canvas, video");
 }
 
 const naturalSize = (m: Media) =>
-  m instanceof HTMLImageElement ? [m.naturalWidth, m.naturalHeight] : m instanceof HTMLVideoElement ? [m.videoWidth, m.videoHeight] : [m.width, m.height];
+  m instanceof HTMLImageElement
+    ? [m.naturalWidth, m.naturalHeight]
+    : m instanceof HTMLVideoElement
+      ? [m.videoWidth, m.videoHeight]
+      : [m.width, m.height];
 
 /** Draws a picture into a box the way object-fit (cover or contain) and object-position would. */
-export function drawFitted(ctx: CanvasRenderingContext2D, m: Media | CanvasImageSource, iw: number, ih: number, x: number, y: number, w: number, h: number, fit = "cover") {
+export function drawFitted(
+  ctx: CanvasRenderingContext2D,
+  m: Media | CanvasImageSource,
+  iw: number,
+  ih: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fit = "cover",
+) {
   if (!iw || !ih) return;
-  const scale = fit === "contain" ? Math.min(w / iw, h / ih) : fit === "fill" ? 0 : Math.max(w / iw, h / ih);
+  const scale =
+    fit === "contain" ? Math.min(w / iw, h / ih) : fit === "fill" ? 0 : Math.max(w / iw, h / ih);
   if (!scale) {
     ctx.drawImage(m as CanvasImageSource, x, y, w, h);
     return;
@@ -135,7 +166,14 @@ export function drawFitted(ctx: CanvasRenderingContext2D, m: Media | CanvasImage
   ctx.drawImage(m as CanvasImageSource, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
 }
 
-function roundedPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+function roundedPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
   const rr = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
   ctx.moveTo(x + rr, y);
@@ -149,7 +187,10 @@ function roundedPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
 function parseColour(value: string): [number, number, number, number] | null {
   const m = value.match(/rgba?\(([^)]+)\)/);
   if (!m) return null;
-  const parts = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+  const parts = m[1]
+    .split(/[\s,/]+/)
+    .filter(Boolean)
+    .map(Number);
   if (parts.length < 3 || parts.some((p) => Number.isNaN(p))) return null;
   return [parts[0], parts[1], parts[2], parts[3] ?? 1];
 }
@@ -205,7 +246,10 @@ export function gridFor(w: number, h: number, minStep = 3) {
 }
 
 /** Reads an element into grains: its picture's real colours where it can, its own colours where it can't. */
-export function snapshot(el: HTMLElement, dpr = Math.min(window.devicePixelRatio || 1, 2)): Snapshot {
+export function snapshot(
+  el: HTMLElement,
+  dpr = Math.min(window.devicePixelRatio || 1, 2),
+): Snapshot {
   const rect = el.getBoundingClientRect();
   const w = Math.max(1, rect.width);
   const h = Math.max(1, rect.height);
@@ -234,7 +278,17 @@ export function snapshot(el: HTMLElement, dpr = Math.min(window.devicePixelRatio
   ctx.fillRect(0, 0, w, h);
   const mr = media.getBoundingClientRect();
   const fit = getComputedStyle(media).objectFit || "fill";
-  drawFitted(ctx, media, iw, ih, mr.left - rect.left, mr.top - rect.top, mr.width, mr.height, media instanceof HTMLCanvasElement ? "fill" : fit);
+  drawFitted(
+    ctx,
+    media,
+    iw,
+    ih,
+    mr.left - rect.left,
+    mr.top - rect.top,
+    mr.width,
+    mr.height,
+    media instanceof HTMLCanvasElement ? "fill" : fit,
+  );
 
   const small = document.createElement("canvas");
   small.width = cols;
@@ -296,13 +350,32 @@ export function makeGrains(shot: Snapshot, style: GrainStyle | "gather"): Grain[
       if (style === "burn") {
         for (let k = 1; k <= 4; k++) {
           const t = k / 4;
-          colours.push(`rgb(${Math.round(r + (HOT[0] - r) * t)},${Math.round(g + (HOT[1] - g) * t)},${Math.round(b * (1 - t * 0.7) + 40 * t)})`);
+          colours.push(
+            `rgb(${Math.round(r + (HOT[0] - r) * t)},${Math.round(g + (HOT[1] - g) * t)},${Math.round(b * (1 - t * 0.7) + 40 * t)})`,
+          );
         }
       }
       // Shards move as one: every grain in a shard shares its seeds.
-      const sa = style === "shatter" ? hash2(Math.floor(nx * 7) * 1.7 + 3, Math.floor(ny * 9) * 2.3 + 11) : hash2(gx * 1.7 + 3, gy * 2.3 + 11);
-      const sb = style === "shatter" ? hash2(Math.floor(nx * 7) * 3.1 + 19, Math.floor(ny * 9) * 1.3 + 5) : hash2(gx * 3.1 + 19, gy * 1.3 + 5);
-      out.push({ x, y, nx, ny, gx, gy, release: releaseAt(style, nx, ny, noise2(nx * 6.5, ny * 8)), a: sa, b: sb, colours });
+      const sa =
+        style === "shatter"
+          ? hash2(Math.floor(nx * 7) * 1.7 + 3, Math.floor(ny * 9) * 2.3 + 11)
+          : hash2(gx * 1.7 + 3, gy * 2.3 + 11);
+      const sb =
+        style === "shatter"
+          ? hash2(Math.floor(nx * 7) * 3.1 + 19, Math.floor(ny * 9) * 1.3 + 5)
+          : hash2(gx * 3.1 + 19, gy * 1.3 + 5);
+      out.push({
+        x,
+        y,
+        nx,
+        ny,
+        gx,
+        gy,
+        release: releaseAt(style, nx, ny, noise2(nx * 6.5, ny * 8)),
+        a: sa,
+        b: sb,
+        colours,
+      });
     }
   }
   return out;
@@ -316,7 +389,16 @@ function outsideCorner(x: number, y: number, w: number, h: number, r: number) {
 }
 
 /** Draws every grain that has let go at time t (0 to 1), offset by ox, oy. */
-export function drawGrains(ctx: CanvasRenderingContext2D, grains: Grain[], style: GrainStyle | "gather", t: number, shot: Snapshot, ox: number, oy: number, span = 0.42) {
+export function drawGrains(
+  ctx: CanvasRenderingContext2D,
+  grains: Grain[],
+  style: GrainStyle | "gather",
+  t: number,
+  shot: Snapshot,
+  ox: number,
+  oy: number,
+  span = 0.42,
+) {
   // Shards are solid pieces (grains meet, the cracks open as shards part); everything else is loose grain with a hairline gap.
   const size = Math.max(1.2, (shot.w / shot.cols) * (style === "shatter" ? 1.06 : 0.92));
   const hw = shot.w / 2;
@@ -332,14 +414,25 @@ export function drawGrains(ctx: CanvasRenderingContext2D, grains: Grain[], style
     const dy = style === "drain" ? m.dy * hh : m.dy;
     const s = size * m.scale;
     ctx.globalAlpha = m.alpha;
-    ctx.fillStyle = m.heat > 0.08 ? g.colours[Math.min(4, Math.max(1, Math.round(m.heat * 4)))] ?? g.colours[0] : g.colours[0];
+    ctx.fillStyle =
+      m.heat > 0.08
+        ? (g.colours[Math.min(4, Math.max(1, Math.round(m.heat * 4)))] ?? g.colours[0])
+        : g.colours[0];
     ctx.fillRect(ox + g.x + dx - s / 2, oy + g.y + dy - s / 2, s, s);
   }
   ctx.globalAlpha = 1;
 }
 
 /** Draws what is still whole at time t: the sharp picture through a mask of the grains that haven't let go. */
-export function drawRemaining(ctx: CanvasRenderingContext2D, shot: Snapshot, grains: Grain[], t: number, ox: number, oy: number, scratch: { mask: HTMLCanvasElement; img: ImageData; out: HTMLCanvasElement }) {
+export function drawRemaining(
+  ctx: CanvasRenderingContext2D,
+  shot: Snapshot,
+  grains: Grain[],
+  t: number,
+  ox: number,
+  oy: number,
+  scratch: { mask: HTMLCanvasElement; img: ImageData; out: HTMLCanvasElement },
+) {
   if (!shot.sharp) return;
   const d = scratch.img.data;
   d.fill(0);
@@ -408,7 +501,8 @@ function topLayer() {
   if (layer && layer.isConnected) return layer;
   layer = document.createElement("div");
   layer.setAttribute("aria-hidden", "true");
-  layer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:2147483000;contain:layout style;overflow:clip;";
+  layer.style.cssText =
+    "position:fixed;inset:0;pointer-events:none;z-index:2147483000;contain:layout style;overflow:clip;";
   document.body.appendChild(layer);
   return layer;
 }
@@ -495,7 +589,11 @@ function start(run: Run) {
 }
 
 function fade(el: HTMLElement, out: boolean) {
-  const anim = el.animate([{ opacity: out ? 1 : 0 }, { opacity: out ? 0 : 1 }], { duration: 160, easing: "ease-out", fill: "forwards" });
+  const anim = el.animate([{ opacity: out ? 1 : 0 }, { opacity: out ? 0 : 1 }], {
+    duration: 160,
+    easing: "ease-out",
+    fill: "forwards",
+  });
   return anim.finished.then(() => {
     if (!out) anim.cancel();
     return true;
@@ -508,7 +606,11 @@ const faded = new WeakSet<HTMLElement>();
  * Plays a removal on any element and resolves true once it has gone (it stays hidden in the page until you remove it
  * from your state), or false if undoAway turned it back first.
  */
-export function playAway(el: HTMLElement | null | undefined, style: GrainStyle, options: AwayOptions = {}): Promise<boolean> {
+export function playAway(
+  el: HTMLElement | null | undefined,
+  style: GrainStyle,
+  options: AwayOptions = {},
+): Promise<boolean> {
   if (!el) return Promise.resolve(false);
   if (reducedMotion()) {
     faded.add(el);

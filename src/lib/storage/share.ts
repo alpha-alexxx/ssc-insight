@@ -82,10 +82,7 @@ export async function upsertShare(input: {
 }
 
 /** The live link for one owned file, if any. */
-export async function getShareForFile(
-  userId: string,
-  fileId: string,
-): Promise<ShareRecord | null> {
+export async function getShareForFile(userId: string, fileId: string): Promise<ShareRecord | null> {
   return database().cloudShare.findFirst({
     where: { userId, fileId },
     select: SHARE_SELECT,
@@ -93,10 +90,7 @@ export async function getShareForFile(
 }
 
 /** Revoke one file's link. Returns false when there was nothing to revoke. */
-export async function deleteShare(
-  userId: string,
-  fileId: string,
-): Promise<boolean> {
+export async function deleteShare(userId: string, fileId: string): Promise<boolean> {
   const result = await database().cloudShare.deleteMany({
     where: { userId, fileId },
   });

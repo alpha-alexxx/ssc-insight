@@ -1,11 +1,7 @@
 "use client";
 import { PlainIcon } from "@/components/icon";
 import { cn } from "@/lib/utils";
-import {
-  CALENDAR_LAYERS,
-  type CalendarLayer,
-  type EntryCounts,
-} from "@/lib/plan/calendar-entries";
+import { CALENDAR_LAYERS, type CalendarLayer, type EntryCounts } from "@/lib/plan/calendar-entries";
 import { LAYER_META } from "./visuals";
 
 /**
@@ -78,9 +74,7 @@ export function LayerToggles({
             />
             <span className="truncate">{LAYER_META[layer].label}</span>
             {count > 0 && (
-              <span className="tabular-nums text-[11px] text-muted-foreground">
-                {count}
-              </span>
+              <span className="tabular-nums text-[11px] text-muted-foreground">{count}</span>
             )}
           </button>
         );

@@ -47,9 +47,7 @@ export function AiCoachCard({
       }
     >
       <div className="px-4 pb-4 sm:px-6 sm:pb-5">
-        {error && (
-          <Alert tone="warning" title={error} className="mb-4" />
-        )}
+        {error && <Alert tone="warning" title={error} className="mb-4" />}
 
         {insight ? (
           <button
@@ -77,11 +75,15 @@ export function AiCoachCard({
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
           <p className="text-[12px] leading-relaxed text-muted-foreground">
-            Only aggregates and the latest 20 full mocks are sent to the
-            configured AI provider. Notes, email, and user identity are never
-            sent.
+            Only aggregates and the latest 20 full mocks are sent to the configured AI provider.
+            Notes, email, and user identity are never sent.
           </p>
-          <Button size="sm" variant="outline" onClick={onOpenChat} icon={<PlainIcon name="chat" size={13} />}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={onOpenChat}
+            icon={<PlainIcon name="chat" size={13} />}
+          >
             Ask a question
           </Button>
         </div>

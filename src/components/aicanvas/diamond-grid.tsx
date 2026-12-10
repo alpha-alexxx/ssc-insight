@@ -143,7 +143,7 @@ export function DiamondGrid({ className = "", seed = 1337 }: DiamondGridProps) {
       ctx.fill();
 
       for (const spark of sparks) {
-        const age = ((time - spark.start) % LOOP + LOOP) % LOOP;
+        const age = (((time - spark.start) % LOOP) + LOOP) % LOOP;
         if (age > spark.duration) continue;
         const progress = age / spark.duration;
         const strength = Math.sin(progress * Math.PI);
@@ -153,7 +153,12 @@ export function DiamondGrid({ className = "", seed = 1337 }: DiamondGridProps) {
         ctx.fillStyle = colors.accent;
         ctx.globalAlpha = strength * 0.34;
         ctx.lineWidth = 1.1;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
           const end = project(spark.col * cell + dx * distance, spark.row * cell + dy * distance);
           ctx.beginPath();
           ctx.moveTo(centre.x, centre.y);
@@ -194,16 +199,22 @@ export function DiamondGrid({ className = "", seed = 1337 }: DiamondGridProps) {
 
     const resize = new ResizeObserver(rebuild);
     resize.observe(host);
-    const intersection = new IntersectionObserver(([entry]) => {
-      onScreen = entry.isIntersecting;
-      sync();
-    }, { threshold: 0.01 });
+    const intersection = new IntersectionObserver(
+      ([entry]) => {
+        onScreen = entry.isIntersecting;
+        sync();
+      },
+      { threshold: 0.01 },
+    );
     intersection.observe(host);
     const theme = new MutationObserver(() => {
       colors = readCanvasColors(host);
       draw(motion.matches ? 9200 : elapsed);
     });
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "data-palette", "data-style"] });
+    theme.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "data-theme", "data-palette", "data-style"],
+    });
     const visibility = () => sync();
     document.addEventListener("visibilitychange", visibility);
     motion.addEventListener("change", sync);
@@ -224,7 +235,11 @@ export function DiamondGrid({ className = "", seed = 1337 }: DiamondGridProps) {
   }, [seed]);
 
   return (
-    <div ref={hostRef} aria-hidden="true" className={`pointer-events-none absolute inset-0 overflow-hidden select-none opacity-70 [mask-image:linear-gradient(to_bottom,transparent,black_20%,black_72%,transparent)] ${className}`}>
+    <div
+      ref={hostRef}
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-0 overflow-hidden select-none opacity-70 [mask-image:linear-gradient(to_bottom,transparent,black_20%,black_72%,transparent)] ${className}`}
+    >
       <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 block" />
     </div>
   );

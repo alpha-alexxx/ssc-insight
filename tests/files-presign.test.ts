@@ -1,9 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  completeDecision,
-  presignDecision,
-} from "../src/lib/storage/presign-core";
+import { completeDecision, presignDecision } from "../src/lib/storage/presign-core";
 import { objectKeyPrefix } from "../src/lib/storage/keys-core";
 
 /**

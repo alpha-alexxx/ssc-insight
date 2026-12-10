@@ -25,7 +25,10 @@ export default function PlanDayNotFound() {
         <h1 className="mt-2 font-serif text-2xl leading-tight text-foreground">
           That date isn&apos;t a plan day
         </h1>
-        <p className="mt-4 text-sm leading-6 text-muted-foreground">The address has to end in an ISO date, like /plan/2026-11-20. Nothing was changed by this visit.</p>
+        <p className="mt-4 text-sm leading-6 text-muted-foreground">
+          The address has to end in an ISO date, like /plan/2026-11-20. Nothing was changed by this
+          visit.
+        </p>
         <div className="mt-7 flex flex-wrap items-center gap-3">
           <Link
             href="/plan"

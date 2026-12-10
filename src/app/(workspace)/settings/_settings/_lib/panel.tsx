@@ -45,10 +45,7 @@ export function PanelCard({
             </span>
           )}
           <div className="min-w-0">
-            <h2
-              id={headingId}
-              className="text-base font-semibold text-foreground"
-            >
+            <h2 id={headingId} className="text-base font-semibold text-foreground">
               {title}
             </h2>
             {description && (
@@ -58,13 +55,9 @@ export function PanelCard({
             )}
           </div>
         </div>
-        {action && (
-          <div className="flex shrink-0 items-center gap-2">{action}</div>
-        )}
+        {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
       </div>
-      <div className={cn("p-4 pt-3 sm:p-6 sm:pt-3", bodyClassName)}>
-        {children}
-      </div>
+      <div className={cn("p-4 pt-3 sm:p-6 sm:pt-3", bodyClassName)}>{children}</div>
     </section>
   );
 }

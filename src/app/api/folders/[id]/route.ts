@@ -72,8 +72,7 @@ export const PATCH = defineRoute<{ id: string }>(
     }
 
     if (body.name !== undefined) {
-      const parentId =
-        body.parentId !== undefined ? body.parentId : folder.parentId;
+      const parentId = body.parentId !== undefined ? body.parentId : folder.parentId;
       // Its own current name is not a collision, or renaming "Notes" to "Notes"
       // would silently produce "Notes (2)".
       const siblings = (await folderNamesAt(user.id, parentId)).filter(
@@ -89,19 +88,13 @@ export const PATCH = defineRoute<{ id: string }>(
   },
 );
 
-export const DELETE = defineRoute<{ id: string }>(
-  { kind: "write" },
-  async ({ params, user }) => {
-    requireStorage();
-    const id = idSchema.parse(params.id);
-    const folder = await getOwnedFolder(user.id, id);
-    if (!folder) throw new RequestError("Folder not found", 404);
+export const DELETE = defineRoute<{ id: string }>({ kind: "write" }, async ({ params, user }) => {
+  requireStorage();
+  const id = idSchema.parse(params.id);
+  const folder = await getOwnedFolder(user.id, id);
+  if (!folder) throw new RequestError("Folder not found", 404);
 
-    const subtree = descendantIds(
-      (await listFolders(user.id)) as FolderNode[],
-      id,
-    );
-    const result = await softDeleteFolderTree(user.id, id, subtree);
-    return ok({ deleted: result, folderId: id });
-  },
-);
+  const subtree = descendantIds((await listFolders(user.id)) as FolderNode[], id);
+  const result = await softDeleteFolderTree(user.id, id, subtree);
+  return ok({ deleted: result, folderId: id });
+});

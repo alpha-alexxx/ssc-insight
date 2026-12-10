@@ -59,22 +59,15 @@ export function DaySections({
   emptyHint?: ReactNode;
 }) {
   const plan = entries.filter(
-    (entry): entry is Extract<CalendarEntry, { kind: "plan-task" }> =>
-      entry.kind === "plan-task",
+    (entry): entry is Extract<CalendarEntry, { kind: "plan-task" }> => entry.kind === "plan-task",
   );
-  const planItems = entries.filter(
-    (entry): entry is PlanItemEntry => entry.kind === "plan-item",
-  );
+  const planItems = entries.filter((entry): entry is PlanItemEntry => entry.kind === "plan-item");
   const revisions = entries.filter(
-    (entry): entry is Extract<CalendarEntry, { kind: "revision" }> =>
-      entry.kind === "revision",
+    (entry): entry is Extract<CalendarEntry, { kind: "revision" }> => entry.kind === "revision",
   );
-  const personal = entries.filter(
-    (entry): entry is PersonalEntry => entry.kind === "personal",
-  );
+  const personal = entries.filter((entry): entry is PersonalEntry => entry.kind === "personal");
   const attempts = entries.filter(
-    (entry): entry is Extract<CalendarEntry, { kind: "attempt" }> =>
-      entry.kind === "attempt",
+    (entry): entry is Extract<CalendarEntry, { kind: "attempt" }> => entry.kind === "attempt",
   );
 
   /* The empty rule: the hint owns its own surface (an EmptyState, or any
@@ -125,10 +118,7 @@ export function DaySections({
 
       {revisions.length > 0 && (
         <section aria-label="Revision">
-          <SectionHead
-            label="Revision"
-            count={`${counts.rev.done}/${counts.rev.total}`}
-          />
+          <SectionHead label="Revision" count={`${counts.rev.done}/${counts.rev.total}`} />
           <ul className="border-t border-border">
             {revisions.map((entry) => (
               <RevisionEntryRow
@@ -167,10 +157,7 @@ export function DaySections({
             {attempts.map((entry) =>
               attemptStyle === "card" ? (
                 <li key={entry.id}>
-                  <AttemptRecordCard
-                    attempt={entry.attempt}
-                    onOpen={actions.onOpenAttempt}
-                  />
+                  <AttemptRecordCard attempt={entry.attempt} onOpen={actions.onOpenAttempt} />
                 </li>
               ) : (
                 <AttemptEntryRow

@@ -1,11 +1,7 @@
 import { z } from "zod";
 import { defineRoute } from "@/lib/route-handler";
 import { RequestError } from "@/lib/api";
-import {
-  deleteErrorLog,
-  loadErrorLog,
-  setErrorLogResolved,
-} from "@/lib/services/error-log";
+import { deleteErrorLog, loadErrorLog, setErrorLogResolved } from "@/lib/services/error-log";
 
 export const runtime = "nodejs";
 
@@ -20,15 +16,12 @@ export const runtime = "nodejs";
 
 const patchSchema = z.object({ resolved: z.boolean() });
 
-export const GET = defineRoute<{ id: string }>(
-  { kind: "read" },
-  async ({ user, params }) => {
-    const { id } = await params;
-    const row = await loadErrorLog(user.id, id);
-    if (!row) throw new RequestError("Error log entry not found", 404);
-    return { data: row };
-  },
-);
+export const GET = defineRoute<{ id: string }>({ kind: "read" }, async ({ user, params }) => {
+  const { id } = await params;
+  const row = await loadErrorLog(user.id, id);
+  if (!row) throw new RequestError("Error log entry not found", 404);
+  return { data: row };
+});
 
 export const PATCH = defineRoute<{ id: string }>(
   { kind: "write" },
@@ -42,12 +35,9 @@ export const PATCH = defineRoute<{ id: string }>(
   },
 );
 
-export const DELETE = defineRoute<{ id: string }>(
-  { kind: "write" },
-  async ({ user, params }) => {
-    const { id } = await params;
-    const deleted = await deleteErrorLog(user.id, id);
-    if (!deleted) throw new RequestError("Error log entry not found", 404);
-    return { data: { success: true } };
-  },
-);
+export const DELETE = defineRoute<{ id: string }>({ kind: "write" }, async ({ user, params }) => {
+  const { id } = await params;
+  const deleted = await deleteErrorLog(user.id, id);
+  if (!deleted) throw new RequestError("Error log entry not found", 404);
+  return { data: { success: true } };
+});

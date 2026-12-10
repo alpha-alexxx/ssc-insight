@@ -58,22 +58,12 @@ type ConfirmState =
   | { kind: "scope"; count: number }
   | null;
 
-type RescheduleState =
-  | { mode: "single"; task: Task }
-  | { mode: "bulk" }
-  | null;
+type RescheduleState = { mode: "single"; task: Task } | { mode: "bulk" } | null;
 
 export function MyTasksView() {
   const today = istTodayIso();
-  const {
-    view,
-    selectedDate,
-    filters,
-    setView,
-    setSelectedDate,
-    patchFilters,
-    clearFilters,
-  } = useTasksViewState(today);
+  const { view, selectedDate, filters, setView, setSelectedDate, patchFilters, clearFilters } =
+    useTasksViewState(today);
 
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -91,9 +81,7 @@ export function MyTasksView() {
   /** Optimistic overlay: id → patch applied to rows until fresher data
    * (version greater than the patched row) arrives from the refetch. Kept in
    * a ref — it is render input, not render output — and pruned lazily. */
-  const overlayRef = useRef(
-    new Map<string, { baseVersion: number; patch: Partial<Task> }>(),
-  );
+  const overlayRef = useRef(new Map<string, { baseVersion: number; patch: Partial<Task> }>());
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const quickAddRef = useRef<HTMLInputElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
@@ -127,9 +115,7 @@ export function MyTasksView() {
     }),
     [filters.priority, filters.group, search],
   );
-  const board = useInfiniteQuery(
-    todoBoardQueryOptions<TaskListResponse>(boardParams),
-  );
+  const board = useInfiniteQuery(todoBoardQueryOptions<TaskListResponse>(boardParams));
   const dayQuery = useTodoList<TaskListResponse>(
     `view=day&date=${selectedDate}&limit=100&sort=${filters.sort}${filterSuffix}`,
   );
@@ -152,10 +138,7 @@ export function MyTasksView() {
   }, []);
 
   const boardTasks = useMemo(
-    () =>
-      (board.data?.pages ?? []).flatMap((page) =>
-        page.items.map((task) => withOverlay(task)),
-      ),
+    () => (board.data?.pages ?? []).flatMap((page) => page.items.map((task) => withOverlay(task))),
     [board.data, withOverlay],
   );
   const boardTotal = board.data?.pages[0]?.total ?? 0;
@@ -170,8 +153,7 @@ export function MyTasksView() {
   );
 
   const groupName = useCallback(
-    (id: string | null) =>
-      id ? groups.find((group) => group.id === id)?.name : undefined,
+    (id: string | null) => (id ? groups.find((group) => group.id === id)?.name : undefined),
     [groups],
   );
 
@@ -211,17 +193,12 @@ export function MyTasksView() {
   );
 
   const visibleTasks = view === "board" ? boardTasks : dayTasks;
-  const pageIds = useMemo(
-    () => new Set(visibleTasks.map((task) => task.id)),
-    [visibleTasks],
-  );
+  const pageIds = useMemo(() => new Set(visibleTasks.map((task) => task.id)), [visibleTasks]);
   const selectedOnPage = [...selectedIds].filter((id) => pageIds.has(id));
 
   const loadError = view === "board" ? board.error?.message || "" : dayQuery.error;
-  const loading =
-    view === "board" ? board.isPending : dayQuery.loading && !dayQuery.data;
-  const firstRun =
-    boardTotal === 0 && !search && filterCount(filters) === 0 && !loading;
+  const loading = view === "board" ? board.isPending : dayQuery.loading && !dayQuery.data;
+  const firstRun = boardTotal === 0 && !search && filterCount(filters) === 0 && !loading;
   const hasFilters = filterCount(filters) > 0 || Boolean(search);
 
   // ---- navigation handlers ---------------------------------------------
@@ -262,11 +239,7 @@ export function MyTasksView() {
     }
   }
 
-  async function patchTask(
-    task: Task,
-    body: TaskDraft,
-    successMessage?: string,
-  ): Promise<boolean> {
+  async function patchTask(task: Task, body: TaskDraft, successMessage?: string): Promise<boolean> {
     const id = task.id;
     setPendingIds((prev) => new Set(prev).add(id));
     overlayRef.current.set(id, {
@@ -281,8 +254,7 @@ export function MyTasksView() {
       if (successMessage) toast.success(successMessage);
       return true;
     } catch (cause) {
-      const message =
-        cause instanceof Error ? cause.message : "Could not save. Try again.";
+      const message = cause instanceof Error ? cause.message : "Could not save. Try again.";
       // Undo the optimistic patch — the refetch after invalidation holds the
       // authoritative row.
       overlayRef.current.delete(id);
@@ -304,10 +276,7 @@ export function MyTasksView() {
     }
   }
 
-  async function runApplyOps(
-    ops: ApplyOp[],
-    successMessage: string,
-  ): Promise<boolean> {
+  async function runApplyOps(ops: ApplyOp[], successMessage: string): Promise<boolean> {
     if (!ops.length) return false;
     setBusy(true);
     try {
@@ -413,27 +382,19 @@ export function MyTasksView() {
     const ids = [...selectedOnPage];
     clearSelection();
     if (await trashByIds(ids))
-      toast.success(
-        `${ids.length} ${ids.length === 1 ? "task" : "tasks"} moved to Trash`,
-        { description: "Restore from Trash within 15 days." },
-      );
+      toast.success(`${ids.length} ${ids.length === 1 ? "task" : "tasks"} moved to Trash`, {
+        description: "Restore from Trash within 15 days.",
+      });
   }
   async function scopeTrash() {
     if (!confirm || confirm.kind !== "scope") return;
     setBusy(true);
     try {
-      await mutateTodoRequest(
-        `/api/todos?view=all${filterSuffix}`,
-        "DELETE",
-        { scope: true },
-      );
-      toast.success(
-        `${confirm.count} ${confirm.count === 1 ? "task" : "tasks"} moved to Trash`,
-        {
-          description:
-            "Everything matching the current search and filters. Restore from Trash within 15 days.",
-        },
-      );
+      await mutateTodoRequest(`/api/todos?view=all${filterSuffix}`, "DELETE", { scope: true });
+      toast.success(`${confirm.count} ${confirm.count === 1 ? "task" : "tasks"} moved to Trash`, {
+        description:
+          "Everything matching the current search and filters. Restore from Trash within 15 days.",
+      });
     } catch (cause) {
       toast.error("Could not move tasks to Trash", {
         description: cause instanceof Error ? cause.message : "Try again.",
@@ -548,12 +509,7 @@ export function MyTasksView() {
           className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-destructive/10 px-3 py-2.5 text-sm text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_30%,transparent)]"
         >
           <p>{loadError}</p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void invalidateTodos()}
-          >
+          <Button type="button" variant="outline" size="sm" onClick={() => void invalidateTodos()}>
             Retry
           </Button>
         </div>
@@ -561,22 +517,27 @@ export function MyTasksView() {
     }
     if (loading) {
       return (
-        <div
-          className="space-y-2 py-2"
-          role="status"
-          aria-label="Loading your tasks"
-        >
+        <div className="space-y-2 py-2" role="status" aria-label="Loading your tasks">
           <span className="sr-only">Loading your tasks…</span>
           {view === "board" ? (
             <div className="flex flex-col gap-3">
               {Array.from({ length: 3 }, (_, group) => (
                 <div key={group} className="rounded-2xl border border-border bg-card p-3">
-                  <div className="mb-3 flex items-center gap-2"><Skeleton shape="circle" width={8} /><Skeleton width={92} height={13} /></div>
-                  <div className="flex flex-col gap-2">{Array.from({ length: group === 1 ? 3 : 2 }, (_, row) => <Skeleton key={row} height={44} className="rounded-lg" />)}</div>
+                  <div className="mb-3 flex items-center gap-2">
+                    <Skeleton shape="circle" width={8} />
+                    <Skeleton width={92} height={13} />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    {Array.from({ length: group === 1 ? 3 : 2 }, (_, row) => (
+                      <Skeleton key={row} height={44} className="rounded-lg" />
+                    ))}
+                  </div>
                 </div>
               ))}
             </div>
-          ) : Array.from({ length: 6 }, (_, row) => <Skeleton key={row} height={56} />)}
+          ) : (
+            Array.from({ length: 6 }, (_, row) => <Skeleton key={row} height={56} />)
+          )}
         </div>
       );
     }
@@ -685,19 +646,11 @@ export function MyTasksView() {
         meta={<span>{weekdayDate(today)}</span>}
         actions={
           <>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setGroupsOpen(true)}
-            >
+            <Button type="button" variant="outline" onClick={() => setGroupsOpen(true)}>
               <PlainIcon name="folder" size={14} /> Groups
             </Button>
             {aiEnabled && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setAiOpen(true)}
-              >
+              <Button type="button" variant="outline" onClick={() => setAiOpen(true)}>
                 <PlainIcon name="sparkles" size={14} /> AI
               </Button>
             )}
@@ -748,9 +701,7 @@ export function MyTasksView() {
                 dueDate: selectedDate,
                 priority: "normal",
                 groupId:
-                  filters.group !== "all" && filters.group !== "ungrouped"
-                    ? filters.group
-                    : null,
+                  filters.group !== "all" && filters.group !== "ungrouped" ? filters.group : null,
                 subtasks: [],
               })
             }
@@ -770,7 +721,7 @@ export function MyTasksView() {
                   aria-label={`Remove ${entry.key} filter`}
                 >
                   {entry.key === "group" && entry.value !== "ungrouped"
-                    ? groupName(entry.value) ?? "Group"
+                    ? (groupName(entry.value) ?? "Group")
                     : entry.label}
                   <span aria-hidden="true">×</span>
                 </button>
@@ -802,9 +753,7 @@ export function MyTasksView() {
                 setNewDate(selectedDate);
                 setRescheduling({ mode: "bulk" });
               }}
-              onTrash={() =>
-                setConfirm({ kind: "selected", count: selectedOnPage.length })
-              }
+              onTrash={() => setConfirm({ kind: "selected", count: selectedOnPage.length })}
               onScopeTrash={
                 view === "board" && boardTotal > 0
                   ? () => setConfirm({ kind: "scope", count: boardTotal })
@@ -816,9 +765,7 @@ export function MyTasksView() {
           {body}
         </main>
 
-        <aside
-          className="hidden min-w-0 flex-col gap-4 @5xl/mt-page:col-start-2 @5xl/mt-page:row-start-1 @5xl/mt-page:flex @5xl/mt-page:sticky @5xl/mt-page:top-4"
-        >
+        <aside className="hidden min-w-0 flex-col gap-4 @5xl/mt-page:col-start-2 @5xl/mt-page:row-start-1 @5xl/mt-page:flex @5xl/mt-page:sticky @5xl/mt-page:top-4">
           <section
             className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]"
             aria-label="Task calendar"
@@ -868,9 +815,7 @@ export function MyTasksView() {
             priority: "normal",
             status: "todo",
             groupId:
-              filters.group !== "all" && filters.group !== "ungrouped"
-                ? filters.group
-                : null,
+              filters.group !== "all" && filters.group !== "ungrouped" ? filters.group : null,
             subtasks: [],
             version: 1,
             deletedAt: null,
@@ -880,11 +825,9 @@ export function MyTasksView() {
           onSave={async (draft) => createTask(draft)}
           onCreateGroup={async (name) => {
             try {
-              const group = await mutateTodoRequest<{ id: string }>(
-                "/api/todos/groups",
-                "POST",
-                { name },
-              );
+              const group = await mutateTodoRequest<{ id: string }>("/api/todos/groups", "POST", {
+                name,
+              });
               return group?.id ?? null;
             } catch {
               return null;
@@ -906,11 +849,9 @@ export function MyTasksView() {
           }}
           onCreateGroup={async (name) => {
             try {
-              const group = await mutateTodoRequest<{ id: string }>(
-                "/api/todos/groups",
-                "POST",
-                { name },
-              );
+              const group = await mutateTodoRequest<{ id: string }>("/api/todos/groups", "POST", {
+                name,
+              });
               return group?.id ?? null;
             } catch {
               return null;
@@ -1012,11 +953,7 @@ export function MyTasksView() {
               } else {
                 const task = rescheduling.task;
                 setRescheduling(null);
-                void patchTask(
-                  task,
-                  { dueDate: newDate },
-                  `Rescheduled to ${longDate(newDate)}`,
-                );
+                void patchTask(task, { dueDate: newDate }, `Rescheduled to ${longDate(newDate)}`);
               }
             }}
           >

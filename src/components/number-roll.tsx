@@ -48,7 +48,11 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 // Without `locales`, the server and the visitor's browser can format the same number differently ("$29" in Node,
 // "US$29" in an en-GB browser) and hydration would fail. So the server render and the hydrating render share one
@@ -56,7 +60,11 @@ const useReducedMotion = () =>
 const HYDRATION_LOCALE = "en-US";
 const subscribeNothing = () => () => {};
 const useHydrated = () =>
-  React.useSyncExternalStore(subscribeNothing, () => true, () => false);
+  React.useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
 
 /** Digits are keyed by their place counted from the right, so the units column stays the units column. */
 function columns(text: string): Column[] {
@@ -78,7 +86,19 @@ function columns(text: string): Column[] {
 }
 
 // Memoised: a parent that re-renders with the same number doesn't rebuild the strips.
-const Digit = React.memo(function Digit({ digit, trend, duration, reduced, rollIn }: { digit: number; trend: number; duration: number; reduced: boolean; rollIn: boolean }) {
+const Digit = React.memo(function Digit({
+  digit,
+  trend,
+  duration,
+  reduced,
+  rollIn,
+}: {
+  digit: number;
+  trend: number;
+  duration: number;
+  reduced: boolean;
+  rollIn: boolean;
+}) {
   // Where the strip starts: a digit that arrives after the first paint rolls in from 0. The strip's position from then on
   // lives in a ref and goes straight to the element, so a roll never re-renders and React never undoes the rebase below.
   const [start] = React.useState(() => MIDDLE + (rollIn ? 0 : digit));
@@ -105,7 +125,9 @@ const Digit = React.memo(function Digit({ digit, trend, duration, reduced, rollI
       return;
     }
     const up = trend > 0 || (trend === 0 && digit > showing);
-    let target = up ? current + ((digit - showing + 10) % 10) : current - ((showing - digit + 10) % 10);
+    let target = up
+      ? current + ((digit - showing + 10) % 10)
+      : current - ((showing - digit + 10) % 10);
     // Values arriving faster than a roll (a progress percent) never let it re-centre, so before it runs off the strip,
     // jump the strip back by whole sets mid-roll (it looks identical) and roll on from there.
     if (target < 10 || target > SETS * 10 - 11) {
@@ -114,7 +136,9 @@ const Digit = React.memo(function Digit({ digit, trend, duration, reduced, rollI
       if (strip?.offsetHeight) {
         let visual = current;
         try {
-          visual = -new DOMMatrixReadOnly(getComputedStyle(strip).transform).m42 / (strip.offsetHeight / (SETS * 10));
+          visual =
+            -new DOMMatrixReadOnly(getComputedStyle(strip).transform).m42 /
+            (strip.offsetHeight / (SETS * 10));
         } catch {}
         strip.style.transition = "none";
         strip.style.transform = `translateY(${(-(visual - shift) * 100) / (SETS * 10)}%)`;
@@ -152,7 +176,9 @@ const Digit = React.memo(function Digit({ digit, trend, duration, reduced, rollI
 function Place({ enter, children }: { enter: boolean; children: React.ReactNode }) {
   const [entering] = React.useState(enter);
   return (
-    <span className={`inline-block ${entering ? "[clip-path:inset(0)] animate-[ui-col-in_500ms_cubic-bezier(0.16,1,0.3,1)_both]" : ""}`}>
+    <span
+      className={`inline-block ${entering ? "[clip-path:inset(0)] animate-[ui-col-in_500ms_cubic-bezier(0.16,1,0.3,1)_both]" : ""}`}
+    >
       {children}
     </span>
   );
@@ -160,7 +186,18 @@ function Place({ enter, children }: { enter: boolean; children: React.ReactNode 
 
 const NOTHING_NEW: ReadonlySet<string> = new Set();
 
-export function NumberRoll({ value, format, locales, prefix = "", suffix = "", from, duration = 900, direction, className = "", ...props }: NumberRollProps) {
+export function NumberRoll({
+  value,
+  format,
+  locales,
+  prefix = "",
+  suffix = "",
+  from,
+  duration = 900,
+  direction,
+  className = "",
+  ...props
+}: NumberRollProps) {
   const reduced = useReducedMotion();
   const [shown, setShown] = React.useState(from ?? value);
 
@@ -173,14 +210,30 @@ export function NumberRoll({ value, format, locales, prefix = "", suffix = "", f
   const hydrated = useHydrated();
   const locale = locales ?? (hydrated ? undefined : HYDRATION_LOCALE);
   const localeKey = String(locale);
-  const formatter = React.useMemo(() => new Intl.NumberFormat(locale, format), [localeKey, format && JSON.stringify(format)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const formatKey = format ? JSON.stringify(format) : "";
+  const formatter = React.useMemo(
+    () => new Intl.NumberFormat(locale, format),
+    // Keys, not identities: localeKey stays stable across hydration and formatKey
+    // avoids rebuilding the formatter when the caller passes an inline literal.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [localeKey, formatKey],
+  );
   const text = `${prefix}${formatter.format(shown)}${suffix}`;
   const cols = React.useMemo(() => columns(text), [text]);
 
   // What changed since the last number: places that are new (they slide open and roll in from 0), places that are gone
   // (they fold away) and which way it moved. Worked out while rendering, from the last columns kept in state.
   // A change of locale (the visitor's taking over after hydration) isn't a change of number, so it swaps in place.
-  const [last, setLast] = React.useState({ text, cols, shown, localeKey, snap: false, moved: 0, entering: NOTHING_NEW, leaving: [] as Column[] });
+  const [last, setLast] = React.useState({
+    text,
+    cols,
+    shown,
+    localeKey,
+    snap: false,
+    moved: 0,
+    entering: NOTHING_NEW,
+    leaving: [] as Column[],
+  });
   let view = last;
   if (last.text !== text || last.shown !== shown || last.localeKey !== localeKey) {
     const before = new Set(last.cols.map((c) => c.key));
@@ -193,7 +246,9 @@ export function NumberRoll({ value, format, locales, prefix = "", suffix = "", f
       localeKey,
       snap,
       moved: Math.sign(shown - last.shown),
-      entering: snap ? NOTHING_NEW : new Set(cols.filter((c) => !before.has(c.key)).map((c) => c.key)),
+      entering: snap
+        ? NOTHING_NEW
+        : new Set(cols.filter((c) => !before.has(c.key)).map((c) => c.key)),
       leaving: reduced || snap ? [] : last.cols.filter((c) => !after.has(c.key)),
     };
     setLast(view);
@@ -213,7 +268,10 @@ export function NumberRoll({ value, format, locales, prefix = "", suffix = "", f
       <span className="sr-only">{`${prefix}${formatter.format(value)}${suffix}`}</span>
       <span aria-hidden="true" className="inline-flex items-baseline whitespace-pre">
         {view.leaving.map((c) => (
-          <span key={`out-${c.key}`} className="inline-block [clip-path:inset(0)] animate-[ui-col-out_400ms_cubic-bezier(0.16,1,0.3,1)_forwards]">
+          <span
+            key={`out-${c.key}`}
+            className="inline-block [clip-path:inset(0)] animate-[ui-col-out_400ms_cubic-bezier(0.16,1,0.3,1)_forwards]"
+          >
             {c.char}
           </span>
         ))}
@@ -221,7 +279,17 @@ export function NumberRoll({ value, format, locales, prefix = "", suffix = "", f
           const isNew = view.entering.has(c.key);
           return (
             <Place key={c.key} enter={isNew && !still}>
-              {c.digit === null ? c.char : <Digit digit={c.digit} trend={trend} duration={duration} reduced={still} rollIn={isNew} />}
+              {c.digit === null ? (
+                c.char
+              ) : (
+                <Digit
+                  digit={c.digit}
+                  trend={trend}
+                  duration={duration}
+                  reduced={still}
+                  rollIn={isNew}
+                />
+              )}
             </Place>
           );
         })}

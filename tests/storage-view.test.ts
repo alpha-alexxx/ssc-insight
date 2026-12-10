@@ -34,10 +34,11 @@ test("a kind filter forces the flat listing, because the overview has no list to
     folder: null,
     kind: "documents",
   });
-  assert.deepEqual(
-    resolveStorageLocation({ view: "overview", kind: "pdf" }),
-    { view: "all", folder: null, kind: "pdf" },
-  );
+  assert.deepEqual(resolveStorageLocation({ view: "overview", kind: "pdf" }), {
+    view: "all",
+    folder: null,
+    kind: "pdf",
+  });
 });
 
 test("a recognised view without a filter resolves as itself", () => {
@@ -81,22 +82,18 @@ test("normaliseKindFilter canonicalises case and rejects junk", () => {
 });
 
 test("the URL carries the minimum: defaults are omitted, a folder drops the view key", () => {
-  assert.deepEqual(
-    storageLocationParams({ view: "overview", folder: null, kind: "all" }),
-    {},
-  );
-  assert.deepEqual(
-    storageLocationParams({ view: "all", folder: null, kind: "all" }),
-    { view: "all" },
-  );
-  assert.deepEqual(
-    storageLocationParams({ view: "recent", folder: null, kind: "images" }),
-    { view: "recent", kind: "images" },
-  );
-  assert.deepEqual(
-    storageLocationParams({ view: "folder", folder: "abc", kind: "pdf" }),
-    { folder: "abc", kind: "pdf" },
-  );
+  assert.deepEqual(storageLocationParams({ view: "overview", folder: null, kind: "all" }), {});
+  assert.deepEqual(storageLocationParams({ view: "all", folder: null, kind: "all" }), {
+    view: "all",
+  });
+  assert.deepEqual(storageLocationParams({ view: "recent", folder: null, kind: "images" }), {
+    view: "recent",
+    kind: "images",
+  });
+  assert.deepEqual(storageLocationParams({ view: "folder", folder: "abc", kind: "pdf" }), {
+    folder: "abc",
+    kind: "pdf",
+  });
 });
 
 test("a location round-trips through its own query params", () => {
