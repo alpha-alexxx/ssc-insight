@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { RotateCw } from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import { StatusButton, type ActionStatus } from "./status-button";
 import { encodeQr, type QrLevel } from "./live-qr-encode";
 
@@ -840,7 +840,7 @@ export function LiveQR({
         {onRefresh ? (
           <StatusButton
             status={refresh}
-            icon={<RotateCw />}
+            icon={<PlainIcon name="refresh" />}
             labels={{
               idle: text.refresh,
               pending: text.refreshing,

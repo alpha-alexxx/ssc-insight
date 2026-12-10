@@ -11,8 +11,6 @@ import { DropdownMenu, type MenuEntry } from "@/components/dropdown-menu";
 import { useExamScope } from "@/components/exam-context";
 import { Icon, PlainIcon } from "@/components/icon";
 import { useIconDrive } from "./icon-drive";
-import { ChevronsUpDownIcon } from "@animateicons/react/lucide";
-import type { IconHandle } from "@animateicons/react";
 import { LiquidNav } from "@/components/liquid-nav";
 import { Tooltip } from "@/components/tooltip";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -361,15 +359,6 @@ export function SidebarUserMenu({
   const scope = useExamScope();
   const queryClient = useQueryClient();
 
-  // The menu chevron plays while the menu is open and rests when it closes —
-  // a state-driven animation, so the icon is ref-controlled rather than
-  // hover-triggered (the package persists the end state until stopAnimation).
-  const chevronRef = useRef<IconHandle | null>(null);
-  useEffect(() => {
-    if (!reduced && menuOpen) chevronRef.current?.startAnimation();
-    else chevronRef.current?.stopAnimation();
-  }, [menuOpen, reduced]);
-
   const signOut = () => {
     setSigningOut(true);
     void authClient.signOut({ callbackURL: "/" });
@@ -430,7 +419,7 @@ export function SidebarUserMenu({
             </span>
           </span>
           <span className="shrink-0 pr-0.5 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100">
-            <ChevronsUpDownIcon ref={chevronRef} size={14} isAnimated={false} />
+            <Icon name="chevronsUpDown" size={14} animated={false} active={!reduced && menuOpen} />
           </span>
         </>
       )}

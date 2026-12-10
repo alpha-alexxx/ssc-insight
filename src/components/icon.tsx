@@ -57,6 +57,12 @@
 //   send-horizontal square-arrow-out-down-right square-arrow-out-up-right
 //   trending-down trending-up triangle-alert user-round wand-sparkles
 //   calendar-clock wrap-text chevrons-up-down
+//   2026-12 revamp additions (journal editor/players/moods, replacing direct
+//   lucide-react imports): bold italic heading-2 list-ordered quote code
+//   skip-back skip-forward volume-x volume-high captions maximize minimize
+//   picture-in-picture undo layout-template book-open chart-no-axes-combined
+//   annoyed wind sprout link
+//   HUGE additions: sad-01 smile volume-high panel-right
 // STATIC ONLY (no animated match anywhere):
 //   ban, circleSlash — plus the deliberate AI Canvas statics
 //   `compare` (GitCompare) and `storage` (Database).
@@ -128,16 +134,19 @@ import {
   MoreHorizontalIcon,
   MoreVerticalIcon,
   PanelLeftIcon,
+  PanelRightIcon,
   PauseIcon,
   PlayIcon,
   Refresh01Icon,
   Rocket01Icon,
+  Sad01Icon,
   SaveIcon,
   SearchIcon,
   Settings02Icon,
   Share01Icon,
   ShieldCheckIcon,
   SlidersHorizontalIcon,
+  SmileIcon,
   SparklesIcon,
   StarIcon,
   StopIcon,
@@ -150,17 +159,24 @@ import {
   TrophyIcon,
   UndoIcon,
   Upload01Icon,
+  VolumeHighIcon,
   WifiOff01Icon,
 } from "@animateicons/react/huge";
 
 // Lucide — meanings Huge's catalog does not carry.
 import {
+  AnnoyedIcon,
   BanIcon,
   BatteryMediumIcon,
+  BoldIcon,
+  BookOpenIcon,
   BrainIcon,
   CalendarClockIcon,
+  CaptionsIcon,
   ChartBarIncreasingIcon,
   ChartColumnIcon,
+  ChartNoAxesCombinedIcon,
+  ChevronsUpDownIcon,
   CircleCheckBigIcon,
   CircleQuestionMarkIcon,
   CircleSlashIcon,
@@ -168,30 +184,44 @@ import {
   ClipboardIcon,
   ClipboardListIcon,
   CloudIcon,
+  CodeIcon,
   FileCodeIcon,
   FileTextIcon,
   FolderOpenIcon,
   GaugeIcon,
   GitCompareArrowsIcon,
+  Heading2Icon,
+  ItalicIcon,
+  LayoutTemplateIcon,
+  LinkIcon,
   ListIcon,
+  ListOrderedIcon,
+  MaximizeIcon,
   MessageSquarePlusIcon,
   MessageSquareTextIcon,
+  MinimizeIcon,
   NotebookPenIcon,
+  PictureInPictureIcon,
   PinIcon,
   PinOffIcon,
   PlusIcon,
+  QuoteIcon,
   RotateCcwIcon,
   SendHorizontalIcon,
+  SkipBackIcon,
+  SkipForwardIcon,
+  SproutIcon,
   SquareArrowOutDownRightIcon,
   SquareArrowOutUpRightIcon,
   TrendingDownIcon,
   TrendingUpIcon,
   TriangleAlertIcon,
   UserRoundIcon,
+  VolumeXIcon,
   WandSparklesIcon,
+  WindIcon,
   WrapTextIcon,
 } from "@animateicons/react/lucide";
-import { LinkIcon } from "lucide-react";
 
 export type IconName =
   // navigation & views
@@ -203,6 +233,7 @@ export type IconName =
   | "help"
   | "menu"
   | "panelLeft"
+  | "panelRight"
   // themes
   | "sun"
   | "moon"
@@ -233,6 +264,31 @@ export type IconName =
   | "wand"
   | "thumbsUp"
   | "thumbsDown"
+  // editor & media (journal toolbar, players)
+  | "bold"
+  | "italic"
+  | "heading2"
+  | "listOrdered"
+  | "quote"
+  | "code"
+  | "skipBack"
+  | "skipForward"
+  | "volumeHigh"
+  | "volumeX"
+  | "captions"
+  | "maximize"
+  | "minimize"
+  | "pip"
+  | "undo"
+  | "layoutTemplate"
+  | "bookOpen"
+  | "chartNoAxesCombined"
+  // journal moods (faces & nature; labels carry the meaning)
+  | "smile"
+  | "sad"
+  | "annoyed"
+  | "wind"
+  | "sprout"
   // data & files
   | "download"
   | "upload"
@@ -318,6 +374,7 @@ export type IconName =
   | "cornerDownLeft"
   | "minus"
   | "chevronRight"
+  | "chevronsUpDown"
   | "chevronDown"
   | "chevronLeft"
   | "wrapText"
@@ -359,6 +416,7 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   help: toIcon(CircleQuestionMarkIcon),
   menu: toIcon(Menu01Icon),
   panelLeft: toIcon(PanelLeftIcon),
+  panelRight: toIcon(PanelRightIcon),
   // themes
   sun: toIcon(Sun01Icon),
   moon: toIcon(Moon01Icon),
@@ -478,12 +536,38 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   chevronRight: toIcon(ChevronRightIcon),
   chevronDown: toIcon(ChevronDownIcon),
   chevronLeft: toIcon(ChevronLeftIcon),
+  chevronsUpDown: toIcon(ChevronsUpDownIcon),
   wrapText: toIcon(WrapTextIcon),
   compare: toIcon(GitCompareArrowsIcon),
   storage: toIcon(Database01),
   ban: toIcon(BanIcon),
   circleSlash: toIcon(CircleSlashIcon),
   link: toIcon(LinkIcon),
+  // editor & media
+  bold: toIcon(BoldIcon),
+  italic: toIcon(ItalicIcon),
+  heading2: toIcon(Heading2Icon),
+  listOrdered: toIcon(ListOrderedIcon),
+  quote: toIcon(QuoteIcon),
+  code: toIcon(CodeIcon),
+  skipBack: toIcon(SkipBackIcon),
+  skipForward: toIcon(SkipForwardIcon),
+  volumeHigh: toIcon(VolumeHighIcon),
+  volumeX: toIcon(VolumeXIcon),
+  captions: toIcon(CaptionsIcon),
+  maximize: toIcon(MaximizeIcon),
+  minimize: toIcon(MinimizeIcon),
+  pip: toIcon(PictureInPictureIcon),
+  undo: toIcon(UndoIcon),
+  layoutTemplate: toIcon(LayoutTemplateIcon),
+  bookOpen: toIcon(BookOpenIcon),
+  chartNoAxesCombined: toIcon(ChartNoAxesCombinedIcon),
+  // journal moods
+  smile: toIcon(SmileIcon),
+  sad: toIcon(Sad01Icon),
+  annoyed: toIcon(AnnoyedIcon),
+  wind: toIcon(WindIcon),
+  sprout: toIcon(SproutIcon),
 };
 
 export type IconTone =
@@ -693,58 +777,5 @@ export function PlainIcon({
       animated={animated}
       style={style}
     />
-  );
-}
-
-/* ------------------------------------------------------------------
- * TEMPORARY compat exports (DuotoneIcon / DuotoneTile).
- *
- * Used by not-yet-migrated components. Rendered on the new token set
- * (single-tone); removed with the legacy UI cleanup commit.
- * ------------------------------------------------------------------ */
-export function DuotoneIcon({
-  name,
-  size = 18,
-  tone = "ink",
-  className = "",
-  title,
-}: {
-  name: IconName;
-  size?: number;
-  tone?: IconTone;
-  className?: string;
-  title?: string;
-}) {
-  return <Icon name={name} size={size} tone={tone} className={className} title={title} />;
-}
-
-export function DuotoneTile({
-  name,
-  size = 22,
-  tile = "accent",
-  className = "",
-  title,
-}: {
-  name: IconName;
-  size?: number;
-  tile?: "accent" | "ink" | "paper";
-  className?: string;
-  title?: string;
-}) {
-  const wash =
-    tile === "accent"
-      ? "bg-accent text-accent-foreground"
-      : tile === "ink"
-        ? "bg-muted text-foreground"
-        : "bg-background text-foreground";
-  return (
-    <span
-      className={`inline-flex size-11 items-center justify-center rounded-2xl shadow-[inset_0_0_0_1px_var(--border)] ${wash} ${className}`}
-      aria-hidden={title ? undefined : true}
-      role={title ? "img" : undefined}
-      aria-label={title}
-    >
-      <Icon name={name} size={size} tone={tile === "accent" ? "primary" : "current"} />
-    </span>
   );
 }

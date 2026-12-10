@@ -12,7 +12,7 @@
  * ───────────────────────────────────────────────────────── */
 
 import * as React from "react";
-import { RotateCcw } from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import { NumberRoll } from "./number-roll";
 
 export type GenerationStatus = "generating" | "ready" | "error";
@@ -279,7 +279,7 @@ export function ErrorFace({ labels, onRetry }: { labels?: RevealLabels; onRetry?
           onClick={onRetry}
           className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-background px-3 text-[12.5px] font-medium text-foreground ring-1 ring-border transition-[background-color,scale] duration-150 hover:bg-accent active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          <RotateCcw className="size-3.5" aria-hidden="true" />
+          <PlainIcon name="rotateCcw" className="size-3.5" aria-hidden="true" />
           {labels?.retry ?? "Try again"}
         </button>
       )}

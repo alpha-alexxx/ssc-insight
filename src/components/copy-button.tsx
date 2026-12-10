@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Copy } from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import { TextMorph } from "./text-morph";
 import {
   EASE_OUT,
@@ -201,7 +201,7 @@ export function CopyButton({
             className="absolute inset-0 flex items-center justify-center"
             style={interactionIcon(state === "idle", reduced)}
           >
-            <Copy size={s.icon} strokeWidth={1.75} />
+            <PlainIcon name="copy" size={s.icon} strokeWidth={1.75} />
           </span>
           <span
             className="absolute inset-0 text-emerald-600 dark:text-emerald-400"

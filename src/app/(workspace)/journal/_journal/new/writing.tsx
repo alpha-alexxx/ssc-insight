@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import type { OverType, Theme } from "overtype";
-import { Bold, Italic, List, ListOrdered, Quote, Code, Heading2 } from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import { Button } from "@/components/button";
 const theme: Theme = {
   name: "journal",
@@ -194,15 +194,16 @@ export function JournalWriting({
         aria-label="Journal formatting"
         className="flex min-w-0 flex-wrap items-center gap-0.5 border-y border-border bg-card px-2 py-1.5 @min-[640px]/journal:px-4"
       >
-        {[
-          [Bold, "Bold", "**", "**"],
-          [Italic, "Italic", "_", "_"],
-          [Heading2, "Heading", "\n## ", ""],
-          [List, "Bulleted list", "\n- ", ""],
-          [ListOrdered, "Numbered list", "\n1. ", ""],
-          [Quote, "Quote", "\n> ", ""],
-        ].map(([Icon, label, before, after]) => {
-          const Glyph = Icon as typeof Bold;
+        {(
+          [
+            ["bold", "Bold", "**", "**"],
+            ["italic", "Italic", "_", "_"],
+            ["heading2", "Heading", "\n## ", ""],
+            ["list", "Bulleted list", "\n- ", ""],
+            ["listOrdered", "Numbered list", "\n1. ", ""],
+            ["quote", "Quote", "\n> ", ""],
+          ] as const
+        ).map(([glyphName, label, before, after]) => {
           return (
             <Button
               key={label as string}
@@ -214,7 +215,7 @@ export function JournalWriting({
               disabled={!ready || disabled}
               onClick={() => format(before as string, after as string)}
             >
-              <Glyph size={15} />
+              <PlainIcon name={glyphName} size={15} />
             </Button>
           );
         })}
@@ -230,7 +231,7 @@ export function JournalWriting({
             setSource(!source);
           }}
         >
-          <Code size={15} />
+          <PlainIcon name="code" size={15} />
         </Button>
         <select
           aria-label="Reading typeface"
