@@ -346,10 +346,10 @@ function BackupPreviewCard({
         </Button>
       </div>
       {importMode === "replace" && safetyDownloaded && (
-        <p className="mt-2 flex items-center gap-1.5 text-[13px] text-success">
+        <div className="mt-2 flex items-center gap-1.5 text-[13px] text-success">
           <PlainIcon name="check" size={13} tone="success" />
           Safety backup downloaded. Verify it before replacing this account.
-        </p>
+        </div>
       )}
     </div>
   );

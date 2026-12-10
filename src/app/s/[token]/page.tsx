@@ -141,7 +141,7 @@ export default async function SharedFilePage({ params }: { params: Promise<{ tok
                   {share.file.name}
                 </h1>
 
-                <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+                <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 px-1.5 py-px text-[10.5px] font-medium text-foreground">
                     <Icon name="lock" size={9} />
                     View only
@@ -160,7 +160,7 @@ export default async function SharedFilePage({ params }: { params: Promise<{ tok
                   ) : (
                     <span>No expiry</span>
                   )}
-                </p>
+                </div>
               </div>
             </div>
 
@@ -210,10 +210,10 @@ export default async function SharedFilePage({ params }: { params: Promise<{ tok
 
           {/* ── Provenance, one line ──────────────────────────────── */}
           <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border bg-muted/30 px-5 py-2.5 sm:px-6">
-            <p className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
               <Icon name="shield" size={11.5} className="shrink-0" />
               No account needed · The sender can revoke this link anytime
-            </p>
+            </div>
             <Link
               href="/"
               className="text-[11.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"

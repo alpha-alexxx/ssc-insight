@@ -658,10 +658,10 @@ export function LogMockFlow({
         </p>
       )}
 
-      <p className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
         <Icon name="info" size={13} className="shrink-0" />
         <span>Cross-checked against your exam pattern.</span>
-      </p>
+      </div>
     </div>
   );
 }

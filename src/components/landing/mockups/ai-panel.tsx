@@ -23,10 +23,10 @@ export function AiPanel() {
     <div className="flex w-full flex-col overflow-hidden rounded-[22px] bg-card text-[12px] text-foreground shadow-[inset_0_0_0_1px_var(--border)] sm:text-[13px]">
       <div className="flex items-start justify-between gap-3 border-b border-border px-[1em] py-[0.8em]">
         <div>
-          <p className="flex items-center gap-[0.4em] text-[1.1em] font-[450] text-foreground">
+          <div className="flex items-center gap-[0.4em] text-[1.1em] font-[450] text-foreground">
             <PlainIcon name="sparkles" size={14} tone="primary" />
             Your study coach
-          </p>
+          </div>
           <p className="mt-[0.15em] text-[0.78em] text-muted-foreground">
             Dashboard · Session-only conversation
           </p>

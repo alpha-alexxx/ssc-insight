@@ -385,7 +385,7 @@ export function PersonalTodos({
                 className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]"
                 aria-label="Tasks summary"
               >
-                <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <div className="flex items-center gap-2 text-sm font-medium text-foreground">
                   <PlainIcon name="report" size={14} className="text-primary" />
                   Tasks summary{" "}
                   <span className="text-xs font-normal text-muted-foreground">
@@ -397,7 +397,7 @@ export function PersonalTodos({
                     })}
                     )
                   </span>
-                </p>
+                </div>
                 <ul className="mt-3 divide-y divide-border text-xs">
                   {(
                     [
@@ -424,9 +424,9 @@ export function PersonalTodos({
               className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]"
               aria-label="Quick add"
             >
-              <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
                 <PlainIcon name="flash" size={14} className="text-primary" /> Quick add
-              </p>
+              </div>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {(
                   [
@@ -463,9 +463,9 @@ export function PersonalTodos({
               className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]"
               aria-label="Focus tools"
             >
-              <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
                 <PlainIcon name="target" size={14} className="text-primary" /> Focus tools
-              </p>
+              </div>
               <div className="mt-3 grid gap-2">
                 <a
                   href="/calendar"

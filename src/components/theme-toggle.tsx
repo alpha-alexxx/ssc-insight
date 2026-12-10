@@ -218,7 +218,13 @@ export function ThemeToggle({
   );
   const [picked, setPicked] = React.useState<Theme | null>(null);
   const [ready, setReady] = React.useState(false);
-  const theme = value ?? picked ?? saved ?? defaultValue;
+  // Hydration safety: a controlled `value` usually comes from next-themes'
+  // resolvedTheme, which is undefined on the server and the saved theme on the
+  // client's first render. Trusting it during hydration mismatches the server
+  // HTML (aria-label/aria-pressed flip), so the controlled value is ignored
+  // until `ready` (the frame-after-mount flag below); the default paints for
+  // at most a frame.
+  const theme = (ready ? value : undefined) ?? picked ?? saved ?? defaultValue;
   const resolved = theme === "system" ? (systemDark ? "dark" : "light") : theme;
   const dark = resolved === "dark";
   const rootRef = React.useRef<HTMLDivElement>(null);

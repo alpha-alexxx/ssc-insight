@@ -143,7 +143,6 @@ const isDynamicName = (name: string, line: string, match: string) => {
 };
 
 for (const file of files) {
-  const rel = relative(ROOT, file).replace(/\\/g, "/");
   const text = readFileSync(file, "utf8");
   if (file.endsWith(".css")) {
     for (const m of text.matchAll(VAR_DEF)) DEFINED.add(m[2]);
