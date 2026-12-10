@@ -1286,10 +1286,10 @@ function TodoAiComposerInner({
 
             {slim && !panel && (
               <div className="border-t border-border pt-3">
-                <p className={cn("flex items-center gap-1.5", fieldLabel)}>
+                <div className={cn("flex items-center gap-1.5", fieldLabel)}>
                   <PlainIcon name="flash" size={12} className="shrink-0 text-primary" />
                   Start from a template
-                </p>
+                </div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button
                     type="button"
@@ -1343,13 +1343,13 @@ function TodoAiComposerInner({
             )}
 
             <div className="flex flex-col gap-2.5 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-              <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+              <div className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
                 <PlainIcon name="info" size={15} className="mt-0.5 shrink-0" />
                 <span>
                   Uses your mock performance, study plan, and active tasks. Nothing is saved until
                   you approve.
                 </span>
-              </p>
+              </div>
 
               <div className="flex shrink-0 items-center gap-2">
                 {draft && !draft.needsDates && (

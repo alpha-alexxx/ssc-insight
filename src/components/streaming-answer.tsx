@@ -196,7 +196,7 @@ export function StreamingText({
       )}
 
       {status === "error" && (
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground animate-[ui-fade-in_300ms_ease-out_both]">
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground animate-[ui-fade-in_300ms_ease-out_both]">
           <Icon name="warning" size={14} className="size-3.5 shrink-0 text-red-500" />
           The answer was interrupted.
           {onRetry && (
@@ -208,7 +208,7 @@ export function StreamingText({
               Retry
             </button>
           )}
-        </p>
+        </div>
       )}
     </div>
   );

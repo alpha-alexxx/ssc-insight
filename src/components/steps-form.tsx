@@ -300,13 +300,13 @@ export function StepsForm({
         }}
       >
         <div className="overflow-hidden">
-          <p
+          <div
             role="alert"
             className="flex items-start gap-1.5 pt-2.5 text-[12.5px] leading-snug text-red-600 dark:text-red-400"
           >
             {error && <Icon name="warning" size={14} className="mt-px size-3.5 shrink-0" />}
             {error}
-          </p>
+          </div>
         </div>
       </div>
 
