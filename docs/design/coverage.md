@@ -6,15 +6,15 @@ Design reference: the user-provided `online_viewer_net.htm`. Review surface: loc
 
 | Surface or state | Design status | Integration status |
 | --- | --- | --- |
-| Today, formatting, templates and focus | Draft browser preview | Pending screen review |
-| Shared check-in, prompt browser and calendar | Draft browser preview | Pending screen review |
-| Timeline, search and collection management | Draft browser preview | Pending screen review |
-| Insights, sparse data and empty states | Draft browser preview | Pending screen review |
-| Letters, compose, sealed, due and opened | Draft browser preview | Pending screen review |
-| Loading, save error and conflict | Draft browser preview | Pending screen review |
-| Desktop, tablet and phone; light/dark | Draft browser preview | Pending screen review |
+| Today, formatting, templates and focus | R1 approved | Integrated; live data QA pending |
+| Shared check-in, prompt browser and calendar | R1 approved | Integrated; live data QA pending |
+| Timeline, search and collection management | R1 approved | Integrated; live data QA pending |
+| Insights, sparse data and empty states | R1 approved | Integrated; live data QA pending |
+| Letters, compose, sealed, due and opened | R1 approved | Integrated; live data QA pending |
+| Loading, save error and conflict | R1 approved | Integrated; live data QA pending |
+| Desktop, tablet and phone; light/dark | R1 approved | Integrated; prior preview evidence below |
 
-Functional decisions are approved in the chat plan. No journal screen revision has been approved yet. Backend work may proceed independently. Final comparison evidence and approval scope belong here before production integration is marked complete.
+Functional decisions were approved in the chat plan. The R1 browser preview was subsequently approved on 10 December 2026; see the integration record below.
 
 ## Browser review revision R1 — 10 December 2026
 
@@ -30,4 +30,8 @@ Observed verification:
 - No JavaScript page errors reported in the exercised flows. Axe found one contrast failure on the existing sidebar's `.text-[8px]` brand caption, with additional incomplete checks requiring manual review. This is not a full accessibility pass.
 - Typecheck passed; all 1,023 tests passed; lint completed with zero errors and 14 existing warnings outside the preview. The Impeccable detector returned no findings for the preview entry and scenario fixture. Code graph updated.
 
-Approval status: **R1 ready for screen review; not approved for production integration**. Remaining verification includes all six palettes, full keyboard/reduced-motion coverage, collection CRUD, complete letter lifecycle, and authenticated service/migration checks on a disposable QA branch. Backend changes inherited from the previous task have not been deployed or applied to a database by this continuation.
+Approval status: **R1 explicitly approved by the user on 10 December 2026** ("i approve", following the request to integrate R1 into `/journal`). Scope: the existing R1 journal screens and workspace presentation.
+
+Integration: `journal/page.tsx` now renders `JournalRouteV2`, parses date/collection/view links using the shared location parser, and prefetches the selected day, collections, letters, and both summary ranges using client query keys. `workspace-chrome.tsx` enables the existing immersive `AppFrame` for Journal and removes its ordinary width wrapper. Journal is exempt from exam selection gating. Its route loading boundary follows the new canvas geometry. Preview fixture data is never mounted in the authenticated route.
+
+Remaining verification includes all six palettes, full keyboard/reduced-motion coverage, collection CRUD, complete letter lifecycle, and authenticated service/migration checks on a disposable QA branch. The configured Neon database was unreachable during integration verification (`prisma migrate status`: P1001), so no migration or data change was applied. Local browser requests without a session redirected to sign-in. These environment limits do not imply live data verification or deployment.

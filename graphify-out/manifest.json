@@ -1836,9 +1836,9 @@
     "semantic_hash": ""
   },
   "src/components/shared/empty-scope-notice.tsx": {
-    "mtime": 1796013479.8115156,
-    "seen": 1796074587.265903,
-    "ast_hash": "95541d17a34f12fdbff9a3ae3ba9a92f",
+    "mtime": 1796880496.681621,
+    "seen": 1796906407.9744222,
+    "ast_hash": "ba7850de633098b7c37f746fa24a3dd6",
     "semantic_hash": ""
   },
   "src/components/shared/plan/plan-shared.tsx": {
@@ -2124,9 +2124,9 @@
     "semantic_hash": "a046fe1157d155e98af788d9f3375e71"
   },
   "src/components/workspace-chrome.tsx": {
-    "mtime": 1796748473.1469634,
-    "seen": 1796749837.3613892,
-    "ast_hash": "1683a9c295c4c1db54eea2828cb54a2c",
+    "mtime": 1796880107.4593396,
+    "seen": 1796880454.4374628,
+    "ast_hash": "9e35a7e0cb9f45f0be9c16795262fc43",
     "semantic_hash": ""
   },
   "src/components/workspace-command-palette.tsx": {
@@ -3156,21 +3156,21 @@
     "semantic_hash": ""
   },
   "DESIGN.md": {
-    "mtime": 1796825451.292052,
-    "seen": 1796825529.414824,
-    "ast_hash": "9e34e96dcb5b0f2a6a4e1112264e0180",
+    "mtime": 1796880473.306834,
+    "seen": 1796906408.0355225,
+    "ast_hash": "2ad944eebc319aaa3dd109c856726035",
     "semantic_hash": ""
   },
   "PRODUCT.md": {
-    "mtime": 1796835899.2451892,
-    "seen": 1796836882.4617136,
-    "ast_hash": "c8984a1cce017d76443c1fb8b11307a6",
+    "mtime": 1796880398.8311343,
+    "seen": 1796880454.563825,
+    "ast_hash": "9c6a7e3480b6698b2c52744b86cc8cc2",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796878686.6443634,
-    "seen": 1796878777.049425,
-    "ast_hash": "e0c1bd48e615cb18d16f1b1d07424ab6",
+    "mtime": 1796880398.8211255,
+    "seen": 1796880454.5638492,
+    "ast_hash": "9684954d639d17094b5c3ce6377521b8",
     "semantic_hash": ""
   },
   "public/landing/ink-books.png": {
@@ -5070,15 +5070,15 @@
     "semantic_hash": ""
   },
   "src/app/(workspace)/journal/loading.tsx": {
-    "mtime": 1796821690.1323283,
-    "seen": 1796824524.9342563,
-    "ast_hash": "dadb947f00a665045c7e4d0d12d1edff",
+    "mtime": 1796880169.1729484,
+    "seen": 1796880454.2875803,
+    "ast_hash": "fcfa019a6a3d776186bb8c4e8a3aa398",
     "semantic_hash": ""
   },
   "src/app/(workspace)/journal/page.tsx": {
-    "mtime": 1796747695.193556,
-    "seen": 1796749837.2761934,
-    "ast_hash": "8a07ea8f677f5e8cb4ffbe217a559faa",
+    "mtime": 1796905719.7148378,
+    "seen": 1796906407.9204187,
+    "ast_hash": "e68810245ef8d95c09c245dbdc448646",
     "semantic_hash": ""
   },
   "src/app/api/journal/capsules/route.ts": {
@@ -5256,9 +5256,9 @@
     "semantic_hash": ""
   },
   "docs/design/coverage.md": {
-    "mtime": 1796835326.708021,
-    "seen": 1796836882.4617188,
-    "ast_hash": "b44fadca37f65bd44601dd0b77a45cfb",
+    "mtime": 1796880473.3038175,
+    "seen": 1796906408.035985,
+    "ast_hash": "cca1465e1c0d0cf0906a4fca004bfd0a",
     "semantic_hash": ""
   },
   ".playwright-mcp/page-2026-12-09T16-07-33-470Z.yml": {
@@ -5285,12 +5285,6 @@
     "ast_hash": "64154b7f719742789b3e1c20d9c3b42d",
     "semantic_hash": ""
   },
-  "src/app/(workspace)/journal/_journal/new/route.tsx": {
-    "mtime": 1796842911.7784846,
-    "seen": 1796878776.929432,
-    "ast_hash": "9c68ebf495da508cea3c7c8cbdd13075",
-    "semantic_hash": ""
-  },
   "src/app/(workspace)/journal/_journal/new/use-drafts.ts": {
     "mtime": 1796839514.5713208,
     "seen": 1796878776.9294336,
@@ -5304,9 +5298,9 @@
     "semantic_hash": ""
   },
   "src/app/(workspace)/journal/_journal/new/workspace.tsx": {
-    "mtime": 1796878667.820711,
-    "seen": 1796878776.9295955,
-    "ast_hash": "021e81cc3ef753a09322b840e9172148",
+    "mtime": 1796880169.1739595,
+    "seen": 1796880454.2868593,
+    "ast_hash": "8fccb52fff528b3ae1550e0b746a7170",
     "semantic_hash": ""
   },
   "src/app/(workspace)/journal/_journal/new/writing.tsx": {
@@ -5415,6 +5409,12 @@
     "mtime": 1796838600.0562234,
     "seen": 1796878777.039177,
     "ast_hash": "e3486d00e78bbe309bf063770d5b8e5d",
+    "semantic_hash": ""
+  },
+  "src/app/(workspace)/journal/_journal/new/journal-route-v2.tsx": {
+    "mtime": 1796842911.7784846,
+    "seen": 1796906407.918928,
+    "ast_hash": "9c68ebf495da508cea3c7c8cbdd13075",
     "semantic_hash": ""
   },
   "package-lock.json": {
