@@ -19,7 +19,7 @@ function code(text: string) {
 
 const view = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
 const composer = code(source("src/components/prompt-composer.tsx"));
-const answer = code(source("src/app/(workspace)/ask/_ask/AskMessage.tsx"));
+const answer = code(source("src/app/(workspace)/ask/_ask/ask-message.tsx"));
 const page = code(source("src/app/(workspace)/ask/page.tsx"));
 
 test("the root fills the viewport below the app header", () => {

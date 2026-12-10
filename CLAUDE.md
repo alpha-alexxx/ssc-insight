@@ -11,6 +11,7 @@ SSC Insight is a private SSC CGL Tier 2 mock tracker. It records full, sectional
 Authoritative docs — read the relevant one before changing its area:
 
 - `README.md` — Neon/Vercel setup, environment variables, migrations, verification scripts.
+- `docs/engineering-playbook.md` — naming, file organization, boundaries, review standards (the consolidated convention source).
 
 ### Design before code (2026-12-09)
 
@@ -51,8 +52,8 @@ Rules:
 
 ```bash
 npm ci                 # install; postinstall runs prisma generate
-npm run dev            # next dev --webpack --hostname 0.0.0.0
-npm run build          # prisma generate && next build --webpack
+npm run dev            # next dev --hostname 0.0.0.0 (Turbopack)
+npm run build          # prisma generate && next build (Turbopack)
 npm run start          # production server
 npm run typecheck      # tsc --noEmit
 npm run lint           # eslint .
@@ -69,7 +70,7 @@ npx tsx --test tests/backup.test.ts
 npx tsx --test --test-name-pattern "legacy v1" tests/backup.test.ts
 ```
 
-Use Node 22.20+ (CI uses Node 22). The project intentionally uses webpack, not Turbopack.
+Use Node 22.20+ (CI uses Node 22). The project uses Next's default Turbopack bundler (the old `--webpack` flags were removed in `4e1ca57` for faster builds).
 
 CI (`.github/workflows/ci.yml`) runs: `npm ci`, `npx prisma generate`, `npx next typegen`, `typecheck`, `lint`, `test`, `build`.
 
