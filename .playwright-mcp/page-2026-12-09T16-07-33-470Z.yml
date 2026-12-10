@@ -1,0 +1,177 @@
+- generic [ref=e2]:
+  - complementary "Primary" [ref=e3]:
+    - generic [ref=e4]:
+      - generic [ref=e5]:
+        - generic [ref=e6]: J
+        - generic [ref=e7]:
+          - text: Journal
+          - generic [ref=e8]: Private workspace
+      - button "Write today Wed 9" [ref=e9] [cursor=pointer]:
+        - generic [ref=e10]: Write today
+        - generic [ref=e14]: Wed 9
+      - button "Search or jump to" [ref=e15] [cursor=pointer]:
+        - generic [ref=e20]: Search or jump to…
+        - generic [ref=e21]: Ctrl
+        - generic [ref=e22]: K
+      - navigation "Views" [ref=e23]:
+        - button "Today" [ref=e24] [cursor=pointer]
+        - button "Timeline" [ref=e28] [cursor=pointer]
+        - button "Insights" [ref=e32] [cursor=pointer]
+        - button "Letters 1" [ref=e37] [cursor=pointer]:
+          - text: Letters
+          - generic [ref=e42]: "1"
+      - generic [ref=e43]: Journals
+      - generic [ref=e44]:
+        - button "Personal" [ref=e45] [cursor=pointer]
+        - button "Work" [ref=e47] [cursor=pointer]
+        - button "Gratitude" [ref=e49] [cursor=pointer]
+      - generic [ref=e51]:
+        - generic [ref=e57]:
+          - generic [ref=e58]: Encrypted on your account
+          - text: Only you can read your entries. Never sent to AI.
+        - generic [ref=e59]:
+          - generic [ref=e60]: J
+          - generic [ref=e61]:
+            - generic [ref=e62]: Personal workspace
+            - text: Journal date · IST
+          - button "Toggle theme" [ref=e63] [cursor=pointer]
+  - generic [ref=e66]:
+    - banner [ref=e67]:
+      - button "Toggle sidebar" [ref=e68] [cursor=pointer]
+      - generic [ref=e71]:
+        - generic [ref=e72]: Personal
+        - generic [ref=e74]: /
+        - generic [ref=e75]: Wed 9 Dec
+      - status [ref=e76]:
+        - generic [ref=e78]: Saved · just now
+      - button "Save" [disabled] [ref=e79]
+      - button "Templates" [ref=e81] [cursor=pointer]
+      - button "Private & encrypted" [ref=e86] [cursor=pointer]
+      - button "Focus mode" [ref=e95] [cursor=pointer]
+      - button "Toggle check-in panel" [ref=e98] [cursor=pointer]
+      - button "More actions" [ref=e101] [cursor=pointer]
+    - generic [ref=e106]:
+      - generic [ref=e108]:
+        - generic [ref=e109]:
+          - generic [ref=e110]:
+            - generic [ref=e111]: Today
+            - heading "Wednesday, 9 December 2026" [level=1] [ref=e112]
+          - generic [ref=e113]:
+            - button "Previous day" [ref=e114] [cursor=pointer]
+            - button "Next day" [disabled] [ref=e117]
+        - toolbar "Formatting" [ref=e120]:
+          - combobox "Text style" [ref=e121]:
+            - option "Paragraph" [selected]
+            - option "Heading"
+            - option "Subheading"
+            - option "Quote"
+          - button "Bold" [ref=e123] [cursor=pointer]
+          - button "Italic" [ref=e126] [cursor=pointer]
+          - button "Underline" [ref=e129] [cursor=pointer]
+          - button "Bulleted list" [ref=e133] [cursor=pointer]
+          - button "Numbered list" [ref=e136] [cursor=pointer]
+          - button "Divider" [ref=e139] [cursor=pointer]
+          - group "Typeface" [ref=e142]:
+            - button "Serif" [pressed] [ref=e143] [cursor=pointer]
+            - button "Sans" [ref=e144] [cursor=pointer]
+            - button "Mono" [ref=e145] [cursor=pointer]
+        - article [ref=e146]:
+          - textbox "Entry title" [ref=e147]:
+            - /placeholder: Untitled entry
+          - generic [ref=e148]:
+            - button "Personal" [ref=e149] [cursor=pointer]
+            - button "Happy" [ref=e153] [cursor=pointer]
+            - button "8/10" [ref=e158] [cursor=pointer]
+            - button "Tag" [ref=e161] [cursor=pointer]
+          - generic [ref=e164]:
+            - textbox "Journal entry" [ref=e165]: What’s on your mind? Start typing, or begin with a template.
+            - generic:
+              - generic [ref=e166]: Start with a template
+              - generic [ref=e167]:
+                - button "Daily reflection" [ref=e168] [cursor=pointer]
+                - button "Morning intentions" [ref=e172] [cursor=pointer]
+                - button "Gratitude list" [ref=e177] [cursor=pointer]
+                - button "Weekly review" [ref=e181] [cursor=pointer]
+                - button "Decision" [ref=e186] [cursor=pointer]
+                - button "All templates" [ref=e191] [cursor=pointer]
+      - generic [ref=e192]:
+        - generic [ref=e193]:
+          - generic [ref=e198]: End-to-end encrypted
+          - generic [ref=e200]: Never sent to AI
+        - generic [ref=e201]:
+          - generic [ref=e202]: Empty page
+          - generic [ref=e204]: —
+          - generic [ref=e206]: 0 / 20,000
+  - complementary "Reflection tools" [ref=e208]:
+    - generic [ref=e209]:
+      - tablist [ref=e210]:
+        - tab "Check-in" [selected] [ref=e211] [cursor=pointer]
+        - tab "Prompt" [ref=e212] [cursor=pointer]
+        - tab "Calendar" [ref=e213] [cursor=pointer]
+        - button "Close panel" [ref=e214] [cursor=pointer]
+      - tabpanel [ref=e218]:
+        - generic [ref=e219]:
+          - text: Daily check-in
+          - generic [ref=e220]: Optional
+          - generic [ref=e221]: 4 of 5
+        - paragraph [ref=e222]: About thirty seconds. Skip anything you like.
+        - generic [ref=e223]:
+          - generic [ref=e224]:
+            - heading "How are you feeling?" [level=3] [ref=e225]
+            - button "Clear" [ref=e226] [cursor=pointer]
+          - generic [ref=e227]:
+            - button "Happy" [pressed] [ref=e228] [cursor=pointer]
+            - button "Calm" [ref=e233] [cursor=pointer]
+            - button "Hopeful" [ref=e239] [cursor=pointer]
+            - button "Neutral" [ref=e245] [cursor=pointer]
+            - button "Tired" [ref=e249] [cursor=pointer]
+            - button "Anxious" [ref=e253] [cursor=pointer]
+            - button "Sad" [ref=e258] [cursor=pointer]
+            - button "Frustrated" [ref=e263] [cursor=pointer]
+        - generic [ref=e269]:
+          - generic [ref=e270]:
+            - heading "How was your day?" [level=3] [ref=e271]
+            - button "Clear" [ref=e272] [cursor=pointer]
+          - generic [ref=e273]:
+            - generic [ref=e274]: "8"
+            - generic [ref=e275]: / 10
+            - generic [ref=e276]: Great
+          - slider "How was your day, 0 to 10" [ref=e278] [cursor=pointer]: "8"
+          - generic [ref=e279]:
+            - generic [ref=e280]: 0 · Difficult
+            - generic [ref=e281]: 10 · Wonderful
+        - generic [ref=e282]:
+          - generic [ref=e283]:
+            - heading "Energy" [level=3] [ref=e284]
+            - generic [ref=e285]:
+              - button "Low" [ref=e286] [cursor=pointer]
+              - button "Steady" [pressed] [ref=e287] [cursor=pointer]
+              - button "High" [ref=e288] [cursor=pointer]
+          - generic [ref=e289]:
+            - heading "Sleep" [level=3] [ref=e290]
+            - generic [ref=e291]:
+              - button "Less sleep" [ref=e292] [cursor=pointer]
+              - status [ref=e294]: 7 h
+              - button "More sleep" [ref=e295] [cursor=pointer]
+        - generic [ref=e298]:
+          - heading "What shaped your day?" [level=3] [ref=e300]
+          - generic [ref=e301]:
+            - button "Work" [ref=e302] [cursor=pointer]
+            - button "Family" [ref=e303] [cursor=pointer]
+            - button "Friends" [ref=e304] [cursor=pointer]
+            - button "Exercise" [ref=e305] [cursor=pointer]
+            - button "Sleep" [ref=e306] [cursor=pointer]
+            - button "Health" [ref=e307] [cursor=pointer]
+            - button "Money" [ref=e308] [cursor=pointer]
+            - button "Learning" [ref=e309] [cursor=pointer]
+            - button "Rest" [ref=e310] [cursor=pointer]
+            - button "Weather" [ref=e311] [cursor=pointer]
+        - generic [ref=e312]:
+          - generic [ref=e313]: One thing you’re grateful for
+          - textbox "One thing you’re grateful for" [ref=e314]:
+            - /placeholder: Something small counts
+      - generic [ref=e316]:
+        - generic [ref=e321]:
+          - generic [ref=e322]: A letter to future you
+          - text: Sealed until a date you choose
+        - button "Write" [ref=e323] [cursor=pointer]
