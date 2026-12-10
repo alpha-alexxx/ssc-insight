@@ -44,7 +44,7 @@ const panels = code(source("src/app/(workspace)/ask/_ask/ask-tool-panels.tsx"));
 const composer = code(source("src/components/prompt-composer.tsx"));
 const todos = code(source("src/components/shared/tasks/ai-composer.tsx"));
 const mock = code(source("src/components/shared/ai/log-mock-flow.tsx"));
-const answer = code(source("src/app/(workspace)/ask/_ask/AskMessage.tsx"));
+const answer = code(source("src/app/(workspace)/ask/_ask/ask-message.tsx"));
 const rewrite = code(source("src/app/api/ai/rewrite/route.ts"));
 
 test("one composer, one field, one Send, for every mode", () => {

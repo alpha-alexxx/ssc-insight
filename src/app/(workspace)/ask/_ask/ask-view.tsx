@@ -48,7 +48,7 @@ import type { TaskSuggestion } from "@/lib/ai/task-suggestion";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { istTodayIso } from "@/lib/plan/view-model";
-import { AskMessage } from "./AskMessage";
+import { AskMessage } from "./ask-message";
 import {
   AskEmptyState,
   MockWorkspace,

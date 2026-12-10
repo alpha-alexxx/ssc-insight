@@ -27,6 +27,7 @@ This file gives a coding agent the working knowledge needed to change this repos
 - `PRODUCT.md` — product behavior, scope boundaries, private-account rules.
 - `DESIGN.md` — paper-and-ink visual system, chart tokens, interaction rules.
 - `README.md` — Neon/Vercel setup, environment variables, migrations, verification scripts.
+- `docs/engineering-playbook.md` — naming, file organization, boundaries, review standards (the consolidated convention source).
 - `docs/private-accounts.md`, `docs/neon-migration.md` — ownership and migration history.
 - `docs/ui-overhaul/*` — the 15-phase design overhaul history.
 
@@ -71,12 +72,12 @@ graphify update .                        # re-extract code after edits (AST only
 
 ## Commands & QA
 
-Use **Node 22.20+** (CI uses Node 22). The project intentionally uses **webpack**, not Turbopack.
+Use **Node 22.20+** (CI uses Node 22). The project uses Next's default **Turbopack** bundler (the old `--webpack` flags were removed in `4e1ca57` for faster builds).
 
 ```bash
 npm ci                 # install; postinstall runs prisma generate
-npm run dev            # next dev --webpack --hostname 0.0.0.0
-npm run build          # prisma generate && next build --webpack
+npm run dev            # next dev --hostname 0.0.0.0 (Turbopack)
+npm run build          # prisma generate && next build (Turbopack)
 npm run start          # production server
 npm run typecheck      # tsc --noEmit
 npm run lint           # eslint .
