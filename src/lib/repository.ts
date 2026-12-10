@@ -573,7 +573,7 @@ export async function importBackup(
         return {
           mode: options.mode,
           formatVersion: backup.version,
-          journal: { available: !!backup.journal, selected: !!options.applyJournal, entries: journalPreview?.entries ?? 0, capsules: journalPreview?.capsules ?? 0, conflicts: journalPreview?.conflicts ?? 0 },
+          journal: { available: !!backup.journal, selected: !!options.applyJournal, entries: journalPreview?.entries ?? 0, capsules: journalPreview?.capsules ?? 0, checkins: journalPreview?.checkins ?? 0, collections: journalPreview?.collections ?? 0, conflicts: journalPreview?.conflicts ?? 0 },
           legacy: backup.legacy,
           exportedAt: backup.exportedAt,
           total: plan.total,

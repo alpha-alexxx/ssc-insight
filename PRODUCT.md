@@ -91,6 +91,8 @@ Format-7 JSON backups exclude journal data by default. Include journal is an exp
 
 ### Journal writing experience
 
+The approved replacement is in browser review. It adds custom collections with one entry per collection per IST date, one shared daily check-in across collections, optional reviewed-library prompts, templates, Timeline, and independent titled future letters. All new journal layouts use Tailwind CSS and Hairline UI; custom components are used only when the registry has no suitable component. The replacement's production route integration awaits the concrete browser preview review; the shipped behavior described below remains the reference until that integration.
+
 Write opens the daily document with an OverType Markdown editor and a small formatting toolbar (bold, italic, heading, lists and quote), plus a source-text toggle. Markdown source stays in the encrypted thoughts string and in opt-in backups; previous plain-text entries load without conversion. Answers and future letters stay plain text. The live writing page remains mounted when switching to Insights, retaining the draft, selection and undo history. Insights contains the existing rating trends, mood counts and entry calendar. The editor has no uploads, remote media rendering, persistent device storage or AI writing actions. If formatting cannot load, a simple textarea keeps writing and saving available.
 
 Wide journal workspaces give writing four fifths of the content width and supporting controls one fifth. Smaller screens place the controls below the document. A letter opens from the supporting controls in its own dialog; closing it keeps the unsealed draft in memory while this page stays open.

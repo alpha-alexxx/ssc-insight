@@ -404,3 +404,17 @@ To rotate, add a new random key under a new identifier and set `active` to that 
 Use disposable QA accounts and a disposable database branch for live migration/authentication checks. Local unit tests exercise the actual service logic against in-memory database/provider fixtures; they do not prove PostgreSQL lock behavior or hosted authentication. Browser fixture checks do not write to production accounts. No production migration or environment configuration is implied by a successful build.
 
 The journal editor uses the npm dependency `overtype` (bundled locally, no CDN). Thoughts are saved as Markdown source using the existing encryption and backup schema; no migration is needed for the editor redesign. The optional answer and capsule letter remain plain text. `npx tsx --test tests/journal-markdown.test.ts` checks the installed parser against executable links, HTML and remote media.
+
+### Journal collections and check-ins (browser review)
+
+The journal replacement is being reviewed as a standalone browser preview with synthetic data. Its components use Tailwind CSS and Hairline UI, and its immersive shell reuses the workspace sidebar. The current `/journal` route remains in place until the preview is approved.
+
+Run `npm run preview:journal` and open `http://127.0.0.1:4174`. The preview uses the existing `AppFrame` and sidebar, self-hosted fonts, and the app stylesheet. Journal writes live only in memory and reset on reload; account navigation and network data requests are disabled. It needs no session, database, or encryption key. Set `JOURNAL_PREVIEW_PORT` to choose another loopback port. Restart the command after source edits to rebuild.
+
+Review scenarios use `?scenario=filled`, `empty`, `letter-due`, `loading`, `error`, `save-error`, or `conflict`. For save errors and conflicts, edit the title or text and press Save. Use Today, Timeline, Insights, Letters, reflection tools, and the header theme toggle to inspect each surface. These fixtures demonstrate UI behavior; they do not verify hosted authentication, PostgreSQL, or encryption.
+
+Before deploying the new journal services, apply `20261210000000_journal_collections_checkins` after the original private-journal migration. It adds collections and shared daily check-ins, changes entry uniqueness to owner/collection/date, and permits independent letters. It preserves existing ciphertext and other accounts. Run migrations against a disposable QA branch first; the agent has not applied these migrations to a database.
+
+Backup format 8 carries collections, entries, check-ins, and opaque letter envelopes. Journal export and import remain separate opt-ins; imports preserve existing journal records even when the tracker uses Replace. Formats 1–7 remain readable. Keep the original journal encryption keys for old records and letter backups.
+
+For the requested fresh start, `node scripts/journal-reset.mjs` reports counts without deleting anything. Set `APP_URL` and `JOURNAL_SESSION_COOKIE` for the intended signed-in account. Only an explicit `--execute` clears that verified account's journal tables, including journal Trash; no account identifier is accepted and no tracker data is touched. This maintenance command has not been executed.

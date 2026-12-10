@@ -12,6 +12,16 @@ Authoritative docs — read the relevant one before changing its area:
 
 - `README.md` — Neon/Vercel setup, environment variables, migrations, verification scripts.
 
+### Design before code (2026-12-09)
+
+- Read `docs/design-workflow.md` before any visible UI change. The `ssc-insight` Figma file is the design workspace: Draft → Ready for review → explicit user approval → implementation → visual verification.
+- All visible changes, including copy, spacing, colors, controls and loading states, require an updated Figma design and user approval before code. Backend-only work and fixes preserving the visible interface may proceed normally. This policy does not retroactively approve or block work already in progress when introduced.
+- The whole-product redesign is at direction review. No concept/library is approved or implemented yet. Deliver Figma and the workflow first; changing the app to match is a separate task. Do not treat approval of a plan as approval of its eventual screens.
+- Keep route/state coverage in `docs/design/coverage.md` and Figma node mappings in `docs/design/figma/`. Record approval scope/revision, implementation references and comparison evidence; affected designs return to review after changes.
+- **Journal task exception (2026-12-09):** the user requested browser-use instead of the unavailable Figma bridge. For this task, a working Tailwind CSS + Hairline UI browser preview replaces Figma as the screen review surface; preview review still precedes production UI integration. Unrelated surfaces retain the normal Figma workflow.
+- Use one shared component system. Aim for six palettes × light/dark; Terracotta light/dark is the authorized fallback if Figma capabilities prevent a practical shared system. Do not duplicate component libraries per color or assume local MCP removes Figma limits.
+- Preserve product/domain/privacy rules. Use synthetic data in Figma. No automatic design-to-production synchronization is configured. Keep this policy identical in `AGENTS.md` and `CLAUDE.md`.
+
 ## graphify
 
 This project has a knowledge graph at `graphify-out/` — roughly 5,050 nodes, ~14,600 edges and 240 labelled communities covering TypeScript symbols, the docs corpus (`PRODUCT.md`, `DESIGN.md`, `README.md`, `docs/**`) and the reference screenshots.
