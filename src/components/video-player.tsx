@@ -1,18 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  Captions,
-  Maximize,
-  Minimize,
-  Pause,
-  PictureInPicture2,
-  Play,
-  RotateCcw,
-  Undo2,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import {
   EASE_OUT,
   INTERACTION_FOCUS,
@@ -1123,9 +1112,9 @@ export function VideoPlayer({
             className="flex size-13 items-center justify-center rounded-full border border-white/20 bg-zinc-950/75 text-white shadow-[0_8px_28px_rgb(0_0_0/0.45),inset_0_0.5px_0_rgb(255_255_255/0.25)] backdrop-blur-md transition-transform duration-200 group-hover:scale-105"
           >
             {ended ? (
-              <RotateCcw className="size-5" strokeWidth={2} />
+              <PlainIcon name="rotateCcw" className="size-5" strokeWidth={2} />
             ) : (
-              <Play className="ml-0.5 size-5 fill-current" strokeWidth={1.8} />
+              <PlainIcon name="play" className="ml-0.5 size-5 fill-current" strokeWidth={1.8} />
             )}
           </span>
         </div>
@@ -1140,9 +1129,9 @@ export function VideoPlayer({
         >
           <span className="flex h-11 min-w-11 items-center justify-center rounded-full border border-white/15 bg-zinc-950/70 px-3 text-[12px] font-medium tracking-tight text-white/95 backdrop-blur-md">
             {centerCue.kind === "play" ? (
-              <Play className="ml-0.5 size-4 fill-current" />
+              <PlainIcon name="play" className="ml-0.5 size-4 fill-current" />
             ) : centerCue.kind === "pause" ? (
-              <Pause className="size-4 fill-current" />
+              <PlainIcon name="pause" className="size-4 fill-current" />
             ) : centerCue.kind === "back" ? (
               "-10s"
             ) : (
@@ -1301,9 +1290,13 @@ export function VideoPlayer({
                 style={interactionIcon(!playing, reduced)}
               >
                 {ended ? (
-                  <RotateCcw className="size-[15px]" strokeWidth={2} />
+                  <PlainIcon name="rotateCcw" className="size-[15px]" strokeWidth={2} />
                 ) : (
-                  <Play className="ml-0.5 size-[15px] fill-current" strokeWidth={1.8} />
+                  <PlainIcon
+                    name="play"
+                    className="ml-0.5 size-[15px] fill-current"
+                    strokeWidth={1.8}
+                  />
                 )}
               </span>
               <span
@@ -1311,7 +1304,7 @@ export function VideoPlayer({
                 className="absolute inset-0 flex items-center justify-center"
                 style={interactionIcon(playing, reduced)}
               >
-                <Pause className="size-[15px] fill-current" strokeWidth={1.8} />
+                <PlainIcon name="pause" className="size-[15px] fill-current" strokeWidth={1.8} />
               </span>
             </button>
 
@@ -1331,9 +1324,9 @@ export function VideoPlayer({
                 className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[9px] text-white/85 hover:bg-white/12 hover:text-white ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
                 {muted || volume === 0 ? (
-                  <VolumeX className="size-[15px]" strokeWidth={1.9} />
+                  <PlainIcon name="volumeX" className="size-[15px]" strokeWidth={1.9} />
                 ) : (
-                  <Volume2 className="size-[15px]" strokeWidth={1.9} />
+                  <PlainIcon name="volumeHigh" className="size-[15px]" strokeWidth={1.9} />
                 )}
               </button>
               <div className="w-0 overflow-hidden opacity-0 transition-[width,opacity,margin] duration-200 group-hover/vol:ml-1 group-hover/vol:w-14 group-hover/vol:opacity-100 group-focus-within/vol:ml-1 group-focus-within/vol:w-14 group-focus-within/vol:opacity-100">
@@ -1376,7 +1369,7 @@ export function VideoPlayer({
                 onClick={jumpBackToBookmark}
                 className={`ml-1 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-amber-300/35 bg-amber-300/12 px-2 text-[11px] font-medium tabular-nums text-amber-200 hover:bg-amber-300/20 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
-                <Undo2 className="size-3" strokeWidth={2.2} aria-hidden="true" />
+                <PlainIcon name="undo" className="size-3" strokeWidth={2.2} aria-hidden="true" />
                 {formatClock(returnBookmark)}
               </button>
             )}
@@ -1403,7 +1396,7 @@ export function VideoPlayer({
                   captionsOn ? "bg-white/14 text-white" : "text-white/75 hover:text-white"
                 } ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
-                <Captions className="size-[15px]" strokeWidth={1.9} />
+                <PlainIcon name="captions" className="size-[15px]" strokeWidth={1.9} />
               </button>
             )}
 
@@ -1414,7 +1407,7 @@ export function VideoPlayer({
                 onClick={togglePiP}
                 className={`hidden size-8 cursor-pointer items-center justify-center rounded-[9px] text-white/75 hover:bg-white/12 hover:text-white sm:flex ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
-                <PictureInPicture2 className="size-[15px]" strokeWidth={1.9} />
+                <PlainIcon name="pip" className="size-[15px]" strokeWidth={1.9} />
               </button>
             )}
 
@@ -1425,9 +1418,9 @@ export function VideoPlayer({
               className={`flex size-8 cursor-pointer items-center justify-center rounded-[9px] text-white/80 hover:bg-white/12 hover:text-white ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
             >
               {fullscreen ? (
-                <Minimize className="size-[15px]" strokeWidth={1.9} />
+                <PlainIcon name="minimize" className="size-[15px]" strokeWidth={1.9} />
               ) : (
-                <Maximize className="size-[15px]" strokeWidth={1.9} />
+                <PlainIcon name="maximize" className="size-[15px]" strokeWidth={1.9} />
               )}
             </button>
           </div>

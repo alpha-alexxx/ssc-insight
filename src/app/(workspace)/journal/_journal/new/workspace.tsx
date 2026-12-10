@@ -1,29 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  PanelRight,
-  Maximize2,
-  Minimize2,
-  LockKeyhole,
-  LayoutTemplate,
-  Plus,
-  BookOpen,
-  Mail,
-  ChartNoAxesCombined,
-  Clock3,
-  Check,
-  X,
-  Smile,
-  Meh,
-  Frown,
-  Sun,
-  Cloud,
-  Moon,
-  Wind,
-  Sprout,
-} from "lucide-react";
+import { PlainIcon, type IconName } from "@/components/icon";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
 import { Sheet } from "@/components/sheet";
@@ -52,7 +29,7 @@ import { JournalTimeline, JournalInsights, JournalLetters } from "./views";
 import { journalLocationHref, readJournalLocation } from "./location";
 type View = "today" | "timeline" | "insights" | "letters";
 type Inspector = "checkin" | "prompt" | "calendar";
-const MoodIcons = [Smile, Wind, Sprout, Meh, Moon, Cloud, Frown, Sun];
+const MoodIcons: IconName[] = ["smile", "wind", "sprout", "annoyed", "moon", "cloud", "sad", "sun"];
 const stepDate = (date: string, n: number) => {
   const d = new Date(date + "T12:00:00Z");
   d.setUTCDate(d.getUTCDate() + n);
@@ -306,7 +283,7 @@ export function JournalWorkspace({
                           : "border-transparent text-muted-foreground hover:border-border hover:bg-accent",
                       )}
                     >
-                      <Glyph size={22} strokeWidth={1.4} />
+                      <PlainIcon name={Glyph} size={22} strokeWidth={1.4} />
                       {m}
                     </button>
                   );
@@ -517,10 +494,10 @@ export function JournalWorkspace({
         >
           {(
             [
-              ["today", "Today", BookOpen],
-              ["timeline", "Timeline", Clock3],
-              ["insights", "Insights", ChartNoAxesCombined],
-              ["letters", "Letters", Mail],
+              ["today", "Today", "bookOpen"],
+              ["timeline", "Timeline", "clock"],
+              ["insights", "Insights", "chartNoAxesCombined"],
+              ["letters", "Letters", "mail"],
             ] as const
           ).map(([id, label, Glyph]) => (
             <Button
@@ -531,7 +508,7 @@ export function JournalWorkspace({
               className="h-10 gap-1.5 px-2 pointer-coarse:h-11 @min-[640px]/journal:px-3"
               onClick={() => selectView(id)}
             >
-              <Glyph size={14} />
+              <PlainIcon name={Glyph} size={14} />
               <span>{label}</span>
             </Button>
           ))}
@@ -542,7 +519,7 @@ export function JournalWorkspace({
             className="flex size-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent @min-[780px]/journal:w-auto @min-[780px]/journal:gap-1.5 @min-[780px]/journal:px-2"
             aria-label="Privacy and encryption"
           >
-            <LockKeyhole size={13} />
+            <PlainIcon name="lock" size={13} />
             <span className="hidden text-[11px] @min-[780px]/journal:block">
               Private & encrypted
             </span>
@@ -555,7 +532,7 @@ export function JournalWorkspace({
                 aria-label="Choose template"
                 onClick={() => setTemplates(true)}
               >
-                <LayoutTemplate size={15} />
+                <PlainIcon name="layoutTemplate" size={15} />
               </Button>
               <Button
                 variant="ghost"
@@ -564,7 +541,11 @@ export function JournalWorkspace({
                 aria-pressed={focus}
                 onClick={() => setFocused(!focus)}
               >
-                {focus ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+                {focus ? (
+                  <PlainIcon name="minimize" size={15} />
+                ) : (
+                  <PlainIcon name="maximize" size={15} />
+                )}
                 {focus && <span className="ml-1">Exit focus</span>}
               </Button>
               <Button
@@ -575,7 +556,7 @@ export function JournalWorkspace({
                 onClick={() => setTools(!tools)}
                 className="@min-[1120px]/journal:hidden"
               >
-                <PanelRight size={16} />
+                <PlainIcon name="panelRight" size={16} />
               </Button>
             </>
           )}
@@ -606,7 +587,7 @@ export function JournalWorkspace({
                   aria-label="Previous day"
                   onClick={() => navigate(stepDate(date, -1))}
                 >
-                  <ChevronLeft size={16} />
+                  <PlainIcon name="chevronLeft" size={16} />
                 </Button>
                 <Button
                   variant="ghost"
@@ -623,7 +604,7 @@ export function JournalWorkspace({
                   disabled={date >= today}
                   onClick={() => navigate(stepDate(date, 1))}
                 >
-                  <ChevronRight size={16} />
+                  <PlainIcon name="chevronRight" size={16} />
                 </Button>
               </div>
             </div>
@@ -649,13 +630,13 @@ export function JournalWorkspace({
                 aria-label="Manage collections"
                 onClick={() => setManage(true)}
               >
-                <Plus size={14} />
+                <PlainIcon name="plus" size={14} />
               </Button>
               <span
                 className="ml-auto flex items-center gap-1 text-[11px] text-muted-foreground"
                 role="status"
               >
-                <Check size={12} />
+                <PlainIcon name="check" size={12} />
                 {saveStatus}
               </span>
               <Button size="sm" variant="ghost" disabled={!dirty} onClick={saveNow}>
@@ -800,13 +781,13 @@ export function JournalWorkspace({
                   Undo
                 </Button>
                 <button aria-label="Dismiss template notification" onClick={() => setUndo(null)}>
-                  <X size={13} />
+                  <PlainIcon name="close" size={13} />
                 </button>
               </div>
             )}
             <footer className="mt-5 flex flex-wrap justify-between gap-3 text-[11px] text-muted-foreground">
               <span className="flex items-center gap-1.5">
-                <LockKeyhole size={11} />
+                <PlainIcon name="lock" size={11} />
                 Private to your account · Never sent to AI
               </span>
               <span className="tabular-nums">
@@ -1060,7 +1041,7 @@ function JournalCalendar({
     <>
       <div className="flex items-center justify-between">
         <Button size="icon" variant="ghost" aria-label="Previous month" onClick={() => move(-1)}>
-          <ChevronLeft size={14} />
+          <PlainIcon name="chevronLeft" size={14} />
         </Button>
         <h2 className="text-sm font-medium">{longDate(month + "-01").replace(/^\d+\s/, "")}</h2>
         <Button
@@ -1070,7 +1051,7 @@ function JournalCalendar({
           disabled={month >= today.slice(0, 7)}
           onClick={() => move(1)}
         >
-          <ChevronRight size={14} />
+          <PlainIcon name="chevronRight" size={14} />
         </Button>
       </div>
       <div className="mt-4 grid grid-cols-7 gap-1 text-center">

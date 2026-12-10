@@ -17,7 +17,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import { createSpring, projectInertia, rubberBand, type Spring } from "./ui-interaction-motion";
 
 export interface ImageViewerProps {
@@ -692,7 +692,7 @@ export function ImageViewer({
                   aria-label={labels?.zoomOut ?? "Zoom out"}
                   onClick={() => zoomBy(1 / 1.5)}
                 >
-                  <Minus className="size-4" aria-hidden="true" />
+                  <PlainIcon name="minus" className="size-4" aria-hidden="true" />
                 </button>
                 <span
                   ref={zoomText}
@@ -707,7 +707,7 @@ export function ImageViewer({
                   aria-label={labels?.zoomIn ?? "Zoom in"}
                   onClick={() => zoomBy(1.5)}
                 >
-                  <Plus className="size-4" aria-hidden="true" />
+                  <PlainIcon name="plus" className="size-4" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -715,7 +715,7 @@ export function ImageViewer({
                   aria-label={labels?.close ?? "Close"}
                   onClick={close}
                 >
-                  <X className="size-4" aria-hidden="true" />
+                  <PlainIcon name="close" className="size-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -726,7 +726,7 @@ export function ImageViewer({
               disabled={view.index === 0}
               onClick={() => go(-1)}
             >
-              <ChevronLeft className="size-4" aria-hidden="true" />
+              <PlainIcon name="chevronLeft" className="size-4" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -735,7 +735,7 @@ export function ImageViewer({
               disabled={view.index === view.items.length - 1}
               onClick={() => go(1)}
             >
-              <ChevronRight className="size-4" aria-hidden="true" />
+              <PlainIcon name="chevronRight" className="size-4" aria-hidden="true" />
             </button>
             {current.alt && (
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-14 items-center justify-center px-6">

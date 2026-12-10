@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, ChevronLeft, ChevronRight, ListFilter, Plus, Sparkles, X } from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import { NumberRoll } from "./number-roll";
 import { TextMorph } from "./text-morph";
 
@@ -935,7 +935,7 @@ export function FilterBar({
               {pending ? (
                 <span className="size-3.5 animate-spin rounded-full border-[1.5px] border-current border-r-transparent" />
               ) : (
-                <Sparkles className="size-3.5" strokeWidth={1.75} />
+                <PlainIcon name="sparkles" className="size-3.5" strokeWidth={1.75} />
               )}
             </span>
           ) : row.kind === "field" ? (
@@ -943,7 +943,7 @@ export function FilterBar({
               className="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-3.5"
               aria-hidden="true"
             >
-              {row.field.icon ?? <ListFilter strokeWidth={1.75} />}
+              {row.field.icon ?? <PlainIcon name="filter" strokeWidth={1.75} />}
             </span>
           ) : row.kind === "jump" || row.kind === "option" ? (
             row.option.icon ? (
@@ -958,7 +958,12 @@ export function FilterBar({
           {row.kind === "jump" && (
             <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
               {row.field.label}
-              <ChevronRight className="size-3" strokeWidth={2} aria-hidden="true" />
+              <PlainIcon
+                name="chevronRight"
+                className="size-3"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
             </span>
           )}
           <span
@@ -981,7 +986,8 @@ export function FilterBar({
             )}
           </span>
           {row.kind === "field" && (
-            <ChevronRight
+            <PlainIcon
+              name="chevronRight"
               className="size-3.5 shrink-0 text-muted-foreground"
               strokeWidth={1.75}
               aria-hidden="true"
@@ -1070,7 +1076,7 @@ export function FilterBar({
                   aria-label={`Remove ${field?.label ?? f.field} filter`}
                   className={`flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
                 >
-                  <X className="size-3.5" strokeWidth={1.75} />
+                  <PlainIcon name="close" className="size-3.5" strokeWidth={1.75} />
                 </button>
               </div>
             );
@@ -1091,12 +1097,14 @@ export function FilterBar({
             className={`inline-flex h-7 shrink-0 cursor-pointer items-center rounded-full px-2 text-[12.5px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground @max-[30rem]:order-first ${mounted && menu?.mode === "new" ? "bg-accent text-foreground" : ""} ${filtered ? "@max-[30rem]:shadow-[inset_0_0_0_1px_var(--border)]" : "shadow-[inset_0_0_0_1px_var(--border)]"} ${FOCUS}`}
           >
             <span className="relative flex size-3.5 items-center justify-center" aria-hidden="true">
-              <ListFilter
+              <PlainIcon
+                name="filter"
                 className="absolute size-3.5"
                 strokeWidth={1.75}
                 style={swap(!filtered, reduced)}
               />
-              <Plus
+              <PlainIcon
+                name="plus"
                 className="absolute size-3.5"
                 strokeWidth={1.75}
                 style={swap(filtered, reduced)}
@@ -1195,14 +1203,14 @@ export function FilterBar({
                   onClick={() => goStep(null, -1)}
                   className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
-                  <ChevronLeft className="size-4" strokeWidth={1.75} />
+                  <PlainIcon name="chevronLeft" className="size-4" strokeWidth={1.75} />
                 </button>
               ) : (
                 <span
                   className="flex size-7 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-3.5"
                   aria-hidden="true"
                 >
-                  {stepField?.icon ?? <ListFilter strokeWidth={1.75} />}
+                  {stepField?.icon ?? <PlainIcon name="filter" strokeWidth={1.75} />}
                 </span>
               )}
               <input
@@ -1291,7 +1299,7 @@ export function FilterBar({
                   onClick={() => close()}
                   className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 font-medium text-foreground hover:bg-accent"
                 >
-                  <Check className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                  <PlainIcon name="check" className="size-3.5" strokeWidth={2} aria-hidden="true" />
                   Done
                 </button>
               </div>

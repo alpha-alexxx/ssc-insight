@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import { LACQUER, lacquer, mixTone, type LacquerTone } from "./lacquer";
 import { LightSurface, type LightPaletteName, type LightSurfaceHandle } from "./light-surface";
 import { TextMorph } from "./text-morph";
@@ -320,7 +320,7 @@ export function TrackPlayer({
               aria-label="Previous track"
               className="grid size-7 cursor-pointer place-items-center rounded-full bg-white/12 text-white/90 outline-none transition-[background-color,scale] duration-150 hover:bg-white/22 focus-visible:ring-2 focus-visible:ring-white/70 active:scale-[0.92]"
             >
-              <SkipBack className="size-3 fill-current" aria-hidden />
+              <PlainIcon name="skipBack" className="size-3 fill-current" aria-hidden />
             </button>
             <button
               type="button"
@@ -332,13 +332,17 @@ export function TrackPlayer({
                 className="grid place-items-center [grid-area:1/1]"
                 style={interactionIcon(isPlaying, reduced)}
               >
-                <Pause className="size-3.5 fill-current" aria-hidden />
+                <PlainIcon name="pause" className="size-3.5 fill-current" aria-hidden />
               </span>
               <span
                 className="grid place-items-center [grid-area:1/1]"
                 style={interactionIcon(!isPlaying, reduced)}
               >
-                <Play className="size-3.5 translate-x-px fill-current" aria-hidden />
+                <PlainIcon
+                  name="play"
+                  className="size-3.5 translate-x-px fill-current"
+                  aria-hidden
+                />
               </span>
             </button>
             <button
@@ -347,7 +351,7 @@ export function TrackPlayer({
               aria-label="Next track"
               className="grid size-7 cursor-pointer place-items-center rounded-full bg-white/12 text-white/90 outline-none transition-[background-color,scale] duration-150 hover:bg-white/22 focus-visible:ring-2 focus-visible:ring-white/70 active:scale-[0.92]"
             >
-              <SkipForward className="size-3 fill-current" aria-hidden />
+              <PlainIcon name="skipForward" className="size-3 fill-current" aria-hidden />
             </button>
           </div>
         </div>

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Mail, Plus, LockKeyhole, ArrowUpRight, Search, BookOpen } from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
 import { Sheet } from "@/components/sheet";
@@ -68,7 +68,7 @@ export function JournalTimeline({
           value={text}
           onValueChange={setText}
           className="col-span-2 @min-[640px]/journal:col-span-1"
-          leading={<Search size={14} />}
+          leading={<PlainIcon name="search" size={14} />}
         />
         <Filter
           label="Mood"
@@ -117,7 +117,8 @@ export function JournalTimeline({
                 ))}
               </div>
             </div>
-            <ArrowUpRight
+            <PlainIcon
+              name="arrowUpRight"
               size={16}
               className="hidden text-muted-foreground @min-[640px]/journal:block"
             />
@@ -136,7 +137,7 @@ export function JournalTimeline({
       )}
       {!entries.length && !control?.loading && (
         <div className="py-16 text-center">
-          <BookOpen size={28} className="mx-auto text-muted-foreground" />
+          <PlainIcon name="bookOpen" size={28} className="mx-auto text-muted-foreground" />
           <h2 className="mt-5 font-serif text-xl">No entries here yet</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Try a different filter, or give today a few words.
@@ -477,7 +478,7 @@ export function JournalLetters({
             A private note to your future self. Sealed until the date you choose.
           </p>
         </div>
-        <Button onClick={() => setCompose(true)} icon={<Plus size={14} />}>
+        <Button onClick={() => setCompose(true)} icon={<PlainIcon name="plus" size={14} />}>
           Write a letter
         </Button>
       </div>
@@ -503,7 +504,7 @@ export function JournalLetters({
         {model.letters.map((l) => (
           <div key={l.id} className="flex flex-wrap items-center gap-4 py-6">
             <div className="grid size-11 place-items-center rounded-lg bg-secondary text-muted-foreground">
-              {l.opened ? <Mail size={20} /> : <LockKeyhole size={18} />}
+              {l.opened ? <PlainIcon name="mail" size={20} /> : <PlainIcon name="lock" size={18} />}
             </div>
             <div className="min-w-0 flex-1">
               <h2 className="break-words font-serif text-lg">{l.title || "A letter to myself"}</h2>
@@ -525,7 +526,7 @@ export function JournalLetters({
       </div>
       {!model.letters.length && !model.lettersStatus?.match(/pending|error/) && (
         <div className="py-20 text-center">
-          <Mail size={32} className="mx-auto text-muted-foreground" />
+          <PlainIcon name="mail" size={32} className="mx-auto text-muted-foreground" />
           <h2 className="mt-6 font-serif text-xl">Something for a future you</h2>
           <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
             You can write a letter without a journal entry. There is no limit to how many you send
@@ -581,7 +582,7 @@ export function JournalLetters({
               {error}
             </p>
           )}
-          <Button type="submit" loading={busy} icon={<LockKeyhole size={13} />}>
+          <Button type="submit" loading={busy} icon={<PlainIcon name="lock" size={13} />}>
             Seal letter
           </Button>
         </form>
