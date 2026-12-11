@@ -47,6 +47,7 @@ export default defineConfig([
     // assistant skill scripts.
     "output/**",
     ".claude/**",
+    "skills/**",
     // The installed DSH plugin package (design-skill kits), not app source.
     ".dsh-plugin/**",
   ]),

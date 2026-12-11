@@ -23,5 +23,5 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "output", ".claude", "graphify-out"]
+  "exclude": ["node_modules", "output", ".claude", "graphify-out", "skills"]
 }
