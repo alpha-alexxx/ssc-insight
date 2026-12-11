@@ -12,7 +12,7 @@
  * ───────────────────────────────────────────────────────── */
 
 import * as React from "react";
-import { RotateCcw } from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import { NumberRoll } from "./number-roll";
 
 export type GenerationStatus = "generating" | "ready" | "error";
@@ -58,10 +58,19 @@ const subscribeReduced = (onChange: () => void) => {
   query.addEventListener("change", onChange);
   return () => query.removeEventListener("change", onChange);
 };
-export const useReducedMotion = () => React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+export const useReducedMotion = () =>
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** The phase a reveal is in, and the handlers its <img> needs. Call `finish` when the reveal has played. */
-export function useArrival(src: string | undefined, status: GenerationStatus, onReady?: () => void) {
+export function useArrival(
+  src: string | undefined,
+  status: GenerationStatus,
+  onReady?: () => void,
+) {
   const [loaded, setLoaded] = React.useState<string | null>(null);
   const [broken, setBroken] = React.useState<string | null>(null);
   const [played, setPlayed] = React.useState<string | null>(null);
@@ -78,7 +87,13 @@ export function useArrival(src: string | undefined, status: GenerationStatus, on
 
   const failed = status === "error" || (status === "ready" && !!src && broken === src);
   const arrived = status === "ready" && !!src && loaded === src;
-  const phase: ArrivalPhase = failed ? "error" : !arrived ? "waiting" : !armed || played === src ? "shown" : "revealing";
+  const phase: ArrivalPhase = failed
+    ? "error"
+    : !arrived
+      ? "waiting"
+      : !armed || played === src
+        ? "shown"
+        : "revealing";
 
   const ready = React.useRef(onReady);
   React.useLayoutEffect(() => {
@@ -91,7 +106,9 @@ export function useArrival(src: string | undefined, status: GenerationStatus, on
   const settle = React.useCallback(
     (img: HTMLImageElement) => {
       const url = src ?? null;
-      (img.decode ? img.decode() : Promise.resolve()).catch(() => undefined).then(() => setLoaded(url));
+      (img.decode ? img.decode() : Promise.resolve())
+        .catch(() => undefined)
+        .then(() => setLoaded(url));
     },
     [src],
   );
@@ -151,7 +168,12 @@ export type WaitPainter = (scene: WaitScene) => (t: number) => void;
 export const rgba = ([r, g, b]: RGB, a = 1) => `rgba(${r},${g},${b},${a})`;
 
 /** Draws `painter` on the returned canvas while `active`. The first frame is drawn before the browser paints. */
-export function useWaitCanvas(active: boolean, reduced: boolean, figure: React.RefObject<HTMLElement | null>, painter: WaitPainter) {
+export function useWaitCanvas(
+  active: boolean,
+  reduced: boolean,
+  figure: React.RefObject<HTMLElement | null>,
+  painter: WaitPainter,
+) {
   const canvas = React.useRef<HTMLCanvasElement>(null);
   React.useLayoutEffect(() => {
     const el = canvas.current;
@@ -173,7 +195,12 @@ export function useWaitCanvas(active: boolean, reduced: boolean, figure: React.R
       const [r, g, b] = pixel.getImageData(0, 0, 1, 1).data;
       return [r, g, b];
     };
-    const run: { draw: ((t: number) => void) | null; frame: number; visible: boolean; size: string } = { draw: null, frame: 0, visible: true, size: "" };
+    const run: {
+      draw: ((t: number) => void) | null;
+      frame: number;
+      visible: boolean;
+      size: string;
+    } = { draw: null, frame: 0, visible: true, size: "" };
     const start = performance.now();
     const setup = (force: boolean) => {
       const w = box.clientWidth;
@@ -210,7 +237,10 @@ export function useWaitCanvas(active: boolean, reduced: boolean, figure: React.R
     const ro = new ResizeObserver(() => setup(false));
     ro.observe(box);
     const theme = new MutationObserver(() => setup(true));
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
+    theme.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "style", "data-theme"],
+    });
     return () => {
       cancelAnimationFrame(run.frame);
       run.frame = 0;
@@ -240,14 +270,16 @@ export function ProgressTag({ progress, label }: { progress?: number; label: str
 export function ErrorFace({ labels, onRetry }: { labels?: RevealLabels; onRetry?: () => void }) {
   return (
     <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-muted p-6 text-center">
-      <p className="max-w-[16rem] text-[13px] leading-snug text-muted-foreground">{labels?.failed ?? "This image couldn’t be created."}</p>
+      <p className="max-w-[16rem] text-[13px] leading-snug text-muted-foreground">
+        {labels?.failed ?? "This image couldn’t be created."}
+      </p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
           className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-background px-3 text-[12.5px] font-medium text-foreground ring-1 ring-border transition-[background-color,scale] duration-150 hover:bg-accent active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          <RotateCcw className="size-3.5" aria-hidden="true" />
+          <PlainIcon name="rotateCcw" className="size-3.5" aria-hidden="true" />
           {labels?.retry ?? "Try again"}
         </button>
       )}
@@ -257,7 +289,12 @@ export function ErrorFace({ labels, onRetry }: { labels?: RevealLabels; onRetry?
 
 /** The sentence a screen reader hears when the phase changes. */
 export function Announce({ phase, labels }: { phase: ArrivalPhase; labels?: RevealLabels }) {
-  const text = phase === "waiting" ? labels?.generating ?? "Generating image" : phase === "error" ? labels?.failed ?? "This image couldn’t be created." : labels?.ready ?? "Image ready";
+  const text =
+    phase === "waiting"
+      ? (labels?.generating ?? "Generating image")
+      : phase === "error"
+        ? (labels?.failed ?? "This image couldn’t be created.")
+        : (labels?.ready ?? "Image ready");
   return (
     <span role="status" className="sr-only">
       {text}
@@ -266,4 +303,5 @@ export function Announce({ phase, labels }: { phase: ArrivalPhase; labels?: Reve
 }
 
 /** The frame: full width unless your className sets one (the default has no specificity, so any width class wins). */
-export const frameClass = (className = "") => `relative isolate [:where(&)]:w-full overflow-hidden rounded-[18px] bg-muted ${className}`;
+export const frameClass = (className = "") =>
+  `relative isolate [:where(&)]:w-full overflow-hidden rounded-[18px] bg-muted ${className}`;

@@ -8,9 +8,7 @@ export const PATCH = defineRoute<{ id: string }>(
   async ({ request, user, params }) => {
     const input = await readBody(request);
     return {
-      data: await database().$transaction((tx) =>
-        mutateTodo(tx, user.id, params.id, input),
-      ),
+      data: await database().$transaction((tx) => mutateTodo(tx, user.id, params.id, input)),
     };
   },
 );
@@ -19,9 +17,7 @@ export const DELETE = defineRoute<{ id: string }>(
   async ({ request, user, params }) => {
     const input = await readBody(request);
     return {
-      data: await database().$transaction((tx) =>
-        mutateTodo(tx, user.id, params.id, input, true),
-      ),
+      data: await database().$transaction((tx) => mutateTodo(tx, user.id, params.id, input, true)),
     };
   },
 );

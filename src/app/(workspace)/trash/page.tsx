@@ -9,6 +9,9 @@ import { TrashView } from "./_trash/trash-view";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Trash" };
+
 /**
  * `/trash` — recoverable records, served as a Server Component.
  *
@@ -29,10 +32,7 @@ export default async function TrashPage({
   // A repeated query key arrives as an array; take the first value, matching
   // how the rest of the app treats duplicates.
   const flat = Object.fromEntries(
-    Object.entries(params).map(([key, value]) => [
-      key,
-      Array.isArray(value) ? value[0] : value,
-    ]),
+    Object.entries(params).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]),
   );
 
   const listParams = trashListParams({

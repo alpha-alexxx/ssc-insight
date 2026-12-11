@@ -25,15 +25,11 @@ const securitySource = source("src/app/(workspace)/settings/_settings/security-p
 const targetsSource = source("src/app/(workspace)/settings/_settings/targets-panel.tsx");
 const remindersSource = source("src/app/(workspace)/settings/_settings/reminders-panel.tsx");
 const mockFormSource = source("src/app/(workspace)/add/_add/mock-form-v2.tsx");
-const calendarViewSource = source(
-  "src/app/(workspace)/calendar/_calendar/calendar-view.tsx",
-);
+const calendarViewSource = source("src/app/(workspace)/calendar/_calendar/calendar-view.tsx");
 const calendarToolbarSource = source(
   "src/app/(workspace)/calendar/_calendar/calendar/calendar-toolbar.tsx",
 );
-const calendarEventSource = source(
-  "src/app/(workspace)/calendar/_calendar/event-dialog.tsx",
-);
+const calendarEventSource = source("src/app/(workspace)/calendar/_calendar/event-dialog.tsx");
 const calendarDayLedgerSource = source(
   "src/app/(workspace)/calendar/_calendar/calendar/day-ledger.tsx",
 );
@@ -58,24 +54,12 @@ const calendarPeriodSource = source(
 const calendarMonthSource = source(
   "src/app/(workspace)/calendar/_calendar/calendar/month-grid.tsx",
 );
-const calendarWeekSource = source(
-  "src/app/(workspace)/calendar/_calendar/calendar/week-view.tsx",
-);
-const boardKanbanSource = source(
-  "src/app/(workspace)/my-tasks/_tasks/board-kanban.tsx",
-);
-const myTasksViewSource = source(
-  "src/app/(workspace)/my-tasks/_tasks/my-tasks-view.tsx",
-);
-const calendarRailSource = source(
-  "src/app/(workspace)/my-tasks/_tasks/calendar-rail.tsx",
-);
-const taskToolbarSource = source(
-  "src/app/(workspace)/my-tasks/_tasks/task-toolbar.tsx",
-);
-const aiDialogSource = source(
-  "src/app/(workspace)/my-tasks/_tasks/ai-dialog.tsx",
-);
+const calendarWeekSource = source("src/app/(workspace)/calendar/_calendar/calendar/week-view.tsx");
+const boardKanbanSource = source("src/app/(workspace)/my-tasks/_tasks/board-kanban.tsx");
+const myTasksViewSource = source("src/app/(workspace)/my-tasks/_tasks/my-tasks-view.tsx");
+const calendarRailSource = source("src/app/(workspace)/my-tasks/_tasks/calendar-rail.tsx");
+const taskToolbarSource = source("src/app/(workspace)/my-tasks/_tasks/task-toolbar.tsx");
+const aiDialogSource = source("src/app/(workspace)/my-tasks/_tasks/ai-dialog.tsx");
 
 const task5d1Sources = [
   ["board", boardKanbanSource],
@@ -117,12 +101,6 @@ function classTokenCount(component: string, token: string) {
 function assertDeclarations(block: string, declarations: readonly RegExp[]) {
   for (const declaration of declarations) assert.match(block, declaration);
 }
-
-
-
-
-
-
 
 test("landing mobile menu trigger composes the shared ghost icon Button", () => {
   const start = mastheadSource.indexOf("MOBILE_NAV_TRIGGER");
@@ -193,7 +171,7 @@ test("auth CTAs inherit Button height while preserving width, states, and labels
   for (const fragment of [
     "disabled={form.formState.isSubmitting}",
     "disabled={requestForm.formState.isSubmitting}",
-    "disabled={code.length !== 6 || status === \"verifying\"}",
+    'disabled={code.length !== 6 || status === "verifying"}',
     "Signing in…",
     "Sending…",
     "Verifying…",
@@ -396,7 +374,7 @@ test("Task 5B presentation edits preserve audited handlers, conditions, and labe
     "onClick={importPaste}",
     "onClick={() => void importWithAi()}",
     "onSubmit={save}",
-    "pending: \"Saving…\"",
+    'pending: "Saving…"',
   ]) {
     assert.ok(mockFormSource.includes(fragment), `mock form contract lost: ${fragment}`);
   }
@@ -409,16 +387,11 @@ test("Task 5C1 Calendar prose uses readable role tokens with only the documented
 
   /* Hairline rebuild: the readable floor is 11px (Hairline's own type
      scale), so only sub-11px visible type is banned. */
-  const banned =
-    /text-(?:\[9px\]|\[10px\]|\[0\.625rem\]|\[0\.6875rem\])(?=[\s"'])/;
+  const banned = /text-(?:\[9px\]|\[10px\]|\[0\.625rem\]|\[0\.6875rem\])(?=[\s"'])/;
   for (const [name, component] of task5c1Sources) {
     const visibleSource =
       name === "month grid" ? component.replace(decorativeTodayNumeral, "") : component;
-    assert.doesNotMatch(
-      visibleSource,
-      banned,
-      `${name} retains ordinary sub-floor visible type`,
-    );
+    assert.doesNotMatch(visibleSource, banned, `${name} retains ordinary sub-floor visible type`);
   }
 
   for (const [name, component] of task5c1Sources) {
@@ -556,7 +529,10 @@ test("Task 5C1 presentation edits preserve Calendar callbacks, labels, and selec
   }
   for (const [component, fragments] of [
     [calendarLayersSource, ["onClick={() => onToggle(layer, !active)}", "aria-pressed={active}"]],
-    [calendarPeriodSource, ["onClick={() => onStep(-1)}", "onClick={() => onStep(1)}", "if (value) onSelect(value)"]],
+    [
+      calendarPeriodSource,
+      ["onClick={() => onStep(-1)}", "onClick={() => onStep(1)}", "if (value) onSelect(value)"],
+    ],
     [
       calendarMonthSource,
       [
@@ -577,15 +553,8 @@ test("Task 5C1 presentation edits preserve Calendar callbacks, labels, and selec
         "istTimeLabel(now)",
       ],
     ],
-    [calendarDayPanelSource, ["side={isMobile ? \"bottom\" : \"right\"}"]],
-    [
-      calendarViewSource,
-      [
-        'mode === "month"',
-        "onCellSelect={selectDay}",
-        "open={dayDrawerOpen}",
-      ],
-    ],
+    [calendarDayPanelSource, ['side={isMobile ? "bottom" : "right"}']],
+    [calendarViewSource, ['mode === "month"', "onCellSelect={selectDay}", "open={dayDrawerOpen}"]],
   ] as const) {
     for (const fragment of fragments) {
       assert.ok(component.includes(fragment), `Calendar contract lost: ${fragment}`);
@@ -594,10 +563,7 @@ test("Task 5C1 presentation edits preserve Calendar callbacks, labels, and selec
 });
 
 test("Task 5C2 Calendar local folds query their named containers", () => {
-  assert.match(
-    calendarViewSource,
-    /className="[^"]*@container\/cal-page"/,
-  );
+  assert.match(calendarViewSource, /className="[^"]*@container\/cal-page"/);
   /* The KPI summary and year progress sit above the calendar on every
      breakpoint: plain DOM order, no order utilities, no container-gated
      flips. The surface region must stay free of viewport-order hacks. */
@@ -611,9 +577,7 @@ test("Task 5C2 Calendar local folds query their named containers", () => {
     assert.ok(calendarViewSource.includes(fragment), `Calendar section order missing: ${fragment}`);
   }
   assert.doesNotMatch(calendarViewSource, /order-\d/);
-  const surfaceStart = calendarViewSource.indexOf(
-    '<div className="cal-surface mt-4',
-  );
+  const surfaceStart = calendarViewSource.indexOf('<div className="cal-surface mt-4');
   const drawerStart = calendarViewSource.indexOf("<DayDrawer", surfaceStart);
   assert.notEqual(surfaceStart, -1, "missing Calendar surface region");
   assert.notEqual(drawerStart, -1, "missing day panel region");
@@ -623,13 +587,8 @@ test("Task 5C2 Calendar local folds query their named containers", () => {
   assert.ok(calendarViewSource.includes("onCellSelect={selectDay}"));
   assert.ok(calendarViewSource.includes('mode === "month" ?'));
 
-  assert.match(
-    calendarToolbarSource,
-    /className="[^"]*@container\/cal-toolbar/,
-  );
-  const titleNavStart = calendarToolbarSource.indexOf(
-    '<div className="flex flex-col gap-2',
-  );
+  assert.match(calendarToolbarSource, /className="[^"]*@container\/cal-toolbar/);
+  const titleNavStart = calendarToolbarSource.indexOf('<div className="flex flex-col gap-2');
   const titleNavEnd = calendarToolbarSource.indexOf("<PeriodNav", titleNavStart);
   assert.notEqual(titleNavStart, -1, "missing toolbar title/navigation region");
   assert.notEqual(titleNavEnd, -1, "missing toolbar period navigation");
@@ -646,13 +605,8 @@ test("Task 5C2 Calendar local folds query their named containers", () => {
   assert.doesNotMatch(titleNavigation, /\bsm:/);
   assert.ok(titleNavigation.includes('aria-live="polite"'));
 
-  const modeLayersStart = calendarToolbarSource.indexOf(
-    '<div className="mt-2 flex flex-col gap-2',
-  );
-  const modeLayersEnd = calendarToolbarSource.indexOf(
-    "<LayerToggles",
-    modeLayersStart,
-  );
+  const modeLayersStart = calendarToolbarSource.indexOf('<div className="mt-2 flex flex-col gap-2');
+  const modeLayersEnd = calendarToolbarSource.indexOf("<LayerToggles", modeLayersStart);
   assert.notEqual(modeLayersStart, -1, "missing toolbar mode/layers region");
   assert.notEqual(modeLayersEnd, -1, "missing toolbar layer controls");
   const modeLayers = calendarToolbarSource.slice(modeLayersStart, modeLayersEnd);
@@ -672,9 +626,7 @@ test("Task 5C2 Calendar local folds query their named containers", () => {
 
   /* Four layers do not fit one 375px row: the group folds to a 2x2 block on a
      narrow toolbar and becomes one inline row from `lg`. */
-  const layerGroupStart = calendarLayersSource.indexOf(
-    'className="grid w-full grid-cols-2',
-  );
+  const layerGroupStart = calendarLayersSource.indexOf('className="grid w-full grid-cols-2');
   const layerGroupEnd = calendarLayersSource.indexOf('"\n    >', layerGroupStart);
   assert.notEqual(layerGroupStart, -1, "missing LayerToggles group class");
   assert.notEqual(layerGroupEnd, -1, "missing LayerToggles group class end");
@@ -692,10 +644,7 @@ test("Task 5C2 Calendar local folds query their named containers", () => {
   /* Hairline rebuild: the event dialog is the Hairline Dialog; its revision
      matrix folds on the viewport sm breakpoint instead of a named container
      (the dialog sizes itself). */
-  assert.match(
-    calendarEventSource,
-    /<Dialog[\s\S]*?open=\{!!task\}/,
-  );
+  assert.match(calendarEventSource, /<Dialog[\s\S]*?open=\{!!task\}/);
   const revisionStart = calendarEventSource.indexOf('<dl className="mt-4');
   const revisionEnd = calendarEventSource.indexOf("</dl>", revisionStart);
   assert.notEqual(revisionStart, -1, "missing event revision matrix");
@@ -742,10 +691,7 @@ test("Task 5D1 route controls inherit shared target and control contracts", () =
     myTasksViewSource.indexOf("activeEntries.length > 0"),
     myTasksViewSource.indexOf("{selecting &&"),
   );
-  assert.match(
-    filterChipRegion,
-    /rounded-full bg-primary\/10[\s\S]*?min-h-8/,
-  );
+  assert.match(filterChipRegion, /rounded-full bg-primary\/10[\s\S]*?min-h-8/);
   const clearAllStart = filterChipRegion.indexOf("Clear all");
   const clearAllButton = filterChipRegion.slice(
     Math.max(0, filterChipRegion.lastIndexOf("<button", clearAllStart)),
@@ -765,11 +711,7 @@ test("Task 5D1 route controls inherit shared target and control contracts", () =
   assert.match(calendarTrigger, /name="calendar"/);
 
   for (const [name, component] of task5d1Sources) {
-    assert.doesNotMatch(
-      component,
-      /\bh-7\b/,
-      `${name} retains a fixed control height`,
-    );
+    assert.doesNotMatch(component, /\bh-7\b/, `${name} retains a fixed control height`);
     assert.doesNotMatch(component, /text-\[0\.8125rem\]/);
   }
 });
@@ -794,11 +736,11 @@ test("Task 5D1 footers use their audited stacked and wrapping roles", () => {
     myTasksViewSource.indexOf("</form>"),
   );
   assert.match(rescheduleFooter, /className="flex justify-end gap-2"/);
-  assert.match(rescheduleFooter, /<Button[\s\S]*?variant="ghost"[\s\S]*?disabled=\{busy\}[\s\S]*?Cancel/);
   assert.match(
     rescheduleFooter,
-    /<Button disabled=\{busy \|\| !newDate\}>Reschedule<\/Button>/,
+    /<Button[\s\S]*?variant="ghost"[\s\S]*?disabled=\{busy\}[\s\S]*?Cancel/,
   );
+  assert.match(rescheduleFooter, /<Button disabled=\{busy \|\| !newDate\}>Reschedule<\/Button>/);
 
   /* The AI dialog's discard guard lives in its own footer — never a nested
      modal. */
@@ -813,10 +755,7 @@ test("Task 5D1 local folds query named containers", () => {
     myTasksViewSource.indexOf('aria-label="My tasks"'),
     myTasksViewSource.indexOf("</aside>"),
   );
-  assert.match(
-    pageRegion,
-    /className="personal-workspace min-w-0 @container\/mt-page"/,
-  );
+  assert.match(pageRegion, /className="personal-workspace min-w-0 @container\/mt-page"/);
   assert.ok(pageRegion.includes("@5xl/mt-page:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]"));
   assert.ok(pageRegion.includes("@5xl/mt-page:col-start-2"));
   assert.ok(pageRegion.includes("@5xl/mt-page:col-start-1"));
@@ -834,13 +773,9 @@ test("Task 5D1 local folds query named containers", () => {
     boardKanbanSource.indexOf("const SECTIONS"),
     boardKanbanSource.indexOf("function sectionOf"),
   );
-  const order = [
-    "overdue",
-    "todo",
-    "in_progress",
-    "completed",
-    "undated",
-  ].map((id) => sections.indexOf(`id: "${id}"`));
+  const order = ["overdue", "todo", "in_progress", "completed", "undated"].map((id) =>
+    sections.indexOf(`id: "${id}"`),
+  );
   assert.deepEqual(
     order,
     [...order].sort((a, b) => a - b),
@@ -854,10 +789,7 @@ test("Task 5D1 local folds query named containers", () => {
     taskToolbarSource.indexOf('<div className="hidden items-center gap-2 @lg/tasks-toolbar:flex">'),
     taskToolbarSource.indexOf('<div className="flex items-center gap-2 @lg/tasks-toolbar:hidden">'),
   );
-  assert.match(
-    toolbarDesktop,
-    /className="hidden items-center gap-2 @lg\/tasks-toolbar:flex"/,
-  );
+  assert.match(toolbarDesktop, /className="hidden items-center gap-2 @lg\/tasks-toolbar:flex"/);
   assert.ok(toolbarDesktop.includes("DropdownMenu"));
   assert.ok(toolbarDesktop.includes('variant="outline"'));
   assert.doesNotMatch(toolbarDesktop, /\bmd:/);
@@ -871,7 +803,7 @@ test("Task 5D1 local folds query named containers", () => {
 
 test("Task 5D1 presentation edits preserve route handlers and state contracts", () => {
   for (const fragment of [
-    "patchFilters({ [entry.key]: \"all\" } as Partial<TaskFilters>)",
+    'patchFilters({ [entry.key]: "all" } as Partial<TaskFilters>)',
     "clearFilters();",
     "onClick={() => setGroupsOpen(true)}",
     "onPatchFilters({ priority: value })",
@@ -906,22 +838,16 @@ test("Task 5D1 presentation edits preserve route handlers and state contracts", 
 /* ---------------- Task 5E: the shared metric-strip family ---------------- */
 
 const metricStripSource = source("src/components/metric-strip.tsx");
-const kpiStripSource = source(
-  "src/app/(workspace)/my-tasks/_tasks/kpi-strip.tsx",
-);
+const kpiStripSource = source("src/app/(workspace)/my-tasks/_tasks/kpi-strip.tsx");
 const calendarMetricsSource = source(
   "src/app/(workspace)/calendar/_calendar/calendar/calendar-metrics.tsx",
 );
-const scoreMetricsSource = source(
-  "src/app/(workspace)/performance/_performance/score-metrics.tsx",
-);
+const scoreMetricsSource = source("src/app/(workspace)/performance/_performance/score-metrics.tsx");
 const previewBandSource = source("src/components/performance-preview.tsx");
 const planSectionsSource = source(
   "src/app/(workspace)/dashboard/_dashboard/dashboard-plan-sections.tsx",
 );
-const compareViewSource = source(
-  "src/app/(workspace)/compare/_compare/compare-view.tsx",
-);
+const compareViewSource = source("src/app/(workspace)/compare/_compare/compare-view.tsx");
 
 test("Task 5E every KPI strip renders the shared metric band", () => {
   // The shared cell carries the band grammar: rolling figures, the ring slot,
@@ -945,11 +871,7 @@ test("Task 5E every KPI strip renders the shared metric band", () => {
     ["compare head cards", compareViewSource],
   ] as const;
   for (const [name, component] of consumers) {
-    assert.match(
-      component,
-      /metric-strip"/,
-      `${name} must import the shared metric family`,
-    );
+    assert.match(component, /metric-strip"/, `${name} must import the shared metric family`);
     assert.doesNotMatch(
       component,
       /function MetricCell\(/,

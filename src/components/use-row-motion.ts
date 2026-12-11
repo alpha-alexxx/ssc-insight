@@ -36,7 +36,17 @@ const GLIDE = 480;
 
 export function useRowMotion(
   container: React.RefObject<HTMLElement | null>,
-  { reduced, resetKey, ranks, ghosts }: { reduced: boolean; resetKey?: string | number; ranks: ReadonlyMap<string, number>; ghosts: React.RefObject<HTMLElement | null> },
+  {
+    reduced,
+    resetKey,
+    ranks,
+    ghosts,
+  }: {
+    reduced: boolean;
+    resetKey?: string | number;
+    ranks: ReadonlyMap<string, number>;
+    ghosts: React.RefObject<HTMLElement | null>;
+  },
 ) {
   const seen = React.useRef(new Map<string, Seen>());
   const lastRanks = React.useRef(ranks);
@@ -45,7 +55,11 @@ export function useRowMotion(
 
   const read = React.useCallback(() => {
     const out = new Map<string, Seen>();
-    container.current?.querySelectorAll<HTMLElement>("[data-row-id]").forEach((el) => out.set(el.dataset.rowId!, { top: el.offsetTop, height: el.offsetHeight, el }));
+    container.current
+      ?.querySelectorAll<HTMLElement>("[data-row-id]")
+      .forEach((el) =>
+        out.set(el.dataset.rowId!, { top: el.offsetTop, height: el.offsetHeight, el }),
+      );
     return out;
   }, [container]);
 
@@ -60,7 +74,15 @@ export function useRowMotion(
     el.removeAttribute("tabindex");
     el.setAttribute("aria-hidden", "true");
     el.inert = true;
-    Object.assign(el.style, { position: "absolute", left: "0", right: "0", top: `${was.top}px`, height: `${was.height}px`, margin: "0", overflow: "hidden" });
+    Object.assign(el.style, {
+      position: "absolute",
+      left: "0",
+      right: "0",
+      top: `${was.top}px`,
+      height: `${was.height}px`,
+      margin: "0",
+      overflow: "hidden",
+    });
     layer.appendChild(el);
     const a = el.animate(
       dy
@@ -108,7 +130,13 @@ export function useRowMotion(
       if (was) {
         const dy = was.top - now.top;
         if (Math.abs(dy) < 0.5) return;
-        row.animate([{ transform: `translateY(${dy}px)`, zIndex: 1 }, { transform: "translateY(0px)", zIndex: 1 }], { duration: GLIDE, delay, easing: EASE, composite: "add", fill: "backwards" });
+        row.animate(
+          [
+            { transform: `translateY(${dy}px)`, zIndex: 1 },
+            { transform: "translateY(0px)", zIndex: 1 },
+          ],
+          { duration: GLIDE, delay, easing: EASE, composite: "add", fill: "backwards" },
+        );
         return;
       }
       const from = prevRanks.get(id);
@@ -117,7 +145,11 @@ export function useRowMotion(
         // It ranked somewhere off the page: it comes in from that side.
         row.animate(
           [
-            { transform: `translateY(${clamp((from - to) * rowH)}px)`, opacity: 0, filter: "blur(3px)" },
+            {
+              transform: `translateY(${clamp((from - to) * rowH)}px)`,
+              opacity: 0,
+              filter: "blur(3px)",
+            },
             { transform: "translateY(0px)", opacity: 1, filter: "blur(0px)" },
           ],
           { duration: GLIDE, delay: delay / 2, easing: EASE, fill: "backwards" },

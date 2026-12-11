@@ -12,16 +12,40 @@ export interface QrCode {
 
 // Per version 1–40: error-correction codewords in each block, then the number of blocks (ISO/IEC 18004, table 9).
 const EC_PER_BLOCK: Record<QrLevel, number[]> = {
-  L: [7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
-  M: [10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28],
-  Q: [13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30, 28, 30, 30, 30, 30, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
-  H: [17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28, 30, 24, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+  L: [
+    7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30,
+    26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30,
+  ],
+  M: [
+    10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28,
+    28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28,
+  ],
+  Q: [
+    13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30, 28, 30, 30, 30,
+    30, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30,
+  ],
+  H: [
+    17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28, 30, 24, 30, 30,
+    30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30,
+  ],
 };
 const BLOCKS: Record<QrLevel, number[]> = {
-  L: [1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25],
-  M: [1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49],
-  Q: [1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20, 23, 23, 25, 27, 29, 34, 34, 35, 38, 40, 43, 45, 48, 51, 53, 56, 59, 62, 65, 68],
-  H: [1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81],
+  L: [
+    1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15,
+    16, 17, 18, 19, 19, 20, 21, 22, 24, 25,
+  ],
+  M: [
+    1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25,
+    26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49,
+  ],
+  Q: [
+    1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20, 23, 23, 25, 27, 29, 34, 34,
+    35, 38, 40, 43, 45, 48, 51, 53, 56, 59, 62, 65, 68,
+  ],
+  H: [
+    1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37,
+    40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81,
+  ],
 };
 // The two bits each level writes into the format information.
 const LEVEL_BITS: Record<QrLevel, number> = { L: 1, M: 0, Q: 3, H: 2 };
@@ -102,7 +126,11 @@ function blankSymbol(version: number) {
     put(i, 6, i % 2 === 0);
   }
   // Finders with their light separators: rings at distance 0–1 dark, 2 light, 3 dark, 4 light (the separator).
-  for (const [top, left] of [[0, 0], [0, size - 7], [size - 7, 0]]) {
+  for (const [top, left] of [
+    [0, 0],
+    [0, size - 7],
+    [size - 7, 0],
+  ]) {
     for (let dr = -1; dr <= 7; dr++) {
       for (let dc = -1; dc <= 7; dc++) {
         const ring = Math.max(Math.abs(dr - 3), Math.abs(dc - 3));
@@ -116,7 +144,9 @@ function blankSymbol(version: number) {
   centres.forEach((row, i) =>
     centres.forEach((col, j) => {
       if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0)) return;
-      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) put(row + dr, col + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+      for (let dr = -2; dr <= 2; dr++)
+        for (let dc = -2; dc <= 2; dc++)
+          put(row + dr, col + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
     }),
   );
   // Reserve the format areas (filled in once the mask is chosen) and the always-dark module.
@@ -198,7 +228,8 @@ function penalty(modules: Uint8Array, size: number) {
       // A finder look-alike, 1:1:3:1:1, with four light modules on either side (the quiet zone counts as light).
       line += "0000";
       for (const pattern of ["00001011101", "10111010000"]) {
-        for (let from = line.indexOf(pattern); from !== -1; from = line.indexOf(pattern, from + 1)) score += 40;
+        for (let from = line.indexOf(pattern); from !== -1; from = line.indexOf(pattern, from + 1))
+          score += 40;
       }
     }
   };
@@ -209,7 +240,14 @@ function penalty(modules: Uint8Array, size: number) {
     for (let col = 0; col < size; col++) {
       const value = at(row, col);
       dark += value;
-      if (row < size - 1 && col < size - 1 && value === at(row, col + 1) && value === at(row + 1, col) && value === at(row + 1, col + 1)) score += 3;
+      if (
+        row < size - 1 &&
+        col < size - 1 &&
+        value === at(row, col + 1) &&
+        value === at(row + 1, col) &&
+        value === at(row + 1, col + 1)
+      )
+        score += 3;
     }
   }
   const total = size * size;
@@ -227,7 +265,10 @@ function capacity(version: number, level: QrLevel) {
   let free = 0;
   for (const f of fixed) free += 1 - f;
   const total = free >> 3;
-  const result = { total, data: total - EC_PER_BLOCK[level][version - 1] * BLOCKS[level][version - 1] };
+  const result = {
+    total,
+    data: total - EC_PER_BLOCK[level][version - 1] * BLOCKS[level][version - 1],
+  };
   capacityCache.set(key, result);
   return result;
 }
@@ -244,7 +285,11 @@ export function encodeQr(text: string, level: QrLevel = "M", minVersion = 1): Qr
   let version = Math.max(1, Math.min(40, Math.floor(minVersion)));
   for (; version <= 40; version++) {
     const countBits = version < 10 ? 8 : 16;
-    if (bytes.length < 1 << countBits && 4 + countBits + bytes.length * 8 <= capacity(version, level).data * 8) break;
+    if (
+      bytes.length < 1 << countBits &&
+      4 + countBits + bytes.length * 8 <= capacity(version, level).data * 8
+    )
+      break;
   }
   if (version > 40) return null;
 
@@ -260,7 +305,8 @@ export function encodeQr(text: string, level: QrLevel = "M", minVersion = 1): Qr
   push(0, Math.min(4, dataLength * 8 - bits.length));
   push(0, (8 - (bits.length % 8)) % 8);
   const data = new Uint8Array(dataLength);
-  for (let i = 0; i < bits.length; i += 8) data[i >> 3] = bits.slice(i, i + 8).reduce((byte, bit) => (byte << 1) | bit, 0);
+  for (let i = 0; i < bits.length; i += 8)
+    data[i >> 3] = bits.slice(i, i + 8).reduce((byte, bit) => (byte << 1) | bit, 0);
   for (let i = bits.length >> 3, pad = 0xec; i < dataLength; i++, pad ^= 0xec ^ 0x11) data[i] = pad;
 
   // Split into blocks (the short ones first), add each block's check bytes, then interleave column by column.
@@ -278,7 +324,8 @@ export function encodeQr(text: string, level: QrLevel = "M", minVersion = 1): Qr
     checks.push(checkBytes(block, ecLength));
   }
   const stream: number[] = [];
-  for (let i = 0; i <= shortData; i++) blocks.forEach((block) => i < block.length && stream.push(block[i]));
+  for (let i = 0; i <= shortData; i++)
+    blocks.forEach((block) => i < block.length && stream.push(block[i]));
   for (let i = 0; i < ecLength; i++) checks.forEach((check) => stream.push(check[i]));
 
   // Place the stream in two-column strips from the bottom right, snaking up and down, around the fixed patterns.

@@ -60,11 +60,7 @@ export function MockDetailDialog({
           <div className="flex w-full flex-wrap items-center justify-between gap-3">
             <DeleteMockButton attempt={detail} onDelete={onDelete} disabled={busy} />
             <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onCompare(detail)}
-              >
+              <Button variant="outline" size="sm" onClick={() => onCompare(detail)}>
                 Compare
               </Button>
               <Button size="sm" onClick={() => onEdit(detail)}>
@@ -85,38 +81,26 @@ export function MockDetailDialog({
               },
               {
                 label: "Accuracy",
-                value:
-                  totals(detail).accuracy == null
-                    ? "—"
-                    : `${n(totals(detail).accuracy, 2)}%`,
+                value: totals(detail).accuracy == null ? "—" : `${n(totals(detail).accuracy, 2)}%`,
               },
               {
                 label: "Rank",
-                value: detail.rank
-                  ? `${n(detail.rank)} / ${n(detail.participants)}`
-                  : "—",
+                value: detail.rank ? `${n(detail.rank)} / ${n(detail.participants)}` : "—",
               },
               {
                 label: "Percentile",
-                value:
-                  detail.percentile != null
-                    ? `${n(detail.percentile, 2)}%`
-                    : "—",
+                value: detail.percentile != null ? `${n(detail.percentile, 2)}%` : "—",
               },
             ].map((s) => (
               <div key={s.label}>
                 <dt className="text-xs text-muted-foreground">{s.label}</dt>
-                <dd className="mt-1 font-serif text-2xl leading-none text-foreground">
-                  {s.value}
-                </dd>
+                <dd className="mt-1 font-serif text-2xl leading-none text-foreground">{s.value}</dd>
               </div>
             ))}
           </dl>
           <div className="max-w-full overflow-x-auto">
             <table className="w-full text-xs tabular-nums">
-              <caption className="sr-only">
-                Score breakdown by subject for {detail.name}
-              </caption>
+              <caption className="sr-only">Score breakdown by subject for {detail.name}</caption>
               <thead>
                 <tr className="text-left text-muted-foreground">
                   <th scope="col" className="border-b border-border py-2 pr-4 font-medium">
@@ -160,9 +144,7 @@ export function MockDetailDialog({
                         {n(t.accuracy)}
                         {t.accuracy != null ? "%" : ""}
                       </td>
-                      <td className="py-2 text-foreground">
-                        {formatTime(s.timeSeconds)}
-                      </td>
+                      <td className="py-2 text-foreground">{formatTime(s.timeSeconds)}</td>
                     </tr>
                   );
                 })}
@@ -170,8 +152,7 @@ export function MockDetailDialog({
             </table>
           </div>
           <p className="mt-4 text-xs text-muted-foreground">
-            Overall: {totals(detail).attempted} attempted ·{" "}
-            {formatTime(totals(detail).timeSeconds)}
+            Overall: {totals(detail).attempted} attempted · {formatTime(totals(detail).timeSeconds)}
           </p>
           {detail.notes && (
             <p className="mt-5 whitespace-pre-wrap rounded-[14px] bg-muted/50 p-4 text-sm leading-relaxed text-foreground">

@@ -11,10 +11,7 @@ import {
   type PlanPayloadWithToday,
   type TaskPatchInput,
 } from "@/lib/queries/plan";
-import type {
-  PersonalTaskView,
-  PlanPayload,
-} from "@/lib/plan/view-model";
+import type { PersonalTaskView, PlanPayload } from "@/lib/plan/view-model";
 
 /** Stable identity while the tasks query is pending — see EMPTY_ATTEMPTS. */
 const EMPTY_TASKS: PersonalTaskView[] = [];
@@ -42,18 +39,12 @@ export type PersonalTaskInput = {
   status: string;
 };
 
-function patchTaskInPlan<T extends PlanPayload>(
-  plan: T,
-  key: string,
-  patch: TaskPatchInput,
-): T {
+function patchTaskInPlan<T extends PlanPayload>(plan: T, key: string, patch: TaskPatchInput): T {
   return {
     ...plan,
     days: plan.days.map((day) => ({
       ...day,
-      tasks: day.tasks.map((task) =>
-        task.key === key ? { ...task, ...patch } : task,
-      ),
+      tasks: day.tasks.map((task) => (task.key === key ? { ...task, ...patch } : task)),
     })),
   };
 }
@@ -85,18 +76,14 @@ function usePlanOptimistic<TVars>(
     mutationFn: request,
     onMutate: async (vars: TVars) => {
       await queryClient.cancelQueries({ queryKey: planKeys.all });
-      const previous = queryClient.getQueryData<PlanPayloadWithToday>(
-        planKeys.current(),
-      );
-      queryClient.setQueryData<PlanPayloadWithToday>(
-        planKeys.current(),
-        (prev) => (prev ? optimistic(prev, vars) : prev),
+      const previous = queryClient.getQueryData<PlanPayloadWithToday>(planKeys.current());
+      queryClient.setQueryData<PlanPayloadWithToday>(planKeys.current(), (prev) =>
+        prev ? optimistic(prev, vars) : prev,
       );
       return { previous };
     },
     onError: (error: unknown, _vars: TVars, context) => {
-      if (context?.previous)
-        queryClient.setQueryData(planKeys.current(), context.previous);
+      if (context?.previous) queryClient.setQueryData(planKeys.current(), context.previous);
       toast.error(failureTitle, {
         description: error instanceof Error ? error.message : "Could not save — retrying.",
       });
@@ -121,8 +108,7 @@ export function usePlanData() {
 
   const updateTaskMut = usePlanOptimistic(
     "Couldn't update the task",
-    (p, vars: { key: string; patch: TaskPatchInput }) =>
-      patchTaskInPlan(p, vars.key, vars.patch),
+    (p, vars: { key: string; patch: TaskPatchInput }) => patchTaskInPlan(p, vars.key, vars.patch),
     ({ key, patch }) => postPlanProgress({ kind: "task", key, patch }),
   );
   const toggleChecklistMut = usePlanOptimistic(
@@ -134,8 +120,7 @@ export function usePlanData() {
           item.id === vars.itemId ? { ...item, done: vars.done } : item,
         ),
       })),
-    ({ day, itemId, done }) =>
-      postPlanProgress({ kind: "checklist", day, itemId, done }),
+    ({ day, itemId, done }) => postPlanProgress({ kind: "checklist", day, itemId, done }),
   );
   const toggleDayRevisionMut = usePlanOptimistic(
     "Couldn't update the revision",

@@ -58,10 +58,8 @@ export const useUiStore = create<UiState>()((set) => ({
 
   quickAddNonce: 0,
   consumedQuickAddNonce: 0,
-  requestQuickAdd: () =>
-    set((state) => ({ quickAddNonce: state.quickAddNonce + 1 })),
-  consumeQuickAdd: () =>
-    set((state) => ({ consumedQuickAddNonce: state.quickAddNonce })),
+  requestQuickAdd: () => set((state) => ({ quickAddNonce: state.quickAddNonce + 1 })),
+  consumeQuickAdd: () => set((state) => ({ consumedQuickAddNonce: state.quickAddNonce })),
 
   openAttemptId: null,
   openAttempt: (id) => set({ openAttemptId: id }),

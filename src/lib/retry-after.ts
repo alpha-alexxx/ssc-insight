@@ -21,9 +21,7 @@ export function parseRetryAfterSeconds(
   // the digits-only shape instead of trusting Number().
   if (/^\d+$/.test(value)) {
     const seconds = Number(value);
-    return seconds > 0
-      ? Math.min(MAX_RETRY_AFTER_SECONDS, Math.ceil(seconds))
-      : undefined;
+    return seconds > 0 ? Math.min(MAX_RETRY_AFTER_SECONDS, Math.ceil(seconds)) : undefined;
   }
   // HTTP-date. A date already in the past is not a wait — ignore it rather
   // than reporting a negative (or a zero-second) delay.

@@ -33,10 +33,7 @@ export function normalizeText(text: string): string {
  * can never open a new line in a prompt.
  */
 export function safeLabel(text: string, maxLength: number): string {
-  return stripUnsafeChars(normalizeText(text))
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, maxLength);
+  return stripUnsafeChars(normalizeText(text)).replace(/\s+/g, " ").trim().slice(0, maxLength);
 }
 
 /**

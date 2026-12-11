@@ -7,10 +7,7 @@ import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Tooltip } from "@/components/tooltip";
-import {
-  WorkspaceSidebarBody,
-  VIEW_META,
-} from "@/components/workspace-sidebar";
+import { WorkspaceSidebarBody, VIEW_META } from "@/components/workspace-sidebar";
 import { Breadcrumb, type Crumb } from "@/components/breadcrumb";
 import { VIEW_HREF, type AppView } from "@/lib/routes";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -19,17 +16,11 @@ import { WorkspacePresentationContext } from "./workspace-presentation";
 
 export { PATH_VIEW, VIEW_HREF, VIEW_PATH, viewForPathname } from "@/lib/routes";
 export type { AppView } from "@/lib/routes";
-export {
-  AI_COACH_ITEM,
-  NAV_GROUPS,
-  VIEW_META,
-  planHref,
-} from "@/components/workspace-sidebar";
+export { AI_COACH_ITEM, NAV_GROUPS, VIEW_META, planHref } from "@/components/workspace-sidebar";
 
 /** Platform check for the search kbd hint — the shortcut itself accepts both. */
 const IS_APPLE_PLATFORM =
-  typeof navigator !== "undefined" &&
-  /Mac|iP(hone|ad|od)/.test(navigator.userAgent);
+  typeof navigator !== "undefined" && /Mac|iP(hone|ad|od)/.test(navigator.userAgent);
 
 const SIDEBAR_COOKIE = "sidebar_state";
 
@@ -79,7 +70,10 @@ export function AppFrame({
   const [focusOwner, setFocusOwner] = useState<AppView | null>(null);
   const focused = immersive && focusOwner === view;
   const setFocused = useCallback((next: boolean) => setFocusOwner(next ? view : null), [view]);
-  const presentation = useMemo(() => ({ immersive, focused, setFocused }), [immersive, focused, setFocused]);
+  const presentation = useMemo(
+    () => ({ immersive, focused, setFocused }),
+    [immersive, focused, setFocused],
+  );
 
   const toggleExpanded = useCallback(() => {
     setExpanded((prev) => {
@@ -118,82 +112,87 @@ export function AppFrame({
     // the URL bar is shown (the /ask composer floated above it). vh and dvh
     // are identical on desktop, so nothing else moves.
     <WorkspacePresentationContext value={presentation}>
-    <div className={cn("min-h-dvh", immersive && "h-dvh overflow-hidden")}>
-      {/* Desktop sidebar */}
-      <aside
-        className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden shrink-0 border-r border-sidebar-border transition-[width] duration-200",
-          !focused && "md:block",
-          expanded ? "w-48" : "w-11",
-        )}
-      >
-        <WorkspaceSidebarBody
-          view={view}
-          userName={userName}
-          userEmail={userEmail}
-          userImage={userImage}
-          expanded={expanded}
-          onAddMock={onAddMock}
-          onGoTo={go}
-          onToggleSidebar={toggleExpanded}
-        />
-      </aside>
-
-      {/* Mobile sidebar — flush: a drawer that belongs to the page, not a card over it. */}
-      <Sheet
-        open={mobileOpen && !focused}
-        onOpenChange={setMobileOpen}
-        side="left"
-        title="Navigation"
-        width={240}
-        headerless
-        flush
-        className="bg-sidebar text-sidebar-foreground"
-        contentClassName="min-h-0 flex-1 overflow-y-auto overscroll-contain p-0 text-[13px] text-foreground"
-      >
-        <div className="h-full">
+      <div className={cn("min-h-dvh", immersive && "h-dvh overflow-hidden")}>
+        {/* Desktop sidebar */}
+        <aside
+          className={cn(
+            "fixed inset-y-0 left-0 z-30 hidden shrink-0 border-r border-sidebar-border transition-[width] duration-200",
+            !focused && "md:block",
+            expanded ? "w-48" : "w-11",
+          )}
+        >
           <WorkspaceSidebarBody
             view={view}
             userName={userName}
             userEmail={userEmail}
             userImage={userImage}
-            expanded
-            onAddMock={() => {
-              setMobileOpen(false);
-              onAddMock();
-            }}
+            expanded={expanded}
+            onAddMock={onAddMock}
             onGoTo={go}
-            onNavigate={() => setMobileOpen(false)}
-            variant="mobile"
+            onToggleSidebar={toggleExpanded}
           />
-        </div>
-      </Sheet>
+        </aside>
 
-      <div
-        className={cn(
-          "flex min-h-dvh flex-col transition-[padding] duration-200",
-          !focused && (expanded ? "md:pl-48" : "md:pl-11"),
-          immersive && "h-dvh min-h-0",
-        )}
-      >
-        <AppHeader
-          className={focused ? "hidden" : undefined}
-          crumbs={crumbs}
-          onOpenSearch={onOpenSearch}
-          onToggleSidebar={toggleExpanded}
-          onOpenMobileNav={() => setMobileOpen(true)}
-          sidebarExpanded={expanded}
-          searchSlot={searchSlot}
-        />
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className={cn("w-full flex-1 focus:outline-none", immersive ? "flex min-h-0 min-w-0 flex-col overflow-hidden" : "mx-auto max-w-[1560px] px-3 py-4 sm:px-5 md:py-5")}
+        {/* Mobile sidebar — flush: a drawer that belongs to the page, not a card over it. */}
+        <Sheet
+          open={mobileOpen && !focused}
+          onOpenChange={setMobileOpen}
+          side="left"
+          title="Navigation"
+          width={240}
+          headerless
+          flush
+          className="bg-sidebar text-sidebar-foreground"
+          contentClassName="min-h-0 flex-1 overflow-y-auto overscroll-contain p-0 text-[13px] text-foreground"
         >
-          {children}
-        </main>
+          <div className="h-full">
+            <WorkspaceSidebarBody
+              view={view}
+              userName={userName}
+              userEmail={userEmail}
+              userImage={userImage}
+              expanded
+              onAddMock={() => {
+                setMobileOpen(false);
+                onAddMock();
+              }}
+              onGoTo={go}
+              onNavigate={() => setMobileOpen(false)}
+              variant="mobile"
+            />
+          </div>
+        </Sheet>
+
+        <div
+          className={cn(
+            "flex min-h-dvh flex-col transition-[padding] duration-200",
+            !focused && (expanded ? "md:pl-48" : "md:pl-11"),
+            immersive && "h-dvh min-h-0",
+          )}
+        >
+          <AppHeader
+            className={focused ? "hidden" : undefined}
+            crumbs={crumbs}
+            onOpenSearch={onOpenSearch}
+            onToggleSidebar={toggleExpanded}
+            onOpenMobileNav={() => setMobileOpen(true)}
+            sidebarExpanded={expanded}
+            searchSlot={searchSlot}
+          />
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className={cn(
+              "w-full flex-1 focus:outline-none",
+              immersive
+                ? "flex min-h-0 min-w-0 flex-col overflow-hidden"
+                : "mx-auto max-w-[1560px] px-3 py-4 sm:px-5 md:py-5",
+            )}
+          >
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
     </WorkspacePresentationContext>
   );
 }
@@ -229,7 +228,12 @@ export function AppHeader({
   const isMobile = useIsMobile();
 
   return (
-    <header className={cn("sticky inset-x-0 top-0 z-20 flex h-14 w-full shrink-0 items-center gap-1 border-b border-border bg-background/95 px-2 backdrop-blur-sm sm:gap-2 sm:px-4", className)}>
+    <header
+      className={cn(
+        "sticky inset-x-0 top-0 z-20 flex h-[var(--app-header-h)] w-full shrink-0 items-center gap-1 border-b border-border bg-background/95 px-2 backdrop-blur-sm sm:gap-2 sm:px-4",
+        className,
+      )}
+    >
       {/* Mobile: open the nav Sheet. Desktop: fold/unfold the sidebar rail. */}
       {isMobile ? (
         <Button
@@ -242,9 +246,7 @@ export function AppHeader({
           <Icon name="panelLeft" size={16} />
         </Button>
       ) : (
-        <Tooltip
-          content={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
-        >
+        <Tooltip content={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}>
           <Button
             variant="ghost"
             size="icon"

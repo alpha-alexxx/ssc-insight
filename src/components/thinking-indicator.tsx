@@ -44,38 +44,62 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** Icons trade places through a blur: the old one shrinks away as the new one grows in. */
 const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   transform: on ? "none" : "scale(0.6)",
   filter: on ? "none" : "blur(3px)",
-  transition: reduced ? "none" : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
+  transition: reduced
+    ? "none"
+    : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
 });
 
 function formatElapsed(ms: number) {
   const s = Math.max(0, ms) / 1000;
-  return s < 60 ? `${s.toFixed(1)}s` : `${Math.floor(s / 60)}m ${String(Math.floor(s % 60)).padStart(2, "0")}s`;
+  return s < 60
+    ? `${s.toFixed(1)}s`
+    : `${Math.floor(s / 60)}m ${String(Math.floor(s % 60)).padStart(2, "0")}s`;
 }
 
 /** Seconds that roll up as they pass; minutes slide open at the first minute; tenths join once it's settled. */
 function Elapsed({ ms, settled, reduced }: { ms: number; settled: boolean; reduced: boolean }) {
   const total = Math.max(0, ms) / 1000;
   const minutes = Math.floor(total / 60);
-  const seconds = minutes ? Math.floor(total % 60) : settled ? Math.floor(total * 10) / 10 : Math.floor(total);
+  const seconds = minutes
+    ? Math.floor(total % 60)
+    : settled
+      ? Math.floor(total * 10) / 10
+      : Math.floor(total);
   return (
     <span className="inline-flex items-baseline whitespace-nowrap">
       <span
         className="grid"
-        style={{ gridTemplateColumns: minutes ? "1fr" : "0fr", opacity: minutes ? 1 : 0, transition: reduced ? "none" : `grid-template-columns 420ms ${MORPH}, opacity 300ms ${MORPH}` }}
+        style={{
+          gridTemplateColumns: minutes ? "1fr" : "0fr",
+          opacity: minutes ? 1 : 0,
+          transition: reduced
+            ? "none"
+            : `grid-template-columns 420ms ${MORPH}, opacity 300ms ${MORPH}`,
+        }}
       >
         <span className="min-w-0 [clip-path:inset(-4px_0)]">
           <NumberRoll value={minutes} suffix="m" duration={500} />
           &nbsp;
         </span>
       </span>
-      <NumberRoll value={seconds} format={minutes ? TWO_DIGITS : settled ? TENTHS : WHOLE} suffix="s" direction="up" duration={500} />
+      <NumberRoll
+        value={seconds}
+        format={minutes ? TWO_DIGITS : settled ? TENTHS : WHOLE}
+        suffix="s"
+        direction="up"
+        duration={500}
+      />
     </span>
   );
 }
@@ -154,7 +178,8 @@ export function ThinkingIndicator({
 
   // Until the end time is in, the time keeps its running look; then it settles to tenths.
   const settled = !running && endedAt !== undefined;
-  const elapsed = startedAt === undefined ? undefined : Math.max(0, (settled ? endedAt : now) - startedAt);
+  const elapsed =
+    startedAt === undefined ? undefined : Math.max(0, (settled ? endedAt : now) - startedAt);
   const showTime = elapsed !== undefined && (running || doneLabel === undefined);
   const text = running ? label : (doneLabel ?? (elapsed !== undefined ? "Done in" : "Done"));
 
@@ -162,10 +187,16 @@ export function ThinkingIndicator({
     <div className={`inline-flex items-center gap-2.5 text-[13px] ${className}`} {...props}>
       <span aria-hidden="true" className="relative flex h-4 min-w-4 items-center justify-center">
         {/* The mark stops moving once it has faded out. */}
-        <span className={running ? "" : "[&_*]:[animation-play-state:paused]"} style={swap(running, reduced)}>
+        <span
+          className={running ? "" : "[&_*]:[animation-play-state:paused]"}
+          style={swap(running, reduced)}
+        >
           <Mark variant={variant} />
         </span>
-        <span className="absolute inset-0 flex items-center justify-center text-muted-foreground" style={swap(!running, reduced)}>
+        <span
+          className="absolute inset-0 flex items-center justify-center text-muted-foreground"
+          style={swap(!running, reduced)}
+        >
           <svg viewBox="0 0 16 16" fill="none" className="size-4">
             <path
               d="M3.5 8.5 6.5 11.5 12.5 4.5"
@@ -175,19 +206,31 @@ export function ThinkingIndicator({
               strokeLinejoin="round"
               pathLength={1}
               strokeDasharray={1}
-              style={{ strokeDashoffset: running ? 1 : 0, transition: !running && !reduced ? `stroke-dashoffset 420ms ${MORPH} 120ms` : "none" }}
+              style={{
+                strokeDashoffset: running ? 1 : 0,
+                transition:
+                  !running && !reduced ? `stroke-dashoffset 420ms ${MORPH} 120ms` : "none",
+              }}
             />
           </svg>
         </span>
       </span>
       <span aria-hidden="true" className="inline-flex items-baseline gap-2">
-        <span className={`font-medium transition-colors duration-300 ${running ? SHEEN : "text-foreground/75"}`}>
+        <span
+          className={`font-medium transition-colors duration-300 ${running ? SHEEN : "text-foreground/75"}`}
+        >
           <TextMorph>{text}</TextMorph>
         </span>
         {elapsed !== undefined && (
           <span
             className="-ml-2 grid"
-            style={{ gridTemplateColumns: showTime ? "1fr" : "0fr", opacity: showTime ? 1 : 0, transition: reduced ? "none" : `grid-template-columns 420ms ${MORPH}, opacity 300ms ${MORPH}` }}
+            style={{
+              gridTemplateColumns: showTime ? "1fr" : "0fr",
+              opacity: showTime ? 1 : 0,
+              transition: reduced
+                ? "none"
+                : `grid-template-columns 420ms ${MORPH}, opacity 300ms ${MORPH}`,
+            }}
           >
             <span className="min-w-0 pl-2 tabular-nums text-muted-foreground [clip-path:inset(-4px_0)]">
               <Elapsed ms={elapsed} settled={settled} reduced={reduced} />
@@ -197,7 +240,11 @@ export function ThinkingIndicator({
       </span>
       {/* What it's doing, for screen readers: the label while it works, then the outcome. Never the ticking timer. */}
       <span role="status" aria-live="polite" className="sr-only">
-        {running ? label : showTime && elapsed !== undefined ? `${text} ${formatElapsed(elapsed)}` : text}
+        {running
+          ? label
+          : showTime && elapsed !== undefined
+            ? `${text} ${formatElapsed(elapsed)}`
+            : text}
       </span>
     </div>
   );

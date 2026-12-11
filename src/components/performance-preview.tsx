@@ -77,11 +77,7 @@ export function PerformancePreview({
             title="No saved result yet."
             description="Once you log a mock, this panel shows your recent average, accuracy and the gap to your target."
             action={
-              <Button
-                size="sm"
-                onClick={onAdd}
-                icon={<PlainIcon name="plus" size={13} />}
-              >
+              <Button size="sm" onClick={onAdd} icon={<PlainIcon name="plus" size={13} />}>
                 Log a mock
               </Button>
             }
@@ -134,12 +130,7 @@ function PreviewBody({ analytics }: { analytics: Analytics }) {
           ? "—"
           : `${targetGap.value > 0 ? "+" : ""}${n(targetGap.value)} pts`,
       hint: targetGap.hint,
-      tone:
-        targetGap.value == null
-          ? undefined
-          : targetGap.value >= 0
-            ? "success"
-            : "danger",
+      tone: targetGap.value == null ? undefined : targetGap.value >= 0 ? "success" : "danger",
     },
   ];
 
@@ -166,9 +157,7 @@ function PreviewBody({ analytics }: { analytics: Analytics }) {
       <dl className="grid grid-cols-3 divide-x divide-border border-t border-border pt-3 lg:border-t-0 lg:pt-0">
         {readings.map((reading) => (
           <div key={reading.key} className="min-w-0 px-3 first:pl-0 last:pr-0">
-            <dt className="truncate text-[11px] text-muted-foreground">
-              {reading.label}
-            </dt>
+            <dt className="truncate text-[11px] text-muted-foreground">{reading.label}</dt>
             <dd
               className={cn(
                 "mt-0.5 font-serif text-[18px] font-semibold leading-none tracking-[-0.02em] tabular-nums",

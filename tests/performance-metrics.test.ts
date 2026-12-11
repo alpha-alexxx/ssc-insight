@@ -146,10 +146,7 @@ test("the target gap is percentage points, and null when incomparable", () => {
   const gap = headlineMetrics(comparable).targetGap.value;
   assert.ok(gap != null);
   // Percentage POINTS: latest% minus target%, not a ratio.
-  assert.equal(
-    gap,
-    comparable.summary.latestSnapshotPercentage! - (300 / 390) * 100,
-  );
+  assert.equal(gap, comparable.summary.latestSnapshotPercentage! - (300 / 390) * 100);
 
   const incomparable = analyze(rows, "all", {
     marks: 300,
@@ -194,17 +191,13 @@ test("distribution buckets are fixed, complete and sum to the point count", () =
 
 test("distribution is honest about needing several results", () => {
   assert.equal(DISTRIBUTION_MIN_POINTS, 3);
-  const rows = [
-    attempt("a", "full", [quant, reasoning, english, ga], "2026-10-01T00:00:00.000Z"),
-  ];
+  const rows = [attempt("a", "full", [quant, reasoning, english, ga], "2026-10-01T00:00:00.000Z")];
   const analytics = analyze(rows, "full");
   assert.ok(analytics.trend.points.length < DISTRIBUTION_MIN_POINTS);
 });
 
 test("subject ranking reads the scoped stacks, strongest first", () => {
-  const rows = [
-    attempt("a", "full", [quant, reasoning, english, ga], "2026-10-01T00:00:00.000Z"),
-  ];
+  const rows = [attempt("a", "full", [quant, reasoning, english, ga], "2026-10-01T00:00:00.000Z")];
   const analytics = analyze(rows, "subject");
   const ranking = subjectRanking(analytics.radial, analytics.trend.points);
 
@@ -227,7 +220,12 @@ test("subject ranking is empty when the scope has nothing", () => {
 
 test("sparkline returns the tail without padding or interpolation", () => {
   const rows = Array.from({ length: 15 }, (_, index) =>
-    attempt("a" + index, "full", [quant, reasoning, english, ga], `2026-10-${String(index + 1).padStart(2, "0")}T00:00:00.000Z`),
+    attempt(
+      "a" + index,
+      "full",
+      [quant, reasoning, english, ga],
+      `2026-10-${String(index + 1).padStart(2, "0")}T00:00:00.000Z`,
+    ),
   );
   const analytics = analyze(rows, "full");
   const spark = sparklinePoints(analytics.trend.points);
@@ -269,9 +267,7 @@ test("findings stay silent without evidence, and carry their numbers with it", (
     tierLabel: "Tier 2 — Paper I",
     comparable: true,
   });
-  const targetFinding = findings(rich).find(
-    (finding) => finding.id === "target-gap",
-  );
+  const targetFinding = findings(rich).find((finding) => finding.id === "target-gap");
   assert.ok(targetFinding);
   if (targetFinding?.id === "target-gap") {
     // The figure is a percentage POINT gap, not a ratio, and the target rides
@@ -316,10 +312,7 @@ test("attemptDayBucket reads the IST day from a full timestamp", () => {
 });
 
 test("attemptDayBucket respects the one-second IST day boundary", () => {
-  assert.equal(
-    attemptDayBucket("2026-10-08T18:29:59.999Z"),
-    Date.parse("2026-10-08T00:00:00Z"),
-  );
+  assert.equal(attemptDayBucket("2026-10-08T18:29:59.999Z"), Date.parse("2026-10-08T00:00:00Z"));
 });
 
 test("attemptDayBucket never re-suffixes an existing timestamp", () => {
@@ -345,4 +338,3 @@ test("two results on one IST day share a single bucket", () => {
   assert.equal(buckets.length, 2);
   assert.equal(buckets[0], buckets[1]);
 });
-

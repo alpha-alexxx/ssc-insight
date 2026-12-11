@@ -1,18 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  Captions,
-  Maximize,
-  Minimize,
-  Pause,
-  PictureInPicture2,
-  Play,
-  RotateCcw,
-  Undo2,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import {
   EASE_OUT,
   INTERACTION_FOCUS,
@@ -61,7 +50,10 @@ export interface VideoCaption {
   text: string;
 }
 
-export interface VideoPlayerProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "onTimeUpdate" | "onError"> {
+export interface VideoPlayerProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "onTimeUpdate" | "onError"
+> {
   /** Video URL (MP4 / WebM). */
   src: string;
   /** Optional poster image URL shown before first playback. */
@@ -95,7 +87,8 @@ export interface VideoPlayerProps extends Omit<React.HTMLAttributes<HTMLDivEleme
 }
 
 const subscribeNoop = () => () => {};
-const getPipEnabled = () => typeof document !== "undefined" && Boolean(document.pictureInPictureEnabled);
+const getPipEnabled = () =>
+  typeof document !== "undefined" && Boolean(document.pictureInPictureEnabled);
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2] as const;
 const THUMB_W = 160;
@@ -184,13 +177,22 @@ function packRgba(r: number, g: number, b: number, a: number): number {
   const gi = g < 0 ? 0 : g > 255 ? 255 : g | 0;
   const bi = b < 0 ? 0 : b > 255 ? 255 : b | 0;
   const ai = a < 0 ? 0 : a > 255 ? 255 : a | 0;
-  return IS_LE ? ((ai << 24) | (bi << 16) | (gi << 8) | ri) >>> 0 : ((ri << 24) | (gi << 16) | (bi << 8) | ai) >>> 0;
+  return IS_LE
+    ? ((ai << 24) | (bi << 16) | (gi << 8) | ri) >>> 0
+    : ((ri << 24) | (gi << 16) | (bi << 8) | ai) >>> 0;
 }
 
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 const clamp01 = (v: number) => (Number.isFinite(v) ? clamp(v, 0, 1) : 0);
 
-function drawCover(ctx: CanvasRenderingContext2D, src: FrameSource, dx: number, dy: number, dw: number, dh: number) {
+function drawCover(
+  ctx: CanvasRenderingContext2D,
+  src: FrameSource,
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number,
+) {
   const sw = src instanceof HTMLCanvasElement ? src.width : src.naturalWidth;
   const sh = src instanceof HTMLCanvasElement ? src.height : src.naturalHeight;
   if (sw <= 0 || sh <= 0) return;
@@ -254,7 +256,10 @@ export function VideoPlayer({
   const [railActive, setRailActive] = React.useState(false);
   const [scrubTime, setScrubTime] = React.useState<number | null>(null);
   const [returnBookmark, setReturnBookmark] = React.useState<number | null>(null);
-  const [centerCue, setCenterCue] = React.useState<{ kind: "play" | "pause" | "back" | "fwd"; key: number } | null>(null);
+  const [centerCue, setCenterCue] = React.useState<{
+    kind: "play" | "pause" | "back" | "fwd";
+    key: number;
+  } | null>(null);
   const [liveStatus, setLiveStatus] = React.useState("");
 
   const framesRef = React.useRef<FrameSource[]>([]);
@@ -270,8 +275,14 @@ export function VideoPlayer({
   const currentTimeRef = React.useRef(0);
   const prevSeekStartRef = React.useRef<number | null>(null);
 
-  const sortedChapters = React.useMemo(() => [...chapters].sort((a, b) => a.time - b.time), [chapters]);
-  const allCaptions = React.useMemo(() => (captions?.length ? captions : vttCaptions), [captions, vttCaptions]);
+  const sortedChapters = React.useMemo(
+    () => [...chapters].sort((a, b) => a.time - b.time),
+    [chapters],
+  );
+  const allCaptions = React.useMemo(
+    () => (captions?.length ? captions : vttCaptions),
+    [captions, vttCaptions],
+  );
   const hasCaptions = allCaptions.length > 0;
 
   // Optional WebVTT fetch for captionSrc
@@ -424,7 +435,9 @@ export function VideoPlayer({
   React.useEffect(() => {
     let cancelled = false;
 
-    const cacheKey = thumbnails?.length ? `thumbs:${thumbnails.join("|")}` : `video:${src}:${filmstripFrames}`;
+    const cacheKey = thumbnails?.length
+      ? `thumbs:${thumbnails.join("|")}`
+      : `video:${src}:${filmstripFrames}`;
     const cached = filmstripCache.get(cacheKey);
     if (cached && cached.length > 0) {
       framesRef.current = cached;
@@ -491,7 +504,8 @@ export function VideoPlayer({
         const collected: FrameSource[] = [];
         for (let i = 0; i < count; i++) {
           if (cancelled) return;
-          const targetT = count === 1 ? dur * 0.5 : (i / (count - 1)) * Math.max(0.05, dur - 0.14) + 0.06;
+          const targetT =
+            count === 1 ? dur * 0.5 : (i / (count - 1)) * Math.max(0.05, dur - 0.14) + 0.06;
           await new Promise<void>((resolve) => {
             const done = () => {
               window.clearTimeout(timer);
@@ -575,7 +589,12 @@ export function VideoPlayer({
       }
     };
 
-    const spring = createSpring(0, { stiffness: 270, damping: 24 }, () => applyOpen(spring.get()), 0.002);
+    const spring = createSpring(
+      0,
+      { stiffness: 270, damping: 24 },
+      () => applyOpen(spring.get()),
+      0.002,
+    );
     openSpringRef.current = spring;
     applyOpen(0);
     return () => {
@@ -893,7 +912,12 @@ export function VideoPlayer({
     const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
     const side: "left" | "right" | null = relX < 0.28 ? "left" : relX > 0.72 ? "right" : null;
 
-    if (side && tapHistoryRef.current && tapHistoryRef.current.side === side && now - tapHistoryRef.current.time < 320) {
+    if (
+      side &&
+      tapHistoryRef.current &&
+      tapHistoryRef.current.side === side &&
+      now - tapHistoryRef.current.time < 320
+    ) {
       tapHistoryRef.current = null;
       const delta = side === "left" ? -10 : 10;
       seekTo(currentTimeRef.current + delta, true);
@@ -987,7 +1011,8 @@ export function VideoPlayer({
     return allCaptions.find((c) => currentTime >= c.start && currentTime <= c.end)?.text ?? null;
   }, [captionsOn, hasCaptions, allCaptions, currentTime]);
 
-  const bookmarkPct = returnBookmark !== null && duration > 0 ? clamp01(returnBookmark / duration) * 100 : null;
+  const bookmarkPct =
+    returnBookmark !== null && duration > 0 ? clamp01(returnBookmark / duration) * 100 : null;
 
   return (
     <div
@@ -1086,7 +1111,11 @@ export function VideoPlayer({
             aria-hidden="true"
             className="flex size-13 items-center justify-center rounded-full border border-white/20 bg-zinc-950/75 text-white shadow-[0_8px_28px_rgb(0_0_0/0.45),inset_0_0.5px_0_rgb(255_255_255/0.25)] backdrop-blur-md transition-transform duration-200 group-hover:scale-105"
           >
-            {ended ? <RotateCcw className="size-5" strokeWidth={2} /> : <Play className="ml-0.5 size-5 fill-current" strokeWidth={1.8} />}
+            {ended ? (
+              <PlainIcon name="rotateCcw" className="size-5" strokeWidth={2} />
+            ) : (
+              <PlainIcon name="play" className="ml-0.5 size-5 fill-current" strokeWidth={1.8} />
+            )}
           </span>
         </div>
       )}
@@ -1100,9 +1129,9 @@ export function VideoPlayer({
         >
           <span className="flex h-11 min-w-11 items-center justify-center rounded-full border border-white/15 bg-zinc-950/70 px-3 text-[12px] font-medium tracking-tight text-white/95 backdrop-blur-md">
             {centerCue.kind === "play" ? (
-              <Play className="ml-0.5 size-4 fill-current" />
+              <PlainIcon name="play" className="ml-0.5 size-4 fill-current" />
             ) : centerCue.kind === "pause" ? (
-              <Pause className="size-4 fill-current" />
+              <PlainIcon name="pause" className="size-4 fill-current" />
             ) : centerCue.kind === "back" ? (
               "-10s"
             ) : (
@@ -1152,7 +1181,9 @@ export function VideoPlayer({
         className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/82 via-black/48 to-transparent px-3.5 pb-3 pt-10 ${
           hudVisible ? "opacity-100 translate-y-0" : "pointer-events-none opacity-0 translate-y-1.5"
         }`}
-        style={{ transition: reduced ? "none" : `opacity 220ms ${EASE_OUT}, transform 240ms ${EASE_OUT}` }}
+        style={{
+          transition: reduced ? "none" : `opacity 220ms ${EASE_OUT}, transform 240ms ${EASE_OUT}`,
+        }}
       >
         {/* Signature Hairline-to-Filmstrip Scrubber */}
         <div
@@ -1205,18 +1236,24 @@ export function VideoPlayer({
             />
 
             {/* Hairline played progress bar (visible at rest; fades cleanly into filmstrip playhead) */}
-            <div ref={playedBarRef} className="pointer-events-none absolute inset-y-0 left-0 bg-white" style={{ width: "0%" }} />
+            <div
+              ref={playedBarRef}
+              className="pointer-events-none absolute inset-y-0 left-0 bg-white"
+              style={{ width: "0%" }}
+            />
 
             {/* Chapter micro-gaps on the resting 3px hairline */}
             {duration > 0 &&
-              sortedChapters.slice(1).map((ch) => (
-                <span
-                  key={ch.time}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 w-[2px] -translate-x-1/2 bg-zinc-950"
-                  style={{ left: `${clamp01(ch.time / duration) * 100}%` }}
-                />
-              ))}
+              sortedChapters
+                .slice(1)
+                .map((ch) => (
+                  <span
+                    key={ch.time}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 w-[2px] -translate-x-1/2 bg-zinc-950"
+                    style={{ left: `${clamp01(ch.time / duration) * 100}%` }}
+                  />
+                ))}
 
             {/* Return-to-previous-spot bookmark notch */}
             {bookmarkPct !== null && (
@@ -1247,11 +1284,27 @@ export function VideoPlayer({
               onClick={() => togglePlay(false)}
               className={`relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[9px] text-white/95 hover:bg-white/12 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
             >
-              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={interactionIcon(!playing, reduced)}>
-                {ended ? <RotateCcw className="size-[15px]" strokeWidth={2} /> : <Play className="ml-0.5 size-[15px] fill-current" strokeWidth={1.8} />}
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 flex items-center justify-center"
+                style={interactionIcon(!playing, reduced)}
+              >
+                {ended ? (
+                  <PlainIcon name="rotateCcw" className="size-[15px]" strokeWidth={2} />
+                ) : (
+                  <PlainIcon
+                    name="play"
+                    className="ml-0.5 size-[15px] fill-current"
+                    strokeWidth={1.8}
+                  />
+                )}
               </span>
-              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={interactionIcon(playing, reduced)}>
-                <Pause className="size-[15px] fill-current" strokeWidth={1.8} />
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 flex items-center justify-center"
+                style={interactionIcon(playing, reduced)}
+              >
+                <PlainIcon name="pause" className="size-[15px] fill-current" strokeWidth={1.8} />
               </span>
             </button>
 
@@ -1270,7 +1323,11 @@ export function VideoPlayer({
                 }}
                 className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[9px] text-white/85 hover:bg-white/12 hover:text-white ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
-                {muted || volume === 0 ? <VolumeX className="size-[15px]" strokeWidth={1.9} /> : <Volume2 className="size-[15px]" strokeWidth={1.9} />}
+                {muted || volume === 0 ? (
+                  <PlainIcon name="volumeX" className="size-[15px]" strokeWidth={1.9} />
+                ) : (
+                  <PlainIcon name="volumeHigh" className="size-[15px]" strokeWidth={1.9} />
+                )}
               </button>
               <div className="w-0 overflow-hidden opacity-0 transition-[width,opacity,margin] duration-200 group-hover/vol:ml-1 group-hover/vol:w-14 group-hover/vol:opacity-100 group-focus-within/vol:ml-1 group-focus-within/vol:w-14 group-focus-within/vol:opacity-100">
                 <input
@@ -1312,7 +1369,7 @@ export function VideoPlayer({
                 onClick={jumpBackToBookmark}
                 className={`ml-1 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-amber-300/35 bg-amber-300/12 px-2 text-[11px] font-medium tabular-nums text-amber-200 hover:bg-amber-300/20 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
-                <Undo2 className="size-3" strokeWidth={2.2} aria-hidden="true" />
+                <PlainIcon name="undo" className="size-3" strokeWidth={2.2} aria-hidden="true" />
                 {formatClock(returnBookmark)}
               </button>
             )}
@@ -1339,7 +1396,7 @@ export function VideoPlayer({
                   captionsOn ? "bg-white/14 text-white" : "text-white/75 hover:text-white"
                 } ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
-                <Captions className="size-[15px]" strokeWidth={1.9} />
+                <PlainIcon name="captions" className="size-[15px]" strokeWidth={1.9} />
               </button>
             )}
 
@@ -1350,7 +1407,7 @@ export function VideoPlayer({
                 onClick={togglePiP}
                 className={`hidden size-8 cursor-pointer items-center justify-center rounded-[9px] text-white/75 hover:bg-white/12 hover:text-white sm:flex ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
-                <PictureInPicture2 className="size-[15px]" strokeWidth={1.9} />
+                <PlainIcon name="pip" className="size-[15px]" strokeWidth={1.9} />
               </button>
             )}
 
@@ -1360,7 +1417,11 @@ export function VideoPlayer({
               onClick={toggleFullscreen}
               className={`flex size-8 cursor-pointer items-center justify-center rounded-[9px] text-white/80 hover:bg-white/12 hover:text-white ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
             >
-              {fullscreen ? <Minimize className="size-[15px]" strokeWidth={1.9} /> : <Maximize className="size-[15px]" strokeWidth={1.9} />}
+              {fullscreen ? (
+                <PlainIcon name="minimize" className="size-[15px]" strokeWidth={1.9} />
+              ) : (
+                <PlainIcon name="maximize" className="size-[15px]" strokeWidth={1.9} />
+              )}
             </button>
           </div>
         </div>

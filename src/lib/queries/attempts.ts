@@ -1,11 +1,6 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
-import type {
-  Attempt,
-  Filters,
-  PagedAttempts,
-  SortKey,
-} from "@/lib/domain";
+import type { Attempt, Filters, PagedAttempts, SortKey } from "@/lib/domain";
 
 /**
  * Mock-attempt domain keys and query options.
@@ -62,10 +57,7 @@ export function attemptListQueryOptions(params: AttemptListParams) {
     queryKey: attemptKeys.list(params),
     placeholderData: keepPreviousData,
     queryFn: ({ signal }) =>
-      api<PagedAttempts>(
-        `/api/mock-attempts?${serializeAttemptListParams(params)}`,
-        { signal },
-      ),
+      api<PagedAttempts>(`/api/mock-attempts?${serializeAttemptListParams(params)}`, { signal }),
   });
 }
 
@@ -79,8 +71,7 @@ export function attemptDetailQueryOptions(id: string) {
   return queryOptions({
     queryKey: attemptKeys.detail(id),
     enabled: !!id,
-    queryFn: ({ signal }) =>
-      api<Attempt>(`/api/mock-attempts/${id}`, { signal }),
+    queryFn: ({ signal }) => api<Attempt>(`/api/mock-attempts/${id}`, { signal }),
   });
 }
 

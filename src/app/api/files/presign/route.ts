@@ -5,6 +5,7 @@ import { defineRoute } from "@/lib/route-handler";
 import { presignPutUrl } from "@/lib/storage/client";
 import { storageConfig } from "@/lib/storage/config";
 import { StorageError } from "@/lib/storage/errors";
+import { recordPresignIntent } from "@/lib/storage/intents";
 import { objectKey } from "@/lib/storage/keys-core";
 import { presignDecision } from "@/lib/storage/presign-core";
 import { usageFor, getOwnedFolder } from "@/lib/storage/store";
@@ -21,6 +22,10 @@ export const runtime = "nodejs";
  * type, size and quota, so a doomed upload never moves.
  *
  * No row exists yet; `POST /api/files/complete` claims it after the bytes land.
+ * What DOES exist from here on is the upload intent (ADR-004): if the ledger
+ * row cannot be written, no URL is handed out — a mint that cannot be reaped
+ * is a leak by construction, and a database too sick to write one row cannot
+ * complete the upload either.
  */
 const bodySchema = z.object({
   name: z.string().trim().min(1).max(200),
@@ -44,11 +49,7 @@ export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => 
   // A folder claim is refused before the upload URL exists, so a large upload
   // can never be aimed at a folder the caller does not own.
   if (body.folderId && !(await getOwnedFolder(user.id, body.folderId)))
-    throw new StorageError(
-      "STORAGE_FOLDER_NOT_FOUND",
-      "That folder is gone.",
-      404,
-    );
+    throw new StorageError("STORAGE_FOLDER_NOT_FOUND", "That folder is gone.", 404);
   const usage = await usageFor(user.id);
   const decision = presignDecision({
     byteSize: body.byteSize,
@@ -78,6 +79,10 @@ export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => 
   // aim the upload into a foreign prefix, and `complete` re-checks the prefix.
   const key = objectKey(user.id, randomUUID());
   const { url, headers } = presignPutUrl(key, body.contentType);
+
+  // Persist the intent so an abandoned PUT is reaped (storage-cleanup cron)
+  // instead of leaking bytes no row points at.
+  await recordPresignIntent(user.id, key, new Date(Date.now() + config.presignTtlSeconds * 1000));
 
   return ok({
     uploadUrl: url,

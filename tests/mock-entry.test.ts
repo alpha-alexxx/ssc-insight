@@ -8,12 +8,7 @@ import {
   MOCK_PLATFORMS,
   platformSelection,
 } from "../src/lib/mock-entry";
-import {
-  attemptSchemaFor,
-  totals,
-  type Attempt,
-  type AttemptInput,
-} from "../src/lib/domain";
+import { attemptSchemaFor, totals, type Attempt, type AttemptInput } from "../src/lib/domain";
 import { analyze } from "../src/lib/analytics";
 import { parseReport } from "../src/lib/report-parser";
 import { T2, MARKING } from "./fixtures/exam";
@@ -81,13 +76,7 @@ test("date-only entry is stored and displayed consistently in IST", () => {
   assert.equal(completionDate(completionTimestamp("2024-02-29")), "2024-02-29");
 });
 test("platform presets normalize case and preserve the custom-platform choice", () => {
-  assert.deepEqual(MOCK_PLATFORMS, [
-    "Testbook",
-    "RBE",
-    "Oliveboard",
-    "Pundits",
-    "Test Ranking",
-  ]);
+  assert.deepEqual(MOCK_PLATFORMS, ["Testbook", "RBE", "Oliveboard", "Pundits", "Test Ranking"]);
   assert.equal(platformSelection("testbook"), "Testbook");
   assert.equal(platformSelection("RBE"), "RBE");
   assert.equal(platformSelection("My coaching"), "other");
@@ -110,9 +99,7 @@ test("form scores and time derive live from counts, ignoring stale overrides", (
   assert.equal(calculated.scoreOverride, null);
   const changed = calculatedEntry({
     ...calculated,
-    subjects: calculated.subjects.map((s, i) =>
-      i === 0 ? { ...s, correct: s.correct + 1 } : s,
-    ),
+    subjects: calculated.subjects.map((s, i) => (i === 0 ? { ...s, correct: s.correct + 1 } : s)),
   });
   assert.equal(totals(changed).score, 248);
   const empty = calculatedEntry({
@@ -131,10 +118,7 @@ test("full mocks accept optional computer without changing the main score", () =
   assert.equal(totals(full).maxScore, 390);
   assert.equal(totals(full).questions, 130);
   assert.equal(totals(full).timeSeconds, 6077);
-  assert.equal(
-    attemptSchema.safeParse({ ...full, scoreOverride: 450 }).success,
-    false,
-  );
+  assert.equal(attemptSchema.safeParse({ ...full, scoreOverride: 450 }).success, false);
 });
 test("computer remains separate in full averages and does not split comparable full-mock series", () => {
   const rows: Attempt[] = Array.from({ length: 10 }, (_, i) => ({
@@ -152,8 +136,7 @@ test("computer remains separate in full averages and does not split comparable f
   assert.ok(stats.trend.points.every((point) => point.score === 245));
   assert.equal(stats.trend.series.length, 1);
   assert.equal(
-    stats.whereYouStand.find((subject) => subject.subjectId === "computer")
-      ?.averagePercentage,
+    stats.whereYouStand.find((subject) => subject.subjectId === "computer")?.averagePercentage,
     70,
   );
   assert.equal(stats.summary.weightedAccuracy, (90 / 115) * 100);

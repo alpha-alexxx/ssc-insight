@@ -92,23 +92,10 @@ export function MetricCell({
   const inner = (
     <>
       <span className="flex min-w-0 items-center gap-1.5">
-        <PlainIcon
-          name={icon}
-          size={13}
-          tone="muted"
-          className="shrink-0"
-          aria-hidden="true"
-        />
-        <span className="truncate text-[12px] text-muted-foreground">
-          {label}
-        </span>
+        <PlainIcon name={icon} size={13} tone="muted" className="shrink-0" aria-hidden="true" />
+        <span className="truncate text-[12px] text-muted-foreground">{label}</span>
         {interactive && (
-          <PlainIcon
-            name="chevronRight"
-            size={12}
-            tone="muted"
-            className="ml-auto shrink-0"
-          />
+          <PlainIcon name="chevronRight" size={12} tone="muted" className="ml-auto shrink-0" />
         )}
       </span>
       <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -133,9 +120,7 @@ export function MetricCell({
         )}
         {ring && <span className="ml-auto shrink-0 self-center">{ring}</span>}
       </span>
-      <span className="truncate text-[12px] leading-relaxed text-muted-foreground">
-        {hint}
-      </span>
+      <span className="truncate text-[12px] leading-relaxed text-muted-foreground">{hint}</span>
       <span
         className="mt-1 block h-0.5 w-full bg-muted"
         role={pct != null ? "progressbar" : undefined}
@@ -189,11 +174,7 @@ export function MetricCell({
  * grid inside, two cells wide on phones, four from md. The gap-px trick draws
  * every interior divider at any column count without per-cell border math.
  */
-export function MetricBand({
-  children,
-  className,
-  ...props
-}: HTMLAttributes<HTMLDivElement>) {
+export function MetricBand({ children, className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
@@ -225,10 +206,7 @@ export function MetricStripSkeleton({
     <div aria-busy="true" aria-label={label}>
       <MetricBand className={className}>
         {Array.from({ length: count }).map((_, index) => (
-          <div
-            key={index}
-            className="flex flex-col gap-2 bg-card px-4 py-4 sm:px-5 sm:py-5"
-          >
+          <div key={index} className="flex flex-col gap-2 bg-card px-4 py-4 sm:px-5 sm:py-5">
             <Skeleton width={80} height={12} />
             <div className="flex items-center justify-between gap-2">
               <Skeleton width={80} height={28} />

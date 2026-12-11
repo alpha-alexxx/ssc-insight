@@ -62,10 +62,7 @@ export function sameFolderName(a: string, b: string): boolean {
  * hand-edited row could still contain) stops instead of hanging the render.
  * An unknown or null id yields an empty path — the caller shows the root.
  */
-export function resolvePath(
-  nodes: readonly FolderNode[],
-  folderId: string | null,
-): FolderNode[] {
+export function resolvePath(nodes: readonly FolderNode[], folderId: string | null): FolderNode[] {
   if (!folderId) return [];
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const chain: FolderNode[] = [];
@@ -80,18 +77,12 @@ export function resolvePath(
 }
 
 /** The folder itself plus its ancestors — the count a "Move to…" ladder shows. */
-export function depthOf(
-  nodes: readonly FolderNode[],
-  folderId: string | null,
-): number {
+export function depthOf(nodes: readonly FolderNode[], folderId: string | null): number {
   return resolvePath(nodes, folderId).length;
 }
 
 /** Every id in the subtree under `folderId`, `folderId` included. */
-export function descendantIds(
-  nodes: readonly FolderNode[],
-  folderId: string,
-): Set<string> {
+export function descendantIds(nodes: readonly FolderNode[], folderId: string): Set<string> {
   const childrenOf = new Map<string | null, FolderNode[]>();
   for (const node of nodes) {
     const key = node.parentId;
@@ -111,11 +102,7 @@ export function descendantIds(
 }
 
 /** Why a move is refused. `null` means it is allowed. */
-export type MoveRefusal =
-  | "INTO_ITSELF"
-  | "INTO_DESCENDANT"
-  | "TOO_DEEP"
-  | "SAME_PLACE";
+export type MoveRefusal = "INTO_ITSELF" | "INTO_DESCENDANT" | "TOO_DEEP" | "SAME_PLACE";
 
 /**
  * Can `folderId` be re-parented under `newParentId`?
@@ -136,8 +123,7 @@ export function canMoveFolder(
   if (!folder) return "INTO_ITSELF";
   if (folder.parentId === newParentId) return "SAME_PLACE";
   if (newParentId === folderId) return "INTO_ITSELF";
-  if (newParentId && descendantIds(nodes, folderId).has(newParentId))
-    return "INTO_DESCENDANT";
+  if (newParentId && descendantIds(nodes, folderId).has(newParentId)) return "INTO_DESCENDANT";
 
   const targetDepth = depthOf(nodes, newParentId);
   const subtreeHeight = heightOf(nodes, folderId);
@@ -146,10 +132,7 @@ export function canMoveFolder(
 }
 
 /** Levels in the subtree rooted at `folderId` (a leaf is 1). */
-export function heightOf(
-  nodes: readonly FolderNode[],
-  folderId: string,
-): number {
+export function heightOf(nodes: readonly FolderNode[], folderId: string): number {
   const byParent = new Map<string | null, FolderNode[]>();
   for (const node of nodes) {
     const list = byParent.get(node.parentId);
@@ -179,16 +162,12 @@ export function heightOf(
  * "Notes" is an ordinary thing to do, and the partial unique indexes would
  * otherwise answer with a 500.
  */
-export function freeFolderName(
-  takenNames: readonly string[],
-  desired: string,
-): string {
+export function freeFolderName(takenNames: readonly string[], desired: string): string {
   const base = sanitiseFolderName(desired);
   if (!takenNames.some((name) => sameFolderName(name, base))) return base;
   for (let suffix = 2; suffix < 1000; suffix += 1) {
     const candidate = `${base} (${suffix})`.slice(0, FOLDER_NAME_MAX);
-    if (!takenNames.some((name) => sameFolderName(name, candidate)))
-      return candidate;
+    if (!takenNames.some((name) => sameFolderName(name, candidate))) return candidate;
   }
   return `${base} (${Date.now().toString(36)})`.slice(0, FOLDER_NAME_MAX);
 }

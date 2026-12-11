@@ -29,9 +29,7 @@ export function AdditionalResultsStep({
             }
             step={key === "percentile" ? "0.01" : "1"}
             value={values[key] ?? ""}
-            onValueChange={(value) =>
-              set(key, value === "" ? null : Number(value))
-            }
+            onValueChange={(value) => set(key, value === "" ? null : Number(value))}
           />
         ))}
         <Input

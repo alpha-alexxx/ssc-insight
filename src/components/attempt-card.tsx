@@ -3,11 +3,7 @@
 import { memo, type CSSProperties } from "react";
 import { PlainIcon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
-import {
-  accuracyTone,
-  scoreBarTone,
-  typeChip,
-} from "@/components/attempt-display";
+import { accuracyTone, scoreBarTone, typeChip } from "@/components/attempt-display";
 import {
   SUBJECTS,
   subjectStats,
@@ -52,11 +48,7 @@ const SUBJECT_HUE: Record<string, string> = {
 };
 
 const ringTone = (pct: number) =>
-  pct >= 70
-    ? "var(--success)"
-    : pct >= 50
-      ? "var(--primary)"
-      : "var(--warning)";
+  pct >= 70 ? "var(--success)" : pct >= 50 ? "var(--primary)" : "var(--warning)";
 
 /** A compact score ring: the share of the paper, the number printed inside. */
 function ScoreRing({ pct, size = 48 }: { pct: number; size?: number }) {
@@ -105,26 +97,13 @@ function ScoreRing({ pct, size = 48 }: { pct: number; size?: number }) {
   );
 }
 
-function Vital({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: string;
-  tone?: string;
-}) {
+function Vital({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5 px-3 py-2 first:pl-3">
       <dt className="truncate text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
         {label}
       </dt>
-      <dd
-        className={cn(
-          "truncate text-[13px] font-semibold tabular-nums text-foreground",
-          tone,
-        )}
-      >
+      <dd className={cn("truncate text-[13px] font-semibold tabular-nums text-foreground", tone)}>
         {value}
       </dd>
     </div>
@@ -216,9 +195,7 @@ export const AttemptCard = memo(function AttemptCard({
             {attempt.name}
           </h3>
           <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] leading-snug text-muted-foreground">
-            <span className="truncate font-medium text-foreground/80">
-              {attempt.platform}
-            </span>
+            <span className="truncate font-medium text-foreground/80">{attempt.platform}</span>
             <span aria-hidden="true">·</span>
             <time dateTime={attempt.completedAt} className="tabular-nums">
               {shortDate(attempt.completedAt)}
@@ -255,9 +232,7 @@ export const AttemptCard = memo(function AttemptCard({
             <span className="text-[26px] font-semibold leading-none tracking-[-0.02em] text-foreground">
               {n(t.score, 2)}
             </span>
-            <span className="text-[12.5px] text-muted-foreground">
-              / {n(t.maxScore, 0)}
-            </span>
+            <span className="text-[12.5px] text-muted-foreground">/ {n(t.maxScore, 0)}</span>
           </p>
           {selectable ? (
             <span className="text-[12px] font-semibold tabular-nums text-foreground">
@@ -329,11 +304,7 @@ export const AttemptCard = memo(function AttemptCard({
         <Vital
           label="Accuracy"
           value={t.accuracy == null ? "—" : `${n(t.accuracy)}%`}
-          tone={
-            accuracyTone(t.accuracy).includes("text-success")
-              ? "text-success"
-              : undefined
-          }
+          tone={accuracyTone(t.accuracy).includes("text-success") ? "text-success" : undefined}
         />
         <Vital
           label="Percentile"
@@ -396,11 +367,7 @@ export const AttemptCard = memo(function AttemptCard({
                 selected ? "text-primary" : "text-muted-foreground",
               )}
             >
-              {selected
-                ? "Selected"
-                : disabled
-                  ? "Limit reached"
-                  : "Tap to select"}
+              {selected ? "Selected" : disabled ? "Limit reached" : "Tap to select"}
             </span>
           )}
         </div>

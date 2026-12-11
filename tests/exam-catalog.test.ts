@@ -1,10 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  patternMaxScore,
-  sameStructure,
-  structureSignature,
-} from "../src/lib/exam-pattern";
+import { patternMaxScore, sameStructure, structureSignature } from "../src/lib/exam-pattern";
 import {
   BUILT_IN_EXAMS,
   builtInExam,
@@ -29,10 +25,15 @@ function maxOf(examId: string, tierId: string): number {
 }
 
 test("every supported SSC examination is present", () => {
-  assert.deepEqual(
-    BUILT_IN_EXAMS.map((exam) => exam.id).sort(),
-    ["cgl", "chsl", "cpo", "gd", "mts", "slpost", "steno"],
-  );
+  assert.deepEqual(BUILT_IN_EXAMS.map((exam) => exam.id).sort(), [
+    "cgl",
+    "chsl",
+    "cpo",
+    "gd",
+    "mts",
+    "slpost",
+    "steno",
+  ]);
 });
 
 test("catalog invariants hold", () => {
@@ -102,10 +103,7 @@ test("section timers sum to the tier duration", () => {
   for (const examId of ["cgl", "chsl"] as const) {
     const tier = builtInExam(examId)?.tiers.find((t) => t.id === "tier2");
     assert.ok(tier);
-    const total = tier.sections.reduce(
-      (sum, section) => sum + (section.durationMinutes ?? 0),
-      0,
-    );
+    const total = tier.sections.reduce((sum, section) => sum + (section.durationMinutes ?? 0), 0);
     assert.equal(total, tier.durationMinutes);
   }
 });
@@ -120,10 +118,7 @@ test("part-level sectional timers sum to the tier duration", () => {
   ] as const) {
     const tier = builtInExam(examId)?.tiers.find((t) => t.id === tierId);
     assert.ok(tier);
-    const total = tier.subjects.reduce(
-      (sum, s) => sum + (s.timeMinutes ?? 0),
-      0,
-    );
+    const total = tier.subjects.reduce((sum, s) => sum + (s.timeMinutes ?? 0), 0);
     assert.equal(total, tier.durationMinutes, `${examId}:${tierId} part timers`);
   }
 });

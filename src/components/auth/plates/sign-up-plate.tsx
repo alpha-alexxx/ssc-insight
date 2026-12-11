@@ -38,8 +38,7 @@ export function SignUpPlateArt() {
               day.phase === 1 && "bg-primary-foreground opacity-25",
               day.phase === 2 && "bg-primary-foreground opacity-55",
               day.phase === 3 && "bg-primary-foreground opacity-90",
-              day.hasMock &&
-                "ring-1 ring-primary-foreground ring-offset-1 ring-offset-primary",
+              day.hasMock && "ring-1 ring-primary-foreground ring-offset-1 ring-offset-primary",
             )}
           />
         ))}
@@ -47,10 +46,7 @@ export function SignUpPlateArt() {
 
       <div className="flex flex-col gap-3 border-t border-primary-foreground/20 pt-5">
         {phases.map((phase) => (
-          <div
-            key={phase.phase}
-            className="flex items-baseline justify-between gap-4"
-          >
+          <div key={phase.phase} className="flex items-baseline justify-between gap-4">
             <p className="text-sm text-primary-foreground">
               <span className="font-medium">{phase.name}</span>
               <span className="ml-2 text-xs text-primary-foreground/70 tabular-nums">
@@ -58,16 +54,15 @@ export function SignUpPlateArt() {
               </span>
             </p>
             <p className="text-xs text-primary-foreground/70 tabular-nums">
-              {days.filter((day) => day.phase === phase.phase && day.hasMock).length}{" "}
-              mock days
+              {days.filter((day) => day.phase === phase.phase && day.hasMock).length} mock days
             </p>
           </div>
         ))}
       </div>
 
       <p className="text-xs leading-relaxed text-primary-foreground/70">
-        {taskCount} scheduled tasks · {mockDayCount} full-length mock days ·
-        every day keeps its source link
+        {taskCount} scheduled tasks · {mockDayCount} full-length mock days · every day keeps its
+        source link
       </p>
     </div>
   );

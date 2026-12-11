@@ -85,28 +85,25 @@ test("grouping keeps the canonical order inside each date", () => {
     item({ id: "early", date: "2026-11-04", startMinute: 480 }),
   ]);
   assert.deepEqual([...grouped.keys()], ["2026-11-04", "2026-11-05"]);
-  assert.deepEqual(grouped.get("2026-11-04")?.map((row) => row.id), [
-    "early",
-    "late",
-  ]);
+  assert.deepEqual(
+    grouped.get("2026-11-04")?.map((row) => row.id),
+    ["early", "late"],
+  );
 });
 
 test("a plan summary counts completed rows, and an empty plan is 0% not NaN", () => {
-  assert.deepEqual(
-    planSummary([item({ id: "a", completed: true }), item({ id: "b" })]),
-    { total: 2, done: 1, pct: 50 },
-  );
+  assert.deepEqual(planSummary([item({ id: "a", completed: true }), item({ id: "b" })]), {
+    total: 2,
+    done: 1,
+    pct: 50,
+  });
   assert.deepEqual(planSummary([]), { total: 0, done: 0, pct: 0 });
 });
 
 test("the plan's range is derived from its items, never entered", () => {
   assert.equal(planRangeFromItems([]), null);
   assert.deepEqual(
-    planRangeFromItems([
-      { date: "2026-11-10" },
-      { date: "2026-11-02" },
-      { date: "2026-11-07" },
-    ]),
+    planRangeFromItems([{ date: "2026-11-10" }, { date: "2026-11-02" }, { date: "2026-11-07" }]),
     { startDate: "2026-11-02", endDate: "2026-11-10" },
   );
 });
@@ -128,19 +125,10 @@ test("a document's day number resolves only against a real start date", () => {
     "2026-11-09",
   );
   // Day 1 is the start date itself.
-  assert.equal(
-    resolveDraftDate({ dayNumber: 1, planStartDate: "2026-11-01" }),
-    "2026-11-01",
-  );
-  assert.equal(
-    resolveDraftDate({ dayNumber: 12, planStartDate: "2026-11-01" }),
-    "2026-11-12",
-  );
+  assert.equal(resolveDraftDate({ dayNumber: 1, planStartDate: "2026-11-01" }), "2026-11-01");
+  assert.equal(resolveDraftDate({ dayNumber: 12, planStartDate: "2026-11-01" }), "2026-11-12");
   // Month and year boundaries are date math, not string math.
-  assert.equal(
-    resolveDraftDate({ dayNumber: 32, planStartDate: "2026-11-30" }),
-    "2026-12-31",
-  );
+  assert.equal(resolveDraftDate({ dayNumber: 32, planStartDate: "2026-11-30" }), "2026-12-31");
   // No start date, no resolution — the row stays unresolved rather than guessed.
   assert.equal(resolveDraftDate({ dayNumber: 5, planStartDate: null }), null);
   assert.equal(resolveDraftDate({ dayNumber: 0, planStartDate: "2026-11-01" }), null);
@@ -172,10 +160,7 @@ test("a row's time reads as a gutter label and, with a duration, a range", () =>
     planItemTimeRange(item({ id: "c", startMinute: 570, durationMinutes: 90 })),
     "09:30 AM – 11:00 AM",
   );
-  assert.equal(
-    planItemTimeRange(item({ id: "d", startMinute: 570 })),
-    "09:30 AM",
-  );
+  assert.equal(planItemTimeRange(item({ id: "d", startMinute: 570 })), "09:30 AM");
   assert.equal(planItemTimeRange(item({ id: "e" })), "");
 });
 

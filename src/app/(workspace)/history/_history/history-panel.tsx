@@ -7,21 +7,13 @@ import { Select } from "@/components/select";
 import { Spinner } from "@/components/spinner";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Panel } from "@/components/dashboard-panels";
-import {
-  DataTable,
-  type DataTableColumn,
-  type DataTableSort,
-} from "@/components/data-table";
+import { DataTable, type DataTableColumn, type DataTableSort } from "@/components/data-table";
 import { AttemptPagination } from "@/components/attempt-pagination";
 import { AttemptCard, AttemptCardSkeleton } from "@/components/attempt-card";
 import { MasonryGrid } from "@/components/shared/masonry-grid";
 import { useSlowFlag } from "@/components/shared/use-slow-flag";
 import { MetricBand, MetricCell } from "@/components/metric-strip";
-import {
-  accuracyTone,
-  scoreBarTone,
-  typeChip,
-} from "@/components/attempt-display";
+import { accuracyTone, scoreBarTone, typeChip } from "@/components/attempt-display";
 import {
   totals,
   formatNumber as n,
@@ -138,9 +130,7 @@ export const HistoryPanel = memo(function HistoryPanel({
               <PlainIcon name="file" size={15} />
             </span>
             <span className="min-w-0">
-              <span className="block max-w-56 truncate text-[13px] font-medium">
-                {a.name}
-              </span>
+              <span className="block max-w-56 truncate text-[13px] font-medium">{a.name}</span>
               <span className="mt-0.5 block text-[11px] text-muted-foreground">
                 {mockTypeLabel(a.type)}
               </span>
@@ -389,9 +379,7 @@ export const HistoryPanel = memo(function HistoryPanel({
             <EmptyState
               scene="offline"
               title="Your results could not be loaded."
-              description={
-                error.message || "Check your connection, then try again."
-              }
+              description={error.message || "Check your connection, then try again."}
               action={
                 onRetry ? (
                   <Button
@@ -481,11 +469,7 @@ export const HistoryPanel = memo(function HistoryPanel({
               title="Your next chapter starts with one mock."
               description="Add your first result to start building your track record."
               action={
-                <Button
-                  size="sm"
-                  onClick={onAdd}
-                  icon={<PlainIcon name="plus" size={14} />}
-                >
+                <Button size="sm" onClick={onAdd} icon={<PlainIcon name="plus" size={14} />}>
                   Log your first mock
                 </Button>
               }
@@ -535,20 +519,14 @@ function HistoryStats({ stats }: { stats: AttemptStats }) {
         value={n(stats.totalMocks)}
         roll={{ value: stats.totalMocks }}
         hint={
-          stats.newThisMonth
-            ? `${stats.newThisMonth} added this month`
-            : "None added this month"
+          stats.newThisMonth ? `${stats.newThisMonth} added this month` : "None added this month"
         }
         pct={null}
       />
       <MetricCell
         icon="target"
         label="Average score"
-        value={
-          stats.avgScore != null
-            ? n(Math.round(stats.avgScore * 100) / 100)
-            : "—"
-        }
+        value={stats.avgScore != null ? n(Math.round(stats.avgScore * 100) / 100) : "—"}
         roll={
           stats.avgScore != null
             ? {

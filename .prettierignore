@@ -1,0 +1,23 @@
+# Never format: generated output, vendored/agent content, lockfiles, caches
+node_modules/
+.next/
+.vercel/
+.output/
+coverage/
+src/generated/
+graphify-out/
+.agents/
+.claude/
+.superpowers/
+.dsh-plugin/
+.local/
+skills/
+output/
+videos/
+.impeccable/
+.acl-recovery/
+package-lock.json
+bun.lock
+*.min.*
+*.lock
+next-env.d.ts

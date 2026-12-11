@@ -247,10 +247,15 @@ export function YearHeatmap({
       data-animate={animate ? "true" : "false"}
       {...rest}
     >
-      <style href="cal-heatmap" precedence="default">{css}</style>
+      <style href="cal-heatmap" precedence="default">
+        {css}
+      </style>
       {/* The year is wider than a phone; the strip scrolls on its own element. */}
       <div className={`overflow-x-auto ${NO_SCROLLBAR}`}>
-        <div style={{ position: "relative", width: gridW, maxWidth: "none" }} onMouseLeave={() => setActive(null)}>
+        <div
+          style={{ position: "relative", width: gridW, maxWidth: "none" }}
+          onMouseLeave={() => setActive(null)}
+        >
           <svg
             ref={svgRef}
             className="cal-hm-svg"
@@ -262,7 +267,12 @@ export function YearHeatmap({
             onKeyDown={onKeyDown}
           >
             {months.map((m) => (
-              <text key={m.c} className="cal-hm-lab text-[11px]" x={(labelW + m.c * pitch).toFixed(2)} y={10}>
+              <text
+                key={m.c}
+                className="cal-hm-lab text-[11px]"
+                x={(labelW + m.c * pitch).toFixed(2)}
+                y={10}
+              >
                 {m.name}
               </text>
             ))}

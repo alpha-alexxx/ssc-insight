@@ -4,9 +4,7 @@ import { randomUUID } from "node:crypto";
 const base = process.env.APP_URL ?? "http://localhost:3000";
 const cookie = process.env.TEST_SESSION_COOKIE;
 if (!cookie)
-  throw new Error(
-    "TEST_SESSION_COOKIE is required; use a disposable QA account session.",
-  );
+  throw new Error("TEST_SESSION_COOKIE is required; use a disposable QA account session.");
 const platform = `QA disposable ${randomUUID()}`;
 const ids = new Set();
 let originalSettings;
@@ -26,10 +24,7 @@ async function raw(path, method = "GET", body, origin = base) {
 async function api(path, method = "GET", body) {
   const response = await raw(path, method, body);
   const json = await response.json();
-  assert.ok(
-    response.ok,
-    `${method} ${path}: ${response.status} ${json.error?.code ?? ""}`,
-  );
+  assert.ok(response.ok, `${method} ${path}: ${response.status} ${json.error?.code ?? ""}`);
   return json.data;
 }
 
@@ -128,10 +123,7 @@ try {
   ids.add(subject.id);
   stats = await api(`/api/analytics?${query}&view=full`);
   assert.equal(stats.sourceAttemptCount, 1);
-  assert.equal(
-    stats.whereYouStand.find((s) => s.subjectId === "quant").resultCount,
-    3,
-  );
+  assert.equal(stats.whereYouStand.find((s) => s.subjectId === "quant").resultCount, 3);
   assert.equal(stats.trend.points[0].score, 245);
 
   await api("/api/settings", "PUT", { targetScore: 310 });
@@ -153,9 +145,7 @@ try {
         (total, attempt) => total + attempt.subjects.length,
         0,
       ),
-      firstCompletedAt: [...saved, saved[0]]
-        .map((a) => a.completedAt)
-        .sort()[0],
+      firstCompletedAt: [...saved, saved[0]].map((a) => a.completedAt).sort()[0],
       lastCompletedAt: [...saved, saved[0]]
         .map((a) => a.completedAt)
         .sort()
@@ -215,14 +205,10 @@ try {
     );
   }
   assert.equal(
-    (await raw("/api/mock-attempts", "POST", full, "https://foreign.example"))
-      .status,
+    (await raw("/api/mock-attempts", "POST", full, "https://foreign.example")).status,
     403,
   );
-  assert.equal(
-    (await raw("/api/mock-attempts", "POST", { ...full, subjects: [] })).status,
-    400,
-  );
+  assert.equal((await raw("/api/mock-attempts", "POST", { ...full, subjects: [] })).status, 400);
 
   const session = await fetch(base + "/api/auth/get-session");
   assert.equal(session.status, 200);
@@ -243,11 +229,8 @@ try {
   );
 } finally {
   const remaining = await api(`/api/mock-attempts?${query}`).catch(() => []);
-  for (const row of remaining)
-    await api(`/api/mock-attempts/${row.id}`, "DELETE", {});
+  for (const row of remaining) await api(`/api/mock-attempts/${row.id}`, "DELETE", {});
   if (originalSettings) await api("/api/settings", "PUT", originalSettings);
   assert.equal((await api(`/api/mock-attempts?${query}`)).length, 0);
-  console.log(
-    "PASS: Disposable mock records removed; original target setting restored.",
-  );
+  console.log("PASS: Disposable mock records removed; original target setting restored.");
 }

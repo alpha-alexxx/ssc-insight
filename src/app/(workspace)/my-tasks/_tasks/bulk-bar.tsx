@@ -61,19 +61,43 @@ export function BulkBar({
         <Button type="button" variant="ghost" size="sm" disabled={busy || !has} onClick={onClear}>
           Clear
         </Button>
-        <Button type="button" variant="outline" size="sm" disabled={busy || !has} onClick={onComplete}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={busy || !has}
+          onClick={onComplete}
+        >
           <PlainIcon name="check" size={13} />
           Complete
         </Button>
-        <Button type="button" variant="outline" size="sm" disabled={busy || !has} onClick={onInProgress}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={busy || !has}
+          onClick={onInProgress}
+        >
           <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
           In progress
         </Button>
-        <Button type="button" variant="outline" size="sm" disabled={busy || !has} onClick={onReschedule}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={busy || !has}
+          onClick={onReschedule}
+        >
           <PlainIcon name="calendarPlus" size={13} />
           Reschedule
         </Button>
-        <Button type="button" variant="destructive" size="sm" disabled={busy || !has} onClick={onTrash}>
+        <Button
+          type="button"
+          variant="destructive"
+          size="sm"
+          disabled={busy || !has}
+          onClick={onTrash}
+        >
           <PlainIcon name="trash" size={13} />
           Trash
         </Button>

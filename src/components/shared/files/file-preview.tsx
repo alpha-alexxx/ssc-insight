@@ -113,9 +113,7 @@ export function UnpreviewableFile({ file }: { file: CloudFileView }) {
       <span className="grid size-14 place-items-center rounded-2xl bg-muted text-muted-foreground">
         <KindGlyph kind={file.kind} />
       </span>
-      <p className="text-[14px] font-medium text-foreground">
-        This file can&apos;t be opened here
-      </p>
+      <p className="text-[14px] font-medium text-foreground">This file can&apos;t be opened here</p>
       <p className="max-w-[36ch] text-[12.5px] leading-snug text-muted-foreground">
         {file.kind === "archive"
           ? "Archives are stored and downloaded as they are — this app doesn't open them."

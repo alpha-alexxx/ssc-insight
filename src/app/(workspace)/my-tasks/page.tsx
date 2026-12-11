@@ -13,6 +13,9 @@ import { MyTasksRoute } from "./_tasks/my-tasks-route";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "My tasks" };
+
 /**
  * `/my-tasks` — the personal task workspace: board, day list, ring calendar.
  *
@@ -37,11 +40,7 @@ export default async function MyTasksPage() {
     },
     {
       key: todoCalendarQueryOptions(month).queryKey,
-      load: () =>
-        personalCalendar(
-          userId,
-          new URLSearchParams({ from: month.from, to: month.to }),
-        ),
+      load: () => personalCalendar(userId, new URLSearchParams({ from: month.from, to: month.to })),
     },
   ]);
 

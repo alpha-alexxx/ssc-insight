@@ -139,12 +139,7 @@ test("maintenance bypass keeps health, auth flow, auth pages, landing and the pa
   ]) {
     assert.equal(bypassesMaintenance(path), true, `${path} should bypass`);
   }
-  for (const path of [
-    "/dashboard",
-    "/api/mock-attempts",
-    "/api/analytics",
-    "/anything",
-  ]) {
+  for (const path of ["/dashboard", "/api/mock-attempts", "/api/analytics", "/anything"]) {
     assert.equal(bypassesMaintenance(path), false, `${path} should be gated`);
   }
 });
@@ -165,11 +160,7 @@ test("scheduled jobs are reachable without a session, and nothing else is", () =
     "/api/trash/restore",
   ]) {
     assert.equal(isCronPath(path), false, `${path} is not a cron path`);
-    assert.equal(
-      bypassesMaintenance(path),
-      false,
-      `${path} must stay gated`,
-    );
+    assert.equal(bypassesMaintenance(path), false, `${path} must stay gated`);
   }
   // The cron API is still a private API class: the route, not the proxy, is
   // the authorization boundary.

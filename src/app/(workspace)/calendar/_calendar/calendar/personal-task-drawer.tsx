@@ -90,9 +90,7 @@ function TaskEditorLoader({
   onClose: () => void;
 }) {
   const groups = useQuery(todoGroupsQueryOptions);
-  const list = useTodoList<TaskListResponse>(
-    `view=day&date=${dueDate ?? ""}&limit=100`,
-  );
+  const list = useTodoList<TaskListResponse>(`view=day&date=${dueDate ?? ""}&limit=100`);
   const row = list.data?.items.find((item) => item.id === id);
 
   if (!row)

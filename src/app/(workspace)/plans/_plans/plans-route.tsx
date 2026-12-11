@@ -17,9 +17,7 @@ export function PlansRoute() {
     <div className="mx-auto w-full max-w-[1200px]">
       <PlansView
         plansApi={plansApi}
-        onOpenCalendar={(date) =>
-          router.push(date ? `/calendar?date=${date}` : "/calendar")
-        }
+        onOpenCalendar={(date) => router.push(date ? `/calendar?date=${date}` : "/calendar")}
       />
     </div>
   );

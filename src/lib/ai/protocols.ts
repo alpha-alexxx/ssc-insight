@@ -40,10 +40,7 @@ export function modelsPathFor(_protocol?: AiProtocol): string {
   return "models";
 }
 
-export function authModeFor(
-  protocol: AiProtocol,
-  provider?: string,
-): AiAuthMode {
+export function authModeFor(protocol: AiProtocol, provider?: string): AiAuthMode {
   if (provider === "ollama") return "none";
   return protocol === "anthropic-messages" ? "anthropic-key" : "bearer";
 }

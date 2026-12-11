@@ -58,19 +58,14 @@ function loadStored(today: string): StoredState {
     const rawFilters = (parsed.filters ?? {}) as Partial<TaskFilters>;
     return {
       view: asString(parsed.view, VIEWS, fallback.view),
-      selectedDate: isIsoDate(parsed.selectedDate)
-        ? parsed.selectedDate
-        : fallback.selectedDate,
+      selectedDate: isIsoDate(parsed.selectedDate) ? parsed.selectedDate : fallback.selectedDate,
       filters: {
         priority: asString(
           rawFilters.priority,
           PRIORITIES,
           DEFAULT_FILTERS.priority,
         ) as TaskFilters["priority"],
-        group:
-          typeof rawFilters.group === "string"
-            ? rawFilters.group
-            : DEFAULT_FILTERS.group,
+        group: typeof rawFilters.group === "string" ? rawFilters.group : DEFAULT_FILTERS.group,
         sort: asString(rawFilters.sort, SORTS, DEFAULT_FILTERS.sort),
       },
     };
@@ -176,7 +171,5 @@ export function activeFilterEntries(filters: TaskFilters): {
 }
 
 export function filterCount(filters: TaskFilters): number {
-  return (
-    (filters.priority !== "all" ? 1 : 0) + (filters.group !== "all" ? 1 : 0)
-  );
+  return (filters.priority !== "all" ? 1 : 0) + (filters.group !== "all" ? 1 : 0);
 }

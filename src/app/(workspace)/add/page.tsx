@@ -10,6 +10,9 @@ import { AddRoute } from "./_add/add-route";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Log a mock" };
+
 /**
  * `/add` — the mock entry form.
  *
@@ -33,8 +36,7 @@ export default async function AddPage({
   await prefetchInto(queryClient, [
     {
       key: attemptKeys.full(),
-      load: async () =>
-        (await loadScopedAttemptsOrNull(userId, ctx)) ?? undefined,
+      load: async () => (await loadScopedAttemptsOrNull(userId, ctx)) ?? undefined,
     },
     ...(id
       ? [

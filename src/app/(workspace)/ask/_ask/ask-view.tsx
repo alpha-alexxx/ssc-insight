@@ -3,19 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  PromptComposer,
-  type ComposerStatus,
-} from "@/components/prompt-composer";
+import { PromptComposer, type ComposerStatus } from "@/components/prompt-composer";
 import { ChatScroll } from "@/components/chat-scroll";
 import { ChatNotice } from "@/components/chat-notice";
 import { ChatHistory } from "@/components/chat-history";
 import { UsageMeter } from "@/components/usage-meter";
-import {
-  UsageLimits,
-  type ContextPart,
-  type PlanLimit,
-} from "@/components/usage-limits";
+import { UsageLimits, type ContextPart, type PlanLimit } from "@/components/usage-limits";
 import { ApprovalCard } from "@/components/approval-card";
 import { AttachmentChip } from "@/components/attachment-chip";
 import { Plan } from "@/components/plan";
@@ -30,10 +23,7 @@ import { DateRangePicker } from "@/components/date-range-picker";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAiWorkspace } from "@/components/use-ai-workspace";
 import { usePlanData } from "@/components/use-plan-data";
-import {
-  prepareImages,
-  MAX_ATTACHED_IMAGES,
-} from "@/components/shared/ai/image";
+import { prepareImages, MAX_ATTACHED_IMAGES } from "@/components/shared/ai/image";
 import { CloudPickerSheet } from "@/components/shared/files/cloud-picker-sheet";
 import { useCloudUploads, useUploadSurface } from "@/components/shared/files/cloud-upload-provider";
 import {
@@ -48,12 +38,8 @@ import type { TaskSuggestion } from "@/lib/ai/task-suggestion";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { istTodayIso } from "@/lib/plan/view-model";
-import { AskMessage } from "./AskMessage";
-import {
-  AskEmptyState,
-  MockWorkspace,
-  TodoWorkspace,
-} from "./ask-empty-state";
+import { AskMessage } from "./ask-message";
+import { AskEmptyState, MockWorkspace, TodoWorkspace } from "./ask-empty-state";
 import {
   MockToolPanel,
   TodoToolPanel,
@@ -234,7 +220,9 @@ export function AskView({
   const attachmentGeneration = React.useRef(0);
   React.useLayoutEffect(() => {
     attachmentGeneration.current += 1;
-    return () => { attachmentGeneration.current += 1; };
+    return () => {
+      attachmentGeneration.current += 1;
+    };
   }, [ai.chat.history.activeId]);
   usePlanData();
   const online = useOnline();
@@ -266,14 +254,11 @@ export function AskView({
   const [contextOpen, setContextOpen] = React.useState(false);
   const [contextSheet, setContextSheet] = React.useState(false);
   /** A chat task suggestion seeds the tool's normal editable review flow. */
-  const [toolSuggestion, setToolSuggestion] =
-    React.useState<TaskSuggestion | null>(null);
+  const [toolSuggestion, setToolSuggestion] = React.useState<TaskSuggestion | null>(null);
   /** The tool reports unapplied review work; switching asks first. */
   const [toolDirty, setToolDirty] = React.useState(false);
   /** The mode waiting behind the discard question, if any. */
-  const [pendingMode, setPendingMode] = React.useState<ComposerMode | null>(
-    null,
-  );
+  const [pendingMode, setPendingMode] = React.useState<ComposerMode | null>(null);
   /** Attachments prepared for the next turn (already downscaled). Chat sends
    * them with the turn; Mock reads them as the run's screenshots. */
   const [attachments, setAttachments] = React.useState<ChatAttachment[]>([]);
@@ -289,10 +274,7 @@ export function AskView({
   /** The host's half of Stop: aborting here aborts the tool's fetch. */
   const toolAbort = React.useRef<AbortController | null>(null);
 
-  const screen = React.useMemo(
-    () => ({ view: "ask" as const, date: istTodayIso() }),
-    [],
-  );
+  const screen = React.useMemo(() => ({ view: "ask" as const, date: istTodayIso() }), []);
 
   const messages = ai.chat.messages;
   const lastMessage = messages[messages.length - 1];
@@ -313,11 +295,7 @@ export function AskView({
   // One send button for every mode: a tool run and a chat answer share it, so
   // either one being in flight puts the composer in its busy state.
   const status: ComposerStatus =
-    streaming || toolBusy
-      ? "streaming"
-      : ai.chat.phase === "connecting"
-        ? "submitted"
-        : "ready";
+    streaming || toolBusy ? "streaming" : ai.chat.phase === "connecting" ? "submitted" : "ready";
 
   const limitHit =
     !!usage &&
@@ -333,8 +311,7 @@ export function AskView({
   // Retry-After so the notice can count down to it instead of saying "soon".
   const throttled =
     !streaming &&
-    (ai.chat.errorCode === "AI_PROVIDER_RATE_LIMIT" ||
-      ai.chat.errorCode === "AI_RATE_LIMITED");
+    (ai.chat.errorCode === "AI_PROVIDER_RATE_LIMIT" || ai.chat.errorCode === "AI_RATE_LIMITED");
 
   const planLimits: PlanLimit[] = React.useMemo(() => {
     const rows: PlanLimit[] = [];
@@ -366,9 +343,7 @@ export function AskView({
   const historyTurns = ai.aiStatus?.credential?.historyTurns ?? 8;
   const conversationChars = React.useMemo(
     () =>
-      messages
-        .slice(-historyTurns * 2)
-        .reduce((sum, message) => sum + message.content.length, 0),
+      messages.slice(-historyTurns * 2).reduce((sum, message) => sum + message.content.length, 0),
     [messages, historyTurns],
   );
 
@@ -407,9 +382,7 @@ export function AskView({
     [ai.chat.history.conversations],
   );
 
-  const activeChatTitle = chats.find(
-    (chat) => chat.id === ai.chat.history.activeId,
-  )?.title;
+  const activeChatTitle = chats.find((chat) => chat.id === ai.chat.history.activeId)?.title;
 
   /** Ready-to-send screenshots, the same list Chat and Mock both read. */
   const readyImages = attachments.flatMap((item) =>
@@ -679,9 +652,10 @@ export function AskView({
       for (const chip of staged) {
         try {
           const blob = await (await fetch(chip.dataUrl)).blob();
-          const [result] = await runUpload([
-            new File([blob], chip.name, { type: "image/jpeg" }),
-          ], "chat");
+          const [result] = await runUpload(
+            [new File([blob], chip.name, { type: "image/jpeg" })],
+            "chat",
+          );
           if (started !== attachmentGeneration.current) continue;
           setAttachments((current) =>
             current.map((item) =>
@@ -703,10 +677,7 @@ export function AskView({
                 ? {
                     ...item,
                     status: "error" as const,
-                    error:
-                      error instanceof Error
-                        ? error.message
-                        : "The upload failed. Try again.",
+                    error: error instanceof Error ? error.message : "The upload failed. Try again.",
                   }
                 : item,
             ),
@@ -805,9 +776,7 @@ export function AskView({
             todoWindow.date
               ? {
                   start: isoToCalendarDate(todoWindow.date) ?? new Date(),
-                  end:
-                    isoToCalendarDate(todoWindow.endDate || todoWindow.date) ??
-                    new Date(),
+                  end: isoToCalendarDate(todoWindow.endDate || todoWindow.date) ?? new Date(),
                 }
               : null
           }
@@ -889,10 +858,13 @@ export function AskView({
   ) : null;
 
   return (
-    // Reclaim the one main wrapper's vertical padding. Only the actual 56px
-    // app header sits outside this frame; transcript and composer share the
+    // Reclaim the one main wrapper's vertical padding. Only the app header
+    // (--app-header-h) sits outside this frame; transcript and composer share the
     // remaining dynamic viewport, including when the keyboard resizes it.
-    <div data-ask-frame className="-my-4 flex h-[calc(100dvh-3.5rem)] min-h-0 min-w-0 flex-col gap-2 overflow-hidden pt-3 md:-my-5 md:pt-4">
+    <div
+      data-ask-frame
+      className="-my-4 flex h-[calc(100dvh-var(--app-header-h))] min-h-0 min-w-0 flex-col gap-2 overflow-hidden pt-3 md:-my-5 md:pt-4"
+    >
       {/* ── header ───────────────────────────────────────── */}
       <PageHeader
         density="compact"
@@ -955,7 +927,10 @@ export function AskView({
               scroll region: its surface is the last item in this column. */}
           {!mounted ? null : messages.length === 0 ? (
             <div
-              className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-3 sm:px-6", INVISIBLE_VIEWPORT)}
+              className={cn(
+                "min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-3 sm:px-6",
+                INVISIBLE_VIEWPORT,
+              )}
             >
               {/* First screen or run, never both. The panels render null while
                   idle, so the card's own emptiness decides: `:has` hides the
@@ -990,10 +965,7 @@ export function AskView({
                     ? (mockRun?.id ?? lastUser?.id)
                     : lastUser?.id
               }
-              className={cn(
-                "h-full min-h-0 min-w-0 flex-1 px-3 sm:px-6",
-                INVISIBLE_TRANSCRIPT_BAR,
-              )}
+              className={cn("h-full min-h-0 min-w-0 flex-1 px-3 sm:px-6", INVISIBLE_TRANSCRIPT_BAR)}
               contentClassName={cn(
                 "mx-auto flex w-full max-w-[46rem] min-w-0 flex-col gap-3 overscroll-contain py-3 sm:gap-4",
                 HIDE_CHAT_FEEDBACK_BUTTONS,
@@ -1002,12 +974,9 @@ export function AskView({
             >
               {messages.map((message, index) => {
                 const isLast = index === messages.length - 1;
-                const isActiveTurn =
-                  isLast && message.role === "assistant" && streaming;
+                const isActiveTurn = isLast && message.role === "assistant" && streaming;
                 const trimmedReasoning = message.reasoning?.trim();
-                const hasReasoning = Boolean(
-                  trimmedReasoning && trimmedReasoning.length > 0,
-                );
+                const hasReasoning = Boolean(trimmedReasoning && trimmedReasoning.length > 0);
 
                 return (
                   <AskMessage
@@ -1075,17 +1044,17 @@ export function AskView({
           )}
 
           {/* ── composer dock ── */}
-          <div data-composer-dock className="relative shrink-0 px-3 pb-[calc(20px+env(safe-area-inset-bottom,0px))] pt-1 sm:px-6">
+          <div
+            data-composer-dock
+            className="relative shrink-0 px-3 pb-[calc(20px+env(safe-area-inset-bottom,0px))] pt-1 sm:px-6"
+          >
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-background to-transparent"
             />
             <div className="relative mx-auto flex w-full max-w-[46rem] flex-col gap-1.5">
               {!online ? (
-                <ChatNotice
-                  kind="offline"
-                  onRetry={() => ai.chat.retryLast()}
-                />
+                <ChatNotice kind="offline" onRetry={() => ai.chat.retryLast()} />
               ) : limitHit ? (
                 <ChatNotice
                   kind="rate-limit"
@@ -1148,9 +1117,7 @@ export function AskView({
                   details={[
                     {
                       label: "Switching to",
-                      value:
-                        MODES.find((item) => item.id === pendingMode)?.label ??
-                        pendingMode,
+                      value: MODES.find((item) => item.id === pendingMode)?.label ?? pendingMode,
                     },
                     { label: "Saved changes", value: "None" },
                   ]}
@@ -1183,11 +1150,7 @@ export function AskView({
                 onValueChange={setText}
                 status={status}
                 onSubmit={(value) => void send(value)}
-                onStop={
-                  toolBusy
-                    ? () => toolAbort.current?.abort()
-                    : ai.chat.stop
-                }
+                onStop={toolBusy ? () => toolAbort.current?.abort() : ai.chat.stop}
                 placeholder={activeMode.placeholder}
                 disabled={!enabled || limitHit}
                 disabledReason={
@@ -1202,25 +1165,14 @@ export function AskView({
                 leading={todoWindowSlot}
                 /* Todos takes no files, so it gets no paperclip — the composer
                    only offers paste and drop when a handler is attached. */
-                onFilesSelected={
-                  mode === "todos"
-                    ? undefined
-                    : (files) => void acceptFiles(files)
-                }
-                onOpenCloud={
-                  storageEnabled ? () => setCloudPickerOpen(true) : undefined
-                }
+                onFilesSelected={mode === "todos" ? undefined : (files) => void acceptFiles(files)}
+                onOpenCloud={storageEnabled ? () => setCloudPickerOpen(true) : undefined}
                 cloudDisabledReason={
-                  storageEnabled
-                    ? undefined
-                    : "Cloud storage isn't set up on this deployment"
+                  storageEnabled ? undefined : "Cloud storage isn't set up on this deployment"
                 }
                 accept="image/png,image/jpeg,image/webp"
                 attachments={attachmentsSlot}
-                allowEmpty={
-                  mode !== "todos" &&
-                  readyImages.length + readyImageIds.length > 0
-                }
+                allowEmpty={mode !== "todos" && readyImages.length + readyImageIds.length > 0}
                 maxLength={activeMode.maxLength}
                 className="w-full"
               />
@@ -1237,7 +1189,9 @@ export function AskView({
         width={320}
         title="Conversation history"
       >
-        <div className={cn("flex min-h-0 flex-col overflow-hidden", isMobile ? "h-[70dvh]" : "h-full")}>
+        <div
+          className={cn("flex min-h-0 flex-col overflow-hidden", isMobile ? "h-[70dvh]" : "h-full")}
+        >
           {historyPanel}
         </div>
       </Sheet>
@@ -1249,9 +1203,7 @@ export function AskView({
         side="bottom"
         title="Context window & plan limits"
       >
-        <div className="flex min-h-0 flex-col overflow-hidden pb-2">
-          {usagePanel}
-        </div>
+        <div className="flex min-h-0 flex-col overflow-hidden pb-2">{usagePanel}</div>
       </Sheet>
 
       {/* ── cloud storage picker ── */}

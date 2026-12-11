@@ -44,10 +44,7 @@ export function DataPanel({
   const { preview } = backup;
   const [includeJournal, setIncludeJournal] = useState(false);
   const settingsChange =
-    preview != null &&
-    backup.applyTarget &&
-    preview.settings.available &&
-    preview.settings.changed;
+    preview != null && backup.applyTarget && preview.settings.available && preview.settings.changed;
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
@@ -66,9 +63,9 @@ export function DataPanel({
             <div className="min-w-0">
               <h3 className="text-sm font-semibold">JSON backup</h3>
               <p className="mt-1 max-w-[70ch] text-[13px] leading-relaxed text-muted-foreground">
-                Mocks and subject results, exam scope and targets, custom exams,
-                and planner work including schedules, tasks, groups and notes.
-                Email, account IDs and credentials are excluded.
+                Mocks and subject results, exam scope and targets, custom exams, and planner work
+                including schedules, tasks, groups and notes. Email, account IDs and credentials are
+                excluded.
               </p>
             </div>
             <Button
@@ -103,16 +100,12 @@ export function DataPanel({
         </div>
       </PanelCard>
 
-      <PanelCard
-        title="Import"
-        description="Preview first; nothing is written until you confirm."
-      >
+      <PanelCard title="Import" description="Preview first; nothing is written until you confirm.">
         <div className="min-w-0 w-full">{fileInput}</div>
         {!preview && (
           <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">
-            Imports are atomic and capped at 4 MB. Merge keeps what you have
-            and skips exact duplicates; replace deletes this account&apos;s
-            mocks first and needs a safety download.
+            Imports are atomic and capped at 4 MB. Merge keeps what you have and skips exact
+            duplicates; replace deletes this account&apos;s mocks first and needs a safety download.
           </p>
         )}
         {preview && (
@@ -137,11 +130,13 @@ export function DataPanel({
       </PanelCard>
 
       <details className="border-t border-border pt-4 text-[13px]">
-        <summary className="cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-ring">Moving to another Google account</summary>
+        <summary className="cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-ring">
+          Moving to another Google account
+        </summary>
         <p className="mt-2 max-w-[70ch] leading-relaxed text-muted-foreground">
-          Download a JSON backup, sign out, then sign in with the other account.
-          Import the file there, review the preview, and choose Merge or Replace.
-          This transfers your data, not your login identity.
+          Download a JSON backup, sign out, then sign in with the other account. Import the file
+          there, review the preview, and choose Merge or Replace. This transfers your data, not your
+          login identity.
         </p>
       </details>
     </div>
@@ -188,8 +183,10 @@ function BackupPreviewCard({
     preview.planner.todoGroups +
     preview.planner.plans +
     preview.planner.planItems;
-  const journalChanges = !!preview.journal?.selected && preview.journal.entries + preview.journal.capsules > 0;
-  const hasImportChanges = preview.importable > 0 || settingsChange || plannerRows > 0 || journalChanges;
+  const journalChanges =
+    !!preview.journal?.selected && preview.journal.entries + preview.journal.capsules > 0;
+  const hasImportChanges =
+    preview.importable > 0 || settingsChange || plannerRows > 0 || journalChanges;
   return (
     <div className="mt-5 w-full border-t border-border pt-5 text-foreground">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -198,17 +195,13 @@ function BackupPreviewCard({
             {backupName || "Backup file"}
           </p>
           <p className="mt-1 text-[13px] text-muted-foreground">
-            {preview.legacy
-              ? "Legacy backup · attempts only"
-              : `Format v${preview.formatVersion}`}
-            {preview.exportedAt
-              ? ` · exported ${longDate(preview.exportedAt)}`
-              : ""}
+            {preview.legacy ? "Legacy backup · attempts only" : `Format v${preview.formatVersion}`}
+            {preview.exportedAt ? ` · exported ${longDate(preview.exportedAt)}` : ""}
           </p>
         </div>
         <span className="text-[13px] tabular-nums text-muted-foreground">
-          {preview.total} attempt{preview.total === 1 ? "" : "s"} ·{" "}
-          {preview.subjectResults} subject result
+          {preview.total} attempt{preview.total === 1 ? "" : "s"} · {preview.subjectResults} subject
+          result
           {preview.subjectResults === 1 ? "" : "s"}
         </span>
       </div>
@@ -220,12 +213,8 @@ function BackupPreviewCard({
             ["Duplicates skipped", preview.skippedDuplicates],
             ["Conflicts", preview.conflicts],
             [
-              importMode === "replace"
-                ? "Mocks to delete"
-                : "Mocks in this account",
-              importMode === "replace"
-                ? preview.willDelete
-                : preview.existingTargetCount,
+              importMode === "replace" ? "Mocks to delete" : "Mocks in this account",
+              importMode === "replace" ? preview.willDelete : preview.existingTargetCount,
             ],
           ] as const
         ).map(([label, value]) => (
@@ -238,26 +227,22 @@ function BackupPreviewCard({
 
       {plannerRows > 0 && (
         <div className="mt-4 border-t border-border pt-4">
-          <p className="text-xs font-medium text-foreground">
-            Planner work in this file
-          </p>
+          <p className="text-xs font-medium text-foreground">Planner work in this file</p>
           <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
-            {preview.planner.planTasks} plan task progress ·{" "}
-            {preview.planner.planDays} day records ·{" "}
-            {preview.planner.personalTasks} personal tasks ·{" "}
-            {preview.planner.todoGroups} groups · {preview.planner.plans} schedules
-            with {preview.planner.planItems} rows. Planner work is always merged:
-            a completed item never becomes incomplete, and a re-import never
-            reopens a task you have since finished.
+            {preview.planner.planTasks} plan task progress · {preview.planner.planDays} day records
+            · {preview.planner.personalTasks} personal tasks · {preview.planner.todoGroups} groups ·{" "}
+            {preview.planner.plans} schedules with {preview.planner.planItems} rows. Planner work is
+            always merged: a completed item never becomes incomplete, and a re-import never reopens
+            a task you have since finished.
           </p>
         </div>
       )}
 
       {importMode === "replace" && (
         <p className="mt-4 rounded-xl bg-destructive/10 p-3.5 text-[13px] leading-relaxed text-foreground">
-          Replace deletes <strong>{preview.willDelete}</strong> existing mocks
-          in this account, then imports <strong>{preview.importable}</strong>{" "}
-          from the backup. Planner work is never deleted.
+          Replace deletes <strong>{preview.willDelete}</strong> existing mocks in this account, then
+          imports <strong>{preview.importable}</strong> from the backup. Planner work is never
+          deleted.
         </p>
       )}
 
@@ -287,7 +272,8 @@ function BackupPreviewCard({
           />
           {preview.journal.selected && (
             <p className="mt-2 text-xs text-muted-foreground">
-              {preview.journal.entries} new entries · {preview.journal.capsules} letters · {preview.journal.conflicts} existing dates kept
+              {preview.journal.entries} new entries · {preview.journal.capsules} letters ·{" "}
+              {preview.journal.conflicts} existing dates kept
             </p>
           )}
         </div>
@@ -303,17 +289,15 @@ function BackupPreviewCard({
             description="Exam, enabled tiers, percentile goals and tier targets"
           />
         ) : (
-          <p className="text-[13px] text-muted-foreground">
-            This backup has no settings to apply.
-          </p>
+          <p className="text-[13px] text-muted-foreground">This backup has no settings to apply.</p>
         )}
       </div>
 
       {preview.conflicts > 0 && (
         <p className="mt-3 text-[13px] leading-relaxed">
-          {preview.conflicts} record{preview.conflicts === 1 ? "" : "s"} share a
-          name, date and type with existing mocks but differ in content. Merge
-          adds them rather than silently dropping them.
+          {preview.conflicts} record{preview.conflicts === 1 ? "" : "s"} share a name, date and type
+          with existing mocks but differ in content. Merge adds them rather than silently dropping
+          them.
         </p>
       )}
 
@@ -327,18 +311,14 @@ function BackupPreviewCard({
 
       <div className="mt-4 flex flex-wrap items-center gap-2 sm:justify-start">
         {importMode === "merge" ? (
-          <Button
-            size="sm"
-            disabled={busy || !hasImportChanges}
-            onClick={onCommit}
-          >
+          <Button size="sm" disabled={busy || !hasImportChanges} onClick={onCommit}>
             {preview.importable > 0
               ? `Import ${preview.importable} mock${preview.importable === 1 ? "" : "s"}`
               : plannerRows > 0 || journalChanges
                 ? "Import selected data"
                 : settingsChange
-                ? "Apply settings"
-                : "Nothing to import"}
+                  ? "Apply settings"
+                  : "Nothing to import"}
           </Button>
         ) : (
           <>
@@ -366,10 +346,10 @@ function BackupPreviewCard({
         </Button>
       </div>
       {importMode === "replace" && safetyDownloaded && (
-        <p className="mt-2 flex items-center gap-1.5 text-[13px] text-success">
+        <div className="mt-2 flex items-center gap-1.5 text-[13px] text-success">
           <PlainIcon name="check" size={13} tone="success" />
           Safety backup downloaded. Verify it before replacing this account.
-        </p>
+        </div>
       )}
     </div>
   );

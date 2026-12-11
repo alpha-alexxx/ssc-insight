@@ -10,9 +10,7 @@ const appearanceSource = readFileSync(
 
 function importNames(modulePath: string) {
   const match = Array.from(
-    appearanceSource.matchAll(
-      /import\s*\{([^}]*)\}\s*from\s*["']([^"']+)["'];/g,
-    ),
+    appearanceSource.matchAll(/import\s*\{([^}]*)\}\s*from\s*["']([^"']+)["'];/g),
   ).find(([, , importedFrom]) => importedFrom === modulePath);
   assert.ok(match, `missing import from ${modulePath}`);
   return match[1]
@@ -26,10 +24,7 @@ function matchCount(source: string, pattern: RegExp) {
 }
 
 test("Appearance consumes canonical metadata and types without widening the provider API", () => {
-  assert.deepEqual(importNames("@/lib/theme-style"), [
-    "THEMES",
-    "ThemeId",
-  ]);
+  assert.deepEqual(importNames("@/lib/theme-style"), ["THEMES", "ThemeId"]);
   assert.deepEqual(importNames("@/components/theme-style-provider"), ["useThemePrefs"]);
 
   assert.equal(THEMES.length, 6);

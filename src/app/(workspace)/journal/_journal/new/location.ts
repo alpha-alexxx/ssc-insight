@@ -8,9 +8,7 @@ export type JournalLocation = {
 };
 
 export function parseJournalView(value: string | null | undefined): JournalView {
-  return value === "timeline" || value === "insights" || value === "letters"
-    ? value
-    : "today";
+  return value === "timeline" || value === "insights" || value === "letters" ? value : "today";
 }
 
 export function readJournalLocation(search: string, today: string): JournalLocation {
@@ -19,9 +17,7 @@ export function readJournalLocation(search: string, today: string): JournalLocat
   const collectionId = params.get("collection") ?? "personal";
   return {
     date: isIsoDate(date) && date <= today ? date : today,
-    collectionId: /^[a-zA-Z0-9_-]{1,80}$/.test(collectionId)
-      ? collectionId
-      : "personal",
+    collectionId: /^[a-zA-Z0-9_-]{1,80}$/.test(collectionId) ? collectionId : "personal",
     view: parseJournalView(params.get("view")),
   };
 }

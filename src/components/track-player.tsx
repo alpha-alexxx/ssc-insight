@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import { LACQUER, lacquer, mixTone, type LacquerTone } from "./lacquer";
 import { LightSurface, type LightPaletteName, type LightSurfaceHandle } from "./light-surface";
 import { TextMorph } from "./text-morph";
@@ -58,7 +58,14 @@ export interface TrackPlayerProps extends Omit<React.HTMLAttributes<HTMLDivEleme
 }
 
 const BARS = 48;
-const VEIL: Record<LacquerTone, LightPaletteName> = { ember: "solar", cobalt: "azure", rose: "prism", emerald: "azure", midnight: "azure", violet: "dusk" };
+const VEIL: Record<LacquerTone, LightPaletteName> = {
+  ember: "solar",
+  cobalt: "azure",
+  rose: "prism",
+  emerald: "azure",
+  midnight: "azure",
+  violet: "dusk",
+};
 
 const time = (s: number) => {
   const t = Math.max(0, Math.round(s));
@@ -72,7 +79,10 @@ function barsFor(track: PlayerTrack) {
     let h = 2166136261;
     for (const ch of track.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     const rnd = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507)) >>> 0) / 4294967296;
-    src = Array.from({ length: BARS }, (_, i) => 0.3 + 0.55 * Math.abs(Math.sin(i * 0.42 + rnd() * 2)) * (0.6 + 0.4 * rnd()));
+    src = Array.from(
+      { length: BARS },
+      (_, i) => 0.3 + 0.55 * Math.abs(Math.sin(i * 0.42 + rnd() * 2)) * (0.6 + 0.4 * rnd()),
+    );
   }
   const max = Math.max(...src, 1e-6);
   return Array.from({ length: BARS }, (_, i) => {
@@ -84,7 +94,17 @@ function barsFor(track: PlayerTrack) {
   });
 }
 
-function Wave({ heights, played, rippling, reduced }: { heights: number[]; played: boolean; rippling: boolean; reduced: boolean }) {
+function Wave({
+  heights,
+  played,
+  rippling,
+  reduced,
+}: {
+  heights: number[];
+  played: boolean;
+  rippling: boolean;
+  reduced: boolean;
+}) {
   return (
     <span className="flex h-full w-full items-center justify-between gap-[2px]">
       {heights.map((h, i) => (
@@ -94,7 +114,9 @@ function Wave({ heights, played, rippling, reduced }: { heights: number[]; playe
           style={{
             height: `${h * 100}%`,
             background: played ? "#fff" : "rgb(255 255 255 / 0.28)",
-            animation: reduced ? undefined : `ui-track-pulse 900ms ease-in-out ${-(i * 55)}ms infinite alternate`,
+            animation: reduced
+              ? undefined
+              : `ui-track-pulse 900ms ease-in-out ${-(i * 55)}ms infinite alternate`,
             animationPlayState: rippling ? "running" : "paused",
           }}
         />
@@ -150,7 +172,8 @@ export function TrackPlayer({
     (t: number) => {
       clock.current.t = t;
       const pct = duration > 0 ? Math.max(0, Math.min(1, t / duration)) : 0;
-      if (playedLayer.current) playedLayer.current.style.clipPath = `inset(0 ${(100 - pct * 100).toFixed(3)}% 0 0)`;
+      if (playedLayer.current)
+        playedLayer.current.style.clipPath = `inset(0 ${(100 - pct * 100).toFixed(3)}% 0 0)`;
       const s = Math.floor(t);
       if (s !== clock.current.second) {
         clock.current.second = s;
@@ -204,7 +227,12 @@ export function TrackPlayer({
     const s = surface.current;
     if (!s || reduced) return land();
     const t = tracks[next].tone ?? "ember";
-    s.wave({ direction: "diagonal", palette: t in LACQUER ? VEIL[t as LacquerTone] : "prism", duration: 1020, onMidpoint: land });
+    s.wave({
+      direction: "diagonal",
+      palette: t in LACQUER ? VEIL[t as LacquerTone] : "prism",
+      duration: 1020,
+      onMidpoint: land,
+    });
   };
 
   const seekFrom = (clientX: number) => {
@@ -238,14 +266,17 @@ export function TrackPlayer({
           preload="metadata"
           onLoadedMetadata={(e) => {
             const d = e.currentTarget.duration;
-            if (Number.isFinite(d) && d > 0) setKnown((k) => (k[track.id] === d ? k : { ...k, [track.id]: d }));
+            if (Number.isFinite(d) && d > 0)
+              setKnown((k) => (k[track.id] === d ? k : { ...k, [track.id]: d }));
           }}
         />
       )}
       <div className="@container flex flex-col gap-4 px-5 py-4">
         <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-white/75">
           <TextMorph>{isPlaying ? playingLabel : pausedLabel}</TextMorph>
-          {track.output && <span className="truncate font-mono text-[10.5px] text-white/65">{track.output}</span>}
+          {track.output && (
+            <span className="truncate font-mono text-[10.5px] text-white/65">{track.output}</span>
+          )}
         </div>
 
         <div className="flex flex-col items-stretch gap-3 @[18rem]:flex-row @[18rem]:items-center @[18rem]:justify-between @[18rem]:gap-2.5">
@@ -260,12 +291,25 @@ export function TrackPlayer({
                 animationPlayState: isPlaying && !reduced ? "running" : "paused",
               }}
             >
-              {track.art && <img src={track.art} alt="" className="absolute inset-0 size-full object-cover" />}
-              <span className="absolute inset-0 rounded-full" style={{ background: "linear-gradient(135deg, rgb(255 255 255 / 0.42) 0%, transparent 45%, rgb(0 0 0 / 0.24) 100%)" }} />
-              <span className="relative size-3 rounded-full bg-[#0d0707]" style={{ boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 0.35)" }} />
+              {track.art && (
+                <img src={track.art} alt="" className="absolute inset-0 size-full object-cover" />
+              )}
+              <span
+                className="absolute inset-0 rounded-full"
+                style={{
+                  background:
+                    "linear-gradient(135deg, rgb(255 255 255 / 0.42) 0%, transparent 45%, rgb(0 0 0 / 0.24) 100%)",
+                }}
+              />
+              <span
+                className="relative size-3 rounded-full bg-[#0d0707]"
+                style={{ boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 0.35)" }}
+              />
             </span>
             <div className="min-w-0">
-              <div className="truncate text-[14.5px] font-semibold leading-snug tracking-[-0.015em] text-white">{track.title}</div>
+              <div className="truncate text-[14.5px] font-semibold leading-snug tracking-[-0.015em] text-white">
+                {track.title}
+              </div>
               <div className="truncate text-[12px] text-white/65">{track.artist}</div>
             </div>
           </div>
@@ -276,7 +320,7 @@ export function TrackPlayer({
               aria-label="Previous track"
               className="grid size-7 cursor-pointer place-items-center rounded-full bg-white/12 text-white/90 outline-none transition-[background-color,scale] duration-150 hover:bg-white/22 focus-visible:ring-2 focus-visible:ring-white/70 active:scale-[0.92]"
             >
-              <SkipBack className="size-3 fill-current" aria-hidden />
+              <PlainIcon name="skipBack" className="size-3 fill-current" aria-hidden />
             </button>
             <button
               type="button"
@@ -284,11 +328,21 @@ export function TrackPlayer({
               aria-label={isPlaying ? "Pause" : "Play"}
               className="grid size-8 cursor-pointer place-items-center rounded-full bg-white text-[#12090a] outline-none transition-[scale] duration-150 focus-visible:ring-2 focus-visible:ring-white/85 active:scale-[0.93]"
             >
-              <span className="grid place-items-center [grid-area:1/1]" style={interactionIcon(isPlaying, reduced)}>
-                <Pause className="size-3.5 fill-current" aria-hidden />
+              <span
+                className="grid place-items-center [grid-area:1/1]"
+                style={interactionIcon(isPlaying, reduced)}
+              >
+                <PlainIcon name="pause" className="size-3.5 fill-current" aria-hidden />
               </span>
-              <span className="grid place-items-center [grid-area:1/1]" style={interactionIcon(!isPlaying, reduced)}>
-                <Play className="size-3.5 translate-x-px fill-current" aria-hidden />
+              <span
+                className="grid place-items-center [grid-area:1/1]"
+                style={interactionIcon(!isPlaying, reduced)}
+              >
+                <PlainIcon
+                  name="play"
+                  className="size-3.5 translate-x-px fill-current"
+                  aria-hidden
+                />
               </span>
             </button>
             <button
@@ -297,7 +351,7 @@ export function TrackPlayer({
               aria-label="Next track"
               className="grid size-7 cursor-pointer place-items-center rounded-full bg-white/12 text-white/90 outline-none transition-[background-color,scale] duration-150 hover:bg-white/22 focus-visible:ring-2 focus-visible:ring-white/70 active:scale-[0.92]"
             >
-              <SkipForward className="size-3 fill-current" aria-hidden />
+              <PlainIcon name="skipForward" className="size-3 fill-current" aria-hidden />
             </button>
           </div>
         </div>
@@ -324,8 +378,22 @@ export function TrackPlayer({
             }}
             onPointerCancel={() => setScrubbing(false)}
             onKeyDown={(e) => {
-              const by = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 15, PageDown: -15 }[e.key];
-              const to = by !== undefined ? clock.current.t + by : e.key === "Home" ? 0 : e.key === "End" ? duration - 0.5 : null;
+              const by = {
+                ArrowRight: 5,
+                ArrowUp: 5,
+                ArrowLeft: -5,
+                ArrowDown: -5,
+                PageUp: 15,
+                PageDown: -15,
+              }[e.key];
+              const to =
+                by !== undefined
+                  ? clock.current.t + by
+                  : e.key === "Home"
+                    ? 0
+                    : e.key === "End"
+                      ? duration - 0.5
+                      : null;
               if (to === null) return;
               e.preventDefault();
               paint(Math.max(0, Math.min(duration, to)));
@@ -333,8 +401,18 @@ export function TrackPlayer({
             }}
             className="relative h-9 w-full cursor-pointer touch-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
-            <Wave heights={heights} played={false} rippling={isPlaying && !scrubbing} reduced={reduced} />
-            <span ref={playedLayer} aria-hidden className="pointer-events-none absolute inset-0" style={{ clipPath: "inset(0 100% 0 0)" }}>
+            <Wave
+              heights={heights}
+              played={false}
+              rippling={isPlaying && !scrubbing}
+              reduced={reduced}
+            />
+            <span
+              ref={playedLayer}
+              aria-hidden
+              className="pointer-events-none absolute inset-0"
+              style={{ clipPath: "inset(0 100% 0 0)" }}
+            >
               <Wave heights={heights} played rippling={isPlaying && !scrubbing} reduced={reduced} />
             </span>
           </div>

@@ -15,6 +15,9 @@ import { HistoryRoute } from "./_history/history-route";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Mock history" };
+
 /**
  * `/history` — the server-paged record list, served as a Server Component.
  *
@@ -80,8 +83,7 @@ export default async function HistoryPage({
     {
       // The filter row's platform list and the account total.
       key: attemptKeys.full(),
-      load: async () =>
-        (await loadScopedAttemptsOrNull(userId, ctx)) ?? undefined,
+      load: async () => (await loadScopedAttemptsOrNull(userId, ctx)) ?? undefined,
     },
   ]);
 

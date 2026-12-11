@@ -28,8 +28,7 @@ export const trashKeys = {
   lists: () => [...trashKeys.all, "list"] as const,
   list: (params: Partial<Record<string, string | number>>) =>
     [...trashKeys.lists(), params] as const,
-  detail: (kind: TrashKind, id: string) =>
-    [...trashKeys.all, "detail", kind, id] as const,
+  detail: (kind: TrashKind, id: string) => [...trashKeys.all, "detail", kind, id] as const,
 };
 
 /** The params actually sent — defaults are stripped so the cache key mirrors the request. */
@@ -54,21 +53,17 @@ export function trashListParams(query: {
 
 function serialize(params: Record<string, string | number>): string {
   const search = new URLSearchParams();
-  for (const [key, value] of Object.entries(params))
-    search.set(key, String(value));
+  for (const [key, value] of Object.entries(params)) search.set(key, String(value));
   return search.toString();
 }
 
-export function trashListQueryOptions(
-  params: Record<string, string | number>,
-) {
+export function trashListQueryOptions(params: Record<string, string | number>) {
   return queryOptions({
     queryKey: trashKeys.list(params),
     // Paging and typing keep the current rows on screen instead of flashing
     // an empty list — the same rule the history list follows.
     placeholderData: keepPreviousData,
-    queryFn: ({ signal }) =>
-      api<TrashPage>(`/api/trash?${serialize(params)}`, { signal }),
+    queryFn: ({ signal }) => api<TrashPage>(`/api/trash?${serialize(params)}`, { signal }),
   });
 }
 
@@ -76,23 +71,18 @@ export function trashDetailQueryOptions(kind: TrashKind | null, id: string) {
   return queryOptions({
     queryKey: trashKeys.detail(kind ?? "attempt", id),
     enabled: !!kind && !!id,
-    queryFn: ({ signal }) =>
-      api<TrashDetail>(`/api/trash/${kind}/${id}`, { signal }),
+    queryFn: ({ signal }) => api<TrashDetail>(`/api/trash/${kind}/${id}`, { signal }),
   });
 }
 
-export async function restoreTrashRequest(
-  items: { kind: TrashKind; id: string }[],
-) {
+export async function restoreTrashRequest(items: { kind: TrashKind; id: string }[]) {
   return api<TrashOutcome>("/api/trash/restore", {
     method: "POST",
     body: JSON.stringify({ items }),
   });
 }
 
-export async function purgeTrashRequest(
-  items: { kind: TrashKind; id: string }[],
-) {
+export async function purgeTrashRequest(items: { kind: TrashKind; id: string }[]) {
   return api<TrashOutcome>("/api/trash/purge", {
     method: "POST",
     body: JSON.stringify({ items }),

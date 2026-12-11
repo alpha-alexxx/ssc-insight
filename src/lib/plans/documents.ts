@@ -1,10 +1,7 @@
 import "server-only";
 import { Buffer } from "node:buffer";
 import mammoth from "mammoth";
-import readXlsxFile, {
-  type CellValue,
-  type Sheet,
-} from "read-excel-file/node";
+import readXlsxFile, { type CellValue, type Sheet } from "read-excel-file/node";
 import { extractText } from "unpdf";
 import { RequestError } from "@/lib/api";
 import {

@@ -69,14 +69,8 @@ const MAX_PERCENTILES = 60;
 export const targetSettingsSchema = z
   .object({
     version: z.literal(TARGET_SETTINGS_VERSION),
-    percentiles: z.record(
-      z.string().min(1).max(40),
-      z.number().finite().min(0).max(100),
-    ),
-    tierDefaults: z.record(
-      z.string().min(8).max(400),
-      z.number().finite().min(0).max(MAX_TARGET),
-    ),
+    percentiles: z.record(z.string().min(1).max(40), z.number().finite().min(0).max(100)),
+    tierDefaults: z.record(z.string().min(8).max(400), z.number().finite().min(0).max(MAX_TARGET)),
     tierTargets: z.record(
       z.string().min(3).max(81),
       z.number().finite().min(0).max(MAX_TARGET).nullable(),
@@ -102,7 +96,8 @@ export function legacyPrimaryTierFor(examId: string): string {
 }
 
 /** Same shape `exams.ts` accepts for an exam id: a built-in slug or a uuid. */
-const EXAM_ID = /^(?:[a-z][a-z0-9_-]{1,39}|[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
+const EXAM_ID =
+  /^(?:[a-z][a-z0-9_-]{1,39}|[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
 
 /**
  * Convert the pre-v2 `{ examId: marks | null }` map. Each value becomes an
@@ -113,9 +108,7 @@ const EXAM_ID = /^(?:[a-z][a-z0-9_-]{1,39}|[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-
  * Keys that are not an exam id shape are dropped: an old row can carry junk,
  * and inventing a `"0:main"` tier would put a target on nothing.
  */
-export function migrateLegacyExamTargets(
-  legacy: Record<string, unknown>,
-): TargetSettings {
+export function migrateLegacyExamTargets(legacy: Record<string, unknown>): TargetSettings {
   const tierTargets: Record<string, number | null> = {};
   for (const [examId, value] of Object.entries(legacy)) {
     if (!EXAM_ID.test(examId)) continue;
@@ -190,10 +183,7 @@ export function buildSignatureIndex(
   }[],
   customExams: readonly CustomExamDef[] = [],
 ): SignatureIndex {
-  const bySignature = new Map<
-    string,
-    { max: number; peers: string[]; representative: string }
-  >();
+  const bySignature = new Map<string, { max: number; peers: string[]; representative: string }>();
   const add = (examId: string, tier: TierPattern) => {
     const signature = structureSignature(tier);
     const max = patternMaxScore(tier);
@@ -219,8 +209,7 @@ export function buildSignatureIndex(
   return {
     maxFor: (signature) => bySignature.get(signature)?.max ?? null,
     peers: (signature) => bySignature.get(signature)?.peers ?? [],
-    representative: (signature) =>
-      bySignature.get(signature)?.representative ?? null,
+    representative: (signature) => bySignature.get(signature)?.representative ?? null,
   };
 }
 
@@ -273,10 +262,7 @@ export function effectiveTarget(
   };
 }
 
-export function percentileFor(
-  targets: TargetSettings,
-  examId: string,
-): number | null {
+export function percentileFor(targets: TargetSettings, examId: string): number | null {
   const value = targets.percentiles[examId];
   return typeof value == "number" && Number.isFinite(value) ? value : null;
 }
@@ -293,9 +279,7 @@ export type TargetEdit =
 
 export type TargetEditError = { code: string; message: string };
 
-export type TargetResolver = (
-  tierKey: string,
-) => Pick<TierPattern, "subjects" | "marking"> | null;
+export type TargetResolver = (tierKey: string) => Pick<TierPattern, "subjects" | "marking"> | null;
 
 /** Validate one edit against the live catalog. Returns an error instead of
  * throwing so pure callers and the route can both use it. */
@@ -311,8 +295,7 @@ export function validateTargetEdit(
       return null;
     case "override": {
       const pattern = resolve(edit.tierKey);
-      if (!pattern)
-        return { code: "UNKNOWN_TIER", message: `Unknown exam tier: ${edit.tierKey}` };
+      if (!pattern) return { code: "UNKNOWN_TIER", message: `Unknown exam tier: ${edit.tierKey}` };
       if (edit.marks == null) return null;
       if (!Number.isFinite(edit.marks) || edit.marks < 0)
         return { code: "INVALID_TARGET", message: "Target must be zero or more" };
@@ -343,11 +326,7 @@ export function validateTargetEdit(
     }
     case "percentile":
       if (edit.percentile == null) return null;
-      if (
-        !Number.isFinite(edit.percentile) ||
-        edit.percentile < 0 ||
-        edit.percentile > 100
-      )
+      if (!Number.isFinite(edit.percentile) || edit.percentile < 0 || edit.percentile > 100)
         return {
           code: "INVALID_PERCENTILE",
           message: "Percentile must be between 0 and 100",
@@ -364,10 +343,7 @@ function withoutKey<T>(record: Record<string, T>, key: string): Record<string, T
 }
 
 /** Apply one edit immutably. Callers validate first. */
-export function applyTargetEdit(
-  current: TargetSettings,
-  edit: TargetEdit,
-): TargetSettings {
+export function applyTargetEdit(current: TargetSettings, edit: TargetEdit): TargetSettings {
   switch (edit.kind) {
     case "inherit":
       return {
@@ -448,10 +424,8 @@ export function resolveWorkspaceTargets(
       });
 
   const byExamPercentile: Record<string, number | null> = {};
-  for (const exam of exams)
-    byExamPercentile[exam.id] = percentileFor(targets, exam.id);
-  for (const exam of customExams)
-    byExamPercentile[exam.id] = percentileFor(targets, exam.id);
+  for (const exam of exams) byExamPercentile[exam.id] = percentileFor(targets, exam.id);
+  for (const exam of customExams) byExamPercentile[exam.id] = percentileFor(targets, exam.id);
 
   return { byTier, byExamPercentile, peers };
 }
@@ -477,9 +451,7 @@ export function pruneTargetsForExam(
   survivingSignatures: ReadonlySet<StructureSignature>,
 ): TargetSettings {
   const tierTargets = Object.fromEntries(
-    Object.entries(targets.tierTargets).filter(
-      ([key]) => parseTierKey(key)?.examId !== examId,
-    ),
+    Object.entries(targets.tierTargets).filter(([key]) => parseTierKey(key)?.examId !== examId),
   );
   const percentiles = Object.fromEntries(
     Object.entries(targets.percentiles).filter(([key]) => key !== examId),

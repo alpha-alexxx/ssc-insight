@@ -55,9 +55,7 @@ function SectionDivider({
       </span>
       <span className="h-px flex-1 bg-border/80" aria-hidden="true" />
       {subtitle && (
-        <span className="hidden text-[11px] text-muted-foreground/80 sm:inline">
-          {subtitle}
-        </span>
+        <span className="hidden text-[11px] text-muted-foreground/80 sm:inline">{subtitle}</span>
       )}
     </div>
   );
@@ -129,12 +127,7 @@ export function PerformanceView({
           </span>
         }
         actions={
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onAdd}
-            className="gap-1.5 shadow-2xs"
-          >
+          <Button variant="primary" size="sm" onClick={onAdd} className="gap-1.5 shadow-2xs">
             <PlainIcon name="plus" size={14} tone="current" />
             <span>Add mock</span>
           </Button>
@@ -189,11 +182,7 @@ export function PerformanceView({
               {/* 1. KPI Band & Automated Findings */}
               <ScoreMetrics analytics={analytics} />
 
-              <FindingsPanel
-                findings={findings(analytics)}
-                scope={scope}
-                filters={filters}
-              />
+              <FindingsPanel findings={findings(analytics)} scope={scope} filters={filters} />
 
               {/* Single-result notice — explains why multi-mock curves need a 2nd data point */}
               {singleResult && (
@@ -207,20 +196,14 @@ export function PerformanceView({
                         Baseline established with 1 mock result
                       </p>
                       <p className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">
-                        The summary above is exact, but trend lines, score
-                        distributions, and pace comparisons unlock more honest
-                        signals once you log a second attempt.
+                        The summary above is exact, but trend lines, score distributions, and pace
+                        comparisons unlock more honest signals once you log a second attempt.
                       </p>
                     </div>
                   </div>
 
                   <div className="flex shrink-0 items-center justify-end">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={onAdd}
-                      className="gap-1.5"
-                    >
+                    <Button variant="outline" size="sm" onClick={onAdd} className="gap-1.5">
                       <PlainIcon name="plus" size={13} />
                       <span>Log second mock</span>
                     </Button>
@@ -263,19 +246,33 @@ export function PerformanceView({
               <SubjectDeepDive analytics={analytics} />
             </div>
           ) : (
-            <section role="status" aria-label="Loading performance analytics" className="min-w-0 space-y-5">
+            <section
+              role="status"
+              aria-label="Loading performance analytics"
+              className="min-w-0 space-y-5"
+            >
               <span className="sr-only">Loading performance analytics…</span>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-24 rounded-2xl" />)}
+                {Array.from({ length: 4 }, (_, index) => (
+                  <Skeleton key={index} className="h-24 rounded-2xl" />
+                ))}
               </div>
               <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
                 <Skeleton className="h-5 w-40" />
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-[4.5rem] rounded-xl" />)}</div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {Array.from({ length: 4 }, (_, index) => (
+                    <Skeleton key={index} className="h-[4.5rem] rounded-xl" />
+                  ))}
+                </div>
               </div>
               <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-                <Skeleton className="h-5 w-40" /><Skeleton className="mt-4 h-64" />
+                <Skeleton className="h-5 w-40" />
+                <Skeleton className="mt-4 h-64" />
               </div>
-              <div className="grid gap-4 xl:grid-cols-2"><Skeleton className="h-72 rounded-2xl" /><Skeleton className="h-72 rounded-2xl" /></div>
+              <div className="grid gap-4 xl:grid-cols-2">
+                <Skeleton className="h-72 rounded-2xl" />
+                <Skeleton className="h-72 rounded-2xl" />
+              </div>
               <Skeleton className="h-72 rounded-2xl" />
             </section>
           )}

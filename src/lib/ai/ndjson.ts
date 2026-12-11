@@ -148,8 +148,7 @@ export function parseToolEvent<T>(line: string): AiToolEvent<T> | null {
   if (event.type === "ping") return { type: "ping" };
   if (event.type === "reasoning" && typeof event.text === "string")
     return { type: "reasoning", text: event.text };
-  if (event.type === "result" && "data" in event)
-    return { type: "result", data: event.data as T };
+  if (event.type === "result" && "data" in event) return { type: "result", data: event.data as T };
   if (event.type === "error" && typeof event.message === "string")
     return {
       type: "error",

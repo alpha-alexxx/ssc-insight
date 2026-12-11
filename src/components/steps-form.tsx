@@ -73,7 +73,11 @@ function Panel({
 }) {
   const innerRef = React.useRef<HTMLDivElement>(null);
   const [height, setHeight] = React.useState<number | null>(null);
-  const [ghost, setGhost] = React.useState<{ id: string; node: React.ReactNode; dir: number } | null>(null);
+  const [ghost, setGhost] = React.useState<{
+    id: string;
+    node: React.ReactNode;
+    dir: number;
+  } | null>(null);
   const last = React.useRef({ id, node: children });
 
   React.useLayoutEffect(() => {
@@ -104,7 +108,13 @@ function Panel({
   }, [id, children, dir, reduced]);
 
   return (
-    <div className="relative overflow-hidden" style={{ height: height ?? undefined, transition: reduced || height === null ? "none" : `height 440ms ${EASE}` }}>
+    <div
+      className="relative overflow-hidden"
+      style={{
+        height: height ?? undefined,
+        transition: reduced || height === null ? "none" : `height 440ms ${EASE}`,
+      }}
+    >
       {ghost && (
         <div
           key={`ghost-${ghost.id}`}
@@ -225,7 +235,13 @@ export function StepsForm({
       onChange={() => error && status !== "error" && setError(null)}
       className={`@container w-full rounded-[20px] border border-border bg-card text-card-foreground ${className}`}
     >
-      <div className="grid" style={{ gridTemplateRows: finished ? "0fr" : "1fr", transition: reduced ? "none" : `grid-template-rows 420ms ${EASE}` }}>
+      <div
+        className="grid"
+        style={{
+          gridTemplateRows: finished ? "0fr" : "1fr",
+          transition: reduced ? "none" : `grid-template-rows 420ms ${EASE}`,
+        }}
+      >
         <div className="overflow-hidden">
           <div className="px-4 pt-4 @md:px-5 @md:pt-5">
             <div className="flex items-center justify-between text-[12px] text-muted-foreground">
@@ -249,7 +265,10 @@ export function StepsForm({
                 </span>
               ))}
             </div>
-            <h2 id={`${id}-title`} className="mt-4 text-[18px] font-semibold leading-tight tracking-tight text-foreground @md:text-[20px]">
+            <h2
+              id={`${id}-title`}
+              className="mt-4 text-[18px] font-semibold leading-tight tracking-tight text-foreground @md:text-[20px]"
+            >
               <TextMorph>{step.title}</TextMorph>
             </h2>
           </div>
@@ -263,7 +282,9 @@ export function StepsForm({
           ) : (
             <div className="pb-1 pt-1.5">
               {step.description && (
-                <div className="mb-4 text-[13px] leading-relaxed text-muted-foreground">{step.description}</div>
+                <div className="mb-4 text-[13px] leading-relaxed text-muted-foreground">
+                  {step.description}
+                </div>
               )}
               {typeof step.content === "function" ? step.content({ go }) : step.content}
             </div>
@@ -271,19 +292,40 @@ export function StepsForm({
         </Panel>
       </div>
 
-      <div className="grid" style={{ gridTemplateRows: error && !finished ? "1fr" : "0fr", transition: reduced ? "none" : `grid-template-rows 300ms ${EASE}` }}>
+      <div
+        className="grid"
+        style={{
+          gridTemplateRows: error && !finished ? "1fr" : "0fr",
+          transition: reduced ? "none" : `grid-template-rows 300ms ${EASE}`,
+        }}
+      >
         <div className="overflow-hidden">
-          <p role="alert" className="flex items-start gap-1.5 pt-2.5 text-[12.5px] leading-snug text-red-600 dark:text-red-400">
+          <div
+            role="alert"
+            className="flex items-start gap-1.5 pt-2.5 text-[12.5px] leading-snug text-red-600 dark:text-red-400"
+          >
             {error && <Icon name="warning" size={14} className="mt-px size-3.5 shrink-0" />}
             {error}
-          </p>
+          </div>
         </div>
       </div>
 
-      <div className="grid" style={{ gridTemplateRows: finished ? "0fr" : "1fr", transition: reduced ? "none" : `grid-template-rows 420ms ${EASE}` }}>
+      <div
+        className="grid"
+        style={{
+          gridTemplateRows: finished ? "0fr" : "1fr",
+          transition: reduced ? "none" : `grid-template-rows 420ms ${EASE}`,
+        }}
+      >
         <div className="overflow-hidden">
           <div className="flex items-center gap-2 p-4 pt-5 @md:p-5">
-            <div className="grid" style={{ gridTemplateColumns: index > 0 ? "1fr" : "0fr", transition: reduced ? "none" : `grid-template-columns 360ms ${EASE}` }}>
+            <div
+              className="grid"
+              style={{
+                gridTemplateColumns: index > 0 ? "1fr" : "0fr",
+                transition: reduced ? "none" : `grid-template-columns 360ms ${EASE}`,
+              }}
+            >
               <div className="overflow-hidden">
                 <button
                   type="button"

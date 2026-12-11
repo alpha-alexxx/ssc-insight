@@ -29,11 +29,7 @@ import type { ToolContext, ToolDefinition } from "../types";
 const statusSchema = z.enum(["todo", "in_progress", "completed"]);
 
 const listSchema = z.object({
-  date: z
-    .iso
-    .date()
-    .optional()
-    .describe("Only tasks due on this date; omit for every live task."),
+  date: z.iso.date().optional().describe("Only tasks due on this date; omit for every live task."),
   status: statusSchema.optional().describe("Only tasks in this status."),
   limit: z.number().int().min(1).max(100).default(50),
 });

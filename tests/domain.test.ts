@@ -103,26 +103,13 @@ test("zero attempts, negative scores, missing times and overrides", () => {
   assert.equal(subjectStats(s, MARKING).accuracy, null);
   assert.equal(subjectStats({ ...s, incorrect: 3 }, MARKING).score, -3);
   assert.equal(subjectStats({ ...s, scoreOverride: 12.5 }, MARKING).score, 12.5);
-  assert.equal(
-    totals({ ...input, subjects: [s], type: "subject" }).timeSeconds,
-    null,
-  );
-  assert.equal(
-    totals({ ...input, scoreOverride: 250, overallTimeSeconds: 12 }).score,
-    250,
-  );
+  assert.equal(totals({ ...input, subjects: [s], type: "subject" }).timeSeconds, null);
+  assert.equal(totals({ ...input, scoreOverride: 250, overallTimeSeconds: 12 }).score, 250);
 });
 test("validation rejects invalid totals, rank, full layout and duplicate subjects", () => {
   assert.equal(attemptSchema.safeParse(input).success, true);
-  assert.equal(
-    attemptSchema.safeParse({ ...input, rank: 100, participants: 50 }).success,
-    false,
-  );
-  assert.equal(
-    attemptSchema.safeParse({ ...input, subjects: [input.subjects[0]] })
-      .success,
-    false,
-  );
+  assert.equal(attemptSchema.safeParse({ ...input, rank: 100, participants: 50 }).success, false);
+  assert.equal(attemptSchema.safeParse({ ...input, subjects: [input.subjects[0]] }).success, false);
   assert.equal(
     attemptSchema.safeParse({
       ...input,
@@ -163,8 +150,7 @@ test("computer is excluded from full scoring and weighted accuracy is correct", 
   assert.equal(all.trend.points[0].score, 245);
   assert.equal(all.trend.points[0].maxScore, 390);
   assert.equal(
-    all.whereYouStand.find((subject) => subject.subjectId === "computer")
-      ?.averagePercentage,
+    all.whereYouStand.find((subject) => subject.subjectId === "computer")?.averagePercentage,
     100,
   );
   // The subject result's full 20 questions count in All scope question totals.
@@ -172,10 +158,7 @@ test("computer is excluded from full scoring and weighted accuracy is correct", 
 });
 test("IST date range includes the correct UTC boundaries", () => {
   const a = stored({ ...input, completedAt: "2026-10-23T19:00:00.000Z" });
-  assert.equal(
-    filterAttempts([a], { from: "2026-10-24", to: "2026-10-24" }).length,
-    1,
-  );
+  assert.equal(filterAttempts([a], { from: "2026-10-24", to: "2026-10-24" }).length, 1);
   assert.equal(filterAttempts([a], { from: "2026-10-25" }).length, 0);
 });
 test("ordered snapshots and duplicate key", () => {
@@ -196,18 +179,9 @@ test("ordered snapshots and duplicate key", () => {
     Array.from({ length: 10 }, (_, i) => 200 + i),
   );
   assert.equal(a.target.snapshots.length, 10);
-  assert.equal(
-    a.summary.latestSnapshotPercentage,
-    (209 / 390) * 100,
-  );
-  assert.equal(
-    a.summary.previousSnapshotPercentage,
-    (208 / 390) * 100,
-  );
-  assert.equal(
-    duplicateKey(input),
-    duplicateKey({ ...input, name: " MOCK 1 " }),
-  );
+  assert.equal(a.summary.latestSnapshotPercentage, (209 / 390) * 100);
+  assert.equal(a.summary.previousSnapshotPercentage, (208 / 390) * 100);
+  assert.equal(duplicateKey(input), duplicateKey({ ...input, name: " MOCK 1 " }));
 });
 const block = (
   name: string,

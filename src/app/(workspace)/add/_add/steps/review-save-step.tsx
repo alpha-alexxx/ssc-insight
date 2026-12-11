@@ -99,7 +99,8 @@ function SubjectRow({
       <ScoreRing score={score} maxScore={maxScore} size={36} />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium tabular-nums text-foreground">
-          {formatScore(score)} <span className="font-normal text-muted-foreground">/ {maxScore}</span>
+          {formatScore(score)}{" "}
+          <span className="font-normal text-muted-foreground">/ {maxScore}</span>
         </p>
         <p className="text-xs text-muted-foreground">
           {subject.correct} correct · {subject.incorrect} incorrect ·{" "}
@@ -111,20 +112,12 @@ function SubjectRow({
           {formatTime(subject.timeSeconds)}
         </span>
       )}
-      {qualifying && (
-        <span className="shrink-0 text-[11px] text-muted-foreground">qualifying</span>
-      )}
+      {qualifying && <span className="shrink-0 text-[11px] text-muted-foreground">qualifying</span>}
     </div>
   );
 }
 
-function ReviewBlock({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function ReviewBlock({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="border border-border bg-muted/40 p-4">
       <h4 className="text-sm font-semibold text-foreground">{title}</h4>
@@ -144,7 +137,13 @@ export function ReviewSaveStep({
 }: {
   values: AttemptInput;
   shape: PatternShape;
-  stats: { score: number; maxScore: number; accuracy: number | null; attempted: number; unattempted: number };
+  stats: {
+    score: number;
+    maxScore: number;
+    accuracy: number | null;
+    attempted: number;
+    unattempted: number;
+  };
   overallTimeSeconds: number;
   examName: string;
   tierLabel: string;

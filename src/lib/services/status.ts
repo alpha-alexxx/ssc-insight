@@ -10,11 +10,7 @@ import {
   type ApiCheckDayRow,
   type ApiErrorLogRow,
 } from "@/lib/status/history";
-import type {
-  StatusHistoryPayload,
-  SweepReport,
-  SweepRouteResult,
-} from "@/lib/status/types";
+import type { StatusHistoryPayload, SweepReport, SweepRouteResult } from "@/lib/status/types";
 
 /**
  * Server-side status reads and writes, shared by the `/api/status/*` routes and
@@ -83,10 +79,7 @@ function countersFor(
  * than one probe result in the same sweep is aggregated before it is written,
  * so the unique `(userId, routeKey, day)` is never hit twice.
  */
-export async function recordSweep(
-  userId: string,
-  report: SweepReport,
-): Promise<void> {
+export async function recordSweep(userId: string, report: SweepReport): Promise<void> {
   const db = database();
   const checkedAt = new Date(report.checkedAt);
 
@@ -185,9 +178,7 @@ async function loadApiErrorRows(userId: string): Promise<ApiErrorLogRow[]> {
  * The panel's history payload: uptime bars per surface, open incidents, and the
  * one line the page needs to say whether anything has ever been recorded.
  */
-export async function loadStatusHistory(
-  userId: string,
-): Promise<StatusHistoryPayload> {
+export async function loadStatusHistory(userId: string): Promise<StatusHistoryPayload> {
   const today = istDayKey(new Date());
   const since = new Date(Date.now() - API_STATUS_WINDOW_DAYS * 86_400_000);
   const sinceDay = istDayKey(since);
@@ -226,7 +217,6 @@ export async function loadStatusHistory(
     incidents: buildApiIncidents(errorRows),
     lastCheckedAt: latest ? latest.updatedAt.toISOString() : null,
     windowDays: API_STATUS_WINDOW_DAYS,
-    unrecordedRoutes: API_ROUTE_SPECS.filter((spec) => !recorded.has(spec.key))
-      .length,
+    unrecordedRoutes: API_ROUTE_SPECS.filter((spec) => !recorded.has(spec.key)).length,
   };
 }

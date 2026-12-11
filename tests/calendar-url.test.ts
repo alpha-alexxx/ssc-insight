@@ -18,17 +18,12 @@ function roundTrip(state: {
   date: string;
   layers: readonly CalendarLayer[];
 }) {
-  return parseCalendarState(
-    serializeCalendarState(state, { date: TODAY }).split("?")[1] ?? "",
-  );
+  return parseCalendarState(serializeCalendarState(state, { date: TODAY }).split("?")[1] ?? "");
 }
 
 test("the default landing serializes to a clean /calendar", () => {
   assert.equal(
-    serializeCalendarState(
-      { mode: null, date: TODAY, layers: DEFAULT_LAYERS },
-      { date: TODAY },
-    ),
+    serializeCalendarState({ mode: null, date: TODAY, layers: DEFAULT_LAYERS }, { date: TODAY }),
     "/calendar",
   );
 });
@@ -65,7 +60,10 @@ test("layers serialize in canonical order regardless of input order", () => {
     { date: TODAY },
   );
   assert.equal(url, "/calendar?layers=plan%2Cmocks");
-  assert.deepEqual(roundTrip({ mode: null, date: TODAY, layers: ["mocks", "plan"] }).layers, ["plan", "mocks"]);
+  assert.deepEqual(roundTrip({ mode: null, date: TODAY, layers: ["mocks", "plan"] }).layers, [
+    "plan",
+    "mocks",
+  ]);
 });
 
 test("an all-layers list is the default and is not serialized", () => {
@@ -77,10 +75,7 @@ test("an all-layers list is the default and is not serialized", () => {
 });
 
 test("unknown layer names drop individually", () => {
-  assert.deepEqual(parseCalendarState("?layers=plan,bogus,tasks").layers, [
-    "plan",
-    "tasks",
-  ]);
+  assert.deepEqual(parseCalendarState("?layers=plan,bogus,tasks").layers, ["plan", "tasks"]);
   assert.deepEqual(parseCalendarState("?layers=bogus").layers, null);
   assert.deepEqual(parseCalendarState("?layers=").layers, null);
 });

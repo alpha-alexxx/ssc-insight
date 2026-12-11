@@ -46,8 +46,7 @@ function readSecurityUser(data: unknown): SecurityUser | null {
     // Feature detection: the field only exists when the hosted provider runs
     // the two-factor plugin. Null means "cannot know", which the panel copy
     // renders as unavailable rather than a fake Off.
-    twoFactorEnabled:
-      typeof user.twoFactorEnabled === "boolean" ? user.twoFactorEnabled : null,
+    twoFactorEnabled: typeof user.twoFactorEnabled === "boolean" ? user.twoFactorEnabled : null,
   };
 }
 
@@ -115,8 +114,7 @@ export function useAuthSecurity() {
           }),
         "Password updated",
       ),
-    enrollTwoFactor: (password: string): Promise<TwoFactorEnrollment> =>
-      twoFactorEnable(password),
+    enrollTwoFactor: (password: string): Promise<TwoFactorEnrollment> => twoFactorEnable(password),
     verifyEnrollment: (code: string) =>
       run(() => twoFactorVerifyTotp(code), "Two-factor is on", "Keep the backup codes safe."),
     disableTwoFactor: (password: string) =>

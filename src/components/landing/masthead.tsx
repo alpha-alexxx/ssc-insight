@@ -55,8 +55,7 @@ export function Masthead() {
     let frame = 0;
     function read() {
       frame = 0;
-      const scrollable =
-        document.documentElement.scrollHeight - window.innerHeight;
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
       setScrolled(window.scrollY > 8);
       setProgress(scrollable > 0 ? Math.min(1, window.scrollY / scrollable) : 0);
     }
@@ -157,8 +156,8 @@ export function Masthead() {
                 </nav>
 
                 <p className="mt-8 pt-6 text-xs leading-relaxed text-muted-foreground">
-                  A private tracker for SSC CGL Tier 2. One account, one
-                  workspace, and a JSON export whenever you want out.
+                  A private tracker for SSC CGL Tier 2. One account, one workspace, and a JSON
+                  export whenever you want out.
                 </p>
 
                 {/* The auth pair for phones, where the bar hides it. Same
@@ -187,10 +186,7 @@ export function Masthead() {
       </div>
 
       {/* Reading progress: a 2px rule the width of the page. */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-[2px] overflow-hidden"
-      >
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] overflow-hidden">
         <div
           className="h-full origin-left bg-primary transition-transform duration-150 ease-out"
           style={{ transform: `scaleX(${progress})` }}

@@ -12,10 +12,7 @@ import {
   requestPasswordResetOtp,
   resetPasswordWithOtp,
 } from "@/lib/auth/email-client";
-import {
-  otpRequestSchema,
-  type OtpRequestValues,
-} from "@/lib/auth/email-schemas";
+import { otpRequestSchema, type OtpRequestValues } from "@/lib/auth/email-schemas";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
 import { PasswordInput } from "@/components/password-input";
@@ -113,11 +110,7 @@ export function ForgotForm() {
   }
 
   return (
-    <Afterglow
-      ref={setGlow}
-      colors={colors}
-      className="flex w-full flex-1 flex-col"
-    >
+    <Afterglow ref={setGlow} colors={colors} className="flex w-full flex-1 flex-col">
       <div className="flex w-full flex-1 flex-col justify-center gap-6 rounded-[16px] p-5 sm:p-9">
         <AnimatePresence mode="wait" initial={false}>
           <StepPanel key={stage}>
@@ -128,8 +121,8 @@ export function ForgotForm() {
                     Reset your password
                   </h1>
                   <p className="text-sm leading-relaxed text-muted-foreground">
-                    We email a 6-digit code to confirm it&apos;s you. If the
-                    email has an account, the code is on its way.
+                    We email a 6-digit code to confirm it&apos;s you. If the email has an account,
+                    the code is on its way.
                   </p>
                 </header>
                 <form
@@ -197,11 +190,8 @@ export function ForgotForm() {
                   </h1>
                   <p className="text-sm leading-relaxed text-muted-foreground">
                     A reset code went to{" "}
-                    <span className="break-words font-medium text-foreground">
-                      {email}
-                    </span>
-                    . It sets a new password; on a Google-only account it sets
-                    the first one.
+                    <span className="break-words font-medium text-foreground">{email}</span>. It
+                    sets a new password; on a Google-only account it sets the first one.
                   </p>
                 </header>
 
@@ -240,8 +230,8 @@ export function ForgotForm() {
                     Set a new password
                   </h1>
                   <p className="text-sm leading-relaxed text-muted-foreground">
-                    Choose the password you&apos;ll sign in with. Everything
-                    under your account stays exactly where it was.
+                    Choose the password you&apos;ll sign in with. Everything under your account
+                    stays exactly where it was.
                   </p>
                 </header>
 
@@ -275,22 +265,16 @@ export function ForgotForm() {
                     } catch (caught) {
                       const message =
                         caught instanceof EmailAuthError
-                          ? authFailureCopy(
-                              caught.reason,
-                              caught.retryAfterSeconds,
-                            )
+                          ? authFailureCopy(caught.reason, caught.retryAfterSeconds)
                           : "Could not reset the password.";
                       if (
                         caught instanceof EmailAuthError &&
-                        (caught.reason === "invalid-code" ||
-                          caught.reason === "rate-limited")
+                        (caught.reason === "invalid-code" || caught.reason === "rate-limited")
                       ) {
                         // The code is the thing to fix: send them back to it
                         // with the rail already showing the wire's reason.
                         setCode("");
-                        setCodeStatus(
-                          caught.reason === "invalid-code" ? "error" : "idle",
-                        );
+                        setCodeStatus(caught.reason === "invalid-code" ? "error" : "idle");
                         setCodeError(message);
                         setStage("code");
                         return;
@@ -319,10 +303,7 @@ export function ForgotForm() {
                   />
                   <p className="text-[12.5px] leading-relaxed text-muted-foreground">
                     Using the code sent to{" "}
-                    <span className="break-words font-medium text-foreground">
-                      {email}
-                    </span>
-                    .{" "}
+                    <span className="break-words font-medium text-foreground">{email}</span>.{" "}
                     <button
                       type="button"
                       onClick={onBack}
@@ -351,9 +332,8 @@ export function ForgotForm() {
                 title="Password set"
                 description={
                   <>
-                    Your new password is active for{" "}
-                    <span className="break-words">{email}</span>. Sign in with it
-                    — and if this account had two-factor on, your authenticator
+                    Your new password is active for <span className="break-words">{email}</span>.
+                    Sign in with it — and if this account had two-factor on, your authenticator
                     still works.
                   </>
                 }

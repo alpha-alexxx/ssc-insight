@@ -36,29 +36,25 @@ const STARTERS: {
     icon: "target",
     tag: "Diagnostics",
     title: "Where am I losing marks?",
-    prompt:
-      "Where am I losing the most marks across my recent mocks, and what is causing it?",
+    prompt: "Where am I losing the most marks across my recent mocks, and what is causing it?",
   },
   {
     icon: "calendar",
     tag: "Next steps",
     title: "Plan my next 7 days",
-    prompt:
-      "Build me a 7-day study plan from my weakest subjects and recent mock results.",
+    prompt: "Build me a 7-day study plan from my weakest subjects and recent mock results.",
   },
   {
     icon: "trend",
     tag: "Momentum",
     title: "Is my accuracy improving?",
-    prompt:
-      "Compare my accuracy and attempt rate across my last five full mocks. Is it improving?",
+    prompt: "Compare my accuracy and attempt rate across my last five full mocks. Is it improving?",
   },
   {
     icon: "flag",
     tag: "Goal check",
     title: "Am I on track for my target?",
-    prompt:
-      "How far is my latest score from my target, and what would close the gap fastest?",
+    prompt: "How far is my latest score from my target, and what would close the gap fastest?",
   },
 ];
 
@@ -76,13 +72,11 @@ const TODO_STEPS = [
   },
   {
     title: "Check the draft",
-    detail:
-      "Every proposed row is editable: title, date, priority, status, subtasks.",
+    detail: "Every proposed row is editable: title, date, priority, status, subtasks.",
   },
   {
     title: "Apply the ticks",
-    detail:
-      "Only the rows you leave checked are written, and they land in My Tasks.",
+    detail: "Only the rows you leave checked are written, and they land in My Tasks.",
   },
 ];
 
@@ -106,8 +100,7 @@ const MOCK_STEPS = [
   },
   {
     title: "Check the reading",
-    detail:
-      "Every subject row, question count and mark is shown before you accept it.",
+    detail: "Every subject row, question count and mark is shown before you accept it.",
   },
   {
     title: "Finish in the form",
@@ -184,11 +177,7 @@ function FirstScreen({
  * review, then one write. The numeral is the only marker Tailwind's reset
  * leaves, so it doubles as the list's visible numbering.
  */
-function Stages({
-  steps,
-}: {
-  steps: readonly { title: string; detail: string }[];
-}) {
+function Stages({ steps }: { steps: readonly { title: string; detail: string }[] }) {
   return (
     <div className="mt-5">
       <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/80">

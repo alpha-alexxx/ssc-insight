@@ -49,23 +49,35 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** Icons trade places through a blur: the old one shrinks away as the new one grows in. */
 const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   transform: on ? "none" : "scale(0.6)",
   filter: on ? "none" : "blur(3px)",
-  transition: reduced ? "none" : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
+  transition: reduced
+    ? "none"
+    : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
 });
 
 function CopyGlyph({ copied, reduced }: { copied: boolean; reduced: boolean }) {
   return (
     <span className="relative flex size-3.5 items-center justify-center">
-      <span className="absolute inset-0 flex items-center justify-center" style={swap(!copied, reduced)}>
+      <span
+        className="absolute inset-0 flex items-center justify-center"
+        style={swap(!copied, reduced)}
+      >
         <Icon name="copy" size={14} />
       </span>
-      <span className="absolute inset-0 flex items-center justify-center text-foreground" style={swap(copied, reduced)}>
+      <span
+        className="absolute inset-0 flex items-center justify-center text-foreground"
+        style={swap(copied, reduced)}
+      >
         <svg viewBox="0 0 16 16" fill="none">
           <path
             d="M3.5 8.5 6.5 11.5 12.5 4.5"
@@ -75,7 +87,10 @@ function CopyGlyph({ copied, reduced }: { copied: boolean; reduced: boolean }) {
             strokeLinejoin="round"
             pathLength={1}
             strokeDasharray={1}
-            style={{ strokeDashoffset: copied ? 0 : 1, transition: copied && !reduced ? `stroke-dashoffset 380ms ${MORPH} 100ms` : "none" }}
+            style={{
+              strokeDashoffset: copied ? 0 : 1,
+              transition: copied && !reduced ? `stroke-dashoffset 380ms ${MORPH} 100ms` : "none",
+            }}
           />
         </svg>
       </span>
@@ -94,7 +109,7 @@ function Leaving({ item, onDone }: { item: Outgoing; onDone: (key: string) => vo
         { opacity: 1, filter: "blur(0px)", transform: "none" },
         { opacity: 0, filter: "blur(6px)", transform: `translateX(${-item.dir * 16}px)` },
       ],
-      { duration: 240, easing: MORPH, fill: "forwards" }
+      { duration: 240, easing: MORPH, fill: "forwards" },
     );
     animation.onfinish = () => onDone(item.key);
     return () => animation.cancel();
@@ -145,9 +160,21 @@ export function MessageEdit({
     const dir = Math.sign(index - shown.index) || 1;
     setShown({ text, index, content, editing });
     setEnterDir(stepped ? dir : 0);
-    if (stepped) setOutgoing((o) => [...o, { key: `${shown.index}-${shown.text}`, content: shown.content, dir, width: size.current?.width ?? 0 }]);
+    if (stepped)
+      setOutgoing((o) => [
+        ...o,
+        {
+          key: `${shown.index}-${shown.text}`,
+          content: shown.content,
+          dir,
+          width: size.current?.width ?? 0,
+        },
+      ]);
   }
-  const doneLeaving = React.useCallback((key: string) => setOutgoing((o) => o.filter((x) => x.key !== key)), []);
+  const doneLeaving = React.useCallback(
+    (key: string) => setOutgoing((o) => o.filter((x) => x.key !== key)),
+    [],
+  );
 
   const morph = (next: boolean) => {
     fromRef.current = surfaceRef.current?.getBoundingClientRect() ?? null;
@@ -197,7 +224,7 @@ export function MessageEdit({
         { width: `${from.width}px`, height: `${from.height}px` },
         { width: `${to.width}px`, height: `${to.height}px` },
       ],
-      { duration: 380, easing: EASE }
+      { duration: 380, easing: EASE },
     );
   }, [editing, reduced]);
 
@@ -211,14 +238,14 @@ export function MessageEdit({
         { width: `${from.width}px`, height: `${from.height}px` },
         { width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px` },
       ],
-      { duration: 420, easing: MORPH }
+      { duration: 420, easing: MORPH },
     );
     contentRef.current?.animate(
       [
         { opacity: 0, filter: "blur(6px)", transform: `translateX(${enterDir * 16}px)` },
         { opacity: 1, filter: "blur(0px)", transform: "none" },
       ],
-      { duration: 420, easing: MORPH, delay: 60, fill: "backwards" }
+      { duration: 420, easing: MORPH, delay: 60, fill: "backwards" },
     );
   }, [text, enterDir]);
 
@@ -259,7 +286,10 @@ export function MessageEdit({
         }`}
       >
         {editing ? (
-          <div key="editor" className="p-3 animate-[ui-fade-in_220ms_ease-out_100ms_both] motion-reduce:animate-none">
+          <div
+            key="editor"
+            className="p-3 animate-[ui-fade-in_220ms_ease-out_100ms_both] motion-reduce:animate-none"
+          >
             <textarea
               ref={fieldRef}
               value={draft}
@@ -301,11 +331,18 @@ export function MessageEdit({
             </div>
           </div>
         ) : (
-          <div key="message" className="relative animate-[ui-fade-in_220ms_ease-out_100ms_both] motion-reduce:animate-none">
+          <div
+            key="message"
+            className="relative animate-[ui-fade-in_220ms_ease-out_100ms_both] motion-reduce:animate-none"
+          >
             {outgoing.map((o) => (
               <Leaving key={o.key} item={o} onDone={doneLeaving} />
             ))}
-            <div key={text} ref={contentRef} className="whitespace-pre-wrap px-4 py-2.5 text-[14px] leading-relaxed text-foreground bg-surface">
+            <div
+              key={text}
+              ref={contentRef}
+              className="whitespace-pre-wrap px-4 py-2.5 text-[14px] leading-relaxed text-foreground bg-surface"
+            >
               {content}
             </div>
           </div>
@@ -317,7 +354,9 @@ export function MessageEdit({
       <div
         inert={editing}
         className={`absolute right-0 top-full z-10 mt-1 flex items-center gap-0.5 rounded-lg p-0.5 transition-opacity duration-200 ${
-          editing ? "opacity-0" : "opacity-0 focus-within:opacity-100 group-hover/message:opacity-100 [@media(hover:none)]:opacity-100"
+          editing
+            ? "opacity-0"
+            : "opacity-0 focus-within:opacity-100 group-hover/message:opacity-100 [@media(hover:none)]:opacity-100"
         }`}
       >
         {versions && (
@@ -328,7 +367,9 @@ export function MessageEdit({
             style={{
               gridTemplateColumns: versions.count > 1 ? "1fr" : "0fr",
               opacity: versions.count > 1 ? 1 : 0,
-              transition: reduced ? "none" : `grid-template-columns 420ms ${MORPH}, opacity 300ms ${MORPH}`,
+              transition: reduced
+                ? "none"
+                : `grid-template-columns 420ms ${MORPH}, opacity 300ms ${MORPH}`,
             }}
           >
             <span className="flex min-w-0 items-center overflow-hidden">
@@ -342,7 +383,10 @@ export function MessageEdit({
                 >
                   <Icon name="chevronLeft" size={14} />
                 </button>
-                <span aria-live="polite" className="flex min-w-[2.5rem] justify-center gap-[0.5ch] font-mono text-[11px] tabular-nums text-muted-foreground">
+                <span
+                  aria-live="polite"
+                  className="flex min-w-[2.5rem] justify-center gap-[0.5ch] font-mono text-[11px] tabular-nums text-muted-foreground"
+                >
                   <span className="sr-only">Version </span>
                   <NumberRoll value={versions.index + 1} duration={700} />
                   <span aria-hidden="true">/</span>
@@ -362,7 +406,15 @@ export function MessageEdit({
             </span>
           </span>
         )}
-        <Tooltip content={copyState === "failed" ? "Copy failed — try again" : copyState === "copied" ? "Copied" : "Copy message"}>
+        <Tooltip
+          content={
+            copyState === "failed"
+              ? "Copy failed — try again"
+              : copyState === "copied"
+                ? "Copied"
+                : "Copy message"
+          }
+        >
           <button type="button" aria-label="Copy message" onClick={copy} className={ICON}>
             <CopyGlyph copied={copyState === "copied"} reduced={reduced} />
           </button>
@@ -385,7 +437,9 @@ export function MessageEdit({
         {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : ""}
       </span>
       {copyState === "failed" ? (
-        <span role="status" className="mt-1 text-[11.5px] text-destructive">Copy failed — try again</span>
+        <span role="status" className="mt-1 text-[11.5px] text-destructive">
+          Copy failed — try again
+        </span>
       ) : null}
     </div>
   );

@@ -43,11 +43,7 @@ function Figure({ stat, p }: { stat: HeroStat; p: number }) {
     <div className="min-w-0 px-2 py-1 text-center sm:px-4">
       <p
         className={`font-serif text-[1.65rem] leading-none tracking-[-0.02em] tabular-nums sm:text-[1.9rem] ${
-          stat.gap
-            ? stat.value < 0
-              ? "text-foreground"
-              : "text-success"
-            : "text-foreground"
+          stat.gap ? (stat.value < 0 ? "text-foreground" : "text-success") : "text-foreground"
         }`}
         aria-hidden="true"
       >

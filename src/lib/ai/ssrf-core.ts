@@ -131,8 +131,7 @@ export function isBlockedAddress(address: string): boolean {
   }
 
   const b = Array.from(bytes);
-  const zeroPrefix = (count: number) =>
-    b.slice(0, count).every((byte) => byte === 0);
+  const zeroPrefix = (count: number) => b.slice(0, count).every((byte) => byte === 0);
 
   if (zeroPrefix(15) && b[15] <= 1) return true; // :: and ::1
   if (zeroPrefix(10) && b[10] === 0xff && b[11] === 0xff) {
@@ -150,40 +149,27 @@ export function isBlockedAddress(address: string): boolean {
   return false;
 }
 
-const BLOCKED_HOSTNAMES = new Set([
-  "metadata",
-  "metadata.google.internal",
-  "instance-data",
-]);
+const BLOCKED_HOSTNAMES = new Set(["metadata", "metadata.google.internal", "instance-data"]);
 
 /**
  * Structural validation of a base URL: http(s) only, no embedded credentials,
  * no query, no fragment.
  */
-export function parseBaseUrl(
-  value: string,
-  options: { allowHttp?: boolean } = {},
-): URL {
+export function parseBaseUrl(value: string, options: { allowHttp?: boolean } = {}): URL {
   let url: URL;
   try {
     url = new URL(value.trim());
   } catch {
-    throw new SsrfError(
-      "Enter a valid URL, for example https://api.openai.com/v1",
-    );
+    throw new SsrfError("Enter a valid URL, for example https://api.openai.com/v1");
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") {
-    throw new SsrfError(
-      "The base URL must use https:// (or http:// for a local server).",
-    );
+    throw new SsrfError("The base URL must use https:// (or http:// for a local server).");
   }
   if (url.username || url.password) {
     throw new SsrfError("Do not put credentials in the base URL.");
   }
   if (url.search || url.hash) {
-    throw new SsrfError(
-      "The base URL must not include a query string or fragment.",
-    );
+    throw new SsrfError("The base URL must not include a query string or fragment.");
   }
   if (url.protocol === "http:" && !options.allowHttp) {
     throw new SsrfError("Plain http:// is only allowed for a local provider.");

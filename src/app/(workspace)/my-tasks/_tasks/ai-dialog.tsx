@@ -56,9 +56,7 @@ export function AiTaskDialog({
       footer={
         confirming ? (
           <div className="flex w-full flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-foreground">
-              Discard this unapplied draft?
-            </p>
+            <p className="text-sm text-foreground">Discard this unapplied draft?</p>
             <div className="flex gap-2">
               <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
                 Keep editing
@@ -73,8 +71,7 @@ export function AiTaskDialog({
     >
       {confirming && (
         <p className="text-sm text-muted-foreground">
-          Nothing is saved until you apply it — the draft and any edits you
-          made will be lost.
+          Nothing is saved until you apply it — the draft and any edits you made will be lost.
         </p>
       )}
       <div hidden={confirming}>

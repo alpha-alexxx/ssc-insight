@@ -1,10 +1,5 @@
 import { database } from "./db";
-import type {
-  CustomExamDef,
-  CustomTierDef,
-  PatternSubject,
-  ResolvedPattern,
-} from "./exams";
+import type { CustomExamDef, CustomTierDef, PatternSubject, ResolvedPattern } from "./exams";
 import {
   ALL_TIERS_ID,
   BUILT_IN_EXAMS,
@@ -89,13 +84,9 @@ const settingsCache = new LruCache<string, TrackerSettingsShape>({
 
 function parseTierKeys(value: unknown): string[] {
   return Array.isArray(value)
-    ? value.filter(
-        (key): key is string =>
-          typeof key === "string" && parseTierKey(key) != null,
-      )
+    ? value.filter((key): key is string => typeof key === "string" && parseTierKey(key) != null)
     : [];
 }
-
 
 /** Read preferences defensively — an unknown key or a bad value falls back
  * to the default rather than disabling the surface. */
@@ -125,9 +116,7 @@ function parsePreferences(value: unknown): ReminderPreferences {
   };
 }
 
-export async function getTrackerSettings(
-  userId: string,
-): Promise<TrackerSettingsShape> {
+export async function getTrackerSettings(userId: string): Promise<TrackerSettingsShape> {
   return settingsCache.getOrLoad(userId, async () => {
     const row = await database().trackerSettings.findUnique({
       where: { userId },
@@ -203,11 +192,7 @@ export function invalidateSettings(userId: string) {
 function toPatternSubject(entry: unknown): PatternSubject | null {
   if (entry == null || typeof entry !== "object") return null;
   const e = entry as Record<string, unknown>;
-  if (
-    typeof e.subjectId !== "string" ||
-    typeof e.questions !== "number" ||
-    e.questions < 1
-  )
+  if (typeof e.subjectId !== "string" || typeof e.questions !== "number" || e.questions < 1)
     return null;
   return {
     subjectId: e.subjectId as PatternSubject["subjectId"],
@@ -232,8 +217,7 @@ export function toCustomExamDef(row: {
     const marking = t.marking;
     if (marking == null || typeof marking !== "object") return null;
     const m = marking as Record<string, unknown>;
-    if (typeof m.correct !== "number" || typeof m.incorrect !== "number")
-      return null;
+    if (typeof m.correct !== "number" || typeof m.incorrect !== "number") return null;
     const subjects: PatternSubject[] = [];
     for (const raw of t.subjects) {
       const parsed = toPatternSubject(raw);
@@ -250,9 +234,7 @@ export function toCustomExamDef(row: {
   return { id: row.id, name: row.name, tiers };
 }
 
-export async function listCustomExams(
-  userId: string,
-): Promise<CustomExamDef[]> {
+export async function listCustomExams(userId: string): Promise<CustomExamDef[]> {
   // The single choke point for the exam catalog: a trashed exam is absent from
   // every consumer (scope resolution, switcher, settings, analytics targets).
   const rows = await database().customExam.findMany({
@@ -260,9 +242,7 @@ export async function listCustomExams(
     orderBy: { createdAt: "asc" },
     select: { id: true, name: true, tiers: true },
   });
-  return rows
-    .map(toCustomExamDef)
-    .filter((exam): exam is CustomExamDef => exam != null);
+  return rows.map(toCustomExamDef).filter((exam): exam is CustomExamDef => exam != null);
 }
 
 /** Settings + custom exams in one round of queries — what most routes need. */
@@ -282,17 +262,10 @@ export async function loadExamContext(userId: string): Promise<ExamContext> {
  * Reads `primaryTierId` directly — the old implementation probed "tier2"
  * first and therefore returned null for every exam whose primary tier has
  * another id (CPO's Paper I, MTS's Session II, every "cbe" exam). */
-export function resolvePrimary(
-  ctx: ExamContext,
-  examId: string,
-): ResolvedPattern | null {
+export function resolvePrimary(ctx: ExamContext, examId: string): ResolvedPattern | null {
   const custom = ctx.customExams.find((exam) => exam.id === examId);
   if (custom)
-    return resolvePattern(
-      examId,
-      custom.tiers[0]?.id ?? CUSTOM_FIRST_TIER_ID,
-      ctx.customExams,
-    );
+    return resolvePattern(examId, custom.tiers[0]?.id ?? CUSTOM_FIRST_TIER_ID, ctx.customExams);
   const exam = builtInExam(examId);
   if (!exam) return null;
   return resolvePattern(examId, exam.primaryTierId, ctx.customExams);
@@ -340,12 +313,7 @@ export function targetForTier(
   const resolved = resolvePattern(examId, tierId, ctx.customExams);
   if (!resolved) return null;
   const index = buildSignatureIndex(BUILT_IN_EXAMS, ctx.customExams);
-  return effectiveTarget(
-    ctx.targets,
-    `${examId}:${tierId}`,
-    resolved.tier,
-    index,
-  );
+  return effectiveTarget(ctx.targets, `${examId}:${tierId}`, resolved.tier, index);
 }
 
 /** The effective target for whichever tier the workspace is scoped to. */
@@ -362,10 +330,7 @@ export function targetForActive(ctx: ExamContext): EffectiveTarget | null {
 }
 
 /** Percentile goal for one exam (never derived from marks). */
-export function percentileForExam(
-  ctx: ExamContext,
-  examId: string,
-): number | null {
+export function percentileForExam(ctx: ExamContext, examId: string): number | null {
   return percentileFor(ctx.targets, examId);
 }
 
@@ -376,14 +341,10 @@ export function percentileForExam(
  */
 export function defaultWriteTierId(ctx: ExamContext, examId?: string): string {
   const effective = examId ?? ctx.activeExamId;
-  if (effective === ctx.activeExamId && ctx.activeTierId !== ALL_TIERS_ID)
-    return ctx.activeTierId;
+  if (effective === ctx.activeExamId && ctx.activeTierId !== ALL_TIERS_ID) return ctx.activeTierId;
   const primary = resolvePrimary(ctx, effective);
   if (!primary)
-    throw new RequestError(
-      "Choose an exam tier in Settings before logging a mock",
-      400,
-    );
+    throw new RequestError("Choose an exam tier in Settings before logging a mock", 400);
   return primary.tier.id;
 }
 
@@ -401,9 +362,7 @@ export function requirePattern(
   const effectiveExam = examId ?? ctx.activeExamId;
   const fallbackTier = defaultWriteTierId(ctx, effectiveExam);
   const resolved =
-    (tierId
-      ? resolvePattern(effectiveExam, tierId, ctx.customExams)
-      : null) ??
+    (tierId ? resolvePattern(effectiveExam, tierId, ctx.customExams) : null) ??
     resolvePattern(effectiveExam, fallbackTier, ctx.customExams) ??
     resolvePrimary(ctx, effectiveExam);
   if (!resolved) throw new RequestError("Unknown exam or tier", 400);
@@ -422,11 +381,6 @@ export function tierKeyResolves(ctx: ExamContext, key: string): boolean {
 }
 
 /** The "examId:tierId" keys enabled for one exam. */
-export function enabledTierIdsFor(
-  ctx: ExamContext,
-  examId: string,
-): string[] {
-  return ctx.enabledTiers.filter(
-    (key) => parseTierKey(key)?.examId === examId,
-  );
+export function enabledTierIdsFor(ctx: ExamContext, examId: string): string[] {
+  return ctx.enabledTiers.filter((key) => parseTierKey(key)?.examId === examId);
 }

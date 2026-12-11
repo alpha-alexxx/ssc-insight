@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { RotateCw } from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import { StatusButton, type ActionStatus } from "./status-button";
 import { encodeQr, type QrLevel } from "./live-qr-encode";
 
@@ -25,7 +25,10 @@ import { encodeQr, type QrLevel } from "./live-qr-encode";
 
 export type LiveQRStatus = "live" | "expired" | "scanned";
 
-export interface LiveQRProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "children" | "color"> {
+export interface LiveQRProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "children" | "color"
+> {
   /** What the code holds: a link, a payment request, an otpauth:// secret, any text. An empty string shows no code. */
   value: string;
   status?: LiveQRStatus;
@@ -44,7 +47,12 @@ export interface LiveQRProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
   labels?: Partial<Record<"refresh" | "refreshing" | "expired" | "scanned", string>>;
 }
 
-const LABELS = { refresh: "Refresh code", refreshing: "Refreshing", expired: "Code expired", scanned: "Scanned" };
+const LABELS = {
+  refresh: "Refresh code",
+  refreshing: "Refreshing",
+  expired: "Code expired",
+  scanned: "Scanned",
+};
 const QUIET = 3; // light modules around the code
 const PI = Math.PI;
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
@@ -55,7 +63,12 @@ const subscribeReduced = (onChange: () => void) => {
   query.addEventListener("change", onChange);
   return () => query.removeEventListener("change", onChange);
 };
-const useReducedMotion = () => React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+const useReducedMotion = () =>
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
@@ -66,7 +79,14 @@ const thrown = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 /* ── The engine: plain data the frame loop reads and writes ── */
 
 /** Per-tile progress from `from` to `to`, linear; each tile has its own delay and duration. Eased when drawn. */
-type Track = { from: Float32Array; to: number; start: number; delay: Float32Array; dur: Float32Array; end: number };
+type Track = {
+  from: Float32Array;
+  to: number;
+  start: number;
+  delay: Float32Array;
+  dur: Float32Array;
+  end: number;
+};
 type Scalar = { from: number; to: number; start: number; dur: number };
 
 interface Engine {
@@ -108,7 +128,8 @@ interface Engine {
 }
 
 const scalar = (value: number): Scalar => ({ from: value, to: value, start: 0, dur: 1 });
-const scalarAt = (s: Scalar, now: number) => s.from + (s.to - s.from) * clamp01((now - s.start) / s.dur);
+const scalarAt = (s: Scalar, now: number) =>
+  s.from + (s.to - s.from) * clamp01((now - s.start) / s.dur);
 function aimScalar(s: Scalar, to: number, now: number, dur: number) {
   s.from = scalarAt(s, now);
   s.to = to;
@@ -118,13 +139,27 @@ function aimScalar(s: Scalar, to: number, now: number, dur: number) {
 
 function makeTrack(count: number, value: number): Track {
   const from = new Float32Array(count).fill(value);
-  return { from, to: value, start: 0, delay: new Float32Array(count), dur: new Float32Array(count).fill(1), end: 0 };
+  return {
+    from,
+    to: value,
+    start: 0,
+    delay: new Float32Array(count),
+    dur: new Float32Array(count).fill(1),
+    end: 0,
+  };
 }
 const trackAt = (t: Track, i: number, now: number) => {
   const p = (now - t.start - t.delay[i]) / t.dur[i];
   return p <= 0 ? t.from[i] : p >= 1 ? t.to : t.from[i] + (t.to - t.from[i]) * p;
 };
-function aimTrack(t: Track, to: number, now: number, delay: Float32Array, dur: Float32Array, reduced: boolean) {
+function aimTrack(
+  t: Track,
+  to: number,
+  now: number,
+  delay: Float32Array,
+  dur: Float32Array,
+  reduced: boolean,
+) {
   let end = 0;
   for (let i = 0; i < t.from.length; i++) {
     t.from[i] = reduced ? to : trackAt(t, i, now);
@@ -177,7 +212,8 @@ function createEngine(): Engine {
   };
 }
 
-const isEye = (row: number, col: number, n: number) => (row < 8 && col < 8) || (row < 8 && col >= n - 8) || (row >= n - 8 && col < 8);
+const isEye = (row: number, col: number, n: number) =>
+  (row < 8 && col < 8) || (row < 8 && col >= n - 8) || (row >= n - 8 && col < 8);
 const faceAt = (base: number, angle: number) => base ^ (Math.floor(angle / PI + 0.5) & 1);
 
 /** Sets up the arrays for a grid of n × n and works out each tile's place in the waves. */
@@ -196,7 +232,11 @@ function layout(e: Engine, n: number) {
   e.assigned = new Uint8Array(count);
   e.toRow = new Float32Array(count);
   e.toCol = new Float32Array(count);
-  const eyes = [[3, 3], [3, n - 4], [n - 4, 3]];
+  const eyes = [
+    [3, 3],
+    [3, n - 4],
+    [n - 4, 3],
+  ];
   const mid = (n - 1) / 2;
   const farthest = Math.hypot(n - 7, n - 7);
   const perModule = Math.min(14, 380 / farthest);
@@ -228,7 +268,8 @@ function markTiles(e: Engine) {
   e.logoCells = cells;
   for (let row = 0; row < n; row++) {
     for (let col = 0; col < n; col++) {
-      const underLogo = cells > 0 && row >= from && row < from + cells && col >= from && col < from + cells;
+      const underLogo =
+        cells > 0 && row >= from && row < from + cells && col >= from && col < from + cells;
       e.tile[row * n + col] = isEye(row, col, n) || underLogo ? 0 : 1;
     }
   }
@@ -259,7 +300,8 @@ function applyBits(e: Engine, bits: Uint8Array, now: number, animate: boolean) {
 /** Installs a value: same grid size re-issues in place; a new size fades the old grid out and arrives fresh. */
 function install(e: Engine, value: string, now: number) {
   const code = value ? encodeQr(value, e.level, e.minVersion) : null;
-  if (value && !code && process.env.NODE_ENV !== "production") console.warn("LiveQR: the value is too long for a QR code.");
+  if (value && !code && process.env.NODE_ENV !== "production")
+    console.warn("LiveQR: the value is too long for a QR code.");
   if (code) e.minVersion = Math.max(e.minVersion, code.version);
   const n = code ? code.size : e.n;
   if (!n) return;
@@ -306,9 +348,16 @@ function arrive(e: Engine, bits: Uint8Array, now: number) {
 function planCheck(e: Engine) {
   const n = e.n;
   const span = n - 1;
-  const points = [[0.5, 0.21], [0.72, 0.41], [0.27, 0.8]].map(([r, c]) => [r * span, c * span]);
+  const points = [
+    [0.5, 0.21],
+    [0.72, 0.41],
+    [0.27, 0.8],
+  ].map(([r, c]) => [r * span, c * span]);
   const half = Math.max(1.3, n * 0.054);
-  const lengths = [Math.hypot(points[1][0] - points[0][0], points[1][1] - points[0][1]), Math.hypot(points[2][0] - points[1][0], points[2][1] - points[1][1])];
+  const lengths = [
+    Math.hypot(points[1][0] - points[0][0], points[1][1] - points[0][1]),
+    Math.hypot(points[2][0] - points[1][0], points[2][1] - points[1][1]),
+  ];
   const cells: { row: number; col: number; along: number }[] = [];
   for (let row = 0; row < n; row++) {
     for (let col = 0; col < n; col++) {
@@ -364,7 +413,14 @@ function setStatus(e: Engine, status: LiveQRStatus, now: number) {
   const reduced = e.reduced;
   // Expiring sinks from the middle out (where the button lands); coming back grows with the re-issue wave.
   const dimDur = new Float32Array(count).fill(380);
-  aimTrack(e.dim, status === "expired" ? 1 : 0, now, status === "expired" ? e.centre : e.wave, dimDur, reduced);
+  aimTrack(
+    e.dim,
+    status === "expired" ? 1 : 0,
+    now,
+    status === "expired" ? e.centre : e.wave,
+    dimDur,
+    reduced,
+  );
   aimScalar(e.eyesDim, status === "expired" ? 1 : 0, now, reduced ? 1 : 380);
   // A new plan only from a whole code; a scan that comes back mid-return keeps its tiles and their places.
   const settled = e.gather.to === 0 && now >= e.gather.start + e.gather.end;
@@ -413,7 +469,14 @@ function grid(e: Engine, n: number): Box {
   return { u, origin, gap: Math.floor(u * 0.1 + 0.3) };
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
   if (w <= 0.2 || h <= 0.2) return;
   if ("roundRect" in ctx) ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2)));
   else (ctx as CanvasRenderingContext2D).rect(x, y, w, h);
@@ -421,7 +484,11 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 
 function drawEyes(ctx: CanvasRenderingContext2D, n: number, box: Box, scale: number) {
   const { u, origin, gap } = box;
-  for (const [row, col] of [[0, 0], [0, n - 7], [n - 7, 0]]) {
+  for (const [row, col] of [
+    [0, 0],
+    [0, n - 7],
+    [n - 7, 0],
+  ]) {
     const cx = origin + (col + 3.5) * u;
     const cy = origin + (row + 3.5) * u;
     const at = (cells: number) => (cells * u - gap) * scale;
@@ -455,7 +522,14 @@ function draw(e: Engine, now: number) {
     for (let row = 0; row < e.prev.n; row++) {
       for (let col = 0; col < e.prev.n; col++) {
         if (!e.prev.bits[row * e.prev.n + col] || isEye(row, col, e.prev.n)) continue;
-        roundRect(ctx, box.origin + col * box.u + box.gap / 2, box.origin + row * box.u + box.gap / 2, box.u - box.gap, box.u - box.gap, (box.u - box.gap) * 0.22);
+        roundRect(
+          ctx,
+          box.origin + col * box.u + box.gap / 2,
+          box.origin + row * box.u + box.gap / 2,
+          box.u - box.gap,
+          box.u - box.gap,
+          (box.u - box.gap) * 0.22,
+        );
       }
     }
     ctx.fill();
@@ -486,13 +560,21 @@ function draw(e: Engine, now: number) {
   for (let i = 0; i < n * n; i++) {
     if (!e.tile[i]) continue;
     const still = e.angle[i] === e.aim[i] && e.speed[i] === 0;
-    const quiet = still && e.dim.to === 0 && trackAt(e.dim, i, now) === 0 && trackAt(e.gather, i, now) === 0;
+    const quiet =
+      still && e.dim.to === 0 && trackAt(e.dim, i, now) === 0 && trackAt(e.gather, i, now) === 0;
     if (!quiet) {
       moving.push(i);
       continue;
     }
     if (!faceAt(e.base[i], e.angle[i])) continue;
-    roundRect(ctx, origin + (i % n) * u + half, origin + Math.floor(i / n) * u + half, size, size, radius);
+    roundRect(
+      ctx,
+      origin + (i % n) * u + half,
+      origin + Math.floor(i / n) * u + half,
+      size,
+      size,
+      radius,
+    );
   }
   ctx.fill();
 
@@ -639,7 +721,10 @@ export function LiveQR({
     };
     read();
     const observer = new MutationObserver(read);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "style", "data-theme"],
+    });
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     media.addEventListener("change", read);
     return () => {
@@ -712,7 +797,12 @@ export function LiveQR({
       style={{ width: size, borderRadius: "8%", ...style }}
       {...props}
     >
-      <canvas ref={canvasRef} role="img" aria-label={label} className="absolute inset-0 size-full" />
+      <canvas
+        ref={canvasRef}
+        role="img"
+        aria-label={label}
+        className="absolute inset-0 size-full"
+      />
       <span ref={inkRef} hidden className="text-foreground dark:text-background" />
       <span ref={tintRef} hidden style={{ color: color ?? "var(--primary)" }} />
 
@@ -726,7 +816,9 @@ export function LiveQR({
             borderRadius: "22%",
             opacity: logoPx && arrived && !scanned ? (expired ? 0.28 : 1) : 0,
             transform: arrived && !scanned ? "none" : "scale(0.6)",
-            transition: reduced ? "none" : `opacity 260ms ${EASE} ${arrived && !scanned ? 280 : 0}ms, transform 420ms ${EASE} ${arrived && !scanned ? 280 : 0}ms`,
+            transition: reduced
+              ? "none"
+              : `opacity 260ms ${EASE} ${arrived && !scanned ? 280 : 0}ms, transform 420ms ${EASE} ${arrived && !scanned ? 280 : 0}ms`,
           }}
         >
           {logo}
@@ -740,18 +832,27 @@ export function LiveQR({
           opacity: expired ? 1 : 0,
           transform: expired ? "none" : "scale(0.92)",
           filter: expired ? "blur(0px)" : "blur(4px)",
-          transition: reduced ? "none" : `opacity 260ms ${EASE} ${expired ? 160 : 0}ms, transform 420ms ${EASE} ${expired ? 160 : 0}ms, filter 260ms ${EASE} ${expired ? 160 : 0}ms`,
+          transition: reduced
+            ? "none"
+            : `opacity 260ms ${EASE} ${expired ? 160 : 0}ms, transform 420ms ${EASE} ${expired ? 160 : 0}ms, filter 260ms ${EASE} ${expired ? 160 : 0}ms`,
         }}
       >
         {onRefresh ? (
           <StatusButton
             status={refresh}
-            icon={<RotateCw />}
-            labels={{ idle: text.refresh, pending: text.refreshing, success: text.refresh, error: "Try again" }}
+            icon={<PlainIcon name="refresh" />}
+            labels={{
+              idle: text.refresh,
+              pending: text.refreshing,
+              success: text.refresh,
+              error: "Try again",
+            }}
             onClick={runRefresh}
           />
         ) : (
-          <span className="inline-flex h-8 items-center rounded-full bg-background px-3 text-[13px] text-foreground shadow-[0_0_0_1px_var(--border)]">{text.expired}</span>
+          <span className="inline-flex h-8 items-center rounded-full bg-background px-3 text-[13px] text-foreground shadow-[0_0_0_1px_var(--border)]">
+            {text.expired}
+          </span>
         )}
       </div>
 

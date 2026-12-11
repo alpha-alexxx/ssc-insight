@@ -149,27 +149,18 @@ export function GroupsManagerDialog({
               >
                 Save
               </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setRenaming(null)}
-              >
+              <Button variant="ghost" size="sm" onClick={() => setRenaming(null)}>
                 Cancel
               </Button>
             </div>
           ) : (
-            <div
-              key={group.id}
-              className="flex items-center gap-2 py-1.5"
-            >
+            <div key={group.id} className="flex items-center gap-2 py-1.5">
               <span
                 aria-hidden="true"
                 className="size-2 shrink-0 rounded-full"
                 style={{ background: groupColor(group.name) }}
               />
-              <span className="min-w-0 flex-1 truncate text-sm text-foreground">
-                {group.name}
-              </span>
+              <span className="min-w-0 flex-1 truncate text-sm text-foreground">{group.name}</span>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                 {group.open} open · {group.done} done
               </span>
@@ -182,11 +173,7 @@ export function GroupsManagerDialog({
                   disabled={busy || index === 0}
                   onClick={() => void onMove(group.id, -1)}
                 >
-                  <PlainIcon
-                    name="chevronDown"
-                    size={14}
-                    className="rotate-180"
-                  />
+                  <PlainIcon name="chevronDown" size={14} className="rotate-180" />
                 </Button>
                 <Button
                   type="button"
@@ -209,17 +196,12 @@ export function GroupsManagerDialog({
                   >
                     Move to Trash
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setConfirmingDelete(null)}
-                  >
+                  <Button variant="ghost" size="sm" onClick={() => setConfirmingDelete(null)}>
                     Keep
                   </Button>
                   <p className="basis-full text-[11px] leading-relaxed text-muted-foreground">
-                    Recoverable from Trash for 15 days; restoring it brings
-                    its tasks back into the group. Until then they stay
-                    ungrouped and are never deleted.
+                    Recoverable from Trash for 15 days; restoring it brings its tasks back into the
+                    group. Until then they stay ungrouped and are never deleted.
                   </p>
                 </>
               ) : (

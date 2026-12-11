@@ -61,10 +61,7 @@ export function dependencyProbes({ userId }: DependencyProbeContext): Probe[] {
         // Names and statuses only — `serverEnvReport` never carries a value.
         const report = serverEnvReport();
         if (report.blocking.length > 0)
-          throw new Error(
-            report.blocking.map((entry) => entry.name).join(", ") +
-              " (required)",
-          );
+          throw new Error(report.blocking.map((entry) => entry.name).join(", ") + " (required)");
       },
     }),
     probe({
@@ -103,8 +100,7 @@ export function dependencyProbes({ userId }: DependencyProbeContext): Probe[] {
       // exactly the signal that decides whether Upstash is actually in play.
       skip: () => !redisConfigured(),
       run: () => {
-        if (breakerOpen())
-          throw new Error("circuit open after repeated failures");
+        if (breakerOpen()) throw new Error("circuit open after repeated failures");
       },
     }),
     probe({

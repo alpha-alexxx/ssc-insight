@@ -24,8 +24,7 @@ export const analyticsKeys = {
    * correctness problem now that the dashboard and `/performance` ask for
    * different scopes from the same shell state.
    */
-  request: (params: string) =>
-    [...analyticsKeys.all, "request", params] as const,
+  request: (params: string) => [...analyticsKeys.all, "request", params] as const,
 };
 
 /**
@@ -35,17 +34,13 @@ export const analyticsKeys = {
  * active exam, so accepting it from the client would be a scope-smuggling
  * path (and ownership is always server-derived).
  */
-export function serializeAnalyticsParams(
-  scope: DashboardScope,
-  filters: Filters,
-): string {
+export function serializeAnalyticsParams(scope: DashboardScope, filters: Filters): string {
   const params = new URLSearchParams();
   // Stable ordering: the serialized string IS the cache key, so two equal
   // filter objects must produce byte-identical URLs. The multi-check
   // platform list joins sorted; `subject`/`type`/`search` stay excluded —
   // analytics ignores them by design (scope vs. filters).
-  if (filters.platform?.length)
-    params.set("platform", [...filters.platform].sort().join(","));
+  if (filters.platform?.length) params.set("platform", [...filters.platform].sort().join(","));
   if (filters.tier && filters.tier !== "all") params.set("tier", filters.tier);
   if (filters.from) params.set("from", filters.from);
   if (filters.to) params.set("to", filters.to);
@@ -63,7 +58,6 @@ export function analyticsQueryOptions(
     queryKey: analyticsKeys.request(params),
     placeholderData: keepPreviousData,
     enabled,
-    queryFn: ({ signal }) =>
-      api<Analytics>(`/api/analytics?${params}`, { signal }),
+    queryFn: ({ signal }) => api<Analytics>(`/api/analytics?${params}`, { signal }),
   });
 }

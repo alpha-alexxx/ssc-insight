@@ -45,11 +45,7 @@ export function useBackupImport({
   const previewId = useRef(0);
 
   const runPreview = useCallback(
-    async (
-      file: unknown,
-      mode: ImportMode,
-      apply: boolean,
-    ): Promise<BackupPreview | null> => {
+    async (file: unknown, mode: ImportMode, apply: boolean): Promise<BackupPreview | null> => {
       const id = ++previewId.current;
       setBusy(true);
       setSafetyDownloaded(false);
@@ -71,10 +67,9 @@ export function useBackupImport({
       } catch (e) {
         if (id === previewId.current) {
           setPreview(null);
-          toast.error(
-            "Could not preview backup",
-            { description: e instanceof Error ? e.message : undefined },
-          );
+          toast.error("Could not preview backup", {
+            description: e instanceof Error ? e.message : undefined,
+          });
         }
         return null;
       } finally {
@@ -87,10 +82,7 @@ export function useBackupImport({
   const readBackup = useCallback(
     async (file?: File) => {
       if (!file) return;
-      if (
-        file.name.toLowerCase().endsWith(".csv") ||
-        file.type === "text/csv"
-      ) {
+      if (file.name.toLowerCase().endsWith(".csv") || file.type === "text/csv") {
         toast.info("CSV is read-only", { description: "Choose the JSON backup file to import." });
         resetFile();
         return;
@@ -107,7 +99,8 @@ export function useBackupImport({
         setPreview(null);
         setImportMode("merge");
         setApplyTarget(false);
-        setApplyJournal(false); applyJournalRef.current = false;
+        setApplyJournal(false);
+        applyJournalRef.current = false;
         setSafetyDownloaded(false);
         const first = await runPreview(parsed, "merge", false);
         if (first) {
@@ -119,11 +112,12 @@ export function useBackupImport({
         }
       } catch (e) {
         toast.error("Invalid backup", {
-          description: e instanceof SyntaxError
-            ? "This is not a valid JSON backup file."
-            : e instanceof Error
-              ? e.message
-              : "Invalid backup",
+          description:
+            e instanceof SyntaxError
+              ? "This is not a valid JSON backup file."
+              : e instanceof Error
+                ? e.message
+                : "Invalid backup",
         });
       } finally {
         resetFile();
@@ -163,7 +157,8 @@ export function useBackupImport({
     setPreview(null);
     setImportMode("merge");
     setApplyTarget(false);
-    setApplyJournal(false); applyJournalRef.current = false;
+    setApplyJournal(false);
+    applyJournalRef.current = false;
     setSafetyDownloaded(false);
     setReplaceOpen(false);
     resetFile();
@@ -189,17 +184,21 @@ export function useBackupImport({
           }),
         });
         const parts: string[] = [];
-        if (importMode === "replace")
-          parts.push(`Replaced account with ${result.imported} mocks`);
-        else if (result.imported)
-          parts.push(`${result.imported} mocks imported`);
-        if (result.journal) parts.push(result.journal.entries + " journal entries and " + result.journal.capsules + " letters imported; " + result.journal.conflicts + " existing dates kept");
+        if (importMode === "replace") parts.push(`Replaced account with ${result.imported} mocks`);
+        else if (result.imported) parts.push(`${result.imported} mocks imported`);
+        if (result.journal)
+          parts.push(
+            result.journal.entries +
+              " journal entries and " +
+              result.journal.capsules +
+              " letters imported; " +
+              result.journal.conflicts +
+              " existing dates kept",
+          );
         if (result.skipped) parts.push(`${result.skipped} duplicates skipped`);
         if (result.conflicts) parts.push(`${result.conflicts} conflicts added`);
-        if (result.deleted)
-          parts.push(`${result.deleted} existing mocks removed`);
-        if (result.settings.applied)
-          parts.push("exam scope and targets applied");
+        if (result.deleted) parts.push(`${result.deleted} existing mocks removed`);
+        if (result.settings.applied) parts.push("exam scope and targets applied");
         toast.success("Backup imported", {
           description: parts.length ? parts.join(" · ") : undefined,
         });
@@ -207,8 +206,7 @@ export function useBackupImport({
         if (result.settings.applied) onTargetApplied();
         await refresh();
       } catch (e) {
-        const message =
-          e instanceof Error ? e.message : "Could not import the backup";
+        const message = e instanceof Error ? e.message : "Could not import the backup";
         if (/preview|workspace changed/i.test(message)) {
           setPreview(null);
           setSafetyDownloaded(false);
@@ -235,9 +233,14 @@ export function useBackupImport({
     ],
   );
 
-  const changeApplyJournal = (next: boolean) => { setApplyJournal(next); applyJournalRef.current = next; if (backupFile) void runPreview(backupFile, importMode, applyTarget); };
+  const changeApplyJournal = (next: boolean) => {
+    setApplyJournal(next);
+    applyJournalRef.current = next;
+    if (backupFile) void runPreview(backupFile, importMode, applyTarget);
+  };
   return {
-    applyJournal, changeApplyJournal,
+    applyJournal,
+    changeApplyJournal,
     backupName,
     preview,
     importMode,

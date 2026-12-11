@@ -78,51 +78,41 @@ export async function loadFileList(
     !input.source &&
     !input.sourceNot;
 
-  const [
-    { records, nextCursor },
-    usage,
-    folders,
-    tree,
-    summary,
-    recent,
-    trash,
-  ] = await Promise.all([
-    listFiles(
-      userId,
-      {
-        limit: input.limit,
-        cursor: input.cursor,
-        query: input.q,
-        kinds,
-        kindsNot,
-        source: input.source,
-        sourceNot: input.sourceNot ?? null,
-        folderId: input.folderId,
-        // The picker wants everything; the manager wants this level. A search
-        // always spans the library (see `listFiles`).
-        everywhere: input.everywhere,
-      },
-      sort,
-    ),
-    usageFor(userId),
-    // A listing always carries the open level's children, so one round trip
-    // paints the folder tiles and the files together.
-    input.everywhere
-      ? Promise.resolve([])
-      : listFolderChildren(userId, input.folderId),
-    // The breadcrumb needs the ancestors of the open folder.
-    input.everywhere ? Promise.resolve([]) : listFolders(userId),
-    // Every listing carries the library-wide totals by kind. The listing's
-    // storage meter draws its split from them, and a filtered total would make
-    // the meter disagree with the quota it sits inside — so the query is
-    // unfiltered and identical on every request. It joins the same
-    // `Promise.all`, so it costs no extra round trip.
-    kindTotalsFor(userId),
-    overview ? recentFilesFor(userId, 6) : Promise.resolve([]),
-    overview
-      ? trashUsageFor(userId)
-      : Promise.resolve({ files: 0, bytes: 0 }),
-  ]);
+  const [{ records, nextCursor }, usage, folders, tree, summary, recent, trash] = await Promise.all(
+    [
+      listFiles(
+        userId,
+        {
+          limit: input.limit,
+          cursor: input.cursor,
+          query: input.q,
+          kinds,
+          kindsNot,
+          source: input.source,
+          sourceNot: input.sourceNot ?? null,
+          folderId: input.folderId,
+          // The picker wants everything; the manager wants this level. A search
+          // always spans the library (see `listFiles`).
+          everywhere: input.everywhere,
+        },
+        sort,
+      ),
+      usageFor(userId),
+      // A listing always carries the open level's children, so one round trip
+      // paints the folder tiles and the files together.
+      input.everywhere ? Promise.resolve([]) : listFolderChildren(userId, input.folderId),
+      // The breadcrumb needs the ancestors of the open folder.
+      input.everywhere ? Promise.resolve([]) : listFolders(userId),
+      // Every listing carries the library-wide totals by kind. The listing's
+      // storage meter draws its split from them, and a filtered total would make
+      // the meter disagree with the quota it sits inside — so the query is
+      // unfiltered and identical on every request. It joins the same
+      // `Promise.all`, so it costs no extra round trip.
+      kindTotalsFor(userId),
+      overview ? recentFilesFor(userId, 6) : Promise.resolve([]),
+      overview ? trashUsageFor(userId) : Promise.resolve({ files: 0, bytes: 0 }),
+    ],
+  );
 
   const now = new Date();
   return {

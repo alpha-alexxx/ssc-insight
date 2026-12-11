@@ -36,8 +36,7 @@ import {
  * as the card filling in rather than the dialog changing shape.
  */
 
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 
 /** Height of the main card (padding + QR column); every state matches it. */
 const CARD_HEIGHT = "min-h-[166px]";
@@ -68,14 +67,7 @@ export function ShareDialog({
   onOpenChange: (next: boolean) => void;
 }) {
   if (!open || !file) return null;
-  return (
-    <ShareDialogBody
-      key={file.id}
-      file={file}
-      open={open}
-      onOpenChange={onOpenChange}
-    />
-  );
+  return <ShareDialogBody key={file.id} file={file} open={open} onOpenChange={onOpenChange} />;
 }
 
 function ShareDialogBody({
@@ -88,8 +80,7 @@ function ShareDialogBody({
   onOpenChange: (next: boolean) => void;
 }) {
   const share = useCloudShare(file.id);
-  const [expiry, setExpiry] =
-    React.useState<ShareExpiryId>(SHARE_DEFAULT_EXPIRY);
+  const [expiry, setExpiry] = React.useState<ShareExpiryId>(SHARE_DEFAULT_EXPIRY);
   const [copied, setCopied] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   // `window.setTimeout` returns a numeric handle in the browser. A
@@ -118,9 +109,7 @@ function ShareDialogBody({
         setCopied(false);
       }, 1800);
     } catch {
-      setError(
-        "Your browser couldn't copy the link. Select it and copy it manually.",
-      );
+      setError("Your browser couldn't copy the link. Select it and copy it manually.");
     }
   };
 
@@ -129,11 +118,7 @@ function ShareDialogBody({
     try {
       await share.create(expiry);
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "The link couldn't be created. Try again.",
-      );
+      setError(cause instanceof Error ? cause.message : "The link couldn't be created. Try again.");
     }
   };
 
@@ -142,17 +127,11 @@ function ShareDialogBody({
     try {
       await share.revoke();
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "The link couldn't be revoked. Try again.",
-      );
+      setError(cause instanceof Error ? cause.message : "The link couldn't be revoked. Try again.");
     }
   };
 
-  const expiresAt = share.share?.expiresAt
-    ? new Date(share.share.expiresAt)
-    : null;
+  const expiresAt = share.share?.expiresAt ? new Date(share.share.expiresAt) : null;
   const isLive = Boolean(share.share && !isShareExpired(expiresAt));
   const status: ShareStatus = share.loading
     ? "checking"
@@ -206,23 +185,14 @@ function ShareDialogBody({
 
 /* ── the file being shared, with the link's status ────────────────── */
 
-function FileSummary({
-  file,
-  status,
-}: {
-  file: CloudFileView;
-  status: ShareStatus;
-}) {
+function FileSummary({ file, status }: { file: CloudFileView; status: ShareStatus }) {
   return (
     <div className="flex min-w-0 items-center gap-2.5 rounded-xl bg-muted/40 px-3 py-2.5 ring-1 ring-inset ring-border/60">
       <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-background text-muted-foreground shadow-sm ring-1 ring-border/60">
         <Icon name={file.kind === "image" ? "image" : "fileText"} size={15} />
       </span>
       <div className="min-w-0 flex-1">
-        <p
-          title={file.name}
-          className="truncate text-[13px] font-medium leading-5 text-foreground"
-        >
+        <p title={file.name} className="truncate text-[13px] font-medium leading-5 text-foreground">
           {file.name}
         </p>
         <p className="truncate text-[11px] leading-4 text-muted-foreground">
@@ -281,12 +251,7 @@ function StatusBadge({ status }: { status: ShareStatus }) {
             className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:hidden"
           />
         ) : null}
-        <span
-          className={cn(
-            "relative inline-flex size-1.5 rounded-full",
-            badge.dot,
-          )}
-        />
+        <span className={cn("relative inline-flex size-1.5 rounded-full", badge.dot)} />
       </span>
       {badge.label}
     </span>
@@ -339,9 +304,7 @@ function LiveShareState({
       <div className={cn(CARD, CARD_HEIGHT)}>
         <div className="flex min-w-0 flex-col justify-center gap-2">
           <div className="flex items-center justify-between gap-2 leading-4">
-            <span className="text-[12px] font-medium text-foreground">
-              Share link
-            </span>
+            <span className="text-[12px] font-medium text-foreground">Share link</span>
             <span className="inline-flex items-center gap-1 text-[11px] tabular-nums text-muted-foreground">
               <Icon name="clock" size={11} />
               {describeShareExpiry(expiresAt)}
@@ -359,9 +322,7 @@ function LiveShareState({
               color="var(--primary)"
             />
           </div>
-          <p className="text-[11px] leading-4 text-muted-foreground">
-            Scan to open
-          </p>
+          <p className="text-[11px] leading-4 text-muted-foreground">Scan to open</p>
         </div>
       </div>
 
@@ -522,11 +483,7 @@ function CreateShareState({
             ) : (
               <Icon name="share" size={14} />
             )}
-            {busy
-              ? "Creating link…"
-              : expired
-                ? "Create new link"
-                : "Create share link"}
+            {busy ? "Creating link…" : expired ? "Create new link" : "Create share link"}
           </Button>
         </div>
 
@@ -565,8 +522,7 @@ const GHOST_MODULES: Array<[number, number]> = (() => {
   const cells: Array<[number, number]> = [];
   const inFinder = (x: number, y: number) =>
     (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
-  const inCentre = (x: number, y: number) =>
-    x >= 7 && x <= 13 && y >= 7 && y <= 13;
+  const inCentre = (x: number, y: number) => x >= 7 && x <= 13 && y >= 7 && y <= 13;
   for (let y = 0; y < GHOST_GRID; y++) {
     for (let x = 0; x < GHOST_GRID; x++) {
       if (inFinder(x, y) || inCentre(x, y)) continue;
@@ -597,31 +553,17 @@ function GhostQR({ busy }: { busy: boolean }) {
       >
         {GHOST_FINDERS.map(([x, y]) => (
           <g key={`${x}-${y}`} fill="currentColor">
-            <path
-              fillRule="evenodd"
-              d={`M${x} ${y}h7v7h-7z M${x + 1} ${y + 1}v5h5v-5z`}
-            />
+            <path fillRule="evenodd" d={`M${x} ${y}h7v7h-7z M${x + 1} ${y + 1}v5h5v-5z`} />
             <rect x={x + 2} y={y + 2} width={3} height={3} />
           </g>
         ))}
         {GHOST_MODULES.map(([x, y]) => (
-          <rect
-            key={`${x}-${y}`}
-            x={x}
-            y={y}
-            width={1}
-            height={1}
-            fill="currentColor"
-          />
+          <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="currentColor" />
         ))}
       </svg>
       <span className="absolute inset-0 grid place-items-center">
         <span className="grid size-8 place-items-center rounded-full bg-background text-muted-foreground shadow-sm ring-1 ring-border/60">
-          {busy ? (
-            <Spinner size="sm" label="Generating QR code" />
-          ) : (
-            <Icon name="link" size={13} />
-          )}
+          {busy ? <Spinner size="sm" label="Generating QR code" /> : <Icon name="link" size={13} />}
         </span>
       </span>
     </div>
@@ -636,14 +578,8 @@ function ErrorNote({ message }: { message: string }) {
       role="alert"
       className="flex items-start gap-2 rounded-lg bg-destructive/6 px-3 py-2 ring-1 ring-inset ring-destructive/20"
     >
-      <Icon
-        name="danger"
-        size={13}
-        className="mt-px shrink-0 text-destructive"
-      />
-      <p className="min-w-0 text-[12px] leading-4 text-destructive">
-        {message}
-      </p>
+      <Icon name="danger" size={13} className="mt-px shrink-0 text-destructive" />
+      <p className="min-w-0 text-[12px] leading-4 text-destructive">{message}</p>
     </div>
   );
 }

@@ -55,10 +55,7 @@ test("an unknown expiry id falls back to the week default, never to forever", ()
 test("expiresAtFor adds the window to the given instant", () => {
   const sevenDays = expiresAtFor("7d", NOW);
   assert.ok(sevenDays);
-  assert.equal(
-    sevenDays.getTime() - NOW.getTime(),
-    7 * 24 * 60 * 60 * 1000,
-  );
+  assert.equal(sevenDays.getTime() - NOW.getTime(), 7 * 24 * 60 * 60 * 1000);
 });
 
 test("'never' produces no expiry instant at all", () => {
@@ -101,15 +98,9 @@ test("a token must look like 32 random bytes in base64url", () => {
 });
 
 test("a share URL is absolute and lives under /s/", () => {
-  assert.equal(
-    shareUrlFor("https://example.com", "abc123"),
-    "https://example.com/s/abc123",
-  );
+  assert.equal(shareUrlFor("https://example.com", "abc123"), "https://example.com/s/abc123");
   // A trailing slash on the origin must not become a double slash.
-  assert.equal(
-    shareUrlFor("https://example.com/", "abc123"),
-    "https://example.com/s/abc123",
-  );
+  assert.equal(shareUrlFor("https://example.com/", "abc123"), "https://example.com/s/abc123");
 });
 
 test("expiry reads in whole units a person would say", () => {
@@ -120,21 +111,12 @@ test("expiry reads in whole units a person would say", () => {
   assert.equal(describeShareExpiry(in5h, NOW), "Expires in 5 hours");
   assert.equal(describeShareExpiry(in3d, NOW), "Expires in 3 days");
   assert.equal(describeShareExpiry(null, NOW), "Never expires");
-  assert.equal(
-    describeShareExpiry(new Date(NOW.getTime() - 1000), NOW),
-    "Expired",
-  );
+  assert.equal(describeShareExpiry(new Date(NOW.getTime() - 1000), NOW), "Expired");
 });
 
 test("singular units are not pluralised", () => {
-  assert.equal(
-    describeShareExpiry(new Date(NOW.getTime() + 60_000), NOW),
-    "Expires in 1 minute",
-  );
-  assert.equal(
-    describeShareExpiry(new Date(NOW.getTime() + 3600_000), NOW),
-    "Expires in 1 hour",
-  );
+  assert.equal(describeShareExpiry(new Date(NOW.getTime() + 60_000), NOW), "Expires in 1 minute");
+  assert.equal(describeShareExpiry(new Date(NOW.getTime() + 3600_000), NOW), "Expires in 1 hour");
 });
 
 test("only genuinely viewable kinds preview inline", () => {

@@ -21,9 +21,7 @@ export const shareQuery = (fileId: string) =>
   queryOptions({
     queryKey: [...SHARE_KEY, fileId] as const,
     queryFn: () =>
-      api<{ share: CloudShareView | null }>(
-        `/api/share?fileId=${encodeURIComponent(fileId)}`,
-      ),
+      api<{ share: CloudShareView | null }>(`/api/share?fileId=${encodeURIComponent(fileId)}`),
     staleTime: 30_000,
   });
 

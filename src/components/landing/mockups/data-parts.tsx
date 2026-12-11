@@ -42,13 +42,7 @@ const CHIP_TONES: Record<ChipTone, string> = {
     "bg-warning/10 text-warning shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--warning)_28%,transparent)]",
 };
 
-export function MockChip({
-  children,
-  tone = "neutral",
-}: {
-  children: ReactNode;
-  tone?: ChipTone;
-}) {
+export function MockChip({ children, tone = "neutral" }: { children: ReactNode; tone?: ChipTone }) {
   return (
     <span
       className={cn(
@@ -92,18 +86,14 @@ export function MockStat({
     <div className="min-w-0">
       <p className={cn(MOCK_LABEL, "truncate")}>{label}</p>
       <p className="mt-1 flex items-baseline gap-1 font-serif text-[1.2em] leading-none tabular-nums text-foreground">
-        <span className={tone === "danger" ? "text-destructive" : undefined}>
-          {value}
-        </span>
+        <span className={tone === "danger" ? "text-destructive" : undefined}>{value}</span>
         {unit ? (
           <span className="font-sans text-[0.62em] font-medium tracking-normal text-muted-foreground">
             {unit}
           </span>
         ) : null}
       </p>
-      {hint ? (
-        <p className="mt-0.5 truncate text-[0.78em] text-muted-foreground">{hint}</p>
-      ) : null}
+      {hint ? <p className="mt-0.5 truncate text-[0.78em] text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }
@@ -194,10 +184,7 @@ export function MockRing({
 
   let offset = 0;
   return (
-    <div
-      className="relative shrink-0"
-      style={{ width: size, height: size }}
-    >
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg
         viewBox={`0 0 ${size} ${size}`}
         width={size}
@@ -277,12 +264,9 @@ export function MockTrend({
   if (target != null) values.push(target);
   const min = Math.min(...values, 0);
   const max = Math.max(...values, 100);
-  const y = (value: number) =>
-    padY + innerH - ((value - min) / Math.max(1, max - min)) * innerH;
+  const y = (value: number) => padY + innerH - ((value - min) / Math.max(1, max - min)) * innerH;
   const x = (index: number) =>
-    points.length === 1
-      ? padX + innerW / 2
-      : padX + (index / (points.length - 1)) * innerW;
+    points.length === 1 ? padX + innerW / 2 : padX + (index / (points.length - 1)) * innerW;
 
   const coords = points.map((point, index) => [x(index), y(point.percentage)] as const);
   const line = coords
@@ -371,9 +355,7 @@ export function MockRadar({
   rows: { label: string; value: number | null }[];
   size?: number;
 }) {
-  const filled = rows.filter(
-    (row): row is { label: string; value: number } => row.value != null,
-  );
+  const filled = rows.filter((row): row is { label: string; value: number } => row.value != null);
   const centre = size / 2;
   const radius = centre - 18;
   const angle = (index: number) => (Math.PI * 2 * index) / rows.length - Math.PI / 2;
@@ -434,9 +416,7 @@ export function MockRadar({
         {filled.map((row) => {
           const index = rows.indexOf(row);
           const [px, py] = pointAt(index, row.value);
-          return (
-            <circle key={row.label} cx={px} cy={py} r="2" fill="var(--primary)" />
-          );
+          return <circle key={row.label} cx={px} cy={py} r="2" fill="var(--primary)" />;
         })}
       </svg>
       {/* The value legend. Labelled rows rather than axis text at the
@@ -475,7 +455,9 @@ export function MockLedger({
               aria-hidden="true"
             />
             <dt className="flex-1 truncate text-[0.85em] text-muted-foreground">{row.label}</dt>
-            <span className="font-serif text-[1.05em] tabular-nums text-foreground">{row.count}</span>
+            <span className="font-serif text-[1.05em] tabular-nums text-foreground">
+              {row.count}
+            </span>
             <span className="w-[2.6em] text-right text-[0.78em] tabular-nums text-muted-foreground">
               {row.share.toFixed(1)}%
             </span>
@@ -509,8 +491,7 @@ export const MOCK_TABLE =
   "w-full border-collapse text-left text-[0.86em] [&_td]:border-t [&_td]:border-border [&_td]:px-3 [&_td]:py-[0.6em] [&_td]:align-top [&_thead_th]:px-3 [&_thead_th]:py-[0.55em] [&_thead_th]:text-[0.78em] [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-[0.06em] [&_thead_th]:text-muted-foreground [&_thead_th]:whitespace-nowrap";
 
 /** A row header (the sticky first column) — body weight, no small caps. */
-export const MOCK_ROW_HEAD =
-  "px-3 py-[0.6em] text-left font-medium text-foreground";
+export const MOCK_ROW_HEAD = "px-3 py-[0.6em] text-left font-medium text-foreground";
 
 /**
  * A ruled mockup table in its own scroll container. The first column sticks

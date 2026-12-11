@@ -28,8 +28,8 @@ export function EmptyScopeNotice() {
         Pick your exams to start
       </h2>
       <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-        Enable the tiers you are preparing for — Tier 1, Tier 2, or both of an
-        exam — and the workspace scopes every chart, list, and form to them.
+        Enable the tiers you are preparing for — Tier 1, Tier 2, or both of an exam — and the
+        workspace scopes every chart, list, and form to them.
       </p>
       <div className="mt-5 flex justify-center">
         <Button
@@ -49,13 +49,7 @@ export function EmptyScopeNotice() {
  * you fix it, one is account-level recovery, and the log is diagnostics that
  * has nothing to do with which paper you are preparing for.
  */
-export function ScopeGate({
-  pathname,
-  children,
-}: {
-  pathname: string;
-  children: ReactNode;
-}) {
+export function ScopeGate({ pathname, children }: { pathname: string; children: ReactNode }) {
   const scope = useExamScope();
   const noScope = scope.exams != null && scope.exams.enabledTiers.length === 0;
   const unscoped =

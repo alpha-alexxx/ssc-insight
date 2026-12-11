@@ -19,9 +19,48 @@ export interface KbdProps extends Omit<React.HTMLAttributes<HTMLElement>, "child
   size?: "sm" | "md";
 }
 
-const MAC: Record<string, string> = { mod: "⌘", cmd: "⌘", meta: "⌘", ctrl: "⌃", control: "⌃", alt: "⌥", option: "⌥", shift: "⇧", enter: "↵", return: "↵", backspace: "⌫", escape: "Esc", esc: "Esc", tab: "⇥" };
-const PC: Record<string, string> = { mod: "Ctrl", cmd: "Win", meta: "Win", ctrl: "Ctrl", control: "Ctrl", alt: "Alt", option: "Alt", shift: "Shift", enter: "Enter", return: "Enter", backspace: "Backspace", escape: "Esc", esc: "Esc", tab: "Tab" };
-const ARROWS: Record<string, string> = { up: "↑", down: "↓", left: "←", right: "→", arrowup: "↑", arrowdown: "↓", arrowleft: "←", arrowright: "→" };
+const MAC: Record<string, string> = {
+  mod: "⌘",
+  cmd: "⌘",
+  meta: "⌘",
+  ctrl: "⌃",
+  control: "⌃",
+  alt: "⌥",
+  option: "⌥",
+  shift: "⇧",
+  enter: "↵",
+  return: "↵",
+  backspace: "⌫",
+  escape: "Esc",
+  esc: "Esc",
+  tab: "⇥",
+};
+const PC: Record<string, string> = {
+  mod: "Ctrl",
+  cmd: "Win",
+  meta: "Win",
+  ctrl: "Ctrl",
+  control: "Ctrl",
+  alt: "Alt",
+  option: "Alt",
+  shift: "Shift",
+  enter: "Enter",
+  return: "Enter",
+  backspace: "Backspace",
+  escape: "Esc",
+  esc: "Esc",
+  tab: "Tab",
+};
+const ARROWS: Record<string, string> = {
+  up: "↑",
+  down: "↓",
+  left: "←",
+  right: "→",
+  arrowup: "↑",
+  arrowdown: "↓",
+  arrowleft: "←",
+  arrowright: "→",
+};
 
 const subscribeNoop = () => () => {};
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
@@ -45,7 +84,8 @@ export function Kbd({ keys, live, size = "md", className = "", ...props }: KbdPr
 
   React.useEffect(() => {
     if (!live) return;
-    const onDown = (e: KeyboardEvent) => setDown((d) => [...new Set([...d, ...list.filter((k) => matches(k, e, mac))])]);
+    const onDown = (e: KeyboardEvent) =>
+      setDown((d) => [...new Set([...d, ...list.filter((k) => matches(k, e, mac))])]);
     const onUp = (e: KeyboardEvent) => setDown((d) => d.filter((k) => !matches(k, e, mac)));
     const clear = () => setDown([]);
     window.addEventListener("keydown", onDown);
@@ -68,12 +108,31 @@ export function Kbd({ keys, live, size = "md", className = "", ...props }: KbdPr
   // Words for screen readers, not symbols.
   const spoken = (k: string) => {
     const l = k.toLowerCase();
-    const words: Record<string, string> = { mod: mac ? "Command" : "Control", cmd: "Command", meta: "Command", ctrl: "Control", alt: mac ? "Option" : "Alt", option: "Option", shift: "Shift" };
-    return words[l] ?? (PC[l] ? PC[l] : l.startsWith("arrow") || l in ARROWS ? `${l.replace("arrow", "")} arrow` : label(k));
+    const words: Record<string, string> = {
+      mod: mac ? "Command" : "Control",
+      cmd: "Command",
+      meta: "Command",
+      ctrl: "Control",
+      alt: mac ? "Option" : "Alt",
+      option: "Option",
+      shift: "Shift",
+    };
+    return (
+      words[l] ??
+      (PC[l]
+        ? PC[l]
+        : l.startsWith("arrow") || l in ARROWS
+          ? `${l.replace("arrow", "")} arrow`
+          : label(k))
+    );
   };
 
   return (
-    <kbd className={`inline-flex items-center gap-1 font-sans ${className}`} aria-label={list.map(spoken).join(" ")} {...props}>
+    <kbd
+      className={`inline-flex items-center gap-1 font-sans ${className}`}
+      aria-label={list.map(spoken).join(" ")}
+      {...props}
+    >
       {list.map((k, i) => {
         const pressed = down.includes(k);
         return (

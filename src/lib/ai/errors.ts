@@ -85,11 +85,7 @@ export function aiRateLimited(retryAfterSeconds: number) {
 }
 
 export function aiTimeout() {
-  return new AiError(
-    "AI_TIMEOUT",
-    "The AI provider took too long to respond. Try again.",
-    504,
-  );
+  return new AiError("AI_TIMEOUT", "The AI provider took too long to respond. Try again.", 504);
 }
 
 export function aiProviderError() {
@@ -170,13 +166,7 @@ export function aiInvalidOutput() {
 }
 
 export function aiAborted() {
-  return new AiError(
-    "AI_ABORTED",
-    "The AI request was cancelled.",
-    499,
-    undefined,
-    "none",
-  );
+  return new AiError("AI_ABORTED", "The AI request was cancelled.", 499, undefined, "none");
 }
 
 export function aiBusy() {

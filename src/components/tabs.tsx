@@ -2,7 +2,12 @@
 
 import * as React from "react";
 import { NumberRoll } from "./number-roll";
-import { EASE_OUT, EASE_THROW, INTERACTION_FOCUS, useInteractionReducedMotion } from "./ui-interaction-motion";
+import {
+  EASE_OUT,
+  EASE_THROW,
+  INTERACTION_FOCUS,
+  useInteractionReducedMotion,
+} from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * TABS: views of one thing, side by side
@@ -39,7 +44,15 @@ export interface TabsProps {
 
 type Leaving = { value: string; dir: number; node: React.ReactNode; key: string };
 
-export function Tabs({ items, value, defaultValue, onValueChange, variant = "underline", label, className = "" }: TabsProps) {
+export function Tabs({
+  items,
+  value,
+  defaultValue,
+  onValueChange,
+  variant = "underline",
+  label,
+  className = "",
+}: TabsProps) {
   const reduced = useInteractionReducedMotion();
   const baseId = React.useId();
   const listRef = React.useRef<HTMLDivElement>(null);
@@ -60,7 +73,11 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
     const to = items.findIndex((i) => i.value === current);
     const d = to >= from ? 1 : -1;
     setDir(d);
-    setLeaving(reduced ? null : { value: shown, dir: d, node: items[from]?.content, key: `${shown}>${current}` });
+    setLeaving(
+      reduced
+        ? null
+        : { value: shown, dir: d, node: items[from]?.content, key: `${shown}>${current}` },
+    );
     setShown(current);
   }
 
@@ -83,8 +100,10 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
       if (strip && strip.scrollWidth > strip.clientWidth) {
         const left = el.offsetLeft - 16;
         const right = el.offsetLeft + el.offsetWidth + 16 - strip.clientWidth;
-        if (strip.scrollLeft > left) strip.scrollTo({ left, behavior: reduced ? "auto" : "smooth" });
-        else if (strip.scrollLeft < right) strip.scrollTo({ left: right, behavior: reduced ? "auto" : "smooth" });
+        if (strip.scrollLeft > left)
+          strip.scrollTo({ left, behavior: reduced ? "auto" : "smooth" });
+        else if (strip.scrollLeft < right)
+          strip.scrollTo({ left: right, behavior: reduced ? "auto" : "smooth" });
       }
     };
     measure();
@@ -146,7 +165,9 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
     if (next < 0) return;
     e.preventDefault();
     pick(enabled[next].value);
-    listRef.current?.querySelector<HTMLElement>(`[data-tab="${CSS.escape(enabled[next].value)}"]`)?.focus();
+    listRef.current
+      ?.querySelector<HTMLElement>(`[data-tab="${CSS.escape(enabled[next].value)}"]`)
+      ?.focus();
   };
 
   const hasPanels = items.some((i) => i.content !== undefined);
@@ -154,8 +175,16 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
 
   return (
     <div className={`flex w-full min-w-0 flex-col ${className}`}>
-      <div className={`relative min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${pills ? "" : "shadow-[inset_0_-1px_0_var(--border)]"}`}>
-        <div ref={listRef} role="tablist" aria-label={label} onKeyDown={onKeyDown} className={`relative flex w-max items-center ${pills ? "gap-1 rounded-full bg-muted p-1" : "gap-5 px-1"}`}>
+      <div
+        className={`relative min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${pills ? "" : "shadow-[inset_0_-1px_0_var(--border)]"}`}
+      >
+        <div
+          ref={listRef}
+          role="tablist"
+          aria-label={label}
+          onKeyDown={onKeyDown}
+          className={`relative flex w-max items-center ${pills ? "gap-1 rounded-full bg-muted p-1" : "gap-5 px-1"}`}
+        >
           <span
             aria-hidden="true"
             className={`pointer-events-none absolute left-0 ${pills ? "top-1 bottom-1 rounded-full bg-background shadow-[0_0_0_1px_var(--border)]" : "bottom-0 h-[2px] rounded-full bg-foreground"}`}
@@ -163,7 +192,10 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
               transform: `translateX(${mark?.x ?? 0}px)`,
               width: mark?.w ?? 0,
               opacity: mark ? 1 : 0,
-              transition: reduced || !ready ? "none" : `transform 440ms ${EASE_THROW}, width 400ms ${EASE_OUT}, opacity 200ms ${EASE_OUT}`,
+              transition:
+                reduced || !ready
+                  ? "none"
+                  : `transform 440ms ${EASE_THROW}, width 400ms ${EASE_OUT}, opacity 200ms ${EASE_OUT}`,
             }}
           />
           {items.map((item) => {
@@ -187,7 +219,9 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
                 {item.icon}
                 {item.label}
                 {item.count !== undefined && (
-                  <span className={`rounded-full px-1.5 text-[11px] tabular-nums transition-colors duration-200 ${on ? "bg-foreground text-background" : "bg-muted text-muted-foreground"} ${pills && !on ? "bg-background" : ""}`}>
+                  <span
+                    className={`rounded-full px-1.5 text-[11px] tabular-nums transition-colors duration-200 ${on ? "bg-foreground text-background" : "bg-muted text-muted-foreground"} ${pills && !on ? "bg-background" : ""}`}
+                  >
                     <NumberRoll value={item.count} />
                   </span>
                 )}
@@ -197,7 +231,13 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
         </div>
       </div>
       {hasPanels && (
-        <div className="relative overflow-hidden" style={{ height: height ?? undefined, transition: reduced ? "none" : `height 380ms ${EASE_OUT}` }}>
+        <div
+          className="relative overflow-hidden"
+          style={{
+            height: height ?? undefined,
+            transition: reduced ? "none" : `height 380ms ${EASE_OUT}`,
+          }}
+        >
           {leaving && (
             <div
               key={leaving.key}
@@ -208,7 +248,14 @@ export function Tabs({ items, value, defaultValue, onValueChange, variant = "und
               {leaving.node}
             </div>
           )}
-          <div ref={panelRef} id={`${baseId}-panel`} role="tabpanel" aria-labelledby={`${baseId}-tab-${shown}`} tabIndex={0} className="pt-4 outline-none">
+          <div
+            ref={panelRef}
+            id={`${baseId}-panel`}
+            role="tabpanel"
+            aria-labelledby={`${baseId}-tab-${shown}`}
+            tabIndex={0}
+            className="pt-4 outline-none"
+          >
             {active?.content}
           </div>
         </div>

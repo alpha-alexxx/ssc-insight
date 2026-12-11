@@ -82,14 +82,24 @@ const BAR: Record<DayStatus, string> = {
   maintenance: "bg-foreground/35",
   none: "bg-muted shadow-[inset_0_0_0_1px_var(--border)]",
 };
-const WORD: Record<ServiceStatus, string> = { operational: "Operational", degraded: "Degraded", major: "Outage", maintenance: "Maintenance" };
+const WORD: Record<ServiceStatus, string> = {
+  operational: "Operational",
+  degraded: "Degraded",
+  major: "Outage",
+  maintenance: "Maintenance",
+};
 const WORD_TONE: Record<ServiceStatus, string> = {
   operational: "text-success",
   degraded: "text-warning",
   major: "text-destructive",
   maintenance: "text-muted-foreground",
 };
-const STAGES: Record<IncidentStage, string> = { investigating: "Investigating", identified: "Identified", monitoring: "Monitoring", resolved: "Resolved" };
+const STAGES: Record<IncidentStage, string> = {
+  investigating: "Investigating",
+  identified: "Identified",
+  monitoring: "Monitoring",
+  resolved: "Resolved",
+};
 const NONE: StatusIncident[] = [];
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
@@ -99,7 +109,11 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -108,7 +122,8 @@ const dayLabel = (iso: string) => {
   const t = new Date(y, m - 1, d);
   return `${DAYS[t.getDay()]} ${d} ${MONTHS[m - 1]}`;
 };
-const span = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`);
+const span = (min: number) =>
+  min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
 const said = (d: StatusDay) =>
   d.status === "none"
     ? "No data"
@@ -119,14 +134,25 @@ const said = (d: StatusDay) =>
         : `${d.status === "major" ? "Down" : "Degraded"}${d.minutes ? ` for ${span(d.minutes)}` : ""}`;
 
 function overall(services: StatusService[]) {
-  if (services.some((s) => s.status === "major")) return { text: "Major outage", tone: "major" as const };
-  if (services.some((s) => s.status === "degraded")) return { text: "Some systems degraded", tone: "degraded" as const };
-  if (services.some((s) => s.status === "maintenance")) return { text: "Maintenance in progress", tone: "maintenance" as const };
+  if (services.some((s) => s.status === "major"))
+    return { text: "Major outage", tone: "major" as const };
+  if (services.some((s) => s.status === "degraded"))
+    return { text: "Some systems degraded", tone: "degraded" as const };
+  if (services.some((s) => s.status === "maintenance"))
+    return { text: "Maintenance in progress", tone: "maintenance" as const };
   return { text: "All systems operational", tone: "operational" as const };
 }
 
 /** A sentence that changes by lifting the old one out and the new one in. */
-function Line({ text, className = "", reduced }: { text: string; className?: string; reduced: boolean }) {
+function Line({
+  text,
+  className = "",
+  reduced,
+}: {
+  text: string;
+  className?: string;
+  reduced: boolean;
+}) {
   const [shown, setShown] = React.useState(text);
   const [old, setOld] = React.useState<{ k: number; t: string }[]>([]);
   const key = React.useRef(0);
@@ -136,7 +162,14 @@ function Line({ text, className = "", reduced }: { text: string; className?: str
     setShown(text);
   }
   React.useLayoutEffect(() => {
-    if (!reduced && old.length) ref.current?.animate([{ opacity: 0, transform: "translateY(0.3em)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], { duration: 420, delay: 80, easing: EASE, fill: "backwards" });
+    if (!reduced && old.length)
+      ref.current?.animate(
+        [
+          { opacity: 0, transform: "translateY(0.3em)", filter: "blur(4px)" },
+          { opacity: 1, transform: "none", filter: "blur(0px)" },
+        ],
+        { duration: 420, delay: 80, easing: EASE, fill: "backwards" },
+      );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown]);
   return (
@@ -154,13 +187,23 @@ function Line({ text, className = "", reduced }: { text: string; className?: str
 function Gone({ text, onDone }: { text: string; onDone: () => void }) {
   const ref = React.useRef<HTMLSpanElement>(null);
   React.useLayoutEffect(() => {
-    const a = ref.current?.animate([{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, transform: "translateY(-0.3em)", filter: "blur(4px)" }], { duration: 220, easing: EASE, fill: "forwards" });
+    const a = ref.current?.animate(
+      [
+        { opacity: 1, filter: "blur(0px)" },
+        { opacity: 0, transform: "translateY(-0.3em)", filter: "blur(4px)" },
+      ],
+      { duration: 220, easing: EASE, fill: "forwards" },
+    );
     if (a) a.onfinish = onDone;
     return () => a?.cancel();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <span ref={ref} aria-hidden="true" className="pointer-events-none absolute top-0 left-0 whitespace-nowrap">
+    <span
+      ref={ref}
+      aria-hidden="true"
+      className="pointer-events-none absolute top-0 left-0 whitespace-nowrap"
+    >
       {text}
     </span>
   );
@@ -180,7 +223,12 @@ function Service({ s, reduced }: { s: StatusService; reduced: boolean }) {
   React.useLayoutEffect(() => {
     if (reduced) return;
     barsRef.current?.querySelectorAll<HTMLElement>("[data-bar]").forEach((b, i) =>
-      b.animate([{ transform: "scaleY(0)" }, { transform: "none" }], { duration: 520, delay: 60 + i * 5, easing: EASE, fill: "backwards" }),
+      b.animate([{ transform: "scaleY(0)" }, { transform: "none" }], {
+        duration: 520,
+        delay: 60 + i * 5,
+        easing: EASE,
+        fill: "backwards",
+      }),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -193,19 +241,26 @@ function Service({ s, reduced }: { s: StatusService; reduced: boolean }) {
     const bar = bars?.querySelector<HTMLElement>(`[data-bar="${active}"]`);
     if (!bars || !card || !bar) return;
     const center = bar.offsetLeft + bar.offsetWidth / 2;
-    const x = Math.max(0, Math.min(bars.offsetWidth - card.offsetWidth, center - card.offsetWidth / 2));
+    const x = Math.max(
+      0,
+      Math.min(bars.offsetWidth - card.offsetWidth, center - card.offsetWidth / 2),
+    );
     setPlace((p) => (p.x === x && p.ready ? p : { x, ready: true }));
   }, [active]);
 
   const day = active === null ? null : s.days[active];
   const move = (to: number) => {
-    const visible = [...(barsRef.current?.querySelectorAll<HTMLElement>("[data-bar]") ?? [])].filter((b) => b.offsetParent !== null).map((b) => Number(b.dataset.bar));
+    const visible = [...(barsRef.current?.querySelectorAll<HTMLElement>("[data-bar]") ?? [])]
+      .filter((b) => b.offsetParent !== null)
+      .map((b) => Number(b.dataset.bar));
     const first = visible[0] ?? 0;
     const i = Math.max(first, Math.min(last, to));
     setActive(i);
     setKeyed(true);
     const d = s.days[i];
-    setSpoken(`${dayLabel(d.date)}: ${said(d)}${d.incidents?.length ? `. ${d.incidents.join(". ")}` : ""}`);
+    setSpoken(
+      `${dayLabel(d.date)}: ${said(d)}${d.incidents?.length ? `. ${d.incidents.join(". ")}` : ""}`,
+    );
   };
 
   return (
@@ -215,13 +270,19 @@ function Service({ s, reduced }: { s: StatusService; reduced: boolean }) {
           <span id={`${id}-name`} className="truncate text-[13.5px] font-medium tracking-[-0.01em]">
             {s.name}
           </span>
-          <span className={`shrink-0 text-[11.5px] transition-colors duration-500 ${WORD_TONE[s.status]}`}>
+          <span
+            className={`shrink-0 text-[11.5px] transition-colors duration-500 ${WORD_TONE[s.status]}`}
+          >
             <TextMorph>{WORD[s.status]}</TextMorph>
           </span>
         </p>
         {s.uptime !== undefined && (
           <p className="shrink-0 text-[11.5px] text-muted-foreground tabular-nums">
-            <NumberRoll value={s.uptime / 100} format={{ style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }} /> uptime
+            <NumberRoll
+              value={s.uptime / 100}
+              format={{ style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+            />{" "}
+            uptime
           </p>
         )}
       </div>
@@ -235,13 +296,19 @@ function Service({ s, reduced }: { s: StatusService; reduced: boolean }) {
           style={{
             transform: `translateX(${place.x}px) translateY(${day ? 0 : 4}px)`,
             opacity: day ? 1 : 0,
-            transition: reduced ? "none" : `transform ${place.ready && day ? 320 : 0}ms ${EASE}, opacity 180ms ${EASE}`,
+            transition: reduced
+              ? "none"
+              : `transform ${place.ready && day ? 320 : 0}ms ${EASE}, opacity 180ms ${EASE}`,
           }}
         >
           {day && (
             <>
               <p className="text-[11.5px] text-muted-foreground">{dayLabel(day.date)}</p>
-              <p className={`mt-0.5 text-[12.5px] font-medium ${day.status === "major" ? "text-destructive" : day.status === "degraded" ? "text-warning" : ""}`}>{said(day)}</p>
+              <p
+                className={`mt-0.5 text-[12.5px] font-medium ${day.status === "major" ? "text-destructive" : day.status === "degraded" ? "text-warning" : ""}`}
+              >
+                {said(day)}
+              </p>
               {day.incidents?.map((t) => (
                 <p key={t} className="mt-1 text-[11.5px] leading-[1.4] text-muted-foreground">
                   {t}
@@ -307,7 +374,17 @@ function Service({ s, reduced }: { s: StatusService; reduced: boolean }) {
   );
 }
 
-function Incident({ inc, reduced, open, onToggle }: { inc: StatusIncident; reduced: boolean; open: boolean; onToggle?: () => void }) {
+function Incident({
+  inc,
+  reduced,
+  open,
+  onToggle,
+}: {
+  inc: StatusIncident;
+  reduced: boolean;
+  open: boolean;
+  onToggle?: () => void;
+}) {
   const seen = React.useRef(new Set(inc.updates.map((u) => u.id)));
   const listRef = React.useRef<HTMLOListElement>(null);
   // A new update opens in on top.
@@ -317,24 +394,48 @@ function Incident({ inc, reduced, open, onToggle }: { inc: StatusIncident; reduc
     if (reduced || !fresh.length) return;
     for (const u of fresh) {
       const el = listRef.current?.querySelector<HTMLElement>(`[data-update="${CSS.escape(u.id)}"]`);
-      el?.animate([{ opacity: 0, transform: "translateY(-6px)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], { duration: 460, easing: EASE });
+      el?.animate(
+        [
+          { opacity: 0, transform: "translateY(-6px)", filter: "blur(4px)" },
+          { opacity: 1, transform: "none", filter: "blur(0px)" },
+        ],
+        { duration: 460, easing: EASE },
+      );
     }
   }, [inc.updates, reduced]);
-  const tick = inc.stage === "resolved" ? "bg-success" : inc.impact === "major" ? "bg-destructive" : inc.impact === "minor" ? "bg-warning" : "bg-foreground/35";
+  const tick =
+    inc.stage === "resolved"
+      ? "bg-success"
+      : inc.impact === "major"
+        ? "bg-destructive"
+        : inc.impact === "minor"
+          ? "bg-warning"
+          : "bg-foreground/35";
   const updates = open ? inc.updates : inc.updates.slice(0, 1);
   return (
     <article className="relative rounded-[14px] py-3 pr-3 pl-4 shadow-[inset_0_0_0_1px_var(--border)]">
-      <span aria-hidden="true" className={`absolute top-3 bottom-3 left-0 w-0.5 rounded-full transition-colors duration-500 ${tick}`} />
+      <span
+        aria-hidden="true"
+        className={`absolute top-3 bottom-3 left-0 w-0.5 rounded-full transition-colors duration-500 ${tick}`}
+      />
       <div className="flex items-start justify-between gap-3">
         <h3 className="min-w-0 text-[13.5px] font-medium tracking-[-0.01em]">{inc.title}</h3>
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium shadow-[inset_0_0_0_1px_var(--border)] transition-colors duration-500 ${inc.stage === "resolved" ? "text-success" : "text-foreground"}`}>
+        <span
+          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium shadow-[inset_0_0_0_1px_var(--border)] transition-colors duration-500 ${inc.stage === "resolved" ? "text-success" : "text-foreground"}`}
+        >
           <TextMorph>{STAGES[inc.stage]}</TextMorph>
         </span>
       </div>
-      {inc.services?.length ? <p className="mt-0.5 text-[11.5px] text-muted-foreground">{inc.services.join(", ")}</p> : null}
+      {inc.services?.length ? (
+        <p className="mt-0.5 text-[11.5px] text-muted-foreground">{inc.services.join(", ")}</p>
+      ) : null}
       <ol ref={listRef} className="mt-2.5 space-y-2.5">
         {updates.map((u) => (
-          <li key={u.id} data-update={u.id} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 text-[12.5px]">
+          <li
+            key={u.id}
+            data-update={u.id}
+            className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 text-[12.5px]"
+          >
             <span className="text-[11.5px] text-muted-foreground">
               <span className="block font-medium text-foreground">{STAGES[u.stage]}</span>
               <RelativeTime date={u.at} />
@@ -344,7 +445,12 @@ function Incident({ inc, reduced, open, onToggle }: { inc: StatusIncident; reduc
         ))}
       </ol>
       {onToggle && inc.updates.length > 1 && (
-        <button type="button" aria-expanded={open} onClick={onToggle} className={`mt-2 -ml-2 h-7 cursor-pointer rounded-full px-2 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={onToggle}
+          className={`mt-2 -ml-2 h-7 cursor-pointer rounded-full px-2 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
+        >
           <TextMorph>{open ? "Fewer updates" : `All ${inc.updates.length} updates`}</TextMorph>
         </button>
       )}
@@ -352,23 +458,43 @@ function Incident({ inc, reduced, open, onToggle }: { inc: StatusIncident; reduc
   );
 }
 
-export function StatusBars({ services, incidents = NONE, updatedAt, title = "Status", showSummary = true, className = "", ...props }: StatusBarsProps) {
+export function StatusBars({
+  services,
+  incidents = NONE,
+  updatedAt,
+  title = "Status",
+  showSummary = true,
+  className = "",
+  ...props
+}: StatusBarsProps) {
   const reduced = useReducedMotion();
   const [showPast, setShowPast] = React.useState(false);
   const [openPast, setOpenPast] = React.useState<string | null>(null);
   const now = overall(services);
   const active = incidents.filter((i) => i.stage !== "resolved");
   const past = incidents.filter((i) => i.stage === "resolved");
-  const dot = { operational: "bg-success", degraded: "bg-warning", major: "bg-destructive", maintenance: "bg-foreground/40" }[now.tone];
+  const dot = {
+    operational: "bg-success",
+    degraded: "bg-warning",
+    major: "bg-destructive",
+    maintenance: "bg-foreground/40",
+  }[now.tone];
 
   return (
-    <div className={`@container w-full rounded-[22px] border border-border bg-background text-foreground ${className}`} {...props}>
+    <div
+      className={`@container w-full rounded-[22px] border border-border bg-background text-foreground ${className}`}
+      {...props}
+    >
       {showSummary ? (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-4 @md:px-5">
           <h2 className="flex items-center gap-2.5 text-[17px] font-medium tracking-[-0.02em] @md:text-[19px]">
             <span className="relative grid size-2.5 place-items-center" aria-hidden="true">
               <span className={`size-2.5 rounded-full transition-colors duration-500 ${dot}`} />
-              {now.tone !== "operational" && !reduced && <span className={`absolute inset-0 rounded-full opacity-40 animate-[ui-ping_1.8s_ease-out_infinite] ${dot}`} />}
+              {now.tone !== "operational" && !reduced && (
+                <span
+                  className={`absolute inset-0 rounded-full opacity-40 animate-[ui-ping_1.8s_ease-out_infinite] ${dot}`}
+                />
+              )}
             </span>
             <span className="sr-only">{title}: </span>
             <Line text={now.text} reduced={reduced} />
@@ -391,7 +517,10 @@ export function StatusBars({ services, incidents = NONE, updatedAt, title = "Sta
       )}
 
       {active.length > 0 && (
-        <section aria-label="Open incidents" className="space-y-2.5 border-b border-border px-4 py-4 @md:px-5">
+        <section
+          aria-label="Open incidents"
+          className="space-y-2.5 border-b border-border px-4 py-4 @md:px-5"
+        >
           {active.map((inc) => (
             <Incident key={inc.id} inc={inc} reduced={reduced} open />
           ))}
@@ -417,11 +546,27 @@ export function StatusBars({ services, incidents = NONE, updatedAt, title = "Sta
               <NumberRoll value={past.length} />
             </span>
           </button>
-          <div className="grid" inert={!showPast} style={{ gridTemplateRows: showPast ? "1fr" : "0fr", opacity: showPast ? 1 : 0, transition: reduced ? "none" : `grid-template-rows 460ms ${EASE}, opacity 300ms ${EASE}` }}>
+          <div
+            className="grid"
+            inert={!showPast}
+            style={{
+              gridTemplateRows: showPast ? "1fr" : "0fr",
+              opacity: showPast ? 1 : 0,
+              transition: reduced
+                ? "none"
+                : `grid-template-rows 460ms ${EASE}, opacity 300ms ${EASE}`,
+            }}
+          >
             <div className="min-h-0 min-w-0 overflow-clip">
               <div className="space-y-2.5 pt-2.5 pb-1">
                 {past.map((inc) => (
-                  <Incident key={inc.id} inc={inc} reduced={reduced} open={openPast === inc.id} onToggle={() => setOpenPast((o) => (o === inc.id ? null : inc.id))} />
+                  <Incident
+                    key={inc.id}
+                    inc={inc}
+                    reduced={reduced}
+                    open={openPast === inc.id}
+                    onToggle={() => setOpenPast((o) => (o === inc.id ? null : inc.id))}
+                  />
                 ))}
               </div>
             </div>

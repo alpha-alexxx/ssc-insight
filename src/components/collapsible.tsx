@@ -3,7 +3,11 @@
 import * as React from "react";
 import { Chevron, Fold } from "./accordion";
 import { TextMorph } from "./text-morph";
-import { INTERACTION_FOCUS, INTERACTION_PRESS, useInteractionReducedMotion } from "./ui-interaction-motion";
+import {
+  INTERACTION_FOCUS,
+  INTERACTION_PRESS,
+  useInteractionReducedMotion,
+} from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * COLLAPSIBLE: "Show 4 more" that opens in place
@@ -30,7 +34,15 @@ export interface CollapsibleProps {
   className?: string;
 }
 
-export function Collapsible({ children, labels = { closed: "Show more", open: "Show less" }, open: controlled, defaultOpen = false, onOpenChange, placement = "bottom", className = "" }: CollapsibleProps) {
+export function Collapsible({
+  children,
+  labels = { closed: "Show more", open: "Show less" },
+  open: controlled,
+  defaultOpen = false,
+  onOpenChange,
+  placement = "bottom",
+  className = "",
+}: CollapsibleProps) {
   const reduced = useInteractionReducedMotion();
   const id = React.useId();
   const [own, setOwn] = React.useState(defaultOpen);

@@ -48,11 +48,7 @@ export function Hero({ plan }: { plan: LandingPlanData }) {
   ];
 
   return (
-    <section
-      id="intro"
-      className="relative overflow-hidden"
-      aria-labelledby="hero-title"
-    >
+    <section id="intro" className="relative overflow-hidden" aria-labelledby="hero-title">
       <HeroBeamStage />
 
       <div className="relative mx-auto grid max-w-6xl gap-12 px-5 pb-14 pt-12 sm:px-8 lg:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)] lg:items-center lg:gap-12 lg:pb-20 lg:pt-16">
@@ -71,9 +67,7 @@ export function Hero({ plan }: { plan: LandingPlanData }) {
                       <span className="w-14 shrink-0 font-mono text-xs text-muted-foreground">
                         {task.short}
                       </span>
-                      <span className="min-w-0 flex-1 truncate text-foreground">
-                        {task.name}
-                      </span>
+                      <span className="min-w-0 flex-1 truncate text-foreground">{task.name}</span>
                       <span className="shrink-0 tabular-nums text-muted-foreground">
                         {task.questions}q
                       </span>
@@ -107,9 +101,9 @@ export function Hero({ plan }: { plan: LandingPlanData }) {
           </h1>
 
           <p className="mt-6 max-w-md text-[15px] leading-relaxed text-muted-foreground">
-            SSC Insight is a private tracker for SSC CGL Tier 2. Log every
-            full, sectional and subject mock, and read the trend, the gap to
-            your target, and the next test on a 50-day plan.
+            SSC Insight is a private tracker for SSC CGL Tier 2. Log every full, sectional and
+            subject mock, and read the trend, the gap to your target, and the next test on a 50-day
+            plan.
           </p>
 
           <HeroCtas />

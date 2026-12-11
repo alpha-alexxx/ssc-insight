@@ -68,11 +68,7 @@ export function Delta({
     <span
       className={cn(
         "inline-flex items-center gap-1 text-xs font-medium tabular-nums",
-        flat
-          ? "text-muted-foreground"
-          : improved
-            ? "text-success"
-            : "text-destructive",
+        flat ? "text-muted-foreground" : improved ? "text-success" : "text-destructive",
         className,
       )}
     >
@@ -81,18 +77,8 @@ export function Delta({
       ) : (
         <span aria-hidden="true">{rising ? "↑" : "↓"}</span>
       )}
-      <span>
-        {flat
-          ? "No change"
-          : `${Math.round(Math.abs(value) * 10) / 10} ${unit}`}
-      </span>
-      <span className="sr-only">
-        {flat
-          ? ""
-          : improved
-            ? " (improved)"
-            : " (worse)"}
-      </span>
+      <span>{flat ? "No change" : `${Math.round(Math.abs(value) * 10) / 10} ${unit}`}</span>
+      <span className="sr-only">{flat ? "" : improved ? " (improved)" : " (worse)"}</span>
     </span>
   );
 }

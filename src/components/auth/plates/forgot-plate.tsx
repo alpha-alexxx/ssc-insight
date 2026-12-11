@@ -21,20 +21,17 @@ export function ForgotPlateArt() {
           Locked out, not out
         </p>
         <p className="mt-3 font-serif text-2xl leading-tight tracking-[-0.02em] text-primary-foreground">
-          A password is a detour —
-          <span className="block">your ledger is where it was.</span>
+          A password is a detour —<span className="block">your ledger is where it was.</span>
         </p>
       </div>
 
       <div className="flex flex-col gap-4 border-t border-primary-foreground/20 pt-5">
         <p className="text-sm leading-relaxed text-primary-foreground/70">
-          The code arrives in a few seconds and sets a new password. Everything
-          under your account — every saved attempt, the plan progress, the
-          targets — stays exactly where it was.
+          The code arrives in a few seconds and sets a new password. Everything under your account —
+          every saved attempt, the plan progress, the targets — stays exactly where it was.
         </p>
         <p className="text-sm leading-relaxed text-primary-foreground/70">
-          On an account that signs in with Google only, the same code sets the
-          first password.
+          On an account that signs in with Google only, the same code sets the first password.
         </p>
       </div>
 

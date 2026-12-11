@@ -4,6 +4,9 @@ import { istTodayIso } from "@/lib/plan/view-model";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Today's plan" };
+
 /**
  * `/plan` — the bare plan address redirects to today's IST date.
  *

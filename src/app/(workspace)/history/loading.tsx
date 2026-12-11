@@ -4,11 +4,7 @@ import { AttemptCardSkeleton } from "@/components/attempt-card";
 /** Loading skeleton for history — mirrors the route's real geometry. */
 export default function HistoryLoading() {
   return (
-    <div
-      className="mx-auto w-full max-w-[1560px]"
-      aria-busy="true"
-      aria-live="polite"
-    >
+    <div className="mx-auto w-full max-w-[1560px]" aria-busy="true" aria-live="polite">
       <span className="sr-only" role="status">
         Loading…
       </span>
@@ -29,9 +25,14 @@ export default function HistoryLoading() {
       </div>
       {/* The initial client frame uses the shared mock-card skeleton too. */}
       <div className="rounded-2xl border border-border bg-card p-4 sm:px-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><Skeleton className="h-5 w-36" /><Skeleton className="h-8 w-40" /></div>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <Skeleton className="h-5 w-36" />
+          <Skeleton className="h-8 w-40" />
+        </div>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3">
-          {Array.from({ length: 6 }, (_, i) => <AttemptCardSkeleton key={i} />)}
+          {Array.from({ length: 6 }, (_, i) => (
+            <AttemptCardSkeleton key={i} />
+          ))}
         </div>
       </div>
     </div>

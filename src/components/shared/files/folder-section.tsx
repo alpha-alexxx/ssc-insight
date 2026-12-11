@@ -4,12 +4,7 @@ import * as React from "react";
 import { Icon } from "@/components/icon";
 import { cn } from "@/lib/utils";
 import type { CloudFolderView } from "@/lib/storage/file-view";
-import {
-  ConfirmFolderDelete,
-  FolderCard,
-  MoveToDialog,
-  NewFolderTile,
-} from "./storage-folders";
+import { ConfirmFolderDelete, FolderCard, MoveToDialog, NewFolderTile } from "./storage-folders";
 
 /**
  * The whole folder block: tiles, the New-folder tile, and the three dialogs
@@ -82,18 +77,12 @@ export function FolderSection({
       <ul
         className={cn(
           "grid gap-2",
-          view === "grid"
-            ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
-            : "grid-cols-1",
+          view === "grid" ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" : "grid-cols-1",
         )}
       >
         {creating && onCreate ? (
           <li>
-            <NewFolderTile
-              open
-              onOpenChange={onCreatingChange}
-              onCreate={onCreate}
-            />
+            <NewFolderTile open onOpenChange={onCreatingChange} onCreate={onCreate} />
           </li>
         ) : null}
 
@@ -101,11 +90,7 @@ export function FolderSection({
           <li key={folder.id} data-drop-folder={folder.id}>
             {renaming === folder.id ? (
               <div className="flex min-h-[64px] items-center gap-2 rounded-xl bg-card px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--primary)]">
-                <Icon
-                  name="folder"
-                  size={18}
-                  className="shrink-0 text-muted-foreground"
-                />
+                <Icon name="folder" size={18} className="shrink-0 text-muted-foreground" />
                 <input
                   autoFocus
                   value={draft}
@@ -154,8 +139,7 @@ export function FolderSection({
                     ? () => {
                         const movingId = draggedId.current;
                         draggedId.current = null;
-                        if (movingId && movingId !== folder.id)
-                          onMoveFolder(movingId, folder.id);
+                        if (movingId && movingId !== folder.id) onMoveFolder(movingId, folder.id);
                       }
                     : undefined
                 }
@@ -169,11 +153,7 @@ export function FolderSection({
             so a brand-new account still has an obvious way to start. */}
         {!creating && folders.length === 0 && onCreate ? (
           <li>
-            <NewFolderTile
-              open={false}
-              onOpenChange={onCreatingChange}
-              onCreate={onCreate}
-            />
+            <NewFolderTile open={false} onOpenChange={onCreatingChange} onCreate={onCreate} />
           </li>
         ) : null}
       </ul>

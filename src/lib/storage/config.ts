@@ -11,9 +11,7 @@ import { parseStorageConfig, type StorageConfig } from "./config-core";
 let cached: StorageConfig | null = null;
 
 export function storageConfig(): StorageConfig {
-  cached ??= parseStorageConfig(
-    process.env as Record<string, string | undefined>,
-  );
+  cached ??= parseStorageConfig(process.env as Record<string, string | undefined>);
   return cached;
 }
 

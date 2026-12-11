@@ -36,8 +36,7 @@ export interface SheetProps {
   side?: "right" | "left" | "bottom";
   title: React.ReactNode;
   description?: React.ReactNode;
-  children?:
-    React.ReactNode | ((api: { close: () => void }) => React.ReactNode);
+  children?: React.ReactNode | ((api: { close: () => void }) => React.ReactNode);
   footer?: React.ReactNode | ((api: { close: () => void }) => React.ReactNode);
   /** Width of a side sheet in px. */
   width?: number;
@@ -101,9 +100,7 @@ export function Sheet({
   const bottom = side === "bottom";
   // +1 when moving toward the edge closes it.
   const sign = side === "left" ? -1 : 1;
-  const hidden = bottom
-    ? "translate3d(0,100%,0)"
-    : `translate3d(${sign * 100}%,0,0)`;
+  const hidden = bottom ? "translate3d(0,100%,0)" : `translate3d(${sign * 100}%,0,0)`;
 
   const write = (d: number, animate: boolean) => {
     const el = panel.current;
@@ -117,10 +114,7 @@ export function Sheet({
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (
-      e.button !== 0 ||
-      (e.target as HTMLElement).closest("button, a, input, textarea, select")
-    )
+    if (e.button !== 0 || (e.target as HTMLElement).closest("button, a, input, textarea, select"))
       return;
     const el = panel.current;
     if (!el) return;
@@ -288,9 +282,7 @@ export function Sheet({
                     "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 text-[13.5px] leading-relaxed text-foreground"
                   }
                 >
-                  {typeof children === "function"
-                    ? children({ close })
-                    : children}
+                  {typeof children === "function" ? children({ close }) : children}
                 </div>
                 {footerNode !== undefined && (
                   <div className="flex flex-col-reverse gap-2 border-t border-border px-5 py-4 sm:flex-row sm:justify-end">

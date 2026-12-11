@@ -24,11 +24,7 @@ export const todoView = (r: Record<string, unknown>) => ({
   ...r,
   subtasks: normalizeSubtasks(r.subtasks),
 });
-async function groupCheck(
-  tx: Tx,
-  userId: string,
-  id: string | null | undefined,
-) {
+async function groupCheck(tx: Tx, userId: string, id: string | null | undefined) {
   if (id && !(await tx.todoGroup.findFirst({ where: { id, userId, deletedAt: null } })))
     throw new RequestError("Group not found.", 404);
 }
@@ -67,10 +63,7 @@ export async function mutateTodo(
   const old = await tx.personalTask.findFirst({ where: { id, userId } });
   if (!old) throw new RequestError("Todo not found.", 404);
   if (old.version !== d.version)
-    throw new RequestError(
-      "This todo changed. Refresh and review your changes again.",
-      409,
-    );
+    throw new RequestError("This todo changed. Refresh and review your changes again.", 409);
   if (old.deletedAt && !d.restore && !trash)
     throw new RequestError("Restore this todo before editing.", 409);
   await groupCheck(tx, userId, d.groupId);
@@ -83,26 +76,17 @@ export async function mutateTodo(
   const state =
     status === "in_progress"
       ? { subtasks, status }
-      : completionState(
-          subtasks,
-          old.status,
-          status ? status === "completed" : completed,
-        );
+      : completionState(subtasks, old.status, status ? status === "completed" : completed);
   const updated = await tx.personalTask.updateMany({
     where: { id, userId, version },
     data: {
       ...patch,
       ...state,
-      ...(trash
-        ? { deletedAt: new Date() }
-        : restore
-          ? { deletedAt: null }
-          : {}),
+      ...(trash ? { deletedAt: new Date() } : restore ? { deletedAt: null } : {}),
       version: { increment: 1 },
     },
   });
-  if (!updated.count)
-    throw new RequestError("This todo changed. Refresh and review again.", 409);
+  if (!updated.count) throw new RequestError("This todo changed. Refresh and review again.", 409);
   return tx.personalTask.findUniqueOrThrow({ where: { id } });
 }
 /** Shared /api/todos list-query parsing: validates view/date/search and
@@ -111,8 +95,8 @@ function parseTodoScope(userId: string, params: URLSearchParams) {
   const today = istTodayIso();
   const options = todoListOptions.parse(
     Object.fromEntries(
-      ["completion", "priority", "group", "sort", "excludeDate"].flatMap(
-        (key) => (params.has(key) ? [[key, params.get(key)]] : []),
+      ["completion", "priority", "group", "sort", "excludeDate"].flatMap((key) =>
+        params.has(key) ? [[key, params.get(key)]] : [],
       ),
     ),
   );
@@ -124,24 +108,10 @@ function parseTodoScope(userId: string, params: URLSearchParams) {
   // "trash" is deliberately absent: /trash is the single recovery surface, so
   // no list view can scan deleted rows. An old link carrying ?view=trash gets
   // the same 400 every other unknown view does.
-  if (
-    ![
-      "day",
-      "today",
-      "overdue",
-      "upcoming",
-      "all",
-      "needsdate",
-      "completed",
-    ].includes(view)
-  )
+  if (!["day", "today", "overdue", "upcoming", "all", "needsdate", "completed"].includes(view))
     throw new RequestError("Unknown todo view.", 400);
-  const clauses = [
-    Prisma.sql`"userId" = ${userId}`,
-    Prisma.sql`"deletedAt" IS NULL`,
-  ];
-  if (search)
-    clauses.push(Prisma.sql`position(lower(${search}) in lower("title")) > 0`);
+  const clauses = [Prisma.sql`"userId" = ${userId}`, Prisma.sql`"deletedAt" IS NULL`];
+  if (search) clauses.push(Prisma.sql`position(lower(${search}) in lower("title")) > 0`);
   if (view === "day" || view === "today")
     clauses.push(Prisma.sql`"dueDate" = ${view === "today" ? today : date}`);
   if (view === "overdue")
@@ -151,32 +121,19 @@ function parseTodoScope(userId: string, params: URLSearchParams) {
   if (view === "needsdate") clauses.push(Prisma.sql`"dueDate" IS NULL`);
   if (view === "completed" || options.completion === "completed")
     clauses.push(Prisma.sql`"status" = 'completed'`);
-  if (options.completion === "in_progress")
-    clauses.push(Prisma.sql`"status" = 'in_progress'`);
-  if (options.completion === "pending")
-    clauses.push(Prisma.sql`"status" <> 'completed'`);
-  if (options.priority !== "all")
-    clauses.push(Prisma.sql`"priority" = ${options.priority}`);
+  if (options.completion === "in_progress") clauses.push(Prisma.sql`"status" = 'in_progress'`);
+  if (options.completion === "pending") clauses.push(Prisma.sql`"status" <> 'completed'`);
+  if (options.priority !== "all") clauses.push(Prisma.sql`"priority" = ${options.priority}`);
   if (options.excludeDate)
-    clauses.push(
-      Prisma.sql`("dueDate" IS NULL OR "dueDate" <> ${options.excludeDate})`,
-    );
-  if (options.group === "ungrouped")
-    clauses.push(Prisma.sql`"groupId" IS NULL`);
-  else if (options.group !== "all")
-    clauses.push(Prisma.sql`"groupId" = ${options.group}`);
+    clauses.push(Prisma.sql`("dueDate" IS NULL OR "dueDate" <> ${options.excludeDate})`);
+  if (options.group === "ungrouped") clauses.push(Prisma.sql`"groupId" IS NULL`);
+  else if (options.group !== "all") clauses.push(Prisma.sql`"groupId" = ${options.group}`);
   return { today, options, view, clauses };
 }
 export async function listTodos(userId: string, params: URLSearchParams) {
   const { today, options, clauses } = parseTodoScope(userId, params);
-  const page = Math.max(
-    1,
-    Math.min(100000, Math.floor(Number(params.get("page"))) || 1),
-  );
-  const limit = Math.max(
-    1,
-    Math.min(100, Math.floor(Number(params.get("limit"))) || 50),
-  );
+  const page = Math.max(1, Math.min(100000, Math.floor(Number(params.get("page"))) || 1));
+  const limit = Math.max(1, Math.min(100, Math.floor(Number(params.get("limit"))) || 50));
   const active: Prisma.PersonalTaskWhereInput = { userId, deletedAt: null };
   const sort = {
     priority: Prisma.sql`CASE WHEN "status"='completed' THEN 1 ELSE 0 END, CASE "priority" WHEN 'high' THEN 0 WHEN 'low' THEN 2 ELSE 1 END,"createdAt","id"`,
@@ -260,10 +217,7 @@ export async function trashTodosById(userId: string, ids: string[]) {
  * filters). Reuses listTodos' clause builder so the confirm count and the
  * deleted set always agree. Every clause already excludes deleted rows, so a
  * scope trash can never re-stamp one that is already in Trash. */
-export async function trashTodosByScope(
-  userId: string,
-  params: URLSearchParams,
-) {
+export async function trashTodosByScope(userId: string, params: URLSearchParams) {
   const { clauses } = parseTodoScope(userId, params);
   const rows = await database().$executeRaw(
     Prisma.sql`UPDATE "ssc_insight"."PersonalTask"
@@ -272,10 +226,7 @@ export async function trashTodosByScope(
   );
   return { count: rows };
 }
-export async function personalCalendar(
-  userId: string,
-  params: URLSearchParams,
-) {
+export async function personalCalendar(userId: string, params: URLSearchParams) {
   const range = todoCalendarRange.parse({
     from: params.get("from"),
     to: params.get("to"),
@@ -399,9 +350,7 @@ export async function todoDayLoad(
 }
 export async function applyTodos(userId: string, input: unknown) {
   const parsed = todoApplySchema.parse(input);
-  const hash = createHash("sha256")
-    .update(JSON.stringify(parsed.operations))
-    .digest("hex");
+  const hash = createHash("sha256").update(JSON.stringify(parsed.operations)).digest("hex");
   return database().$transaction(
     async (tx) => {
       const existing = await tx.todoMutation.findUnique({
@@ -417,8 +366,7 @@ export async function applyTodos(userId: string, input: unknown) {
       }
       const items = [];
       for (const op of parsed.operations) {
-        if (op.type === "create")
-          items.push(await createTodo(tx, userId, op.data));
+        if (op.type === "create") items.push(await createTodo(tx, userId, op.data));
         else
           items.push(
             await mutateTodo(

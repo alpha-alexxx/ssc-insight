@@ -100,9 +100,7 @@ test("the URL serializer round-trips through the parser", () => {
     sort: "occurrenceCount",
     dir: "asc",
   };
-  const parsed = parseErrorLogQuery(
-    Object.fromEntries(errorLogSearchParams(params).entries()),
-  );
+  const parsed = parseErrorLogQuery(Object.fromEntries(errorLogSearchParams(params).entries()));
   assert.deepEqual([...(parsed.type as string[])].sort(), ["api", "server"]);
   assert.equal(parsed.severity, "fatal");
   assert.equal(parsed.resolved, false);

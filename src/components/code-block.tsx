@@ -61,21 +61,33 @@ const KEYWORDS =
 const HASH_COMMENTS = /^(py|python|sh|bash|shell|zsh|yaml|yml|rb|ruby|toml|dockerfile|r|perl)$/i;
 
 function tokenize(line: string, hashComments: boolean): React.ReactNode[] {
-  const comment = hashComments ? String.raw`#.*$|\/\/.*$` : String.raw`\/\/.*$|\/\*.*?\*\/|<!--.*?-->`;
+  const comment = hashComments
+    ? String.raw`#.*$|\/\/.*$`
+    : String.raw`\/\/.*$|\/\*.*?\*\/|<!--.*?-->`;
   const re = new RegExp(
-    String.raw`(${comment})|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|` + "`(?:[^`\\\\]|\\\\.)*`?" + String.raw`)|(\b\d[\d_]*(?:\.\d+)?\b)|\b(${KEYWORDS})\b|([A-Za-z_$][\w$]*)(?=\()`,
-    "g"
+    String.raw`(${comment})|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|` +
+      "`(?:[^`\\\\]|\\\\.)*`?" +
+      String.raw`)|(\b\d[\d_]*(?:\.\d+)?\b)|\b(${KEYWORDS})\b|([A-Za-z_$][\w$]*)(?=\()`,
+    "g",
   );
   const out: React.ReactNode[] = [];
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(line))) {
     if (m.index > last) out.push(line.slice(last, m.index));
-    const tone = m[1] ? TONE.comment : m[2] ? TONE.string : m[3] ? TONE.number : m[4] ? TONE.keyword : TONE.call;
+    const tone = m[1]
+      ? TONE.comment
+      : m[2]
+        ? TONE.string
+        : m[3]
+          ? TONE.number
+          : m[4]
+            ? TONE.keyword
+            : TONE.call;
     out.push(
       <span key={m.index} className={tone}>
         {m[0]}
-      </span>
+      </span>,
     );
     last = m.index + m[0].length;
     if (m[0].length === 0) re.lastIndex++;
@@ -91,7 +103,11 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 export function CodeBlock({
   code,
@@ -126,7 +142,7 @@ export function CodeBlock({
   const hash = HASH_COMMENTS.test(language ?? "");
   const rendered = React.useMemo(
     () => lines.map((line) => (highlight ? tokenize(line, hash) : [line])),
-    [lines, highlight, hash]
+    [lines, highlight, hash],
   );
 
   const foldable = !streaming && collapseAfter > 0 && lines.length > collapseAfter + 3;
@@ -150,7 +166,11 @@ export function CodeBlock({
     wrapFrom.current = null;
     if (!body || from === null || reduced || foldable) return;
     const to = body.offsetHeight;
-    if (Math.abs(to - from) > 1) body.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 460, easing: EASE });
+    if (Math.abs(to - from) > 1)
+      body.animate([{ height: `${from}px` }, { height: `${to}px` }], {
+        duration: 460,
+        easing: EASE,
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wrap, reduced]);
 
@@ -184,7 +204,10 @@ export function CodeBlock({
   const gutter = String(lines.length).length;
 
   return (
-    <div className={`w-full overflow-hidden rounded-[16px] border border-border bg-background ${className}`} {...props}>
+    <div
+      className={`w-full overflow-hidden rounded-[16px] border border-border bg-background ${className}`}
+      {...props}
+    >
       <div className="flex h-10 items-center gap-2 border-b border-border/70 pl-3.5 pr-1.5">
         <span className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-muted-foreground">
           {filename ? (
@@ -193,7 +216,7 @@ export function CodeBlock({
               {language && <span className="ml-2 opacity-70">{language}</span>}
             </>
           ) : (
-            language ?? "code"
+            (language ?? "code")
           )}
         </span>
         <button
@@ -221,14 +244,22 @@ export function CodeBlock({
         />
         {onApply && (
           // Waits, faded, until the code has finished arriving.
-          <span className="inline-flex transition-opacity duration-300" style={{ opacity: streaming ? 0.4 : 1 }}>
+          <span
+            className="inline-flex transition-opacity duration-300"
+            style={{ opacity: streaming ? 0.4 : 1 }}
+          >
             <StatusButton
               size="sm"
               // Once applied it settles from a call to action into a quiet receipt.
               variant={apply === "success" ? "ghost" : "primary"}
               icon={<Icon name="cornerDownLeft" size={16} />}
               status={apply}
-              labels={{ idle: applyLabel, pending: "Applying", success: "Applied", error: "Try again" }}
+              labels={{
+                idle: applyLabel,
+                pending: "Applying",
+                success: "Applied",
+                error: "Try again",
+              }}
               disabled={streaming}
               onClick={runApply}
               className="disabled:pointer-events-none"
@@ -243,7 +274,11 @@ export function CodeBlock({
           className="overflow-hidden"
           style={{
             // Only foldable code gets a height cap (animated between its start and its full height).
-            maxHeight: foldable ? (folded ? PAD + collapseAfter * LINE : fullHeight || undefined) : undefined,
+            maxHeight: foldable
+              ? folded
+                ? PAD + collapseAfter * LINE
+                : fullHeight || undefined
+              : undefined,
             transition: reduced ? "none" : `max-height 460ms ${EASE}`,
           }}
         >
@@ -264,10 +299,15 @@ export function CodeBlock({
                       {i + 1}
                     </span>
                   )}
-                  <span className={`min-w-0 ${lineNumbers ? "pr-4" : "px-4"} ${wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre"}`}>
+                  <span
+                    className={`min-w-0 ${lineNumbers ? "pr-4" : "px-4"} ${wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre"}`}
+                  >
                     {tokens.length ? tokens : " "}
                     {streaming && i === rendered.length - 1 && (
-                      <span aria-hidden="true" className="ml-px inline-block h-[15px] w-[7px] translate-y-[3px] bg-foreground/60 animate-[ui-blink_1s_steps(1)_infinite]" />
+                      <span
+                        aria-hidden="true"
+                        className="ml-px inline-block h-[15px] w-[7px] translate-y-[3px] bg-foreground/60 animate-[ui-blink_1s_steps(1)_infinite]"
+                      />
                     )}
                   </span>
                 </span>
@@ -281,16 +321,34 @@ export function CodeBlock({
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent"
-            style={{ opacity: folded ? 1 : 0, transition: reduced ? "none" : `opacity 360ms ${EASE}` }}
+            style={{
+              opacity: folded ? 1 : 0,
+              transition: reduced ? "none" : `opacity 360ms ${EASE}`,
+            }}
           />
         )}
       </div>
 
       {foldable && (
         <div className="flex justify-center border-t border-border/60 py-1.5">
-          <button type="button" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} className={ACTION}>
-            <Icon name="chevronDown" size={16} className="transition-transform duration-300 motion-reduce:transition-none" style={{ transform: expanded ? "rotate(180deg)" : "none", transitionTimingFunction: EASE }} />
-            <TextMorph>{expanded ? "Show less" : `Show ${hidden} more line${hidden === 1 ? "" : "s"}`}</TextMorph>
+          <button
+            type="button"
+            onClick={() => setExpanded((e) => !e)}
+            aria-expanded={expanded}
+            className={ACTION}
+          >
+            <Icon
+              name="chevronDown"
+              size={16}
+              className="transition-transform duration-300 motion-reduce:transition-none"
+              style={{
+                transform: expanded ? "rotate(180deg)" : "none",
+                transitionTimingFunction: EASE,
+              }}
+            />
+            <TextMorph>
+              {expanded ? "Show less" : `Show ${hidden} more line${hidden === 1 ? "" : "s"}`}
+            </TextMorph>
           </button>
         </div>
       )}

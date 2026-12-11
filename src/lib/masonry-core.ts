@@ -43,11 +43,7 @@ export function masonryColumnCount(
 }
 
 /** Column width once `columnCount` columns divide `contentWidth` with `gap`. */
-export function masonryColumnWidth(
-  contentWidth: number,
-  columnCount: number,
-  gap: number,
-): number {
+export function masonryColumnWidth(contentWidth: number, columnCount: number, gap: number): number {
   const count = Math.max(1, Math.floor(columnCount));
   if (count === 1) return Math.max(0, contentWidth);
   return Math.max(0, (contentWidth - (count - 1) * gap) / count);

@@ -8,11 +8,7 @@ import { Skeleton } from "@/components/skeleton";
  */
 export default function DashboardLoading() {
   return (
-    <div
-      className="mx-auto w-full max-w-[1560px]"
-      aria-busy="true"
-      aria-live="polite"
-    >
+    <div className="mx-auto w-full max-w-[1560px]" aria-busy="true" aria-live="polite">
       <span className="sr-only" role="status">
         Loading…
       </span>

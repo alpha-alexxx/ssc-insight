@@ -11,10 +11,6 @@ export const runtime = "nodejs";
 export const GET = defineRoute<{ kind: string; id: string }>(
   { kind: "read" },
   async ({ params, user }) => ({
-    data: await getTrashDetail(
-      user.id,
-      kindSchema.parse(params.kind),
-      idSchema.parse(params.id),
-    ),
+    data: await getTrashDetail(user.id, kindSchema.parse(params.kind), idSchema.parse(params.id)),
   }),
 );

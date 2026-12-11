@@ -66,11 +66,20 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 // Formatting waits for hydration: the server and the hydrating render share one fixed locale, then the visitor's takes over.
 const subscribeNothing = () => () => {};
-const useHydrated = () => React.useSyncExternalStore(subscribeNothing, () => true, () => false);
+const useHydrated = () =>
+  React.useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
 
 function niceMax(value: number) {
   if (value <= 0) return 1;
@@ -221,7 +230,12 @@ export function CompareBars({
   React.useLayoutEffect(() => {
     const el = plotRef.current;
     if (!el) return;
-    const measure = () => setBox((b) => (b.width === el.offsetWidth && b.height === el.offsetHeight ? b : { width: el.offsetWidth, height: el.offsetHeight }));
+    const measure = () =>
+      setBox((b) =>
+        b.width === el.offsetWidth && b.height === el.offsetHeight
+          ? b
+          : { width: el.offsetWidth, height: el.offsetHeight },
+      );
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
@@ -261,7 +275,12 @@ export function CompareBars({
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!n) return;
     const from = active ?? n - 1;
-    const moves: Record<string, number> = { ArrowLeft: from - 1, ArrowRight: from + 1, Home: 0, End: n - 1 };
+    const moves: Record<string, number> = {
+      ArrowLeft: from - 1,
+      ArrowRight: from + 1,
+      Home: 0,
+      End: n - 1,
+    };
     if (e.key === "Escape") return setActive(null);
     if (!(e.key in moves)) return;
     e.preventDefault();
@@ -270,223 +289,338 @@ export function CompareBars({
   };
 
   const fmt = (v: number) => new Intl.NumberFormat(locale, format).format(v);
-  const pct = (v: number) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" }).format(v);
+  const pct = (v: number) =>
+    new Intl.NumberFormat(locale, {
+      style: "percent",
+      maximumFractionDigits: 1,
+      signDisplay: "exceptZero",
+    }).format(v);
   const shown = active !== null ? data[active] : null;
-  const shownChange = shown && shown.previous ? (shown.current - shown.previous) / shown.previous : 0;
+  const shownChange =
+    shown && shown.previous ? (shown.current - shown.previous) / shown.previous : 0;
   const slotPct = n ? 100 / n : 100;
   const single = Math.min(22, (box.width / Math.max(1, n)) * 0.6);
   const every = box.width && n ? Math.max(1, Math.ceil(34 / (box.width / n))) : 1;
 
   return (
-    <div ref={rootRef} className={`w-full rounded-[22px] bg-background shadow-[0_0_0_1px_var(--border)] ${className}`} {...props}>
+    <div
+      ref={rootRef}
+      className={`w-full rounded-[22px] bg-background shadow-[0_0_0_1px_var(--border)] ${className}`}
+      {...props}
+    >
       {/* Its natural width where the parent sizes to its content (a centred flex column), without forcing it on narrow screens. */}
-      <div aria-hidden="true" data-natural-width className="grid h-0" style={{ gridTemplateColumns: "minmax(0, 600px)" }} />
+      <div
+        aria-hidden="true"
+        data-natural-width
+        className="grid h-0"
+        style={{ gridTemplateColumns: "minmax(0, 600px)" }}
+      />
       <div className="@container w-full">
-      <div className="p-4 @md:p-5 [--plot:150px] @md:[--plot:180px]">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-[12px] text-muted-foreground @md:text-[13px]">{title}</p>
-          <button
-            type="button"
-            aria-pressed={on}
-            onClick={toggle}
-            className={`-my-1 inline-flex h-7 shrink-0 cursor-pointer items-center gap-2 rounded-full pl-2.5 pr-3 text-[12px] font-medium transition-[background-color,color,box-shadow,scale] duration-200 active:scale-[0.97] @md:text-[12.5px] ${FOCUS} ${
-              on
-                ? "bg-foreground/[0.06] text-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_18%,var(--border))]"
-                : "text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:text-foreground"
-            }`}
-            style={{ transitionTimingFunction: EASE }}
-          >
-            {/* Two bars that split when it's on: the chip is a small picture of what it does. */}
-            <span aria-hidden="true" className="relative h-3 w-3">
-              <span
-                className="absolute bottom-0 left-1/2 h-2 w-[5px] rounded-t-[1.5px] bg-foreground/30"
-                style={{ transform: on ? "translateX(-5px)" : "translateX(-50%)", opacity: on ? 1 : 0, transition: reduced ? "none" : `transform 380ms ${THROW}, opacity 200ms ${EASE}` }}
-              />
-              <span
-                className="absolute bottom-0 left-1/2 h-3 w-[5px] rounded-t-[1.5px]"
-                style={{
-                  background: "var(--chart-1, var(--primary))",
-                  transform: on ? "translateX(0px)" : "translateX(-50%)",
-                  transition: reduced ? "none" : `transform 380ms ${THROW}`,
-                }}
-              />
-            </span>
-            vs {previousLabel.toLowerCase()}
-          </button>
-        </div>
-        <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
-          <p className="text-[22px] font-medium leading-tight tracking-[-0.03em] text-foreground tabular-nums @md:text-[26px]">
-            <NumberRoll value={visible ? total : 0} format={format} locales={locale} duration={1000} />
-          </p>
-          {/* The change folds open beside the total while comparing. */}
-          <span
-            className="grid self-center"
-            style={{ gridTemplateColumns: on ? "1fr" : "0fr", opacity: on ? 1 : 0, transition: reduced ? "none" : `grid-template-columns 460ms ${EASE} ${on ? 120 : 0}ms, opacity 260ms ${EASE} ${on ? 200 : 0}ms` }}
-          >
-            <span className="min-w-0 [clip-path:inset(-4px_-2px)]">
-              <span
-                className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-px text-[11.5px] font-medium tabular-nums @md:text-[12.5px] ${
-                  up ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"
-                }`}
-              >
-                <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3" style={{ transform: up ? "none" : "rotate(180deg)" }}>
-                  <path d="M6 9.5V2.5M2.8 5.6 6 2.5l3.2 3.1" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                <NumberRoll value={on ? Math.abs(change) : 0} format={{ style: "percent", maximumFractionDigits: 1 }} locales={locale} duration={900} />
-              </span>
-            </span>
-          </span>
-        </div>
-        <p className="mt-0.5 text-[11.5px] text-muted-foreground @md:text-[12.5px]">
-          <TextMorph>{on ? `${currentLabel} against ${previousLabel.toLowerCase()}` : currentLabel}</TextMorph>
-        </p>
-
-        <div
-          ref={plotRef}
-          role="group"
-          tabIndex={0}
-          aria-label={`${title}, ${currentLabel}${on ? ` against ${previousLabel}` : ""}. Use the arrow keys to read each bar.`}
-          onKeyDown={onKeyDown}
-          onBlur={() => keyboard && (setActive(null), setKeyboard(false))}
-          onPointerMove={(e) => {
-            if (e.pointerType === "touch" && e.buttons === 0) return;
-            setKeyboard(false);
-            setActive(pointAt(e.clientX));
-          }}
-          onPointerDown={(e) => setActive(pointAt(e.clientX))}
-          onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
-          className={`relative mt-4 touch-pan-y select-none rounded-lg @md:mt-5 ${FOCUS}`}
-          style={{ height: `calc(var(--plot) + ${HEADROOM}px)` }}
-        >
-          <div aria-hidden="true" className="absolute inset-x-0 border-t border-dashed border-border" style={{ top: HEADROOM }} />
-          <div aria-hidden="true" className="absolute inset-x-0 border-t border-dashed border-border" style={{ top: HEADROOM + plotH / 2 }} />
-          {data.map((d, i) => {
-            const hc = (Math.max(0, d.current) / max) * plotH;
-            const hp = (Math.max(0, d.previous) / max) * plotH;
-            const gained = d.current > d.previous;
-            const dim = active !== null && active !== i;
-            return (
-              <div
-                key={d.key}
-                aria-hidden="true"
-                className="absolute inset-y-0"
-                style={{ left: `${i * slotPct}%`, width: `${slotPct}%`, opacity: dim ? 0.55 : 1, transition: reduced ? "none" : `opacity 200ms ${EASE}` }}
-              >
-                <div className="absolute inset-x-0 bottom-0 overflow-clip" style={{ height: visible ? plotH : 0, transition: reduced ? "none" : `height 640ms ${EASE} ${Math.min(i, 14) * 30}ms` }}>
-                  {/* The mark: each bar is a full-height column of 2px hairlines (a mask counted up from the baseline),
-                      faint where it's empty and lit as far as its value. Last period waits behind this one. */}
-                  <div
-                    ref={(el) => {
-                      prevRefs.current[i] = el;
-                    }}
-                    className="absolute bottom-0 left-1/2 origin-bottom"
-                    style={{ width: single, marginLeft: -single / 2, height: plotH, maskImage: RULE, WebkitMaskImage: RULE, willChange: "transform" }}
-                  >
-                    <div className="absolute inset-0 bg-foreground/[0.06]" />
-                    <div className="absolute inset-x-0 bottom-0 bg-foreground/[0.28]" style={{ height: Math.max(2, hp) }} />
-                  </div>
-                  {/* This period: the part over last period lights green; a shortfall lights the lines up to where last period reached, in red. */}
-                  <div
-                    ref={(el) => {
-                      curRefs.current[i] = el;
-                    }}
-                    className="absolute bottom-0 left-1/2"
-                    style={{ width: single, marginLeft: -single / 2, height: plotH, maskImage: RULE, WebkitMaskImage: RULE, willChange: "transform" }}
-                  >
-                    <div className="absolute inset-0 bg-foreground/[0.06]" />
-                    {!gained && hp - hc > 0.5 && (
-                      <div
-                        ref={(el) => {
-                          lossRefs.current[i] = el;
-                        }}
-                        className="absolute inset-x-0 bg-destructive/45"
-                        style={{ bottom: hc, height: hp - hc, opacity: 0 }}
-                      />
-                    )}
-                    <div className="absolute inset-x-0 bottom-0 overflow-clip" style={{ height: Math.max(2, hc), background: "var(--chart-1, var(--primary))" }}>
-                      {gained && (
-                        <div
-                          ref={(el) => {
-                            gainRefs.current[i] = el;
-                          }}
-                          className="absolute inset-x-0 top-0 bg-success"
-                          style={{ height: Math.max(0, hc - hp), opacity: 0 }}
-                        />
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <span
-                  className="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10.5px] leading-4 text-muted-foreground"
-                  style={{ opacity: (n - 1 - i) % every === 0 ? 1 : 0 }}
-                >
-                  {d.label}
-                </span>
-              </div>
-            );
-          })}
-          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 border-t border-border" />
-
-          {/* The readout: this period, and when comparing, the one before and the change. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 flex h-[24px] -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-background px-2.5 text-[11.5px] shadow-[0_0_0_1px_var(--border)]"
-            style={{
-              left: active !== null ? `clamp(90px, ${(active + 0.5) * slotPct}%, calc(100% - 90px))` : "50%",
-              opacity: shown ? 1 : 0,
-              scale: shown ? "1" : "0.94",
-              transition: reduced ? "none" : `left 380ms ${THROW}, opacity 200ms ${EASE}, scale 260ms ${EASE}`,
-            }}
-          >
-            <span className="text-muted-foreground">
-              {shown ? (shown.title ?? shown.label) : " "}
-            </span>
-            <span className="font-medium tabular-nums text-foreground">
-              {shown ? fmt(shown.current) : " "}
-            </span>
-            <span
-              className="grid"
-              style={{ gridTemplateColumns: on ? "1fr" : "0fr", opacity: on ? 1 : 0, transition: reduced ? "none" : `grid-template-columns 380ms ${EASE}, opacity 220ms ${EASE}` }}
+        <div className="p-4 @md:p-5 [--plot:150px] @md:[--plot:180px]">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[12px] text-muted-foreground @md:text-[13px]">{title}</p>
+            <button
+              type="button"
+              aria-pressed={on}
+              onClick={toggle}
+              className={`-my-1 inline-flex h-7 shrink-0 cursor-pointer items-center gap-2 rounded-full pl-2.5 pr-3 text-[12px] font-medium transition-[background-color,color,box-shadow,scale] duration-200 active:scale-[0.97] @md:text-[12.5px] ${FOCUS} ${
+                on
+                  ? "bg-foreground/[0.06] text-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_18%,var(--border))]"
+                  : "text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:text-foreground"
+              }`}
+              style={{ transitionTimingFunction: EASE }}
             >
-              <span className="flex min-w-0 items-center gap-1.5 [clip-path:inset(-4px_-2px)]">
-                <span className="pl-0.5 text-muted-foreground">vs</span>
-                <span className="tabular-nums text-muted-foreground">
-                  {shown ? fmt(shown.previous) : " "}
-                </span>
-                <span className={`font-medium tabular-nums ${shownChange >= 0 ? "text-success" : "text-destructive"}`}>
-                  {pct(shownChange)}
+              {/* Two bars that split when it's on: the chip is a small picture of what it does. */}
+              <span aria-hidden="true" className="relative h-3 w-3">
+                <span
+                  className="absolute bottom-0 left-1/2 h-2 w-[5px] rounded-t-[1.5px] bg-foreground/30"
+                  style={{
+                    transform: on ? "translateX(-5px)" : "translateX(-50%)",
+                    opacity: on ? 1 : 0,
+                    transition: reduced
+                      ? "none"
+                      : `transform 380ms ${THROW}, opacity 200ms ${EASE}`,
+                  }}
+                />
+                <span
+                  className="absolute bottom-0 left-1/2 h-3 w-[5px] rounded-t-[1.5px]"
+                  style={{
+                    background: "var(--chart-1, var(--primary))",
+                    transform: on ? "translateX(0px)" : "translateX(-50%)",
+                    transition: reduced ? "none" : `transform 380ms ${THROW}`,
+                  }}
+                />
+              </span>
+              vs {previousLabel.toLowerCase()}
+            </button>
+          </div>
+          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+            <p className="text-[22px] font-medium leading-tight tracking-[-0.03em] text-foreground tabular-nums @md:text-[26px]">
+              <NumberRoll
+                value={visible ? total : 0}
+                format={format}
+                locales={locale}
+                duration={1000}
+              />
+            </p>
+            {/* The change folds open beside the total while comparing. */}
+            <span
+              className="grid self-center"
+              style={{
+                gridTemplateColumns: on ? "1fr" : "0fr",
+                opacity: on ? 1 : 0,
+                transition: reduced
+                  ? "none"
+                  : `grid-template-columns 460ms ${EASE} ${on ? 120 : 0}ms, opacity 260ms ${EASE} ${on ? 200 : 0}ms`,
+              }}
+            >
+              <span className="min-w-0 [clip-path:inset(-4px_-2px)]">
+                <span
+                  className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-px text-[11.5px] font-medium tabular-nums @md:text-[12.5px] ${
+                    up ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"
+                  }`}
+                >
+                  <svg
+                    viewBox="0 0 12 12"
+                    aria-hidden="true"
+                    className="size-3"
+                    style={{ transform: up ? "none" : "rotate(180deg)" }}
+                  >
+                    <path
+                      d="M6 9.5V2.5M2.8 5.6 6 2.5l3.2 3.1"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <NumberRoll
+                    value={on ? Math.abs(change) : 0}
+                    format={{ style: "percent", maximumFractionDigits: 1 }}
+                    locales={locale}
+                    duration={900}
+                  />
                 </span>
               </span>
             </span>
           </div>
-        </div>
-        <div aria-hidden="true" className="h-5" />
+          <p className="mt-0.5 text-[11.5px] text-muted-foreground @md:text-[12.5px]">
+            <TextMorph>
+              {on ? `${currentLabel} against ${previousLabel.toLowerCase()}` : currentLabel}
+            </TextMorph>
+          </p>
 
-        <p aria-live="polite" className="sr-only">
-          {keyboard && shown ? `${shown.title ?? shown.label}: ${fmt(shown.current)}${on ? `, ${previousLabel} ${fmt(shown.previous)}, ${pct(shownChange)}` : ""}` : ""}
-        </p>
-        <div className="sr-only"><table>
-          <caption>
-            {title}: {currentLabel} {fmt(total)}, {previousLabel} {fmt(before)}, {pct(change)}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Day</th>
-              <th scope="col">{currentLabel}</th>
-              <th scope="col">{previousLabel}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((d) => (
-              <tr key={d.key}>
-                <th scope="row">{d.title ?? d.label}</th>
-                <td>{fmt(d.current)}</td>
-                <td>{fmt(d.previous)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>
-      </div>
+          <div
+            ref={plotRef}
+            role="group"
+            tabIndex={0}
+            aria-label={`${title}, ${currentLabel}${on ? ` against ${previousLabel}` : ""}. Use the arrow keys to read each bar.`}
+            onKeyDown={onKeyDown}
+            onBlur={() => keyboard && (setActive(null), setKeyboard(false))}
+            onPointerMove={(e) => {
+              if (e.pointerType === "touch" && e.buttons === 0) return;
+              setKeyboard(false);
+              setActive(pointAt(e.clientX));
+            }}
+            onPointerDown={(e) => setActive(pointAt(e.clientX))}
+            onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
+            className={`relative mt-4 touch-pan-y select-none rounded-lg @md:mt-5 ${FOCUS}`}
+            style={{ height: `calc(var(--plot) + ${HEADROOM}px)` }}
+          >
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 border-t border-dashed border-border"
+              style={{ top: HEADROOM }}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 border-t border-dashed border-border"
+              style={{ top: HEADROOM + plotH / 2 }}
+            />
+            {data.map((d, i) => {
+              const hc = (Math.max(0, d.current) / max) * plotH;
+              const hp = (Math.max(0, d.previous) / max) * plotH;
+              const gained = d.current > d.previous;
+              const dim = active !== null && active !== i;
+              return (
+                <div
+                  key={d.key}
+                  aria-hidden="true"
+                  className="absolute inset-y-0"
+                  style={{
+                    left: `${i * slotPct}%`,
+                    width: `${slotPct}%`,
+                    opacity: dim ? 0.55 : 1,
+                    transition: reduced ? "none" : `opacity 200ms ${EASE}`,
+                  }}
+                >
+                  <div
+                    className="absolute inset-x-0 bottom-0 overflow-clip"
+                    style={{
+                      height: visible ? plotH : 0,
+                      transition: reduced
+                        ? "none"
+                        : `height 640ms ${EASE} ${Math.min(i, 14) * 30}ms`,
+                    }}
+                  >
+                    {/* The mark: each bar is a full-height column of 2px hairlines (a mask counted up from the baseline),
+                      faint where it's empty and lit as far as its value. Last period waits behind this one. */}
+                    <div
+                      ref={(el) => {
+                        prevRefs.current[i] = el;
+                      }}
+                      className="absolute bottom-0 left-1/2 origin-bottom"
+                      style={{
+                        width: single,
+                        marginLeft: -single / 2,
+                        height: plotH,
+                        maskImage: RULE,
+                        WebkitMaskImage: RULE,
+                        willChange: "transform",
+                      }}
+                    >
+                      <div className="absolute inset-0 bg-foreground/[0.06]" />
+                      <div
+                        className="absolute inset-x-0 bottom-0 bg-foreground/[0.28]"
+                        style={{ height: Math.max(2, hp) }}
+                      />
+                    </div>
+                    {/* This period: the part over last period lights green; a shortfall lights the lines up to where last period reached, in red. */}
+                    <div
+                      ref={(el) => {
+                        curRefs.current[i] = el;
+                      }}
+                      className="absolute bottom-0 left-1/2"
+                      style={{
+                        width: single,
+                        marginLeft: -single / 2,
+                        height: plotH,
+                        maskImage: RULE,
+                        WebkitMaskImage: RULE,
+                        willChange: "transform",
+                      }}
+                    >
+                      <div className="absolute inset-0 bg-foreground/[0.06]" />
+                      {!gained && hp - hc > 0.5 && (
+                        <div
+                          ref={(el) => {
+                            lossRefs.current[i] = el;
+                          }}
+                          className="absolute inset-x-0 bg-destructive/45"
+                          style={{ bottom: hc, height: hp - hc, opacity: 0 }}
+                        />
+                      )}
+                      <div
+                        className="absolute inset-x-0 bottom-0 overflow-clip"
+                        style={{
+                          height: Math.max(2, hc),
+                          background: "var(--chart-1, var(--primary))",
+                        }}
+                      >
+                        {gained && (
+                          <div
+                            ref={(el) => {
+                              gainRefs.current[i] = el;
+                            }}
+                            className="absolute inset-x-0 top-0 bg-success"
+                            style={{ height: Math.max(0, hc - hp), opacity: 0 }}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    className="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10.5px] leading-4 text-muted-foreground"
+                    style={{ opacity: (n - 1 - i) % every === 0 ? 1 : 0 }}
+                  >
+                    {d.label}
+                  </span>
+                </div>
+              );
+            })}
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 bottom-0 border-t border-border"
+            />
+
+            {/* The readout: this period, and when comparing, the one before and the change. */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 flex h-[24px] -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-background px-2.5 text-[11.5px] shadow-[0_0_0_1px_var(--border)]"
+              style={{
+                left:
+                  active !== null
+                    ? `clamp(90px, ${(active + 0.5) * slotPct}%, calc(100% - 90px))`
+                    : "50%",
+                opacity: shown ? 1 : 0,
+                scale: shown ? "1" : "0.94",
+                transition: reduced
+                  ? "none"
+                  : `left 380ms ${THROW}, opacity 200ms ${EASE}, scale 260ms ${EASE}`,
+              }}
+            >
+              <span className="text-muted-foreground">
+                {shown ? (shown.title ?? shown.label) : " "}
+              </span>
+              <span className="font-medium tabular-nums text-foreground">
+                {shown ? fmt(shown.current) : " "}
+              </span>
+              <span
+                className="grid"
+                style={{
+                  gridTemplateColumns: on ? "1fr" : "0fr",
+                  opacity: on ? 1 : 0,
+                  transition: reduced
+                    ? "none"
+                    : `grid-template-columns 380ms ${EASE}, opacity 220ms ${EASE}`,
+                }}
+              >
+                <span className="flex min-w-0 items-center gap-1.5 [clip-path:inset(-4px_-2px)]">
+                  <span className="pl-0.5 text-muted-foreground">vs</span>
+                  <span className="tabular-nums text-muted-foreground">
+                    {shown ? fmt(shown.previous) : " "}
+                  </span>
+                  <span
+                    className={`font-medium tabular-nums ${shownChange >= 0 ? "text-success" : "text-destructive"}`}
+                  >
+                    {pct(shownChange)}
+                  </span>
+                </span>
+              </span>
+            </div>
+          </div>
+          <div aria-hidden="true" className="h-5" />
+
+          <p aria-live="polite" className="sr-only">
+            {keyboard && shown
+              ? `${shown.title ?? shown.label}: ${fmt(shown.current)}${on ? `, ${previousLabel} ${fmt(shown.previous)}, ${pct(shownChange)}` : ""}`
+              : ""}
+          </p>
+          <div className="sr-only">
+            <table>
+              <caption>
+                {title}: {currentLabel} {fmt(total)}, {previousLabel} {fmt(before)}, {pct(change)}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Day</th>
+                  <th scope="col">{currentLabel}</th>
+                  <th scope="col">{previousLabel}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.map((d) => (
+                  <tr key={d.key}>
+                    <th scope="row">{d.title ?? d.label}</th>
+                    <td>{fmt(d.current)}</td>
+                    <td>{fmt(d.previous)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -27,15 +27,8 @@ import { resolveStorageUrl } from "../src/lib/storage/view-state";
 
 test("filter tokens keep catalog order, dedupe, and drop junk", () => {
   // Input order is deliberately backwards: the canonical form is the catalog's.
-  assert.deepEqual(filterTokens("pdf,documents,pdf,archive"), [
-    "documents",
-    "pdf",
-    "archive",
-  ]);
-  assert.deepEqual(filterTokens(" Images , images , IMAGE "), [
-    "images",
-    "image",
-  ]);
+  assert.deepEqual(filterTokens("pdf,documents,pdf,archive"), ["documents", "pdf", "archive"]);
+  assert.deepEqual(filterTokens(" Images , images , IMAGE "), ["images", "image"]);
   assert.deepEqual(filterTokens("nonsense,,pdfx"), []);
   assert.deepEqual(filterTokens(null), []);
   assert.deepEqual(filterTokens(undefined), []);
@@ -164,10 +157,10 @@ test("listing scope: All spans the library, a folder lists its own level", () =>
     folder: null,
     everywhere: true,
   });
-  assert.deepEqual(
-    listingScope({ view: "folder", folder: "f1", kind: "all" }),
-    { folder: "f1", everywhere: false },
-  );
+  assert.deepEqual(listingScope({ view: "folder", folder: "f1", kind: "all" }), {
+    folder: "f1",
+    everywhere: false,
+  });
   // The overview reads the root listing, which is the one carrying the summary.
   assert.deepEqual(listingScope({ view: "overview", folder: null, kind: "all" }), {
     folder: null,

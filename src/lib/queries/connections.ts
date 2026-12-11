@@ -33,8 +33,7 @@ export const connectionKeys = {
 export const connectionsQueryOptions = queryOptions({
   queryKey: connectionKeys.list(),
   staleTime: 30_000,
-  queryFn: ({ signal }) =>
-    api<ConnectionsResponse>("/api/connections", { signal }),
+  queryFn: ({ signal }) => api<ConnectionsResponse>("/api/connections", { signal }),
 });
 
 export function createConnectionRequest(input: {

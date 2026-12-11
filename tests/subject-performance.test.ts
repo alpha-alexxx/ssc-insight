@@ -7,11 +7,7 @@ import {
   targetMarks,
   targetPercentage,
 } from "../src/lib/analytics";
-import {
-  attemptSchemaFor,
-  type Attempt,
-  type SubjectResult,
-} from "../src/lib/domain";
+import { attemptSchemaFor, type Attempt, type SubjectResult } from "../src/lib/domain";
 import { T2, MARKING } from "./fixtures/exam";
 
 const attemptSchema = attemptSchemaFor(T2);
@@ -73,13 +69,9 @@ function attempt(
     ...extra,
   };
 }
-const full = attempt(
-  "full",
-  "full",
-  [quant, reasoning, english, ga],
-  "2026-10-05T00:00:00.000Z",
-  { percentile: 65.59 },
-);
+const full = attempt("full", "full", [quant, reasoning, english, ga], "2026-10-05T00:00:00.000Z", {
+  percentile: 65.59,
+});
 const section1 = attempt(
   "section1",
   "sectional",
@@ -94,12 +86,7 @@ const subject = attempt(
   "2026-10-09T00:00:00.000Z",
   { percentile: 88 },
 );
-const section2 = attempt(
-  "section2",
-  "sectional",
-  [english, ga],
-  "2026-10-11T00:00:00.000Z",
-);
+const section2 = attempt("section2", "sectional", [english, ga], "2026-10-11T00:00:00.000Z");
 const all = [section2, subject, full, section1];
 
 test("full scope uses only persisted full mocks exactly once", () => {
@@ -107,9 +94,7 @@ test("full scope uses only persisted full mocks exactly once", () => {
   assert.equal(stats.sourceAttemptCount, 1);
   assert.deepEqual(stats.sourceAttemptIds, ["full"]);
   assert.equal(stats.pointCount, 1);
-  assert.deepEqual(stats.trend.series, [
-    { id: "full", label: "Full mocks", pointCount: 1 },
-  ]);
+  assert.deepEqual(stats.trend.series, [{ id: "full", label: "Full mocks", pointCount: 1 }]);
   assert.equal(stats.trend.points[0].score, 245);
   assert.equal(stats.trend.points[0].maxScore, 390);
   assert.equal(stats.trend.points[0].percentage, (245 / 390) * 100);
@@ -198,9 +183,7 @@ test("sectional scope derives two sections from full mocks and never re-derives 
       ["section2", 2],
     ],
   );
-  const section1Points = stats.trend.points.filter(
-    (point) => point.seriesId === "section1",
-  );
+  const section1Points = stats.trend.points.filter((point) => point.seriesId === "section1");
   assert.deepEqual(
     section1Points.map((point) => [point.sourceAttemptId, point.score]),
     [
@@ -214,19 +197,14 @@ test("sectional scope derives two sections from full mocks and never re-derives 
   );
   assert.equal(stats.pointCount, 4);
   assert.equal(stats.sourceAttemptCount, 3);
-  const section2Point = stats.trend.points.find(
-    (point) => point.seriesId === "section2",
-  )!;
+  const section2Point = stats.trend.points.find((point) => point.seriesId === "section2")!;
   assert.equal(section2Point.score, 103 + 36);
   assert.equal(section2Point.maxScore, 210);
   assert.deepEqual(
     stats.deepDive?.map((subject) => subject.id),
     ["quant", "reasoning", "english", "ga"],
   );
-  assert.equal(
-    stats.deepDive?.find((subject) => subject.id === "quant")?.count,
-    2,
-  );
+  assert.equal(stats.deepDive?.find((subject) => subject.id === "quant")?.count, 2);
   const section1Stack = stats.radial.find((row) => row.id === "section1")!;
   assert.equal(section1Stack.score, 226);
   assert.equal(section1Stack.maxScore, 360);
@@ -245,9 +223,7 @@ test("all scope counts each persisted attempt once and compares by percentage", 
   const stats = analyze(all, "all");
   assert.equal(stats.sourceAttemptCount, 4);
   assert.equal(stats.pointCount, 4);
-  assert.deepEqual(stats.trend.series, [
-    { id: "all", label: "All mocks", pointCount: 4 },
-  ]);
+  assert.deepEqual(stats.trend.series, [{ id: "all", label: "All mocks", pointCount: 4 }]);
   assert.deepEqual(
     stats.trend.points.map((point) => point.sourceAttemptId),
     ["full", "section1", "subject", "section2"],
@@ -313,18 +289,14 @@ test("radial percentiles average only genuine saved attempts", () => {
   assert.equal(quantStack.percentile, 70);
   assert.equal(quantStack.percentileCount, 2);
   assert.equal(quantStack.centerMetric, "percentile");
-  assert.equal(
-    subjectStats.radial.find((row) => row.id === "reasoning")?.percentile,
-    null,
-  );
+  assert.equal(subjectStats.radial.find((row) => row.id === "reasoning")?.percentile, null);
 });
 
 test("where you stand is identical on every tab and only global filters change it", () => {
   const profiles = (["full", "subject", "sectional", "all"] as const).map(
     (scope) => analyze(all, scope).whereYouStand,
   );
-  for (const profile of profiles.slice(1))
-    assert.deepEqual(profile, profiles[0]);
+  for (const profile of profiles.slice(1)) assert.deepEqual(profile, profiles[0]);
   assert.deepEqual(
     profiles[0].map((row) => [row.subjectId, row.averagePercentage]),
     [
@@ -341,21 +313,14 @@ test("where you stand is identical on every tab and only global filters change i
     platform: ["Testbook"],
   });
   const filtered = analyze(scoped, "full").whereYouStand;
-  assert.equal(
-    filtered.find((row) => row.subjectId === "quant")?.resultCount,
-    2,
-  );
-  assert.deepEqual(
-    analyze([], "full").whereYouStand,
-    buildWhereYouStand([]),
-  );
+  assert.equal(filtered.find((row) => row.subjectId === "quant")?.resultCount, 2);
+  assert.deepEqual(analyze([], "full").whereYouStand, buildWhereYouStand([]));
   assert.deepEqual(analyze([], "full").radial, []);
   assert.deepEqual(analyze([], "all").deepDive, []);
   assert.equal(analyze([], "all").summary.averagePercentage, null);
   assert.equal(
-    analyze(all, "full").whereYouStand.find(
-      (row) => row.subjectId === "computer",
-    )?.averagePercentage,
+    analyze(all, "full").whereYouStand.find((row) => row.subjectId === "computer")
+      ?.averagePercentage,
     null,
   );
 });
@@ -380,16 +345,12 @@ test("full-derived sections ignore parent overrides and copy neither rank nor sp
     },
   );
   const stats = analyze([overridden], "sectional");
-  const section1Point = stats.trend.points.find(
-    (point) => point.seriesId === "section1",
-  )!;
+  const section1Point = stats.trend.points.find((point) => point.seriesId === "section1")!;
   assert.equal(section1Point.score, 60 + 70);
   assert.equal(section1Point.timeSeconds, null);
   assert.equal(section1Point.rank, null);
   assert.equal(section1Point.percentile, null);
-  const section2Point = stats.trend.points.find(
-    (point) => point.seriesId === "section2",
-  )!;
+  const section2Point = stats.trend.points.find((point) => point.seriesId === "section2")!;
   assert.equal(section2Point.score, 103 + 36);
   assert.equal(section2Point.timeSeconds, 2100 + 600);
   assert.equal(section2Point.rank, null);
@@ -406,8 +367,7 @@ test("negative subject scores stay in summaries while radar geometry can clamp",
   assert.equal(stats.trend.points[0].score, -5);
   assert.ok(stats.trend.points[0].percentage < 0);
   assert.equal(
-    stats.whereYouStand.find((row) => row.subjectId === "quant")
-      ?.averagePercentage,
+    stats.whereYouStand.find((row) => row.subjectId === "quant")?.averagePercentage,
     (-5 / 30) * 100,
   );
   assert.equal(stats.radial[0].correctPercentage, 0);
@@ -447,10 +407,7 @@ test("target trend averages dated scope snapshots", () => {
   assert.equal(stats.target.snapshots.length, 1);
   const snapshot = stats.target.snapshots[0];
   assert.equal(snapshot.pointCount, 2);
-  assert.equal(
-    snapshot.percentage,
-    ((200 / 390) * 100 + (300 / 390) * 100) / 2,
-  );
+  assert.equal(snapshot.percentage, ((200 / 390) * 100 + (300 / 390) * 100) / 2);
   assert.equal(stats.summary.latestSnapshotPercentage, snapshot.percentage);
   assert.equal(stats.summary.previousSnapshotPercentage, null);
 });
@@ -475,15 +432,9 @@ test("trend ordering follows the attempt date, not the recorded timestamp", () =
   const stats = analyze([attemptedLater, attemptedEarlier], "full");
   assert.deepEqual(
     stats.trend.points.map((point) => point.date),
-    [
-      attemptedEarlier.completedAt,
-      attemptedLater.completedAt,
-    ],
+    [attemptedEarlier.completedAt, attemptedLater.completedAt],
   );
-  assert.equal(
-    stats.target.snapshots.at(-1)?.percentage,
-    (300 / 390) * 100,
-  );
+  assert.equal(stats.target.snapshots.at(-1)?.percentage, (300 / 390) * 100);
 });
 
 test("sectional groups contribute only to their own subjects; missing subjects never add zero points", () => {

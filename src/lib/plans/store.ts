@@ -126,11 +126,7 @@ export async function ownedPlan(userId: string, planId: string): Promise<PlanVie
   return toPlanView(row);
 }
 
-function itemCreateData(
-  input: PlanCreateInput["items"][number],
-  position: number,
-  userId: string,
-) {
+function itemCreateData(input: PlanCreateInput["items"][number], position: number, userId: string) {
   return {
     userId,
     date: input.date,
@@ -148,10 +144,7 @@ function itemCreateData(
   };
 }
 
-export async function createPlan(
-  userId: string,
-  input: PlanCreateInput,
-): Promise<PlanView> {
+export async function createPlan(userId: string, input: PlanCreateInput): Promise<PlanView> {
   const range = planRangeFromItems(input.items);
   if (!range) throw new RequestError("Add at least one item.", 400);
   const source: PlanSource = input.sourceLabel ? "import" : "manual";
@@ -174,9 +167,7 @@ export async function createPlan(
         startDate: range.startDate,
         endDate: range.endDate,
         items: {
-          create: input.items.map((item, index) =>
-            itemCreateData(item, index, userId),
-          ),
+          create: input.items.map((item, index) => itemCreateData(item, index, userId)),
         },
       },
       include: { items: { select: ITEM_SELECT } },
@@ -254,10 +245,7 @@ export async function appendItems(
 
     const existing = await tx.planItem.count({ where: { planId } });
     if (existing + input.items.length > PLAN_LIMITS.itemsPerPlan)
-      throw new RequestError(
-        `A plan can hold up to ${PLAN_LIMITS.itemsPerPlan} items.`,
-        409,
-      );
+      throw new RequestError(`A plan can hold up to ${PLAN_LIMITS.itemsPerPlan} items.`, 409);
 
     const top = await tx.planItem.aggregate({
       where: { planId },
@@ -290,8 +278,7 @@ export async function updateItem(
   const data: Record<string, unknown> = {};
   if (patch.date !== undefined) data.date = patch.date;
   if (patch.startMinute !== undefined) data.startMinute = patch.startMinute ?? null;
-  if (patch.durationMinutes !== undefined)
-    data.durationMinutes = patch.durationMinutes ?? null;
+  if (patch.durationMinutes !== undefined) data.durationMinutes = patch.durationMinutes ?? null;
   if (patch.title !== undefined) data.title = patch.title;
   if (patch.kind !== undefined) data.kind = patch.kind;
   if (patch.subject !== undefined) data.subject = patch.subject ?? null;
@@ -312,8 +299,7 @@ export async function updateItem(
       data,
       select: ITEM_SELECT,
     });
-    if (patch.date !== undefined && patch.date !== existing.date)
-      await refreshRange(tx, planId);
+    if (patch.date !== undefined && patch.date !== existing.date) await refreshRange(tx, planId);
     return toItemView(row);
   });
 }

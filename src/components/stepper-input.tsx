@@ -46,7 +46,11 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 function MinusIcon({ className = "size-3.5" }: { className?: string }) {
   return (
@@ -74,7 +78,7 @@ const shake = (el: HTMLElement | null, reduced: boolean) => {
       { transform: "translateX(-1.5px)" },
       { transform: "none" },
     ],
-    { duration: 280, easing: "ease-out", composite: "add" }
+    { duration: 280, easing: "ease-out", composite: "add" },
   );
 };
 
@@ -123,7 +127,7 @@ export function StepperInput({
       }
       return Math.min(max, Math.max(min, rounded));
     },
-    [min, max, step]
+    [min, max, step],
   );
 
   const updateVal = React.useCallback(
@@ -139,7 +143,7 @@ export function StepperInput({
       onValueChange?.(next);
       return true;
     },
-    [clamp, currentVal, isControlled, onValueChange, reduced]
+    [clamp, currentVal, isControlled, onValueChange, reduced],
   );
 
   const stopHold = React.useCallback(() => {
@@ -158,7 +162,7 @@ export function StepperInput({
       const delta = step * multiplier * dir;
       return updateVal(currentVal + delta);
     },
-    [currentVal, step, updateVal]
+    [currentVal, step, updateVal],
   );
 
   const startHold = React.useCallback(
@@ -183,7 +187,7 @@ export function StepperInput({
             mult = Math.max(1, Math.round(effectiveLargeStep / step));
             intervalTime = 30;
           } else if (elapsed > 1200) {
-            mult = Math.max(1, Math.round((effectiveLargeStep / step) / 2));
+            mult = Math.max(1, Math.round(effectiveLargeStep / step / 2));
             intervalTime = 55;
           }
 
@@ -198,13 +202,12 @@ export function StepperInput({
         tick();
       }, 300);
     },
-    [disabled, effectiveLargeStep, step, stepDelta, stopHold]
+    [disabled, effectiveLargeStep, step, stepDelta, stopHold],
   );
 
   React.useEffect(() => {
     return () => stopHold();
   }, [stopHold]);
-
 
   const commitEdit = React.useCallback(() => {
     setEditing(false);

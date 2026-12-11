@@ -19,12 +19,7 @@ const ascii = (text: string) => new TextEncoder().encode(text);
 
 const PNG = bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0);
 const JPEG = bytes(0xff, 0xd8, 0xff, 0xe0, 0, 0);
-const WEBP = new Uint8Array([
-  ...ascii("RIFF"),
-  0, 0, 0, 0,
-  ...ascii("WEBP"),
-  0,
-]);
+const WEBP = new Uint8Array([...ascii("RIFF"), 0, 0, 0, 0, ...ascii("WEBP"), 0]);
 const PDF = ascii("%PDF-1.7\n");
 const ZIP = bytes(0x50, 0x4b, 0x03, 0x04, 0, 0);
 
@@ -145,7 +140,7 @@ test("file names are made safe, bounded and never empty", () => {
   assert.equal(sanitiseFileName("mock scorecard.png"), "mock scorecard.png");
   // Path separators and shell-ish characters become spaces, not a traversal.
   assert.equal(sanitiseFileName("../../etc/passwd"), "etc passwd");
-  assert.equal(sanitiseFileName("a\\b:c*d?e\"f<g>h|i"), "a b c d e f g h i");
+  assert.equal(sanitiseFileName('a\\b:c*d?e"f<g>h|i'), "a b c d e f g h i");
   // The shared character policy strips control, bidi and zero-width marks, and
   // a name that was nothing but those marks has no leading dot left to keep.
   assert.equal(sanitiseFileName("sc\u202Eore.png"), "score.png");

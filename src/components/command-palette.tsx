@@ -164,8 +164,7 @@ function rank(items: CommandItem[], query: string): Row[] {
     const marks = match(item.label, q);
     if (marks) {
       const contiguous =
-        marks.length > 1 &&
-        marks[marks.length - 1] - marks[0] === marks.length - 1;
+        marks.length > 1 && marks[marks.length - 1] - marks[0] === marks.length - 1;
       const start = marks[0] ?? 0;
       const wordStart = start === 0 || item.label[start - 1] === " ";
       const score =
@@ -218,12 +217,7 @@ function SearchIcon({ className = "" }: { className?: string }) {
       className={`size-4 shrink-0 ${className}`}
     >
       <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
-      <path
-        d="m10.5 10.5 3 3"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
+      <path d="m10.5 10.5 3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -233,9 +227,7 @@ function PillFace({ label, keys }: { label: string; keys: string[] }) {
   return (
     <>
       <SearchIcon />
-      <span className="min-w-0 flex-1 truncate pr-2 text-left sm:flex-none sm:pr-6">
-        {label}
-      </span>
+      <span className="min-w-0 flex-1 truncate pr-2 text-left sm:flex-none sm:pr-6">{label}</span>
       {keys.length > 0 && (
         <span className="hidden items-center gap-0.5 sm:flex">
           {keys.map((k) => (
@@ -260,8 +252,7 @@ function Check({ drawn, reduced }: { drawn: boolean; reduced: boolean }) {
         strokeDasharray={1}
         style={{
           strokeDashoffset: drawn ? 0 : 1,
-          transition:
-            drawn && !reduced ? `stroke-dashoffset 360ms ${EASE} 80ms` : "none",
+          transition: drawn && !reduced ? `stroke-dashoffset 360ms ${EASE} 80ms` : "none",
         }}
       />
     </svg>
@@ -347,10 +338,7 @@ function PaletteRow({
           )}
           {/* The right edge: shortcut or chevron, which blurs into a spinner and then a check while it runs. */}
           <span className="relative ml-auto flex h-5 shrink-0 items-center justify-end">
-            <span
-              className="flex items-center gap-1"
-              style={swap(!state, reduced)}
-            >
+            <span className="flex items-center gap-1" style={swap(!state, reduced)}>
               {item.items ? (
                 <svg
                   aria-hidden="true"
@@ -436,9 +424,7 @@ function Results({
             if (rowRefs) rowRefs.current[i] = el;
           }}
           heading={
-            row.item.group && row.item.group !== rows[i - 1]?.item.group
-              ? row.item.group
-              : null
+            row.item.group && row.item.group !== rows[i - 1]?.item.group ? row.item.group : null
           }
         />
       ))}
@@ -481,9 +467,7 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const reduced = useReducedMotion();
   const id = React.useId();
-  const [phase, setPhase] = React.useState<Phase>(
-    defaultOpen ? "open" : "closed",
-  );
+  const [phase, setPhase] = React.useState<Phase>(defaultOpen ? "open" : "closed");
   // Controlled when the caller passes a query: the async search has to read the
   // same string the field shows, and a recent-search row has to refill it.
   const [queryState, setQueryState] = React.useState("");
@@ -546,8 +530,7 @@ export function CommandPalette({
     return () => window.removeEventListener("resize", onResize);
   }, [mounted]);
 
-  const pillRect = () =>
-    pillBox(showTrigger || trigger ? triggerRef.current : null);
+  const pillRect = () => pillBox(showTrigger || trigger ? triggerRef.current : null);
 
   const layout = (): { rect: Rect; listMax: number } => {
     const vw = document.documentElement.clientWidth;
@@ -563,10 +546,7 @@ export function CommandPalette({
     const freeSpace = Math.max(48, vh - maxPanelHeight);
 
     // Center the full panel in the viewport, shifted up to optically balance the browser top bar.
-    const top = Math.max(
-      24,
-      Math.min(180, Math.round(freeSpace * 0.45 - browserTopBar * 0.35)),
-    );
+    const top = Math.max(24, Math.min(180, Math.round(freeSpace * 0.45 - browserTopBar * 0.35)));
 
     return {
       rect: { left: (vw - width) / 2, top, width, height: 0, radius: 20 },
@@ -597,10 +577,9 @@ export function CommandPalette({
           setPhase(reduced ? "closed" : "closing");
           const back = returnFocus.current;
           requestAnimationFrame(() =>
-            (back && document.contains(back)
-              ? back
-              : triggerRef.current
-            )?.focus({ preventScroll: true }),
+            (back && document.contains(back) ? back : triggerRef.current)?.focus({
+              preventScroll: true,
+            }),
           );
         }
       }
@@ -618,10 +597,7 @@ export function CommandPalette({
       freshStart();
       setFrom("measure");
       setPhase(reduced ? "open" : "opening");
-    } else if (
-      openProp === false &&
-      (phase === "open" || phase === "opening")
-    ) {
+    } else if (openProp === false && (phase === "open" || phase === "opening")) {
       setFrom("measure");
       setPhase(reduced ? "closed" : "closing");
     }
@@ -701,8 +677,7 @@ export function CommandPalette({
   React.useLayoutEffect(() => {
     const el = innerRef.current;
     if (!el) return;
-    const measure = () =>
-      setListHeight((h) => (h === el.offsetHeight ? h : el.offsetHeight));
+    const measure = () => setListHeight((h) => (h === el.offsetHeight ? h : el.offsetHeight));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
@@ -715,9 +690,7 @@ export function CommandPalette({
     const list = listRef.current;
     if (!row || !list) return;
     const top = row.offsetTop;
-    setHighlight((h) =>
-      h.top === top && h.ready ? h : { top, ready: h.ready || isOpen },
-    );
+    setHighlight((h) => (h.top === top && h.ready ? h : { top, ready: h.ready || isOpen }));
     if (top < list.scrollTop) list.scrollTop = top - 4;
     else if (top + ROW > list.scrollTop + list.clientHeight)
       list.scrollTop = top + ROW - list.clientHeight + 4;
@@ -747,10 +720,7 @@ export function CommandPalette({
 
   const go = (dir: 1 | -1, next: Page[]) => {
     if (!reduced)
-      setLeaving((l) => [
-        ...l,
-        { key: ++leaveKey.current, rows, active: current, dir },
-      ]);
+      setLeaving((l) => [...l, { key: ++leaveKey.current, rows, active: current, dir }]);
     setEnterDir(dir);
     setStack(next);
     setQuery("");
@@ -771,10 +741,7 @@ export function CommandPalette({
       return;
     }
     if (item.items)
-      return go(1, [
-        ...stack,
-        { title: item.label.replace(/…$/, ""), items: item.items },
-      ]);
+      return go(1, [...stack, { title: item.label.replace(/…$/, ""), items: item.items }]);
     if (item.href && !item.onSelect) {
       setOpen(false);
       window.location.assign(item.href);
@@ -791,16 +758,10 @@ export function CommandPalette({
       setRun({ id: item.id, state: "done" });
       // A keep-open row shows its spinner and check without closing the palette.
       if (item.keepOpen) {
-        timer.current = window.setTimeout(
-          () => setRun(null),
-          reduced ? 0 : 520,
-        );
+        timer.current = window.setTimeout(() => setRun(null), reduced ? 0 : 520);
         return;
       }
-      timer.current = window.setTimeout(
-        () => setOpen(false),
-        reduced ? 0 : 520,
-      );
+      timer.current = window.setTimeout(() => setOpen(false), reduced ? 0 : 520);
     } catch {
       setRun(null);
       if (item.keepOpen) return;
@@ -878,12 +839,10 @@ export function CommandPalette({
             width: shape.width,
             height: isOpen || !from ? panelHeight : from.height,
             borderRadius: shape.radius,
-            backgroundColor:
-              !isOpen && from ? "var(--background)" : "var(--popover)",
+            backgroundColor: !isOpen && from ? "var(--background)" : "var(--popover)",
             boxShadow: "inset 0 0 0 1px var(--border)",
             opacity: !from && !isOpen ? 0 : 1,
-            transform:
-              !from && !isOpen ? "scale(0.97) translateY(-6px)" : "none",
+            transform: !from && !isOpen ? "scale(0.97) translateY(-6px)" : "none",
             transition: reduced
               ? "none"
               : `left ${DURATION}ms ${EASE}, top ${DURATION}ms ${EASE}, width ${DURATION}ms ${EASE}, height ${DURATION}ms ${EASE}, border-radius ${DURATION}ms ${EASE}, background-color ${DURATION}ms ${EASE}, opacity 240ms ${EASE}, transform ${DURATION}ms ${EASE}`,
@@ -947,15 +906,11 @@ export function CommandPalette({
                   setQuery(e.target.value);
                   setActive(0);
                 }}
-                placeholder={
-                  page ? `Search ${page.title.toLowerCase()}…` : placeholder
-                }
+                placeholder={page ? `Search ${page.title.toLowerCase()}…` : placeholder}
                 role="combobox"
                 aria-expanded="true"
                 aria-controls={`${id}-list`}
-                aria-activedescendant={
-                  rows.length ? `${id}-opt-${current}` : undefined
-                }
+                aria-activedescendant={rows.length ? `${id}-opt-${current}` : undefined}
                 aria-autocomplete="list"
                 spellCheck={false}
                 className="h-full min-w-0 flex-1 bg-transparent text-[14.5px] text-foreground outline-none placeholder:text-muted-foreground"
@@ -968,8 +923,7 @@ export function CommandPalette({
               className="relative overflow-y-auto overscroll-contain px-1.5 scrollbar-none [&::-webkit-scrollbar]:hidden"
               style={{
                 height: listVisible ? listVisible + 12 : 0,
-                transition:
-                  reduced || !isOpen ? "none" : `height 300ms ${EASE}`,
+                transition: reduced || !isOpen ? "none" : `height 300ms ${EASE}`,
               }}
             >
               <div ref={innerRef} className="relative py-1.5">
@@ -981,21 +935,13 @@ export function CommandPalette({
                       top: 0,
                       height: ROW,
                       transform: `translateY(${highlight.top}px)`,
-                      transition:
-                        highlight.ready && !reduced
-                          ? `transform 200ms ${EASE}`
-                          : "none",
+                      transition: highlight.ready && !reduced ? `transform 200ms ${EASE}` : "none",
                     }}
                   />
                 )}
                 {leaving.map((l) => (
                   <LeavingPane key={l.key} dir={l.dir}>
-                    <Results
-                      rows={l.rows}
-                      active={l.active}
-                      run={null}
-                      reduced={reduced}
-                    />
+                    <Results rows={l.rows} active={l.active} run={null} reduced={reduced} />
                   </LeavingPane>
                 ))}
                 <div ref={paneRef} key={stack.length}>
@@ -1018,9 +964,7 @@ export function CommandPalette({
                     style={{ height: ROW }}
                   >
                     <TextMorph>
-                      {query
-                        ? `No results for “${query.trim()}”`
-                        : "Nothing here yet"}
+                      {query ? `No results for “${query.trim()}”` : "Nothing here yet"}
                     </TextMorph>
                   </p>
                 )}
@@ -1082,10 +1026,7 @@ export function CommandPalette({
               // When the palette folded back into the pill, it already looks exactly like it: take over without a fade.
               style={{
                 opacity: mounted ? 0 : 1,
-                transition:
-                  mounted || reduced || from
-                    ? "none"
-                    : "opacity 160ms ease-out",
+                transition: mounted || reduced || from ? "none" : "opacity 160ms ease-out",
               }}
             >
               <PillFace label={triggerLabel} keys={keys} />
@@ -1097,13 +1038,7 @@ export function CommandPalette({
 }
 
 /** The page you left: it slides out toward the side you came from, then removes itself. */
-function LeavingPane({
-  dir,
-  children,
-}: {
-  dir: number;
-  children: React.ReactNode;
-}) {
+function LeavingPane({ dir, children }: { dir: number; children: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
     const animation = ref.current?.animate(

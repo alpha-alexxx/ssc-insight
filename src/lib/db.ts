@@ -6,8 +6,15 @@ import { serverEnv } from "./env";
 
 const globalDb = globalThis as unknown as { prisma?: PrismaClient };
 
-/** Reuse one adapter/pool in each warm Node.js instance. */
-export function database() {
+/**
+ * The application's primary (and today, only) database client.
+ *
+ * Lazily builds one `PrismaClient` per warm Node.js instance and stores it on
+ * `globalThis`, so hot reloads and serverless invocations reuse the same
+ * adapter/pool instead of leaking connections. `server-only` keeps the client
+ * out of every client bundle.
+ */
+export function primaryDb() {
   if (!globalDb.prisma) {
     const env = serverEnv();
     const connectionString = env.DATABASE_URL;
@@ -23,3 +30,10 @@ export function database() {
   }
   return globalDb.prisma;
 }
+
+/**
+ * Legacy alias for `primaryDb` — the pre-revamp name. The ~100 existing call
+ * sites keep working; new code should call `primaryDb()` (see
+ * docs/data-and-storage.md).
+ */
+export const database = primaryDb;

@@ -17,9 +17,7 @@ const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.
 
 /** Source with comments removed — these checks are about code, not prose. */
 function code(text: string) {
-  return text
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "");
+  return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 }
 
 const shell = source("src/components/auth/auth-shell.tsx");
@@ -62,22 +60,14 @@ test("every auth surface is token-coloured and reduced-motion aware", () => {
     ["otp-rail", rail],
   ] as const) {
     assert.match(text, /prefers-reduced-motion/, `${name} needs a reduced-motion block`);
-    assert.doesNotMatch(
-      code(text),
-      /#[0-9a-fA-F]{6}\b/,
-      `${name} must not hard-code a colour`,
-    );
+    assert.doesNotMatch(code(text), /#[0-9a-fA-F]{6}\b/, `${name} must not hard-code a colour`);
     // Every animation/transition is neutralised by the media block that
     // follows it; a decorative effect that keeps running is a defect.
     assert.match(text, /animation: none/, `${name} must stop its animations`);
   }
   // The light needs concrete colours, so its fallbacks are the one exception.
   assert.match(light, /FALLBACK_AFTERGLOW_COLORS/);
-  assert.doesNotMatch(
-    code(shell),
-    /#[0-9a-fA-F]{6}\b/,
-    "the shell must not hard-code a colour",
-  );
+  assert.doesNotMatch(code(shell), /#[0-9a-fA-F]{6}\b/, "the shell must not hard-code a colour");
 });
 
 test("the brand panel rotates real readings and stops for the reader", () => {
@@ -111,7 +101,7 @@ test("the code rail is one real field, status-driven, with no invented channels"
   assert.match(rail, /aria-describedby=\{messageId\}/);
   assert.match(rail, /role="status"/);
   // The outcome belongs to the form that made the call.
-  for (const prop of ['status?: OtpStatus', "onComplete", "error?", "resend?"]) {
+  for (const prop of ["status?: OtpStatus", "onComplete", "error?", "resend?"]) {
     assert.ok(rail.includes(prop), `rail lost its ${prop} contract`);
   }
   // Only the two channels that exist. No Text/Call switch, no destinations map.
@@ -145,10 +135,7 @@ test("the success beat is bounded, and reduced motion does not wait", () => {
 test("the reset flow captures the code and never claims it was verified", () => {
   assert.match(forgot, /stage === "code"/);
   // Completing the rail advances; the check happens with the new password.
-  assert.match(
-    forgot,
-    /onComplete=\{\(\) => \{[\s\S]{0,240}setStage\("password"\)/,
-  );
+  assert.match(forgot, /onComplete=\{\(\) => \{[\s\S]{0,240}setStage\("password"\)/);
   assert.match(forgot, /resetPasswordWithOtp/);
   assert.match(forgot, /caught\.reason === "invalid-code"/);
   // The wire's own copy is reused, not re-invented.
@@ -173,11 +160,7 @@ test("the auth copy stays honest about what the provider does", () => {
   ] as const) {
     assert.match(text, /withAuthTimeout\(/, `${name} must bound its auth calls`);
   }
-  assert.match(
-    timeoutHelper,
-    /AUTH_CALL_TIMEOUT_MS/,
-    "the bound lives in one place",
-  );
+  assert.match(timeoutHelper, /AUTH_CALL_TIMEOUT_MS/, "the bound lives in one place");
   assert.match(timeoutHelper, /EmailAuthError\(\s*"unavailable"/);
 
   // Both sign-in methods are always offered: availability is a property of

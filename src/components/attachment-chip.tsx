@@ -51,18 +51,32 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** Icons trade places through a blur: the old one shrinks away as the new one grows in. */
 const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   transform: on ? "none" : "scale(0.6)",
   filter: on ? "none" : "blur(3px)",
-  transition: reduced ? "none" : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
+  transition: reduced
+    ? "none"
+    : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
 });
 
 /** A piece of a line that opens out of nothing and folds back into it. */
-function Reveal({ show, reduced, children }: { show: boolean; reduced: boolean; children: React.ReactNode }) {
+function Reveal({
+  show,
+  reduced,
+  children,
+}: {
+  show: boolean;
+  reduced: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <span
       aria-hidden={!show || undefined}
@@ -70,10 +84,14 @@ function Reveal({ show, reduced, children }: { show: boolean; reduced: boolean; 
       style={{
         gridTemplateColumns: show ? "1fr" : "0fr",
         opacity: show ? 1 : 0,
-        transition: reduced ? "none" : `grid-template-columns 420ms ${MORPH}, opacity ${show ? "300ms" : "160ms"} ${MORPH}`,
+        transition: reduced
+          ? "none"
+          : `grid-template-columns 420ms ${MORPH}, opacity ${show ? "300ms" : "160ms"} ${MORPH}`,
       }}
     >
-      <span className="flex min-w-0 items-baseline whitespace-nowrap [clip-path:inset(-4px_-2px)]">{children}</span>
+      <span className="flex min-w-0 items-baseline whitespace-nowrap [clip-path:inset(-4px_-2px)]">
+        {children}
+      </span>
     </span>
   );
 }
@@ -92,8 +110,10 @@ function extension(name: string) {
 function TypeIcon({ type, name }: { type?: string; name: string }) {
   const t = type ?? "";
   if (t.startsWith("image/")) return <Icon name="image" size={16} className="size-4" />;
-  if (t === "application/pdf" || t.startsWith("text/") || /\.(pdf|txt|md|docx?)$/i.test(name)) return <Icon name="fileText" size={16} className="size-4" />;
-  if (/\.(tsx?|jsx?|py|go|rs|json|css|html)$/i.test(name)) return <Icon name="fileCode" size={16} className="size-4" />;
+  if (t === "application/pdf" || t.startsWith("text/") || /\.(pdf|txt|md|docx?)$/i.test(name))
+    return <Icon name="fileText" size={16} className="size-4" />;
+  if (/\.(tsx?|jsx?|py|go|rs|json|css|html)$/i.test(name))
+    return <Icon name="fileCode" size={16} className="size-4" />;
   return <Icon name="file" size={16} className="size-4" />;
 }
 
@@ -117,8 +137,21 @@ export function AttachmentChip({
 
   // One line for the whole journey: it morphs from "Uploading" to "Reading" to "PDF · 2.4 MB" (or the error).
   const line =
-    status === "uploading" ? "Uploading" : status === "processing" ? "Reading" : failed ? (error ?? "Upload failed") : `${extension(name)}${size !== undefined ? ` · ${formatBytes(size)}` : ""}`;
-  const spoken = status === "uploading" ? `Uploading ${name}` : status === "processing" ? `Reading ${name}` : failed ? `${name}: ${error ?? "Upload failed"}` : `${name} is ready`;
+    status === "uploading"
+      ? "Uploading"
+      : status === "processing"
+        ? "Reading"
+        : failed
+          ? (error ?? "Upload failed")
+          : `${extension(name)}${size !== undefined ? ` · ${formatBytes(size)}` : ""}`;
+  const spoken =
+    status === "uploading"
+      ? `Uploading ${name}`
+      : status === "processing"
+        ? `Reading ${name}`
+        : failed
+          ? `${name}: ${error ?? "Upload failed"}`
+          : `${name} is ready`;
 
   return (
     <div
@@ -128,14 +161,24 @@ export function AttachmentChip({
       {...props}
     >
       <span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
-        <span className="absolute inset-0 flex items-center justify-center" style={swap(!failed, reduced)}>
+        <span
+          className="absolute inset-0 flex items-center justify-center"
+          style={swap(!failed, reduced)}
+        >
           {previewUrl ? (
-            <img src={previewUrl} alt="" className={`size-full object-cover transition-opacity duration-300 ${status === "ready" ? "opacity-100" : "opacity-50"}`} />
+            <img
+              src={previewUrl}
+              alt=""
+              className={`size-full object-cover transition-opacity duration-300 ${status === "ready" ? "opacity-100" : "opacity-50"}`}
+            />
           ) : (
             <TypeIcon type={type} name={name} />
           )}
         </span>
-        <span className="absolute inset-0 flex items-center justify-center" style={swap(failed, reduced)}>
+        <span
+          className="absolute inset-0 flex items-center justify-center"
+          style={swap(failed, reduced)}
+        >
           <Icon name="warning" size={16} className="size-4 text-destructive" />
         </span>
         {/* The ring fills while it uploads, then fades rather than vanishing. */}
@@ -143,7 +186,10 @@ export function AttachmentChip({
           aria-hidden="true"
           viewBox="0 0 36 36"
           className="absolute inset-0 size-full -rotate-90"
-          style={{ opacity: status === "uploading" ? 1 : 0, transition: reduced ? "none" : `opacity 360ms ${MORPH}` }}
+          style={{
+            opacity: status === "uploading" ? 1 : 0,
+            transition: reduced ? "none" : `opacity 360ms ${MORPH}`,
+          }}
         >
           <circle cx="18" cy="18" r="16" fill="none" strokeWidth="2" className="stroke-border" />
           <circle
@@ -161,9 +207,16 @@ export function AttachmentChip({
       </span>
 
       <span className="min-w-0">
-        <span className="block truncate text-[12.5px] font-medium leading-4 text-foreground">{name}</span>
-        <span className={`mt-0.5 flex min-w-0 items-baseline text-[11.5px] leading-4 transition-colors duration-300 ${failed ? "text-destructive" : "text-muted-foreground"}`}>
-          <span aria-hidden="true" className={`min-w-0 truncate ${status === "processing" ? SHEEN : ""}`}>
+        <span className="block truncate text-[12.5px] font-medium leading-4 text-foreground">
+          {name}
+        </span>
+        <span
+          className={`mt-0.5 flex min-w-0 items-baseline text-[11.5px] leading-4 transition-colors duration-300 ${failed ? "text-destructive" : "text-muted-foreground"}`}
+        >
+          <span
+            aria-hidden="true"
+            className={`min-w-0 truncate ${status === "processing" ? SHEEN : ""}`}
+          >
             <TextMorph>{line}</TextMorph>
           </span>
           <Reveal show={status === "uploading"} reduced={reduced}>

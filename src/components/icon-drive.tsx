@@ -60,9 +60,7 @@ export function useIconDrive() {
 
   const Scope = React.useCallback(
     ({ children }: { children: React.ReactNode }) => (
-      <IconDriveContext.Provider value={registry}>
-        {children}
-      </IconDriveContext.Provider>
+      <IconDriveContext.Provider value={registry}>{children}</IconDriveContext.Provider>
     ),
     [registry],
   );

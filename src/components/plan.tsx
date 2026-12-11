@@ -57,14 +57,20 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** Icons trade places through a blur: the old one shrinks away as the new one grows in. */
 const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   transform: on ? "none" : "scale(0.6)",
   filter: on ? "none" : "blur(3px)",
-  transition: reduced ? "none" : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
+  transition: reduced
+    ? "none"
+    : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
 });
 
 /** Every mark is there at once; the one for the task's status shows, and they trade places through a blur. */
@@ -77,7 +83,9 @@ function Mark({ status, reduced }: { status: PlanTaskStatus; reduced: boolean })
       </span>
       <span className={layer} style={swap(status === "running", reduced)}>
         {/* Spins only while it's showing. */}
-        <span className={`size-3.5 rounded-full border-[1.5px] border-border border-t-foreground motion-reduce:animate-none ${status === "running" ? "animate-spin" : ""}`} />
+        <span
+          className={`size-3.5 rounded-full border-[1.5px] border-border border-t-foreground motion-reduce:animate-none ${status === "running" ? "animate-spin" : ""}`}
+        />
       </span>
       <span className={layer} style={swap(status === "done", reduced)}>
         <svg viewBox="0 0 16 16" className="size-3.5">
@@ -91,7 +99,11 @@ function Mark({ status, reduced }: { status: PlanTaskStatus; reduced: boolean })
             pathLength={1}
             strokeDasharray={1}
             className="stroke-background"
-            style={{ strokeDashoffset: status === "done" ? 0 : 1, transition: status === "done" && !reduced ? `stroke-dashoffset 420ms ${MORPH} 140ms` : "none" }}
+            style={{
+              strokeDashoffset: status === "done" ? 0 : 1,
+              transition:
+                status === "done" && !reduced ? `stroke-dashoffset 420ms ${MORPH} 140ms` : "none",
+            }}
           />
         </svg>
       </span>
@@ -120,10 +132,14 @@ function Detail({ text, failed, reduced }: { text?: string; failed: boolean; red
       style={{
         gridTemplateRows: text ? "1fr" : "0fr",
         opacity: text ? 1 : 0,
-        transition: reduced ? "none" : `grid-template-rows 420ms ${MORPH}, opacity ${text ? "320ms" : "160ms"} ${MORPH}, color 300ms`,
+        transition: reduced
+          ? "none"
+          : `grid-template-rows 420ms ${MORPH}, opacity ${text ? "320ms" : "160ms"} ${MORPH}, color 300ms`,
       }}
     >
-      <span className={`min-h-0 overflow-hidden text-[12px] leading-5 transition-colors duration-300 ${failed ? "text-red-500" : "text-muted-foreground"}`}>
+      <span
+        className={`min-h-0 overflow-hidden text-[12px] leading-5 transition-colors duration-300 ${failed ? "text-red-500" : "text-muted-foreground"}`}
+      >
         <span className="block pt-0.5">{text ?? last}</span>
       </span>
     </span>
@@ -146,7 +162,9 @@ export function Plan({
   const panelId = React.useId();
 
   const done = tasks.filter((t) => t.status === "done").length;
-  const settled = tasks.length > 0 && tasks.every((t) => t.status === "done" || t.status === "skipped" || t.status === "failed");
+  const settled =
+    tasks.length > 0 &&
+    tasks.every((t) => t.status === "done" || t.status === "skipped" || t.status === "failed");
   const failed = tasks.some((t) => t.status === "failed");
   const expanded = open ?? ownOpen;
 
@@ -175,7 +193,10 @@ export function Plan({
       >
         <Icon name="listChecks" size={16} className="size-4 shrink-0 text-muted-foreground" />
         <span className="text-[13px] font-medium text-foreground">{title}</span>
-        <span aria-hidden="true" className="ml-auto flex items-baseline font-mono text-[11.5px] tabular-nums text-muted-foreground">
+        <span
+          aria-hidden="true"
+          className="ml-auto flex items-baseline font-mono text-[11.5px] tabular-nums text-muted-foreground"
+        >
           <NumberRoll value={done} duration={600} />
           &nbsp;of&nbsp;
           <NumberRoll value={tasks.length} duration={600} />
@@ -184,7 +205,9 @@ export function Plan({
             style={{
               gridTemplateColumns: settled ? "1fr" : "0fr",
               opacity: settled ? 1 : 0,
-              transition: reduced ? "none" : `grid-template-columns 420ms ${MORPH}, opacity 300ms ${MORPH}`,
+              transition: reduced
+                ? "none"
+                : `grid-template-columns 420ms ${MORPH}, opacity 300ms ${MORPH}`,
             }}
           >
             <span className="min-w-0 overflow-hidden whitespace-nowrap">&nbsp;done</span>
@@ -229,18 +252,28 @@ export function Plan({
                       {/* The strike draws itself across each line of the label, left to right. */}
                       <span
                         className={`bg-[linear-gradient(var(--border),var(--border))] bg-no-repeat [background-position:0_58%] [box-decoration-break:clone] [-webkit-box-decoration-break:clone] ${
-                          quiet ? "text-muted-foreground" : task.status === "pending" ? "text-foreground/70" : "text-foreground"
+                          quiet
+                            ? "text-muted-foreground"
+                            : task.status === "pending"
+                              ? "text-foreground/70"
+                              : "text-foreground"
                         }`}
                         style={{
                           backgroundSize: quiet ? "100% 1px" : "0% 1px",
-                          transition: reduced ? "none" : `background-size 520ms ${MORPH} 120ms, color 300ms`,
+                          transition: reduced
+                            ? "none"
+                            : `background-size 520ms ${MORPH} 120ms, color 300ms`,
                         }}
                       >
                         {task.label}
                       </span>
                       <span className="sr-only">, {STATUS_TEXT[task.status]}</span>
                     </span>
-                    <Detail text={task.detail} failed={task.status === "failed"} reduced={reduced} />
+                    <Detail
+                      text={task.detail}
+                      failed={task.status === "failed"}
+                      reduced={reduced}
+                    />
                   </span>
                 </li>
               );

@@ -141,8 +141,7 @@ type Envelope = {
  */
 function raiseSessionEvents(status: number, code: string | undefined) {
   if (status === 401) window.dispatchEvent(new Event("ssc:session-ended"));
-  if (code === "AUTH_UNAVAILABLE")
-    window.dispatchEvent(new Event("ssc:auth-unavailable"));
+  if (code === "AUTH_UNAVAILABLE") window.dispatchEvent(new Event("ssc:auth-unavailable"));
 }
 
 /**
@@ -217,11 +216,7 @@ export function uploadCloudFile({
     xhr.onerror = () => {
       detach();
       reject(
-        new ApiError(
-          "The upload could not reach the server. Try again.",
-          0,
-          "NETWORK_UNAVAILABLE",
-        ),
+        new ApiError("The upload could not reach the server. Try again.", 0, "NETWORK_UNAVAILABLE"),
       );
     };
     xhr.onabort = () => {
@@ -256,9 +251,7 @@ export async function uploadLargeCloudFile({
   const sha256 = await crypto.subtle
     .digest("SHA-256", await file.arrayBuffer())
     .then((digest) =>
-      Array.from(new Uint8Array(digest), (byte) =>
-        byte.toString(16).padStart(2, "0"),
-      ).join(""),
+      Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join(""),
     );
 
   if (signal?.aborted) throw new ApiError("Upload cancelled.", 0, "UPLOAD_CANCELLED");
@@ -384,10 +377,7 @@ export const folderTreeQuery = () =>
     refetchOnWindowFocus: true,
   });
 
-export async function createCloudFolder(input: {
-  name: string;
-  parentId: string | null;
-}) {
+export async function createCloudFolder(input: { name: string; parentId: string | null }) {
   return api<{ folder: CloudFolderView; renamed: boolean }>("/api/folders", {
     method: "POST",
     body: JSON.stringify(input),

@@ -64,18 +64,14 @@ export async function generateMetadata({
   const { token } = await params;
 
   return {
-    title: "Shared file · SSC Insight",
+    title: "Shared file",
     description: "A file shared from SSC Insight cloud storage.",
     robots: { index: false, follow: false },
     alternates: { canonical: `/s/${token}` },
   };
 }
 
-export default async function SharedFilePage({
-  params,
-}: {
-  params: Promise<{ token: string }>;
-}) {
+export default async function SharedFilePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const config = storageConfig();
   const share = config.enabled ? await resolvePublicShare(token) : null;
@@ -121,10 +117,7 @@ export default async function SharedFilePage({
 
   return (
     <Shell>
-      <section
-        aria-labelledby="shared-file-title"
-        className="w-full max-w-[720px]"
-      >
+      <section aria-labelledby="shared-file-title" className="w-full max-w-[720px]">
         <div className={CARD}>
           {/* State edge: accent while the link signs, neutral otherwise. */}
           <div
@@ -148,16 +141,14 @@ export default async function SharedFilePage({
                   {share.file.name}
                 </h1>
 
-                <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+                <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 px-1.5 py-px text-[10.5px] font-medium text-foreground">
                     <Icon name="lock" size={9} />
                     View only
                   </span>
                   <span>{fileKind}</span>
                   <Dot />
-                  <span className="tabular-nums">
-                    {formatBytes(share.file.byteSize)}
-                  </span>
+                  <span className="tabular-nums">{formatBytes(share.file.byteSize)}</span>
                   <Dot />
                   {share.expiresAt ? (
                     <span>
@@ -169,7 +160,7 @@ export default async function SharedFilePage({
                   ) : (
                     <span>No expiry</span>
                   )}
-                </p>
+                </div>
               </div>
             </div>
 
@@ -219,10 +210,10 @@ export default async function SharedFilePage({
 
           {/* ── Provenance, one line ──────────────────────────────── */}
           <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border bg-muted/30 px-5 py-2.5 sm:px-6">
-            <p className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
               <Icon name="shield" size={11.5} className="shrink-0" />
               No account needed · The sender can revoke this link anytime
-            </p>
+            </div>
             <Link
               href="/"
               className="text-[11.5px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
@@ -267,9 +258,7 @@ function StatusCard({ title, body }: { title: string; body: string }) {
             {title}
           </h1>
 
-          <p className="mt-1.5 max-w-[36ch] text-[13px] leading-5 text-muted-foreground">
-            {body}
-          </p>
+          <p className="mt-1.5 max-w-[36ch] text-[13px] leading-5 text-muted-foreground">{body}</p>
 
           <Link href="/" className={`${BTN_PRIMARY} mt-5 w-full`}>
             Go to SSC Insight

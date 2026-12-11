@@ -48,10 +48,7 @@ export function resolveSourcePolicy(
   return hasEnvironmentConfig ? "env" : null;
 }
 
-export function quotaLimitsForSource(
-  config: AiConfig,
-  source: AiConfigSource,
-): AiQuotaLimits {
+export function quotaLimitsForSource(config: AiConfig, source: AiConfigSource): AiQuotaLimits {
   return source === "user"
     ? USER_KEY_SAFETY_LIMITS
     : {

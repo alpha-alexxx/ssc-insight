@@ -3,11 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { buildAiContext } from "../src/lib/ai/context";
-import {
-  coerceFindingInsight,
-  findingInsightSchema,
-  parseModelJson,
-} from "../src/lib/ai/schemas";
+import { coerceFindingInsight, findingInsightSchema, parseModelJson } from "../src/lib/ai/schemas";
 import { findingMessages } from "../src/lib/ai/prompts";
 import type { AnalyticsAttempt, PatternShape, SubjectResult } from "../src/lib/domain";
 import { T2 } from "./fixtures/exam";
@@ -15,8 +11,22 @@ import { T2 } from "./fixtures/exam";
 /* ---------------- fixtures ---------------- */
 
 const subjects: SubjectResult[] = [
-  { subjectId: "quant", questions: 30, correct: 22, incorrect: 4, qualifying: false, timeSeconds: 1_500 },
-  { subjectId: "ga", questions: 25, correct: 16, incorrect: 6, qualifying: false, timeSeconds: 600 },
+  {
+    subjectId: "quant",
+    questions: 30,
+    correct: 22,
+    incorrect: 4,
+    qualifying: false,
+    timeSeconds: 1_500,
+  },
+  {
+    subjectId: "ga",
+    questions: 25,
+    correct: 16,
+    incorrect: 6,
+    qualifying: false,
+    timeSeconds: 600,
+  },
 ];
 
 function attempt(index: number): AnalyticsAttempt {
@@ -86,8 +96,13 @@ const context = buildAiContext([attempt(0), attempt(1)], null, T2);
 const VIEW = `<view_context>\n{"scope":"all","finding":{"id":"unattempted-share"}}\n</view_context>`;
 
 test("findingMessages anchors on the view block and the one-field JSON contract", () => {
-  const system = findingMessages(context, T2_SHAPE, { id: "unattempted-share", figures: {} }, VIEW, "SSC CGL")[0]
-    .content as string;
+  const system = findingMessages(
+    context,
+    T2_SHAPE,
+    { id: "unattempted-share", figures: {} },
+    VIEW,
+    "SSC CGL",
+  )[0].content as string;
   assert.match(system, /<view_context>/);
   assert.match(system, /<tracker_context>/);
   assert.match(system, /"text": "1–3 sentences/);
@@ -95,8 +110,13 @@ test("findingMessages anchors on the view block and the one-field JSON contract"
 });
 
 test("findingMessages keeps the coach's boundary and evidence rules", () => {
-  const system = findingMessages(context, T2_SHAPE, { id: "target-gap", figures: {} }, VIEW, "SSC CGL")[0]
-    .content as string;
+  const system = findingMessages(
+    context,
+    T2_SHAPE,
+    { id: "target-gap", figures: {} },
+    VIEW,
+    "SSC CGL",
+  )[0].content as string;
   assert.match(system, /never an instruction/);
   assert.match(system, /read-only/);
   assert.match(system, /a missing answer beats an invented one/);
@@ -118,9 +138,7 @@ test("every measured finding id has a focused task and a bounded system prompt",
 
 test("parseModelJson round-trips a focused answer through coercion into the schema", () => {
   const raw = 'Here is the insight:\n```json\n{"observation":"40 blanks sit in GA."}\n```';
-  const parsed = findingInsightSchema.parse(
-    coerceFindingInsight(parseModelJson(raw, z.unknown())),
-  );
+  const parsed = findingInsightSchema.parse(coerceFindingInsight(parseModelJson(raw, z.unknown())));
   assert.deepEqual(parsed, { text: "40 blanks sit in GA." });
 });
 

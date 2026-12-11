@@ -1,21 +1,11 @@
 import type { AttemptInput } from "./domain";
 import { istDateKey } from "./format";
 
-export const MOCK_PLATFORMS = [
-  "Testbook",
-  "RBE",
-  "Oliveboard",
-  "Pundits",
-  "Test Ranking",
-] as const;
+export const MOCK_PLATFORMS = ["Testbook", "RBE", "Oliveboard", "Pundits", "Test Ranking"] as const;
 
 export function platformSelection(platform: string) {
   if (!platform.trim()) return "";
-  return (
-    MOCK_PLATFORMS.find(
-      (p) => p.toLowerCase() === platform.trim().toLowerCase(),
-    ) ?? "other"
-  );
+  return MOCK_PLATFORMS.find((p) => p.toLowerCase() === platform.trim().toLowerCase()) ?? "other";
 }
 
 export function completionDate(completedAt: string) {
@@ -27,11 +17,7 @@ export function completionTimestamp(date: string) {
 }
 
 export function durationSeconds(parts: readonly string[]) {
-  return (
-    Number(parts[0] || 0) * 3600 +
-    Number(parts[1] || 0) * 60 +
-    Number(parts[2] || 0)
-  );
+  return Number(parts[0] || 0) * 3600 + Number(parts[1] || 0) * 60 + Number(parts[2] || 0);
 }
 
 // New and edited form entries always derive scores/time from the subject rows.

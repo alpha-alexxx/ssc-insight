@@ -6,7 +6,11 @@ export type Snapshot = Map<string, Seen>;
 /** Layout offsets (transforms ignored) of every element carrying the attribute, by its value. */
 export function snapshot(root: HTMLElement | null, attr: string): Snapshot {
   const out: Snapshot = new Map();
-  root?.querySelectorAll<HTMLElement>(`[${attr}]`).forEach((el) => out.set(el.getAttribute(attr)!, { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, el }));
+  root
+    ?.querySelectorAll<HTMLElement>(`[${attr}]`)
+    .forEach((el) =>
+      out.set(el.getAttribute(attr)!, { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, el }),
+    );
   return out;
 }
 
@@ -32,7 +36,10 @@ export function play(
       const dx = was.x - el.offsetLeft;
       const dy = was.y - el.offsetTop;
       if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5)
-        el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0px, 0px)" }], { duration, easing: EASE, composite: "add" });
+        el.animate(
+          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0px, 0px)" }],
+          { duration, easing: EASE, composite: "add" },
+        );
     } else if (enter === "rise") {
       el.animate(
         [
@@ -87,7 +94,11 @@ export function textRect(el: HTMLElement): DOMRect {
  * Carries a copy of `from` (a row's label) onto `to` (the chip's label), which stays hidden until it lands.
  * The copy lives on the page's body with the label's own type and colour, so nothing clips it on the way.
  */
-export function fly(from: { rect: DOMRect; style: Partial<CSSStyleDeclaration>; text: string }, to: HTMLElement, duration = 460) {
+export function fly(
+  from: { rect: DOMRect; style: Partial<CSSStyleDeclaration>; text: string },
+  to: HTMLElement,
+  duration = 460,
+) {
   const target = textRect(to);
   if (!target.width) return;
   const copy = document.createElement("span");
@@ -110,7 +121,10 @@ export function fly(from: { rect: DOMRect; style: Partial<CSSStyleDeclaration>; 
   const flight = copy.animate(
     [
       { transform: "none", opacity: 1 },
-      { transform: `translate(${target.left - from.rect.left}px, ${target.top - from.rect.top}px)`, opacity: 1 },
+      {
+        transform: `translate(${target.left - from.rect.left}px, ${target.top - from.rect.top}px)`,
+        opacity: 1,
+      },
     ],
     { duration, easing: EASE, fill: "forwards" },
   );

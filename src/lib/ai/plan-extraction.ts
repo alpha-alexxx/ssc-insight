@@ -120,9 +120,7 @@ function validDate(year: number, month: number, day: number) {
   if (month < 1 || month > 12 || day < 1 || day > 31) return false;
   const date = new Date(Date.UTC(year, month - 1, day));
   return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
   );
 }
 
@@ -141,11 +139,9 @@ function normaliseDate(value: string | null | undefined): string | null {
   if (!value?.trim()) return null;
   const text = stripUnsafeChars(normalizeText(value)).trim();
   const yearFirst = text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
-  if (yearFirst)
-    return isoFrom(Number(yearFirst[1]), Number(yearFirst[2]), Number(yearFirst[3]));
+  if (yearFirst) return isoFrom(Number(yearFirst[1]), Number(yearFirst[2]), Number(yearFirst[3]));
   const dayFirst = text.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
-  if (dayFirst)
-    return isoFrom(Number(dayFirst[3]), Number(dayFirst[2]), Number(dayFirst[1]));
+  if (dayFirst) return isoFrom(Number(dayFirst[3]), Number(dayFirst[2]), Number(dayFirst[1]));
   return null;
 }
 
@@ -175,8 +171,7 @@ function minutesFromClock(value: string | null | undefined): number | null {
 /** A bare host ("example.com/x") is prefixed; anything else is judged as it
  * stands. The pattern never matches a scheme, so `javascript:…` can not be
  * rescued into a link. */
-const BARE_HOST =
-  /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d{2,5})?(?:[/?#]\S*)?$/i;
+const BARE_HOST = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d{2,5})?(?:[/?#]\S*)?$/i;
 
 /** Trim, add a missing https:// to a bare host, then apply the app's one
  * http(s) policy. A value that fails becomes "" plus a warning, exactly as the
@@ -215,7 +210,11 @@ function toDraftItem(
   const title = rawTitle.slice(0, PLAN_LIMITS.itemTitle);
   if (!title)
     issues.push(
-      blocker("MISSING_TITLE", "This row has no title. Enter one before adding it.", `${path}.title`),
+      blocker(
+        "MISSING_TITLE",
+        "This row has no title. Enter one before adding it.",
+        `${path}.title`,
+      ),
     );
   else if (rawTitle.length > PLAN_LIMITS.itemTitle)
     issues.push(
@@ -228,10 +227,7 @@ function toDraftItem(
 
   const printedDay = row.dayNumber;
   const dayNumber =
-    printedDay != null &&
-    Number.isInteger(printedDay) &&
-    printedDay >= 1 &&
-    printedDay <= 366
+    printedDay != null && Number.isInteger(printedDay) && printedDay >= 1 && printedDay <= 366
       ? printedDay
       : null;
   // The server resolves "Day 12"; the model never does this arithmetic, and an
@@ -307,9 +303,7 @@ function toDraftItem(
     );
 
   const subjectText = safeLabel(row.subject ?? "", 40).toLowerCase();
-  const subject = subjectText
-    ? (planSubjects.find((id) => id === subjectText) ?? null)
-    : null;
+  const subject = subjectText ? (planSubjects.find((id) => id === subjectText) ?? null) : null;
   if (subjectText && !subject)
     issues.push(
       warning(
@@ -351,13 +345,9 @@ export function normalisePlanDraft(
   options?: { planStartDate?: string | null },
 ): PlanDraft {
   const parsed = planDraftModelSchema.parse(raw);
-  const planStartDate = normaliseDate(
-    options?.planStartDate ?? parsed.planStartDate ?? null,
-  );
+  const planStartDate = normaliseDate(options?.planStartDate ?? parsed.planStartDate ?? null);
 
-  const normalised = parsed.items.map((row, index) =>
-    toDraftItem(row, index, planStartDate),
-  );
+  const normalised = parsed.items.map((row, index) => toDraftItem(row, index, planStartDate));
 
   // A document often prints the same work twice (a summary table plus the
   // dated body). Keeping the first row and excluding later copies is safer than
@@ -386,9 +376,7 @@ export function normalisePlanDraft(
 
   const issues: PlanDraftIssue[] = [];
   const rows =
-    deduped.length > PLAN_LIMITS.draftRows
-      ? deduped.slice(0, PLAN_LIMITS.draftRows)
-      : deduped;
+    deduped.length > PLAN_LIMITS.draftRows ? deduped.slice(0, PLAN_LIMITS.draftRows) : deduped;
   if (rows.length < deduped.length)
     issues.push(
       warning(
@@ -404,9 +392,7 @@ export function normalisePlanDraft(
     title: title || null,
     planStartDate,
     items: rows,
-    warnings: parsed.warnings
-      .map((entry) => safeLabel(entry, 300))
-      .filter(Boolean),
+    warnings: parsed.warnings.map((entry) => safeLabel(entry, 300)).filter(Boolean),
     issues,
     confidence: parsed.confidence,
   };
@@ -435,9 +421,7 @@ type ReadyItem = PlanDraftItem & { date: string };
 
 function isReady(item: PlanDraftItem): item is ReadyItem {
   return (
-    item.include &&
-    item.date != null &&
-    !item.issues.some((entry) => entry.severity === "blocker")
+    item.include && item.date != null && !item.issues.some((entry) => entry.severity === "blocker")
   );
 }
 
@@ -457,8 +441,7 @@ export function draftToItems(draft: PlanDraft): {
   notes: string | null;
 }[] {
   const rows = draft.items.filter(isReady);
-  if (!rows.length)
-    throw new Error("Resolve the highlighted rows before adding this plan.");
+  if (!rows.length) throw new Error("Resolve the highlighted rows before adding this plan.");
   return rows.map((item) => ({
     date: item.date,
     startMinute: item.startMinute,

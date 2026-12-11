@@ -9,8 +9,5 @@ export const runtime = "nodejs";
  * and the expiry cutoff can never disagree between the two paths.
  */
 export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => ({
-  data: await loadTrashPage(
-    user.id,
-    Object.fromEntries(request.nextUrl.searchParams.entries()),
-  ),
+  data: await loadTrashPage(user.id, Object.fromEntries(request.nextUrl.searchParams.entries())),
 }));

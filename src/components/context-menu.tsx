@@ -145,10 +145,14 @@ export function ContextMenu({
           if (e.pointerType === "mouse") return;
           const { clientX: x, clientY: y } = e;
           setHolding(true);
-          press.current = { x, y, timer: window.setTimeout(() => {
-            setHolding(false);
-            openAt(x, y);
-          }, 500) };
+          press.current = {
+            x,
+            y,
+            timer: window.setTimeout(() => {
+              setHolding(false);
+              openAt(x, y);
+            }, 500),
+          };
         }}
         onPointerMove={(e) => {
           const p = press.current;
@@ -166,9 +170,21 @@ export function ContextMenu({
           <div
             ref={surface}
             className="fixed left-0 top-0 z-[55] min-w-[200px] overflow-hidden rounded-[14px] bg-popover text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
-            style={{ ...vars, left: place.x, top: place.y, transformOrigin: "0 0", ...enterStyle(shown, place.side, reduced) }}
+            style={{
+              ...vars,
+              left: place.x,
+              top: place.y,
+              transformOrigin: "0 0",
+              ...enterStyle(shown, place.side, reduced),
+            }}
           >
-            <MenuList key={`${point?.x}-${point?.y}`} items={items} label={label} autoFocus={byKey ? "first" : "none"} onClose={() => close(true)} />
+            <MenuList
+              key={`${point?.x}-${point?.y}`}
+              items={items}
+              label={label}
+              autoFocus={byKey ? "first" : "none"}
+              onClose={() => close(true)}
+            />
           </div>,
           document.body,
         )}

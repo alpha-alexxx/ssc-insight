@@ -34,7 +34,10 @@ export interface QuestionAnswer {
   other?: string;
 }
 
-export interface ClarifyingQuestionProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "onSubmit"> {
+export interface ClarifyingQuestionProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "onSubmit"
+> {
   question: string;
   detail?: string;
   options: QuestionOption[];
@@ -65,18 +68,34 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** Icons trade places through a blur: the old one shrinks away as the new one grows in. */
 const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   transform: on ? "none" : "scale(0.6)",
   filter: on ? "none" : "blur(3px)",
-  transition: reduced ? "none" : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
+  transition: reduced
+    ? "none"
+    : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
 });
 
 /** A piece of a line that opens out of nothing and folds back into it. */
-function Reveal({ show, reduced, className = "", children }: { show: boolean; reduced: boolean; className?: string; children: React.ReactNode }) {
+function Reveal({
+  show,
+  reduced,
+  className = "",
+  children,
+}: {
+  show: boolean;
+  reduced: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
     <span
       aria-hidden={!show || undefined}
@@ -85,7 +104,9 @@ function Reveal({ show, reduced, className = "", children }: { show: boolean; re
         gridTemplateColumns: show ? "1fr" : "0fr",
         opacity: show ? 1 : 0,
         filter: show ? "none" : "blur(3px)",
-        transition: reduced ? "none" : `grid-template-columns 460ms ${MORPH}, opacity ${show ? "320ms" : "160ms"} ${MORPH}, filter 320ms ${MORPH}`,
+        transition: reduced
+          ? "none"
+          : `grid-template-columns 460ms ${MORPH}, opacity ${show ? "320ms" : "160ms"} ${MORPH}, filter 320ms ${MORPH}`,
       }}
     >
       <span className="min-w-0 truncate [clip-path:inset(-4px_-2px)]">{children}</span>
@@ -93,7 +114,15 @@ function Reveal({ show, reduced, className = "", children }: { show: boolean; re
   );
 }
 
-function DrawnCheck({ drawn, reduced, className = "size-3" }: { drawn: boolean; reduced: boolean; className?: string }) {
+function DrawnCheck({
+  drawn,
+  reduced,
+  className = "size-3",
+}: {
+  drawn: boolean;
+  reduced: boolean;
+  className?: string;
+}) {
   return (
     <svg viewBox="0 0 16 16" fill="none" className={className}>
       <path
@@ -104,7 +133,10 @@ function DrawnCheck({ drawn, reduced, className = "size-3" }: { drawn: boolean; 
         strokeLinejoin="round"
         pathLength={1}
         strokeDasharray={1}
-        style={{ strokeDashoffset: drawn ? 0 : 1, transition: drawn && !reduced ? `stroke-dashoffset 320ms ${MORPH} 60ms` : "none" }}
+        style={{
+          strokeDashoffset: drawn ? 0 : 1,
+          transition: drawn && !reduced ? `stroke-dashoffset 320ms ${MORPH} 60ms` : "none",
+        }}
       />
     </svg>
   );
@@ -147,11 +179,13 @@ export function ClarifyingQuestion({
 
   // The options are about to fold away: keep focus on the card instead of dropping it on the page.
   const fold = () => {
-    if (surfaceRef.current?.contains(document.activeElement)) surfaceRef.current.focus({ preventScroll: true });
+    if (surfaceRef.current?.contains(document.activeElement))
+      surfaceRef.current.focus({ preventScroll: true });
   };
 
   React.useEffect(() => {
-    if (autoFocus && !done) (rowRefs.current[0] as HTMLElement | null)?.focus({ preventScroll: true });
+    if (autoFocus && !done)
+      (rowRefs.current[0] as HTMLElement | null)?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -165,7 +199,14 @@ export function ClarifyingQuestion({
     if (done) return;
     const onKey = (e: KeyboardEvent) => {
       const focused = document.activeElement;
-      if ((focused && focused !== document.body) || e.metaKey || e.ctrlKey || e.altKey || !/^[1-9]$/.test(e.key)) return;
+      if (
+        (focused && focused !== document.body) ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        !/^[1-9]$/.test(e.key)
+      )
+        return;
       if (Number(e.key) > rows.length) return;
       e.preventDefault();
       chooseRef.current(Number(e.key) - 1);
@@ -180,7 +221,9 @@ export function ClarifyingQuestion({
     if (!row || done) return;
     const top = row.offsetTop;
     const height = row.offsetHeight;
-    setHighlight((h) => (h.top === top && h.height === height && h.ready ? h : { top, height, ready: h.height > 0 }));
+    setHighlight((h) =>
+      h.top === top && h.height === height && h.ready ? h : { top, height, ready: h.height > 0 },
+    );
   }, [active, otherOpen, done, rows.length]);
 
   const submit = (picks: string[], other?: string) => {
@@ -210,7 +253,8 @@ export function ClarifyingQuestion({
       setOtherOpen((o) => (multiple ? !o : true));
       return;
     }
-    if (multiple) setPicked((p) => (p.includes(row.id) ? p.filter((x) => x !== row.id) : [...p, row.id]));
+    if (multiple)
+      setPicked((p) => (p.includes(row.id) ? p.filter((x) => x !== row.id) : [...p, row.id]));
     else submit([row.id]);
   };
 
@@ -245,20 +289,39 @@ export function ClarifyingQuestion({
   const canContinue = count > 0;
 
   return (
-    <div ref={surfaceRef} tabIndex={-1} className={`overflow-hidden rounded-[20px] border border-border bg-background outline-none ${className}`} {...props}>
+    <div
+      ref={surfaceRef}
+      tabIndex={-1}
+      className={`overflow-hidden rounded-[20px] border border-border bg-background outline-none ${className}`}
+      {...props}
+    >
       {/* The header stays put; once answered it becomes the whole card: question · answer. */}
       <div
         className="flex min-w-0 items-center text-[12px]"
-        style={{ padding: done ? "13px 16px" : "14px 16px 0", transition: reduced ? "none" : `padding 460ms ${MORPH}` }}
+        style={{
+          padding: done ? "13px 16px" : "14px 16px 0",
+          transition: reduced ? "none" : `padding 460ms ${MORPH}`,
+        }}
       >
-        <span aria-hidden="true" className="relative mr-2 flex size-4 shrink-0 items-center justify-center">
-          <span className="absolute inset-0 flex items-center justify-center" style={swap(!done, reduced)}>
+        <span
+          aria-hidden="true"
+          className="relative mr-2 flex size-4 shrink-0 items-center justify-center"
+        >
+          <span
+            className="absolute inset-0 flex items-center justify-center"
+            style={swap(!done, reduced)}
+          >
             <span className="relative flex size-1.5">
-              <span className={`absolute inset-0 rounded-full bg-primary motion-reduce:animate-none ${done ? "" : "animate-[ui-ping_1.6s_cubic-bezier(0,0,0.2,1)_infinite]"}`} />
+              <span
+                className={`absolute inset-0 rounded-full bg-primary motion-reduce:animate-none ${done ? "" : "animate-[ui-ping_1.6s_cubic-bezier(0,0,0.2,1)_infinite]"}`}
+              />
               <span className="relative size-1.5 rounded-full bg-primary" />
             </span>
           </span>
-          <span className="absolute inset-0 flex items-center justify-center rounded-full bg-muted text-muted-foreground" style={swap(done, reduced)}>
+          <span
+            className="absolute inset-0 flex items-center justify-center rounded-full bg-muted text-muted-foreground"
+            style={swap(done, reduced)}
+          >
             <DrawnCheck drawn={done} reduced={reduced} className="size-2.5" />
           </span>
         </span>
@@ -291,26 +354,43 @@ export function ClarifyingQuestion({
         style={{
           gridTemplateRows: done ? "0fr" : "1fr",
           opacity: done ? 0 : 1,
-          transition: reduced ? "none" : `grid-template-rows 460ms ${MORPH}, opacity ${done ? "180ms" : "320ms"} ${MORPH}`,
+          transition: reduced
+            ? "none"
+            : `grid-template-rows 460ms ${MORPH}, opacity ${done ? "180ms" : "320ms"} ${MORPH}`,
         }}
       >
         <div className="min-h-0 overflow-hidden">
           <div className="p-1.5 pt-0">
             <div className="px-2.5 pb-2.5">
-              <p id={`${id}-q`} className="mt-1.5 text-[14px] font-medium leading-snug text-foreground">
+              <p
+                id={`${id}-q`}
+                className="mt-1.5 text-[14px] font-medium leading-snug text-foreground"
+              >
                 {question}
               </p>
-              {detail && <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">{detail}</p>}
+              {detail && (
+                <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">
+                  {detail}
+                </p>
+              )}
             </div>
 
-            <div role={multiple ? "group" : "radiogroup"} aria-labelledby={`${id}-q`} onKeyDown={onListKey} className="relative">
+            <div
+              role={multiple ? "group" : "radiogroup"}
+              aria-labelledby={`${id}-q`}
+              onKeyDown={onListKey}
+              className="relative"
+            >
               <span
                 aria-hidden="true"
                 className="absolute inset-x-0 top-0 rounded-[14px] bg-accent"
                 style={{
                   height: highlight.height,
                   transform: `translateY(${highlight.top}px)`,
-                  transition: highlight.ready && !reduced ? `transform 200ms ${EASE}, height 200ms ${EASE}` : "none",
+                  transition:
+                    highlight.ready && !reduced
+                      ? `transform 200ms ${EASE}, height 200ms ${EASE}`
+                      : "none",
                 }}
               />
               {rows.map((row, i) => {
@@ -321,7 +401,9 @@ export function ClarifyingQuestion({
                   <span
                     aria-hidden="true"
                     className={`flex size-[18px] shrink-0 items-center justify-center rounded-[6px] transition-[background-color,box-shadow] duration-200 ${
-                      checked ? "bg-primary text-primary-foreground" : "shadow-[inset_0_0_0_1.5px_var(--border)]"
+                      checked
+                        ? "bg-primary text-primary-foreground"
+                        : "shadow-[inset_0_0_0_1.5px_var(--border)]"
                     }`}
                   >
                     <DrawnCheck drawn={checked} reduced={reduced} />
@@ -330,7 +412,9 @@ export function ClarifyingQuestion({
                   <kbd
                     aria-hidden="true"
                     className={`flex size-[18px] shrink-0 items-center justify-center rounded-[6px] font-mono text-[10.5px] transition-colors ${
-                      i === active ? "bg-background text-foreground shadow-[0_0_0_1px_var(--border)]" : "text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]"
+                      i === active
+                        ? "bg-background text-foreground shadow-[0_0_0_1px_var(--border)]"
+                        : "text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]"
                     }`}
                   >
                     {i + 1}
@@ -360,7 +444,9 @@ export function ClarifyingQuestion({
                           } else if (e.key === "Escape") {
                             e.preventDefault();
                             setOtherOpen(false);
-                            requestAnimationFrame(() => (rowRefs.current[i] as HTMLElement | null)?.focus());
+                            requestAnimationFrame(() =>
+                              (rowRefs.current[i] as HTMLElement | null)?.focus(),
+                            );
                           }
                         }}
                         placeholder="Type your answer"
@@ -399,8 +485,16 @@ export function ClarifyingQuestion({
                   >
                     {marker}
                     <span className="min-w-0 flex-1">
-                      <span className={`block text-[13.5px] ${isOther ? "text-muted-foreground" : "text-foreground"}`}>{isOther ? `${row.label}…` : row.label}</span>
-                      {description && <span className="mt-px block text-[12px] leading-snug text-muted-foreground">{description}</span>}
+                      <span
+                        className={`block text-[13.5px] ${isOther ? "text-muted-foreground" : "text-foreground"}`}
+                      >
+                        {isOther ? `${row.label}…` : row.label}
+                      </span>
+                      {description && (
+                        <span className="mt-px block text-[12px] leading-snug text-muted-foreground">
+                          {description}
+                        </span>
+                      )}
                     </span>
                   </button>
                 );
@@ -424,7 +518,9 @@ export function ClarifyingQuestion({
                   <button
                     type="button"
                     disabled={!canContinue}
-                    onClick={() => submit(picked, otherOpen && otherText.trim() ? otherText.trim() : undefined)}
+                    onClick={() =>
+                      submit(picked, otherOpen && otherText.trim() ? otherText.trim() : undefined)
+                    }
                     className={`cursor-pointer disabled:cursor-default inline-flex h-8 items-center rounded-full bg-primary px-3.5 text-[12.5px] font-medium text-primary-foreground transition-[opacity,transform] duration-300 active:scale-[0.96] disabled:opacity-35 ${FOCUS}`}
                   >
                     Continue
@@ -435,7 +531,9 @@ export function ClarifyingQuestion({
                       style={{
                         gridTemplateColumns: count > 0 ? "1fr" : "0fr",
                         opacity: count > 0 ? 1 : 0,
-                        transition: reduced ? "none" : `grid-template-columns 380ms ${MORPH}, opacity 260ms ${MORPH}`,
+                        transition: reduced
+                          ? "none"
+                          : `grid-template-columns 380ms ${MORPH}, opacity 260ms ${MORPH}`,
                       }}
                     >
                       <span className="flex min-w-0 items-baseline overflow-hidden whitespace-nowrap tabular-nums">

@@ -44,8 +44,7 @@ export function GoogleSignInButton({
 }: GoogleSignInButtonProps) {
   const [busy, setBusy] = useState(false);
 
-  const hairlineVariant: ButtonVariant =
-    variant === "outline" ? "outline" : "secondary";
+  const hairlineVariant: ButtonVariant = variant === "outline" ? "outline" : "secondary";
   const hairlineSize: ButtonSize = size === "sm" ? "sm" : "lg";
 
   async function signIn() {

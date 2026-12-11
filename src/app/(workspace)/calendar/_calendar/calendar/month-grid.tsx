@@ -5,12 +5,7 @@ import { PlainIcon } from "@/components/icon";
 import { ProgressRing } from "@/components/progress-ring";
 import { cn } from "@/lib/utils";
 import { longDate, monthDate } from "@/lib/format";
-import {
-  addIsoDays,
-  isoWeekdayName,
-  monthGridDays,
-  weekStartIso,
-} from "@/lib/plan/view-model";
+import { addIsoDays, isoWeekdayName, monthGridDays, weekStartIso } from "@/lib/plan/view-model";
 import {
   CALENDAR_LAYERS,
   countEntries,
@@ -110,10 +105,7 @@ export const MonthGrid = memo(function MonthGrid({
     if (step != null) {
       event.preventDefault();
       const indexAt = cells.indexOf(activeFocus);
-      const target = Math.min(
-        Math.max((indexAt < 0 ? 0 : indexAt) + step, 0),
-        cells.length - 1,
-      );
+      const target = Math.min(Math.max((indexAt < 0 ? 0 : indexAt) + step, 0), cells.length - 1);
       focusCell(cells[target]!);
       return;
     }
@@ -241,16 +233,12 @@ function MonthCell({
 
   const label = [
     `${isoWeekdayName(iso)} ${longDate(iso)}`,
-    units.total
-      ? `${units.done} of ${units.total} done`
-      : null,
+    units.total ? `${units.done} of ${units.total} done` : null,
     counts.tasks.total && !units.total
       ? `${counts.tasks.total} personal task${counts.tasks.total === 1 ? "" : "s"}`
       : null,
     counts.mocks ? `${counts.mocks} result${counts.mocks === 1 ? "" : "s"} logged` : null,
-    !counts.plan.total && !counts.tasks.total && !counts.mocks
-      ? "nothing scheduled"
-      : null,
+    !counts.plan.total && !counts.tasks.total && !counts.mocks ? "nothing scheduled" : null,
     isToday ? "today" : null,
     !inMonth ? "outside the month" : null,
     !inPlan ? "outside the plan" : null,
@@ -434,10 +422,7 @@ export function CalendarLegend() {
       {CALENDAR_LAYERS.map((layer) => (
         <span key={layer} className="inline-flex items-center gap-1.5">
           <span
-            className={cn(
-              "inline-block h-2.5 w-3.5 rounded-[1px]",
-              LAYER_META[layer].swatch,
-            )}
+            className={cn("inline-block h-2.5 w-3.5 rounded-[1px]", LAYER_META[layer].swatch)}
             aria-hidden="true"
           />
           {LAYER_META[layer].label}

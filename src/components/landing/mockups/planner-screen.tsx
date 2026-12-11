@@ -76,10 +76,7 @@ export function PlannerScreen({ plan }: { plan: LandingPlanData }) {
           >
             <div className="grid grid-cols-7 gap-[2px] text-[0.72em]">
               {WEEKDAYS.map((weekday) => (
-                <span
-                  key={weekday}
-                  className={cn(MOCK_LABEL, "pb-[0.25em] text-center")}
-                >
+                <span key={weekday} className={cn(MOCK_LABEL, "pb-[0.25em] text-center")}>
                   {weekday}
                 </span>
               ))}
@@ -93,7 +90,7 @@ export function PlannerScreen({ plan }: { plan: LandingPlanData }) {
                     key={day.day}
                     className={cn(
                       "min-h-[3.1em] rounded-[2px] p-[2px] shadow-[inset_0_0_0_1px_var(--border)]",
-                      isToday ? "bg-primary/15" : PHASE_CELL[day.phase] ?? "bg-card",
+                      isToday ? "bg-primary/15" : (PHASE_CELL[day.phase] ?? "bg-card"),
                     )}
                   >
                     <span
@@ -117,9 +114,7 @@ export function PlannerScreen({ plan }: { plan: LandingPlanData }) {
                           <span
                             className="size-[0.5em] rounded-full"
                             style={{
-                              background: day.hasMock
-                                ? "var(--primary)"
-                                : "var(--chart-2)",
+                              background: day.hasMock ? "var(--primary)" : "var(--chart-2)",
                             }}
                             aria-hidden="true"
                           />
@@ -177,9 +172,7 @@ export function PlannerScreen({ plan }: { plan: LandingPlanData }) {
                       </span>
                     </span>
                     {index === 0 ? (
-                      <span className="shrink-0 text-[0.75em] text-primary">
-                        Log result
-                      </span>
+                      <span className="shrink-0 text-[0.75em] text-primary">Log result</span>
                     ) : null}
                   </li>
                 ))}

@@ -72,13 +72,11 @@ export function useCloudShare(fileId: string | null): ShareState {
   });
 
   const invalidate = () => {
-    if (fileId)
-      void client.invalidateQueries({ queryKey: [...SHARE_KEY, fileId] });
+    if (fileId) void client.invalidateQueries({ queryKey: [...SHARE_KEY, fileId] });
   };
 
   const createMutation = useMutation({
-    mutationFn: (expiry: string) =>
-      createShare({ fileId: fileId ?? "", expiry }),
+    mutationFn: (expiry: string) => createShare({ fileId: fileId ?? "", expiry }),
     onSuccess: (share) => {
       if (fileId) client.setQueryData([...SHARE_KEY, fileId], { share });
     },

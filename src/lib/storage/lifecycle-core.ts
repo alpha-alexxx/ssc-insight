@@ -21,11 +21,7 @@ import type { CloudFileSource } from "./keys-core";
 export const HOUR_MS = 60 * 60 * 1000;
 export const SCHEDULE_DOC_TTL_MS = 24 * HOUR_MS;
 
-export type ExtractionState =
-  | "not_applicable"
-  | "pending"
-  | "extracted"
-  | "failed";
+export type ExtractionState = "not_applicable" | "pending" | "extracted" | "failed";
 
 export type CloudFileLifecycle = {
   source: CloudFileSource;
@@ -35,10 +31,7 @@ export type CloudFileLifecycle = {
 };
 
 /** The expiry to write at upload time, or `null` for "keep until deleted". */
-export function deleteAfterFor(
-  source: CloudFileSource,
-  now: Date,
-): Date | null {
+export function deleteAfterFor(source: CloudFileSource, now: Date): Date | null {
   return source === "schedule" ? new Date(now.getTime() + SCHEDULE_DOC_TTL_MS) : null;
 }
 
@@ -79,10 +72,7 @@ export function canSweep(file: CloudFileLifecycle, now: Date): boolean {
  * reverse — a schedule upload matching an already-permanent file — needs no
  * rule: `deleteAfterFor` only ever writes an expiry on a *new* row.
  */
-export function shouldPromote(
-  file: CloudFileLifecycle,
-  incoming: CloudFileSource,
-): boolean {
+export function shouldPromote(file: CloudFileLifecycle, incoming: CloudFileSource): boolean {
   return incoming === "chat" && file.deleteAfter !== null;
 }
 

@@ -1,29 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  PanelRight,
-  Maximize2,
-  Minimize2,
-  LockKeyhole,
-  LayoutTemplate,
-  Plus,
-  BookOpen,
-  Mail,
-  ChartNoAxesCombined,
-  Clock3,
-  Check,
-  X,
-  Smile,
-  Meh,
-  Frown,
-  Sun,
-  Cloud,
-  Moon,
-  Wind,
-  Sprout,
-} from "lucide-react";
+import { PlainIcon, type IconName } from "@/components/icon";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
 import { Sheet } from "@/components/sheet";
@@ -52,7 +29,7 @@ import { JournalTimeline, JournalInsights, JournalLetters } from "./views";
 import { journalLocationHref, readJournalLocation } from "./location";
 type View = "today" | "timeline" | "insights" | "letters";
 type Inspector = "checkin" | "prompt" | "calendar";
-const MoodIcons = [Smile, Wind, Sprout, Meh, Moon, Cloud, Frown, Sun];
+const MoodIcons: IconName[] = ["smile", "wind", "sprout", "annoyed", "moon", "cloud", "sad", "sun"];
 const stepDate = (date: string, n: number) => {
   const d = new Date(date + "T12:00:00Z");
   d.setUTCDate(d.getUTCDate() + n);
@@ -116,22 +93,16 @@ export function JournalWorkspace({
     [promptIndex, setPromptIndex] = useState(0);
   const wrapper = useRef<HTMLDivElement>(null);
   const key = collectionId + ":" + date;
-  const savedEntry = model.entries.find(
-    (e) => e.date === date && e.collectionId === collectionId,
-  );
+  const savedEntry = model.entries.find((e) => e.date === date && e.collectionId === collectionId);
   const entry = drafts[key] ?? savedEntry ?? emptyEntry(date, collectionId);
   const checkin =
-    checkins[date] ??
-    model.checkins.find((e) => e.date === date) ??
-    emptyCheckin(date);
+    checkins[date] ?? model.checkins.find((e) => e.date === date) ?? emptyCheckin(date);
   const activeCollection = model.collections.find((c) => c.id === collectionId);
   const archived = !!activeCollection?.archived;
   useEffect(() => {
     const el = wrapper.current;
     if (!el) return;
-    const observer = new ResizeObserver(([e]) =>
-      setWide(e.contentRect.width >= 1120),
-    );
+    const observer = new ResizeObserver(([e]) => setWide(e.contentRect.width >= 1120));
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -160,18 +131,30 @@ export function JournalWorkspace({
     setCollectionId(c);
     setView("today");
     if (syncLocation && (next !== date || c !== collectionId)) {
-      history.pushState(null, "", journalLocationHref(location.href, {
-        date: next, collectionId: c, view: "today",
-      }));
+      history.pushState(
+        null,
+        "",
+        journalLocationHref(location.href, {
+          date: next,
+          collectionId: c,
+          view: "today",
+        }),
+      );
     }
   };
   useEffect(() => {
     if (!syncLocation) return;
     const pop = () => {
       if (!leave()) {
-        history.replaceState(null, "", journalLocationHref(location.href, {
-          date, collectionId, view,
-        }));
+        history.replaceState(
+          null,
+          "",
+          journalLocationHref(location.href, {
+            date,
+            collectionId,
+            view,
+          }),
+        );
         return;
       }
       const target = readJournalLocation(location.search, today);
@@ -198,9 +181,15 @@ export function JournalWorkspace({
   const selectView = (next: View) => {
     setView(next);
     if (syncLocation) {
-      history.pushState(null, "", journalLocationHref(location.href, {
-        date, collectionId, view: next,
-      }));
+      history.pushState(
+        null,
+        "",
+        journalLocationHref(location.href, {
+          date,
+          collectionId,
+          view: next,
+        }),
+      );
     }
   };
   const setFocused = (value: boolean) => {
@@ -253,19 +242,11 @@ export function JournalWorkspace({
             )}
             onClick={() => setInspector(tab)}
           >
-            {tab === "checkin"
-              ? "Check-in"
-              : tab === "prompt"
-                ? "Prompt"
-                : "Calendar"}
+            {tab === "checkin" ? "Check-in" : tab === "prompt" ? "Prompt" : "Calendar"}
           </button>
         ))}
       </div>
-      <div
-        id={"journal-inspector-" + inspector}
-        role="tabpanel"
-        className="min-w-0 p-5"
-      >
+      <div id={"journal-inspector-" + inspector} role="tabpanel" className="min-w-0 p-5">
         {inspector === "checkin" && (
           <>
             <div className="flex items-center justify-between gap-2">
@@ -275,8 +256,7 @@ export function JournalWorkspace({
               </span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              One check-in for your day, across every collection. Skip anything
-              you like.
+              One check-in for your day, across every collection. Skip anything you like.
             </p>
             <section className="mt-7">
               <div className="mb-3 flex justify-between gap-2">
@@ -295,9 +275,7 @@ export function JournalWorkspace({
                     <button
                       key={m}
                       aria-pressed={checkin.mood === m}
-                      onClick={() =>
-                        patchCheck({ mood: checkin.mood === m ? null : m })
-                      }
+                      onClick={() => patchCheck({ mood: checkin.mood === m ? null : m })}
                       className={cn(
                         "flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border text-[10px] capitalize transition-colors focus-visible:outline-2 focus-visible:outline-ring",
                         checkin.mood === m
@@ -305,7 +283,7 @@ export function JournalWorkspace({
                           : "border-transparent text-muted-foreground hover:border-border hover:bg-accent",
                       )}
                     >
-                      <Glyph size={22} strokeWidth={1.4} />
+                      <PlainIcon name={Glyph} size={22} strokeWidth={1.4} />
                       {m}
                     </button>
                   );
@@ -357,9 +335,7 @@ export function JournalWorkspace({
                   aria-label="Energy level"
                   className="h-10 w-full min-w-0 rounded-lg border border-border bg-card px-2 text-sm"
                   value={checkin.energy ?? ""}
-                  onChange={(e) =>
-                    patchCheck({ energy: e.target.value || null })
-                  }
+                  onChange={(e) => patchCheck({ energy: e.target.value || null })}
                 >
                   <option value="">Not set</option>
                   <option value="low">Low</option>
@@ -379,10 +355,7 @@ export function JournalWorkspace({
                   value={checkin.sleep ?? ""}
                   onValueChange={(v) => {
                     const n = Number(v);
-                    if (
-                      v === "" ||
-                      (n >= 0 && n <= 24 && Number.isInteger(n * 2))
-                    )
+                    if (v === "" || (n >= 0 && n <= 24 && Number.isInteger(n * 2)))
                       patchCheck({ sleep: v === "" ? null : n });
                   }}
                   inputClassName="text-base"
@@ -390,9 +363,7 @@ export function JournalWorkspace({
               </div>
             </section>
             <section className="mt-6 border-t border-border pt-5">
-              <h3 className="mb-3 text-xs font-medium">
-                What shaped your day?
-              </h3>
+              <h3 className="mb-3 text-xs font-medium">What shaped your day?</h3>
               <div className="flex flex-wrap gap-1.5">
                 {FACTORS.map((f) => (
                   <button
@@ -432,12 +403,10 @@ export function JournalWorkspace({
           <>
             <h2 className="text-sm font-semibold">A question for today</h2>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Reviewed library prompts. Your writing and answers are never sent
-              to AI.
+              Reviewed library prompts. Your writing and answers are never sent to AI.
             </p>
             <blockquote className="my-6 font-serif text-lg leading-relaxed">
-              {model.prompts[promptIndex] ??
-                "The prompt library could not be loaded."}
+              {model.prompts[promptIndex] ?? "The prompt library could not be loaded."}
             </blockquote>
             <select
               aria-label="Browse journal prompts"
@@ -455,9 +424,7 @@ export function JournalWorkspace({
               <Button
                 variant="outline"
                 onClick={() =>
-                  setPromptIndex(
-                    (promptIndex + 1) % Math.max(model.prompts.length, 1),
-                  )
+                  setPromptIndex((promptIndex + 1) % Math.max(model.prompts.length, 1))
                 }
               >
                 Another question
@@ -485,10 +452,7 @@ export function JournalWorkspace({
                 </Button>
               </p>
             )}
-            <label
-              className="mt-6 block text-xs font-medium"
-              htmlFor="journal-answer"
-            >
+            <label className="mt-6 block text-xs font-medium" htmlFor="journal-answer">
               Your answer
             </label>
             <textarea
@@ -501,8 +465,8 @@ export function JournalWorkspace({
               className="mt-3 min-h-52 w-full resize-y rounded-lg border border-border bg-card p-3 text-base leading-relaxed focus-visible:outline-2 focus-visible:outline-ring"
             />
             <p className="mt-2 text-xs text-muted-foreground">
-              {entry.answer.length.toLocaleString()} / 4,000 · Changing the
-              question keeps your answer.
+              {entry.answer.length.toLocaleString()} / 4,000 · Changing the question keeps your
+              answer.
             </p>
           </>
         )}
@@ -530,10 +494,10 @@ export function JournalWorkspace({
         >
           {(
             [
-              ["today", "Today", BookOpen],
-              ["timeline", "Timeline", Clock3],
-              ["insights", "Insights", ChartNoAxesCombined],
-              ["letters", "Letters", Mail],
+              ["today", "Today", "bookOpen"],
+              ["timeline", "Timeline", "clock"],
+              ["insights", "Insights", "chartNoAxesCombined"],
+              ["letters", "Letters", "mail"],
             ] as const
           ).map(([id, label, Glyph]) => (
             <Button
@@ -542,9 +506,9 @@ export function JournalWorkspace({
               size="sm"
               aria-current={view === id ? "page" : undefined}
               className="h-10 gap-1.5 px-2 pointer-coarse:h-11 @min-[640px]/journal:px-3"
-                onClick={() => selectView(id)}
+              onClick={() => selectView(id)}
             >
-              <Glyph size={14} />
+              <PlainIcon name={Glyph} size={14} />
               <span>{label}</span>
             </Button>
           ))}
@@ -555,7 +519,7 @@ export function JournalWorkspace({
             className="flex size-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent @min-[780px]/journal:w-auto @min-[780px]/journal:gap-1.5 @min-[780px]/journal:px-2"
             aria-label="Privacy and encryption"
           >
-            <LockKeyhole size={13} />
+            <PlainIcon name="lock" size={13} />
             <span className="hidden text-[11px] @min-[780px]/journal:block">
               Private & encrypted
             </span>
@@ -568,7 +532,7 @@ export function JournalWorkspace({
                 aria-label="Choose template"
                 onClick={() => setTemplates(true)}
               >
-                <LayoutTemplate size={15} />
+                <PlainIcon name="layoutTemplate" size={15} />
               </Button>
               <Button
                 variant="ghost"
@@ -577,7 +541,11 @@ export function JournalWorkspace({
                 aria-pressed={focus}
                 onClick={() => setFocused(!focus)}
               >
-                {focus ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+                {focus ? (
+                  <PlainIcon name="minimize" size={15} />
+                ) : (
+                  <PlainIcon name="maximize" size={15} />
+                )}
                 {focus && <span className="ml-1">Exit focus</span>}
               </Button>
               <Button
@@ -588,7 +556,7 @@ export function JournalWorkspace({
                 onClick={() => setTools(!tools)}
                 className="@min-[1120px]/journal:hidden"
               >
-                <PanelRight size={16} />
+                <PlainIcon name="panelRight" size={16} />
               </Button>
             </>
           )}
@@ -619,7 +587,7 @@ export function JournalWorkspace({
                   aria-label="Previous day"
                   onClick={() => navigate(stepDate(date, -1))}
                 >
-                  <ChevronLeft size={16} />
+                  <PlainIcon name="chevronLeft" size={16} />
                 </Button>
                 <Button
                   variant="ghost"
@@ -636,7 +604,7 @@ export function JournalWorkspace({
                   disabled={date >= today}
                   onClick={() => navigate(stepDate(date, 1))}
                 >
-                  <ChevronRight size={16} />
+                  <PlainIcon name="chevronRight" size={16} />
                 </Button>
               </div>
             </div>
@@ -662,21 +630,16 @@ export function JournalWorkspace({
                 aria-label="Manage collections"
                 onClick={() => setManage(true)}
               >
-                <Plus size={14} />
+                <PlainIcon name="plus" size={14} />
               </Button>
               <span
                 className="ml-auto flex items-center gap-1 text-[11px] text-muted-foreground"
                 role="status"
               >
-                <Check size={12} />
+                <PlainIcon name="check" size={12} />
                 {saveStatus}
               </span>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={!dirty}
-                onClick={saveNow}
-              >
+              <Button size="sm" variant="ghost" disabled={!dirty} onClick={saveNow}>
                 Save
               </Button>
             </div>
@@ -716,11 +679,7 @@ export function JournalWorkspace({
             {archived && (
               <div className="mb-4 rounded-lg border border-border p-3 text-sm text-muted-foreground">
                 This collection is archived. Restore it to write here.
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setManage(true)}
-                >
+                <Button variant="ghost" size="sm" onClick={() => setManage(true)}>
                   Collections
                 </Button>
               </div>
@@ -748,12 +707,8 @@ export function JournalWorkspace({
                   <span>·</span>
                   <span>
                     {entry.thoughts.trim()
-                      ? Math.max(
-                          1,
-                          Math.ceil(
-                            entry.thoughts.trim().split(/\s+/).length / 200,
-                          ),
-                        ) + " min read"
+                      ? Math.max(1, Math.ceil(entry.thoughts.trim().split(/\s+/).length / 200)) +
+                        " min read"
                       : "Your page, at your pace"}
                   </span>
                 </div>
@@ -782,11 +737,7 @@ export function JournalWorkspace({
                         {t.name}
                       </Button>
                     ))}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setTemplates(true)}
-                    >
+                    <Button size="sm" variant="ghost" onClick={() => setTemplates(true)}>
                       All templates
                     </Button>
                   </div>
@@ -801,9 +752,7 @@ export function JournalWorkspace({
                   hint="Up to 6 tags · 24 characters each"
                   value={entry.tags.map((t) => ({ id: t, value: t }))}
                   normalize={(t) => t.trim().toLowerCase()}
-                  validate={(t) =>
-                    t.length > 24 ? "Keep each tag within 24 characters." : null
-                  }
+                  validate={(t) => (t.length > 24 ? "Keep each tag within 24 characters." : null)}
                   onValueChange={(tags) =>
                     patch({
                       tags: tags
@@ -831,17 +780,14 @@ export function JournalWorkspace({
                 >
                   Undo
                 </Button>
-                <button
-                  aria-label="Dismiss template notification"
-                  onClick={() => setUndo(null)}
-                >
-                  <X size={13} />
+                <button aria-label="Dismiss template notification" onClick={() => setUndo(null)}>
+                  <PlainIcon name="close" size={13} />
                 </button>
               </div>
             )}
             <footer className="mt-5 flex flex-wrap justify-between gap-3 text-[11px] text-muted-foreground">
               <span className="flex items-center gap-1.5">
-                <LockKeyhole size={11} />
+                <PlainIcon name="lock" size={11} />
                 Private to your account · Never sent to AI
               </span>
               <span className="tabular-nums">
@@ -853,15 +799,9 @@ export function JournalWorkspace({
             </footer>
           </section>
           {view === "timeline" && (
-            <JournalTimeline
-              model={model}
-              onNavigate={navigate}
-              control={timeline}
-            />
+            <JournalTimeline model={model} onNavigate={navigate} control={timeline} />
           )}
-          {view === "insights" && (
-            <JournalInsights model={model} today={today} />
-          )}{" "}
+          {view === "insights" && <JournalInsights model={model} today={today} />}{" "}
           <div hidden={view !== "letters"}>
             <JournalLetters
               model={model}
@@ -906,8 +846,7 @@ export function JournalWorkspace({
               key={t.name}
               disabled={archived || loading}
               onClick={() => {
-                const next =
-                  entry.thoughts + (entry.thoughts ? "\n\n" : "") + t.body;
+                const next = entry.thoughts + (entry.thoughts ? "\n\n" : "") + t.body;
                 if (next.length > 20000) {
                   setSaveError(
                     "There is not enough room for this template. Shorten the entry first.",
@@ -922,27 +861,20 @@ export function JournalWorkspace({
               className="block w-full rounded-lg border border-border p-4 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
             >
               <span className="text-sm font-medium">{t.name}</span>
-              <span className="mt-1 block text-xs text-muted-foreground">
-                {t.description}
-              </span>
+              <span className="mt-1 block text-xs text-muted-foreground">{t.description}</span>
             </button>
           ))}
         </div>
       </Sheet>
-      <Sheet
-        open={privacy}
-        onOpenChange={setPrivacy}
-        title="Private to your account"
-      >
+      <Sheet open={privacy} onOpenChange={setPrivacy} title="Private to your account">
         <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
           <p>
-            Your journal is encrypted in storage. The application server can
-            decrypt your content after sign-in. This is not end-to-end
-            encryption.
+            Your journal is encrypted in storage. The application server can decrypt your content
+            after sign-in. This is not end-to-end encryption.
           </p>
           <p>
-            Your writing, check-ins, prompt answers, and letters are never sent
-            to AI. Questions come from a reviewed prompt library.
+            Your writing, check-ins, prompt answers, and letters are never sent to AI. Questions
+            come from a reviewed prompt library.
           </p>
         </div>
       </Sheet>
@@ -1099,11 +1031,7 @@ function JournalCalendar({
   const [month, setMonth] = useState(date.slice(0, 7));
   const first = new Date(month + "-01T12:00:00Z"),
     offset = (first.getUTCDay() + 6) % 7,
-    days = new Date(
-      first.getUTCFullYear(),
-      first.getUTCMonth() + 1,
-      0,
-    ).getDate();
+    days = new Date(first.getUTCFullYear(), first.getUTCMonth() + 1, 0).getDate();
   const move = (n: number) => {
     const d = new Date(first);
     d.setUTCMonth(d.getUTCMonth() + n);
@@ -1112,17 +1040,10 @@ function JournalCalendar({
   return (
     <>
       <div className="flex items-center justify-between">
-        <Button
-          size="icon"
-          variant="ghost"
-          aria-label="Previous month"
-          onClick={() => move(-1)}
-        >
-          <ChevronLeft size={14} />
+        <Button size="icon" variant="ghost" aria-label="Previous month" onClick={() => move(-1)}>
+          <PlainIcon name="chevronLeft" size={14} />
         </Button>
-        <h2 className="text-sm font-medium">
-          {longDate(month + "-01").replace(/^\d+\s/, "")}
-        </h2>
+        <h2 className="text-sm font-medium">{longDate(month + "-01").replace(/^\d+\s/, "")}</h2>
         <Button
           size="icon"
           variant="ghost"
@@ -1130,7 +1051,7 @@ function JournalCalendar({
           disabled={month >= today.slice(0, 7)}
           onClick={() => move(1)}
         >
-          <ChevronRight size={14} />
+          <PlainIcon name="chevronRight" size={14} />
         </Button>
       </div>
       <div className="mt-4 grid grid-cols-7 gap-1 text-center">
@@ -1154,9 +1075,7 @@ function JournalCalendar({
               onClick={() => onNavigate(key)}
               className={cn(
                 "relative aspect-square min-w-0 rounded-md text-xs disabled:opacity-25 focus-visible:outline-2 focus-visible:outline-ring",
-                key === date
-                  ? "bg-primary text-primary-foreground"
-                  : "hover:bg-accent",
+                key === date ? "bg-primary text-primary-foreground" : "hover:bg-accent",
               )}
             >
               {i + 1}
@@ -1177,9 +1096,7 @@ function JournalCalendar({
               className="mt-3 block w-full rounded-lg p-2 text-left text-sm hover:bg-accent"
             >
               {e.title || "Untitled entry"}
-              <span className="mt-1 block text-xs text-muted-foreground">
-                {longDate(e.date)}
-              </span>
+              <span className="mt-1 block text-xs text-muted-foreground">{longDate(e.date)}</span>
             </button>
           ))
         ) : (

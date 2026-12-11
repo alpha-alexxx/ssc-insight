@@ -3,7 +3,12 @@ import * as React from "react";
 import Link from "next/link";
 import { Button } from "@/components/button";
 import { Icon, PlainIcon } from "@/components/icon";
-import { CategoryChip, ResultLine, STATUS_META, statusOf } from "@/components/shared/plan/plan-shared";
+import {
+  CategoryChip,
+  ResultLine,
+  STATUS_META,
+  statusOf,
+} from "@/components/shared/plan/plan-shared";
 import { taskIcon, taskTile } from "@/components/shared/plan/plan-task-row";
 import { TaskStatusButton } from "@/components/shared/tasks/task-status-button";
 import type { TaskStatus } from "@/components/shared/tasks/types";
@@ -49,11 +54,7 @@ export function PlanBlock({
   stats: DayWorkStats;
   openResultKey: string | null;
   onToggleTask: (key: string, completed: boolean) => void;
-  onToggleRevision: (
-    key: string,
-    revision: "rev1" | "rev2" | "rev3",
-    next: boolean,
-  ) => void;
+  onToggleRevision: (key: string, revision: "rev1" | "rev2" | "rev3", next: boolean) => void;
   onToggleResult: (key: string) => void;
   onLogAttempt: (task: PlanTaskView) => void;
 }) {
@@ -76,12 +77,7 @@ export function PlanBlock({
           checked: task.completed,
           onToggle: (next) => onToggleTask(task.key, next),
           lead: (
-            <span
-              className={cn(
-                "grid size-7 place-items-center rounded-md",
-                taskTile(task.type),
-              )}
-            >
+            <span className={cn("grid size-7 place-items-center rounded-md", taskTile(task.type))}>
               <PlainIcon name={taskIcon(task.type)} size={14} />
             </span>
           ),
@@ -92,9 +88,7 @@ export function PlanBlock({
                 {task.questions} Q · {task.marks} marks
               </span>
               <ResultLine task={task} />
-              {task.completed ? (
-                <Icon name="success" size={13} className="text-success" />
-              ) : null}
+              {task.completed ? <Icon name="success" size={13} className="text-success" /> : null}
             </>
           ),
           href: task.completed ? null : task.url,
@@ -186,8 +180,7 @@ export function TodoBlock({
   const [title, setTitle] = React.useState("");
 
   const visible = React.useMemo(() => {
-    if (filter === "outstanding")
-      return todos.filter((todo) => todo.status !== "completed");
+    if (filter === "outstanding") return todos.filter((todo) => todo.status !== "completed");
     if (filter === "done") return todos.filter((todo) => todo.status === "completed");
     return todos;
   }, [todos, filter]);
@@ -202,8 +195,7 @@ export function TodoBlock({
           label: todo.title,
           done: todo.status === "completed",
           checked: todo.status === "completed",
-          onToggle: (next) =>
-            onCycleStatus(todo, next ? "completed" : "todo"),
+          onToggle: (next) => onCycleStatus(todo, next ? "completed" : "todo"),
           control: (
             <TaskStatusButton
               task={todo}
@@ -217,9 +209,7 @@ export function TodoBlock({
           lead: display === "overdue" ? <StatusMark status="overdue" /> : undefined,
           meta: (
             <>
-              <span className={STATUS_META[display].textClass}>
-                {STATUS_META[display].label}
-              </span>
+              <span className={STATUS_META[display].textClass}>{STATUS_META[display].label}</span>
               {counts.total > 0 ? (
                 <span className="tabular-nums">
                   {counts.done}/{counts.total} done
@@ -239,11 +229,7 @@ export function TodoBlock({
           swipe: {
             canDone: true,
             doneLabel: todo.status === "completed" ? "Reopen" : "Mark done",
-            onDone: () =>
-              onCycleStatus(
-                todo,
-                todo.status === "completed" ? "todo" : "completed",
-              ),
+            onDone: () => onCycleStatus(todo, todo.status === "completed" ? "todo" : "completed"),
           },
           open: todo.status !== "completed" && todo.subtasks.length > 0,
           children: todo.subtasks.map<WorkNode>((subtask) => ({
@@ -307,12 +293,7 @@ export function TodoBlock({
           disabled={adding}
           onChange={(event) => setTitle(event.target.value)}
         />
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={adding || !title.trim()}
-          className="shrink-0"
-        >
+        <Button size="sm" variant="outline" disabled={adding || !title.trim()} className="shrink-0">
           Add
         </Button>
       </form>
@@ -365,14 +346,10 @@ function BlockFrame({
   return (
     <section className="min-w-0" aria-label={title}>
       <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 className="font-serif text-[1.0625rem] leading-tight text-foreground">
-          {title}
-        </h3>
+        <h3 className="font-serif text-[1.0625rem] leading-tight text-foreground">{title}</h3>
         <span className="inline-flex items-center gap-1.5 text-[11px] tabular-nums text-muted-foreground">
           {count}
-          {done ? (
-            <Icon name="success" size={13} className="text-success" />
-          ) : null}
+          {done ? <Icon name="success" size={13} className="text-success" /> : null}
         </span>
         {action ? <div className="ml-auto min-w-0">{action}</div> : null}
       </div>

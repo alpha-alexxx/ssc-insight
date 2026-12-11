@@ -13,10 +13,7 @@ import type { CloudFileRecord } from "./store";
  * minutes and is bound to one object.
  */
 
-export function toFileView(
-  record: CloudFileRecord,
-  now: Date = new Date(),
-): CloudFileView {
+export function toFileView(record: CloudFileRecord, now: Date = new Date()): CloudFileView {
   let url: string | null = null;
   let downloadUrl: string | null = null;
   try {
@@ -45,10 +42,7 @@ export function toFileView(
   };
 }
 
-export function toUsageView(
-  usage: StorageUsage,
-  config: StorageConfig,
-): CloudUsageView {
+export function toUsageView(usage: StorageUsage, config: StorageConfig): CloudUsageView {
   return {
     usedBytes: usage.usedBytes,
     usedFiles: usage.usedFiles,

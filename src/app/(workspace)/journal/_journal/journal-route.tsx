@@ -6,11 +6,7 @@ import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { SegmentedControl } from "@/components/segmented-control";
 import { isIsoDate, istDateKey } from "@/lib/format";
-import {
-  journalDayOptions,
-  journalSummaryOptions,
-  journalKeys,
-} from "@/lib/queries/journal";
+import { journalDayOptions, journalSummaryOptions, journalKeys } from "@/lib/queries/journal";
 import { JournalEditor } from "./journal-editor";
 import { JournalWritingSkeleton } from "./journal-skeleton";
 import { JournalInsights } from "./journal-insights";
@@ -42,10 +38,7 @@ export function JournalRoute({
   const summary = useQuery(journalSummaryOptions(range));
   const client = useQueryClient();
 
-  const updateGuard = useCallback(
-    (value: (() => boolean) | null) => setGuard(() => value),
-    [],
-  );
+  const updateGuard = useCallback((value: (() => boolean) | null) => setGuard(() => value), []);
 
   useEffect(() => {
     const timer = setInterval(() => setToday(istDateKey(new Date())), 30_000);
@@ -54,17 +47,13 @@ export function JournalRoute({
 
   useEffect(() => {
     const pop = () => {
-      const target =
-        new URLSearchParams(location.search).get("date") ??
-        istDateKey(new Date());
+      const target = new URLSearchParams(location.search).get("date") ?? istDateKey(new Date());
       if (guard && !guard()) {
         history.pushState(null, "", "/journal?date=" + date);
         return;
       }
       setDate(
-        isIsoDate(target) && target <= istDateKey(new Date())
-          ? target
-          : istDateKey(new Date()),
+        isIsoDate(target) && target <= istDateKey(new Date()) ? target : istDateKey(new Date()),
       );
       setView("write");
     };
@@ -73,8 +62,7 @@ export function JournalRoute({
   }, [date, guard]);
 
   const navigate = (next: string) => {
-    if (!isIsoDate(next) || next > today || (next !== date && guard && !guard()))
-      return;
+    if (!isIsoDate(next) || next > today || (next !== date && guard && !guard())) return;
     if (next !== date) {
       setDate(next);
       history.pushState(null, "", "/journal?date=" + next);
@@ -115,13 +103,12 @@ export function JournalRoute({
               </summary>
               <div className={styles.privacyContent}>
                 <p>
-                  Your writing, answers, mood, rating and letters are never sent
-                  to AI. Only a generic daily-question intent is sent.
+                  Your writing, answers, mood, rating and letters are never sent to AI. Only a
+                  generic daily-question intent is sent.
                 </p>
                 <p>
-                  Stored content is account-encrypted. The application server
-                  can decrypt it after sign-in; this is not end-to-end
-                  encryption.
+                  Stored content is account-encrypted. The application server can decrypt it after
+                  sign-in; this is not end-to-end encryption.
                 </p>
               </div>
             </details>
@@ -159,11 +146,7 @@ export function JournalRoute({
           <div className={styles.writingLayout}>
             <div role="alert" className={styles.readError}>
               <h2>Your journal could not be opened</h2>
-              <p>
-                {day.error instanceof Error
-                  ? day.error.message
-                  : "Please retry."}
-              </p>
+              <p>{day.error instanceof Error ? day.error.message : "Please retry."}</p>
               <Button className="mt-4" onClick={() => void day.refetch()}>
                 Retry
               </Button>

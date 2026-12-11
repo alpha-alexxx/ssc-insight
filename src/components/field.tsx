@@ -30,7 +30,15 @@ export interface FieldProps {
 export type FieldSize = "sm" | "md";
 
 /** The surface of a text control: a hairline that darkens on hover and turns to the ring on focus. */
-export function fieldSurface({ invalid, disabled, round = true }: { invalid?: boolean; disabled?: boolean; round?: boolean }) {
+export function fieldSurface({
+  invalid,
+  disabled,
+  round = true,
+}: {
+  invalid?: boolean;
+  disabled?: boolean;
+  round?: boolean;
+}) {
   const ring = invalid
     ? "shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-red-500)_55%,transparent)] focus-within:shadow-[inset_0_0_0_1px_var(--color-red-500),0_0_0_3px_color-mix(in_oklab,var(--color-red-500)_14%,transparent)]"
     : "shadow-[inset_0_0_0_1px_var(--border)] [&:not(:focus-within)]:hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_24%,var(--border))] focus-within:shadow-[inset_0_0_0_1px_var(--ring),0_0_0_3px_color-mix(in_oklab,var(--ring)_16%,transparent)]";
@@ -53,7 +61,13 @@ export function useShake<T extends HTMLElement>(on: boolean) {
   React.useEffect(() => {
     if (!on || reduced) return;
     ref.current?.animate(
-      [{ transform: "none" }, { transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "translateX(-2px)" }, { transform: "none" }],
+      [
+        { transform: "none" },
+        { transform: "translateX(-4px)" },
+        { transform: "translateX(4px)" },
+        { transform: "translateX(-2px)" },
+        { transform: "none" },
+      ],
       { duration: 380, easing: "ease-out" },
     );
   }, [on, reduced]);
@@ -62,19 +76,35 @@ export function useShake<T extends HTMLElement>(on: boolean) {
 
 /** Sets a native input's value so React's onChange still fires (clear buttons, pickers). */
 export function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
-  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  const proto =
+    el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, value);
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 /** A line under the control that folds open and closed; keeps its last words while closing. */
-function Line({ show, children, id, tone, reduced }: { show: boolean; children: React.ReactNode; id: string; tone: string; reduced: boolean }) {
+function Line({
+  show,
+  children,
+  id,
+  tone,
+  reduced,
+}: {
+  show: boolean;
+  children: React.ReactNode;
+  id: string;
+  tone: string;
+  reduced: boolean;
+}) {
   const [kept, setKept] = React.useState(children);
   if (show && children !== kept) setKept(children);
   return (
     <div
       className="grid"
-      style={{ gridTemplateRows: show ? "1fr" : "0fr", transition: reduced ? "none" : `grid-template-rows 320ms ${EASE_OUT}` }}
+      style={{
+        gridTemplateRows: show ? "1fr" : "0fr",
+        transition: reduced ? "none" : `grid-template-rows 320ms ${EASE_OUT}`,
+      }}
     >
       <div className="min-h-0 overflow-hidden">
         <p
@@ -84,7 +114,11 @@ function Line({ show, children, id, tone, reduced }: { show: boolean; children: 
             opacity: show ? 1 : 0,
             filter: show ? "blur(0px)" : "blur(4px)",
             transform: show ? "none" : "translateY(-4px)",
-            transition: reduced ? "none" : show ? `opacity 280ms ${EASE_OUT} 60ms, filter 280ms ${EASE_OUT} 60ms, transform 380ms ${EASE_OUT}` : `opacity 140ms ${EASE_OUT}, filter 140ms ${EASE_OUT}, transform 200ms ${EASE_OUT}`,
+            transition: reduced
+              ? "none"
+              : show
+                ? `opacity 280ms ${EASE_OUT} 60ms, filter 280ms ${EASE_OUT} 60ms, transform 380ms ${EASE_OUT}`
+                : `opacity 140ms ${EASE_OUT}, filter 140ms ${EASE_OUT}, transform 200ms ${EASE_OUT}`,
           }}
         >
           {show ? children : kept}
@@ -94,7 +128,16 @@ function Line({ show, children, id, tone, reduced }: { show: boolean; children: 
   );
 }
 
-export function Field({ id, label, aside, hint, error, required, className = "", children }: FieldProps) {
+export function Field({
+  id,
+  label,
+  aside,
+  hint,
+  error,
+  required,
+  className = "",
+  children,
+}: FieldProps) {
   const reduced = useInteractionReducedMotion();
   const ids = { hint: `${id}-hint`, error: `${id}-error` };
   return (

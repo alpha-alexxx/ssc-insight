@@ -22,11 +22,7 @@ export type AfterglowColors = [string, string, string];
 const TOKENS = ["--primary", "--warning", "--chart-2"] as const;
 
 /** Used before mount, under reduced motion, or where the palette is unreadable. */
-export const FALLBACK_AFTERGLOW_COLORS: AfterglowColors = [
-  "#b4532a",
-  "#c99a3f",
-  "#5b7bb5",
-];
+export const FALLBACK_AFTERGLOW_COLORS: AfterglowColors = ["#b4532a", "#c99a3f", "#5b7bb5"];
 
 /** Any CSS colour → `rgb(r, g, b)` through a 1px canvas, or null when unreadable. */
 function toRgbString(color: string): string | null {
@@ -84,9 +80,7 @@ export function resolveAfterglowColors(
  * client render agree; the light is only ever played after mount.
  */
 export function useAfterglowColors(): AfterglowColors | undefined {
-  const [colors, setColors] = React.useState<AfterglowColors | undefined>(
-    undefined,
-  );
+  const [colors, setColors] = React.useState<AfterglowColors | undefined>(undefined);
 
   React.useEffect(() => {
     const read = () => setColors(resolveAfterglowColors());

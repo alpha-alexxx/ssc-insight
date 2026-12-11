@@ -1,17 +1,7 @@
 import { totals } from "@/lib/domain";
 import { shortDate } from "@/lib/format";
-import {
-  LANDING_FULL_MOCKS,
-  LANDING_SUMMARY,
-  LANDING_TARGET,
-} from "../fixtures";
-import {
-  MockMetricStrip,
-  MockRadar,
-  MockRing,
-  MockTrend,
-  MockLedger,
-} from "./data-parts";
+import { LANDING_FULL_MOCKS, LANDING_SUMMARY, LANDING_TARGET } from "../fixtures";
+import { MockMetricStrip, MockRadar, MockRing, MockTrend, MockLedger } from "./data-parts";
 import { MockPageHead, MockPanel, WorkspaceFrame } from "./workspace-frame";
 
 /**
@@ -213,8 +203,8 @@ export function DashboardScreen() {
         </div>
 
         <p className="mt-[0.6em] text-[0.76em] text-muted-foreground">
-          Attempt date drives every chart and filter — recorded separately from
-          the day a plan task was scheduled.
+          Attempt date drives every chart and filter — recorded separately from the day a plan task
+          was scheduled.
         </p>
       </div>
     </WorkspaceFrame>

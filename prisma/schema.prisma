@@ -551,6 +551,32 @@ model CloudFolder {
   @@schema("ssc_insight")
 }
 
+// One presigned large upload, from URL mint to claim (ADR-004).
+//
+// The presign flow hands the browser a signed PUT URL before any file row
+// exists; an upload abandoned after the PUT would leave an object in the
+// bucket forever with no row pointing at it — the sweep walks rows only. This
+// ledger closes that leak: presign inserts a pending intent, complete marks it
+// claimed, and the storage-cleanup cron reaps intents whose URL expired long
+// ago — deleting the orphaned object first, then the row. State is derived,
+// not stored: `completedAt` null means pending, a set value means claimed.
+model CloudFileUploadIntent {
+  id String @id @default(uuid())
+  userId String
+  // The server-minted key the URL was signed for; complete claims this exact key.
+  objectKey String @db.VarChar(200)
+  // When the presigned URL stops working. The reaper only considers intents
+  // past this plus a grace window, so a slow-but-live upload is never reaped.
+  expiresAt DateTime @db.Timestamptz(3)
+  // Null while pending; set by /api/files/complete when the file row is claimed.
+  completedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  // The reaper's query: pending intents past their TTL.
+  @@index([completedAt, expiresAt])
+  @@schema("ssc_insight")
+}
+
 // API status history — a DAILY AGGREGATE, not a firehose.
 //
 // The /status panel sweeps every route on demand. Storing one row per check

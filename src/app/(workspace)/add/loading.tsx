@@ -1,8 +1,4 @@
-import {
-  RouteSkeleton,
-  SkeletonHeader,
-  SkeletonPanel,
-} from "@/components/shared/route-skeleton";
+import { RouteSkeleton, SkeletonHeader, SkeletonPanel } from "@/components/shared/route-skeleton";
 
 /** Loading skeleton for add — mirrors the route's real geometry: the steps
  * card on the left and the live-summary rail on the right (desktop). */

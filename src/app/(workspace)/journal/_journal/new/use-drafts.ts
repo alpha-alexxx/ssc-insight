@@ -19,16 +19,11 @@ export function useJournalDrafts(actions: JournalActions, extraDirty = false) {
     timers = useRef(new Map<string, ReturnType<typeof setTimeout>>()),
     cleanup = useRef<Array<() => void>>([]);
   const [localError, setLocalError] = useState("");
-  const queues = () => [
-    ...entries.current.values(),
-    ...checks.current.values(),
-  ];
+  const queues = () => [...entries.current.values(), ...checks.current.values()];
   const dirty = useCallback(
     () =>
       additionalDirty.current ||
-      [...entries.current.values(), ...checks.current.values()].some(
-        (q) => q.snapshot().dirty,
-      ),
+      [...entries.current.values(), ...checks.current.values()].some((q) => q.snapshot().dirty),
     [],
   );
   const leave = useCallback(() => {
@@ -85,17 +80,12 @@ export function useJournalDrafts(actions: JournalActions, extraDirty = false) {
     cleanup.current.push(
       q.subscribe(() =>
         setStates(
-          [...entries.current.values(), ...checks.current.values()].map(
-            (item) => item.snapshot(),
-          ),
+          [...entries.current.values(), ...checks.current.values()].map((item) => item.snapshot()),
         ),
       ),
     );
   };
-  const schedule = (
-    id: string,
-    q: JournalSaveQueue<Entry> | JournalSaveQueue<Checkin>,
-  ) => {
+  const schedule = (id: string, q: JournalSaveQueue<Entry> | JournalSaveQueue<Checkin>) => {
     clearTimeout(timers.current.get(id));
     const state = q.snapshot();
     if (state.status === "conflict" || state.status === "error") return;

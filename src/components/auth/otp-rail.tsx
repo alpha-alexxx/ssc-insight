@@ -192,10 +192,7 @@ export function OtpRail({
   const counting = Boolean(resend) && left > 0;
   React.useEffect(() => {
     if (!counting) return;
-    const timer = window.setTimeout(
-      () => setLeft((current) => Math.max(0, current - 1)),
-      1000,
-    );
+    const timer = window.setTimeout(() => setLeft((current) => Math.max(0, current - 1)), 1000);
     return () => window.clearTimeout(timer);
   }, [counting, left]);
 
@@ -399,13 +396,7 @@ export function OtpRail({
           >
             <span className="relative grid size-6 place-items-center" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="-rotate-90">
-                <circle
-                  cx="10"
-                  cy="10"
-                  r="8.5"
-                  stroke="var(--border)"
-                  strokeWidth="2"
-                />
+                <circle cx="10" cy="10" r="8.5" stroke="var(--border)" strokeWidth="2" />
                 <circle
                   className="lh-otp-ring-fill"
                   cx="10"

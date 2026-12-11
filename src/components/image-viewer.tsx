@@ -17,7 +17,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import { createSpring, projectInertia, rubberBand, type Spring } from "./ui-interaction-motion";
 
 export interface ImageViewerProps {
@@ -29,7 +29,14 @@ export interface ImageViewerProps {
   onIndexChange?: (index: number | null) => void;
   /** Most it zooms, as a multiple of the fitted size. */
   maxZoom?: number;
-  labels?: { close?: string; next?: string; previous?: string; zoomIn?: string; zoomOut?: string; viewer?: string };
+  labels?: {
+    close?: string;
+    next?: string;
+    previous?: string;
+    zoomIn?: string;
+    zoomOut?: string;
+    viewer?: string;
+  };
   className?: string;
 }
 
@@ -42,7 +49,8 @@ const OPEN = 360;
 const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
-const reducedMotion = () => typeof window !== "undefined" && window.matchMedia(reducedQuery).matches;
+const reducedMotion = () =>
+  typeof window !== "undefined" && window.matchMedia(reducedQuery).matches;
 
 /** The image's place on screen, contained in the viewport with room for the toolbar, the caption and the arrows. */
 function fit(item: Item, vw: number, vh: number): Box {
@@ -67,15 +75,33 @@ function thumbPose(thumb: HTMLElement, box: Box) {
   const iy = Math.max(0, (box.h - r.height / s) / 2);
   // Thumbnails usually take their rounded corners from a wrapper that clips them.
   const own = parseFloat(getComputedStyle(thumb).borderTopLeftRadius) || 0;
-  const parent = thumb.parentElement ? parseFloat(getComputedStyle(thumb.parentElement).borderTopLeftRadius) || 0 : 0;
+  const parent = thumb.parentElement
+    ? parseFloat(getComputedStyle(thumb.parentElement).borderTopLeftRadius) || 0
+    : 0;
   const radius = Math.max(own, parent) / s;
   const visible = r.bottom > 0 && r.top < window.innerHeight && r.width > 0;
-  return { transform: `translate(${dx}px, ${dy}px) scale(${s})`, clip: `inset(${iy}px ${ix}px round ${radius}px)`, visible };
+  return {
+    transform: `translate(${dx}px, ${dy}px) scale(${s})`,
+    clip: `inset(${iy}px ${ix}px round ${radius}px)`,
+    visible,
+  };
 }
 
-export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom = 4, labels, className = "" }: ImageViewerProps) {
+export function ImageViewer({
+  children,
+  selector = "img",
+  onIndexChange,
+  maxZoom = 4,
+  labels,
+  className = "",
+}: ImageViewerProps) {
   const root = React.useRef<HTMLDivElement>(null);
-  const [view, setView] = React.useState<{ items: Item[]; index: number; vw: number; vh: number } | null>(null);
+  const [view, setView] = React.useState<{
+    items: Item[];
+    index: number;
+    vw: number;
+    vh: number;
+  } | null>(null);
   const [closing, setClosing] = React.useState(false);
 
   const dialog = React.useRef<HTMLDivElement>(null);
@@ -84,8 +110,21 @@ export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom
   const strip = React.useRef<HTMLDivElement>(null);
   const zoomText = React.useRef<HTMLSpanElement>(null);
   const plates = React.useRef(new Map<number, HTMLDivElement>());
-  const springs = React.useRef<{ strip: Spring; zoom: Spring; x: Spring; y: Spring; drop: Spring } | null>(null);
-  const live = React.useRef({ index: 0, vw: 0, vh: 0, items: [] as Item[], hidden: null as HTMLImageElement | null, opener: null as HTMLElement | null });
+  const springs = React.useRef<{
+    strip: Spring;
+    zoom: Spring;
+    x: Spring;
+    y: Spring;
+    drop: Spring;
+  } | null>(null);
+  const live = React.useRef({
+    index: 0,
+    vw: 0,
+    vh: 0,
+    items: [] as Item[],
+    hidden: null as HTMLImageElement | null,
+    opener: null as HTMLElement | null,
+  });
 
   const report = React.useRef(onIndexChange);
   React.useLayoutEffect(() => {
@@ -115,11 +154,25 @@ export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom
     if (!box || view) return;
     const items = [...box.querySelectorAll<HTMLImageElement>(selector)].map((el) => {
       const src = el.currentSrc || el.src;
-      return { el, src, full: el.dataset.full || src, alt: el.alt, w: el.naturalWidth || el.width || 1, h: el.naturalHeight || el.height || 1 };
+      return {
+        el,
+        src,
+        full: el.dataset.full || src,
+        alt: el.alt,
+        w: el.naturalWidth || el.width || 1,
+        h: el.naturalHeight || el.height || 1,
+      };
     });
     const index = items.findIndex((i) => i.el === img);
     if (index < 0) return;
-    live.current = { ...live.current, items, index, vw: window.innerWidth, vh: window.innerHeight, opener };
+    live.current = {
+      ...live.current,
+      items,
+      index,
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+      opener,
+    };
     setClosing(false);
     setView({ items, index, vw: window.innerWidth, vh: window.innerHeight });
     report.current?.(index);
@@ -136,11 +189,19 @@ export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom
     event.preventDefault();
     event.stopPropagation();
     // Focus returns to what opened it: the link or button around the image, else the image itself.
-    open(img, (img.closest("a, button") as HTMLElement | null) ?? (img.tabIndex >= 0 ? img : ((img.closest("[tabindex]") as HTMLElement | null) ?? img)));
+    open(
+      img,
+      (img.closest("a, button") as HTMLElement | null) ??
+        (img.tabIndex >= 0 ? img : ((img.closest("[tabindex]") as HTMLElement | null) ?? img)),
+    );
   };
   const onKeyDown = (event: React.KeyboardEvent) => {
     const target = event.target as HTMLElement;
-    if ((event.key === "Enter" || event.key === " ") && target instanceof HTMLImageElement && target.matches(selector)) {
+    if (
+      (event.key === "Enter" || event.key === " ") &&
+      target instanceof HTMLImageElement &&
+      target.matches(selector)
+    ) {
       event.preventDefault();
       open(target, target);
     }
@@ -158,7 +219,9 @@ export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom
       const inner = plate.firstElementChild as HTMLElement | null;
       if (!inner) return;
       inner.style.transform =
-        i === index ? `translate3d(${sp.x.get()}px, ${sp.y.get() + drop}px, 0) scale(${sp.zoom.get() * (1 - lift * 0.18)})` : "";
+        i === index
+          ? `translate3d(${sp.x.get()}px, ${sp.y.get() + drop}px, 0) scale(${sp.zoom.get() * (1 - lift * 0.18)})`
+          : "";
     });
     if (shade.current) shade.current.style.opacity = String(1 - lift);
     if (zoomText.current) zoomText.current.textContent = `${Math.round(sp.zoom.get() * 100)}%`;
@@ -197,8 +260,17 @@ export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom
       return;
     }
     const pose = thumbPose(item.el, fit(item, l.vw, l.vh));
-    inner.animate([{ transform: pose.transform, clipPath: pose.clip }, { transform: "none", clipPath: "inset(0px round 0px)" }], { duration: OPEN, easing: EASE });
-    backdrop.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: OPEN * 0.8, easing: "ease-out" });
+    inner.animate(
+      [
+        { transform: pose.transform, clipPath: pose.clip },
+        { transform: "none", clipPath: "inset(0px round 0px)" },
+      ],
+      { duration: OPEN, easing: EASE },
+    );
+    backdrop.current?.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: OPEN * 0.8,
+      easing: "ease-out",
+    });
     // Only the open itself depends on this; later index changes are handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view !== null]);
@@ -247,7 +319,9 @@ export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom
       (l.opener?.isConnected ? l.opener : item.el)?.focus?.({ preventScroll: true });
     };
     if (reducedMotion() || !inner || !sp) {
-      backdrop.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).finished.then(done);
+      backdrop.current
+        ?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" })
+        .finished.then(done);
       return;
     }
     const pose = thumbPose(item.el, fit(item, l.vw, l.vh));
@@ -256,9 +330,21 @@ export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom
     sp.x.stop();
     sp.y.stop();
     sp.drop.stop();
-    const to = pose.visible ? { transform: pose.transform, clipPath: pose.clip } : { transform: "scale(0.92)", clipPath: "inset(0px round 0px)", opacity: 0 };
-    inner.animate([{ transform: from, clipPath: "inset(0px round 0px)" }, to], { duration: OPEN, easing: EASE, fill: "forwards" }).finished.then(done);
-    backdrop.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: OPEN * 0.8, easing: "ease-in", fill: "forwards" });
+    const to = pose.visible
+      ? { transform: pose.transform, clipPath: pose.clip }
+      : { transform: "scale(0.92)", clipPath: "inset(0px round 0px)", opacity: 0 };
+    inner
+      .animate([{ transform: from, clipPath: "inset(0px round 0px)" }, to], {
+        duration: OPEN,
+        easing: EASE,
+        fill: "forwards",
+      })
+      .finished.then(done);
+    backdrop.current?.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: OPEN * 0.8,
+      easing: "ease-in",
+      fill: "forwards",
+    });
   }, [closing, view]);
 
   // Keep the layout right when the window changes size.
@@ -316,7 +402,11 @@ export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom
     const wheel = (event: WheelEvent) => {
       event.preventDefault();
       const z = springs.current?.zoom.getTarget() ?? 1;
-      zoomAt(z * Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0022)), event.clientX, event.clientY);
+      zoomAt(
+        z * Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0022)),
+        event.clientX,
+        event.clientY,
+      );
     };
     const stop = (event: TouchEvent) => event.preventDefault();
     el.addEventListener("wheel", wheel, { passive: false });
@@ -387,7 +477,10 @@ export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom
     const l = live.current;
     if (g.mode === "pinch" && g.points.size >= 2) {
       const [a, b] = [...g.points.values()];
-      const z = Math.max(0.85, Math.min(maxZoom * 1.15, (g.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / Math.max(1, g.dist)));
+      const z = Math.max(
+        0.85,
+        Math.min(maxZoom * 1.15, (g.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / Math.max(1, g.dist)),
+      );
       const midX = (a.x + b.x) / 2;
       const midY = (a.y + b.y) / 2;
       const box = fit(l.items[l.index], l.vw, l.vh);
@@ -413,7 +506,8 @@ export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom
     }
     if (g.mode === "pan") {
       const b = bounds(sp.zoom.get());
-      const over = (v: number, m: number, d: number) => (v > m ? m + rubberBand(v - m, d) : v < -m ? -m + rubberBand(v + m, d) : v);
+      const over = (v: number, m: number, d: number) =>
+        v > m ? m + rubberBand(v - m, d) : v < -m ? -m + rubberBand(v + m, d) : v;
       sp.x.jump(over(g.panX + dx, b.x, l.vw));
       sp.y.jump(over(g.panY + dy, b.y, l.vh));
     } else if (g.mode === "swipe") {
@@ -496,7 +590,9 @@ export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom
     else if (event.key === "0") zoomAt(1, live.current.vw / 2, live.current.vh / 2);
     else if (event.key === "Tab") {
       // Focus stays inside the viewer.
-      const nodes = [...(dialog.current?.querySelectorAll<HTMLElement>("button:not([disabled])") ?? [])];
+      const nodes = [
+        ...(dialog.current?.querySelectorAll<HTMLElement>("button:not([disabled])") ?? []),
+      ];
       if (!nodes.length) return;
       const at = nodes.indexOf(document.activeElement as HTMLElement);
       if (event.shiftKey && at <= 0) {
@@ -509,7 +605,8 @@ export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom
     }
   };
 
-  const round = "grid size-10 cursor-pointer place-items-center rounded-full bg-background text-foreground ring-1 ring-border transition-[background-color,scale,opacity] duration-150 hover:bg-accent active:scale-95 disabled:pointer-events-none disabled:opacity-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60";
+  const round =
+    "grid size-10 cursor-pointer place-items-center rounded-full bg-background text-foreground ring-1 ring-border transition-[background-color,scale,opacity] duration-150 hover:bg-accent active:scale-95 disabled:pointer-events-none disabled:opacity-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60";
   const current = view?.items[view.index];
 
   return (
@@ -546,12 +643,26 @@ export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom
                       else plates.current.delete(i);
                     }}
                     className="absolute"
-                    style={{ left: i * (view.vw + GAP) + box.x, top: box.y, width: box.w, height: box.h }}
+                    style={{
+                      left: i * (view.vw + GAP) + box.x,
+                      top: box.y,
+                      width: box.w,
+                      height: box.h,
+                    }}
                     aria-hidden={i !== view.index}
                   >
-                    <div data-viewer-image="" className="relative size-full will-change-transform" style={{ cursor: "zoom-in" }}>
+                    <div
+                      data-viewer-image=""
+                      className="relative size-full will-change-transform"
+                      style={{ cursor: "zoom-in" }}
+                    >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={item.src} alt={i === view.index ? item.alt : ""} draggable={false} className="absolute inset-0 size-full" />
+                      <img
+                        src={item.src}
+                        alt={i === view.index ? item.alt : ""}
+                        draggable={false}
+                        className="absolute inset-0 size-full"
+                      />
                       {item.full !== item.src && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -568,21 +679,43 @@ export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom
               })}
             </div>
             <div className="absolute inset-x-0 top-0 flex h-[60px] items-center justify-between gap-3 px-3 sm:px-4">
-              <span className="rounded-full bg-background px-2.5 py-1 text-[13px] font-medium tabular-nums text-muted-foreground ring-1 ring-border" aria-live="polite">
+              <span
+                className="rounded-full bg-background px-2.5 py-1 text-[13px] font-medium tabular-nums text-muted-foreground ring-1 ring-border"
+                aria-live="polite"
+              >
                 {view.index + 1} / {view.items.length}
               </span>
               <div className="flex items-center gap-1.5">
-                <button type="button" className={round} aria-label={labels?.zoomOut ?? "Zoom out"} onClick={() => zoomBy(1 / 1.5)}>
-                  <Minus className="size-4" aria-hidden="true" />
+                <button
+                  type="button"
+                  className={round}
+                  aria-label={labels?.zoomOut ?? "Zoom out"}
+                  onClick={() => zoomBy(1 / 1.5)}
+                >
+                  <PlainIcon name="minus" className="size-4" aria-hidden="true" />
                 </button>
-                <span ref={zoomText} aria-hidden="true" className="w-12 rounded-full bg-background py-1 text-center text-[12.5px] tabular-nums text-muted-foreground ring-1 ring-border">
+                <span
+                  ref={zoomText}
+                  aria-hidden="true"
+                  className="w-12 rounded-full bg-background py-1 text-center text-[12.5px] tabular-nums text-muted-foreground ring-1 ring-border"
+                >
                   100%
                 </span>
-                <button type="button" className={round} aria-label={labels?.zoomIn ?? "Zoom in"} onClick={() => zoomBy(1.5)}>
-                  <Plus className="size-4" aria-hidden="true" />
+                <button
+                  type="button"
+                  className={round}
+                  aria-label={labels?.zoomIn ?? "Zoom in"}
+                  onClick={() => zoomBy(1.5)}
+                >
+                  <PlainIcon name="plus" className="size-4" aria-hidden="true" />
                 </button>
-                <button type="button" className={`${round} ml-2`} aria-label={labels?.close ?? "Close"} onClick={close}>
-                  <X className="size-4" aria-hidden="true" />
+                <button
+                  type="button"
+                  className={`${round} ml-2`}
+                  aria-label={labels?.close ?? "Close"}
+                  onClick={close}
+                >
+                  <PlainIcon name="close" className="size-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -593,7 +726,7 @@ export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom
               disabled={view.index === 0}
               onClick={() => go(-1)}
             >
-              <ChevronLeft className="size-4" aria-hidden="true" />
+              <PlainIcon name="chevronLeft" className="size-4" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -602,11 +735,13 @@ export function ImageViewer({ children, selector = "img", onIndexChange, maxZoom
               disabled={view.index === view.items.length - 1}
               onClick={() => go(1)}
             >
-              <ChevronRight className="size-4" aria-hidden="true" />
+              <PlainIcon name="chevronRight" className="size-4" aria-hidden="true" />
             </button>
             {current.alt && (
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-14 items-center justify-center px-6">
-                <p className="max-w-full truncate rounded-full bg-background px-3 py-1 text-center text-[13px] text-muted-foreground ring-1 ring-border">{current.alt}</p>
+                <p className="max-w-full truncate rounded-full bg-background px-3 py-1 text-center text-[13px] text-muted-foreground ring-1 ring-border">
+                  {current.alt}
+                </p>
               </div>
             )}
           </div>,

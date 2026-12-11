@@ -115,7 +115,20 @@ const CREATE_KEY = "+create";
 const NONE: ComboboxOption[] = [];
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 // The theme travels with the panel, so it matches the field wherever the field's colours were set.
-const TOKENS = ["--background", "--foreground", "--popover", "--popover-foreground", "--border", "--accent", "--accent-foreground", "--primary", "--primary-foreground", "--muted", "--muted-foreground", "--ring"];
+const TOKENS = [
+  "--background",
+  "--foreground",
+  "--popover",
+  "--popover-foreground",
+  "--border",
+  "--accent",
+  "--accent-foreground",
+  "--primary",
+  "--primary-foreground",
+  "--muted",
+  "--muted-foreground",
+  "--ring",
+];
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (onChange: () => void) => {
@@ -124,7 +137,11 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /* ── Matching ─────────────────────────────────────────── */
 
@@ -213,10 +230,26 @@ const unique = (list: ComboboxOption[]) => {
 const hasLead = (o?: ComboboxOption | null) => Boolean(o && (o.icon || o.image || o.initials));
 
 function Lead({ option, size }: { option: ComboboxOption; size: number }) {
-  if (option.icon) return <span className="flex shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-full" style={{ width: size, height: size }}>{option.icon}</span>;
+  if (option.icon)
+    return (
+      <span
+        className="flex shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-full"
+        style={{ width: size, height: size }}
+      >
+        {option.icon}
+      </span>
+    );
   if (option.image)
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={option.image} alt="" draggable={false} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />;
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- arbitrary remote avatar URLs, no next/image config
+      <img
+        src={option.image}
+        alt=""
+        draggable={false}
+        className="shrink-0 rounded-full object-cover"
+        style={{ width: size, height: size }}
+      />
+    );
   return (
     <span
       className="flex shrink-0 items-center justify-center rounded-full bg-muted font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]"
@@ -228,7 +261,15 @@ function Lead({ option, size }: { option: ComboboxOption; size: number }) {
 }
 
 /** The single choice's avatar or icon: the slot opens and closes, and a new one scales in through a blur as the old one leaves. */
-function LeadSlot({ option, size, reduced }: { option: ComboboxOption | undefined; size: number; reduced: boolean }) {
+function LeadSlot({
+  option,
+  size,
+  reduced,
+}: {
+  option: ComboboxOption | undefined;
+  size: number;
+  reduced: boolean;
+}) {
   const [out, setOut] = React.useState<ComboboxOption | null>(null);
   const last = React.useRef(option);
   const key = option?.value ?? "";
@@ -246,7 +287,12 @@ function LeadSlot({ option, size, reduced }: { option: ComboboxOption | undefine
     <span
       aria-hidden="true"
       className="relative flex shrink-0 items-center justify-center"
-      style={{ width: on ? size : 0, height: size, marginRight: on ? 8 : 0, transition: reduced ? "none" : `width 380ms ${EASE}, margin 380ms ${EASE}` }}
+      style={{
+        width: on ? size : 0,
+        height: size,
+        marginRight: on ? 8 : 0,
+        transition: reduced ? "none" : `width 380ms ${EASE}, margin 380ms ${EASE}`,
+      }}
     >
       {out && (
         <span
@@ -290,10 +336,33 @@ function LeadSlot({ option, size, reduced }: { option: ComboboxOption | undefine
   );
 }
 
-function Chevron({ up, reduced, className = "" }: { up: boolean; reduced: boolean; className?: string }) {
+function Chevron({
+  up,
+  reduced,
+  className = "",
+}: {
+  up: boolean;
+  reduced: boolean;
+  className?: string;
+}) {
   return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={`shrink-0 text-muted-foreground ${className}`} style={{ transform: up ? "rotate(180deg)" : "none", transition: reduced ? "none" : `transform 320ms ${EASE}` }}>
-      <path d="M4.5 6.25 8 9.75l3.5-3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      className={`shrink-0 text-muted-foreground ${className}`}
+      style={{
+        transform: up ? "rotate(180deg)" : "none",
+        transition: reduced ? "none" : `transform 320ms ${EASE}`,
+      }}
+    >
+      <path
+        d="M4.5 6.25 8 9.75l3.5-3.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -301,12 +370,25 @@ function Chevron({ up, reduced, className = "" }: { up: boolean; reduced: boolea
 function Cross({ className = "size-3" }: { className?: string }) {
   return (
     <svg viewBox="0 0 12 12" className={className} fill="none" aria-hidden="true">
-      <path d="M3.5 3.5 8.5 8.5M8.5 3.5 3.5 8.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <path
+        d="M3.5 3.5 8.5 8.5M8.5 3.5 3.5 8.5"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
 
-function Check({ drawn, reduced, className = "size-3.5" }: { drawn: boolean; reduced: boolean; className?: string }) {
+function Check({
+  drawn,
+  reduced,
+  className = "size-3.5",
+}: {
+  drawn: boolean;
+  reduced: boolean;
+  className?: string;
+}) {
   return (
     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={`shrink-0 ${className}`}>
       <path
@@ -317,7 +399,12 @@ function Check({ drawn, reduced, className = "size-3.5" }: { drawn: boolean; red
         strokeLinejoin="round"
         pathLength={1}
         strokeDasharray={1}
-        style={{ strokeDashoffset: drawn ? 0 : 1, transition: reduced ? "none" : `stroke-dashoffset ${drawn ? 380 : 200}ms ${EASE} ${drawn ? 80 : 0}ms` }}
+        style={{
+          strokeDashoffset: drawn ? 0 : 1,
+          transition: reduced
+            ? "none"
+            : `stroke-dashoffset ${drawn ? 380 : 200}ms ${EASE} ${drawn ? 80 : 0}ms`,
+        }}
       />
     </svg>
   );
@@ -332,7 +419,9 @@ function Box({ on, reduced }: { on: boolean; reduced: boolean }) {
       style={{
         background: on ? "var(--primary)" : "transparent",
         color: "var(--primary-foreground)",
-        boxShadow: on ? "inset 0 0 0 1px var(--primary)" : "inset 0 0 0 1px color-mix(in oklab, var(--foreground) 22%, transparent)",
+        boxShadow: on
+          ? "inset 0 0 0 1px var(--primary)"
+          : "inset 0 0 0 1px color-mix(in oklab, var(--foreground) 22%, transparent)",
         transition: reduced ? "none" : `background-color 200ms ${EASE}, box-shadow 200ms ${EASE}`,
       }}
     >
@@ -343,7 +432,12 @@ function Box({ on, reduced }: { on: boolean; reduced: boolean }) {
 
 function SearchIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground">
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      className="size-3.5 shrink-0 text-muted-foreground"
+    >
       <circle cx="7" cy="7" r="4.25" stroke="currentColor" strokeWidth="1.5" />
       <path d="m10.25 10.25 3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
@@ -362,11 +456,20 @@ function AlertIcon() {
 
 const shake = (el: Element | null | undefined, reduced: boolean) => {
   if (!el || reduced) return;
-  el.animate([{ transform: "none" }, { transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "translateX(-2px)" }, { transform: "none" }], {
-    duration: 380,
-    easing: "ease-out",
-    composite: "add",
-  });
+  el.animate(
+    [
+      { transform: "none" },
+      { transform: "translateX(-4px)" },
+      { transform: "translateX(4px)" },
+      { transform: "translateX(-2px)" },
+      { transform: "none" },
+    ],
+    {
+      duration: 380,
+      easing: "ease-out",
+      composite: "add",
+    },
+  );
 };
 
 /* ── The combobox ─────────────────────────────────────── */
@@ -397,14 +500,22 @@ export function Combobox(props: ComboboxProps) {
   const reduced = useReducedMotion();
 
   // What's picked, always a list inside.
-  const listOf = (v: ComboboxOption | ComboboxOption[] | null | undefined) => (v == null ? NONE : Array.isArray(v) ? v : [v]);
+  const listOf = (v: ComboboxOption | ComboboxOption[] | null | undefined) =>
+    v == null ? NONE : Array.isArray(v) ? v : [v];
   const [own, setOwn] = React.useState<ComboboxOption[]>(() => listOf(props.defaultValue));
   const selected = props.value !== undefined ? listOf(props.value) : own;
   const selectedKey = selected.map((o) => o.value).join("\u0000");
   const picked = React.useMemo(() => new Set(selected.map((o) => o.value)), [selectedKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [phase, setPhase] = React.useState<Phase>("closed");
-  const [fit, setFit] = React.useState({ x: 0, y: 0, w: width, up: false, room: 480, theme: {} as Record<string, string> });
+  const [fit, setFit] = React.useState({
+    x: 0,
+    y: 0,
+    w: width,
+    up: false,
+    room: 480,
+    theme: {} as Record<string, string>,
+  });
   const [query, setQuery] = React.useState("");
   const [results, setResults] = React.useState<ComboboxOption[] | null>(null);
   const [resultsFor, setResultsFor] = React.useState<string | null>(null);
@@ -463,7 +574,9 @@ export function Combobox(props: ComboboxProps) {
     const extra = filterOptions(created, query);
     // Rows for an older query stay while a newer one is asked, but not under its error.
     const answer = failed && resultsFor !== q ? NONE : (results ?? NONE);
-    const base = async ? unique([...extra, ...answer]) : filterOptions(unique([...created, ...(options ?? [])]), query);
+    const base = async
+      ? unique([...extra, ...answer])
+      : filterOptions(unique([...created, ...(options ?? [])]), query);
     if (q || !pinned.length) return grouped(base);
     // Before you type, what you'd already picked comes first, in the order it was when the panel opened.
     const first = pinned.map((p) => base.find((o) => o.value === p.value) ?? p);
@@ -479,7 +592,10 @@ export function Combobox(props: ComboboxProps) {
     if (canCreate) out.push({ key: CREATE_KEY, create: true });
     return out;
   }, [shown, canCreate]);
-  const activeIndex = Math.max(0, nav.findIndex((n) => n.key === activeKey));
+  const activeIndex = Math.max(
+    0,
+    nav.findIndex((n) => n.key === activeKey),
+  );
   const active = nav.length ? nav[activeIndex] : undefined;
   const rowsKey = [
     ...shown.map((o) => o.value),
@@ -505,12 +621,22 @@ export function Combobox(props: ComboboxProps) {
     const above = r.top - GAP - 8;
     const up = below < 240 && above > below;
     const cs = getComputedStyle(anchor);
-    const theme: Record<string, string> = { colorScheme: cs.colorScheme, fontFamily: cs.fontFamily };
+    const theme: Record<string, string> = {
+      colorScheme: cs.colorScheme,
+      fontFamily: cs.fontFamily,
+    };
     for (const t of TOKENS) {
       const v = cs.getPropertyValue(t);
       if (v) theme[t] = v;
     }
-    setFit({ x, y: up ? vh - r.top + GAP : r.bottom + GAP, w, up, room: up ? above : below, theme });
+    setFit({
+      x,
+      y: up ? vh - r.top + GAP : r.bottom + GAP,
+      w,
+      up,
+      room: up ? above : below,
+      theme,
+    });
   }, [width, align]);
 
   const open = (seed = "") => {
@@ -547,7 +673,9 @@ export function Combobox(props: ComboboxProps) {
   React.useEffect(() => {
     if (phase !== "opening") return;
     let inner = 0;
-    const outer = requestAnimationFrame(() => (inner = requestAnimationFrame(() => setPhase("open"))));
+    const outer = requestAnimationFrame(
+      () => (inner = requestAnimationFrame(() => setPhase("open"))),
+    );
     return () => {
       cancelAnimationFrame(outer);
       cancelAnimationFrame(inner);
@@ -556,13 +684,15 @@ export function Combobox(props: ComboboxProps) {
   React.useEffect(() => () => window.clearTimeout(timer.current), []);
 
   React.useLayoutEffect(() => {
-    if (phase === "opening" || (reduced && phase === "open")) inputRef.current?.focus({ preventScroll: true });
+    if (phase === "opening" || (reduced && phase === "open"))
+      inputRef.current?.focus({ preventScroll: true });
   }, [phase, reduced]);
 
   // Outside presses close it; the page scrolling or resizing carries it along with the field.
   React.useEffect(() => {
     if (!mounted) return;
-    const inside = (n: Node) => Boolean(anchorRef.current?.contains(n) || surfaceRef.current?.contains(n));
+    const inside = (n: Node) =>
+      Boolean(anchorRef.current?.contains(n) || surfaceRef.current?.contains(n));
     const onDown = (e: PointerEvent) => {
       if (!inside(e.target as Node)) close(false);
     };
@@ -624,7 +754,8 @@ export function Combobox(props: ComboboxProps) {
             setFailed(null);
           },
           (err: unknown) => {
-            if (controller.signal.aborted || (err instanceof Error && err.name === "AbortError")) return;
+            if (controller.signal.aborted || (err instanceof Error && err.name === "AbortError"))
+              return;
             if (!reduced) rowSnap.current = snapshot(listRef.current, "data-row");
             setLoading(false);
             setFailed(err instanceof Error && err.message ? err.message : "Couldn’t load results.");
@@ -650,7 +781,15 @@ export function Combobox(props: ComboboxProps) {
   // The count, said once typing settles.
   React.useEffect(() => {
     if (!expanded || !q || firstLoad) return;
-    const t = window.setTimeout(() => setAnnounce(shown.length ? `${pool.length} ${pool.length === 1 ? "result" : "results"}` : emptyMessage(q)), 500);
+    const t = window.setTimeout(
+      () =>
+        setAnnounce(
+          shown.length
+            ? `${pool.length} ${pool.length === 1 ? "result" : "results"}`
+            : emptyMessage(q),
+        ),
+      500,
+    );
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rowsKey, expanded]);
@@ -681,11 +820,16 @@ export function Combobox(props: ComboboxProps) {
       setMark((m) => (m.on ? { ...m, on: false, slide: false } : m));
       return;
     }
-    setMark((m) => (m.y === row.offsetTop && m.h === row.offsetHeight && m.on ? m : { y: row.offsetTop, h: row.offsetHeight, on: true, slide: m.on }));
+    setMark((m) =>
+      m.y === row.offsetTop && m.h === row.offsetHeight && m.on
+        ? m
+        : { y: row.offsetTop, h: row.offsetHeight, on: true, slide: m.on },
+    );
     const scroller = list.parentElement;
     if (scroller && scroller.scrollHeight > scroller.clientHeight) {
       if (row.offsetTop < scroller.scrollTop) scroller.scrollTop = row.offsetTop - 4;
-      else if (row.offsetTop + row.offsetHeight > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = row.offsetTop + row.offsetHeight - scroller.clientHeight + 8;
+      else if (row.offsetTop + row.offsetHeight > scroller.scrollTop + scroller.clientHeight)
+        scroller.scrollTop = row.offsetTop + row.offsetHeight - scroller.clientHeight + 8;
     }
   }, [activeIndex, active, rowsKey, mounted, listH]);
 
@@ -706,9 +850,17 @@ export function Combobox(props: ComboboxProps) {
     chipSnap.current = null;
     const f = flight.current;
     flight.current = null;
-    const to = f && chipsRef.current?.querySelector<HTMLElement>(`[data-chip="${CSS.escape(f.value)}"] [data-chip-label]`);
+    const to =
+      f &&
+      chipsRef.current?.querySelector<HTMLElement>(
+        `[data-chip="${CSS.escape(f.value)}"] [data-chip-label]`,
+      );
     if (f && to) fly(f, to);
-    if (snap) play(chipsRef.current, "data-chip", snap, chipGhosts.current, { enter: "pop", duration: 340 });
+    if (snap)
+      play(chipsRef.current, "data-chip", snap, chipGhosts.current, {
+        enter: "pop",
+        duration: 340,
+      });
   }, [selectedKey]);
 
   // Declared after the effects that use them: a snapshot no change used (the same rows came back) would be stale by the next one.
@@ -806,7 +958,11 @@ export function Combobox(props: ComboboxProps) {
       e.preventDefault();
       if (!active) return;
       if (active.create) void create();
-      else if (active.option) pick(active.option, listRef.current?.querySelector<HTMLElement>(`[data-nav="${activeIndex}"]`));
+      else if (active.option)
+        pick(
+          active.option,
+          listRef.current?.querySelector<HTMLElement>(`[data-nav="${activeIndex}"]`),
+        );
     } else if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
@@ -838,9 +994,16 @@ export function Combobox(props: ComboboxProps) {
 
   const single = selected[0];
   const pill = variant === "pill";
-  const summary = !selected.length ? placeholder : multiple ? (selected.length === 1 ? selected[0].label : `${selected[0].label} +${selected.length - 1}`) : single!.label;
+  const summary = !selected.length
+    ? placeholder
+    : multiple
+      ? selected.length === 1
+        ? selected[0].label
+        : `${selected[0].label} +${selected.length - 1}`
+      : single!.label;
   const triggerName = `${label}: ${selected.length ? selected.map((o) => o.label).join(", ") : "none"}`;
-  const ringStyle = mounted || ring ? "color-mix(in oklab, var(--ring) 55%, var(--border))" : "var(--border)";
+  const ringStyle =
+    mounted || ring ? "color-mix(in oklab, var(--ring) 55%, var(--border))" : "var(--border)";
   const triggerProps = {
     ref: triggerRef,
     type: "button" as const,
@@ -850,7 +1013,8 @@ export function Combobox(props: ComboboxProps) {
     "aria-controls": mounted ? panelId : undefined,
     "aria-label": triggerName,
     onKeyDown: onTriggerKey,
-    onFocus: (e: React.FocusEvent<HTMLButtonElement>) => setRing(e.currentTarget.matches(":focus-visible")),
+    onFocus: (e: React.FocusEvent<HTMLButtonElement>) =>
+      setRing(e.currentTarget.matches(":focus-visible")),
     onBlur: () => setRing(false),
   };
 
@@ -859,7 +1023,8 @@ export function Combobox(props: ComboboxProps) {
     field = (
       <div
         onMouseDown={(e) => {
-          if (disabled || e.button !== 0 || (e.target as HTMLElement).closest("[data-chip-remove]")) return;
+          if (disabled || e.button !== 0 || (e.target as HTMLElement).closest("[data-chip-remove]"))
+            return;
           e.preventDefault();
           toggle();
         }}
@@ -867,8 +1032,17 @@ export function Combobox(props: ComboboxProps) {
         style={{ borderColor: ringStyle }}
       >
         {/* clip, not hidden: hidden boxes still scroll, and focus would scroll the chips away. */}
-        <div className="overflow-clip" style={{ height: fieldH || undefined, transition: reduced || !fieldH ? "none" : `height 320ms ${EASE}` }}>
-          <div ref={chipsRef} className="relative flex flex-wrap items-center gap-1.5 py-[5px] pl-[5px] pr-8">
+        <div
+          className="overflow-clip"
+          style={{
+            height: fieldH || undefined,
+            transition: reduced || !fieldH ? "none" : `height 320ms ${EASE}`,
+          }}
+        >
+          <div
+            ref={chipsRef}
+            className="relative flex flex-wrap items-center gap-1.5 py-[5px] pl-[5px] pr-8"
+          >
             {selected.map((o) => (
               <span
                 key={o.value}
@@ -880,7 +1054,11 @@ export function Combobox(props: ComboboxProps) {
                     <Lead option={o} size={20} />
                   </span>
                 )}
-                <span data-chip-label="" className="max-w-[12rem] truncate py-1" style={{ marginLeft: hasLead(o) ? 6 : 10, marginRight: 2 }}>
+                <span
+                  data-chip-label=""
+                  className="max-w-[12rem] truncate py-1"
+                  style={{ marginLeft: hasLead(o) ? 6 : 10, marginRight: 2 }}
+                >
                   {o.label}
                 </span>
                 <button
@@ -906,11 +1084,21 @@ export function Combobox(props: ComboboxProps) {
               // With chips it lies behind them across the whole field, so it never needs a line of its own.
               className={`cursor-pointer text-left text-[14px] outline-none disabled:cursor-default ${selected.length ? "absolute inset-0" : "flex h-7 min-w-[7rem] flex-1 items-center pl-1.5"}`}
             >
-              {!selected.length && <span className="min-w-0 flex-1 truncate text-muted-foreground">{placeholder}</span>}
+              {!selected.length && (
+                <span className="min-w-0 flex-1 truncate text-muted-foreground">{placeholder}</span>
+              )}
             </button>
             {/* In the first line's corner, so it never wraps onto a line of its own. */}
-            <Chevron up={expanded} reduced={reduced} className="pointer-events-none absolute right-3 top-[12px] size-3.5" />
-            <div ref={chipGhosts} aria-hidden="true" className="pointer-events-none absolute inset-0" />
+            <Chevron
+              up={expanded}
+              reduced={reduced}
+              className="pointer-events-none absolute right-3 top-[12px] size-3.5"
+            />
+            <div
+              ref={chipGhosts}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+            />
           </div>
         </div>
       </div>
@@ -929,19 +1117,34 @@ export function Combobox(props: ComboboxProps) {
         style={pill ? undefined : { borderColor: ringStyle }}
       >
         {!multiple && <LeadSlot option={single} size={leadSize} reduced={reduced} />}
-        <span className={`min-w-0 flex-1 overflow-hidden ${selected.length ? "text-foreground" : "text-muted-foreground"}`}>
+        <span
+          className={`min-w-0 flex-1 overflow-hidden ${selected.length ? "text-foreground" : "text-muted-foreground"}`}
+        >
           <TextMorph>{summary}</TextMorph>
         </span>
         {/* Room for the clear button, which can't live inside this one. */}
-        {clearable && !multiple && <span aria-hidden="true" className="shrink-0" style={{ width: single ? 22 : 0, transition: reduced ? "none" : `width 320ms ${EASE}` }} />}
-        <Chevron up={expanded} reduced={reduced} className={pill ? "ml-1.5 size-3" : "ml-2 size-3.5"} />
+        {clearable && !multiple && (
+          <span
+            aria-hidden="true"
+            className="shrink-0"
+            style={{ width: single ? 22 : 0, transition: reduced ? "none" : `width 320ms ${EASE}` }}
+          />
+        )}
+        <Chevron
+          up={expanded}
+          reduced={reduced}
+          className={pill ? "ml-1.5 size-3" : "ml-2 size-3.5"}
+        />
       </button>
     );
   }
 
   /* ── The panel ── */
 
-  const maxList = Math.max(120, Math.min(MAX_LIST, fit.room - SEARCH_H - (multiple ? FOOTER_H : 0) - 10));
+  const maxList = Math.max(
+    120,
+    Math.min(MAX_LIST, fit.room - SEARCH_H - (multiple ? FOOTER_H : 0) - 10),
+  );
   let navIndex = 0;
   let lastGroup: string | undefined;
   const rows: React.ReactNode[] = [];
@@ -951,13 +1154,23 @@ export function Combobox(props: ComboboxProps) {
     const isPinned = pinnedFirst && index < pinned.length;
     if (isPinned && index === 0 && hasGroups)
       rows.push(
-        <div key="#selected" data-row="#selected" role="presentation" className="px-2 pb-1 pt-1 text-[11.5px] font-medium text-muted-foreground">
+        <div
+          key="#selected"
+          data-row="#selected"
+          role="presentation"
+          className="px-2 pb-1 pt-1 text-[11.5px] font-medium text-muted-foreground"
+        >
           Selected
         </div>,
       );
     if (o.group && o.group !== lastGroup && !isPinned)
       rows.push(
-        <div key={`#${o.group}`} data-row={`#${o.group}`} role="presentation" className="px-2 pb-1 pt-2.5 text-[11.5px] font-medium text-muted-foreground first:pt-1">
+        <div
+          key={`#${o.group}`}
+          data-row={`#${o.group}`}
+          role="presentation"
+          className="px-2 pb-1 pt-2.5 text-[11.5px] font-medium text-muted-foreground first:pt-1"
+        >
           {o.group}
         </div>,
       );
@@ -985,7 +1198,11 @@ export function Combobox(props: ComboboxProps) {
           <span data-label="" className="block truncate text-[13px] leading-tight">
             <Highlight text={o.label} query={query} />
           </span>
-          {o.description && <span className="mt-0.5 block truncate text-[12px] leading-tight text-muted-foreground">{o.description}</span>}
+          {o.description && (
+            <span className="mt-0.5 block truncate text-[12px] leading-tight text-muted-foreground">
+              {o.description}
+            </span>
+          )}
         </span>
         {!multiple && <Check drawn={on && expanded} reduced={reduced} />}
       </div>,
@@ -1006,9 +1223,17 @@ export function Combobox(props: ComboboxProps) {
         className={`relative flex min-h-9 cursor-pointer items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-[13px] ${creating === "error" ? "text-destructive" : ""}`}
       >
         <span className="relative flex size-[22px] shrink-0 items-center justify-center rounded-full text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">
-          <span className="absolute inset-0 flex items-center justify-center" style={{ opacity: creating === "pending" ? 0 : 1, transition: `opacity 200ms ${EASE}` }}>
+          <span
+            className="absolute inset-0 flex items-center justify-center"
+            style={{ opacity: creating === "pending" ? 0 : 1, transition: `opacity 200ms ${EASE}` }}
+          >
             <svg viewBox="0 0 12 12" className="size-3" fill="none" aria-hidden="true">
-              <path d="M6 2.5v7M2.5 6h7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              <path
+                d="M6 2.5v7M2.5 6h7"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
             </svg>
           </span>
           <span
@@ -1024,14 +1249,24 @@ export function Combobox(props: ComboboxProps) {
   }
   if (firstLoad)
     rows.push(
-      <div key="!loading" data-row="!loading" role="presentation" className="flex min-h-9 items-center gap-2.5 px-2 text-[13px] text-muted-foreground">
+      <div
+        key="!loading"
+        data-row="!loading"
+        role="presentation"
+        className="flex min-h-9 items-center gap-2.5 px-2 text-[13px] text-muted-foreground"
+      >
         <span className="size-3 rounded-full border-[1.5px] border-current border-t-transparent motion-safe:animate-spin" />
         Searching
       </div>,
     );
   else if (failed)
     rows.push(
-      <div key="!error" data-row="!error" role="presentation" className="flex min-h-10 items-center gap-2 px-2 text-[13px] text-destructive">
+      <div
+        key="!error"
+        data-row="!error"
+        role="presentation"
+        className="flex min-h-10 items-center gap-2 px-2 text-[13px] text-destructive"
+      >
         <AlertIcon />
         <span className="min-w-0 flex-1 truncate">{failed}</span>
         <StatusButton
@@ -1048,13 +1283,23 @@ export function Combobox(props: ComboboxProps) {
     );
   else if (!shown.length && !canCreate)
     rows.push(
-      <div key="!empty" data-row="!empty" role="presentation" className="flex min-h-9 items-center px-2 text-[13px] text-muted-foreground">
+      <div
+        key="!empty"
+        data-row="!empty"
+        role="presentation"
+        className="flex min-h-9 items-center px-2 text-[13px] text-muted-foreground"
+      >
         {emptyMessage(q)}
       </div>,
     );
   if (more)
     rows.push(
-      <div key="!more" data-row="!more" role="presentation" className="px-2 pb-1.5 pt-2 text-[12px] text-muted-foreground">
+      <div
+        key="!more"
+        data-row="!more"
+        role="presentation"
+        className="px-2 pb-1.5 pt-2 text-[12px] text-muted-foreground"
+      >
         Showing {shown.length} of {pool.length}. Keep typing to narrow it down.
       </div>,
     );
@@ -1084,7 +1329,11 @@ export function Combobox(props: ComboboxProps) {
             left: fit.x,
             [fit.up ? "bottom" : "top"]: fit.y,
             width: fit.w,
-            clipPath: expanded ? "inset(0px 0px 0px 0px round 14px)" : fit.up ? "inset(100% 0px 0px 0px round 14px)" : "inset(0px 0px 100% 0px round 14px)",
+            clipPath: expanded
+              ? "inset(0px 0px 0px 0px round 14px)"
+              : fit.up
+                ? "inset(100% 0px 0px 0px round 14px)"
+                : "inset(0px 0px 100% 0px round 14px)",
             opacity: expanded ? 1 : 0,
             transition: reduced
               ? "none"
@@ -1093,7 +1342,10 @@ export function Combobox(props: ComboboxProps) {
                 : `clip-path 360ms ${EASE}, opacity 200ms ${EASE}`,
           }}
         >
-          <div className={`relative flex shrink-0 items-center gap-2 px-3 ${fit.up ? "border-t" : "border-b"} border-border`} style={{ height: SEARCH_H - 1 }}>
+          <div
+            className={`relative flex shrink-0 items-center gap-2 px-3 ${fit.up ? "border-t" : "border-b"} border-border`}
+            style={{ height: SEARCH_H - 1 }}
+          >
             <SearchIcon />
             <input
               ref={inputRef}
@@ -1121,13 +1373,25 @@ export function Combobox(props: ComboboxProps) {
             <span
               aria-hidden="true"
               className={`pointer-events-none absolute inset-x-0 h-px overflow-hidden ${fit.up ? "top-[-1px]" : "bottom-[-1px]"}`}
-              style={{ opacity: loading ? 1 : 0, transition: `opacity ${loading ? 200 : 400}ms ${EASE} ${loading ? 150 : 0}ms` }}
+              style={{
+                opacity: loading ? 1 : 0,
+                transition: `opacity ${loading ? 200 : 400}ms ${EASE} ${loading ? 150 : 0}ms`,
+              }}
             >
-              <span className={`absolute inset-y-0 left-0 w-2/5 bg-primary/70 ${loading && !reduced ? "animate-[ui-scan_1.1s_cubic-bezier(0.45,0,0.55,1)_infinite]" : ""}`} />
+              <span
+                className={`absolute inset-y-0 left-0 w-2/5 bg-primary/70 ${loading && !reduced ? "animate-[ui-scan_1.1s_cubic-bezier(0.45,0,0.55,1)_infinite]" : ""}`}
+              />
             </span>
           </div>
 
-          <div data-scroll-bar="" className="overflow-y-auto overscroll-contain p-1" style={{ height: listH ? Math.min(listH + 8, maxList) : undefined, transition: sized && !reduced ? `height 280ms ${EASE}` : "none" }}>
+          <div
+            data-scroll-bar=""
+            className="overflow-y-auto overscroll-contain p-1"
+            style={{
+              height: listH ? Math.min(listH + 8, maxList) : undefined,
+              transition: sized && !reduced ? `height 280ms ${EASE}` : "none",
+            }}
+          >
             <div
               ref={listRef}
               id={listId}
@@ -1135,7 +1399,10 @@ export function Combobox(props: ComboboxProps) {
               aria-label={label}
               aria-multiselectable={multiple || undefined}
               className="relative"
-              style={{ opacity: stale ? 0.55 : 1, transition: `opacity ${stale ? 240 : 160}ms ${EASE} ${stale ? 140 : 0}ms` }}
+              style={{
+                opacity: stale ? 0.55 : 1,
+                transition: `opacity ${stale ? 240 : 160}ms ${EASE} ${stale ? 140 : 0}ms`,
+              }}
             >
               <span
                 aria-hidden="true"
@@ -1144,19 +1411,31 @@ export function Combobox(props: ComboboxProps) {
                   height: mark.h,
                   transform: `translateY(${mark.y}px)`,
                   opacity: mark.on ? 1 : 0,
-                  transition: reduced ? "none" : `${mark.slide ? `transform 220ms ${EASE}, height 220ms ${EASE}, ` : ""}opacity 160ms ${EASE}`,
+                  transition: reduced
+                    ? "none"
+                    : `${mark.slide ? `transform 220ms ${EASE}, height 220ms ${EASE}, ` : ""}opacity 160ms ${EASE}`,
                 }}
               />
               {rows}
-              <div ref={rowGhosts} aria-hidden="true" className="pointer-events-none absolute inset-0" />
+              <div
+                ref={rowGhosts}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+              />
             </div>
           </div>
 
           {multiple && (
-            <div className={`flex shrink-0 items-center justify-between gap-3 px-3 text-[12px] text-muted-foreground ${fit.up ? "border-b" : "border-t"} border-border`} style={{ height: FOOTER_H }}>
+            <div
+              className={`flex shrink-0 items-center justify-between gap-3 px-3 text-[12px] text-muted-foreground ${fit.up ? "border-b" : "border-t"} border-border`}
+              style={{ height: FOOTER_H }}
+            >
               <span className={`min-w-0 truncate tabular-nums ${notice ? "text-warning" : ""}`}>
                 {notice ? (
-                  <span key={notice} className="inline-block animate-[ui-fade-in_320ms_cubic-bezier(0.16,1,0.3,1)_both]">
+                  <span
+                    key={notice}
+                    className="inline-block animate-[ui-fade-in_320ms_cubic-bezier(0.16,1,0.3,1)_both]"
+                  >
                     {notice}
                   </span>
                 ) : (
@@ -1170,7 +1449,13 @@ export function Combobox(props: ComboboxProps) {
               <span className="flex shrink-0 items-center gap-0.5">
                 <span
                   className="grid"
-                  style={{ gridTemplateColumns: selected.length ? "1fr" : "0fr", opacity: selected.length ? 1 : 0, transition: reduced ? "none" : `grid-template-columns 320ms ${EASE}, opacity 200ms ${EASE}` }}
+                  style={{
+                    gridTemplateColumns: selected.length ? "1fr" : "0fr",
+                    opacity: selected.length ? 1 : 0,
+                    transition: reduced
+                      ? "none"
+                      : `grid-template-columns 320ms ${EASE}, opacity 200ms ${EASE}`,
+                  }}
                 >
                   <span className="min-w-0 overflow-hidden">
                     <button
@@ -1199,7 +1484,10 @@ export function Combobox(props: ComboboxProps) {
     : null;
 
   return (
-    <div ref={anchorRef} className={`relative ${pill ? "inline-flex max-w-full" : "w-full"} ${className}`}>
+    <div
+      ref={anchorRef}
+      className={`relative ${pill ? "inline-flex max-w-full" : "w-full"} ${className}`}
+    >
       {field}
       {clearable && !multiple && (
         <button
@@ -1224,7 +1512,12 @@ export function Combobox(props: ComboboxProps) {
         </button>
       )}
       {panel}
-      {name && (selected.length ? selected.map((o) => <input key={o.value} type="hidden" name={name} value={o.value} />) : <input type="hidden" name={name} value="" />)}
+      {name &&
+        (selected.length ? (
+          selected.map((o) => <input key={o.value} type="hidden" name={name} value={o.value} />)
+        ) : (
+          <input type="hidden" name={name} value="" />
+        ))}
       <span className="sr-only" role="status" aria-live="polite">
         {announce}
       </span>

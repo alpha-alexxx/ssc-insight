@@ -8,7 +8,7 @@ import { requireUser } from "@/lib/auth/require-user";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Create account — SSC Insight",
+  title: "Create account",
   description: "Create your private SSC CGL Tier 2 mock tracker account.",
 };
 

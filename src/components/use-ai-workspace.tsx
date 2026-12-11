@@ -14,14 +14,7 @@ import {
   upsertConversation,
   type StoredConversation,
 } from "@/lib/ai/conversations";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 import { retryAfterFromHeaders } from "@/lib/retry-after";
@@ -65,8 +58,7 @@ const AiWorkspaceContext = createContext<AiWorkspace | null>(null);
 
 function newId() {
   return (
-    globalThis.crypto?.randomUUID?.() ??
-    `${Date.now()}-${Math.random().toString(36).slice(2)}`
+    globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
   );
 }
 
@@ -92,8 +84,7 @@ export const INSIGHT_REQUEST_TEXT = "Generate an insight from my recent mocks.";
 export function aiUsageLabel(status: AiStatus | null): string | undefined {
   const usage = status?.usage;
   if (!usage) return undefined;
-  if (!Number.isFinite(usage.limits.requests))
-    return `Today ${usage.requests} · unlimited`;
+  if (!Number.isFinite(usage.limits.requests)) return `Today ${usage.requests} · unlimited`;
   if (usage.limits.requests <= 0) return undefined;
   return `Today ${usage.requests}/${usage.limits.requests}`;
 }
@@ -110,9 +101,7 @@ function insightToChatText(insight: CoachInsight, meta: CoachMeta | null) {
   lines.push("**Needs attention**");
   for (const item of insight.focusAreas) lines.push(`- ${item}`);
   lines.push("**Next actions**");
-  insight.nextActions.forEach((item, index) =>
-    lines.push(`${index + 1}. ${item}`),
-  );
+  insight.nextActions.forEach((item, index) => lines.push(`${index + 1}. ${item}`));
   for (const caveat of insight.caveats) lines.push(caveat);
   const dataDate = meta?.dataAsOf ? longDate(meta.dataAsOf) : null;
   lines.push(
@@ -165,25 +154,16 @@ export type AiWorkspace = ReturnType<typeof useAiWorkspaceState>;
  */
 export function useAiWorkspace(): AiWorkspace {
   const value = useContext(AiWorkspaceContext);
-  if (!value)
-    throw new Error("useAiWorkspace must be used inside <AiWorkspaceProvider>");
+  if (!value) throw new Error("useAiWorkspace must be used inside <AiWorkspaceProvider>");
   return value;
 }
 
 /**
  * Provider for the single AI workspace. Consumers use `useAiWorkspace()`.
  */
-export function AiWorkspaceProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export function AiWorkspaceProvider({ children }: { children: React.ReactNode }) {
   const value = useAiWorkspaceState();
-  return (
-    <AiWorkspaceContext.Provider value={value}>
-      {children}
-    </AiWorkspaceContext.Provider>
-  );
+  return <AiWorkspaceContext.Provider value={value}>{children}</AiWorkspaceContext.Provider>;
 }
 
 function useAiWorkspaceState() {
@@ -205,14 +185,11 @@ function useAiWorkspaceState() {
   // initializers — safe because the workspace shell is client-hydrated with
   // the drawer closed, so the stored transcript never reaches server HTML.
   const [boot] = useState(() => loadConversations());
-  const [conversations, setConversations] =
-    useState<StoredConversation[]>(boot);
-  const [activeConversationId, setActiveConversationId] = useState<
-    string | null
-  >(() => boot[0]?.id ?? null);
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(
-    () => boot[0]?.messages ?? [],
+  const [conversations, setConversations] = useState<StoredConversation[]>(boot);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(
+    () => boot[0]?.id ?? null,
   );
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => boot[0]?.messages ?? []);
   const conversationsRef = useRef<StoredConversation[]>(boot);
   const activeIdRef = useRef<string | null>(boot[0]?.id ?? null);
   const messagesRef = useRef<ChatMessage[]>(boot[0]?.messages ?? []);
@@ -227,9 +204,7 @@ function useAiWorkspaceState() {
   const activeRequestRef = useRef<ChatRequestIdentity | null>(null);
   const requestKindRef = useRef<"coach" | "chat" | null>(null);
   const versionIndexesRef = useRef<Record<string, number>>({});
-  const [versionIndexes, setVersionIndexes] = useState<Record<string, number>>(
-    {},
-  );
+  const [versionIndexes, setVersionIndexes] = useState<Record<string, number>>({});
 
   const clearVersionIndexes = useCallback(() => {
     versionIndexesRef.current = {};
@@ -253,43 +228,35 @@ function useAiWorkspaceState() {
   }, [queryClient]);
   useEffect(
     () => () => {
-      activeRequestRef.current = invalidateChatRequest(
-        activeRequestRef.current,
-      );
+      activeRequestRef.current = invalidateChatRequest(activeRequestRef.current);
       chatAbort.current?.abort();
     },
     [],
   );
 
-  const applyMessages = useCallback(
-    (updater: (current: ChatMessage[]) => ChatMessage[]) => {
-      const next = updater(messagesRef.current);
-      messagesRef.current = next;
-      setChatMessages(next);
-    },
-    [],
-  );
+  const applyMessages = useCallback((updater: (current: ChatMessage[]) => ChatMessage[]) => {
+    const next = updater(messagesRef.current);
+    messagesRef.current = next;
+    setChatMessages(next);
+  }, []);
 
   /** Commit a request-scoped transcript. Completion for an obsolete request
    * must not overwrite either the newly selected thread or another request's
    * persisted conversation list. */
-  const persistSnapshot = useCallback(
-    (conversationId: string | null, messages: ChatMessage[]) => {
-      const { list, activeId } = upsertConversation(
-        conversationsRef.current,
-        conversationId,
-        messages,
-      );
-      conversationsRef.current = list;
-      setConversations(list);
-      if (activeIdRef.current === conversationId) {
-        activeIdRef.current = activeId;
-        setActiveConversationId(activeId);
-      }
-      saveConversations(list);
-    },
-    [],
-  );
+  const persistSnapshot = useCallback((conversationId: string | null, messages: ChatMessage[]) => {
+    const { list, activeId } = upsertConversation(
+      conversationsRef.current,
+      conversationId,
+      messages,
+    );
+    conversationsRef.current = list;
+    setConversations(list);
+    if (activeIdRef.current === conversationId) {
+      activeIdRef.current = activeId;
+      setActiveConversationId(activeId);
+    }
+    saveConversations(list);
+  }, []);
 
   const persistTurn = useCallback(() => {
     persistSnapshot(activeIdRef.current, messagesRef.current);
@@ -319,14 +286,10 @@ function useAiWorkspaceState() {
    * its rejection must belong to the obsolete request, not the new thread. */
   const abortForNavigation = useCallback(() => {
     if (!activeRequestRef.current || !chatAbort.current) return;
-    const assistant = messagesRef.current.findLast(
-      (message) => message.role === "assistant",
-    );
+    const assistant = messagesRef.current.findLast((message) => message.role === "assistant");
     if (assistant) updateAssistant(assistant.id, true);
     persistTurn();
-    activeRequestRef.current = invalidateChatRequest(
-      activeRequestRef.current,
-    );
+    activeRequestRef.current = invalidateChatRequest(activeRequestRef.current);
     chatAbort.current.abort();
     chatAbort.current = null;
     setChatStreaming(false);
@@ -341,111 +304,102 @@ function useAiWorkspaceState() {
 
   /** The request kind survives completion: Retry remains valid after the
    * transport controller has been cleared. */
-  const beginRequest = useCallback(
-    (kind: "coach" | "chat", abort: AbortController) => {
-      const identity = beginChatRequest(
-        activeRequestRef.current?.generation ?? 0,
-        activeIdRef.current,
-      );
-      activeRequestRef.current = identity;
-      chatAbort.current = abort;
-      requestKindRef.current = kind;
-      return identity;
-    },
-    [],
-  );
+  const beginRequest = useCallback((kind: "coach" | "chat", abort: AbortController) => {
+    const identity = beginChatRequest(
+      activeRequestRef.current?.generation ?? 0,
+      activeIdRef.current,
+    );
+    activeRequestRef.current = identity;
+    chatAbort.current = abort;
+    requestKindRef.current = kind;
+    return identity;
+  }, []);
 
-  const generateCoach = useCallback(async (replay = false) => {
-    if (chatAbort.current) return; // a stream is already in flight
-    clearChatFailure();
-    setChatStreaming(true);
-    const requestId = newId();
-    const assistantId = newId();
-    const abort = new AbortController();
-    const identity = beginRequest("coach", abort);
-    const isCurrent = () =>
-      isCurrentChatRequest(activeRequestRef.current, identity);
-    // The request lands in the visible transcript: the chat context the model
-    // sees on follow-ups includes what the insight covered.
-    applyMessages((current) => [
-      ...chatBaseForSend(current, replay),
-      {
-        id: requestId,
-        role: "user",
-        content: INSIGHT_REQUEST_TEXT,
-        at: new Date().toISOString(),
-      },
-      {
-        id: assistantId,
-        role: "assistant",
-        content: "",
-        at: new Date().toISOString(),
-      },
-    ]);
-    setCoachBusy(true);
-    setCoachError("");
-    try {
-      const result = await api<CoachResponse>("/api/ai/coach", {
-        method: "POST",
-        body: "{}",
-        signal: abort.signal,
-      });
-      if (!isCurrent()) return;
-      setCoachInsight(result.insight);
-      setCoachMeta(result.meta);
-      applyMessages((current) =>
-        current.map((message) =>
-          message.id === assistantId
-            ? {
-                ...message,
-                content: insightToChatText(result.insight, result.meta),
-              }
-            : message,
-        ),
-      );
-    } catch (e) {
-      if (!isCurrent()) return;
-      const aborted = abort.signal.aborted;
-      if (aborted) {
-        // Same honesty as a stopped chat stream: mark the turn instead of
-        // writing fake prose into the transcript.
-        applyMessages((current) =>
-          current.map((message) =>
-            message.id === assistantId ? { ...message, stopped: true } : message,
-          ),
-        );
-      } else {
-        setCoachError(
-          e instanceof Error ? e.message : "Could not generate an insight",
-        );
+  const generateCoach = useCallback(
+    async (replay = false) => {
+      if (chatAbort.current) return; // a stream is already in flight
+      clearChatFailure();
+      setChatStreaming(true);
+      const requestId = newId();
+      const assistantId = newId();
+      const abort = new AbortController();
+      const identity = beginRequest("coach", abort);
+      const isCurrent = () => isCurrentChatRequest(activeRequestRef.current, identity);
+      // The request lands in the visible transcript: the chat context the model
+      // sees on follow-ups includes what the insight covered.
+      applyMessages((current) => [
+        ...chatBaseForSend(current, replay),
+        {
+          id: requestId,
+          role: "user",
+          content: INSIGHT_REQUEST_TEXT,
+          at: new Date().toISOString(),
+        },
+        {
+          id: assistantId,
+          role: "assistant",
+          content: "",
+          at: new Date().toISOString(),
+        },
+      ]);
+      setCoachBusy(true);
+      setCoachError("");
+      try {
+        const result = await api<CoachResponse>("/api/ai/coach", {
+          method: "POST",
+          body: "{}",
+          signal: abort.signal,
+        });
+        if (!isCurrent()) return;
+        setCoachInsight(result.insight);
+        setCoachMeta(result.meta);
         applyMessages((current) =>
           current.map((message) =>
             message.id === assistantId
               ? {
                   ...message,
-                  content:
-                    "I could not read your saved mocks just now. The error shows on the dashboard coach card; try again from there.",
+                  content: insightToChatText(result.insight, result.meta),
                 }
               : message,
           ),
         );
+      } catch (e) {
+        if (!isCurrent()) return;
+        const aborted = abort.signal.aborted;
+        if (aborted) {
+          // Same honesty as a stopped chat stream: mark the turn instead of
+          // writing fake prose into the transcript.
+          applyMessages((current) =>
+            current.map((message) =>
+              message.id === assistantId ? { ...message, stopped: true } : message,
+            ),
+          );
+        } else {
+          setCoachError(e instanceof Error ? e.message : "Could not generate an insight");
+          applyMessages((current) =>
+            current.map((message) =>
+              message.id === assistantId
+                ? {
+                    ...message,
+                    content:
+                      "I could not read your saved mocks just now. The error shows on the dashboard coach card; try again from there.",
+                  }
+                : message,
+            ),
+          );
+        }
+      } finally {
+        if (isCurrent()) {
+          setChatStreaming(false);
+          setCoachBusy(false);
+          if (chatAbort.current === abort) chatAbort.current = null;
+          persistTurn();
+          void refreshAiStatus();
+        }
       }
-    } finally {
-      if (isCurrent()) {
-        setChatStreaming(false);
-        setCoachBusy(false);
-        if (chatAbort.current === abort) chatAbort.current = null;
-        persistTurn();
-        void refreshAiStatus();
-      }
-    }
-  }, [
-    applyMessages,
-    beginRequest,
-    clearChatFailure,
-    persistTurn,
-    refreshAiStatus,
-  ]);
+    },
+    [applyMessages, beginRequest, clearChatFailure, persistTurn, refreshAiStatus],
+  );
 
   const openChat = useCallback(() => {
     clearChatFailure();
@@ -475,9 +429,7 @@ function useAiWorkspaceState() {
     const doomed = activeIdRef.current;
     startFreshConversation();
     if (!doomed) return;
-    const next = conversationsRef.current.filter(
-      (conversation) => conversation.id !== doomed,
-    );
+    const next = conversationsRef.current.filter((conversation) => conversation.id !== doomed);
     conversationsRef.current = next;
     setConversations(next);
     saveConversations(next);
@@ -494,9 +446,7 @@ function useAiWorkspaceState() {
   const selectConversation = useCallback(
     (id: string) => {
       if (id === activeIdRef.current) return;
-      const conversation = conversationsRef.current.find(
-        (entry) => entry.id === id,
-      );
+      const conversation = conversationsRef.current.find((entry) => entry.id === id);
       if (!conversation) return;
       abortForNavigation();
       requestKindRef.current = "chat";
@@ -512,9 +462,7 @@ function useAiWorkspaceState() {
   const removeConversation = useCallback(
     (id: string) => {
       if (activeIdRef.current === id) abortForNavigation();
-      const next = conversationsRef.current.filter(
-        (conversation) => conversation.id !== id,
-      );
+      const next = conversationsRef.current.filter((conversation) => conversation.id !== id);
       conversationsRef.current = next;
       setConversations(next);
       saveConversations(next);
@@ -535,23 +483,19 @@ function useAiWorkspaceState() {
     saveConversations(next);
   }, []);
 
-  const selectVersion = useCallback(
-    (messageId: string, index: number) => {
-      if (!Number.isInteger(index) || index < 0 || chatAbort.current) return;
-      const message = messagesRef.current.find(
-        (entry) => entry.id === messageId && entry.role === "assistant",
-      );
-      if (!message || index > (message.versions?.length ?? 0)) return;
-      const nextIndexes = { ...versionIndexesRef.current };
-      // The last pager position is the current answer, not a stored version.
-      if (index === (message.versions?.length ?? 0))
-        delete nextIndexes[messageId];
-      else nextIndexes[messageId] = index;
-      versionIndexesRef.current = nextIndexes;
-      setVersionIndexes(nextIndexes);
-    },
-    [],
-  );
+  const selectVersion = useCallback((messageId: string, index: number) => {
+    if (!Number.isInteger(index) || index < 0 || chatAbort.current) return;
+    const message = messagesRef.current.find(
+      (entry) => entry.id === messageId && entry.role === "assistant",
+    );
+    if (!message || index > (message.versions?.length ?? 0)) return;
+    const nextIndexes = { ...versionIndexesRef.current };
+    // The last pager position is the current answer, not a stored version.
+    if (index === (message.versions?.length ?? 0)) delete nextIndexes[messageId];
+    else nextIndexes[messageId] = index;
+    versionIndexesRef.current = nextIndexes;
+    setVersionIndexes(nextIndexes);
+  }, []);
 
   const displayedMessages = chatMessages.map((message) => {
     const index = versionIndexes[message.id];
@@ -577,14 +521,10 @@ function useAiWorkspaceState() {
     ) => {
       if (chatAbort.current) return; // a stream is already in flight
       const previousAssistantId = preserveVersions
-        ? messagesRef.current.findLast(
-            (message) => message.role === "assistant",
-          )?.id
+        ? messagesRef.current.findLast((message) => message.role === "assistant")?.id
         : undefined;
       const base = chatBaseForSend(messagesRef.current, retry);
-      const imageOnly = Boolean(
-        !text.trim() && (images?.length || imageIds?.length),
-      );
+      const imageOnly = Boolean(!text.trim() && (images?.length || imageIds?.length));
       // The transcript shows what the user attached: inline previews for local
       // files, signed URLs for cloud ones. Only the inline copy ever reaches
       // the wire as pixels.
@@ -601,14 +541,11 @@ function useAiWorkspaceState() {
       };
       const assistantId = newId();
       const preservedVersions = preserveVersions
-        ? messagesRef.current.findLast(
-            (message) => message.role === "assistant",
-          )?.versions
+        ? messagesRef.current.findLast((message) => message.role === "assistant")?.versions
         : undefined;
       const abort = new AbortController();
       const identity = beginRequest("chat", abort);
-      const isCurrent = () =>
-        isCurrentChatRequest(activeRequestRef.current, identity);
+      const isCurrent = () => isCurrentChatRequest(activeRequestRef.current, identity);
       // The user's own setting caps the prompt window; the server still
       // enforces its hard maximum, so a stale value cannot overflow it.
       const turns = aiStatus?.credential?.historyTurns ?? 8;
@@ -621,9 +558,7 @@ function useAiWorkspaceState() {
           role: "assistant",
           content: "",
           at: userMessage.at,
-          ...(preservedVersions?.length
-            ? { versions: preservedVersions }
-            : {}),
+          ...(preservedVersions?.length ? { versions: preservedVersions } : {}),
         },
       ]);
       setChatStreaming(true);
@@ -654,8 +589,7 @@ function useAiWorkspaceState() {
         }
         if (!response.ok) {
           const body = await response.json().catch(() => null);
-          if (response.status === 401)
-            window.dispatchEvent(new Event("ssc:session-ended"));
+          if (response.status === 401) window.dispatchEvent(new Event("ssc:session-ended"));
           if (body?.error?.code === "AUTH_UNAVAILABLE")
             window.dispatchEvent(new Event("ssc:auth-unavailable"));
           const retryAfter = retryAfterFromHeaders(response.headers);
@@ -665,8 +599,7 @@ function useAiWorkspaceState() {
             retryAfter ? Date.now() + retryAfter * 1000 : undefined,
           );
         }
-        if (!response.body)
-          throw new Error("The coach returned an empty answer.");
+        if (!response.body) throw new Error("The coach returned an empty answer.");
         const reader = response.body.getReader();
         const decoder = new NdjsonDecoder();
         let finished = false;
@@ -701,10 +634,7 @@ function useAiWorkspaceState() {
               writing = true;
               setChatPhase("writing");
               if (reasoningStartedAt != null) {
-                const seconds = Math.max(
-                  1,
-                  Math.round((Date.now() - reasoningStartedAt) / 1000),
-                );
+                const seconds = Math.max(1, Math.round((Date.now() - reasoningStartedAt) / 1000));
                 applyMessages((current) =>
                   current.map((message) =>
                     message.id === assistantId
@@ -725,18 +655,14 @@ function useAiWorkspaceState() {
             setChatFailure({
               code: event.code,
               message: event.message,
-              ...(event.retryAfter
-                ? { retryAt: Date.now() + event.retryAfter * 1000 }
-                : {}),
+              ...(event.retryAfter ? { retryAt: Date.now() + event.retryAfter * 1000 } : {}),
             });
             finished = true;
           } else if (event.type === "done") {
             if (event.truncated) {
               applyMessages((current) =>
                 current.map((message) =>
-                  message.id === assistantId
-                    ? { ...message, truncated: true }
-                    : message,
+                  message.id === assistantId ? { ...message, truncated: true } : message,
                 ),
               );
             }
@@ -776,8 +702,7 @@ function useAiWorkspaceState() {
               ? { code: e.code, message: e.message, ...(e.retryAt ? { retryAt: e.retryAt } : {}) }
               : {
                   code: "REQUEST_ERROR",
-                  message:
-                    e instanceof Error ? e.message : "The coach could not answer.",
+                  message: e instanceof Error ? e.message : "The coach could not answer.",
                 },
           );
         }
@@ -791,14 +716,7 @@ function useAiWorkspaceState() {
         }
       }
     },
-    [
-      aiStatus,
-      applyMessages,
-      beginRequest,
-      clearChatFailure,
-      persistTurn,
-      refreshAiStatus,
-    ],
+    [aiStatus, applyMessages, beginRequest, clearChatFailure, persistTurn, refreshAiStatus],
   );
 
   /** Edit a previously sent user message: everything after it is discarded
@@ -827,9 +745,7 @@ function useAiWorkspaceState() {
       return;
     }
     if (kind === "chat") {
-      const lastUser = messagesRef.current.findLast(
-        (message) => message.role === "user",
-      );
+      const lastUser = messagesRef.current.findLast((message) => message.role === "user");
       if (lastUser) void sendChat(lastUser.content, null, true);
     }
   }, [generateCoach, sendChat]);
@@ -844,9 +760,7 @@ function useAiWorkspaceState() {
       void generateCoach(true);
       return;
     }
-    const userIndex = messagesRef.current.findLastIndex(
-      (message) => message.role === "user",
-    );
+    const userIndex = messagesRef.current.findLastIndex((message) => message.role === "user");
     if (userIndex < 0) return;
     const lastUser = messagesRef.current[userIndex]!;
     requestKindRef.current = "chat";

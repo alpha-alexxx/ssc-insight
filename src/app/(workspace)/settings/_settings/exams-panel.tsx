@@ -49,9 +49,7 @@ export function ExamsPanel() {
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<CustomExamInput | null>(null);
-  const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(
-    null,
-  );
+  const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null);
 
   const exams = scope.exams;
 
@@ -86,9 +84,7 @@ export function ExamsPanel() {
           remaining.length > 0 &&
           !remaining.includes(activeKey)
         ) {
-          const sameExam = remaining.find((k) =>
-            k.startsWith(`${exams.activeExamId}:`),
-          );
+          const sameExam = remaining.find((k) => k.startsWith(`${exams.activeExamId}:`));
           const next = sameExam ?? remaining[0]!;
           const sep = next.indexOf(":");
           activeExamId = next.slice(0, sep);
@@ -113,10 +109,7 @@ export function ExamsPanel() {
     [exams, queryClient],
   );
 
-  const save = useCallback(
-    () => handleSubmit(saveScope)(),
-    [handleSubmit, saveScope],
-  );
+  const save = useCallback(() => handleSubmit(saveScope)(), [handleSubmit, saveScope]);
   const reset = useCallback(() => form.reset(), [form]);
   usePanelDraft("exams", {
     isDirty: formState.isDirty,
@@ -183,11 +176,7 @@ export function ExamsPanel() {
       <PanelCard
         icon="layers"
         title="Exams & tiers"
-        description={
-          scope.failed
-            ? "Your exam list could not be loaded."
-            : "Loading your exams…"
-        }
+        description={scope.failed ? "Your exam list could not be loaded." : "Loading your exams…"}
       >
         {scope.failed ? (
           <div className="flex items-center gap-3">
@@ -236,8 +225,7 @@ export function ExamsPanel() {
           {exams.enabledTiers.length === 0 && !formState.isDirty && (
             <RevealItem>
               <Alert tone="warning" title="Nothing is enabled yet.">
-                Tick at least one tier below so mocks, targets and performance
-                views have a scope.
+                Tick at least one tier below so mocks, targets and performance views have a scope.
               </Alert>
             </RevealItem>
           )}
@@ -336,9 +324,7 @@ export function ExamsPanel() {
               onClick={() => setCreating(true)}
               icon={<PlainIcon name="plus" size={14} />}
               title={
-                exams.customExams.length >= 20
-                  ? "You already have 20 custom exams"
-                  : undefined
+                exams.customExams.length >= 20 ? "You already have 20 custom exams" : undefined
               }
             >
               Create custom exam
@@ -355,9 +341,7 @@ export function ExamsPanel() {
               tiers: [
                 {
                   label: "Tier 1",
-                  subjects: [
-                    { subjectId: "quant", questions: 25, qualifying: false },
-                  ],
+                  subjects: [{ subjectId: "quant", questions: 25, qualifying: false }],
                   marking: { correct: 2, incorrect: 0.5 },
                 },
               ],
@@ -381,16 +365,15 @@ export function ExamsPanel() {
         title={`Move ${deleting?.name ?? ""} to Trash?`}
         description={
           <>
-            It disappears from the catalog and the scope switcher, and stays
-            recoverable in Trash for 15 days. Its tiers, targets and
-            percentile goal come back with it — they are only dropped when it
-            is deleted permanently. An exam that still has logged mocks
-            cannot be deleted.
+            It disappears from the catalog and the scope switcher, and stays recoverable in Trash
+            for 15 days. Its tiers, targets and percentile goal come back with it — they are only
+            dropped when it is deleted permanently. An exam that still has logged mocks cannot be
+            deleted.
             {deleting && exams?.activeExamId === deleting.id ? (
               <>
                 {" "}
-                This is your active exam: your scope moves to another enabled
-                tier. Restoring it will not switch the scope back.
+                This is your active exam: your scope moves to another enabled tier. Restoring it
+                will not switch the scope back.
               </>
             ) : null}
           </>
@@ -468,9 +451,7 @@ function ExamRow({
   onEdit?: () => void;
   onDelete?: () => void;
 }) {
-  const enabledKeys = tiers
-    .map((tier) => `${examId}:${tier.id}`)
-    .filter((key) => enabled.has(key));
+  const enabledKeys = tiers.map((tier) => `${examId}:${tier.id}`).filter((key) => enabled.has(key));
   // The combined "all" view belongs to this exam, so the exam IS targeted.
   const isTargeted =
     activeExamId === examId &&
@@ -489,11 +470,7 @@ function ExamRow({
             </span>
           ) : null}
         </span>
-        {cycle && (
-          <span className="text-[13px] text-muted-foreground">
-            Pattern: {cycle}
-          </span>
-        )}
+        {cycle && <span className="text-[13px] text-muted-foreground">Pattern: {cycle}</span>}
         <Button
           type="button"
           size="sm"
@@ -598,9 +575,7 @@ function describeTier(tier: TierSummary): string {
   const qualifying = tier.subjects.length - merit.length;
   const questions = merit.reduce((sum, s) => sum + s.questions, 0);
   const parts = `${merit.length} part${merit.length === 1 ? "" : "s"}`;
-  const penalty = tier.marking.incorrect
-    ? `−${tier.marking.incorrect}`
-    : "no negative";
+  const penalty = tier.marking.incorrect ? `−${tier.marking.incorrect}` : "no negative";
   const bits = [
     parts,
     `${questions} Q`,
@@ -608,8 +583,7 @@ function describeTier(tier: TierSummary): string {
     `+${tier.marking.correct}/${penalty}`,
   ];
   if (tier.durationMinutes) bits.push(`${tier.durationMinutes} min`);
-  if (qualifying)
-    bits.push(`${qualifying} qualifying`);
+  if (qualifying) bits.push(`${qualifying} qualifying`);
   return bits.join(" · ");
 }
 
@@ -618,19 +592,12 @@ function maxOf(tier: {
   marking: { correct: number };
 }): number {
   return (
-    tier.subjects
-      .filter((s) => !s.qualifying)
-      .reduce((sum, s) => sum + s.questions, 0) * tier.marking.correct
+    tier.subjects.filter((s) => !s.qualifying).reduce((sum, s) => sum + s.questions, 0) *
+    tier.marking.correct
   );
 }
 
-const SUBJECT_CHOICES: SubjectId[] = [
-  "quant",
-  "reasoning",
-  "english",
-  "ga",
-  "computer",
-];
+const SUBJECT_CHOICES: SubjectId[] = ["quant", "reasoning", "english", "ga", "computer"];
 
 function CustomExamDialog({
   initial,
@@ -662,9 +629,7 @@ function CustomExamDialog({
   const updateTier = (index: number, patch: Partial<CustomTierInput>) => {
     setDraft((prev) => ({
       ...prev,
-      tiers: prev.tiers.map((tier, i) =>
-        i === index ? { ...tier, ...patch } : tier,
-      ),
+      tiers: prev.tiers.map((tier, i) => (i === index ? { ...tier, ...patch } : tier)),
     }));
   };
 
@@ -710,9 +675,7 @@ function CustomExamDialog({
           placeholder="e.g. SSC JE, My Practice Paper"
           value={draft.name}
           disabled={busy}
-          onValueChange={(name) =>
-            setDraft((prev) => ({ ...prev, name }))
-          }
+          onValueChange={(name) => setDraft((prev) => ({ ...prev, name }))}
         />
 
         {draft.tiers.map((tier, index) => {
@@ -754,14 +717,9 @@ function CustomExamDialog({
                 />
                 <div className="space-y-2">
                   {SUBJECT_CHOICES.map((id) => {
-                    const row = tier.subjects.find(
-                      (s) => s.subjectId === id,
-                    );
+                    const row = tier.subjects.find((s) => s.subjectId === id);
                     return (
-                      <div
-                        key={id}
-                        className="flex flex-wrap items-center gap-3"
-                      >
+                      <div key={id} className="flex flex-wrap items-center gap-3">
                         <Checkbox
                           checked={row != null}
                           disabled={busy}
@@ -777,9 +735,7 @@ function CustomExamDialog({
                                       qualifying: false,
                                     },
                                   ]
-                                : tier.subjects.filter(
-                                    (s) => s.subjectId !== id,
-                                  );
+                                : tier.subjects.filter((s) => s.subjectId !== id);
                             updateTier(index, { subjects });
                           }}
                           label={SUBJECTS[id].name}

@@ -19,7 +19,8 @@ export interface FooterColumn {
   links: FooterLink[];
 }
 
-export const mixColor = (color: string, amount: number, into = "transparent") => `color-mix(in oklab, ${color} ${amount}%, ${into})`;
+export const mixColor = (color: string, amount: number, into = "transparent") =>
+  `color-mix(in oklab, ${color} ${amount}%, ${into})`;
 
 /**
  * Plate colours. "auto" follows the theme (card in light, card in dark); "night" holds
@@ -64,13 +65,21 @@ export function FooterLockup({
         {logo}
         <p className="text-[17px] font-semibold tracking-[-0.02em]">{name}</p>
       </div>
-      {tagline && <p className="text-pretty text-[14px] leading-6 text-[color:var(--fp-muted)]">{tagline}</p>}
+      {tagline && (
+        <p className="text-pretty text-[14px] leading-6 text-[color:var(--fp-muted)]">{tagline}</p>
+      )}
       {contact && (
-        <a href={contact.href} className={`group/contact mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-[14px] font-medium ${INTERACTION_FOCUS}`}>
+        <a
+          href={contact.href}
+          className={`group/contact mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-[14px] font-medium ${INTERACTION_FOCUS}`}
+        >
           <span className="underline decoration-[color:var(--fp-muted)] decoration-1 underline-offset-[5px] transition-colors group-hover/contact:decoration-[color:var(--fp-accent)]">
             {contact.label}
           </span>
-          <span aria-hidden="true" className="transition-transform duration-200 group-hover/contact:translate-x-0.5">
+          <span
+            aria-hidden="true"
+            className="transition-transform duration-200 group-hover/contact:translate-x-0.5"
+          >
             →
           </span>
         </a>
@@ -82,11 +91,15 @@ export function FooterLockup({
           style={{
             backgroundColor: "var(--fp-accent)",
             // The label picks its side from the accent itself, so any brand colour stays legible.
-            color: "oklch(from var(--fp-accent) clamp(0.16, (0.68 - l) * 100, 0.985) calc(c * 0.25) h)",
+            color:
+              "oklch(from var(--fp-accent) clamp(0.16, (0.68 - l) * 100, 0.985) calc(c * 0.25) h)",
           }}
         >
           {action.label}
-          <span aria-hidden="true" className="transition-transform duration-200 group-hover/action:translate-x-0.5">
+          <span
+            aria-hidden="true"
+            className="transition-transform duration-200 group-hover/action:translate-x-0.5"
+          >
             →
           </span>
         </a>
@@ -99,7 +112,13 @@ export function FooterLockup({
  * Link columns. `onAim` reports the column the pointer or keyboard is in (null when it leaves),
  * so the picture can answer it.
  */
-export function FooterNav({ columns, onAim }: { columns: FooterColumn[]; onAim?: (column: HTMLElement | null, index: number) => void }) {
+export function FooterNav({
+  columns,
+  onAim,
+}: {
+  columns: FooterColumn[];
+  onAim?: (column: HTMLElement | null, index: number) => void;
+}) {
   if (!columns.length) return null;
   return (
     <nav
@@ -151,7 +170,9 @@ export function FooterCaption({
 }) {
   if (!legal && !links.length && !note) return null;
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[12.5px] ${className}`}>
+    <div
+      className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[12.5px] ${className}`}
+    >
       {(legal || note) && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {legal && <span>{legal}</span>}
@@ -162,7 +183,10 @@ export function FooterCaption({
         <ul className="flex flex-wrap gap-x-5 gap-y-1">
           {links.map((l) => (
             <li key={l.label}>
-              <a href={l.href} className={`cursor-pointer rounded-sm opacity-80 transition-opacity hover:opacity-100 ${INTERACTION_FOCUS}`}>
+              <a
+                href={l.href}
+                className={`cursor-pointer rounded-sm opacity-80 transition-opacity hover:opacity-100 ${INTERACTION_FOCUS}`}
+              >
                 {l.label}
               </a>
             </li>

@@ -1,7 +1,4 @@
-import {
-  LANDING_SUMMARY,
-  LANDING_TARGET,
-} from "@/components/landing/fixtures";
+import { LANDING_SUMMARY, LANDING_TARGET } from "@/components/landing/fixtures";
 import { shortDate } from "@/lib/format";
 
 /**
@@ -29,8 +26,7 @@ export function SignInPlateArt() {
     <div className="flex w-full max-w-[26rem] flex-col gap-10">
       <div>
         <p className="font-serif text-2xl leading-tight tracking-[-0.02em] text-primary-foreground">
-          The trend, the target, the gap —
-          <span className="block">from one saved result.</span>
+          The trend, the target, the gap —<span className="block">from one saved result.</span>
         </p>
       </div>
 
@@ -40,10 +36,7 @@ export function SignInPlateArt() {
       <figure className="m-0" aria-hidden="true">
         <div className="relative flex h-28 gap-2">
           {trend.map((point, index) => (
-            <div
-              key={point.key}
-              className="flex h-full flex-1 flex-col justify-end"
-            >
+            <div key={point.key} className="flex h-full flex-1 flex-col justify-end">
               <span
                 className="w-full rounded-t-[3px] bg-primary-foreground"
                 style={{
@@ -83,8 +76,7 @@ export function SignInPlateArt() {
       </dl>
 
       <p className="text-xs leading-relaxed text-primary-foreground/70">
-        {LANDING_SUMMARY.mockCount} saved attempts · {trend.length} full mocks ·
-        target {target}/390
+        {LANDING_SUMMARY.mockCount} saved attempts · {trend.length} full mocks · target {target}/390
       </p>
     </div>
   );

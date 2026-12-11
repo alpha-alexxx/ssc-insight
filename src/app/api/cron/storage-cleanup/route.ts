@@ -3,6 +3,7 @@ import { defineRoute } from "@/lib/route-handler";
 import { RequestError } from "@/lib/api";
 import { audit } from "@/lib/audit";
 import { storageConfig } from "@/lib/storage/config";
+import { reapExpiredIntents, type ReapResult } from "@/lib/storage/intents";
 import { sweepDueFiles, type SweepResult } from "@/lib/storage/sweep";
 import { envTrimmed } from "@/lib/env-core";
 import { serverEnv } from "@/lib/env";
@@ -14,11 +15,13 @@ export const maxDuration = 60;
 /**
  * Reclaim the bucket behind expired cloud files.
  *
- * Two kinds of expiry, one job, because both are the same physical act — delete
- * the object, then the row:
+ * Three kinds of expiry, one job, because all are the same physical act —
+ * delete the object, then the row:
  *
  *  - a **schedule document** a day after upload, once nothing is reading it;
- *  - a **file the user deleted**, a full 15 days after it entered Trash.
+ *  - a **file the user deleted**, a full 15 days after it entered Trash;
+ *  - a **presign intent** whose URL expired a day ago and was never claimed
+ *    (ADR-004) — an upload abandoned between the PUT and the claim.
  *
  * The second one is here rather than in `trash-cleanup` on purpose: that job
  * deletes database rows and knows nothing about buckets, so it would strand the
@@ -57,10 +60,7 @@ export const GET = defineRoute(
     kind: "read",
     onError: (error, _userId, startedAt) => {
       audit("storage.cleanup", undefined, {
-        outcome:
-          error instanceof RequestError && error.status === 429
-            ? "denied"
-            : "error",
+        outcome: error instanceof RequestError && error.status === 429 ? "denied" : "error",
         ms: Date.now() - startedAt,
       });
     },
@@ -68,20 +68,26 @@ export const GET = defineRoute(
   async ({ request, startedAt }) => {
     const expected = envTrimmed(serverEnv(), "CRON_SECRET");
     // Fail closed. An unset secret must never mean "open to the internet".
-    if (!expected)
-      throw new RequestError("Cleanup is not configured on this deployment.", 503);
-    if (!secretMatches(bearerToken(request), expected))
-      throw new RequestError("Unauthorized", 401);
+    if (!expected) throw new RequestError("Cleanup is not configured on this deployment.", 503);
+    if (!secretMatches(bearerToken(request), expected)) throw new RequestError("Unauthorized", 401);
 
     // Without credentials the sweep could delete rows but never objects, which
     // is the one outcome worth refusing outright.
     if (!storageConfig().enabled)
       throw new RequestError("Cloud storage is not configured on this deployment.", 503);
 
-    const totals: SweepResult & { batches: number } = {
+    const totals: SweepResult &
+      ReapResult & {
+        batches: number;
+        /** Both loops above (sweep passes + reap passes). */
+        intentBacklog: number;
+      } = {
       expired: 0,
       failed: 0,
       backlog: 0,
+      reaped: 0,
+      reclaimed: 0,
+      intentBacklog: 0,
       batches: 0,
     };
     for (let batches = 0; batches < MAX_BATCHES; batches += 1) {
@@ -94,6 +100,17 @@ export const GET = defineRoute(
       if (pass.backlog === 0 || pass.expired === 0) break;
       if (Date.now() - startedAt > TIME_BUDGET_MS) break;
     }
+    // Presign-intent reaping (ADR-004), same budget and batch discipline.
+    for (let batches = 0; batches < MAX_BATCHES; batches += 1) {
+      if (Date.now() - startedAt > TIME_BUDGET_MS) break;
+      const pass = await reapExpiredIntents(BATCH_SIZE);
+      totals.reaped += pass.reaped;
+      totals.reclaimed += pass.reclaimed;
+      totals.failed += pass.failed;
+      totals.intentBacklog = pass.backlog;
+      // Fully drained, or nothing this pass could remove or heal.
+      if (pass.backlog === 0 || pass.reaped + pass.reclaimed === 0) break;
+    }
 
     audit("storage.cleanup", undefined, {
       ms: Date.now() - startedAt,
@@ -102,6 +119,9 @@ export const GET = defineRoute(
         removed: String(totals.expired),
         failed: String(totals.failed),
         backlog: String(totals.backlog),
+        reaped: String(totals.reaped),
+        reclaimed: String(totals.reclaimed),
+        intentBacklog: String(totals.intentBacklog),
       },
     });
     return { data: totals };

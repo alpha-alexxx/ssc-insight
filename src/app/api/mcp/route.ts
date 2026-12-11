@@ -4,11 +4,7 @@ import { audit } from "@/lib/audit";
 import { McpAuthError, resolveMcpToken } from "@/lib/mcp/auth";
 import { MCP_TOOL_SCOPES } from "@/lib/mcp/registry";
 import { createMcpServer } from "@/lib/mcp/server";
-import {
-  consumeRateLimit,
-  rateLimitHeadersForDecision,
-  rateLimitKey,
-} from "@/lib/rate-limit";
+import { consumeRateLimit, rateLimitHeadersForDecision, rateLimitKey } from "@/lib/rate-limit";
 import type { LimitDecision } from "@/lib/rate-limit-core";
 import { defineRoute } from "@/lib/route-handler";
 
@@ -48,17 +44,14 @@ function rpcError(
   message: string,
   headers: Record<string, string> = {},
 ): Response {
-  return new Response(
-    JSON.stringify({ jsonrpc: "2.0", id: null, error: { code, message } }),
-    {
-      status,
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "private, no-store",
-        ...headers,
-      },
+  return new Response(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code, message } }), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "private, no-store",
+      ...headers,
     },
-  );
+  });
 }
 
 function applyRateHeaders(response: Response, decision: LimitDecision): Response {
@@ -109,8 +102,7 @@ function rateClassFor(body: unknown): "read" | "write" {
     const record = call as { method?: unknown; params?: unknown };
     if (record.method !== "tools/call") continue;
     const name = (record.params as { name?: unknown } | undefined)?.name;
-    if (typeof name === "string" && MCP_TOOL_SCOPES.get(name) === "write")
-      return "write";
+    if (typeof name === "string" && MCP_TOOL_SCOPES.get(name) === "write") return "write";
   }
   return "read";
 }
@@ -139,8 +131,7 @@ export const POST = defineRoute(
     try {
       body = await readBoundedJson(request);
     } catch (error) {
-      if (error instanceof RequestError)
-        return rpcError(error.status, RPC.parse, error.message);
+      if (error instanceof RequestError) return rpcError(error.status, RPC.parse, error.message);
       throw error;
     }
 
@@ -149,14 +140,8 @@ export const POST = defineRoute(
       rateLimitKey({ userId: ctx.userId }),
     );
     if (decision.outcome === "denied") {
-      const blocked = rpcError(
-        429,
-        RPC.rateLimited,
-        "Too many requests. Slow down and retry.",
-      );
-      const retryAfter = new Headers(
-        rateLimitHeadersForDecision(decision),
-      ).get("Retry-After");
+      const blocked = rpcError(429, RPC.rateLimited, "Too many requests. Slow down and retry.");
+      const retryAfter = new Headers(rateLimitHeadersForDecision(decision)).get("Retry-After");
       if (retryAfter) blocked.headers.set("Retry-After", retryAfter);
       audit("mcp.request", ctx.userId, {
         outcome: "denied",

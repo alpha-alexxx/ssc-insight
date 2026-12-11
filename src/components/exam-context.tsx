@@ -61,8 +61,7 @@ export function ExamScopeProvider({ children }: { children: ReactNode }) {
     activeTierId === "all"
       ? (data?.builtIn.find((exam) => exam.id === activeExamId)?.defaultTierId ??
         data?.builtIn.find((exam) => exam.id === activeExamId)?.primaryTierId ??
-        data?.customExams.find((exam) => exam.id === activeExamId)?.tiers[0]
-          ?.id ??
+        data?.customExams.find((exam) => exam.id === activeExamId)?.tiers[0]?.id ??
         activeTierId)
       : activeTierId;
 
@@ -73,13 +72,11 @@ export function ExamScopeProvider({ children }: { children: ReactNode }) {
     activeTierId,
     activeScopeKey: `${activeExamId}:${activeTierId}`,
     activeShape: data ? activeExamPattern(data) : null,
-    resolveShape: (examId, tierId) =>
-      data ? resolvePatternFrom(data, examId, tierId) : null,
+    resolveShape: (examId, tierId) => (data ? resolvePatternFrom(data, examId, tierId) : null),
     examLabel: (examId, tierId) =>
       data ? examTierLabel(data, examId, tierId) : tierLabelFallback(tierId),
     targetForTier: (tierKey) => data?.resolvedTargets[tierKey] ?? null,
-    activeTarget:
-      data?.resolvedTargets[`${activeExamId}:${activeTierForTarget}`] ?? null,
+    activeTarget: data?.resolvedTargets[`${activeExamId}:${activeTierForTarget}`] ?? null,
     percentileFor: (examId) => data?.percentiles[examId] ?? null,
     peersFor: (signature) => data?.targetPeers[signature] ?? [],
     refresh: () => {
@@ -87,11 +84,7 @@ export function ExamScopeProvider({ children }: { children: ReactNode }) {
     },
   };
 
-  return (
-    <ExamScopeContext.Provider value={value}>
-      {children}
-    </ExamScopeContext.Provider>
-  );
+  return <ExamScopeContext.Provider value={value}>{children}</ExamScopeContext.Provider>;
 }
 
 function tierLabelFallback(tierId: string) {

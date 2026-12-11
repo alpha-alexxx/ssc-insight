@@ -17,10 +17,7 @@ export type SearchType = (typeof SEARCH_TYPES)[number];
  *  ordered lists keyed by position. Phase 0 = exact, 1 = prefix, 2 =
  *  contains (groups have no prefix phase). */
 export type SearchCursors = Partial<
-  Record<
-    SearchType,
-    { p: number; at?: string; id?: string; i?: number }
-  >
+  Record<SearchType, { p: number; at?: string; id?: string; i?: number }>
 >;
 
 export const SEARCH_LIMIT_DEFAULT = 15;
@@ -40,10 +37,7 @@ export function normalizeSearchQuery(raw: string): string {
 }
 
 export const searchRequestSchema = z.object({
-  q: z
-    .string()
-    .min(SEARCH_QUERY_MIN)
-    .max(SEARCH_QUERY_MAX),
+  q: z.string().min(SEARCH_QUERY_MIN).max(SEARCH_QUERY_MAX),
   types: z
     .array(z.enum(SEARCH_TYPES))
     .nonempty()
@@ -65,9 +59,7 @@ export function parseSearchTypes(raw: string | null): SearchType[] {
   const wanted = raw
     .split(",")
     .map((part) => part.trim())
-    .filter((part): part is SearchType =>
-      (SEARCH_TYPES as readonly string[]).includes(part),
-    );
+    .filter((part): part is SearchType => (SEARCH_TYPES as readonly string[]).includes(part));
   return [...new Set(wanted)];
 }
 
@@ -90,9 +82,7 @@ export function encodeSearchCursors(cursors: SearchCursors): string {
   return toBase64Url(JSON.stringify(cursors));
 }
 
-export function decodeSearchCursors(
-  value: string | undefined,
-): SearchCursors {
+export function decodeSearchCursors(value: string | undefined): SearchCursors {
   if (!value) return {};
   const json = fromBase64Url(value);
   if (!json) return {};
@@ -125,10 +115,7 @@ export function decodeSearchCursors(
  * contract every searcher implements in the database (phases 0/1/2) and the
  * plan searcher implements in memory. `null` = no match at all.
  */
-export function matchTier(
-  name: string,
-  q: string,
-): "exact" | "prefix" | "contains" | null {
+export function matchTier(name: string, q: string): "exact" | "prefix" | "contains" | null {
   const haystack = name.toLowerCase();
   const needle = q.toLowerCase();
   if (haystack === needle) return "exact";
@@ -156,10 +143,7 @@ export function takeFrom<T>(
  * exact fragments the searchers send. Tier 0 = exact, 1 = prefix,
  * 2 = contains-minus-prefix (contains also sweeps the secondary fields).
  */
-export function attemptPhaseWhere(
-  tier: number,
-  q: string,
-): Prisma.MockAttemptWhereInput {
+export function attemptPhaseWhere(tier: number, q: string): Prisma.MockAttemptWhereInput {
   const nameEquals = { name: { equals: q, mode: "insensitive" as const } };
   const namePrefix = { name: { startsWith: q, mode: "insensitive" as const } };
   if (tier === 0) return nameEquals;
@@ -180,10 +164,7 @@ export function attemptPhaseWhere(
   };
 }
 
-export function taskPhaseWhere(
-  tier: number,
-  q: string,
-): Prisma.PersonalTaskWhereInput {
+export function taskPhaseWhere(tier: number, q: string): Prisma.PersonalTaskWhereInput {
   const titleEquals = { title: { equals: q, mode: "insensitive" as const } };
   const titlePrefix = { title: { startsWith: q, mode: "insensitive" as const } };
   if (tier === 0) return titleEquals;

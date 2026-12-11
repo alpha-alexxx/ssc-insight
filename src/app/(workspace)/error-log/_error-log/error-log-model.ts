@@ -18,11 +18,12 @@ const SORT_LABELS: Record<ErrorLogSort, [string, string]> = {
   type: ["Source, Z to A", "Source, A to Z"],
 };
 
-export const ERROR_SORT_OPTIONS: Array<{ value: string; label: string }> =
-  ERROR_LOG_SORTS.flatMap((sort) => [
+export const ERROR_SORT_OPTIONS: Array<{ value: string; label: string }> = ERROR_LOG_SORTS.flatMap(
+  (sort) => [
     { value: `${sort}:desc`, label: SORT_LABELS[sort][0] },
     { value: `${sort}:asc`, label: SORT_LABELS[sort][1] },
-  ]);
+  ],
+);
 
 export function parseErrorSort(value: string): {
   sort: ErrorLogSort;

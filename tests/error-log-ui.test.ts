@@ -11,10 +11,18 @@ import {
   togglePageSelection,
 } from "../src/app/(workspace)/error-log/_error-log/error-log-model";
 import { ErrorLogTable } from "../src/app/(workspace)/error-log/_error-log/error-log-table";
-import { parseErrorLogQuery, type ErrorLogItem, type ErrorLogListParams } from "../src/lib/error-log-core";
+import {
+  parseErrorLogQuery,
+  type ErrorLogItem,
+  type ErrorLogListParams,
+} from "../src/lib/error-log-core";
 
 const params: ErrorLogListParams = {
-  filters: {}, page: 1, pageSize: 25, sort: "lastSeenAt", dir: "desc",
+  filters: {},
+  page: 1,
+  pageSize: 25,
+  sort: "lastSeenAt",
+  dir: "desc",
 };
 
 test("error-log loading geometry shares the responsive ledger breakpoint and its data columns", () => {
@@ -40,10 +48,17 @@ test("error sort rejects unsupported and incomplete values instead of sending a 
 test("error log URL preserves custom page size, false status and multi filters through reload", () => {
   const url = buildErrorLogUrl({
     ...params,
-    page: 3, pageSize: 50, sort: "occurrenceCount", dir: "asc",
+    page: 3,
+    pageSize: 50,
+    sort: "occurrenceCount",
+    dir: "asc",
     filters: {
-      resolved: false, type: ["server", "api"], severity: ["warning", "fatal"],
-      search: "request /api/tasks?x=1&y=2", dateFrom: "2026-11-01", dateTo: "2026-11-30",
+      resolved: false,
+      type: ["server", "api"],
+      severity: ["warning", "fatal"],
+      search: "request /api/tasks?x=1&y=2",
+      dateFrom: "2026-11-01",
+      dateTo: "2026-11-30",
     },
   });
   const query = new URL(url, "https://example.test").searchParams;
@@ -64,7 +79,10 @@ test("error log URL preserves custom page size, false status and multi filters t
 
 test("visible error selection drops stale and duplicate IDs without reordering server rows", () => {
   const items = [{ id: "second" }, { id: "first" }];
-  assert.deepEqual(selectedOnPage(["first", "gone", "first", "second"], items), ["first", "second"]);
+  assert.deepEqual(selectedOnPage(["first", "gone", "first", "second"], items), [
+    "first",
+    "second",
+  ]);
   assert.deepEqual(items, [{ id: "second" }, { id: "first" }]);
   assert.deepEqual(selectedOnPage(["gone"], items), []);
 });
@@ -80,7 +98,9 @@ test("diagnostic timestamps consistently display IST across a UTC day boundary",
   assert.equal(formatErrorStamp("not-a-date"), "—");
 });
 
-function row(overrides: Partial<ErrorLogItem> & Pick<ErrorLogItem, "id" | "message">): ErrorLogItem {
+function row(
+  overrides: Partial<ErrorLogItem> & Pick<ErrorLogItem, "id" | "message">,
+): ErrorLogItem {
   return {
     type: "api",
     severity: "error",
@@ -104,7 +124,13 @@ test("the ledger identifies each failure, keeps server order and offers one real
   const html = renderToStaticMarkup(
     createElement(ErrorLogTable, {
       items: [
-        row({ id: "b", message: "Second failure", requestPath: "/api/tasks", requestMethod: "POST", occurrenceCount: 1 }),
+        row({
+          id: "b",
+          message: "Second failure",
+          requestPath: "/api/tasks",
+          requestMethod: "POST",
+          occurrenceCount: 1,
+        }),
         row({ id: "a", message: "First failure", severity: "warning", code: "VALIDATION_ERROR" }),
       ],
       selectedIds: [],

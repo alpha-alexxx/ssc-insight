@@ -21,10 +21,7 @@ import {
 } from "@/lib/plan/view-model";
 
 type PlanApi = {
-  updateTask: (
-    key: string,
-    patch: { completed: boolean },
-  ) => void | Promise<void>;
+  updateTask: (key: string, patch: { completed: boolean }) => void | Promise<void>;
 };
 
 export type PlanWithToday = PlanPayload & { today: string };
@@ -58,11 +55,7 @@ export function TodayFocusPanel({
     ? plan.phases.find((phase) => phase.phase === shownDay.phase)?.name
     : undefined;
   const focus = nextRecommendedAction(plan.days, today);
-  const visibleTasks = shownDay
-    ? expanded
-      ? shownDay.tasks
-      : shownDay.tasks.slice(0, 5)
-    : [];
+  const visibleTasks = shownDay ? (expanded ? shownDay.tasks : shownDay.tasks.slice(0, 5)) : [];
 
   function openTask(task: PlanTaskView) {
     if (task.url) window.open(task.url, "_blank", "noopener,noreferrer");
@@ -157,18 +150,14 @@ export function TodayFocusPanel({
                 <PlainIcon
                   name="chevronDown"
                   size={12}
-                  className={cn(
-                    "transition-transform",
-                    expanded && "rotate-180",
-                  )}
+                  className={cn("transition-transform", expanded && "rotate-180")}
                 />
               </button>
             )}
           </>
         ) : (
           <p className="py-2 text-xs text-muted-foreground">
-            Browse the calendar to revisit the plan, or log a mock in the
-            tracker.
+            Browse the calendar to revisit the plan, or log a mock in the tracker.
           </p>
         )}
 
@@ -234,25 +223,13 @@ export function StudyPipelinePanel({
     >
       <div className="px-4 pb-4 lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.85fr)] lg:divide-x lg:divide-border lg:px-0 lg:pb-5">
         <div className="lg:px-4">
-          <PipelineProgressSection
-            plan={plan}
-            today={today}
-            onOpenDay={onOpenDay}
-          />
+          <PipelineProgressSection plan={plan} today={today} onOpenDay={onOpenDay} />
         </div>
         <div className="lg:px-4">
-          <PipelineUpcomingSection
-            plan={plan}
-            today={today}
-            onOpenDay={onOpenDay}
-          />
+          <PipelineUpcomingSection plan={plan} today={today} onOpenDay={onOpenDay} />
         </div>
         <div className="lg:px-4">
-          <PipelineRevisionSection
-            plan={plan}
-            today={today}
-            onOpenDay={onOpenDay}
-          />
+          <PipelineRevisionSection plan={plan} today={today} onOpenDay={onOpenDay} />
         </div>
       </div>
     </Panel>
@@ -312,22 +289,19 @@ function PipelineProgressSection({
         </MetricBand>
         {/* Mobile: stacked list — the chevron strip truncates to a few
             characters per phase at phone widths. */}
-        <div className="mt-3 flex flex-col divide-y divide-border rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)] sm:hidden" aria-label="Plan phases">
+        <div
+          className="mt-3 flex flex-col divide-y divide-border rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)] sm:hidden"
+          aria-label="Plan phases"
+        >
           {plan.phases.map((phase) => {
             const active = todayPlan?.phase === phase.phase;
-            const past = todayPlan
-              ? todayPlan.day > Number(phase.days.split("-").at(-1))
-              : false;
+            const past = todayPlan ? todayPlan.day > Number(phase.days.split("-").at(-1)) : false;
             return (
               <div
                 key={phase.phase}
                 className={cn(
                   "flex items-center gap-2 px-3 py-2",
-                  active
-                    ? "bg-primary/10"
-                    : past
-                      ? "bg-success/10"
-                      : "bg-background",
+                  active ? "bg-primary/10" : past ? "bg-success/10" : "bg-background",
                 )}
               >
                 <span
@@ -346,11 +320,7 @@ function PipelineProgressSection({
                 <span
                   className={cn(
                     "min-w-0 flex-1 truncate text-[11px] font-medium",
-                    active
-                      ? "text-primary"
-                      : past
-                        ? "text-success"
-                        : "text-foreground",
+                    active ? "text-primary" : past ? "text-success" : "text-foreground",
                   )}
                 >
                   {phase.name}
@@ -365,9 +335,7 @@ function PipelineProgressSection({
         <div className="mt-3 hidden gap-1.5 sm:flex">
           {plan.phases.map((phase, index) => {
             const active = todayPlan?.phase === phase.phase;
-            const past = todayPlan
-              ? todayPlan.day > Number(phase.days.split("-").at(-1))
-              : false;
+            const past = todayPlan ? todayPlan.day > Number(phase.days.split("-").at(-1)) : false;
             const first = index === 0;
             const last = index === plan.phases.length - 1;
             return (
@@ -375,11 +343,7 @@ function PipelineProgressSection({
                 key={phase.phase}
                 className={cn(
                   "min-w-0 flex-1 py-2 pl-3 pr-4",
-                  active
-                    ? "bg-primary/10"
-                    : past
-                      ? "bg-success/10"
-                      : "bg-background",
+                  active ? "bg-primary/10" : past ? "bg-success/10" : "bg-background",
                 )}
                 style={{
                   clipPath: first
@@ -407,11 +371,7 @@ function PipelineProgressSection({
                     <span
                       className={cn(
                         "block truncate text-[11px] font-medium",
-                        active
-                          ? "text-primary"
-                          : past
-                            ? "text-success"
-                            : "text-foreground",
+                        active ? "text-primary" : past ? "text-success" : "text-foreground",
                       )}
                     >
                       {phase.name}
@@ -480,9 +440,7 @@ function PipelineUpcomingSection({
       </div>
       <div>
         {upcoming.length === 0 ? (
-          <p className="py-2 text-xs text-muted-foreground">
-            No scheduled tests left in the plan.
-          </p>
+          <p className="py-2 text-xs text-muted-foreground">No scheduled tests left in the plan.</p>
         ) : (
           <ul className="divide-y divide-border overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)]">
             {upcoming.map(({ task, day }) => (
@@ -566,16 +524,13 @@ function PipelineRevisionSection({
             revision.total > 0 ? "text-primary" : "text-success"
           }`}
         >
-          {revision.total > 0
-            ? `${revision.total} pending`
-            : "Fully caught up"}
+          {revision.total > 0 ? `${revision.total} pending` : "Fully caught up"}
         </span>
       </div>
       <div>
         {revision.total === 0 ? (
           <p className="py-2 text-xs text-success">
-            Nothing to revisit right now — new entries appear as you complete
-            assignments.
+            Nothing to revisit right now — new entries appear as you complete assignments.
           </p>
         ) : (
           <ul className="divide-y divide-border overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)]">
@@ -621,9 +576,7 @@ function PipelineRevisionSection({
             aria-expanded={expanded}
             className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            {expanded
-              ? "Show fewer"
-              : `+${revision.total - visible.length} more pending`}
+            {expanded ? "Show fewer" : `+${revision.total - visible.length} more pending`}
             <PlainIcon
               name="chevronDown"
               size={12}

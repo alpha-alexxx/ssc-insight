@@ -16,13 +16,10 @@ export function meritSubjectIds(shape: PatternShape): SubjectId[] {
 export function blankSubject(id: SubjectId, shape: PatternShape): SubjectResult {
   return {
     subjectId: id,
-    questions:
-      shape.subjects.find((s) => s.subjectId === id)?.questions ??
-      SUBJECTS[id].questions,
+    questions: shape.subjects.find((s) => s.subjectId === id)?.questions ?? SUBJECTS[id].questions,
     correct: 0,
     incorrect: 0,
-    qualifying:
-      shape.subjects.find((s) => s.subjectId === id)?.qualifying ?? false,
+    qualifying: shape.subjects.find((s) => s.subjectId === id)?.qualifying ?? false,
     timeSeconds: 0,
     scoreOverride: null,
   };
@@ -33,9 +30,7 @@ export function fullMockSectionHeading(subjectId: SubjectId, shape: PatternShape
   if (section) {
     const maxScore =
       section.subjectIds.reduce(
-        (sum, id) =>
-          sum +
-          (shape.subjects.find((s) => s.subjectId === id)?.questions ?? 0),
+        (sum, id) => sum + (shape.subjects.find((s) => s.subjectId === id)?.questions ?? 0),
         0,
       ) * shape.marking.correct;
     return `${section.name} · ${section.description} · ${maxScore} marks`;
@@ -60,20 +55,13 @@ export function defaultTierId(
     counts.set(attempt.tierId, (counts.get(attempt.tierId) ?? 0) + 1);
   }
   const [mostLogged] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] ?? [];
-  if (mostLogged && exam.tiers.some((t) => t.id === mostLogged))
-    return mostLogged;
+  if (mostLogged && exam.tiers.some((t) => t.id === mostLogged)) return mostLogged;
   return exam.primaryTierId;
 }
 
 /** Visible caption column for controls whose own label is aria-only
  * (StepperInput, SegmentedControl); matches the Field label row. */
-export function Labeled({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
+export function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex w-full flex-col">
       <p className="px-3 pb-1.5 text-[13px] font-medium text-foreground">{label}</p>

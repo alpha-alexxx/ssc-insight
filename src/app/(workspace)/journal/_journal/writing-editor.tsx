@@ -87,10 +87,7 @@ export function WritingEditor({
               "This entry is limited to 20,000 characters. Shorten it before adding more.",
             );
             if (!composing) {
-              const cursor = Math.min(
-                instance.textarea.selectionStart,
-                latest.current.length,
-              );
+              const cursor = Math.min(instance.textarea.selectionStart, latest.current.length);
               syncing.current = true;
               try {
                 instance.setValue(latest.current);
@@ -168,14 +165,8 @@ export function WritingEditor({
         const remeasure = () => {
           cancelAnimationFrame(frame);
           frame = requestAnimationFrame(() => {
-            if (
-              !cancelled &&
-              !composing &&
-              instance.textarea.getBoundingClientRect().width > 0
-            ) {
-              instance.textarea.dispatchEvent(
-                new Event("input", { bubbles: true }),
-              );
+            if (!cancelled && !composing && instance.textarea.getBoundingClientRect().width > 0) {
+              instance.textarea.dispatchEvent(new Event("input", { bubbles: true }));
             }
           });
         };
@@ -217,11 +208,9 @@ export function WritingEditor({
   useEffect(() => {
     if (!ready || !editor.current) return;
     editor.current.textarea.disabled = !!disabled;
-    host.current
-      ?.querySelectorAll(".overtype-toolbar button")
-      .forEach((button) => {
-        (button as HTMLButtonElement).disabled = !!disabled;
-      });
+    host.current?.querySelectorAll(".overtype-toolbar button").forEach((button) => {
+      (button as HTMLButtonElement).disabled = !!disabled;
+    });
   }, [disabled, ready]);
 
   const toggleSource = () => {
@@ -234,18 +223,12 @@ export function WritingEditor({
 
   const wordCount = value.trim() ? value.trim().split(/\s+/).length : 0;
   const charTone =
-    value.length >= LIMIT
-      ? "limit"
-      : value.length >= LIMIT * 0.9
-        ? "warning"
-        : undefined;
+    value.length >= LIMIT ? "limit" : value.length >= LIMIT * 0.9 ? "warning" : undefined;
 
   return (
     <section className={styles.writing} aria-label="Daily writing">
       <div className={styles.editor}>
-        {!failed && (
-          <div ref={host} className={styles.editorHost} aria-busy={!ready} />
-        )}
+        {!failed && <div ref={host} className={styles.editorHost} aria-busy={!ready} />}
         {!ready && !failed && (
           <div className={styles.editorLoading} role="status">
             Preparing your writing space…
@@ -280,9 +263,7 @@ export function WritingEditor({
             ·
           </span>
           <p id={`${id}-help`}>
-            {failed
-              ? "Simple editor · formatting could not load"
-              : "Markdown supported"}
+            {failed ? "Simple editor · formatting could not load" : "Markdown supported"}
           </p>
         </div>
 

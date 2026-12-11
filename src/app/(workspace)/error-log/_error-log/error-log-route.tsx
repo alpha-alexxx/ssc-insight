@@ -50,7 +50,7 @@ export function ErrorLogRoute({
   const busy = resolveMutation.isPending || deleteMutation.isPending || bulkMutation.isPending;
 
   const selectedIds = useMemo(
-    () => isPlaceholderData ? [] : selectedOnPage(selection, pageData?.items ?? []),
+    () => (isPlaceholderData ? [] : selectedOnPage(selection, pageData?.items ?? [])),
     [selection, pageData, isPlaceholderData],
   );
 
@@ -98,24 +98,34 @@ export function ErrorLogRoute({
     }
   }, [params.page, pageData]);
 
-  const onResolve = useCallback((id: string, resolved: boolean) => {
-    if (busy || isPlaceholderData) return;
-    setMutationError(null);
-    resolveMutation.mutate({ id, resolved }, {
-      onSuccess: () => setSelection((current) => current.filter((value) => value !== id)),
-      onError: (error) => setMutationError(`Couldn’t update this error group. ${error.message}`),
-    });
-  }, [busy, isPlaceholderData, resolveMutation]);
+  const onResolve = useCallback(
+    (id: string, resolved: boolean) => {
+      if (busy || isPlaceholderData) return;
+      setMutationError(null);
+      resolveMutation.mutate(
+        { id, resolved },
+        {
+          onSuccess: () => setSelection((current) => current.filter((value) => value !== id)),
+          onError: (error) =>
+            setMutationError(`Couldn’t update this error group. ${error.message}`),
+        },
+      );
+    },
+    [busy, isPlaceholderData, resolveMutation],
+  );
 
-  const onDelete = useCallback((id: string) => {
-    if (busy || isPlaceholderData) return;
-    const cached = queryClient.getQueryData<ErrorLogItem>(errorLogKeys.detail(id));
-    const row = pageData?.items.find((item) => item.id === id) ?? cached;
-    deleteMutation.reset();
-    setMutationError(null);
-    setDetailId(null);
-    setDeleteConfirm({ id, message: row?.message });
-  }, [busy, isPlaceholderData, queryClient, pageData, deleteMutation]);
+  const onDelete = useCallback(
+    (id: string) => {
+      if (busy || isPlaceholderData) return;
+      const cached = queryClient.getQueryData<ErrorLogItem>(errorLogKeys.detail(id));
+      const row = pageData?.items.find((item) => item.id === id) ?? cached;
+      deleteMutation.reset();
+      setMutationError(null);
+      setDetailId(null);
+      setDeleteConfirm({ id, message: row?.message });
+    },
+    [busy, isPlaceholderData, queryClient, pageData, deleteMutation],
+  );
 
   const onConfirmDelete = () => {
     if (!deleteConfirm || busy) return;
@@ -129,25 +139,29 @@ export function ErrorLogRoute({
     });
   };
 
-  const onBulkResolve = useCallback((ids: string[]) => {
-    if (busy || isPlaceholderData || !pageData) return;
-    const unresolved = pageData.items.filter((row) => !row.resolved);
-    const chosen = selectedOnPage(ids, unresolved);
-    if (!chosen.length) {
-      setSelection([]);
-      return;
-    }
-    setMutationError(null);
-    bulkMutation.mutate(chosen, {
-      onSuccess: () => setSelection([]),
-      onError: (error) => setMutationError(
-        `Couldn’t resolve every selected group. Some may already be resolved; the list will refresh. ${error.message}`,
-      ),
-      // Bulk writes are sequential: refresh even if a later write fails, so
-      // earlier successful writes and an already-open detail cannot stay stale.
-      onSettled: () => queryClient.invalidateQueries({ queryKey: errorLogKeys.all }),
-    });
-  }, [busy, isPlaceholderData, pageData, bulkMutation, queryClient]);
+  const onBulkResolve = useCallback(
+    (ids: string[]) => {
+      if (busy || isPlaceholderData || !pageData) return;
+      const unresolved = pageData.items.filter((row) => !row.resolved);
+      const chosen = selectedOnPage(ids, unresolved);
+      if (!chosen.length) {
+        setSelection([]);
+        return;
+      }
+      setMutationError(null);
+      bulkMutation.mutate(chosen, {
+        onSuccess: () => setSelection([]),
+        onError: (error) =>
+          setMutationError(
+            `Couldn’t resolve every selected group. Some may already be resolved; the list will refresh. ${error.message}`,
+          ),
+        // Bulk writes are sequential: refresh even if a later write fails, so
+        // earlier successful writes and an already-open detail cannot stay stale.
+        onSettled: () => queryClient.invalidateQueries({ queryKey: errorLogKeys.all }),
+      });
+    },
+    [busy, isPlaceholderData, pageData, bulkMutation, queryClient],
+  );
 
   return (
     <>
@@ -162,8 +176,12 @@ export function ErrorLogRoute({
         statsError={statsQuery.error}
         error={pageQuery.error}
         mutationError={mutationError}
-        onRetry={() => { void pageQuery.refetch(); }}
-        onRetryStats={() => { void statsQuery.refetch(); }}
+        onRetry={() => {
+          void pageQuery.refetch();
+        }}
+        onRetryStats={() => {
+          void statsQuery.refetch();
+        }}
         selectedIds={selectedIds}
         onSelectedChange={setSelection}
         detailId={detailId}
@@ -194,7 +212,11 @@ export function ErrorLogRoute({
             <Button variant="outline" disabled={deleteMutation.isPending} onClick={close}>
               Cancel
             </Button>
-            <Button variant="destructive" disabled={deleteMutation.isPending} onClick={onConfirmDelete}>
+            <Button
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              onClick={onConfirmDelete}
+            >
               <PlainIcon name="trash" size={14} tone="current" />
               {deleteMutation.isPending ? "Deleting…" : "Delete group"}
             </Button>
@@ -219,4 +241,3 @@ export function ErrorLogRoute({
 }
 
 export { EMPTY_FILTERS };
-

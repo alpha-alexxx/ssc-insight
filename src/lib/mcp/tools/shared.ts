@@ -37,10 +37,7 @@ export function toFilters(input: FilterInput): Filters {
 }
 
 /** The most recent `max` entries, and whether anything was left out. */
-export function tail<T>(
-  items: readonly T[],
-  max: number,
-): { items: T[]; truncated: boolean } {
+export function tail<T>(items: readonly T[], max: number): { items: T[]; truncated: boolean } {
   if (items.length <= max) return { items: [...items], truncated: false };
   return { items: items.slice(-max), truncated: true };
 }

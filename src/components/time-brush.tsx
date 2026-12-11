@@ -34,17 +34,41 @@ export interface TimeBrushProps extends Omit<React.HTMLAttributes<HTMLDivElement
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function TimeBrush({ start, end, onSelect, minSpan = 60_000, snap, formatTime, timeZone, disabled = false, className = "", children, ...props }: TimeBrushProps) {
+export function TimeBrush({
+  start,
+  end,
+  onSelect,
+  minSpan = 60_000,
+  snap,
+  formatTime,
+  timeZone,
+  disabled = false,
+  className = "",
+  children,
+  ...props
+}: TimeBrushProps) {
   const rootRef = React.useRef<HTMLDivElement>(null);
   const bandRef = React.useRef<HTMLDivElement>(null);
   const fillRef = React.useRef<HTMLSpanElement>(null);
   const leftRef = React.useRef<HTMLSpanElement>(null);
   const rightRef = React.useRef<HTMLSpanElement>(null);
   const tagRef = React.useRef<HTMLSpanElement>(null);
-  const drag = React.useRef<{ x0: number; id: number; left: number; width: number; from: number; to: number } | null>(null);
+  const drag = React.useRef<{
+    x0: number;
+    id: number;
+    left: number;
+    width: number;
+    from: number;
+    to: number;
+  } | null>(null);
 
-  const timeAt = (x: number, width: number) => start.getTime() + (Math.min(Math.max(x, 0), width) / width) * (end.getTime() - start.getTime());
-  const xAt = (t: number, width: number) => Math.min(Math.max(((t - start.getTime()) / (end.getTime() - start.getTime())) * width, 0), width);
+  const timeAt = (x: number, width: number) =>
+    start.getTime() + (Math.min(Math.max(x, 0), width) / width) * (end.getTime() - start.getTime());
+  const xAt = (t: number, width: number) =>
+    Math.min(
+      Math.max(((t - start.getTime()) / (end.getTime() - start.getTime())) * width, 0),
+      width,
+    );
   const label = (t: number, edge: "start" | "end") => {
     if (formatTime) return formatTime(new Date(t), edge);
     const w = wallAt(t, timeZone);
@@ -87,7 +111,8 @@ export function TimeBrush({ start, end, onSelect, minSpan = 60_000, snap, format
       band.style.transition = "opacity 360ms cubic-bezier(0.16,1,0.3,1)";
       band.style.opacity = "0";
     }
-    if (d && commit && d.to - d.from >= minSpan) onSelect({ start: new Date(d.from), end: new Date(d.to) });
+    if (d && commit && d.to - d.from >= minSpan)
+      onSelect({ start: new Date(d.from), end: new Date(d.to) });
   };
 
   React.useEffect(() => {
@@ -106,13 +131,21 @@ export function TimeBrush({ start, end, onSelect, minSpan = 60_000, snap, format
       onPointerDown={(e) => {
         if (disabled || e.button !== 0) return;
         const r = e.currentTarget.getBoundingClientRect();
-        drag.current = { x0: e.clientX - r.left, id: e.pointerId, left: r.left, width: r.width, from: 0, to: 0 };
+        drag.current = {
+          x0: e.clientX - r.left,
+          id: e.pointerId,
+          left: r.left,
+          width: r.width,
+          from: 0,
+          to: 0,
+        };
       }}
       onPointerMove={(e) => {
         const d = drag.current;
         if (!d || e.pointerId !== d.id) return;
         const x = e.clientX - d.left;
-        if (Math.abs(x - d.x0) > 3 && !e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.setPointerCapture(e.pointerId);
+        if (Math.abs(x - d.x0) > 3 && !e.currentTarget.hasPointerCapture(e.pointerId))
+          e.currentTarget.setPointerCapture(e.pointerId);
         paint(d.x0, x, d.width);
       }}
       onPointerUp={(e) => {
@@ -124,11 +157,27 @@ export function TimeBrush({ start, end, onSelect, minSpan = 60_000, snap, format
       {...props}
     >
       {children}
-      <div ref={bandRef} aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-0">
-        <span ref={fillRef} className="absolute inset-y-0 left-0 w-px origin-left bg-primary/[0.09] will-change-transform" />
-        <span ref={leftRef} className="absolute inset-y-0 left-0 w-px bg-primary/70 will-change-transform" />
-        <span ref={rightRef} className="absolute inset-y-0 left-0 w-px bg-primary/70 will-change-transform" />
-        <span ref={tagRef} className="absolute -top-6 left-0 whitespace-nowrap rounded-full bg-background px-2 py-0.5 font-mono text-[10.5px] tabular-nums text-foreground shadow-[inset_0_0_0_1px_var(--border)] will-change-transform" />
+      <div
+        ref={bandRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-0"
+      >
+        <span
+          ref={fillRef}
+          className="absolute inset-y-0 left-0 w-px origin-left bg-primary/[0.09] will-change-transform"
+        />
+        <span
+          ref={leftRef}
+          className="absolute inset-y-0 left-0 w-px bg-primary/70 will-change-transform"
+        />
+        <span
+          ref={rightRef}
+          className="absolute inset-y-0 left-0 w-px bg-primary/70 will-change-transform"
+        />
+        <span
+          ref={tagRef}
+          className="absolute -top-6 left-0 whitespace-nowrap rounded-full bg-background px-2 py-0.5 font-mono text-[10.5px] tabular-nums text-foreground shadow-[inset_0_0_0_1px_var(--border)] will-change-transform"
+        />
       </div>
     </div>
   );

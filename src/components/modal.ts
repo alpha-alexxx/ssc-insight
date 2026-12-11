@@ -83,7 +83,8 @@ export function blockBackgroundScroll(node: HTMLElement): () => void {
     let target = e.target as HTMLElement | null;
     while (target && target !== node) {
       const style = getComputedStyle(target);
-      if (/(auto|scroll)/.test(style.overflowY) && target.scrollHeight > target.clientHeight) return;
+      if (/(auto|scroll)/.test(style.overflowY) && target.scrollHeight > target.clientHeight)
+        return;
       target = target.parentElement;
     }
     e.preventDefault();

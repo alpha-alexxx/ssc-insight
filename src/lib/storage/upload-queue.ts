@@ -1,7 +1,8 @@
 import type { CloudFileUploadResult, CloudFileView } from "./file-view";
 import type { CloudFileSource } from "./keys-core";
 
-export type UploadStatus = "queued" | "preparing" | "uploading" | "saving" | "done" | "error" | "cancelled";
+export type UploadStatus =
+  "queued" | "preparing" | "uploading" | "saving" | "done" | "error" | "cancelled";
 export type UploadJob = {
   id: string;
   batchId: string;
@@ -32,7 +33,10 @@ export type UploadBatchOptions = {
   signal?: AbortSignal;
 };
 export const isUploadActive = (job: UploadJob) =>
-  job.status === "queued" || job.status === "preparing" || job.status === "uploading" || job.status === "saving";
+  job.status === "queued" ||
+  job.status === "preparing" ||
+  job.status === "uploading" ||
+  job.status === "saving";
 
 const cancelled = () => Object.assign(new Error("Upload cancelled."), { code: "UPLOAD_CANCELLED" });
 type Entry = {
@@ -45,7 +49,10 @@ type Entry = {
 };
 
 /** Workspace-owned transfers. Subscribing/unsubscribing a view never owns their lifetime. */
-export function createUploadQueue(transfer: UploadTransfer, onStored: (result: CloudFileUploadResult) => void) {
+export function createUploadQueue(
+  transfer: UploadTransfer,
+  onStored: (result: CloudFileUploadResult) => void,
+) {
   let entries: Entry[] = [];
   let snapshot: UploadJob[] = [];
   let sequence = 0;
@@ -70,7 +77,10 @@ export function createUploadQueue(transfer: UploadTransfer, onStored: (result: C
       while ((entry = entries.find((candidate) => candidate.job.status === "queued"))) {
         const current = entry;
         const controller = current.controller;
-        const active = () => entries.includes(current) && !controller.signal.aborted && current.controller === controller;
+        const active = () =>
+          entries.includes(current) &&
+          !controller.signal.aborted &&
+          current.controller === controller;
         patch(current, { status: "preparing" });
         try {
           const result = await transfer({
@@ -78,7 +88,9 @@ export function createUploadQueue(transfer: UploadTransfer, onStored: (result: C
             source: current.job.source,
             folderId: current.job.folderId,
             signal: controller.signal,
-            onPhase: (status) => { if (active()) patch(current, { status }); },
+            onPhase: (status) => {
+              if (active()) patch(current, { status });
+            },
             onProgress: (fraction) => {
               if (!active() || !Number.isFinite(fraction)) return;
               const progress = Math.max(current.job.progress, Math.min(1, Math.max(0, fraction)));
@@ -90,12 +102,18 @@ export function createUploadQueue(transfer: UploadTransfer, onStored: (result: C
           // Refresh this account, but never revive a cancelled row or a reset session.
           if (entries.includes(current)) onStored(result);
           if (active()) {
-            patch(current, { status: "done", progress: 1, stored: result.file, completedAt: Date.now() });
+            patch(current, {
+              status: "done",
+              progress: 1,
+              stored: result.file,
+              completedAt: Date.now(),
+            });
             current.resolve(result.file);
           }
         } catch (error) {
           if (active()) {
-            const message = error instanceof Error ? error.message : "The upload failed. Try again.";
+            const message =
+              error instanceof Error ? error.message : "The upload failed. Try again.";
             patch(current, { status: "error", error: message });
             current.reject(error);
           }
@@ -119,36 +137,58 @@ export function createUploadQueue(transfer: UploadTransfer, onStored: (result: C
     getSnapshot: () => snapshot,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
-      return () => { listeners.delete(listener); };
+      return () => {
+        listeners.delete(listener);
+      };
     },
     enqueue(files: File[], options: UploadBatchOptions) {
       const batchId = `batch-${++sequence}`;
       const ids: string[] = [];
-      const promises = files.map((file) => new Promise<CloudFileView>((resolve, reject) => {
-        const id = `upload-${++sequence}`;
-        ids.push(id);
-        entries.push({
-          file, resolve, reject, controller: new AbortController(), onProgress: options.onProgress,
-          job: { id, batchId, name: file.name, size: file.size, source: options.source, folderId: options.folderId, origin: options.origin, status: "queued", progress: 0 },
-        });
-      }));
+      const promises = files.map(
+        (file) =>
+          new Promise<CloudFileView>((resolve, reject) => {
+            const id = `upload-${++sequence}`;
+            ids.push(id);
+            entries.push({
+              file,
+              resolve,
+              reject,
+              controller: new AbortController(),
+              onProgress: options.onProgress,
+              job: {
+                id,
+                batchId,
+                name: file.name,
+                size: file.size,
+                source: options.source,
+                folderId: options.folderId,
+                origin: options.origin,
+                status: "queued",
+                progress: 0,
+              },
+            });
+          }),
+      );
       const abort = () => ids.forEach(cancel);
       options.signal?.addEventListener("abort", abort, { once: true });
       if (options.signal?.aborted) abort();
       publish();
       void run();
       // A failed file must not abandon successful or still-queued neighbours.
-      const result = Promise.allSettled(promises).then((settled) => {
-        const failure = settled.find((item) => item.status === "rejected");
-        if (failure?.status === "rejected") throw failure.reason;
-        return settled.flatMap((item) => item.status === "fulfilled" ? [item.value] : []);
-      }).finally(() => options.signal?.removeEventListener("abort", abort));
+      const result = Promise.allSettled(promises)
+        .then((settled) => {
+          const failure = settled.find((item) => item.status === "rejected");
+          if (failure?.status === "rejected") throw failure.reason;
+          return settled.flatMap((item) => (item.status === "fulfilled" ? [item.value] : []));
+        })
+        .finally(() => options.signal?.removeEventListener("abort", abort));
       return { batchId, ids, result };
     },
     cancel,
     retry(id: string): Promise<CloudFileView | undefined> {
       const entry = entries.find((candidate) => candidate.job.id === id);
-      if (!entry || (entry.job.status !== "error" && entry.job.status !== "cancelled")) return Promise.resolve(undefined);
+      if (!entry || (entry.job.status !== "error" && entry.job.status !== "cancelled"))
+        return Promise.resolve(undefined);
       const result = new Promise<CloudFileView>((resolve, reject) => {
         entry.resolve = resolve;
         entry.reject = reject;

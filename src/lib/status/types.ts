@@ -10,12 +10,7 @@
 import type { ApiMethod } from "./api-catalog";
 
 /** One route's outcome in a sweep. */
-export type SweepCheckStatus =
-  | "ok"
-  | "degraded"
-  | "failed"
-  | "timeout"
-  | "skipped";
+export type SweepCheckStatus = "ok" | "degraded" | "failed" | "timeout" | "skipped";
 
 export interface SweepRouteResult {
   /** `ApiRouteSpec.key`. */
@@ -84,12 +79,7 @@ export interface SweepResult extends SweepReport {
 }
 
 /** A day as the uptime bars need it. */
-export type HistoryDayStatus =
-  | "operational"
-  | "degraded"
-  | "major"
-  | "maintenance"
-  | "none";
+export type HistoryDayStatus = "operational" | "degraded" | "major" | "maintenance" | "none";
 
 export interface StatusHistoryDay {
   /** "YYYY-MM-DD". */

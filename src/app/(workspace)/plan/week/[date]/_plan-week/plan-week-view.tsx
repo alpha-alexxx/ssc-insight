@@ -49,19 +49,14 @@ export function PlanWeekView({
 
   const days = useMemo(() => {
     if (!plan) return [];
-    const byDate = new Map<string, PlanDayView>(
-      plan.days.map((day) => [day.date, day]),
-    );
+    const byDate = new Map<string, PlanDayView>(plan.days.map((day) => [day.date, day]));
     return Array.from({ length: 7 }, (_, index) => {
       const iso = addIsoDays(range.from, index);
       return { date: iso, planDay: byDate.get(iso) ?? null };
     });
   }, [plan, range.from]);
 
-  const stats = useMemo(
-    () => (plan ? planProgressStats(plan.days) : null),
-    [plan],
-  );
+  const stats = useMemo(() => (plan ? planProgressStats(plan.days) : null), [plan]);
   const revisions = useMemo(
     () => (plan ? revisionQueue(plan.days, date).items.slice(0, 6) : []),
     [date, plan],
@@ -107,8 +102,8 @@ export function PlanWeekView({
               <>
                 <span aria-hidden="true">·</span>
                 <span>
-                  {stats.completedAssignments} of {stats.totalAssignments}{" "}
-                  assignments done ({stats.completionPct}%)
+                  {stats.completedAssignments} of {stats.totalAssignments} assignments done (
+                  {stats.completionPct}%)
                 </span>
               </>
             )}
@@ -150,9 +145,7 @@ export function PlanWeekView({
               <PlainIcon name="calendar" size={16} />
             </span>
             <div className="min-w-0">
-              <h2 className="text-base font-semibold text-foreground">
-                The week&apos;s schedule
-              </h2>
+              <h2 className="text-base font-semibold text-foreground">The week&apos;s schedule</h2>
               <p className="mt-0.5 text-[13px] text-muted-foreground">
                 Open any day for its full workspace, checklist and results.
               </p>
@@ -183,9 +176,7 @@ export function PlanWeekView({
                 <PlainIcon name="refresh" size={16} />
               </span>
               <div className="min-w-0">
-                <h2 className="text-base font-semibold text-foreground">
-                  Outstanding revision
-                </h2>
+                <h2 className="text-base font-semibold text-foreground">Outstanding revision</h2>
                 <p className="mt-0.5 text-[13px] text-muted-foreground">
                   Revision completes only when you tick it — never automatically.
                 </p>
@@ -199,12 +190,9 @@ export function PlanWeekView({
                 className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2.5 sm:px-6"
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-sm text-foreground">
-                    {item.label}
-                  </span>
+                  <span className="block truncate text-sm text-foreground">{item.label}</span>
                   <span className="block text-[11px] text-muted-foreground">
-                    Day {item.day} · {shortDate(item.date)} ·{" "}
-                    {item.kind.toUpperCase()}
+                    Day {item.day} · {shortDate(item.date)} · {item.kind.toUpperCase()}
                   </span>
                 </span>
                 <Link
@@ -234,10 +222,7 @@ function WeekRow({
   onOpenDay: (date: string) => void;
 }) {
   const assignment = day ? dayAssignmentStats(day) : null;
-  const pct =
-    assignment && assignment.total
-      ? (assignment.completed / assignment.total) * 100
-      : 0;
+  const pct = assignment && assignment.total ? (assignment.completed / assignment.total) * 100 : 0;
   return (
     <li className="flex flex-wrap items-start gap-3 px-4 py-3 sm:flex-nowrap sm:px-6">
       <div className="w-24 shrink-0">
@@ -253,9 +238,7 @@ function WeekRow({
           {shortDate(date)}
         </p>
         {isToday && (
-          <p className="text-[11px] font-medium uppercase tracking-wide text-primary">
-            Today
-          </p>
+          <p className="text-[11px] font-medium uppercase tracking-wide text-primary">Today</p>
         )}
       </div>
 
@@ -267,10 +250,7 @@ function WeekRow({
             </p>
             <ul className="mt-1 space-y-0.5">
               {day.tasks.map((task) => (
-                <li
-                  key={task.key}
-                  className="flex items-baseline gap-2 text-[13px]"
-                >
+                <li key={task.key} className="flex items-baseline gap-2 text-[13px]">
                   <span
                     aria-hidden="true"
                     className={cn(
@@ -310,18 +290,12 @@ function WeekRow({
           </>
         ) : (
           <p className="text-[13px] text-muted-foreground">
-            Outside the plan window — open the day for personal tasks and
-            logged results.
+            Outside the plan window — open the day for personal tasks and logged results.
           </p>
         )}
       </div>
 
-      <Button
-        size="sm"
-        variant="outline"
-        className="shrink-0"
-        onClick={() => onOpenDay(date)}
-      >
+      <Button size="sm" variant="outline" className="shrink-0" onClick={() => onOpenDay(date)}>
         Open day <PlainIcon name="arrowRight" size={12} />
       </Button>
       <span className="sr-only">

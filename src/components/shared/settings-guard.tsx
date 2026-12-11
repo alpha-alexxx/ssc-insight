@@ -64,29 +64,26 @@ export function SettingsGuardProvider({
   const [confirming, setConfirming] = useState(false);
   const [pendingSection, setPendingSection] = useState<string | null>(null);
 
-  const register = useCallback(
-    (key: string, draft: PanelDraft | null) => {
-      setDrafts((current) => {
-        if (draft) {
-          const previous = current[key];
-          if (
-            previous &&
-            previous.isDirty === draft.isDirty &&
-            previous.reset === draft.reset &&
-            previous.save === draft.save
-          ) {
-            return current;
-          }
-          return { ...current, [key]: draft };
+  const register = useCallback((key: string, draft: PanelDraft | null) => {
+    setDrafts((current) => {
+      if (draft) {
+        const previous = current[key];
+        if (
+          previous &&
+          previous.isDirty === draft.isDirty &&
+          previous.reset === draft.reset &&
+          previous.save === draft.save
+        ) {
+          return current;
         }
-        if (!(key in current)) return current;
-        const next = { ...current };
-        delete next[key];
-        return next;
-      });
-    },
-    [],
-  );
+        return { ...current, [key]: draft };
+      }
+      if (!(key in current)) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  }, []);
 
   const requestSection = useCallback(
     (next: string) => {
@@ -151,17 +148,12 @@ export function SettingsGuardProvider({
     ],
   );
 
-  return (
-    <SettingsGuardContext.Provider value={value}>
-      {children}
-    </SettingsGuardContext.Provider>
-  );
+  return <SettingsGuardContext.Provider value={value}>{children}</SettingsGuardContext.Provider>;
 }
 
 export function useSettingsGuard(): SettingsGuard {
   const value = useContext(SettingsGuardContext);
-  if (!value)
-    throw new Error("useSettingsGuard must be used within SettingsGuardProvider");
+  if (!value) throw new Error("useSettingsGuard must be used within SettingsGuardProvider");
   return value;
 }
 

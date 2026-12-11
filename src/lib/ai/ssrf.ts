@@ -30,9 +30,7 @@ export async function assertSafeBaseUrl(
 
   if (isIP(hostname)) {
     if (isBlockedAddress(hostname)) {
-      throw new SsrfError(
-        "That address is private or reserved and is not allowed.",
-      );
+      throw new SsrfError("That address is private or reserved and is not allowed.");
     }
     return url.toString().replace(/\/+$/, "");
   }

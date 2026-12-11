@@ -6,13 +6,14 @@ import { SUBJECTS, totals } from "./domain";
 import { istDateKey, longDate, mockTypeLabel } from "./format";
 import { normalizeSubtasks } from "./todos-core";
 import { toAttempt } from "./attempt-persistence";
-import { toCustomExamDef, invalidateSettings, loadExamContext, saveTrackerSettings } from "./exam-settings";
-import { BUILT_IN_EXAMS, type CustomExamDef } from "./exams";
 import {
-  parseTierKey,
-  structureSignature,
-  type StructureSignature,
-} from "./exam-pattern";
+  toCustomExamDef,
+  invalidateSettings,
+  loadExamContext,
+  saveTrackerSettings,
+} from "./exam-settings";
+import { BUILT_IN_EXAMS, type CustomExamDef } from "./exams";
+import { parseTierKey, structureSignature, type StructureSignature } from "./exam-pattern";
 import { pruneTargetsForExam } from "./target-settings";
 import { formatBytes } from "./storage/file-view";
 import { listTrashedFiles, purgeTrashedFile } from "./storage/store";
@@ -147,7 +148,10 @@ function branch(
         WHERE ${scope(Prisma.sql`"name"`)}`;
     case "journal":
     case "capsule": {
-      const table = kind === "journal" ? Prisma.raw('"ssc_insight"."JournalEntry"') : Prisma.raw('"ssc_insight"."JournalCapsule"');
+      const table =
+        kind === "journal"
+          ? Prisma.raw('"ssc_insight"."JournalEntry"')
+          : Prisma.raw('"ssc_insight"."JournalCapsule"');
       const label = kind === "journal" ? "Journal entry" : "Sealed letter";
       return Prisma.sql`SELECT ${kind}::text AS kind, "id", ${label} || ' · ' || "date" AS title,
         'Private journal'::text AS subtitle, "date" AS context, "deletedAt" AS deleted_at, NULL::bigint AS affected
@@ -167,23 +171,16 @@ function branch(
   }
 }
 
-export async function listTrash(
-  userId: string,
-  query: TrashQuery,
-): Promise<TrashPage> {
+export async function listTrash(userId: string, query: TrashQuery): Promise<TrashPage> {
   const now = Date.now();
   const cutoff = new Date(now - TRASH_RETENTION_MS);
   // "Expiring" means inside the final TRASH_EXPIRING_DAYS of the window.
-  const expiringBefore = new Date(
-    now - TRASH_RETENTION_MS + TRASH_EXPIRING_DAYS * TRASH_DAY_MS,
-  );
+  const expiringBefore = new Date(now - TRASH_RETENTION_MS + TRASH_EXPIRING_DAYS * TRASH_DAY_MS);
   const search = query.q ? likePattern(query.q) : null;
   const expiringOnly = query.status === "expiring";
   const unionFor = (kinds: readonly TrashKind[]) =>
     Prisma.join(
-      kinds.map((kind) =>
-        branch(kind, userId, cutoff, expiringBefore, search, expiringOnly),
-      ),
+      kinds.map((kind) => branch(kind, userId, cutoff, expiringBefore, search, expiringOnly)),
       " UNION ALL ",
     );
   // Two unions on purpose. The counts feed the type-filter pills, so they must
@@ -199,9 +196,7 @@ export async function listTrash(
       WITH trash AS (${union})
       SELECT * FROM trash
       ORDER BY ${
-        query.sort === "expiring"
-          ? Prisma.raw('"deleted_at" ASC')
-          : Prisma.raw('"deleted_at" DESC')
+        query.sort === "expiring" ? Prisma.raw('"deleted_at" ASC') : Prisma.raw('"deleted_at" DESC')
       }, "id" ASC
       LIMIT ${query.limit} OFFSET ${(query.page - 1) * query.limit}
     `),
@@ -232,18 +227,22 @@ export async function listTrash(
 }
 
 /** Load one trashed record and reject it once its window has closed. */
-async function trashedRecord(
-  kind: TrashKind,
-  userId: string,
-  id: string,
-): Promise<Date> {
+async function trashedRecord(kind: TrashKind, userId: string, id: string): Promise<Date> {
   const db = database();
   if (kind === "journal" || kind === "capsule") {
-    const row = kind === "journal"
-      ? await db.journalEntry.findFirst({ where: { id, userId, deletedAt: { not: null } }, select: { deletedAt: true } })
-      : await db.journalCapsule.findFirst({ where: { id, userId, deletedAt: { not: null } }, select: { deletedAt: true } });
+    const row =
+      kind === "journal"
+        ? await db.journalEntry.findFirst({
+            where: { id, userId, deletedAt: { not: null } },
+            select: { deletedAt: true },
+          })
+        : await db.journalCapsule.findFirst({
+            where: { id, userId, deletedAt: { not: null } },
+            select: { deletedAt: true },
+          });
     if (!row?.deletedAt) throw new RequestError("Item not found in Trash", 404);
-    if (isTrashExpired(row.deletedAt)) throw new RequestError("This item has passed its recovery window.", 409);
+    if (isTrashExpired(row.deletedAt))
+      throw new RequestError("This item has passed its recovery window.", 409);
     return row.deletedAt;
   }
   const row =
@@ -318,12 +317,36 @@ export async function getTrashDetail(
   const head = itemFields(deletedAt);
 
   if (kind === "journal" || kind === "capsule") {
-    const row = kind === "journal"
-      ? await db.journalEntry.findFirst({ where: { id, userId, deletedAt: { not: null } }, select: { date: true } })
-      : await db.journalCapsule.findFirst({ where: { id, userId, deletedAt: { not: null } }, select: { date: true } });
+    const row =
+      kind === "journal"
+        ? await db.journalEntry.findFirst({
+            where: { id, userId, deletedAt: { not: null } },
+            select: { date: true },
+          })
+        : await db.journalCapsule.findFirst({
+            where: { id, userId, deletedAt: { not: null } },
+            select: { date: true },
+          });
     if (!row) throw new RequestError("Item not found in Trash", 404);
-    return { item: toItem({ kind, id, title: kind === "journal" ? "Journal entry" : "Sealed letter", subtitle: "Private journal", context: row.date, deleted_at: deletedAt, affected: null }, now),
-      fields: [{ label: "Date", value: longDate(row.date) }, { label: "Privacy", value: "Private contents are not shown in Trash." }, ...head] };
+    return {
+      item: toItem(
+        {
+          kind,
+          id,
+          title: kind === "journal" ? "Journal entry" : "Sealed letter",
+          subtitle: "Private journal",
+          context: row.date,
+          deleted_at: deletedAt,
+          affected: null,
+        },
+        now,
+      ),
+      fields: [
+        { label: "Date", value: longDate(row.date) },
+        { label: "Privacy", value: "Private contents are not shown in Trash." },
+        ...head,
+      ],
+    };
   }
   if (kind === "attempt") {
     const row = await db.mockAttempt.findFirst({
@@ -347,10 +370,7 @@ export async function getTrashDetail(
       },
       {
         label: "Accuracy",
-        value:
-          summary.accuracy == null
-            ? "—"
-            : `${Math.round(summary.accuracy * 1000) / 10}%`,
+        value: summary.accuracy == null ? "—" : `${Math.round(summary.accuracy * 1000) / 10}%`,
       },
       ...(attempt.percentile == null
         ? []
@@ -366,9 +386,7 @@ export async function getTrashDetail(
                   : `${attempt.rank} of ${attempt.participants}`,
             },
           ]),
-      ...(attempt.notes.trim()
-        ? [{ label: "Notes", value: attempt.notes.trim() }]
-        : []),
+      ...(attempt.notes.trim() ? [{ label: "Notes", value: attempt.notes.trim() }] : []),
       ...head,
     ];
     return {
@@ -390,11 +408,12 @@ export async function getTrashDetail(
         questions: subject.questions,
         correct: subject.correct,
         incorrect: subject.incorrect,
-        score: Math.round(
-          (subject.scoreOverride ??
-            subject.correct * attempt.marking.correct -
-              subject.incorrect * attempt.marking.incorrect) * 100,
-        ) / 100,
+        score:
+          Math.round(
+            (subject.scoreOverride ??
+              subject.correct * attempt.marking.correct -
+                subject.incorrect * attempt.marking.incorrect) * 100,
+          ) / 100,
       })),
     };
   }
@@ -416,9 +435,7 @@ export async function getTrashDetail(
       ...(subtasks.length
         ? [{ label: "Checklist", value: `${done} of ${subtasks.length} done` }]
         : []),
-      ...(row.url
-        ? [{ label: "Link", value: safeHost(row.url) }]
-        : []),
+      ...(row.url ? [{ label: "Link", value: safeHost(row.url) }] : []),
       ...(row.notes?.trim() ? [{ label: "Notes", value: row.notes.trim() }] : []),
       ...head,
     ];
@@ -557,21 +574,12 @@ export async function getTrashDetail(
     ],
   };
 }
-function failure(
-  kind: TrashKind,
-  id: string,
-  error: unknown,
-): TrashOutcome["failed"][number] {
+function failure(kind: TrashKind, id: string, error: unknown): TrashOutcome["failed"][number] {
   if (error instanceof RequestError)
     return {
       kind,
       id,
-      code:
-        error.status === 404
-          ? "NOT_FOUND"
-          : error.status === 409
-            ? "CONFLICT"
-            : "INVALID",
+      code: error.status === 404 ? "NOT_FOUND" : error.status === 409 ? "CONFLICT" : "INVALID",
       message: error.message,
     };
   return {
@@ -587,10 +595,20 @@ type Tx = Prisma.TransactionClient;
 async function restoreOne(tx: Tx, userId: string, kind: TrashKind, id: string) {
   if (kind === "journal" || kind === "capsule") {
     const where = { id, userId, deletedAt: { not: null } };
-    const row = kind === "journal" ? await tx.journalEntry.findFirst({ where, select: { deletedAt: true } }) : await tx.journalCapsule.findFirst({ where, select: { deletedAt: true } });
+    const row =
+      kind === "journal"
+        ? await tx.journalEntry.findFirst({ where, select: { deletedAt: true } })
+        : await tx.journalCapsule.findFirst({ where, select: { deletedAt: true } });
     if (!row?.deletedAt) throw new RequestError("Item not found in Trash", 404);
-    if (isTrashExpired(row.deletedAt)) throw new RequestError("This item has passed its recovery window.", 409);
-    const result = kind === "journal" ? await tx.journalEntry.updateMany({ where, data: { deletedAt: null, version: { increment: 1 } } }) : await tx.journalCapsule.updateMany({ where, data: { deletedAt: null } });
+    if (isTrashExpired(row.deletedAt))
+      throw new RequestError("This item has passed its recovery window.", 409);
+    const result =
+      kind === "journal"
+        ? await tx.journalEntry.updateMany({
+            where,
+            data: { deletedAt: null, version: { increment: 1 } },
+          })
+        : await tx.journalCapsule.updateMany({ where, data: { deletedAt: null } });
     if (!result.count) throw new RequestError("Item not found in Trash", 404);
     return;
   }
@@ -709,9 +727,7 @@ export async function restoreTrash(
   const outcome: TrashOutcome = { done: 0, failed: [] };
   for (const item of uniqueSelection(items)) {
     try {
-      await database().$transaction((tx) =>
-        restoreOne(tx, userId, item.kind, item.id),
-      );
+      await database().$transaction((tx) => restoreOne(tx, userId, item.kind, item.id));
       outcome.done += 1;
     } catch (error) {
       outcome.failed.push(failure(item.kind, item.id, error));
@@ -725,37 +741,31 @@ async function pruneExamSettings(userId: string, examIds: string[]) {
   if (!examIds.length) return;
   const ids = new Set(examIds);
   const ctx = await loadExamContext(userId);
-  const enabledTiers = ctx.enabledTiers.filter(
-    (key) => !ids.has(parseTierKey(key)?.examId ?? ""),
-  );
+  const enabledTiers = ctx.enabledTiers.filter((key) => !ids.has(parseTierKey(key)?.examId ?? ""));
   // Resolve the SURVIVING papers once: a structure default stays as long as
   // any remaining tier — built-in or the user's own — still scores the same.
   const surviving = survivingSignatures(ctx.customExams);
   let targets = ctx.targets;
-  for (const id of ids)
-    targets = pruneTargetsForExam(targets, id, surviving);
+  for (const id of ids) targets = pruneTargetsForExam(targets, id, surviving);
   await saveTrackerSettings(userId, { ...ctx, enabledTiers, targets });
   invalidateSettings(userId);
 }
 
 /** Every structure signature still reachable for this account. */
-function survivingSignatures(
-  customExams: readonly CustomExamDef[],
-): Set<StructureSignature> {
+function survivingSignatures(customExams: readonly CustomExamDef[]): Set<StructureSignature> {
   return new Set([
-    ...BUILT_IN_EXAMS.flatMap((exam) =>
-      exam.tiers.map((tier) => structureSignature(tier)),
-    ),
-    ...customExams.flatMap((exam) =>
-      exam.tiers.map((tier) => structureSignature(tier)),
-    ),
+    ...BUILT_IN_EXAMS.flatMap((exam) => exam.tiers.map((tier) => structureSignature(tier))),
+    ...customExams.flatMap((exam) => exam.tiers.map((tier) => structureSignature(tier))),
   ]);
 }
 
 async function purgeOne(tx: Tx, userId: string, kind: TrashKind, id: string) {
   if (kind === "journal" || kind === "capsule") {
     const where = { id, userId, deletedAt: { not: null } };
-    const result = kind === "journal" ? await tx.journalEntry.deleteMany({ where }) : await tx.journalCapsule.deleteMany({ where });
+    const result =
+      kind === "journal"
+        ? await tx.journalEntry.deleteMany({ where })
+        : await tx.journalCapsule.deleteMany({ where });
     if (!result.count) throw new RequestError("Item not found in Trash", 404);
     return;
   }
@@ -802,9 +812,7 @@ export async function purgeTrash(
         const purged = await purgeTrashedFile(userId, item.id);
         if (!purged) throw new RequestError("Item not found in Trash", 404);
       } else {
-        await database().$transaction((tx) =>
-          purgeOne(tx, userId, item.kind, item.id),
-        );
+        await database().$transaction((tx) => purgeOne(tx, userId, item.kind, item.id));
       }
       if (item.kind === "exam") purgedExams.push(item.id);
       outcome.done += 1;
@@ -864,7 +872,14 @@ export async function emptyTrash(userId: string): Promise<EmptyTrashResult> {
     files,
     journals: journals.count,
     capsules: capsules.count,
-    total: attempts.count + tasks.count + exams.count + groups.count + files + journals.count + capsules.count,
+    total:
+      attempts.count +
+      tasks.count +
+      exams.count +
+      groups.count +
+      files +
+      journals.count +
+      capsules.count,
   };
 }
 
@@ -945,8 +960,7 @@ export async function purgeExpiredTrash(
    * delete makes that race harmless: the restored row no longer matches, and
    * only still-expired rows are physically removed.
    */
-  const expiredAmong = (ids: string[]) =>
-    ids.length ? { id: { in: ids }, ...expired } : null;
+  const expiredAmong = (ids: string[]) => (ids.length ? { id: { in: ids }, ...expired } : null);
 
   await run("attempts", async () => {
     const where = expiredAmong(attemptIds.map((row) => row.id));
@@ -1004,26 +1018,42 @@ export async function purgeExpiredTrash(
     return result.count;
   });
 
-  const journalIds = await db.journalEntry.findMany({ where: expired, select: { id: true }, take: batchSize });
-  const capsuleIds = await db.journalCapsule.findMany({ where: expired, select: { id: true }, take: batchSize });
-  const journals = await db.journalEntry.deleteMany({ where: { id: { in: journalIds.map(r => r.id) }, ...expired } });
-  const capsules = await db.journalCapsule.deleteMany({ where: { id: { in: capsuleIds.map(r => r.id) }, ...expired } });
+  const journalIds = await db.journalEntry.findMany({
+    where: expired,
+    select: { id: true },
+    take: batchSize,
+  });
+  const capsuleIds = await db.journalCapsule.findMany({
+    where: expired,
+    select: { id: true },
+    take: batchSize,
+  });
+  const journals = await db.journalEntry.deleteMany({
+    where: { id: { in: journalIds.map((r) => r.id) }, ...expired },
+  });
+  const capsules = await db.journalCapsule.deleteMany({
+    where: { id: { in: capsuleIds.map((r) => r.id) }, ...expired },
+  });
   const journalBacklog = await db.journalEntry.count({ where: expired });
   const capsuleBacklog = await db.journalCapsule.count({ where: expired });
-  const [attemptBacklog, taskBacklog, examBacklog, groupBacklog] =
-    await Promise.all([
-      db.mockAttempt.count({ where: expired }),
-      db.personalTask.count({ where: expired }),
-      db.customExam.count({ where: expired }),
-      db.todoGroup.count({ where: expired }),
-    ]);
+  const [attemptBacklog, taskBacklog, examBacklog, groupBacklog] = await Promise.all([
+    db.mockAttempt.count({ where: expired }),
+    db.personalTask.count({ where: expired }),
+    db.customExam.count({ where: expired }),
+    db.todoGroup.count({ where: expired }),
+  ]);
 
   return {
     ...removed,
     journals: journals.count,
     capsules: capsules.count,
     total:
-      removed.attempts + removed.tasks + removed.exams + removed.groups + journals.count + capsules.count,
+      removed.attempts +
+      removed.tasks +
+      removed.exams +
+      removed.groups +
+      journals.count +
+      capsules.count,
     backlog:
       attemptBacklog + taskBacklog + examBacklog + groupBacklog + journalBacklog + capsuleBacklog,
   };

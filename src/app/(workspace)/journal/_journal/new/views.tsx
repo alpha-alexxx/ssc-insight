@@ -1,13 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import {
-  Mail,
-  Plus,
-  LockKeyhole,
-  ArrowUpRight,
-  Search,
-  BookOpen,
-} from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
 import { Sheet } from "@/components/sheet";
@@ -36,32 +29,23 @@ export function JournalTimeline({
   const onFilters = control?.onFilters;
   useEffect(() => {
     if (!onFilters) return;
-    const timer = setTimeout(
-      () => onFilters({ text, mood, collectionId: collection, tag }),
-      300,
-    );
+    const timer = setTimeout(() => onFilters({ text, mood, collectionId: collection, tag }), 300);
     return () => clearTimeout(timer);
   }, [text, mood, collection, tag, onFilters]);
   const entries = (control?.entries ?? model.entries)
     .filter(
       (e) =>
-        (!!collection ||
-          !model.collections.find((c) => c.id === e.collectionId)?.archived) &&
+        (!!collection || !model.collections.find((c) => c.id === e.collectionId)?.archived) &&
         (!collection || e.collectionId === collection) &&
         (!text ||
-          [e.title, e.thoughts, e.answer]
-            .join(" ")
-            .toLowerCase()
-            .includes(text.toLowerCase())) &&
+          [e.title, e.thoughts, e.answer].join(" ").toLowerCase().includes(text.toLowerCase())) &&
         (!tag || e.tags.includes(tag)) &&
         (!mood || model.checkins.find((c) => c.date === e.date)?.mood === mood),
     )
     .sort((a, b) => b.date.localeCompare(a.date));
   return (
     <section className={wrap}>
-      <h1 className="font-serif text-3xl font-medium tracking-[-0.03em]">
-        Timeline
-      </h1>
+      <h1 className="font-serif text-3xl font-medium tracking-[-0.03em]">Timeline</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         A record of the ordinary, and everything else.
       </p>
@@ -84,7 +68,7 @@ export function JournalTimeline({
           value={text}
           onValueChange={setText}
           className="col-span-2 @min-[640px]/journal:col-span-1"
-          leading={<Search size={14} />}
+          leading={<PlainIcon name="search" size={14} />}
         />
         <Filter
           label="Mood"
@@ -102,9 +86,7 @@ export function JournalTimeline({
           label="Tag"
           value={tag}
           onChange={setTag}
-          options={[...new Set(model.entries.flatMap((e) => e.tags))].map(
-            (t) => [t, t],
-          )}
+          options={[...new Set(model.entries.flatMap((e) => e.tags))].map((t) => [t, t])}
         />
       </div>
       <p className="mb-2 text-xs text-muted-foreground">
@@ -118,22 +100,16 @@ export function JournalTimeline({
             onClick={() => onNavigate(e.date, e.collectionId)}
             className="group grid w-full gap-3 py-6 text-left @min-[640px]/journal:grid-cols-[100px_1fr_20px] focus-visible:outline-2 focus-visible:outline-ring"
           >
-            <span className="text-xs text-muted-foreground">
-              {shortDate(e.date)}
-            </span>
+            <span className="text-xs text-muted-foreground">{shortDate(e.date)}</span>
             <div className="min-w-0">
               <h2 className="font-serif text-lg font-medium group-hover:text-primary">
                 {e.title || "Untitled entry"}
               </h2>
               <p className="mt-2 line-clamp-2 break-words text-sm leading-relaxed text-muted-foreground">
-                {e.thoughts.replace(/[#*_>]/g, "") ||
-                  e.answer ||
-                  "A quiet check-in."}
+                {e.thoughts.replace(/[#*_>]/g, "") || e.answer || "A quiet check-in."}
               </p>
               <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
-                <span>
-                  {model.collections.find((c) => c.id === e.collectionId)?.name}
-                </span>
+                <span>{model.collections.find((c) => c.id === e.collectionId)?.name}</span>
                 {e.tags.map((t) => (
                   <span key={t} className="rounded bg-secondary px-1.5">
                     #{t}
@@ -141,7 +117,8 @@ export function JournalTimeline({
                 ))}
               </div>
             </div>
-            <ArrowUpRight
+            <PlainIcon
+              name="arrowUpRight"
               size={16}
               className="hidden text-muted-foreground @min-[640px]/journal:block"
             />
@@ -160,7 +137,7 @@ export function JournalTimeline({
       )}
       {!entries.length && !control?.loading && (
         <div className="py-16 text-center">
-          <BookOpen size={28} className="mx-auto text-muted-foreground" />
+          <PlainIcon name="bookOpen" size={28} className="mx-auto text-muted-foreground" />
           <h2 className="mt-5 font-serif text-xl">No entries here yet</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Try a different filter, or give today a few words.
@@ -197,13 +174,7 @@ function Filter({
     </select>
   );
 }
-export function JournalInsights({
-  model,
-  today,
-}: {
-  model: JournalModel;
-  today: string;
-}) {
+export function JournalInsights({ model, today }: { model: JournalModel; today: string }) {
   const [range, setRange] = useState(30);
   const summaryStatus = model.summaryStatus?.[range];
   if (summaryStatus === "pending" || summaryStatus === "error")
@@ -218,17 +189,10 @@ export function JournalInsights({
             </Button>
           </div>
         ) : (
-          <div
-            aria-label="Loading journal insights"
-            role="status"
-            className="mt-8 space-y-8"
-          >
+          <div aria-label="Loading journal insights" role="status" className="mt-8 space-y-8">
             <div className="grid grid-cols-2 gap-6">
               {[0, 1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="h-20 rounded-lg bg-muted motion-safe:animate-pulse"
-                />
+                <div key={i} className="h-20 rounded-lg bg-muted motion-safe:animate-pulse" />
               ))}
             </div>
             <div className="h-60 rounded-xl border border-border bg-card" />
@@ -243,13 +207,9 @@ export function JournalInsights({
   const checkins = summary
     ? summary.days.map((c) => ({ ...c, factors: c.factors ?? [] }))
     : model.checkins.filter((c) => c.date >= startKey && c.date <= today);
-  const entries = model.entries.filter(
-    (e) => e.date >= startKey && e.date <= today,
-  );
+  const entries = model.entries.filter((e) => e.date >= startKey && e.date <= today);
   const rated = checkins.filter((c) => c.rating !== null);
-  const average = rated.length
-    ? rated.reduce((n, c) => n + c.rating!, 0) / rated.length
-    : null;
+  const average = rated.length ? rated.reduce((n, c) => n + c.rating!, 0) / rated.length : null;
   const words =
     summary?.wordCount ??
     entries.reduce(
@@ -260,8 +220,7 @@ export function JournalInsights({
           : 0),
       0,
     );
-  const days =
-    summary?.activity?.length ?? new Set(entries.map((e) => e.date)).size;
+  const days = summary?.activity?.length ?? new Set(entries.map((e) => e.date)).size;
   const points = Array.from({ length: range }, (_, i) => {
     const d = new Date(start);
     d.setUTCDate(d.getUTCDate() + i);
@@ -271,29 +230,25 @@ export function JournalInsights({
       rating: checkins.find((c) => c.date === key)?.rating ?? null,
     };
   });
-  const factors = [...new Set(checkins.flatMap((c) => c.factors))].map(
-    (factor) => {
-      const yes = rated.filter((c) => c.factors.includes(factor)),
-        no = rated.filter((c) => !c.factors.includes(factor));
-      return {
-        factor,
-        yes: yes.length,
-        no: no.length,
-        difference:
-          yes.length >= 3 && no.length >= 3
-            ? yes.reduce((n, c) => n + c.rating!, 0) / yes.length -
-              no.reduce((n, c) => n + c.rating!, 0) / no.length
-            : null,
-      };
-    },
-  );
+  const factors = [...new Set(checkins.flatMap((c) => c.factors))].map((factor) => {
+    const yes = rated.filter((c) => c.factors.includes(factor)),
+      no = rated.filter((c) => !c.factors.includes(factor));
+    return {
+      factor,
+      yes: yes.length,
+      no: no.length,
+      difference:
+        yes.length >= 3 && no.length >= 3
+          ? yes.reduce((n, c) => n + c.rating!, 0) / yes.length -
+            no.reduce((n, c) => n + c.rating!, 0) / no.length
+          : null,
+    };
+  });
   return (
     <section className={wrap}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-serif text-3xl font-medium tracking-[-0.03em]">
-            Insights
-          </h1>
+          <h1 className="font-serif text-3xl font-medium tracking-[-0.03em]">Insights</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Patterns in your own words and check-ins.
           </p>
@@ -321,9 +276,7 @@ export function JournalInsights({
         ].map(([label, value]) => (
           <div key={label}>
             <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="mt-2 font-serif text-2xl font-medium tabular-nums">
-              {value}
-            </p>
+            <p className="mt-2 font-serif text-2xl font-medium tabular-nums">{value}</p>
           </div>
         ))}
       </div>
@@ -351,12 +304,7 @@ export function JournalInsights({
                 stroke="var(--border)"
                 strokeDasharray="3 4"
               />
-              <text
-                x="0"
-                y={159 - n * 13}
-                fill="var(--muted-foreground)"
-                fontSize="11"
-              >
+              <text x="0" y={159 - n * 13} fill="var(--muted-foreground)" fontSize="11">
                 {n}
               </text>
             </g>
@@ -411,32 +359,22 @@ export function JournalInsights({
       <div className="mt-6 grid gap-8 @min-[640px]/journal:grid-cols-2">
         <section>
           <h2 className="text-sm font-medium">Mood mix</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Each daily check-in counts once.
-          </p>
+          <p className="mt-1 text-xs text-muted-foreground">Each daily check-in counts once.</p>
           <div className="mt-5 space-y-3">
             {MOOD_LABELS.map((m) => {
               const count = checkins.filter((c) => c.mood === m).length;
               return (
-                <div
-                  key={m}
-                  className="grid grid-cols-[75px_1fr_24px] items-center gap-3 text-xs"
-                >
+                <div key={m} className="grid grid-cols-[75px_1fr_24px] items-center gap-3 text-xs">
                   <span className="capitalize">{m}</span>
                   <div className="h-1.5 rounded-full bg-secondary">
                     <div
                       className="h-full rounded-full bg-primary"
                       style={{
-                        width:
-                          (checkins.length
-                            ? (count / checkins.length) * 100
-                            : 0) + "%",
+                        width: (checkins.length ? (count / checkins.length) * 100 : 0) + "%",
                       }}
                     />
                   </div>
-                  <span className="text-right tabular-nums text-muted-foreground">
-                    {count}
-                  </span>
+                  <span className="text-right tabular-nums text-muted-foreground">{count}</span>
                 </div>
               );
             })}
@@ -445,8 +383,7 @@ export function JournalInsights({
         <section>
           <h2 className="text-sm font-medium">What lifts and what weighs</h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            A comparison needs at least three rated days with a factor and three
-            without.
+            A comparison needs at least three rated days with a factor and three without.
           </p>
           <div className="mt-5 space-y-4">
             {factors.length ? (
@@ -459,22 +396,18 @@ export function JournalInsights({
                   <span className="text-muted-foreground">
                     {f.difference === null
                       ? "Not enough evidence"
-                      : (f.difference > 0 ? "+" : "") +
-                        f.difference.toFixed(1) +
-                        " points"}{" "}
+                      : (f.difference > 0 ? "+" : "") + f.difference.toFixed(1) + " points"}{" "}
                     · {f.yes} with / {f.no} without
                   </span>
                 </div>
               ))
             ) : (
-              <p className="text-sm text-muted-foreground">
-                Factors will appear as you check in.
-              </p>
+              <p className="text-sm text-muted-foreground">Factors will appear as you check in.</p>
             )}
           </div>
           <p className="mt-5 text-xs leading-relaxed text-muted-foreground">
-            Based on your own record. Correlation is not causation. A quiet day
-            is part of the record.
+            Based on your own record. Correlation is not causation. A quiet day is part of the
+            record.
           </p>
         </section>
       </div>
@@ -524,11 +457,7 @@ export function JournalLetters({
       setLetter("");
       setOpensOn("");
     } catch (e) {
-      setError(
-        e instanceof Error
-          ? e.message
-          : "Could not seal your letter. Try again.",
-      );
+      setError(e instanceof Error ? e.message : "Could not seal your letter. Try again.");
     } finally {
       setBusy(false);
     }
@@ -544,15 +473,12 @@ export function JournalLetters({
     <section className={wrap}>
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div>
-          <h1 className="font-serif text-3xl font-medium tracking-[-0.03em]">
-            Letters
-          </h1>
+          <h1 className="font-serif text-3xl font-medium tracking-[-0.03em]">Letters</h1>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-            A private note to your future self. Sealed until the date you
-            choose.
+            A private note to your future self. Sealed until the date you choose.
           </p>
         </div>
-        <Button onClick={() => setCompose(true)} icon={<Plus size={14} />}>
+        <Button onClick={() => setCompose(true)} icon={<PlainIcon name="plus" size={14} />}>
           Write a letter
         </Button>
       </div>
@@ -578,19 +504,13 @@ export function JournalLetters({
         {model.letters.map((l) => (
           <div key={l.id} className="flex flex-wrap items-center gap-4 py-6">
             <div className="grid size-11 place-items-center rounded-lg bg-secondary text-muted-foreground">
-              {l.opened ? <Mail size={20} /> : <LockKeyhole size={18} />}
+              {l.opened ? <PlainIcon name="mail" size={20} /> : <PlainIcon name="lock" size={18} />}
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="break-words font-serif text-lg">
-                {l.title || "A letter to myself"}
-              </h2>
+              <h2 className="break-words font-serif text-lg">{l.title || "A letter to myself"}</h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                {l.opened
-                  ? "Opened"
-                  : l.opensOn <= today
-                    ? "Ready to open"
-                    : "Sealed"}{" "}
-                · Written {longDate(l.date)} · Opens {longDate(l.opensOn)}
+                {l.opened ? "Opened" : l.opensOn <= today ? "Ready to open" : "Sealed"} · Written{" "}
+                {longDate(l.date)} · Opens {longDate(l.opensOn)}
               </p>
             </div>
             <Button
@@ -599,35 +519,24 @@ export function JournalLetters({
               disabled={l.opensOn > today}
               onClick={() => void open(l)}
             >
-              {l.opened
-                ? "Read letter"
-                : l.opensOn <= today
-                  ? "Open letter"
-                  : "Sealed"}
+              {l.opened ? "Read letter" : l.opensOn <= today ? "Open letter" : "Sealed"}
             </Button>
           </div>
         ))}
       </div>
-      {!model.letters.length &&
-        !model.lettersStatus?.match(/pending|error/) && (
-          <div className="py-20 text-center">
-            <Mail size={32} className="mx-auto text-muted-foreground" />
-            <h2 className="mt-6 font-serif text-xl">
-              Something for a future you
-            </h2>
-            <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
-              You can write a letter without a journal entry. There is no limit
-              to how many you send forward.
-            </p>
-            <Button
-              variant="ghost"
-              className="mt-4"
-              onClick={() => setCompose(true)}
-            >
-              Write your first letter
-            </Button>
-          </div>
-        )}
+      {!model.letters.length && !model.lettersStatus?.match(/pending|error/) && (
+        <div className="py-20 text-center">
+          <PlainIcon name="mail" size={32} className="mx-auto text-muted-foreground" />
+          <h2 className="mt-6 font-serif text-xl">Something for a future you</h2>
+          <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">
+            You can write a letter without a journal entry. There is no limit to how many you send
+            forward.
+          </p>
+          <Button variant="ghost" className="mt-4" onClick={() => setCompose(true)}>
+            Write your first letter
+          </Button>
+        </div>
+      )}
       <Sheet
         open={compose}
         onOpenChange={closeCompose}
@@ -641,17 +550,9 @@ export function JournalLetters({
           }}
           className="space-y-5"
         >
-          <Input
-            label="Letter title"
-            value={title}
-            maxLength={80}
-            onValueChange={setTitle}
-          />
+          <Input label="Letter title" value={title} maxLength={80} onValueChange={setTitle} />
           <div>
-            <label
-              className="mb-2 block text-xs font-medium"
-              htmlFor="future-letter"
-            >
+            <label className="mb-2 block text-xs font-medium" htmlFor="future-letter">
               Your letter
             </label>
             <textarea
@@ -673,15 +574,15 @@ export function JournalLetters({
             onValueChange={setOpensOn}
           />
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Sealing keeps this letter unreadable until its date. It stays
-            encrypted in storage; this is not end-to-end encryption.
+            Sealing keeps this letter unreadable until its date. It stays encrypted in storage; this
+            is not end-to-end encryption.
           </p>
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
           )}
-          <Button type="submit" loading={busy} icon={<LockKeyhole size={13} />}>
+          <Button type="submit" loading={busy} icon={<PlainIcon name="lock" size={13} />}>
             Seal letter
           </Button>
         </form>
@@ -694,9 +595,7 @@ export function JournalLetters({
         title={read?.title || "A letter to myself"}
         description={read ? "Written " + longDate(read.date) : ""}
       >
-        <p className="whitespace-pre-wrap break-words text-base leading-[1.85]">
-          {read?.letter}
-        </p>
+        <p className="whitespace-pre-wrap break-words text-base leading-[1.85]">{read?.letter}</p>
       </Sheet>
     </section>
   );

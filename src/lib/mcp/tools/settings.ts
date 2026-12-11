@@ -1,10 +1,6 @@
 import { z } from "zod";
 import { RequestError } from "@/lib/api";
-import {
-  loadExamContext,
-  saveTrackerSettings,
-  targetForActive,
-} from "@/lib/exam-settings";
+import { loadExamContext, saveTrackerSettings, targetForActive } from "@/lib/exam-settings";
 import {
   BUILT_IN_EXAMS,
   isValidExamId,
@@ -44,11 +40,7 @@ export const getTargets = {
   schema: targetsSchema,
   async handle(ctx: ToolContext) {
     const exam = await loadExamContext(ctx.userId);
-    const resolved = resolveWorkspaceTargets(
-      exam.targets,
-      BUILT_IN_EXAMS,
-      exam.customExams,
-    );
+    const resolved = resolveWorkspaceTargets(exam.targets, BUILT_IN_EXAMS, exam.customExams);
     return {
       activeExamId: exam.activeExamId,
       activeTierId: exam.activeTierId,
@@ -89,9 +81,13 @@ export const listExams = {
 } satisfies ToolDefinition<typeof examsSchema>;
 
 const setTargetsSchema = writeInput({
-  edits: z.array(targetEditSchema).min(1).max(50).describe(
-    "Target edits, applied atomically. `override` pins marks to one examId:tierId; `inherit` removes the pin; `default` sets the value shared by every tier with the same paper; `percentile` sets an exam's goal percentile.",
-  ),
+  edits: z
+    .array(targetEditSchema)
+    .min(1)
+    .max(50)
+    .describe(
+      "Target edits, applied atomically. `override` pins marks to one examId:tierId; `inherit` removes the pin; `default` sets the value shared by every tier with the same paper; `percentile` sets an exam's goal percentile.",
+    ),
 });
 
 export const setTargets = {
@@ -103,7 +99,10 @@ export const setTargets = {
   schema: setTargetsSchema,
   summarize(input: z.infer<typeof setTargetsSchema>) {
     return `Apply ${input.edits.length} target edit${input.edits.length === 1 ? "" : "s"}: ${input.edits
-      .map((edit) => `${edit.kind} ${"tierKey" in edit ? edit.tierKey : "signature" in edit ? edit.signature : edit.examId}`)
+      .map(
+        (edit) =>
+          `${edit.kind} ${"tierKey" in edit ? edit.tierKey : "signature" in edit ? edit.signature : edit.examId}`,
+      )
       .join(", ")}.`;
   },
   async handle(ctx: ToolContext, input: z.infer<typeof setTargetsSchema>) {
@@ -113,10 +112,7 @@ export const setTargets = {
     const resolve = (tierKey: string) => {
       const parsed = parseTierKey(tierKey);
       if (!parsed) return null;
-      return (
-        resolvePattern(parsed.examId, parsed.tierId, exam.customExams)?.tier ??
-        null
-      );
+      return resolvePattern(parsed.examId, parsed.tierId, exam.customExams)?.tier ?? null;
     };
 
     // A percentile names an EXAM, so it must exist for this user. Tier edits
@@ -130,14 +126,8 @@ export const setTargets = {
       if (!known) throw new RequestError(`Unknown exam: ${edit.examId}`, 400);
     }
 
-    const applied = applyTargetEdits(
-      exam.targets,
-      input.edits as TargetEdit[],
-      resolve,
-      index,
-    );
-    if ("error" in applied)
-      throw new RequestError(applied.error.message, 400);
+    const applied = applyTargetEdits(exam.targets, input.edits as TargetEdit[], resolve, index);
+    if ("error" in applied) throw new RequestError(applied.error.message, 400);
 
     const saved = await saveTrackerSettings(ctx.userId, {
       activeExamId: exam.activeExamId,
@@ -146,11 +136,7 @@ export const setTargets = {
       targets: applied.next,
       preferences: exam.preferences,
     });
-    const resolved = resolveWorkspaceTargets(
-      applied.next,
-      BUILT_IN_EXAMS,
-      exam.customExams,
-    );
+    const resolved = resolveWorkspaceTargets(applied.next, BUILT_IN_EXAMS, exam.customExams);
     return {
       updated: true,
       editsApplied: input.edits.length,

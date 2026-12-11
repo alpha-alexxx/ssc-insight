@@ -2,31 +2,20 @@ import { z } from "zod";
 import { apiError, readBody } from "@/lib/api";
 import { aiNotConfigured, AiError, aiProviderError } from "@/lib/ai/errors";
 import { parseExtraction } from "@/lib/ai/extraction";
-import {
-  MAX_EXTRACT_CHARS,
-  extractionMessages,
-  sanitizeReport,
-} from "@/lib/ai/prompts";
+import { MAX_EXTRACT_CHARS, extractionMessages, sanitizeReport } from "@/lib/ai/prompts";
 import { reservationTokens, chargedForAiFailure } from "@/lib/ai/quota";
 import {
   TOOL_AI_DEADLINE_MS,
   classifyDeadlineError,
   combinedSignal,
 } from "@/lib/ai/route-deadline";
-import {
-  NDJSON_HEADERS,
-  encodeToolNdjson,
-  type AiToolEvent,
-} from "@/lib/ai/ndjson";
+import { NDJSON_HEADERS, encodeToolNdjson, type AiToolEvent } from "@/lib/ai/ndjson";
 import { createAiProvider, messageText } from "@/lib/ai/provider";
 import { resolveAiConfig } from "@/lib/ai/resolve";
 import { outputReserveForSource } from "@/lib/ai/resolve-core";
 import { aiLimits } from "@/lib/ai/server";
 import { loadExamContext, requirePattern } from "@/lib/exam-settings";
-import {
-  reserveAiUsage,
-  settleSafely,
-} from "@/lib/ai/usage";
+import { reserveAiUsage, settleSafely } from "@/lib/ai/usage";
 import { requireUser } from "@/lib/auth/require-user";
 import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
 import { aiRateLimited } from "@/lib/ai/errors";
@@ -115,10 +104,7 @@ export async function POST(request: Request) {
       );
     // Cloud images are read after the cheap validation, so a bad request never
     // costs a bucket round trip.
-    const images = [
-      ...(await resolveImageIds(userId, imageIds)),
-      ...inlineImages,
-    ];
+    const images = [...(await resolveImageIds(userId, imageIds)), ...inlineImages];
     if (body.text.length > MAX_EXTRACT_CHARS)
       throw new AiError(
         "AI_INPUT_TOO_LARGE",
@@ -129,11 +115,7 @@ export async function POST(request: Request) {
     const report = sanitizeReport(body.text);
     const examCtx = await loadExamContext(userId);
     const claim = body as { examId?: string; tierId?: string };
-    const { shape, resolved: pattern } = requirePattern(
-      examCtx,
-      claim.examId,
-      claim.tierId,
-    );
+    const { shape, resolved: pattern } = requirePattern(examCtx, claim.examId, claim.tierId);
     const messages = extractionMessages(
       report,
       shape,
@@ -188,8 +170,7 @@ export async function POST(request: Request) {
     };
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
-        const send = (event: AiToolEvent<unknown>) =>
-          controller.enqueue(encodeToolNdjson(event));
+        const send = (event: AiToolEvent<unknown>) => controller.enqueue(encodeToolNdjson(event));
         // Same reasoning stream as the Todo route: the model may think for a
         // while before it writes any JSON, so keep the connection warm.
         const heartbeat = setInterval(() => {
@@ -219,30 +200,16 @@ export async function POST(request: Request) {
             },
           });
         } catch (original) {
-          const error = classifyDeadlineError(
-            deadline,
-            request.signal,
-            original,
-          );
-          const code =
-            error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
-          await settle(
-            code === "AI_ABORTED" ? "aborted" : "error",
-            undefined,
-            code,
-            original,
-          );
+          const error = classifyDeadlineError(deadline, request.signal, original);
+          const code = error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
+          await settle(code === "AI_ABORTED" ? "aborted" : "error", undefined, code, original);
           void captureServerError({ user, request, error });
           try {
             send({
               type: "error",
               code,
-              message:
-                error instanceof AiError
-                  ? error.message
-                  : aiProviderError().message,
-              retryAfter:
-                error instanceof AiError ? error.retryAfterSeconds : undefined,
+              message: error instanceof AiError ? error.message : aiProviderError().message,
+              retryAfter: error instanceof AiError ? error.retryAfterSeconds : undefined,
             });
           } catch {
             // The client is already gone.

@@ -19,23 +19,26 @@ function code(text: string) {
 
 const view = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
 const composer = code(source("src/components/prompt-composer.tsx"));
-const answer = code(source("src/app/(workspace)/ask/_ask/AskMessage.tsx"));
+const answer = code(source("src/app/(workspace)/ask/_ask/ask-message.tsx"));
 const page = code(source("src/app/(workspace)/ask/page.tsx"));
 
 test("the root fills the viewport below the app header", () => {
   assert.match(
     view,
-    /h-\[calc\(100dvh-3\.5rem\)\]/,
-    "the 56px app header is the only outer height",
+    /h-\[calc\(100dvh-var\(--app-header-h\)\)\]/,
+    "the app header token is the only outer height",
   );
   assert.match(
     view,
     /-my-4[\s\S]{0,180}?md:-my-5/,
     "the frame reclaims the single main wrapper's vertical padding",
   );
-  assert.ok(
-    !/app-header-h/.test(view),
-    "the phantom --app-header-h variable is gone (it was never defined)",
+  // --app-header-h was once a phantom (referenced, never defined); it is now a
+  // real Level 3 token. Guard both sides: used here, defined in globals.css.
+  assert.match(
+    code(source("src/app/globals.css")),
+    /--app-header-h:\s*3rem/,
+    "--app-header-h is defined (48px) in globals.css",
   );
 });
 
@@ -66,10 +69,7 @@ test("the modes are one LiquidTabs strip on every breakpoint", () => {
     "picking a mode asks the seam before it switches",
   );
   // The old toolbar wrapped; the rebuilt one must not.
-  assert.ok(
-    !/flex w-full min-w-0 flex-wrap/.test(view),
-    "the toolbar never wraps to a second row",
-  );
+  assert.ok(!/flex w-full min-w-0 flex-wrap/.test(view), "the toolbar never wraps to a second row");
 });
 
 test("the context ring opens a Popover on lg+ and a bottom Sheet below lg", () => {
@@ -95,11 +95,7 @@ test("the header's actions clear the touch minimum on phones", () => {
     /aria-label="New chat"/,
     "the + button is a real icon button with its own label",
   );
-  assert.match(
-    view,
-    /aria-label="Conversation history"/,
-    "history is the other header action",
-  );
+  assert.match(view, /aria-label="Conversation history"/, "history is the other header action");
   // One shared PageHeader, and both icon actions are 44px on a phone and
   // shrink from sm — never a wide text-width "+" lozenge. (The icon glyph has
   // its own `size-*` class, so match the button's coarse-pointer rule.)
@@ -113,10 +109,7 @@ test("the header's actions clear the touch minimum on phones", () => {
     /aria-label="Conversation history"[\s\S]{0,400}?\[@media\(pointer:coarse\)\]:size-11 sm:size-9/,
     "the history target is 44px on phones and 36px at wider sizes",
   );
-  assert.ok(
-    !/className="inline-flex md:hidden"/.test(view),
-    "the old md-gated pill pair is gone",
-  );
+  assert.ok(!/className="inline-flex md:hidden"/.test(view), "the old md-gated pill pair is gone");
   assert.match(
     view,
     /<PageHeader[\s\S]{0,200}?density="compact"/,
@@ -183,11 +176,7 @@ test("the page pins the keyboard behavior with interactiveWidget", () => {
 });
 
 test("the conversation column contains its scroll on phones", () => {
-  assert.match(
-    view,
-    /overscroll-contain/,
-    "rubber-banding never chains to the page scroller",
-  );
+  assert.match(view, /overscroll-contain/, "rubber-banding never chains to the page scroller");
 });
 
 test("a tool's output rides the transcript, not a second scroller", () => {
@@ -212,9 +201,7 @@ test("a tool's output rides the transcript, not a second scroller", () => {
     !/overflow-y-auto/.test(panels),
     "and it owns no scroll region: the transcript scrolls",
   );
-  const flow = code(
-    source("src/components/shared/ai/log-mock-flow.tsx"),
-  );
+  const flow = code(source("src/components/shared/ai/log-mock-flow.tsx"));
   const stretchRoots = flow.match(/flex min-h-0 flex-1 flex-col/g) ?? [];
   assert.equal(
     stretchRoots.length,
@@ -228,7 +215,7 @@ test("the composer dock sits at the screen edge with safe-area padding", () => {
   assert.match(view, /pb-\[calc\(20px\+env\(safe-area-inset-bottom,0px\)\)\]/);
   assert.match(
     view,
-    /h-\[calc\(100dvh-3\.5rem\)\]/,
+    /h-\[calc\(100dvh-var\(--app-header-h\)\)\]/,
     "the dock shares the full-height route frame",
   );
 });

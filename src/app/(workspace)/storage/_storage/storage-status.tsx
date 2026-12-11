@@ -37,8 +37,7 @@ const PRESENTATION: Record<
   unconfigured: { tone: "neutral", label: "Not configured", icon: "cloud" },
 };
 
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 
 export function StorageStatusPill({
   enabled,
@@ -58,10 +57,7 @@ export function StorageStatusPill({
       : (status?.state ?? "checking");
   const view = PRESENTATION[state];
 
-  const latencyMs =
-    state === "connected" && status?.latencyMs != null
-      ? status.latencyMs
-      : null;
+  const latencyMs = state === "connected" && status?.latencyMs != null ? status.latencyMs : null;
   const checkedLabel = status?.checkedAt
     ? new Date(status.checkedAt).toLocaleTimeString("en-IN", {
         hour: "2-digit",
@@ -76,19 +72,12 @@ export function StorageStatusPill({
       : "Waiting for the first check.");
 
   return (
-    <span
-      className={cn(
-        "inline-flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1",
-        className,
-      )}
-    >
+    <span className={cn("inline-flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1", className)}>
       <Badge
         tone={view.tone}
         size="sm"
         dot={state === "connected" ? "pulse" : true}
-        icon={
-          state === "checking" ? undefined : <Icon name={view.icon} size={11} />
-        }
+        icon={state === "checking" ? undefined : <Icon name={view.icon} size={11} />}
       >
         {view.label}
       </Badge>
@@ -97,22 +86,14 @@ export function StorageStatusPill({
         <>
           {/* The one live region: the state sentence, which changes only when
               the connection actually changes. */}
-          <span
-            role="status"
-            className="min-w-0 text-[11.5px] leading-snug text-muted-foreground"
-          >
+          <span role="status" className="min-w-0 text-[11.5px] leading-snug text-muted-foreground">
             {message}
             {latencyMs !== null ? (
-              <span className="text-muted-foreground/70">
-                {" "}
-                · {latencyMs} ms round trip
-              </span>
+              <span className="text-muted-foreground/70"> · {latencyMs} ms round trip</span>
             ) : null}
           </span>
           {checkedLabel ? (
-            <span className="text-[11px] text-muted-foreground/70">
-              checked {checkedLabel}
-            </span>
+            <span className="text-[11px] text-muted-foreground/70">checked {checkedLabel}</span>
           ) : null}
           <button
             type="button"
@@ -127,9 +108,7 @@ export function StorageStatusPill({
           </button>
         </>
       ) : latencyMs !== null ? (
-        <span className="text-[11.5px] tabular-nums text-muted-foreground">
-          {latencyMs} ms
-        </span>
+        <span className="text-[11.5px] tabular-nums text-muted-foreground">{latencyMs} ms</span>
       ) : null}
     </span>
   );

@@ -7,8 +7,7 @@ export interface CtaLink {
   href: string;
 }
 
-export interface CtaBannerProps
-  extends Omit<React.HTMLAttributes<HTMLElement>, "title"> {
+export interface CtaBannerProps extends Omit<React.HTMLAttributes<HTMLElement>, "title"> {
   title?: string;
   text?: string;
   primary?: CtaLink;

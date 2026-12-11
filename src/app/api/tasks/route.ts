@@ -1,10 +1,6 @@
 import { readBody } from "@/lib/api";
 import { defineRoute } from "@/lib/route-handler";
-import {
-  createPersonalTask,
-  listPersonalTasks,
-  personalTaskCreate,
-} from "@/lib/plan/progress";
+import { createPersonalTask, listPersonalTasks, personalTaskCreate } from "@/lib/plan/progress";
 
 export const runtime = "nodejs";
 

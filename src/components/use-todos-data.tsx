@@ -32,9 +32,7 @@ export function useTodoList<T>(query: string) {
   const queryClient = useQueryClient();
   // The params object IS the cache key: identical param sets deduplicate,
   // and invalidation can target one list or the whole todos family.
-  const params = Object.fromEntries(
-    new URLSearchParams(query),
-  ) as TodoListParams;
+  const params = Object.fromEntries(new URLSearchParams(query)) as TodoListParams;
   const result = useQuery(todoListQueryOptions<T>(params));
   const refresh = useCallback(
     () => queryClient.invalidateQueries({ queryKey: todoKeys.list(params) }),
@@ -88,11 +86,7 @@ export function useTodoCalendar<T>(range: CalendarRange) {
 export function useTodoMutations() {
   const queryClient = useQueryClient();
   const mutateTodoRequest = useCallback(
-    async <T = unknown,>(
-      path: string,
-      method: string,
-      body?: unknown,
-    ): Promise<T> => {
+    async <T = unknown,>(path: string, method: string, body?: unknown): Promise<T> => {
       const result = await api<T>(path, {
         method,
         ...(body ? { body: JSON.stringify(body) } : {}),
