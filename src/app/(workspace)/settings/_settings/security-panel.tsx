@@ -71,7 +71,7 @@ export function SecurityPanel({ userName, userEmail }: { userName: string; userE
                 aria-hidden="true"
                 className={cn(
                   "absolute -bottom-0.5 -right-0.5 size-3 rounded-full",
-                  "bg-emerald-500 ring-2 ring-card",
+                  "bg-success ring-2 ring-card",
                 )}
               />
             </div>
@@ -156,7 +156,7 @@ export function SecurityPanel({ userName, userEmail }: { userName: string; userE
           className={cn(
             "flex flex-col justify-between gap-4 rounded-xl border p-4 sm:flex-row sm:items-center",
             twoFactorEnabled
-              ? "border-emerald-500/25 bg-emerald-500/[0.03]"
+              ? "border-success/25 bg-success/[0.03]"
               : "border-border/60 bg-muted/20",
           )}
         >
@@ -165,7 +165,7 @@ export function SecurityPanel({ userName, userEmail }: { userName: string; userE
               className={cn(
                 "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border shadow-2xs",
                 twoFactorEnabled
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                  ? "border-success/30 bg-success/10 text-success"
                   : "border-border/70 bg-background text-muted-foreground",
               )}
             >
@@ -356,10 +356,10 @@ function SessionsCard() {
                   <span
                     className={cn(
                       "inline-flex shrink-0 items-center gap-1.5 rounded-full",
-                      "bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400",
+                      "bg-success/10 px-2 py-0.5 text-xs font-medium text-success",
                     )}
                   >
-                    <span className={cn("size-1.5 rounded-full bg-emerald-500")} />
+                    <span className={cn("size-1.5 rounded-full bg-success")} />
                     Active
                   </span>
                 </li>

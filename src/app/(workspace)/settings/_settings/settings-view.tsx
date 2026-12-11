@@ -353,7 +353,7 @@ function SettingsNav({
                               </span>
                               {active && isDirty && (
                                 <span
-                                  className={cn("size-1.5 shrink-0 rounded-full bg-amber-500")}
+                                  className={cn("size-1.5 shrink-0 rounded-full bg-warning")}
                                   title="Unsaved changes"
                                 />
                               )}
@@ -437,10 +437,10 @@ function SaveBar({ activeSectionLabel }: { activeSectionLabel: string }) {
               <span className={cn("relative flex size-2.5 shrink-0")}>
                 <span
                   className={cn(
-                    "absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75",
+                    "absolute inline-flex h-full w-full animate-ping rounded-full bg-warning opacity-75",
                   )}
                 />
-                <span className={cn("relative inline-flex size-2.5 rounded-full bg-amber-500")} />
+                <span className={cn("relative inline-flex size-2.5 rounded-full bg-warning")} />
               </span>
               <div className={cn("text-sm")}>
                 <span className={cn("font-medium text-foreground")}>Unsaved changes</span>
