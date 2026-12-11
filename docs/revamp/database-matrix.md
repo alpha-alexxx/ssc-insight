@@ -11,8 +11,8 @@
 | Engine            | PostgreSQL (Neon)                                                                                                                            |
 | ORM               | Prisma 7.10.1, `generator client { provider = "prisma-client" }` → `src/generated/prisma`                                                    |
 | Schema            | Single pg schema `ssc_insight` (every model `@@schema("ssc_insight")`)                                                                       |
-| Client            | `src/lib/db.ts` — one lazily-built `PrismaClient` on `globalThis`, `import "server-only"`                                                    |
-| Runtime adapter   | `@prisma/adapter-neon` (`PrismaNeonHttp`, pooled `DATABASE_URL`) — serverless HTTP, no socket pool                                           |
+| Client            | `src/lib/db.ts` — `primaryDb()` (legacy alias `database`), one lazily-built `PrismaClient` on `globalThis`, `import "server-only"`           |
+| Runtime adapter   | `@prisma/adapter-neon` (`PrismaNeon`, WebSocket driver over the pooled `DATABASE_URL`) — serverless-safe                                     |
 | Local-dev adapter | `@prisma/adapter-pg` (`PrismaPg`, direct socket) behind `DATABASE_DRIVER=pg`                                                                 |
 | Migrations        | `prisma/migrations/` (25 dirs), provider `postgresql`; `prisma.config.ts` uses `DATABASE_URL_UNPOOLED` (secretless CI placeholder)           |
 | Pooling notes     | Neon pooled connection string for runtime; unpooled/direct for migrations only                                                               |
@@ -39,7 +39,8 @@
 
 ## Phase 9 deliverables
 
-- [ ] `docs/data-and-storage.md` with the matrix above, migration/rollback procedures, and the "adding a second database" recipe (new client module + own env contract + own migrations dir; no hidden cross-DB joins)
-- [ ] Named export `primaryDb` from `src/lib/db.ts` alongside existing `db` (alias retained for callers; no mass rename)
-- [ ] Integration-coverage statement per provider (what CI actually proves vs what needs a live DB — CI builds with no DB; tests mock the client boundary)
-- [ ] Verify `DATABASE_DRIVER=pg` path typechecks and document the local recipe
+- [x] `docs/data-and-storage.md` with the matrix above, migration/rollback procedures, and the "adding a second database" recipe (new client module + own env contract + own migrations dir; no hidden cross-DB joins)
+- [x] Named export `primaryDb` from `src/lib/db.ts`; the legacy `database` name stays as an alias for the ~100 existing call sites — no mass rename
+- [x] Integration-coverage statement per provider (CI has no live DB; unit tests mock the client boundary — recorded in `docs/data-and-storage.md`)
+- [x] `DATABASE_DRIVER=pg` path typechecks (same module, both adapters imported); local-Postgres recipe documented
+- [x] Correction: the runtime adapter is `PrismaNeon` (WebSocket driver), not `PrismaNeonHttp` — the audit row above was fixed accordingly
