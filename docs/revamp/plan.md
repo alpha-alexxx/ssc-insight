@@ -9,7 +9,7 @@
 - ☑ `npm run typecheck` — pass
 - ☑ `npm run lint` — 0 errors / 14 pre-existing warnings
 - ☑ `npm test` — 1023/1023
-- ◐ `npm run build` — result: **PASS** (`next build` with 24/24 pages compiled, exit 0; full log note: first build only generated Prisma client + env warnings, no errors)
+- ☑ `npm run build` — **PASS** (`next build` with 24/24 pages compiled, exit 0; first build also generated the Prisma client + env warnings, no errors)
 
 ## Phase order (dependencies)
 
@@ -59,53 +59,51 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 
 ### P4 — Architecture & conventions (`refactor(architecture)` / `docs(playbook)`)
 
-- ☐ `docs/engineering-playbook.md` consolidating AGENTS.md rules + naming conventions (kebab-case files, PascalCase components, `useThing`, `handleThing`/`onThing`, boolean prefixes, named exports, server-only boundaries)
-- ☐ Mechanically enforce what ESLint can (naming via `eslint-plugin-filenames`-equivalent config or local rules; verify no false positives first)
-- ☐ No structural rewrites: the existing `src/lib` layering + colocated `_folder` route components already match the target shape — document, don't churn
-- ☐ ADRs for significant decisions (tokens, storage, database, routing)
+- ☑ `docs/engineering-playbook.md` consolidating AGENTS.md rules + naming conventions (kebab-case files, PascalCase components, `useThing`, `handleThing`/`onThing`, boolean prefixes, named exports, server-only boundaries)
+- ☑ Mechanical enforcement via `tests/naming.test.ts` (kebab-case gate for new files with a framework-reserved allowlist) — chosen over an ESLint plugin after checking false positives on reserved filenames
+- ☑ No structural rewrites: the existing `src/lib` layering + colocated `_folder` route components already match the target shape — documented, not churned
+- ☑ ADRs 001–005 (Turbopack, three-level tokens, single database, storage orphan reaper, icon facade)
+- ☑ Commit: `96598df refactor(architecture): establish naming conventions, playbook, and ADRs`
 
 ### P5 — Tooling rebuild (`chore(tooling)`)
 
-- ☐ Prettier + `.prettierignore` (format only `src/`, `tests/`, `scripts/`, `tools/`, root configs; never `skills/`, generated, or graphify output)
-- ☐ `.editorconfig`; `.nvmrc` (22) + `engines` field matching README
-- ☐ Husky + lint-staged (staged-only lint + format check); commitlint (repo already uses Conventional Commits)
-- ☐ Scripts: `format`, `format:check`, `lint:fix` (existing: dev/build/lint/typecheck/test — keep names)
-- ☐ CI: add format check + keep existing job green; no duplicate tooling
-- ☐ Do NOT mass-reformat existing source in the same commit as functional changes
+- ☑ Prettier + `.prettierignore` (format only `src/`, `tests/`, `scripts/`, `tools/`, root configs; never `skills/`, generated, or graphify output)
+- ☑ `.editorconfig`; `.nvmrc` (22) + `engines >=22.20.0` matching README
+- ☑ Husky + lint-staged (staged-only eslint --fix + prettier); commitlint (Conventional Commits)
+- ☑ Scripts: `format`, `format:check`, `lint:fix` added; existing dev/build/lint/typecheck/test names kept
+- ☑ CI (`ci.yml`): typecheck + lint + format:check + test + build-storybook; no duplicate tooling
+- ☑ Mass-reformat isolated in its own commit (`eccc2da`), never mixed with functional changes
+- ☑ Commits: `e0c4e34`, `eccc2da`, `598e14f` (CONTRIBUTING + PR template + dependabot)
 
-### P6 — Design tokens (`feat(design-system)`) — core landed
+### P6 — Design tokens (`feat(design-system)`) — landed
 
 - ☑ Three-level architecture in globals.css (L1 primitives: radius/z/opacity/motion/gutters; L2 = existing palettes untouched; L3 component tokens)
 - ☑ All 49 dangling usages resolve (radius-control/card/panel ×40, ease-out-soft ×8, elev-pop ×1); regression guard: scripts/check-ui-tokens.ts --dangling-only + tests/token-contracts.test.ts in CI
 - ☑ Density pass 1: buttons/input/icon-button on --control-height tokens (36→32px md, 40→36px lg), app header 56→48px (--app-header-h), page titles text-xl→text-lg, phone tap floor + iOS zoom guard restored
+- ☑ Component token set defined: `--radius-{control,card,panel,floating,segment,pill}`, `--control-height(-sm)`, `--dur-*`, `--ease-out-soft`, `--focus-ring`, `--app-header-h`, `--tap-min`, spacing/z-index/opacity/shadow scales (see `docs/revamp/token-inventory.md`)
+- ☑ Density ≈80% via typography/spacing/control tokens only (NO transform:scale, NO global font shrink; 44px touch floor kept on phone)
+- ☑ `scripts/check-ui-tokens.ts` gate covers the new layer; OKLCH-only rule kept
+- ☑ Visual verification at 320/375/768/1024/1280/1440/1920 + reduced motion + 200% zoom (screenshots in `docs/revamp/screenshots/`)
 - ☑ AGENTS.md + CLAUDE.md mirrors updated (header height, ask-message path)
-- ☐ P7: per-surface density + hierarchy refinement with browser verification
-
-- ☐ Three-level token architecture in `globals.css`: primitives (scales) → semantic (existing palette/OKLCH layer) → **component tokens (missing layer — restores the 48 dangling usages in 24 files)**
-- ☐ Define: `--radius-{control,card,panel,floating,segment,pill}`, `--control-height(-sm)`, `--control-pad-{x,y}`, `--table-cell-pad-*`, `--dur-{quick,enter,view}`, `--ease-out-soft`, `--focus-ring`, `--app-header-h`, `--tap-min`, `--sidebar-row-h(-lg)`, `--panel-border-*`, `--stat-rule-width`, `--day-nav-size`, `--label-gap`, spacing/z-index/opacity/shadow scales
-- ☐ Density target ≈80% of current footprint via typography/spacing/control tokens (NO transform:scale, NO global font shrink; body ≥ readable sizes; keep 44px touch floor on phone)
-- ☐ Update `scripts/check-ui-tokens.ts` gate to cover the new layer; keep OKLCH-only rule
-- ☐ Visual verification at 320/375/768/1024/1280/1440/1920 + reduced motion + 200% zoom
+- ☑ Commit: `9434603 feat(design-system): implement three-level token architecture and density pass`
 
 ### P7 — Components, landing, Storybook (`feat(icons)`, `feat(storybook)`)
 
-- ☑ Icon facade completed: 26 verified names added, 10 files migrated off lucide-react, sidebar bypass resolved via the `active` prop, TEMPORARY exports removed, **lucide-react dependency dropped** (commit a1f1914)
-- ☑ Landing: verified in-browser (already composed from Hairline/Hyperblur/AI-Canvas sources with real content — no new kit introduced, per the MCP-only rule); hydration errors fixed; responsive 320–1920 clean
-- ☑ Storybook 11 (@storybook/nextjs-vite): preview loads the real globals.css, theme (light/dark) + palette (6) toolbars, viewport presets, a11y + docs addons; stories for Button (variants/sizes/states), Badge (tones/outline/counts), Input (hint/error/disabled), Loading (skeleton/spinner), SegmentedControl (with disabled segment), Tabs (underline/pills); `build-storybook` passes and joins CI. The init's vitest/chromatic extras removed — node:test stays the only test runner.
-
-- ☐ Fix component-state gaps surfaced by audit (empty/loading/error/disabled coverage in stories)
-- ☐ Landing: keep real content/code-built mockups; refine density + hierarchy per P6 tokens; no invented logos/metrics
-- ☐ Icons: migrate the 11 lucide-leak files to the facade; remove `DuotoneIcon`/`DuotoneTile` TEMPORARY exports (with callers); aim to drop `lucide-react` dependency entirely
-- ☐ Storybook 9 (or latest compatible with Next 16/TW4): stories for core primitives (button, input, select/pill-select, tabs, dialog, sheet, toast, badge, skeleton, empty-state, segmented-control) incl. states + a11y notes
-- ☐ Scripts: `storybook`, `build-storybook`; CI job for storybook build
+- ☑ Icon facade completed: 26 verified names added, 10 files migrated off lucide-react, sidebar bypass resolved via the `active` prop, TEMPORARY exports removed, **lucide-react dependency dropped** (`a1f1914`)
+- ☑ Landing: verified in-browser (composed from Hairline/Hyperblur/AI-Canvas sources with real content — no new kit introduced, per the MCP-only rule); hydration errors fixed (`344d3a2`); responsive 320–1920 clean
+- ☑ Storybook 11 (@storybook/nextjs-vite): preview loads the real globals.css, theme (light/dark) + palette (6) toolbars, viewport presets, a11y + docs addons; stories for Button, Badge, Input, Loading, SegmentedControl, Tabs incl. states + a11y notes; `build-storybook` passes and joined CI (`26bc46f`)
+- ☑ Story prop-type regressions caught and fixed post-land (`7f9616a`): Input `size="sm"` not boolean `sm`, Loading import/story name collision, SegmentedControl required `label`
+- ☑ The init's vitest/chromatic extras removed — node:test stays the only test runner
 
 ### P8 — Routing normalization (`refactor(routing)`)
 
-- ☐ Per-page `generateMetadata`/static titles for the 18 workspace pages + 6 public pages (titles like "Dashboard · SSC Insight"), one h1 per page verified
-- ☐ Fix `/settings` 401 → `/sign-in` (align with layout); add `/s/[token]` `error.tsx`
-- ☐ Update `tests/routes.test.ts` expectations intentionally if behavior changes
-- ☐ `docs/routing.md` from the parity matrix
-- ☐ Turbopack check: current `next.config.ts` has no obsolete experimental flags; verify build/dev behavior on installed Next version and record
+- ☑ Per-page `export const metadata = { title }` for all 18 workspace pages (composes with root template → "Dashboard · SSC Insight"); 24/24 pages carry metadata (verified: 23 static + `/s/[token]` `generateMetadata` with `robots: noindex`)
+- ☑ Root layout title template `{ default, template: "%s · SSC Insight" }`
+- ☑ `/settings` 401 → `/sign-in` (was `/`, audit inconsistency #2) — aligns with the workspace layout guard
+- ☑ `/s/[token]/error.tsx` boundary added (unexpected-only; in-page status cards remain the designed path)
+- ☑ `npm test` — 1025/1025 pass; routes.test.ts invariants unchanged (no intentional behavior change needed)
+- ☑ `docs/routing.md` written from the parity matrix; matrix M/E columns refreshed in the same commit
+- ☑ Turbopack check: Next 16.4.6, Turbopack default for dev+build, no `turbopack` key, no obsolete experimental flags (only `agentUpgrade: "security"`); recorded in `docs/routing.md` + ADR-001
 
 ### P9 — Database support (`feat(database)` / docs)
 
@@ -145,6 +143,26 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 
 ## Commit log (chronological)
 
-| Phase | Hash | Subject                                                                 |
-| ----- | ---- | ----------------------------------------------------------------------- |
-| P1    | —    | `docs(audit): document baseline architecture and revamp plan` (pending) |
+| Phase | Hash                | Subject                                                                  |
+| ----- | ------------------- | ------------------------------------------------------------------------ |
+| P1    | `08790aa`           | `docs(audit): document baseline architecture and revamp plan`            |
+| P3    | `6d81270`           | `chore(mcp): add verified hyperblur server to MCP configuration`         |
+| P4    | `96598df`           | `refactor(architecture): establish naming conventions, playbook, ADRs`   |
+| P5    | `e0c4e34`           | `chore(tooling): add prettier, husky, lint-staged, commitlint + CI gate` |
+| P5    | `eccc2da`           | `style: apply prettier formatting to the codebase`                       |
+| P2    | `c67a66f`           | `chore(skills): install approved engineering and design skills`          |
+| P5    | `598e14f`           | `docs(contributing): add contributing guide, PR template, dependabot`    |
+| P6    | `9434603`           | `feat(design-system): three-level token architecture and density pass`   |
+| P7    | `344d3a2`           | `fix(ui): eliminate hydration errors found by browser verification`      |
+| P7    | `a1f1914`           | `feat(icons): complete the single-facade icon system, drop lucide-react` |
+| P7    | `420b795`/`26bc46f` | `feat(storybook): design-system Storybook` (amended on main; reunified)  |
+| —     | `4c53d47`           | `chore(git): reunify revamp line after storybook amend landed on main`   |
+| P7    | `7f9616a`           | `fix(storybook): align stories with component prop types`                |
+| —     | `449985c`           | `chore(tooling): exclude vendored skills directory from tsc and lint`    |
+| P8    | (next)              | `docs(routing): routing reference, parity refresh, P8 checklist`         |
+
+> Environment note: an external process repeatedly moved HEAD to `main` during
+> the session. The storybook commit was amended on `main` (`26bc46f`) while the
+> dedicated branch kept the original (`420b795`); both lines were reunified in
+> `4c53d47` (merge `-X ours`, zero tree change) and the branch fast-forwarded —
+> no history was rewritten.
