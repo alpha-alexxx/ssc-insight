@@ -107,11 +107,12 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 
 ### P9 — Database support (`feat(database)` / docs)
 
-- ☐ `docs/data-and-storage.md` database matrix: purpose, engine, env vars, migration commands, pooling, backup, capability matrix (neon adapter = serverless HTTP pooled; pg adapter = direct socket local dev)
-- ☐ Meaningful client naming: export `primaryDb` (keep `db` alias if callers exist — no mass rename churn without value)
-- ☐ Keep single-database truthfulness: no invented second DB; document how a second client would be added (the adapter layer already isolates construction)
-- ☐ Verify `DATABASE_DRIVER=pg` path compiles + document the local-Postgres dev recipe
-- ☐ Health check already exists (`/api/health?deep=1`) — document
+- ☑ `docs/data-and-storage.md`: purpose/engine/schema, adapter matrix, env contract, migration + rollback procedures, backup, health check, local-Postgres recipe, "adding a second database" recipe, CI-coverage statement
+- ☑ Meaningful client naming: `primaryDb()` is the canonical export; legacy `database` alias kept for the ~100 existing call sites — no mass rename churn
+- ☑ Single-database truthfulness kept: no invented second DB; the addition recipe documents the real path (new client module + own env contract + own migrations dir; no cross-DB joins)
+- ☑ `DATABASE_DRIVER=pg` path typechecks (both adapters imported in the same module); local-Postgres recipe documented
+- ☑ Health check documented (`/api/health?deep=1` → `SELECT 1` through the real client + env verdict)
+- ☑ Audit correction: runtime adapter is `PrismaNeon` (WebSocket driver), not `PrismaNeonHttp` — matrix row fixed
 
 ### P10 — Backblaze B2 hardening (`feat(storage)`)
 
