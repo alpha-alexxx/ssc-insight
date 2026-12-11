@@ -7,7 +7,7 @@
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
 [![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=for-the-badge&logo=prisma)](https://www.prisma.io/)
 [![Neon](https://img.shields.io/badge/Neon-PostgreSQL-00E599?style=for-the-badge&logo=postgresql)](https://neon.tech/)
 
@@ -34,16 +34,18 @@
 - [⚙️ Client Data Layer](#️-client-data-layer)
 - [🌐 API Reference](#-api-reference)
 - [🛡️ Verification & Testing](#️-verification--testing)
+- [📚 Project Documentation](#-project-documentation)
 - [🤖 Agent Tooling](#-agent-tooling)
 
 ---
 
 ## 🎨 Design Philosophy
 
-- **Aesthetic**: Cream paper, charcoal ink, and terracotta actions.
+- **Aesthetic**: Hairline-grammar surfaces on a three-level token system — six palettes (graphite default) × light/dark, chart hues fixed per subject. See `DESIGN.md`.
 - **Typography**: Poppins headings, Roboto body.
-- **Layout**: Square panels, clean borders, and mobile-first responsive previews.
-- **Documentation**: See `DESIGN.md` and `PRODUCT.md` for detailed guidelines.
+- **Layout**: Ruled panels, 8px rhythm, ~80% density via component tokens; mobile-first with a 44px touch floor.
+- **Icons**: one facade over `@animateicons/react` (ADR-005) — the app's only icon source.
+- **Documentation**: `DESIGN.md`, `PRODUCT.md`, and the `docs/` set below.
 
 > [!NOTE]
 > Mobile previews in the repository use illustrative data. The application does **not** seed mock attempts by default.
@@ -142,6 +144,7 @@ npm run db:migrate
 > - Do **not** target Neon's managed Auth schema.
 > - Test new SQL migrations on an expiring branch first.
 > - The Trash migration (`20261103000000_trash`) is **additive but order-sensitive**. Apply it _before_ deploying the matching app revision to prevent query failures or accidental hard-deletes during rollbacks.
+> - `20261211000000_presign_intents` (revamp) adds the upload-intent ledger table — additive only, no order sensitivity; apply with `npm run db:migrate` before deploying the storage-cleanup reaper.
 
 ---
 
@@ -371,11 +374,15 @@ Routes retain `{data}` / `{error: {code, message}}` response envelopes, validati
 ## 🛡️ Verification & Testing
 
 ```powershell
+npm run check:env
 npx next typegen
 npm run typecheck
 npm run lint
+npm run format:check
 npm test
 npm run build
+npm run build-storybook
+npx tsx scripts/check-ui-tokens.ts
 npm run start
 npm run verify:neon
 ```
@@ -400,6 +407,21 @@ chrome --headless=new --remote-debugging-port=9222 --user-data-dir="$env:TEMP\ds
 node tools/ui-check.mjs --width 1440
 node tools/ui-check.mjs --width 390 --height 844
 ```
+
+---
+
+## 📚 Project Documentation
+
+| Doc                            | What it covers                                                           |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| `DESIGN.md`                    | The design system: token levels, palettes, chart identity, motion policy |
+| `docs/engineering-playbook.md` | Conventions, naming rules, workflow, server/client boundaries            |
+| `docs/routing.md`              | Page tree, protection model, metadata, redirects, API surface            |
+| `docs/data-and-storage.md`     | The database + B2 storage: adapters, migrations, runbooks, reaper        |
+| `docs/security.md`             | Threat model, layered controls, residual risks                           |
+| `docs/adr/`                    | Architecture decision records (Turbopack, tokens, storage, icons, …)     |
+| `CONTRIBUTING.md`              | How to contribute: setup, commits, checks                                |
+| `docs/revamp/`                 | The 2026-12 revamp audit trail: plan, matrices, deletion report          |
 
 ---
 
