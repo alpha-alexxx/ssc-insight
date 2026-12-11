@@ -1,36 +1,36 @@
 # Route-Parity Matrix
 
-> Source of truth for all routing work in the revamp. Every row must keep its URL, protection level, and behavior unless a documented change is approved. Verified against `main` @ `13f6377`.
+> Source of truth for all routing work in the revamp. Every row must keep its URL, protection level, and behavior unless a documented change is approved. Verified against `main` @ `13f6377`; M/E columns refreshed after the P8 metadata pass (@ `4c53d47`).
 > L = has `loading.tsx` · E = has `error.tsx` · NF = has `not-found.tsx` · M = exports metadata
 
 ## Pages (24)
 
-| #   | URL                 | Protection                        | L             | E                        | NF  | M                  | Notes / behavior to preserve                                       |
-| --- | ------------------- | --------------------------------- | ------------- | ------------------------ | --- | ------------------ | ------------------------------------------------------------------ |
-| 1   | `/`                 | public (signed-in → `/dashboard`) | Suspense      | root boundary            | —   | static             | Landing + sole sign-in surface; reads `?error=`; `force-dynamic`   |
-| 2   | `/maintenance`      | public                            | — (by design) | — (by design)            | —   | static, noindex    | Paints with DB down; parses `?retryAfter`                          |
-| 3   | `/sign-in`          | public (signed-in → `/dashboard`) | ✅            | ✅                       | —   | static             | Neon Auth `LOGIN_URL`                                              |
-| 4   | `/sign-up`          | public (signed-in → `/dashboard`) | ✅            | ✅                       | —   | static             |                                                                    |
-| 5   | `/forgot-password`  | public (signed-in → `/dashboard`) | ✅            | ✅                       | —   | static             | `?email=` hand-off                                                 |
-| 6   | `/s/[token]`        | public, token-gated               | ✅            | — (in-page status cards) | —   | `generateMetadata` | Shared-file viewer                                                 |
-| 7   | `/dashboard`        | workspace                         | ✅            | ✅                       | —   | — (root title)     | Prefetches plan + analytics + attempts                             |
-| 8   | `/journal`          | workspace                         | ✅            | ✅                       | —   | —                  | `?date&collection&view`                                            |
-| 9   | `/calendar`         | workspace                         | ✅            | ✅                       | —   | —                  | Unified month ledger                                               |
-| 10  | `/plans`            | workspace                         | ✅            | ✅                       | —   | —                  | Custom schedules                                                   |
-| 11  | `/my-tasks`         | workspace                         | ✅            | ✅                       | —   | —                  | `VIEW_PATH.tasks` → `/my-tasks`                                    |
-| 12  | `/plan`             | workspace                         | —             | —                        | —   | —                  | Pure server redirect → `/plan/<today IST>`                         |
-| 13  | `/plan/[date]`      | workspace                         | ✅            | ✅                       | ✅  | —                  | ISO date validation                                                |
-| 14  | `/plan/week/[date]` | workspace                         | ✅            | ✅                       | ✅  | —                  |                                                                    |
-| 15  | `/history`          | workspace                         | ✅            | ✅                       | —   | —                  | Server-paged                                                       |
-| 16  | `/compare`          | workspace                         | ✅            | ✅                       | —   | —                  | `?ids=` max 4                                                      |
-| 17  | `/performance`      | workspace                         | ✅            | ✅                       | —   | —                  | `?scope=`, legacy `?view=`                                         |
-| 18  | `/add`              | workspace                         | ✅            | ✅                       | —   | —                  | `?id=` edit mode                                                   |
-| 19  | `/ask`              | workspace                         | ✅            | ✅                       | —   | —                  | `viewport.interactiveWidget`; no server data read                  |
-| 20  | `/storage`          | workspace                         | ✅            | ✅                       | —   | —                  | Foreign folder id → root, not 404                                  |
-| 21  | `/error-log`        | workspace                         | ✅            | ✅                       | —   | —                  | URL filters                                                        |
-| 22  | `/status`           | workspace                         | ✅            | ✅                       | —   | —                  | History prefetched; live sweep client-side                         |
-| 23  | `/trash`            | workspace                         | ✅            | ✅                       | —   | —                  | 15-day window                                                      |
-| 24  | `/settings`         | workspace                         | ✅            | ✅                       | —   | —                  | `?section=` server-resolved; 401 → `/` (inconsistency #2 in audit) |
+| #   | URL                 | Protection                        | L             | E                    | NF  | M                  | Notes / behavior to preserve                                     |
+| --- | ------------------- | --------------------------------- | ------------- | -------------------- | --- | ------------------ | ---------------------------------------------------------------- |
+| 1   | `/`                 | public (signed-in → `/dashboard`) | Suspense      | root boundary        | —   | static             | Landing + sole sign-in surface; reads `?error=`; `force-dynamic` |
+| 2   | `/maintenance`      | public                            | — (by design) | — (by design)        | —   | static, noindex    | Paints with DB down; parses `?retryAfter`                        |
+| 3   | `/sign-in`          | public (signed-in → `/dashboard`) | ✅            | ✅                   | —   | static             | Neon Auth `LOGIN_URL`                                            |
+| 4   | `/sign-up`          | public (signed-in → `/dashboard`) | ✅            | ✅                   | —   | static             |                                                                  |
+| 5   | `/forgot-password`  | public (signed-in → `/dashboard`) | ✅            | ✅                   | —   | static             | `?email=` hand-off                                               |
+| 6   | `/s/[token]`        | public, token-gated               | ✅            | ✅ (unexpected only) | —   | `generateMetadata` | Shared-file viewer; `robots: noindex`                            |
+| 7   | `/dashboard`        | workspace                         | ✅            | ✅                   | —   | static             | Prefetches plan + analytics + attempts                           |
+| 8   | `/journal`          | workspace                         | ✅            | ✅                   | —   | static             | `?date&collection&view`                                          |
+| 9   | `/calendar`         | workspace                         | ✅            | ✅                   | —   | static             | Unified month ledger                                             |
+| 10  | `/plans`            | workspace                         | ✅            | ✅                   | —   | static             | Custom schedules                                                 |
+| 11  | `/my-tasks`         | workspace                         | ✅            | ✅                   | —   | static             | `VIEW_PATH.tasks` → `/my-tasks`                                  |
+| 12  | `/plan`             | workspace                         | —             | —                    | —   | static             | Pure server redirect → `/plan/<today IST>`                       |
+| 13  | `/plan/[date]`      | workspace                         | ✅            | ✅                   | ✅  | —                  | ISO date validation                                              |
+| 14  | `/plan/week/[date]` | workspace                         | ✅            | ✅                   | ✅  | —                  |                                                                  |
+| 15  | `/history`          | workspace                         | ✅            | ✅                   | —   | static             | Server-paged                                                     |
+| 16  | `/compare`          | workspace                         | ✅            | ✅                   | —   | static             | `?ids=` max 4                                                    |
+| 17  | `/performance`      | workspace                         | ✅            | ✅                   | —   | static             | `?scope=`, legacy `?view=`                                       |
+| 18  | `/add`              | workspace                         | ✅            | ✅                   | —   | static             | `?id=` edit mode                                                 |
+| 19  | `/ask`              | workspace                         | ✅            | ✅                   | —   | static             | `viewport.interactiveWidget`; no server data read                |
+| 20  | `/storage`          | workspace                         | ✅            | ✅                   | —   | static             | Foreign folder id → root, not 404                                |
+| 21  | `/error-log`        | workspace                         | ✅            | ✅                   | —   | static             | URL filters                                                      |
+| 22  | `/status`           | workspace                         | ✅            | ✅                   | —   | static             | History prefetched; live sweep client-side                       |
+| 23  | `/trash`            | workspace                         | ✅            | ✅                   | —   | static             | 15-day window                                                    |
+| 24  | `/settings`         | workspace                         | ✅            | ✅                   | —   | static             | `?section=` server-resolved; 401 → `/sign-in` (fixed in revamp)  |
 
 Global: `not-found.tsx` at root (live search + popular links). `(workspace)/layout.tsx` guards all of 7–24 (401 → `/sign-in`).
 
