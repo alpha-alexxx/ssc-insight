@@ -143,10 +143,19 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 
 ### P13 — Verification & final report
 
-- ☐ Clean `npm ci` + format:check + lint + typecheck + test + build + build-storybook
-- ☐ Route parity re-check against matrix; direct-nav/refresh/back-forward on protected routes
-- ☐ Agent-browser verification: landing + workspace chrome render, no console errors, responsive widths, sticky footer, reduced motion
-- ☐ Final docs: README refresh (fix Tailwind badge 3→4), CONTRIBUTING.md, ADRs, before/after summary, commit list, exact command results
+- ☑ Clean `npm ci` — **PASS** (762 packages; postinstall ran `prisma generate`)
+- ☑ `npm run format:check` — **PASS** (all files; README + docs formatted)
+- ☑ `npm run lint` — **0 errors / 12 warnings** (all documented pre-existing app choices: 2× no-img on signed-URL media, 4× react-hooks incompatible-library notes, 1× location-assign in security panel, 5× others — baseline 14 minus the 2 fixed in P12)
+- ☑ `npm run typecheck` — **PASS** (0 errors; story prop regressions from P7 caught and fixed in `7f9616a`)
+- ☑ `npm test` — **1034/1034 PASS** (baseline 1023 + 2 token-contract + 9 storage-intents/retry)
+- ☑ `npm run build` — **PASS** (exit 0, 24/24 pages compiled, Turbopack, env warnings only)
+- ☑ `npm run build-storybook` — **PASS** (after `0181887` restored `public/` for staticDirs — the png removal had emptied it)
+- ☑ `npx tsx scripts/check-ui-tokens.ts` — **PASS** (every var resolves)
+- ☑ Route parity: public pages 200 + correct titles; `/dashboard` unauthenticated → 307 `/sign-in` (layout guard); `/maintenance` renders noindex; redirects table untouched. **Environment-limited:** the root 404 page could not be exercised — without credentials the proxy fails closed (unknown paths → sign-in, per design); noted honestly
+- ☑ Agent-browser: landing renders (h1, footer, real content), **no page errors**, console clean except sandbox-blocked Vercel analytics; **no horizontal overflow at 320 / 375 / 1280 / 1920**; fresh screenshots captured (`docs/revamp/screenshots/`)
+- ☑ Browser verification caught and fixed a real bug: title template doubled the product suffix on child-segment pages (`Sign in — SSC Insight · SSC Insight`) — `602c1f9`; all six public titles now compose correctly
+- ☑ README refreshed: Tailwind 4 badge, current design philosophy, verification command list, Project Documentation index, presign-intents migration note
+- ☑ CONTRIBUTING.md, ADRs 001–005, DESIGN.md, and the full docs set current
 
 ## Commit log (chronological)
 
@@ -166,7 +175,23 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 | —     | `4c53d47`           | `chore(git): reunify revamp line after storybook amend landed on main`   |
 | P7    | `7f9616a`           | `fix(storybook): align stories with component prop types`                |
 | —     | `449985c`           | `chore(tooling): exclude vendored skills directory from tsc and lint`    |
-| P8    | (next)              | `docs(routing): routing reference, parity refresh, P8 checklist`         |
+| P8    | `555e95e`           | `docs(routing): routing reference, parity refresh, P8 checklist`         |
+| P9    | `7a80a9c`           | `feat(database): canonical primaryDb export + data-and-storage ref`      |
+| —     | `bbec74f`           | `chore(lint): drop unused react imports left by the icon migration`      |
+| P10   | `8c2217c`           | `feat(storage): presign-intent reaper, S3 retry, operator runbook`       |
+| P11   | `fbe7e74`           | `docs(security): threat model, layered controls, residual risks`         |
+| P12   | `5edf2e6`           | `chore(cleanup): remove unreferenced landing pngs + sandbox artifacts`   |
+| P12   | `7a3661f`           | `refactor(styles): settings status colors on semantic tokens`            |
+| P12   | `528185a`           | `docs(design): rewrite DESIGN.md for the shipped token system`           |
+| P13   | `0181887`           | `fix(storybook): keep public/ present for staticDirs`                    |
+| P13   | `9d541f9`           | `docs(readme): tailwind 4 badge, design philosophy, doc index`           |
+| P13   | `602c1f9`           | `fix(metadata): strip embedded suffix that doubled under template`       |
+
+> Verification results (P13, exact): `npm ci` PASS · `format:check` PASS ·
+> `lint` 0 errors / 12 documented warnings · `typecheck` PASS · `test`
+> 1034/1034 · `build` PASS (24 pages) · `build-storybook` PASS · token gate
+> PASS · browser: no errors, no overflow 320–1920, titles compose, guard
+> redirects verified.
 
 > Environment note: an external process repeatedly moved HEAD to `main` during
 > the session. The storybook commit was amended on `main` (`26bc46f`) while the
