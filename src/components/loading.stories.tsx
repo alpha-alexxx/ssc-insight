@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Skeleton } from "@/components/skeleton";
-import { Spinner } from "@/components/spinner";
+import { Spinner as SpinnerGlyph } from "@/components/spinner";
 
 /**
  * Loading placeholders. The skeleton sheen uses the registry `ui-skeleton`
@@ -36,7 +36,7 @@ export const Skeletons: Story = {
 export const Spinner: Story = {
   render: () => (
     <div className="flex items-center gap-3">
-      <Spinner />
+      <SpinnerGlyph />
       <span className="text-sm text-muted-foreground">Checking the AI connection…</span>
     </div>
   ),
