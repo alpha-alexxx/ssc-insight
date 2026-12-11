@@ -5,7 +5,14 @@ import { PlainIcon } from "@/components/icon";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/button";
 import { Checkbox } from "@/components/checkbox";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { Textarea } from "@/components/textarea";
 import { EmptyState } from "@/components/empty-state";
 import { toast } from "@/components/toast-stack";
@@ -564,19 +571,26 @@ export function PlanDayView({
           onOpenChange={(open) => {
             if (!open) setMarkAllOpen(false);
           }}
-          title={`Mark all ${outstanding.length} ${
-            outstanding.length === 1 ? "assignment" : "assignments"
-          } done?`}
-          description={`Every outstanding assignment for Day ${current.day} gets its tick. You can untick any of them afterwards.`}
-          footer={
-            <>
+        >
+          <DialogContent size="md">
+            <DialogHeader>
+              <DialogTitle>
+                Mark all {outstanding.length}{" "}
+                {outstanding.length === 1 ? "assignment" : "assignments"} done?
+              </DialogTitle>
+              <DialogDescription>
+                Every outstanding assignment for Day {current.day} gets its tick. You can untick any
+                of them afterwards.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
               <Button variant="ghost" onClick={() => setMarkAllOpen(false)}>
                 Cancel
               </Button>
               <Button onClick={markAllDone}>Mark all done</Button>
-            </>
-          }
-        />
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

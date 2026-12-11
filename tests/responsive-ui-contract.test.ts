@@ -717,9 +717,9 @@ test("Task 5D1 route controls inherit shared target and control contracts", () =
 });
 
 test("Task 5D1 footers use their audited stacked and wrapping roles", () => {
-  /* Hairline rebuild: the overlays own their footers (the Dialog footer
-     prop), so the legacy action-row roles no longer appear in these
-     sources; the remaining footers are plain wrapping flex rows. */
+  /* House Dialog rebuild: every overlay owns its footer through the composed
+     <DialogFooter>, so no source builds its own action row. Where the footer
+     submits a form, the form owns both the body and the footer. */
   assert.equal(classTokenCount(myTasksViewSource, "action-row-stack"), 0);
   assert.equal(classTokenCount(myTasksViewSource, "action-row"), 0);
   assert.equal(classTokenCount(boardKanbanSource, "action-row"), 0);
@@ -728,26 +728,28 @@ test("Task 5D1 footers use their audited stacked and wrapping roles", () => {
     myTasksViewSource.indexOf("Move to Trash?"),
     myTasksViewSource.indexOf("</Dialog>", myTasksViewSource.indexOf("Move to Trash?")),
   );
-  assert.match(taskFooter, /footer=\{/);
+  assert.match(taskFooter, /<DialogFooter>/);
   assert.match(taskFooter, /variant="ghost"[\s\S]*?Cancel/);
 
   const rescheduleFooter = myTasksViewSource.slice(
     myTasksViewSource.indexOf("<DatePicker"),
     myTasksViewSource.indexOf("</form>"),
   );
-  assert.match(rescheduleFooter, /className="flex justify-end gap-2"/);
+  assert.match(rescheduleFooter, /<\/DialogBody>\s*<DialogFooter>/);
   assert.match(
     rescheduleFooter,
     /<Button[\s\S]*?variant="ghost"[\s\S]*?disabled=\{busy\}[\s\S]*?Cancel/,
   );
   assert.match(rescheduleFooter, /<Button disabled=\{busy \|\| !newDate\}>Reschedule<\/Button>/);
 
-  /* The AI dialog's discard guard lives in its own footer — never a nested
-     modal. */
+  /* The AI dialog's discard guard turns the dialog into its own confirm step:
+     the header asks and the footer answers — never a nested modal. */
   assert.ok(aiDialogSource.includes("Discard this unapplied draft?"));
   assert.ok(aiDialogSource.includes("Keep editing"));
   assert.ok(aiDialogSource.includes('variant="page"'));
-  assert.ok(aiDialogSource.includes('size="lg"'));
+  assert.match(aiDialogSource, /<DialogContent size="md">/);
+  assert.match(aiDialogSource, /<DialogHeader>[\s\S]*?Discard this unapplied draft\?/);
+  assert.match(aiDialogSource, /<DialogFooter>[\s\S]*?Keep editing[\s\S]*?Discard/);
 });
 
 test("Task 5D1 local folds query named containers", () => {

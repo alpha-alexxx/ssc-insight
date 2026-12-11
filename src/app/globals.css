@@ -942,3 +942,11 @@
 .animated-icon > svg {
   stroke-width: var(--icon-sw, 2);
 }
+
+@utility no-scrollbar {
+  scrollbar-width: none; /* Firefox 64+ */
+  -ms-overflow-style: none; /* legacy Edge / IE */
+  &::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, new Edge */
+  }
+}

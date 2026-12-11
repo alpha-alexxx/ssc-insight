@@ -5,7 +5,14 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/icon";
 import { Button } from "@/components/button";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { LiquidTabs } from "@/components/liquid-tabs";
 import { SettingsGuardProvider, useSettingsGuard } from "@/components/shared/settings-guard";
 import { pageEnter, saveBarSpring, tabSwap } from "./_lib/motion-presets";
@@ -490,22 +497,24 @@ function SettingsDiscardDialog() {
     SETTINGS_SECTIONS.find((s) => s.id === guard.pendingSection)?.label ?? "another section";
 
   return (
-    <Dialog
-      open={guard.confirming}
-      onOpenChange={(open) => !open && guard.cancelDiscard()}
-      title="Discard unsaved changes?"
-      size="sm"
-      description={`You have edits in this section that have not been saved. Moving to ${label} will discard them.`}
-      footer={
-        <>
+    <Dialog open={guard.confirming} onOpenChange={(open) => !open && guard.cancelDiscard()}>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>Discard unsaved changes?</DialogTitle>
+          <DialogDescription>
+            You have edits in this section that have not been saved. Moving to {label} will discard
+            them.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
           <Button variant="outline" onClick={guard.cancelDiscard}>
             Keep editing
           </Button>
           <Button variant="destructive" onClick={guard.confirmDiscard}>
             Discard and continue
           </Button>
-        </>
-      }
-    />
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

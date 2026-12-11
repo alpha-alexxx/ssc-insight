@@ -1,7 +1,16 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/button";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { Alert } from "@/components/alert";
 import { Dropzone, type DropzoneHandle } from "@/components/hyperblur/dropzone";
 import { BACKUP_MAX_BYTES } from "@/lib/backup";
@@ -114,54 +123,61 @@ export function SettingsRoute({
       <Dialog
         open={backup.replaceOpen && backup.preview !== null}
         onOpenChange={backup.setReplaceOpen}
-        title="Replace this account’s data?"
-        size="md"
-        description={`Signed in as ${userEmail || "the current account"}. This action cannot be undone from the app.`}
-        footer={({ close }) => (
-          <>
-            <Button variant="outline" size="sm" disabled={busy} onClick={() => close()}>
-              Cancel
-            </Button>
+      >
+        <DialogContent size="md">
+          <DialogHeader>
+            <DialogTitle>Replace this account’s data?</DialogTitle>
+            <DialogDescription>
+              Signed in as {userEmail || "the current account"}. This action cannot be undone from
+              the app.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            {backup.preview && (
+              <div className="space-y-3 text-sm">
+                <p>
+                  This permanently deletes{" "}
+                  <strong className="tabular-nums">{backup.preview.willDelete}</strong> existing
+                  mocks in this account and imports{" "}
+                  <strong className="tabular-nums">{backup.preview.importable}</strong> mocks from
+                  the backup.
+                </p>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Settings:{" "}
+                  {backup.applyTarget && backup.preview.settings.available
+                    ? backup.preview.settings.changed
+                      ? "apply the backup's exam scope and targets"
+                      : "same as the current scope"
+                    : "keep the current exam scope and targets"}
+                  .{" "}
+                  {backup.safetyDownloaded
+                    ? "A safety backup was downloaded."
+                    : "Download a safety backup first."}
+                </p>
+                <Alert
+                  tone="danger"
+                  title="Keep the downloaded safety backup until you have verified the imported data."
+                >
+                  This cannot be undone from the app. Your Trash is not affected.
+                </Alert>
+              </div>
+            )}
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline" disabled={busy}>
+                Cancel
+              </Button>
+            </DialogClose>
             <Button
               variant="destructive"
-              size="sm"
               disabled={busy || !backup.safetyDownloaded}
               onClick={() => void backup.commitImport(true)}
             >
               Replace account data
             </Button>
-          </>
-        )}
-      >
-        {backup.preview && (
-          <div className="space-y-3 text-sm">
-            <p>
-              This permanently deletes{" "}
-              <strong className="tabular-nums">{backup.preview.willDelete}</strong> existing mocks
-              in this account and imports{" "}
-              <strong className="tabular-nums">{backup.preview.importable}</strong> mocks from the
-              backup.
-            </p>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Settings:{" "}
-              {backup.applyTarget && backup.preview.settings.available
-                ? backup.preview.settings.changed
-                  ? "apply the backup's exam scope and targets"
-                  : "same as the current scope"
-                : "keep the current exam scope and targets"}
-              .{" "}
-              {backup.safetyDownloaded
-                ? "A safety backup was downloaded."
-                : "Download a safety backup first."}
-            </p>
-            <Alert
-              tone="danger"
-              title="Keep the downloaded safety backup until you have verified the imported data."
-            >
-              This cannot be undone from the app. Your Trash is not affected.
-            </Alert>
-          </div>
-        )}
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
     </>
   );

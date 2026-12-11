@@ -6,7 +6,16 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { DropdownMenu, type MenuEntry } from "@/components/dropdown-menu";
 import { useExamScope } from "@/components/exam-context";
 import { Icon, PlainIcon } from "@/components/icon";
@@ -494,52 +503,55 @@ export function SidebarUserMenu({
         onOpenChange={(next) => {
           if (!signingOut) setConfirmOpen(next);
         }}
-        title="Log out of workspace?"
-        description="You can sign back in any time to pick up right where you left off."
-        size="sm"
-        footer={({ close }) => (
-          <>
-            <Button variant="outline" size="sm" onClick={close} disabled={signingOut}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={signOut}
-              disabled={signingOut}
-              className="gap-2"
-            >
+      >
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Log out of workspace?</DialogTitle>
+            <DialogDescription>
+              You can sign back in any time to pick up right where you left off.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <div className="overflow-hidden rounded-xl border border-sidebar-border/80 bg-accent/40 shadow-2xs">
+              <div className="flex items-center gap-2.5 p-2.5">
+                <Avatar name={displayName} src={imageUrl || undefined} size="sm" status="online" />
+
+                <div className="grid min-w-0 flex-1 text-left">
+                  <span className="truncate text-[12px] font-semibold leading-tight text-foreground">
+                    {displayName}
+                  </span>
+                  <span className="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground">
+                    {displayEmail}
+                  </span>
+                </div>
+
+                <span className="shrink-0 rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-tight text-primary">
+                  Synced
+                </span>
+              </div>
+
+              <div className="h-px w-full bg-sidebar-border/70" aria-hidden="true" />
+
+              <div className="flex items-center gap-2 bg-background/50 px-2.5 py-2 text-[11px] text-muted-foreground">
+                <PlainIcon name="layers" size={14} tone="primary" />
+                <span className="truncate">
+                  Your study plan, mock history, and tasks stay saved.
+                </span>
+              </div>
+            </div>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline" disabled={signingOut}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button variant="destructive" onClick={signOut} disabled={signingOut} className="gap-2">
               <PlainIcon name="logout" size={14} tone="current" />
               <span>{signingOut ? "Signing out…" : "Log out"}</span>
             </Button>
-          </>
-        )}
-      >
-        <div className="overflow-hidden rounded-xl border border-sidebar-border/80 bg-accent/40 shadow-2xs">
-          <div className="flex items-center gap-2.5 p-2.5">
-            <Avatar name={displayName} src={imageUrl || undefined} size="sm" status="online" />
-
-            <div className="grid min-w-0 flex-1 text-left">
-              <span className="truncate text-[12px] font-semibold leading-tight text-foreground">
-                {displayName}
-              </span>
-              <span className="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground">
-                {displayEmail}
-              </span>
-            </div>
-
-            <span className="shrink-0 rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-tight text-primary">
-              Synced
-            </span>
-          </div>
-
-          <div className="h-px w-full bg-sidebar-border/70" aria-hidden="true" />
-
-          <div className="flex items-center gap-2 bg-background/50 px-2.5 py-2 text-[11px] text-muted-foreground">
-            <PlainIcon name="layers" size={14} tone="primary" />
-            <span className="truncate">Your study plan, mock history, and tasks stay saved.</span>
-          </div>
-        </div>
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
     </>
   );

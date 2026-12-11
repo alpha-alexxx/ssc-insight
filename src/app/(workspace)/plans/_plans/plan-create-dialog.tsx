@@ -2,7 +2,16 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/button";
 import { DatePicker } from "@/components/date-picker";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { Input } from "@/components/input";
 import { Select } from "@/components/select";
 import { subjectIds, SUBJECTS, type SubjectId } from "@/lib/domain";
@@ -91,73 +100,78 @@ export function PlanCreateDialog({
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title="New schedule"
-      description="A schedule of your own — separate from the study plan and from personal tasks."
-      size="md"
-      dismissible={!saving}
-      footer={({ close }) => (
-        <div className="flex w-full items-center justify-end gap-2">
-          <Button variant="ghost" size="sm" onClick={close} disabled={saving}>
-            Cancel
-          </Button>
-          <Button size="sm" loading={saving} onClick={() => void submit()}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent size="md" dismissible={!saving}>
+        <DialogHeader>
+          <DialogTitle>New schedule</DialogTitle>
+          <DialogDescription>
+            A schedule of your own — separate from the study plan and from personal tasks.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <div className="flex flex-col gap-4">
+            <Input
+              label="Schedule name"
+              value={title}
+              maxLength={PLAN_LIMITS.title}
+              onValueChange={setTitle}
+              error={error && !title.trim() ? error : undefined}
+              placeholder="November institute schedule"
+            />
+            <Input
+              label="First row"
+              value={itemTitle}
+              maxLength={PLAN_LIMITS.itemTitle}
+              onValueChange={setItemTitle}
+              error={error && title.trim() ? error : undefined}
+              placeholder="Quant sectional · 30 questions"
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <DatePicker
+                label="Date"
+                value={itemDate}
+                onValueChange={(value) => value && setItemDate(value)}
+              />
+              <Input
+                label="Start time"
+                type="time"
+                value={startMinute == null ? "" : timeOfDayShort(startMinute)}
+                onValueChange={(value) => {
+                  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+                  setStartMinute(match ? Number(match[1]) * 60 + Number(match[2]) : null);
+                }}
+                hint="Optional"
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Select
+                label="Kind"
+                options={kindOptions}
+                value={kind}
+                onValueChange={(value) => setKind(value as PlanKind)}
+              />
+              <Select
+                label="Subject"
+                options={subjectOptions}
+                value={subject ?? "none"}
+                onValueChange={(value) =>
+                  setSubject(value === "none" ? null : (value as SubjectId))
+                }
+              />
+            </div>
+          </div>
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="ghost" disabled={saving}>
+              Cancel
+            </Button>
+          </DialogClose>
+          <Button loading={saving} onClick={() => void submit()}>
             Create schedule
           </Button>
-        </div>
-      )}
-    >
-      <div className="flex flex-col gap-4 py-1">
-        <Input
-          label="Schedule name"
-          value={title}
-          maxLength={PLAN_LIMITS.title}
-          onValueChange={setTitle}
-          error={error && !title.trim() ? error : undefined}
-          placeholder="November institute schedule"
-        />
-        <Input
-          label="First row"
-          value={itemTitle}
-          maxLength={PLAN_LIMITS.itemTitle}
-          onValueChange={setItemTitle}
-          error={error && title.trim() ? error : undefined}
-          placeholder="Quant sectional · 30 questions"
-        />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <DatePicker
-            label="Date"
-            value={itemDate}
-            onValueChange={(value) => value && setItemDate(value)}
-          />
-          <Input
-            label="Start time"
-            type="time"
-            value={startMinute == null ? "" : timeOfDayShort(startMinute)}
-            onValueChange={(value) => {
-              const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
-              setStartMinute(match ? Number(match[1]) * 60 + Number(match[2]) : null);
-            }}
-            hint="Optional"
-          />
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Select
-            label="Kind"
-            options={kindOptions}
-            value={kind}
-            onValueChange={(value) => setKind(value as PlanKind)}
-          />
-          <Select
-            label="Subject"
-            options={subjectOptions}
-            value={subject ?? "none"}
-            onValueChange={(value) => setSubject(value === "none" ? null : (value as SubjectId))}
-          />
-        </div>
-      </div>
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }

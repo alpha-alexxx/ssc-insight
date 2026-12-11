@@ -3,7 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/button";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { DatePicker } from "@/components/date-picker";
 import { PageHeader } from "@/components/page-header";
 import { Icon, PlainIcon } from "@/components/icon";
@@ -866,10 +874,15 @@ export function MyTasksView() {
           onOpenChange={(open) => {
             if (!open && !busy) setConfirm(null);
           }}
-          title="Move to Trash?"
-          description={`“${confirm.task.title}” and its subtasks can be restored later from Trash.`}
-          footer={
-            <>
+        >
+          <DialogContent size="md">
+            <DialogHeader>
+              <DialogTitle>Move to Trash?</DialogTitle>
+              <DialogDescription>
+                “{confirm.task.title}” and its subtasks can be restored later from Trash.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
               <Button variant="ghost" disabled={busy} onClick={() => setConfirm(null)}>
                 Cancel
               </Button>
@@ -886,9 +899,9 @@ export function MyTasksView() {
               >
                 Move to Trash
               </Button>
-            </>
-          }
-        />
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
       {confirm && confirm.kind !== "task" && (
         <Dialog
@@ -896,18 +909,21 @@ export function MyTasksView() {
           onOpenChange={(open) => {
             if (!open && !busy) setConfirm(null);
           }}
-          title={
-            confirm.kind === "selected"
-              ? `Move ${confirm.count} ${confirm.count === 1 ? "task" : "tasks"} to Trash?`
-              : `Move all ${confirm.count} matching ${confirm.count === 1 ? "task" : "tasks"} to Trash?`
-          }
-          description={
-            confirm.kind === "selected"
-              ? "Selected tasks and their subtasks can be restored from Trash."
-              : "Applies to everything matching the current board, search, and filters — not just the loaded pages. You can restore them from Trash."
-          }
-          footer={
-            <>
+        >
+          <DialogContent size="md">
+            <DialogHeader>
+              <DialogTitle>
+                {confirm.kind === "selected"
+                  ? `Move ${confirm.count} ${confirm.count === 1 ? "task" : "tasks"} to Trash?`
+                  : `Move all ${confirm.count} matching ${confirm.count === 1 ? "task" : "tasks"} to Trash?`}
+              </DialogTitle>
+              <DialogDescription>
+                {confirm.kind === "selected"
+                  ? "Selected tasks and their subtasks can be restored from Trash."
+                  : "Applies to everything matching the current board, search, and filters — not just the loaded pages. You can restore them from Trash."}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
               <Button variant="ghost" disabled={busy} onClick={() => setConfirm(null)}>
                 Cancel
               </Button>
@@ -922,9 +938,9 @@ export function MyTasksView() {
               >
                 Move to Trash
               </Button>
-            </>
-          }
-        />
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
       {rescheduling && (
         <Dialog
@@ -932,48 +948,56 @@ export function MyTasksView() {
           onOpenChange={(open) => {
             if (!open && !busy) setRescheduling(null);
           }}
-          title={
-            rescheduling.mode === "bulk"
-              ? `Reschedule ${selectedOnPage.length} ${selectedOnPage.length === 1 ? "task" : "tasks"}`
-              : "Reschedule task"
-          }
-          description={
-            rescheduling.mode === "bulk"
-              ? "Every selected task moves to this date. Subtasks move with their tasks."
-              : `“${rescheduling.task.title}”. Subtasks move with this task.`
-          }
         >
-          <form
-            className="flex flex-col gap-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!newDate) return;
-              if (rescheduling.mode === "bulk") {
-                void bulkRescheduleApply();
-              } else {
-                const task = rescheduling.task;
-                setRescheduling(null);
-                void patchTask(task, { dueDate: newDate }, `Rescheduled to ${longDate(newDate)}`);
-              }
-            }}
-          >
-            <DatePicker
-              label="New date"
-              value={newDate || null}
-              onValueChange={(value) => setNewDate(value ?? "")}
-            />
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={busy}
-                onClick={() => setRescheduling(null)}
-              >
-                Cancel
-              </Button>
-              <Button disabled={busy || !newDate}>Reschedule</Button>
-            </div>
-          </form>
+          <DialogContent size="md">
+            <DialogHeader>
+              <DialogTitle>
+                {rescheduling.mode === "bulk"
+                  ? `Reschedule ${selectedOnPage.length} ${selectedOnPage.length === 1 ? "task" : "tasks"}`
+                  : "Reschedule task"}
+              </DialogTitle>
+              <DialogDescription>
+                {rescheduling.mode === "bulk"
+                  ? "Every selected task moves to this date. Subtasks move with their tasks."
+                  : `“${rescheduling.task.title}”. Subtasks move with this task.`}
+              </DialogDescription>
+            </DialogHeader>
+            {/* The form owns both regions, so the footer's button still submits it
+              while the body stays the one scroll region. */}
+            <form
+              className="flex min-h-0 flex-1 flex-col"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newDate) return;
+                if (rescheduling.mode === "bulk") {
+                  void bulkRescheduleApply();
+                } else {
+                  const task = rescheduling.task;
+                  setRescheduling(null);
+                  void patchTask(task, { dueDate: newDate }, `Rescheduled to ${longDate(newDate)}`);
+                }
+              }}
+            >
+              <DialogBody>
+                <DatePicker
+                  label="New date"
+                  value={newDate || null}
+                  onValueChange={(value) => setNewDate(value ?? "")}
+                />
+              </DialogBody>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => setRescheduling(null)}
+                >
+                  Cancel
+                </Button>
+                <Button disabled={busy || !newDate}>Reschedule</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
         </Dialog>
       )}
       <GroupsManagerDialog

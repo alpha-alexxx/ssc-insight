@@ -3,7 +3,16 @@ import { useMemo, useState } from "react";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { EmptyState } from "@/components/empty-state";
 import { PlainIcon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
@@ -311,18 +320,29 @@ export function PlansView({
         onOpenChange={(open) => {
           if (!open) setConfirm(null);
         }}
-        title="Delete this schedule?"
-        description="Its rows leave your calendar. This cannot be undone from the app."
-        size="sm"
-        dismissible={!deleting}
-        footer={({ close }) => (
-          <div className="flex w-full items-center justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={close} disabled={deleting}>
-              Keep it
-            </Button>
+      >
+        <DialogContent size="sm" dismissible={!deleting}>
+          <DialogHeader>
+            <DialogTitle>Delete this schedule?</DialogTitle>
+            <DialogDescription>
+              Its rows leave your calendar. This cannot be undone from the app.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <p className="text-[13px] text-muted-foreground">
+              {confirm
+                ? `“${confirm.title}” holds ${confirm.items.length} row${confirm.items.length === 1 ? "" : "s"}.`
+                : ""}
+            </p>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="ghost" disabled={deleting}>
+                Keep it
+              </Button>
+            </DialogClose>
             <Button
               variant="destructive"
-              size="sm"
               loading={deleting}
               onClick={async () => {
                 if (!confirm) return;
@@ -330,7 +350,7 @@ export function PlansView({
                 try {
                   await deletePlan(confirm.id);
                   toast.success("Schedule deleted", { description: confirm.title });
-                  close();
+                  setConfirm(null);
                 } catch (cause) {
                   toast.error("Couldn't delete the schedule", {
                     description: cause instanceof Error ? cause.message : undefined,
@@ -342,14 +362,8 @@ export function PlansView({
             >
               Delete schedule
             </Button>
-          </div>
-        )}
-      >
-        <p className="py-1 text-[13px] text-muted-foreground">
-          {confirm
-            ? `“${confirm.title}” holds ${confirm.items.length} row${confirm.items.length === 1 ? "" : "s"}.`
-            : ""}
-        </p>
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
     </div>
   );

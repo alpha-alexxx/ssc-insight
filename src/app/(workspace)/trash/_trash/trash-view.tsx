@@ -7,7 +7,16 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/badge";
 import { Button } from "@/components/button";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { DropdownMenu } from "@/components/dropdown-menu";
 import { EmptyState } from "@/components/empty-state";
 import { Pagination } from "@/components/pagination";
@@ -601,20 +610,84 @@ export function TrashView() {
         onOpenChange={(open) => {
           if (!open && !busy) setConfirm(null);
         }}
-        title={confirm?.mode === "empty" ? "Empty entire Trash?" : "Delete permanently?"}
-        size="sm"
-        description={
-          confirm?.mode === "empty"
-            ? "Every record currently in Trash will be erased immediately. Export a backup first if you might need any of them."
-            : "Selected records will be erased immediately instead of waiting for their expiration date."
-        }
-        footer={({ close }) => (
-          <>
-            <Button variant="outline" size="sm" disabled={busy} onClick={close}>
-              Cancel
-            </Button>
+      >
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>
+              {confirm?.mode === "empty" ? "Empty entire Trash?" : "Delete permanently?"}
+            </DialogTitle>
+            <DialogDescription>
+              {confirm?.mode === "empty"
+                ? "Every record currently in Trash will be erased immediately. Export a backup first if you might need any of them."
+                : "Selected records will be erased immediately instead of waiting for their expiration date."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            {confirm && (
+              <div className="overflow-hidden rounded-xl border border-border/80 bg-accent/40 shadow-2xs">
+                {/* Summary target row */}
+                <div className="flex items-center gap-2.5 p-2.5">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-border bg-background text-foreground shadow-2xs">
+                    <PlainIcon
+                      name={singleConfirmItem ? kindIconName(singleConfirmItem.kind) : "trash"}
+                      size={15}
+                      tone="primary"
+                    />
+                  </span>
+
+                  <div className="grid min-w-0 flex-1 text-left">
+                    <span className="truncate text-[12px] font-semibold leading-tight text-foreground">
+                      {confirm.mode === "empty"
+                        ? `All ${confirm.count} item${confirm.count === 1 ? "" : "s"} in Trash`
+                        : singleConfirmItem
+                          ? singleConfirmItem.title
+                          : `${confirm.items.length} selected record${confirm.items.length === 1 ? "" : "s"}`}
+                    </span>
+                    <span className="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground">
+                      {confirm.mode === "empty"
+                        ? "Mocks, tasks, custom exams, and groups"
+                        : singleConfirmItem
+                          ? TRASH_KIND_META[singleConfirmItem.kind].label
+                          : "Permanent removal from workspace"}
+                    </span>
+                  </div>
+
+                  <span className="shrink-0 rounded-md bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-tight text-warning">
+                    Irreversible
+                  </span>
+                </div>
+
+                {/* Ungrouped tasks warning when purging task groups */}
+                {confirm.mode === "purge" && confirm.ungrouped > 0 && (
+                  <>
+                    <div className="h-px w-full bg-border/70" aria-hidden="true" />
+                    <div className="flex items-center gap-2 bg-warning/10 px-2.5 py-2 text-[11px] font-medium text-warning">
+                      <PlainIcon name="layers" size={14} tone="current" />
+                      <span className="min-w-0 flex-1">
+                        {confirm.ungrouped} live task
+                        {confirm.ungrouped === 1 ? "" : "s"} will become ungrouped (tasks themselves
+                        are kept).
+                      </span>
+                    </div>
+                  </>
+                )}
+
+                {/* Hairline divider + permanent reassurance strip */}
+                <div className="h-px w-full bg-border/70" aria-hidden="true" />
+                <div className="flex items-center gap-2 bg-background/50 px-2.5 py-2 text-[11px] text-muted-foreground">
+                  <PlainIcon name="clock" size={14} tone="muted" />
+                  <span className="truncate">This action is immediate and cannot be undone.</span>
+                </div>
+              </div>
+            )}
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline" disabled={busy}>
+                Cancel
+              </Button>
+            </DialogClose>
             <Button
-              size="sm"
               variant="destructive"
               disabled={busy}
               className="gap-2"
@@ -633,66 +706,8 @@ export function TrashView() {
                     : "Delete permanently"}
               </span>
             </Button>
-          </>
-        )}
-      >
-        {confirm && (
-          <div className="overflow-hidden rounded-xl border border-border/80 bg-accent/40 shadow-2xs">
-            {/* Summary target row */}
-            <div className="flex items-center gap-2.5 p-2.5">
-              <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-border bg-background text-foreground shadow-2xs">
-                <PlainIcon
-                  name={singleConfirmItem ? kindIconName(singleConfirmItem.kind) : "trash"}
-                  size={15}
-                  tone="primary"
-                />
-              </span>
-
-              <div className="grid min-w-0 flex-1 text-left">
-                <span className="truncate text-[12px] font-semibold leading-tight text-foreground">
-                  {confirm.mode === "empty"
-                    ? `All ${confirm.count} item${confirm.count === 1 ? "" : "s"} in Trash`
-                    : singleConfirmItem
-                      ? singleConfirmItem.title
-                      : `${confirm.items.length} selected record${confirm.items.length === 1 ? "" : "s"}`}
-                </span>
-                <span className="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground">
-                  {confirm.mode === "empty"
-                    ? "Mocks, tasks, custom exams, and groups"
-                    : singleConfirmItem
-                      ? TRASH_KIND_META[singleConfirmItem.kind].label
-                      : "Permanent removal from workspace"}
-                </span>
-              </div>
-
-              <span className="shrink-0 rounded-md bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-tight text-warning">
-                Irreversible
-              </span>
-            </div>
-
-            {/* Ungrouped tasks warning when purging task groups */}
-            {confirm.mode === "purge" && confirm.ungrouped > 0 && (
-              <>
-                <div className="h-px w-full bg-border/70" aria-hidden="true" />
-                <div className="flex items-center gap-2 bg-warning/10 px-2.5 py-2 text-[11px] font-medium text-warning">
-                  <PlainIcon name="layers" size={14} tone="current" />
-                  <span className="min-w-0 flex-1">
-                    {confirm.ungrouped} live task
-                    {confirm.ungrouped === 1 ? "" : "s"} will become ungrouped (tasks themselves are
-                    kept).
-                  </span>
-                </div>
-              </>
-            )}
-
-            {/* Hairline divider + permanent reassurance strip */}
-            <div className="h-px w-full bg-border/70" aria-hidden="true" />
-            <div className="flex items-center gap-2 bg-background/50 px-2.5 py-2 text-[11px] text-muted-foreground">
-              <PlainIcon name="clock" size={14} tone="muted" />
-              <span className="truncate">This action is immediate and cannot be undone.</span>
-            </div>
-          </div>
-        )}
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
     </div>
   );

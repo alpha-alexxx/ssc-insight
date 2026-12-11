@@ -18,7 +18,16 @@ import {
   useResolveError,
 } from "@/components/shared/use-error-log-data";
 import { Alert } from "@/components/alert";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { Button } from "@/components/button";
 import { PlainIcon } from "@/components/icon";
 import { ErrorLogView } from "./error-log-view";
@@ -200,18 +209,38 @@ export function ErrorLogRoute({
 
       <Dialog
         open={!!deleteConfirm}
-        showTitle
         onOpenChange={(open) => {
           if (!open && !deleteMutation.isPending) setDeleteConfirm(null);
         }}
-        title="Delete error group?"
-        description="This permanently removes this group and its recorded occurrences. A future recurrence can create a new entry."
-        size="sm"
-        footer={({ close }) => (
-          <>
-            <Button variant="outline" disabled={deleteMutation.isPending} onClick={close}>
-              Cancel
-            </Button>
+      >
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Delete error group?</DialogTitle>
+            <DialogDescription>
+              This permanently removes this group and its recorded occurrences. A future recurrence
+              can create a new entry.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <div className="flex min-w-0 flex-col gap-4">
+              {deleteConfirm?.message && (
+                <p className="line-clamp-3 break-words rounded-[var(--radius-control)] bg-secondary px-3 py-2 text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]">
+                  {deleteConfirm.message}
+                </p>
+              )}
+              {deleteMutation.error && (
+                <Alert tone="danger" title="Couldn’t delete this error group">
+                  {deleteMutation.error.message} Your entry is still available. Try again or cancel.
+                </Alert>
+              )}
+            </div>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline" disabled={deleteMutation.isPending}>
+                Cancel
+              </Button>
+            </DialogClose>
             <Button
               variant="destructive"
               disabled={deleteMutation.isPending}
@@ -220,21 +249,8 @@ export function ErrorLogRoute({
               <PlainIcon name="trash" size={14} tone="current" />
               {deleteMutation.isPending ? "Deleting…" : "Delete group"}
             </Button>
-          </>
-        )}
-      >
-        <div className="flex min-w-0 flex-col gap-4">
-          {deleteConfirm?.message && (
-            <p className="line-clamp-3 break-words rounded-[var(--radius-control)] bg-secondary px-3 py-2 text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]">
-              {deleteConfirm.message}
-            </p>
-          )}
-          {deleteMutation.error && (
-            <Alert tone="danger" title="Couldn’t delete this error group">
-              {deleteMutation.error.message} Your entry is still available. Try again or cancel.
-            </Alert>
-          )}
-        </div>
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
     </>
   );

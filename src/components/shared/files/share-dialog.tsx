@@ -2,7 +2,15 @@
 
 import * as React from "react";
 import { Button } from "@/components/button";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { Icon } from "@/components/icon";
 import { LiveQR } from "@/components/live-qr";
 import { Spinner } from "@/components/spinner";
@@ -21,25 +29,30 @@ import {
 /**
  * Share one file by link.
  *
- * Sized to fit a laptop window without scrolling. One spacing scale runs
- * through the dialog — 16px from the edge, 12px between sections and inside
- * cards, 8px between siblings — and three type sizes (13 / 12 / 11).
+ * Sized to fit a laptop window without scrolling. The shell (header, body,
+ * footer) uses the dialog's own 24px gutters; inside the body one spacing
+ * scale runs through — 12px between sections and inside cards, 8px between
+ * siblings — and three type sizes (13 / 12 / 11).
  *
  * Every state shares one skeleton: the file row (which carries the link's
- * status as a badge), then a two-column card, then a hairline footer.
+ * status as a badge), then a two-column card, then a quiet line. The state's
+ * actions sit in the dialog footer, which stays mounted in every state.
  *
  *  - checking → the card holds a spinner
  *  - none     → controls on the left, a ghost QR on the right
  *  - live     → the link on the left, the real QR on the right
  *
- * The card keeps the same height across all three, so creating a link reads
- * as the card filling in rather than the dialog changing shape.
+ * The card and the footer keep their height across all three, so creating a
+ * link reads as the card filling in rather than the dialog changing shape.
  */
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 
-/** Height of the main card (padding + QR column); every state matches it. */
-const CARD_HEIGHT = "min-h-[166px]";
+/**
+ * Height of the main card; every state matches it. Phones hide the QR column,
+ * so there it only has to cover the controls.
+ */
+const CARD_HEIGHT = "min-h-[96px] sm:min-h-[166px]";
 
 /** The two-column card shared by the create and live states. */
 const CARD =
@@ -49,9 +62,8 @@ const CARD =
 const QR_COLUMN =
   "flex flex-col items-center justify-center gap-1.5 border-t border-border/60 pt-3 sm:border-l sm:border-t-0 sm:pl-3 sm:pt-0";
 
-/** The footer line under the card. Same height in both states. */
-const FOOTER =
-  "flex min-h-11 flex-col gap-2 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3";
+/** The quiet line under the card. Same height in both states. */
+const FOOTER = "flex min-h-11 flex-col justify-center border-t border-border/60 pt-3";
 
 const QR_SIZE = 104;
 
@@ -142,43 +154,86 @@ function ShareDialogBody({
         : "none";
   const errorMessage = error ?? share.error?.message ?? null;
 
+  const live = status === "live" ? share.share : null;
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Share file"
-      description="Anyone with the link can view this file. No account needed."
-      size="md"
-      bodyClassName="no-scrollbar p-4"
-    >
-      <div className="flex flex-col gap-3">
-        <FileSummary file={file} status={status} />
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent size="md">
+        <DialogHeader>
+          <DialogTitle>Share file</DialogTitle>
+          <DialogDescription>
+            Anyone with the link can view this file. No account needed.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <div className="flex flex-col gap-3">
+            <FileSummary file={file} status={status} />
 
-        {status === "checking" ? (
-          <LoadingState />
-        ) : status === "live" && share.share ? (
-          <LiveShareState
-            file={file}
-            url={share.share.url}
-            expiresAt={expiresAt}
-            copied={copied}
-            busy={share.busy}
-            onCopy={copy}
-            onRevoke={revoke}
-            onReplace={create}
-          />
-        ) : (
-          <CreateShareState
-            expired={status === "expired"}
-            expiry={expiry}
-            busy={share.busy}
-            onExpiryChange={setExpiry}
-            onCreate={create}
-          />
-        )}
+            {status === "checking" ? (
+              <LoadingState />
+            ) : live ? (
+              <LiveShareState
+                file={file}
+                url={live.url}
+                expiresAt={expiresAt}
+                copied={copied}
+                onCopy={copy}
+              />
+            ) : (
+              <CreateShareState
+                expired={status === "expired"}
+                expiry={expiry}
+                busy={share.busy}
+                onExpiryChange={setExpiry}
+              />
+            )}
 
-        {errorMessage ? <ErrorNote message={errorMessage} /> : null}
-      </div>
+            {errorMessage ? <ErrorNote message={errorMessage} /> : null}
+          </div>
+        </DialogBody>
+        {/* Mounted in every state, so the dialog keeps its shape while the
+            card fills in. */}
+        <DialogFooter>
+          {status === "checking" ? (
+            <Button type="button" loading>
+              Checking…
+            </Button>
+          ) : live ? (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                icon={<Icon name="trash" size={13} />}
+                disabled={share.busy}
+                onClick={() => void revoke()}
+                className={cn("text-destructive hover:text-destructive", FOCUS)}
+              >
+                Revoke
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                icon={<Icon name="refresh" size={13} />}
+                loading={share.busy}
+                disabled={share.busy}
+                onClick={() => void create()}
+                className={cn("min-w-[112px]", FOCUS)}
+              >
+                Replace
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              icon={<Icon name="share" size={14} />}
+              loading={share.busy}
+              onClick={() => void create()}
+            >
+              {status === "expired" ? "Create new link" : "Create share link"}
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }
@@ -284,19 +339,13 @@ function LiveShareState({
   url,
   expiresAt,
   copied,
-  busy,
   onCopy,
-  onRevoke,
-  onReplace,
 }: {
   file: CloudFileView;
   url: string;
   expiresAt: Date | null;
   copied: boolean;
-  busy: boolean;
   onCopy: (url: string) => Promise<void>;
-  onRevoke: () => Promise<void>;
-  onReplace: () => Promise<void>;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -326,38 +375,11 @@ function LiveShareState({
         </div>
       </div>
 
-      {/* The quiet verbs: explanation left, actions right. */}
+      {/* What Replace does, on the line the create state uses for its facts. */}
       <div className={FOOTER}>
         <p className="text-[11px] leading-4 text-muted-foreground">
           Replacing issues a new address and disables this one.
         </p>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={busy}
-            onClick={() => void onRevoke()}
-            className={cn("text-destructive hover:text-destructive", FOCUS)}
-          >
-            <Icon name="trash" size={13} />
-            Revoke
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            disabled={busy}
-            onClick={() => void onReplace()}
-            className="min-w-[104px] justify-center"
-          >
-            {busy ? (
-              <Spinner size="sm" label="Replacing link" />
-            ) : (
-              <Icon name="refresh" size={13} />
-            )}
-            {busy ? "Replacing…" : "Replace"}
-          </Button>
-        </div>
       </div>
     </div>
   );
@@ -408,13 +430,11 @@ function CreateShareState({
   expiry,
   busy,
   onExpiryChange,
-  onCreate,
 }: {
   expired: boolean;
   expiry: ShareExpiryId;
   busy: boolean;
   onExpiryChange: (expiry: ShareExpiryId) => void;
-  onCreate: () => Promise<void>;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -471,20 +491,6 @@ function CreateShareState({
               })}
             </div>
           </fieldset>
-
-          <Button
-            type="button"
-            disabled={busy}
-            onClick={() => void onCreate()}
-            className="h-9 w-full justify-center"
-          >
-            {busy ? (
-              <Spinner size="sm" label="Creating share link" />
-            ) : (
-              <Icon name="share" size={14} />
-            )}
-            {busy ? "Creating link…" : expired ? "Create new link" : "Create share link"}
-          </Button>
         </div>
 
         {/* Hidden on phones — there it's decoration, not information. */}
@@ -496,8 +502,8 @@ function CreateShareState({
         </div>
       </div>
 
-      {/* What the recipient gets, on the same line the live state uses
-          for its actions. */}
+      {/* What the recipient gets, on the line the live state uses for its
+          note on Replace. */}
       <div className={FOOTER}>
         <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] leading-4 text-muted-foreground">
           {["View only", "No account needed", "Revoke anytime"].map((item) => (
