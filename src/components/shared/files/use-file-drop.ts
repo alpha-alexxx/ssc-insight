@@ -27,8 +27,7 @@ export function useFileDrop(
   const depth = React.useRef(0);
   const [dragging, setDragging] = React.useState(false);
 
-  const isFileDrag = (event: React.DragEvent) =>
-    event.dataTransfer.types.includes("Files");
+  const isFileDrag = (event: React.DragEvent) => event.dataTransfer.types.includes("Files");
 
   const onDragEnter = React.useCallback(
     (event: React.DragEvent) => {

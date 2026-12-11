@@ -15,9 +15,7 @@ const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.
 
 /** Source with comments removed — these checks are about code, not prose. */
 function code(text: string) {
-  return text
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "");
+  return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 }
 
 const hero = source("src/components/landing/hero.tsx");

@@ -157,14 +157,7 @@ export const FACTORS = [
   "Rest",
   "Weather",
 ];
-export const COLORS = [
-  "#A65236",
-  "#536C8A",
-  "#65805B",
-  "#78608C",
-  "#A4586C",
-  "#5C6069",
-];
+export const COLORS = ["#A65236", "#536C8A", "#65805B", "#78608C", "#A4586C", "#5C6069"];
 export const COLOR_NAMES: Record<string, string> = {
   "#A65236": "Terracotta",
   "#536C8A": "Blue",

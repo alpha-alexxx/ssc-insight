@@ -45,19 +45,12 @@ function DetailLoading() {
   );
 }
 
-function DetailFailure({
-  notFound,
-  error,
-}: {
-  notFound: boolean;
-  error: unknown;
-}) {
-  const message =
-    notFound
-      ? "This error group is no longer available. It may have been deleted or is no longer visible to this account."
-      : error instanceof ApiError
-        ? error.message
-        : "The error details could not be loaded right now.";
+function DetailFailure({ notFound, error }: { notFound: boolean; error: unknown }) {
+  const message = notFound
+    ? "This error group is no longer available. It may have been deleted or is no longer visible to this account."
+    : error instanceof ApiError
+      ? error.message
+      : "The error details could not be loaded right now.";
 
   return (
     <div
@@ -89,16 +82,9 @@ export function ErrorDetailDialog({
   mutationError = null,
 }: ErrorDetailDialogProps) {
   const detailQuery = useErrorLogDetail(errorId);
-  const {
-    data: row,
-    error,
-    isLoading,
-    isFetching,
-    refetch,
-  } = detailQuery;
+  const { data: row, error, isLoading, isFetching, refetch } = detailQuery;
   const notFound =
-    error instanceof ApiError &&
-    (error.status === 404 || error.code === "NOT_FOUND");
+    error instanceof ApiError && (error.status === 404 || error.code === "NOT_FOUND");
   const hasFailure = Boolean(error) || (!isLoading && !row);
 
   return (
@@ -116,11 +102,7 @@ export function ErrorDetailDialog({
         if (!row) {
           return (
             <>
-              <Button
-                variant="outline"
-                onClick={close}
-                className="min-h-11 sm:min-h-9"
-              >
+              <Button variant="outline" onClick={close} className="min-h-11 sm:min-h-9">
                 Close
               </Button>
               <Button
@@ -244,15 +226,11 @@ export function ErrorDetailDialog({
                 )}
               </Fact>
               <Fact label="Occurrences">
-                <span className="tabular-nums">
-                  {row.occurrenceCount.toLocaleString("en-IN")}
-                </span>
+                <span className="tabular-nums">{row.occurrenceCount.toLocaleString("en-IN")}</span>
               </Fact>
               <Fact label="First seen">{formatDate(row.firstSeenAt)}</Fact>
               <Fact label="Last seen">{formatDate(row.lastSeenAt)}</Fact>
-              <Fact label="Resolved at">
-                {row.resolvedAt ? formatDate(row.resolvedAt) : "—"}
-              </Fact>
+              <Fact label="Resolved at">{row.resolvedAt ? formatDate(row.resolvedAt) : "—"}</Fact>
             </dl>
           </section>
 
@@ -304,9 +282,7 @@ export function ErrorDetailDialog({
                     </Fact>
                     <Fact label="User agent">
                       {row.userAgent ? (
-                        <span className="text-[12px] text-muted-foreground">
-                          {row.userAgent}
-                        </span>
+                        <span className="text-[12px] text-muted-foreground">{row.userAgent}</span>
                       ) : (
                         "—"
                       )}

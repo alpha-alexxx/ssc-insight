@@ -189,10 +189,7 @@ function GuardNotice({ tone, checking = false, onRetry }: GuardNoticeProps) {
       ];
 
   return (
-    <main
-      aria-busy={!blocked}
-      className="min-h-dvh w-full bg-background px-5 py-12 md:py-20"
-    >
+    <main aria-busy={!blocked} className="min-h-dvh w-full bg-background px-5 py-12 md:py-20">
       <article className="mx-auto w-full max-w-2xl">
         {/* Masthead — wordmark + tone tag, then a rule. */}
         <header>
@@ -216,10 +213,7 @@ function GuardNotice({ tone, checking = false, onRetry }: GuardNoticeProps) {
               {statusLabel}
             </span>
           </div>
-          <div
-            aria-hidden
-            className={`h-[2px] ${blocked ? "bg-destructive" : "bg-primary"}`}
-          />
+          <div aria-hidden className={`h-[2px] ${blocked ? "bg-destructive" : "bg-primary"}`} />
         </header>
 
         {/* Body */}
@@ -278,9 +272,7 @@ function GuardLedgerRow({ row, index }: { row: GuardRow; index: number }) {
         aria-hidden
         className="min-w-4 flex-1 -translate-y-[0.15em] border-b border-dotted border-border"
       />
-      <span
-        className={`shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] ${tone}`}
-      >
+      <span className={`shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] ${tone}`}>
         {row.value}
       </span>
     </li>

@@ -10,13 +10,9 @@ export const todoDraftRequestSchema = z
     date: z.iso.date().optional(),
     endDate: z.iso.date().optional(),
   })
-  .refine(
-    (value) =>
-      !value.endDate || Boolean(value.date && value.endDate >= value.date),
-    {
-      message: "Choose a valid start and end date.",
-    },
-  );
+  .refine((value) => !value.endDate || Boolean(value.date && value.endDate >= value.date), {
+    message: "Choose a valid start and end date.",
+  });
 
 export const todoProposalSchema = z
   .object({
@@ -53,31 +49,21 @@ export function parseTodoProposals(
     if (operation.type !== "create") {
       if (known.get(operation.id) !== operation.version)
         throw new Error("Unknown or stale todo target");
-      if (used.has(operation.id))
-        throw new Error("Only one change per existing todo is allowed");
+      if (used.has(operation.id)) throw new Error("Only one change per existing todo is allowed");
       used.add(operation.id);
     }
     const data = operation.data;
-    if (
-      data?.dueDate &&
-      dates &&
-      (data.dueDate < dates.start || data.dueDate > dates.end)
-    ) {
+    if (data?.dueDate && dates && (data.dueDate < dates.start || data.dueDate > dates.end)) {
       throw new Error("Proposed date is outside the user-approved interval");
     }
-    if (data?.groupId && !groups.includes(data.groupId))
-      throw new Error("Unknown group target");
-    if (
-      data?.subtasks &&
-      new Set(data.subtasks.map((s) => s.id)).size !== data.subtasks.length
-    )
+    if (data?.groupId && !groups.includes(data.groupId)) throw new Error("Unknown group target");
+    if (data?.subtasks && new Set(data.subtasks.map((s) => s.id)).size !== data.subtasks.length)
       throw new Error("Subtask IDs must be unique");
   }
   return proposal;
 }
 
-export const TODO_DATE_QUESTION =
-  "Which date or date range should these todos use?";
+export const TODO_DATE_QUESTION = "Which date or date range should these todos use?";
 
 export function todoDraftMessages(
   prompt: string,

@@ -43,13 +43,9 @@ const components: Components = {
     </h5>
   ),
   p: ({ children }) => (
-    <p className="text-[14px] leading-[1.65] text-pretty break-words">
-      {children}
-    </p>
+    <p className="text-[14px] leading-[1.65] text-pretty break-words">{children}</p>
   ),
-  strong: ({ children }) => (
-    <strong className="font-semibold text-foreground">{children}</strong>
-  ),
+  strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
   em: ({ children }) => <em className="italic">{children}</em>,
   ul: ({ children }) => (
     <ul className="list-disc space-y-1.5 pl-4 text-foreground marker:text-muted-foreground/60 sm:pl-5">
@@ -111,10 +107,7 @@ const components: Components = {
     </th>
   ),
   td: ({ children, style }) => (
-    <td
-      style={style}
-      className="border-t border-border px-3 py-2 align-top text-foreground"
-    >
+    <td style={style} className="border-t border-border px-3 py-2 align-top text-foreground">
       {children}
     </td>
   ),
@@ -132,22 +125,12 @@ const components: Components = {
   ),
   pre: ({ children }) => {
     const child = React.Children.toArray(children)[0] as
-      | React.ReactElement<{ className?: string; children?: React.ReactNode }>
-      | undefined;
+      React.ReactElement<{ className?: string; children?: React.ReactNode }> | undefined;
     const raw = child?.props?.children;
-    const code = (
-      Array.isArray(raw) ? raw.join("") : String(raw ?? "")
-    ).replace(/\n$/, "");
-    const language = /language-([\w-]+)/.exec(
-      child?.props?.className ?? "",
-    )?.[1];
+    const code = (Array.isArray(raw) ? raw.join("") : String(raw ?? "")).replace(/\n$/, "");
+    const language = /language-([\w-]+)/.exec(child?.props?.className ?? "")?.[1];
     return (
-      <CodeBlock
-        code={code}
-        language={language}
-        collapseAfter={22}
-        className="my-0.5 max-w-full"
-      />
+      <CodeBlock code={code} language={language} collapseAfter={22} className="my-0.5 max-w-full" />
     );
   },
 };
@@ -161,11 +144,7 @@ const CARET =
 /** The class string that goes on `StreamingText` to turn the caret on. */
 export const markdownColumnClass = CARET;
 
-export const AskMarkdown = React.memo(function AskMarkdown({
-  content,
-}: {
-  content: string;
-}) {
+export const AskMarkdown = React.memo(function AskMarkdown({ content }: { content: string }) {
   return (
     <Markdown remarkPlugins={plugins} components={components}>
       {content}

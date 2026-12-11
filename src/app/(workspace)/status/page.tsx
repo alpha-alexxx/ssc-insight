@@ -8,6 +8,9 @@ import { StatusRoute } from "./_status/status-route";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "API status" };
+
 /**
  * `/status` — the API status panel, served as a Server Component.
  *

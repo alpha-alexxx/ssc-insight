@@ -1,9 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  analyticsKeys,
-  serializeAnalyticsParams,
-} from "../src/lib/queries/analytics";
+import { analyticsKeys, serializeAnalyticsParams } from "../src/lib/queries/analytics";
 import type { Filters } from "../src/lib/domain";
 
 /**
@@ -18,11 +15,7 @@ import type { Filters } from "../src/lib/domain";
 
 test("the key is derived from the request string", () => {
   const params = serializeAnalyticsParams("all", {});
-  assert.deepEqual(analyticsKeys.request(params), [
-    "analytics",
-    "request",
-    params,
-  ]);
+  assert.deepEqual(analyticsKeys.request(params), ["analytics", "request", params]);
 });
 
 test("filters the request ignores do not fragment the cache", () => {
@@ -34,10 +27,7 @@ test("filters the request ignores do not fragment the cache", () => {
     search: "mock",
   };
   // type/subject/search belong to the paged lists, not to analytics.
-  assert.equal(
-    serializeAnalyticsParams("all", a),
-    serializeAnalyticsParams("all", b),
-  );
+  assert.equal(serializeAnalyticsParams("all", a), serializeAnalyticsParams("all", b));
 });
 
 test("filters the request honours do fragment it", () => {
@@ -66,10 +56,7 @@ test("the multi-check platform list joins sorted into the request", () => {
     serializeAnalyticsParams("all", { platform: ["RBE", "Testbook"] }),
   );
   // An empty list filters nothing and stays out of the request.
-  assert.equal(
-    serializeAnalyticsParams("all", { platform: [] }),
-    "view=all",
-  );
+  assert.equal(serializeAnalyticsParams("all", { platform: [] }), "view=all");
 });
 
 test("scope always distinguishes requests — one mock, four readings", () => {
@@ -92,10 +79,7 @@ test("equal filters serialize byte-identically regardless of key order", () => {
     from: "2026-10-01",
     platform: ["RBE"],
   };
-  assert.equal(
-    serializeAnalyticsParams("subject", a),
-    serializeAnalyticsParams("subject", b),
-  );
+  assert.equal(serializeAnalyticsParams("subject", a), serializeAnalyticsParams("subject", b));
 });
 
 test("an explicit all/exam-id never reaches the request", () => {

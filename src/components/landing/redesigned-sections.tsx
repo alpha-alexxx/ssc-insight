@@ -12,11 +12,35 @@ import { NoiseField } from "@/components/aicanvas/noise-field";
 import { PlainIcon, type IconName } from "@/components/icon";
 import type { LandingPlanData } from "./plan-facts";
 import type { LandingSectionData } from "./section-data";
-import { DevicePreview, PlanCoachTile, PlanDayTile, PlanPhaseTile, PlanScheduleTile, PlanWorkloadTile, ScopeScene, ScopeSceneThumbnail } from "./previews";
+import {
+  DevicePreview,
+  PlanCoachTile,
+  PlanDayTile,
+  PlanPhaseTile,
+  PlanScheduleTile,
+  PlanWorkloadTile,
+  ScopeScene,
+  ScopeSceneThumbnail,
+} from "./previews";
 
 /** Client islands own ReactNode previews; the landing page stays a server tree. */
-export function RedesignedSections({ data, plan }: { data: LandingSectionData; plan: LandingPlanData }) {
-  const orbitIcons: IconName[] = ["dashboard", "layers", "compare", "calendar", "book", "check", "download", "sparkles"];
+export function RedesignedSections({
+  data,
+  plan,
+}: {
+  data: LandingSectionData;
+  plan: LandingPlanData;
+}) {
+  const orbitIcons: IconName[] = [
+    "dashboard",
+    "layers",
+    "compare",
+    "calendar",
+    "book",
+    "check",
+    "download",
+    "sparkles",
+  ];
   return (
     <>
       <ShowcaseDeviceGallery
@@ -43,9 +67,13 @@ export function RedesignedSections({ data, plan }: { data: LandingSectionData; p
             subtitle="Switch the projection, never the saved attempt. Every miniature and stage uses the tracker's own sample analytics."
             items={[...data.features]}
             accent="var(--primary)"
-            renderScene={(scene, context) => context === "mini"
-              ? <ScopeSceneThumbnail scene={scene} data={data.scopePreviews[scene]} />
-              : <ScopeScene data={data.scopePreviews[scene]} />}
+            renderScene={(scene, context) =>
+              context === "mini" ? (
+                <ScopeSceneThumbnail scene={scene} data={data.scopePreviews[scene]} />
+              ) : (
+                <ScopeScene data={data.scopePreviews[scene]} />
+              )
+            }
           />
         </div>
       </div>
@@ -59,11 +87,36 @@ export function RedesignedSections({ data, plan }: { data: LandingSectionData; p
             subtitle="Real plan rows, dated assignments, four daily habits and the sample full-mock trend—without turning study work into fake live activity."
             accent="var(--primary)"
             tiles={[
-              { id: "trend", title: "The full-mock trend", eyebrow: "Performance", children: <PlanScheduleTile /> },
-              { id: "phases", title: `${plan.days.length} days, three phases`, eyebrow: "Schedule", children: <PlanPhaseTile plan={plan} /> },
-              { id: "day", title: "Every day opens into work", eyebrow: `Day ${plan.sampleDay.day}`, children: <PlanDayTile plan={plan} /> },
-              { id: "workload", title: `${plan.taskCount} scheduled tasks`, eyebrow: "Workload", children: <PlanWorkloadTile plan={plan} /> },
-              { id: "coach", title: "A second reading, if you want one", eyebrow: "Optional · read-only AI", children: <PlanCoachTile /> },
+              {
+                id: "trend",
+                title: "The full-mock trend",
+                eyebrow: "Performance",
+                children: <PlanScheduleTile />,
+              },
+              {
+                id: "phases",
+                title: `${plan.days.length} days, three phases`,
+                eyebrow: "Schedule",
+                children: <PlanPhaseTile plan={plan} />,
+              },
+              {
+                id: "day",
+                title: "Every day opens into work",
+                eyebrow: `Day ${plan.sampleDay.day}`,
+                children: <PlanDayTile plan={plan} />,
+              },
+              {
+                id: "workload",
+                title: `${plan.taskCount} scheduled tasks`,
+                eyebrow: "Workload",
+                children: <PlanWorkloadTile plan={plan} />,
+              },
+              {
+                id: "coach",
+                title: "A second reading, if you want one",
+                eyebrow: "Optional · read-only AI",
+                children: <PlanCoachTile />,
+              },
             ]}
           />
         </div>
@@ -73,7 +126,10 @@ export function RedesignedSections({ data, plan }: { data: LandingSectionData; p
         eyebrow="04 · One connected workspace"
         title="The plan, the ledger and the way out, in one orbit."
         subtitle="Every chip names a real product capability. Nothing here is an integration your account does not have."
-        items={data.orbitItems.map((item, index) => ({ ...item, icon: <PlainIcon name={orbitIcons[index] ?? "check"} size={20} tone="current" /> }))}
+        items={data.orbitItems.map((item, index) => ({
+          ...item,
+          icon: <PlainIcon name={orbitIcons[index] ?? "check"} size={20} tone="current" />,
+        }))}
         captions={[...data.orbitCaptions]}
         primaryCta={{ label: "See the workspace", href: "#workspace" }}
         secondaryCta={{ label: "Start for free", href: "/sign-up" }}
@@ -113,7 +169,6 @@ export function RedesignedSections({ data, plan }: { data: LandingSectionData; p
         columns={4}
         speed={56}
       />
-
     </>
   );
 }

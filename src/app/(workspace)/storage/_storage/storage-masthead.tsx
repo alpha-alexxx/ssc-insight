@@ -77,9 +77,7 @@ export function StorageMasthead({
             <span>private bucket</span>
           </div>
         </div>
-        {actions ? (
-          <div className="flex shrink-0 items-center gap-2">{actions}</div>
-        ) : null}
+        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
       </div>
 
       <div className="mt-5">
@@ -89,9 +87,7 @@ export function StorageMasthead({
           radius="rounded"
           options={VIEW_OPTIONS}
           value={active}
-          onValueChange={(next) =>
-            onViewChange(next as "overview" | "all" | "recent")
-          }
+          onValueChange={(next) => onViewChange(next as "overview" | "all" | "recent")}
         />
       </div>
     </header>

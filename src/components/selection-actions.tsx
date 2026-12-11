@@ -43,7 +43,10 @@ export interface SelectionRequest {
 /** The rewrite, whole or streamed. Return nothing for actions handled elsewhere (e.g. Explain opening a chat). */
 export type SelectionResult = string | AsyncIterable<string> | Promise<string | void> | void;
 
-export interface SelectionActionsProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "children"> {
+export interface SelectionActionsProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "children"
+> {
   value: string;
   onValueChange: (value: string) => void;
   /** Always visible. */
@@ -55,7 +58,14 @@ export interface SelectionActionsProps extends Omit<React.HTMLAttributes<HTMLDiv
 }
 
 type Mode = "idle" | "thinking" | "streaming" | "result" | "error";
-type Edit = { start: number; end: number; original: string; id: string; label: string; instruction?: string };
+type Edit = {
+  start: number;
+  end: number;
+  original: string;
+  id: string;
+  label: string;
+  instruction?: string;
+};
 
 const EASE = "cubic-bezier(0.23,1,0.32,1)";
 const GLIDE = "cubic-bezier(0.77,0,0.175,1)";
@@ -70,10 +80,13 @@ const SHIMMER =
 
 // The Highlight API is newer than some TypeScript DOM libs; reach it through guarded casts.
 type Registry = { set(name: string, highlight: unknown): void; delete(name: string): void };
-const registry = () => (typeof CSS !== "undefined" ? (CSS as unknown as { highlights?: Registry }).highlights : undefined);
-const HighlightClass = () => (globalThis as unknown as { Highlight?: new (...ranges: Range[]) => unknown }).Highlight;
+const registry = () =>
+  typeof CSS !== "undefined" ? (CSS as unknown as { highlights?: Registry }).highlights : undefined;
+const HighlightClass = () =>
+  (globalThis as unknown as { Highlight?: new (...ranges: Range[]) => unknown }).Highlight;
 
-const isAsyncIterable = (x: unknown): x is AsyncIterable<string> => typeof x === "object" && x !== null && Symbol.asyncIterator in x;
+const isAsyncIterable = (x: unknown): x is AsyncIterable<string> =>
+  typeof x === "object" && x !== null && Symbol.asyncIterator in x;
 
 /** Characters from the start of root to (node, offset). */
 function offsetIn(root: Node, node: Node, offset: number) {
@@ -90,7 +103,11 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** A row that folds to zero width. Its natural width is measured so the fold animates exactly. */
 function Fold({
@@ -127,10 +144,15 @@ function Fold({
         maxWidth: open ? width : 0,
         opacity: open ? 1 : 0,
         transform: open ? "none" : "translateX(-6px)",
-        transition: reduced ? "none" : `max-width 400ms ${EASE}, opacity 300ms ${EASE}, transform 400ms ${EASE}`,
+        transition: reduced
+          ? "none"
+          : `max-width 400ms ${EASE}, opacity 300ms ${EASE}, transform 400ms ${EASE}`,
       }}
     >
-      <div ref={inner} className={`flex w-max shrink-0 items-center gap-0.5 ${gap ? "pl-0.5" : ""}`}>
+      <div
+        ref={inner}
+        className={`flex w-max shrink-0 items-center gap-0.5 ${gap ? "pl-0.5" : ""}`}
+      >
         {children}
       </div>
     </div>
@@ -190,7 +212,8 @@ export function SelectionActions({
   };
 
   const report = React.useMemo(() => {
-    const make = (key: string) => (n: number) => setWidths((w) => (w[key] === n ? w : { ...w, [key]: n }));
+    const make = (key: string) => (n: number) =>
+      setWidths((w) => (w[key] === n ? w : { ...w, [key]: n }));
     return { primary: make("primary"), more: make("more"), tail: make("tail"), send: make("send") };
   }, []);
 
@@ -249,7 +272,14 @@ export function SelectionActions({
     const node = text?.firstChild;
     const selection = window.getSelection();
     const range = selection && selection.rangeCount ? selection.getRangeAt(0) : null;
-    if (!text || !node || !range || range.collapsed || !text.contains(range.startContainer) || !text.contains(range.endContainer)) {
+    if (
+      !text ||
+      !node ||
+      !range ||
+      range.collapsed ||
+      !text.contains(range.startContainer) ||
+      !text.contains(range.endContainer)
+    ) {
       if (openRef.current) close();
       return;
     }
@@ -338,7 +368,13 @@ export function SelectionActions({
   const start = (id: string, label: string, instruction?: string) => {
     const sel = selRef.current;
     if (!sel) return;
-    execute({ ...sel, original: valueRef.current.slice(sel.start, sel.end), id, label, instruction });
+    execute({
+      ...sel,
+      original: valueRef.current.slice(sel.start, sel.end),
+      id,
+      label,
+      instruction,
+    });
   };
 
   const keep = () => {
@@ -391,7 +427,8 @@ export function SelectionActions({
       else handlers.current.close();
     };
     const onDown = (e: PointerEvent) => {
-      if (!editRef.current && !rootRef.current?.contains(e.target as Node)) handlers.current.close();
+      if (!editRef.current && !rootRef.current?.contains(e.target as Node))
+        handlers.current.close();
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown);
@@ -448,18 +485,26 @@ export function SelectionActions({
     const previous = lastWidth.current;
     // The new content rises out of a light blur as the bar takes its width (progress → Keep, actions → progress…).
     const busyBoth = (m: Mode) => m === "thinking" || m === "streaming";
-    if (previousMode.current !== mode && previous && !reduced && !(busyBoth(previousMode.current) && busyBoth(mode))) {
+    if (
+      previousMode.current !== mode &&
+      previous &&
+      !reduced &&
+      !(busyBoth(previousMode.current) && busyBoth(mode))
+    ) {
       content.animate(
         [
           { opacity: 0, filter: "blur(4px)" },
           { opacity: 1, filter: "blur(0px)" },
         ],
-        { duration: 300, easing: "cubic-bezier(0.16,1,0.3,1)", delay: 60, fill: "backwards" }
+        { duration: 300, easing: "cubic-bezier(0.16,1,0.3,1)", delay: 60, fill: "backwards" },
       );
     }
     if (previousMode.current !== mode && previous && Math.abs(next - previous) > 1 && !reduced) {
       widthAnimation.current?.cancel();
-      const animation = bar.animate([{ width: `${previous}px` }, { width: `${next}px` }], { duration: 320, easing: EASE });
+      const animation = bar.animate([{ width: `${previous}px` }, { width: `${next}px` }], {
+        duration: 320,
+        easing: EASE,
+      });
       widthAnimation.current = animation;
       animation.onfinish = () => {
         if (widthAnimation.current === animation) widthAnimation.current = null;
@@ -488,15 +533,16 @@ export function SelectionActions({
   React.useEffect(() => {
     if (mode !== "result") return;
     const active = document.activeElement;
-    if (!active || active === document.body || barRef.current?.contains(active)) keepRef.current?.focus({ preventScroll: true });
+    if (!active || active === document.body || barRef.current?.contains(active))
+      keepRef.current?.focus({ preventScroll: true });
   }, [mode]);
 
   // Arrow keys move between the buttons.
   const onToolbarKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    const buttons = Array.from(barRef.current?.querySelectorAll<HTMLButtonElement>("button:not([disabled])") ?? []).filter(
-      (b) => !b.closest("[inert]")
-    );
+    const buttons = Array.from(
+      barRef.current?.querySelectorAll<HTMLButtonElement>("button:not([disabled])") ?? [],
+    ).filter((b) => !b.closest("[inert]"));
     const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
     if (i < 0) return;
     e.preventDefault();
@@ -506,14 +552,25 @@ export function SelectionActions({
   const typing = prompt.trim().length > 0 && typingWidth !== null;
   const send = widths.send ?? 30;
   const restWidth = rootWidth
-    ? Math.max(FIELD_MIN, Math.min(FIELD, rootWidth - 8 - 11 - (widths.primary ?? 0) - (more.length ? widths.tail ?? 0 : 0)))
+    ? Math.max(
+        FIELD_MIN,
+        Math.min(
+          FIELD,
+          rootWidth - 8 - 11 - (widths.primary ?? 0) - (more.length ? (widths.tail ?? 0) : 0),
+        ),
+      )
     : FIELD;
   const fieldWidth = typing && typingWidth ? typingWidth - 8 - send : restWidth;
   const busy = mode === "thinking" || mode === "streaming";
   const label = edit?.label ?? "Editing";
 
   const action = (item: SelectionAction) => (
-    <button key={item.id} type="button" onClick={() => start(item.id, item.pendingLabel ?? item.label)} className={QUIET}>
+    <button
+      key={item.id}
+      type="button"
+      onClick={() => start(item.id, item.pendingLabel ?? item.label)}
+      className={QUIET}
+    >
       {item.icon}
       {item.label}
     </button>
@@ -538,12 +595,19 @@ export function SelectionActions({
             <span ref={markRef} className="rounded-[3px] bg-primary/15 box-decoration-clone">
               {mode === "streaming" || mode === "result" ? (
                 chunks.map((chunk, i) => (
-                  <span key={i} className="animate-[ui-fade-in_280ms_ease-out_both] motion-reduce:animate-none">
+                  <span
+                    key={i}
+                    className="animate-[ui-fade-in_280ms_ease-out_both] motion-reduce:animate-none"
+                  >
                     {chunk}
                   </span>
                 ))
               ) : (
-                <span className={`transition-opacity duration-300 ${mode === "thinking" ? "opacity-55" : ""}`}>{edit.original}</span>
+                <span
+                  className={`transition-opacity duration-300 ${mode === "thinking" ? "opacity-55" : ""}`}
+                >
+                  {edit.original}
+                </span>
               )}
             </span>
             {value.slice(edit.end)}
@@ -571,12 +635,14 @@ export function SelectionActions({
               if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
             }}
             className="flex h-9 w-fit max-w-[calc(100vw-32px)] select-none items-center justify-center overflow-hidden rounded-full bg-background p-1 text-foreground shadow-[0_0_0_1px_var(--border)] animate-[ui-pop-in_220ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none"
-            style={{ width: mode === "idle" && typing ? typingWidth ?? undefined : undefined }}
+            style={{ width: mode === "idle" && typing ? (typingWidth ?? undefined) : undefined }}
           >
             <div
               ref={contentRef}
               className="flex w-max shrink-0 items-center"
-              style={{ width: mode === "idle" && typing && typingWidth ? typingWidth - 8 : undefined }}
+              style={{
+                width: mode === "idle" && typing && typingWidth ? typingWidth - 8 : undefined,
+              }}
             >
               {mode === "idle" && (
                 <>
@@ -587,14 +653,19 @@ export function SelectionActions({
                         if (prompt.trim()) start("custom", "Editing", prompt.trim());
                       }}
                       className="flex h-7 items-center"
-                      style={{ width: fieldWidth, transition: reduced ? "none" : `width 400ms ${EASE}` }}
+                      style={{
+                        width: fieldWidth,
+                        transition: reduced ? "none" : `width 400ms ${EASE}`,
+                      }}
                     >
                       <input
                         value={prompt}
                         onChange={(e) => {
                           const next = e.target.value;
                           if (!prompt.trim() && next.trim()) {
-                            const now = Math.ceil(barRef.current?.getBoundingClientRect().width ?? 0);
+                            const now = Math.ceil(
+                              barRef.current?.getBoundingClientRect().width ?? 0,
+                            );
                             setTypingWidth(Math.max(now, 8 + FIELD + send));
                           } else if (!next.trim()) setTypingWidth(null);
                           setPrompt(next);
@@ -608,15 +679,31 @@ export function SelectionActions({
                   <Fold open={!typing && !expanded} width={9} reduced={reduced} gap={false}>
                     <Divider />
                   </Fold>
-                  <Fold open={!typing} width={widths.primary} onWidth={report.primary} reduced={reduced} gap={false}>
+                  <Fold
+                    open={!typing}
+                    width={widths.primary}
+                    onWidth={report.primary}
+                    reduced={reduced}
+                    gap={false}
+                  >
                     {actions.map(action)}
                   </Fold>
                   {more.length > 0 && (
                     <>
-                      <Fold open={!typing && expanded} width={widths.more} onWidth={report.more} reduced={reduced}>
+                      <Fold
+                        open={!typing && expanded}
+                        width={widths.more}
+                        onWidth={report.more}
+                        reduced={reduced}
+                      >
                         {more.map(action)}
                       </Fold>
-                      <Fold open={!typing} width={widths.tail} onWidth={report.tail} reduced={reduced}>
+                      <Fold
+                        open={!typing}
+                        width={widths.tail}
+                        onWidth={report.tail}
+                        reduced={reduced}
+                      >
                         <Divider />
                         <button
                           type="button"
@@ -629,7 +716,10 @@ export function SelectionActions({
                             name="chevronRight"
                             size={14}
                             className="transition-transform duration-[400ms]"
-                            style={{ transform: expanded ? "rotate(180deg)" : "none", transitionTimingFunction: EASE }}
+                            style={{
+                              transform: expanded ? "rotate(180deg)" : "none",
+                              transitionTimingFunction: EASE,
+                            }}
                           />
                         </button>
                       </Fold>
@@ -650,12 +740,19 @@ export function SelectionActions({
 
               {busy && (
                 <>
-                  <span role="status" className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap pl-2.5 pr-1.5 text-[12.5px] text-muted-foreground">
+                  <span
+                    role="status"
+                    className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap pl-2.5 pr-1.5 text-[12.5px] text-muted-foreground"
+                  >
                     <span
                       aria-hidden="true"
                       className="size-3 shrink-0 animate-spin rounded-full border-[1.5px] border-border border-t-muted-foreground motion-reduce:animate-none"
                     />
-                    {mode === "thinking" ? <span className={SHIMMER}>{label}…</span> : <span>{label}…</span>}
+                    {mode === "thinking" ? (
+                      <span className={SHIMMER}>{label}…</span>
+                    ) : (
+                      <span>{label}…</span>
+                    )}
                   </span>
                   <Divider />
                   <button type="button" aria-label="Stop" onClick={stop} className={ICON}>
@@ -678,12 +775,21 @@ export function SelectionActions({
                     <Icon name="check" size={14} />
                     Keep
                   </button>
-                  <button type="button" onClick={close} className={`cursor-pointer ${QUIET} ml-0.5`}>
+                  <button
+                    type="button"
+                    onClick={close}
+                    className={`cursor-pointer ${QUIET} ml-0.5`}
+                  >
                     <Icon name="close" size={14} />
                     Discard
                   </button>
                   <Divider />
-                  <button type="button" aria-label="Try again" onClick={() => editRef.current && execute(editRef.current)} className={ICON}>
+                  <button
+                    type="button"
+                    aria-label="Try again"
+                    onClick={() => editRef.current && execute(editRef.current)}
+                    className={ICON}
+                  >
                     <Icon name="rotateCcw" size={14} />
                   </button>
                 </>
@@ -691,10 +797,17 @@ export function SelectionActions({
 
               {mode === "error" && (
                 <>
-                  <span role="alert" className="whitespace-nowrap pl-2.5 pr-1 text-[12.5px] text-muted-foreground">
+                  <span
+                    role="alert"
+                    className="whitespace-nowrap pl-2.5 pr-1 text-[12.5px] text-muted-foreground"
+                  >
                     That didn’t work
                   </span>
-                  <button type="button" onClick={() => editRef.current && execute(editRef.current)} className={QUIET}>
+                  <button
+                    type="button"
+                    onClick={() => editRef.current && execute(editRef.current)}
+                    className={QUIET}
+                  >
                     <Icon name="rotateCcw" size={14} />
                     Try again
                   </button>

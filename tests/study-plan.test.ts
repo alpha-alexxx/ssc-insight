@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  studyPlanSchema,
-  planTaskKey,
-  parsePlanTaskKey,
-} from "../src/lib/plan/schema";
+import { studyPlanSchema, planTaskKey, parsePlanTaskKey } from "../src/lib/plan/schema";
 import {
   addIsoDays,
   dayAssignmentStats,
@@ -35,17 +31,16 @@ test("plan schema: 50 contiguous days from 2026-10-26 to 2026-12-14", () => {
   for (let i = 0; i < days.length; i++) {
     assert.equal(days[i]!.day, i + 1, `day numbering breaks at index ${i}`);
     assert.equal(days[i]!.date, addIsoDays(plan.start_date, i));
-    if (i > 0)
-      assert.equal(days[i]!.date, addIsoDays(days[i - 1]!.date, 1));
+    if (i > 0) assert.equal(days[i]!.date, addIsoDays(days[i - 1]!.date, 1));
   }
 });
 
 test("plan schema: every weekday matches its date", () => {
   for (const day of days) {
-    const expected = new Date(`${day.date}T12:00:00Z`).toLocaleDateString(
-      "en-US",
-      { weekday: "long", timeZone: "UTC" },
-    );
+    const expected = new Date(`${day.date}T12:00:00Z`).toLocaleDateString("en-US", {
+      weekday: "long",
+      timeZone: "UTC",
+    });
     assert.equal(day.weekday, expected, `day ${day.day} weekday mismatch`);
   }
 });
@@ -64,11 +59,21 @@ test("plan schema: phases cover Build 1-20, Speed 21-45, Final 46-50", () => {
 test("plan schema: every task keeps its RBE url with query params", () => {
   let count = 0;
   for (const day of days) {
-    assert.equal(day.daily_checklist.map((c) => c.id).join(","), "attempt,analysis,rev1,notes", `day ${day.day} checklist drift`);
+    assert.equal(
+      day.daily_checklist.map((c) => c.id).join(","),
+      "attempt,analysis,rev1,notes",
+      `day ${day.day} checklist drift`,
+    );
     for (const [index, task] of day.tasks.entries()) {
       count++;
-      assert.ok(task.url.startsWith("https://rbelearning.com/test-series/116/tests?subjectId="), `day ${day.day} task ${index} url`);
-      assert.ok(task.url.length > "https://rbelearning.com/test-series/116/tests?subjectId=".length, `day ${day.day} task ${index} lost its query param`);
+      assert.ok(
+        task.url.startsWith("https://rbelearning.com/test-series/116/tests?subjectId="),
+        `day ${day.day} task ${index} url`,
+      );
+      assert.ok(
+        task.url.length > "https://rbelearning.com/test-series/116/tests?subjectId=".length,
+        `day ${day.day} task ${index} lost its query param`,
+      );
       assert.equal(task.completed, false, "source must ship incomplete");
       assert.equal(task.score, null, "source must ship null scores");
     }
@@ -109,7 +114,9 @@ function taskView(overrides: Partial<PlanTaskView> & { key: string; date: string
   };
 }
 
-function dayView(overrides: Partial<PlanDayView> & { day: number; date: string; tasks: PlanTaskView[] }): PlanDayView {
+function dayView(
+  overrides: Partial<PlanDayView> & { day: number; date: string; tasks: PlanTaskView[] },
+): PlanDayView {
   return {
     weekday: "Monday",
     phase: 1,
@@ -183,13 +190,25 @@ test("next recommended action prefers today's first outstanding, then overdue, t
 test("revision queue follows the plan's rules, not elapsed time", () => {
   const today = "2026-11-01"; // Sunday closing the Oct 26 – Nov 1 week
   const completedInWeek = taskView({ key: "w", date: "2026-11-01", completed: true });
-  const completedPastRev1 = taskView({ key: "p", date: "2026-10-27", completed: true, rev1: true, rev2: true });
+  const completedPastRev1 = taskView({
+    key: "p",
+    date: "2026-10-27",
+    completed: true,
+    rev1: true,
+    rev2: true,
+  });
   const notCompleted = taskView({ key: "n", date: "2026-11-01" });
   const phase3Task = taskView({ key: "r3", date: "2026-12-10", completed: true });
   const days = [
     dayView({ day: 2, date: "2026-10-27", tasks: [completedPastRev1] }),
     dayView({ day: 7, date: "2026-11-01", tasks: [completedInWeek, notCompleted] }),
-    dayView({ day: 46, date: "2026-12-10", phase: 3, tasks: [phase3Task], revisionTasks: ["Rev-3 block: Days 1-9"] }),
+    dayView({
+      day: 46,
+      date: "2026-12-10",
+      phase: 3,
+      tasks: [phase3Task],
+      revisionTasks: ["Rev-3 block: Days 1-9"],
+    }),
   ];
   const queue = revisionQueue(days, today);
   assert.deepEqual(
@@ -250,7 +269,6 @@ test("month grid stays a whole block outside the plan window", () => {
   assert.equal(grid.length % 7, 0);
 });
 
-
 /* ---------- next mock ---------- */
 
 test("next mock filters by type before stopping", () => {
@@ -289,16 +307,12 @@ test("next mock skips completed mocks and past days", () => {
   const done = dayView({
     day: 2,
     date: "2026-10-27",
-    tasks: [
-      taskView({ key: "d2:0", day: 2, date: "2026-10-27", completed: true }),
-    ],
+    tasks: [taskView({ key: "d2:0", day: 2, date: "2026-10-27", completed: true })],
   });
   const next = dayView({
     day: 3,
     date: "2026-10-28",
-    tasks: [
-      taskView({ key: "d3:0", day: 3, date: "2026-10-28", type: "paid_mock" }),
-    ],
+    tasks: [taskView({ key: "d3:0", day: 3, date: "2026-10-28", type: "paid_mock" })],
   });
   assert.equal(nextMockDay([past, done, next], "2026-10-27")?.task.key, "d3:0");
   assert.equal(nextMockDay([done], "2026-10-27"), null);
@@ -354,8 +368,14 @@ test("dayWorkItems keeps the two record kinds separate and counts each", () => {
     todo({ id: "t1", status: "completed" }),
     todo({ id: "t2", status: "in_progress" }),
   ]);
-  assert.deepEqual(work.plan.map((task) => task.key), ["a", "b"]);
-  assert.deepEqual(work.todos.map((item) => item.id), ["t1", "t2"]);
+  assert.deepEqual(
+    work.plan.map((task) => task.key),
+    ["a", "b"],
+  );
+  assert.deepEqual(
+    work.todos.map((item) => item.id),
+    ["t1", "t2"],
+  );
   assert.equal(work.stats.planDone, 1);
   assert.equal(work.stats.planTotal, 2);
   assert.equal(work.stats.todoDone, 1);
@@ -423,10 +443,7 @@ test("subtaskWrite sends status so partial progress survives the write", () => {
   );
   assert.equal(first.subtasks.length, 2, "the whole array is sent, not one subtask");
 
-  const last = subtaskWrite(
-    { ...base, subtasks: first.subtasks },
-    "s2",
-  );
+  const last = subtaskWrite({ ...base, subtasks: first.subtasks }, "s2");
   assert.equal(last.status, "completed", "every subtask ticked completes the todo");
 
   const reopened = subtaskWrite(last, "s1");

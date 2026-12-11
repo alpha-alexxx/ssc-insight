@@ -4,7 +4,11 @@ import { ErrorLedgerSkeleton } from "./_error-log/error-log-skeleton";
 /** The same header, three-value summary and ledger geometry as the loaded route. */
 export default function ErrorLogLoading() {
   return (
-    <div className="@container mx-auto flex w-full max-w-[1560px] flex-col gap-5" aria-busy="true" aria-label="Loading error log">
+    <div
+      className="@container mx-auto flex w-full max-w-[1560px] flex-col gap-5"
+      aria-busy="true"
+      aria-label="Loading error log"
+    >
       <div className="flex flex-col gap-2">
         <Skeleton width={144} height={30} />
         <Skeleton className="max-w-full" width={390} height={16} />

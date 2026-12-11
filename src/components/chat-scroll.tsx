@@ -45,7 +45,11 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 export function ChatScroll({
   children,
@@ -105,7 +109,7 @@ export function ChatScroll({
       };
       frame.current = requestAnimationFrame(step);
     },
-    [reduced]
+    [reduced],
   );
 
   // Start at the latest message.
@@ -148,7 +152,8 @@ export function ChatScroll({
     const top = el.scrollTop;
     const d = distance();
     // Upward movement counts only if the person caused it, not when content shrinks and the browser clamps.
-    const userUp = top < lastTop.current - 1 && !gliding.current && performance.now() - intent.current < 800;
+    const userUp =
+      top < lastTop.current - 1 && !gliding.current && performance.now() - intent.current < 800;
     lastTop.current = top;
     if (userUp) {
       release();
@@ -201,7 +206,11 @@ export function ChatScroll({
           type="button"
           inert={!away}
           onClick={() => toBottom(true)}
-          aria-label={unread ? `${streaming ? "Still writing" : "New reply"} below. Jump to latest` : "Jump to latest"}
+          aria-label={
+            unread
+              ? `${streaming ? "Still writing" : "New reply"} below. Jump to latest`
+              : "Jump to latest"
+          }
           className="cursor-pointer pointer-events-auto flex h-8 items-center rounded-full border border-border bg-background px-2 text-[12.5px] font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40 active:scale-[0.96]"
           style={{
             opacity: away ? 1 : 0,
@@ -216,13 +225,17 @@ export function ChatScroll({
             style={{
               gridTemplateColumns: unread ? "1fr" : "0fr",
               opacity: unread ? 1 : 0,
-              transition: reduced ? "none" : `grid-template-columns 380ms ${EASE}, opacity 260ms ${EASE}`,
+              transition: reduced
+                ? "none"
+                : `grid-template-columns 380ms ${EASE}, opacity 260ms ${EASE}`,
             }}
           >
             <span className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap">
               <span className="flex shrink-0 items-center gap-1.5 pl-1 pr-1.5">
                 <span className="relative flex size-1.5">
-                  <span className={`absolute inset-0 rounded-full bg-primary motion-reduce:animate-none ${streaming ? "animate-[ui-ping_1.4s_cubic-bezier(0,0,0.2,1)_infinite]" : "opacity-0"}`} />
+                  <span
+                    className={`absolute inset-0 rounded-full bg-primary motion-reduce:animate-none ${streaming ? "animate-[ui-ping_1.4s_cubic-bezier(0,0,0.2,1)_infinite]" : "opacity-0"}`}
+                  />
                   <span className="relative size-1.5 rounded-full bg-primary" />
                 </span>
                 <span className={`transition-colors duration-300 ${streaming ? SHEEN : ""}`}>

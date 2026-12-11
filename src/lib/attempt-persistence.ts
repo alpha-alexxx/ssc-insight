@@ -1,11 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
-import type {
-  AnalyticsAttempt,
-  Attempt,
-  AttemptInput,
-  Filters,
-  PatternShape,
-} from "./domain";
+import type { AnalyticsAttempt, Attempt, AttemptInput, Filters, PatternShape } from "./domain";
 
 export const attemptInclude = {
   subjects: { orderBy: { position: "asc" as const } },
@@ -20,9 +14,7 @@ type StoredAnalyticsAttempt = Prisma.MockAttemptGetPayload<{
   omit: { notes: true };
 }>;
 
-function mapSubjects(row: {
-  subjects: StoredAttempt["subjects"];
-}): Attempt["subjects"] {
+function mapSubjects(row: { subjects: StoredAttempt["subjects"] }): Attempt["subjects"] {
   return row.subjects.map((s) => ({
     subjectId: s.subjectId,
     questions: s.questions,
@@ -121,8 +113,7 @@ export function attemptData(input: AttemptInput, pattern?: PatternShape) {
       create: input.subjects.map((s, position) => ({
         ...s,
         qualifying: pattern
-          ? (pattern.subjects.find((p) => p.subjectId === s.subjectId)
-              ?.qualifying ?? false)
+          ? (pattern.subjects.find((p) => p.subjectId === s.subjectId)?.qualifying ?? false)
           : s.qualifying,
         scoreOverride: s.scoreOverride ?? null,
         timeSeconds: s.timeSeconds ?? null,
@@ -140,9 +131,7 @@ export function attemptWhere(filters: Filters): Prisma.MockAttemptWhereInput {
     deletedAt: null,
     ...(filters.examId ? { examId: filters.examId } : {}),
     ...(filters.tier && filters.tier !== "all" ? { tierId: filters.tier } : {}),
-    ...(filters.type && filters.type !== "all"
-      ? { type: filters.type as Attempt["type"] }
-      : {}),
+    ...(filters.type && filters.type !== "all" ? { type: filters.type as Attempt["type"] } : {}),
     ...(filters.subject?.length
       ? {
           // An attempt matches when ANY of its subject rows is one the
@@ -160,12 +149,8 @@ export function attemptWhere(filters: Filters): Prisma.MockAttemptWhereInput {
     ...(filters.from || filters.to
       ? {
           completedAt: {
-            ...(filters.from
-              ? { gte: new Date(`${filters.from}T00:00:00+05:30`) }
-              : {}),
-            ...(filters.to
-              ? { lte: new Date(`${filters.to}T23:59:59.999+05:30`) }
-              : {}),
+            ...(filters.from ? { gte: new Date(`${filters.from}T00:00:00+05:30`) } : {}),
+            ...(filters.to ? { lte: new Date(`${filters.to}T23:59:59.999+05:30`) } : {}),
           },
         }
       : {}),

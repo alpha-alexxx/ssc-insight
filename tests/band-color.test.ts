@@ -4,15 +4,9 @@ import { bandColor, progressFraction } from "../src/lib/band-color";
 
 test("the band scale anchors exactly at the five pinned colors", () => {
   assert.equal(bandColor(0), "var(--destructive)");
-  assert.equal(
-    bandColor(0.25),
-    "color-mix(in oklab, var(--destructive) 42%, var(--progress))",
-  );
+  assert.equal(bandColor(0.25), "color-mix(in oklab, var(--destructive) 42%, var(--progress))");
   assert.equal(bandColor(0.5), "var(--progress)");
-  assert.equal(
-    bandColor(0.75),
-    "color-mix(in oklab, var(--warning) 50%, var(--success))",
-  );
+  assert.equal(bandColor(0.75), "color-mix(in oklab, var(--warning) 50%, var(--success))");
   assert.equal(bandColor(1), "var(--success)");
 });
 

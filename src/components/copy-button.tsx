@@ -1,9 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Copy } from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import { TextMorph } from "./text-morph";
-import { EASE_OUT, INTERACTION_FOCUS, INTERACTION_PRESS, interactionIcon, useInteractionReducedMotion } from "./ui-interaction-motion";
+import {
+  EASE_OUT,
+  INTERACTION_FOCUS,
+  INTERACTION_PRESS,
+  interactionIcon,
+  useInteractionReducedMotion,
+} from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * COPY BUTTON: copies, and says so the moment you press
@@ -21,7 +27,10 @@ import { EASE_OUT, INTERACTION_FOCUS, INTERACTION_PRESS, interactionIcon, useInt
 
 export type CopyState = "idle" | "copied" | "error";
 
-export interface CopyButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
+export interface CopyButtonProps extends Omit<
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  "children"
+> {
   /** The text to copy. */
   text: string;
   /** Label while idle; also the icon-only button's accessible name. */
@@ -87,7 +96,11 @@ function Check({ drawn, reduced }: { drawn: boolean; reduced: boolean }) {
         style={{
           strokeDashoffset: drawn ? 0 : 1,
           // Draws on the way in; on the way out it stays whole until its layer has faded.
-          transition: reduced ? "none" : drawn ? `stroke-dashoffset 360ms ${EASE_OUT} 70ms` : "stroke-dashoffset 0ms linear 300ms",
+          transition: reduced
+            ? "none"
+            : drawn
+              ? `stroke-dashoffset 360ms ${EASE_OUT} 70ms`
+              : "stroke-dashoffset 0ms linear 300ms",
         }}
       />
     </svg>
@@ -135,7 +148,13 @@ export function CopyButton({
   React.useEffect(() => {
     if (state !== "error" || reduced) return;
     ref.current?.animate(
-      [{ transform: "none" }, { transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "translateX(-2px)" }, { transform: "none" }],
+      [
+        { transform: "none" },
+        { transform: "translateX(-4px)" },
+        { transform: "translateX(4px)" },
+        { transform: "translateX(-2px)" },
+        { transform: "none" },
+      ],
       { duration: 380, easing: "ease-out" },
     );
   }, [state, stamp, reduced]);
@@ -173,11 +192,21 @@ export function CopyButton({
         } ${showLabel ? s.pill : s.square} ${className}`}
         {...props}
       >
-        <span aria-hidden="true" className="relative shrink-0" style={{ width: s.icon, height: s.icon }}>
-          <span className="absolute inset-0 flex items-center justify-center" style={interactionIcon(state === "idle", reduced)}>
-            <Copy size={s.icon} strokeWidth={1.75} />
+        <span
+          aria-hidden="true"
+          className="relative shrink-0"
+          style={{ width: s.icon, height: s.icon }}
+        >
+          <span
+            className="absolute inset-0 flex items-center justify-center"
+            style={interactionIcon(state === "idle", reduced)}
+          >
+            <PlainIcon name="copy" size={s.icon} strokeWidth={1.75} />
           </span>
-          <span className="absolute inset-0 text-emerald-600 dark:text-emerald-400" style={interactionIcon(state === "copied", reduced)}>
+          <span
+            className="absolute inset-0 text-emerald-600 dark:text-emerald-400"
+            style={interactionIcon(state === "copied", reduced)}
+          >
             <Check drawn={state === "copied"} reduced={reduced} />
           </span>
           <span className="absolute inset-0" style={interactionIcon(state === "error", reduced)}>

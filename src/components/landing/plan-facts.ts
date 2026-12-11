@@ -66,8 +66,7 @@ export type LandingPlanData = {
   };
 };
 
-const isMock = (type: string) =>
-  type === "live_mock" || type === "paid_mock";
+const isMock = (type: string) => type === "live_mock" || type === "paid_mock";
 
 /** Category metadata for a task type, with a safe fallback. */
 function category(type: string) {
@@ -79,10 +78,7 @@ function category(type: string) {
   );
 }
 
-export function buildLandingPlan(
-  rawDays: RawDay[],
-  rawPhases: RawPhase[],
-): LandingPlanData {
+export function buildLandingPlan(rawDays: RawDay[], rawPhases: RawPhase[]): LandingPlanData {
   const days = [...rawDays].sort((a, b) => a.day - b.day);
   const sample = days.find((day) => day.day === 3) ?? days[0]!;
   return {
@@ -96,9 +92,7 @@ export function buildLandingPlan(
       hasMock: day.tasks.some((task) => isMock(task.type)),
     })),
     taskCount: days.reduce((sum, day) => sum + day.tasks.length, 0),
-    mockDayCount: days.filter((day) =>
-      day.tasks.some((task) => isMock(task.type)),
-    ).length,
+    mockDayCount: days.filter((day) => day.tasks.some((task) => isMock(task.type))).length,
     phases: rawPhases.map((phase) => {
       const [from, to] = phase.days.split("-").map(Number) as [number, number];
       return {
@@ -113,8 +107,7 @@ export function buildLandingPlan(
       day: sample.day,
       date: sample.date,
       dayType: dayTypeLabel(sample.day_type),
-      phaseName:
-        rawPhases.find((phase) => phase.phase === sample.phase)?.name ?? "Build",
+      phaseName: rawPhases.find((phase) => phase.phase === sample.phase)?.name ?? "Build",
       tasks: sample.tasks.map((task) => ({
         name: task.name,
         category: category(task.type).label,

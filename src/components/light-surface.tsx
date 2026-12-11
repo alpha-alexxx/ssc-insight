@@ -127,30 +127,50 @@ export interface LightSurfaceHandle {
   element: () => HTMLDivElement | null;
 }
 
-export const resolvePalette = (p: LightPaletteName | LightPalette | undefined, fallback: LightPaletteName = "azure") =>
-  typeof p === "object" ? p : LIGHT_PALETTES[p ?? fallback] ?? LIGHT_PALETTES[fallback];
+export const resolvePalette = (
+  p: LightPaletteName | LightPalette | undefined,
+  fallback: LightPaletteName = "azure",
+) => (typeof p === "object" ? p : (LIGHT_PALETTES[p ?? fallback] ?? LIGHT_PALETTES[fallback]));
 
 export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 export const easeOutCubic = (t: number) => 1 - (1 - clamp(t, 0, 1)) ** 3;
 export const easeOutQuart = (t: number) => 1 - (1 - clamp(t, 0, 1)) ** 4;
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
-export const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia(reducedQuery).matches;
+export const prefersReducedMotion = () =>
+  typeof window !== "undefined" && window.matchMedia(reducedQuery).matches;
 const subscribeReduced = (onChange: () => void) => {
   const query = window.matchMedia(reducedQuery);
   query.addEventListener("change", onChange);
   return () => query.removeEventListener("change", onChange);
 };
-export const useLightReducedMotion = () => React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+export const useLightReducedMotion = () =>
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** Focus, light and dust over a wave's progress (0 to 1): the change lands at 36%, at the deepest defocus. */
 export function opticsAt(progress: number) {
   const p = clamp(progress, 0, 1);
   const swap = 0.36;
-  const focus = p < swap ? Math.sin((p / swap) * (Math.PI / 2)) : p < 0.86 ? Math.cos(((p - swap) / (0.86 - swap)) * (Math.PI / 2)) ** 1.35 : 0;
+  const focus =
+    p < swap
+      ? Math.sin((p / swap) * (Math.PI / 2))
+      : p < 0.86
+        ? Math.cos(((p - swap) / (0.86 - swap)) * (Math.PI / 2)) ** 1.35
+        : 0;
   const wave = p < 0.16 ? Math.sin((p / 0.16) * (Math.PI / 2)) : (1 - (p - 0.16) / 0.84) ** 1.9;
   const dust = p < 0.18 ? p / 0.18 : p < 0.5 ? 1 : (1 - (p - 0.5) / 0.5) ** 1.75;
-  return { blur: focus * 7.8, scale: 1 - focus * 0.01, swapped: p >= swap, wave: clamp(wave, 0, 1), dust: clamp(dust, 0, 1), veil: focus * 0.24 };
+  return {
+    blur: focus * 7.8,
+    scale: 1 - focus * 0.01,
+    swapped: p >= swap,
+    wave: clamp(wave, 0, 1),
+    dust: clamp(dust, 0, 1),
+    veil: focus * 0.24,
+  };
 }
 
 let probe: CanvasRenderingContext2D | null = null;
@@ -169,7 +189,15 @@ export function isLightSurface(el: Element) {
 const DURATION: Record<LightDirection, number> = { radial: 1400, horizontal: 1180, diagonal: 1360 };
 const DUST = 195;
 
-type Dust = { x: number; y: number; size: number; phase: number; twinkle: number; tone: 0 | 1 | 2; star: boolean };
+type Dust = {
+  x: number;
+  y: number;
+  size: number;
+  phase: number;
+  twinkle: number;
+  tone: 0 | 1 | 2;
+  star: boolean;
+};
 const makeDust = (): Dust[] =>
   Array.from({ length: DUST }, (_, i) => ({
     x: Math.random(),
@@ -183,9 +211,23 @@ const makeDust = (): Dust[] =>
 
 /** On a light surface white light disappears, so the core takes the fringe colour and the dust its coloured tones. */
 const inkFor = (p: LightPalette, light: boolean): LightPalette =>
-  light ? { ...p, core: p.outerFringe, sparkle: [p.sparkle[2], p.sparkle[1], p.sparkle[2]], strength: p.strength * 0.9 } : p;
+  light
+    ? {
+        ...p,
+        core: p.outerFringe,
+        sparkle: [p.sparkle[2], p.sparkle[1], p.sparkle[2]],
+        strength: p.strength * 0.9,
+      }
+    : p;
 
-function starGlint(ctx: CanvasRenderingContext2D, x: number, y: number, arm: number, color: string, alpha: number) {
+function starGlint(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  arm: number,
+  color: string,
+  alpha: number,
+) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.strokeStyle = color;
@@ -209,7 +251,14 @@ type Wave = Required<Pick<LightWaveOptions, "origin" | "direction" | "duration">
 
 type Settings = { palette: LightPalette; direction: LightDirection; duration: number };
 
-function createEngine(get: { root: () => HTMLDivElement | null; content: () => HTMLDivElement | null; veil: () => HTMLDivElement | null; canvas: () => HTMLCanvasElement | null; settings: () => Settings; settle: (on: boolean) => void }) {
+function createEngine(get: {
+  root: () => HTMLDivElement | null;
+  content: () => HTMLDivElement | null;
+  veil: () => HTMLDivElement | null;
+  canvas: () => HTMLCanvasElement | null;
+  settings: () => Settings;
+  settle: (on: boolean) => void;
+}) {
   let raf = 0;
   let wave: Wave | null = null;
   let level = 0;
@@ -276,7 +325,11 @@ function createEngine(get: { root: () => HTMLDivElement | null; content: () => H
     else idle();
   };
 
-  const drawCharge = (ctx: CanvasRenderingContext2D, now: number, content: HTMLDivElement | null) => {
+  const drawCharge = (
+    ctx: CanvasRenderingContext2D,
+    now: number,
+    content: HTMLDivElement | null,
+  ) => {
     const p = inkFor(get.settings().palette, light);
     const cx = chargeOrigin.x * w;
     const cy = chargeOrigin.y * h;
@@ -336,7 +389,12 @@ function createEngine(get: { root: () => HTMLDivElement | null; content: () => H
     }
   };
 
-  const drawWave = (ctx: CanvasRenderingContext2D, now: number, wv: Wave, content: HTMLDivElement | null) => {
+  const drawWave = (
+    ctx: CanvasRenderingContext2D,
+    now: number,
+    wv: Wave,
+    content: HTMLDivElement | null,
+  ) => {
     const raw = clamp((now - wv.start) / wv.duration, 0, 1);
     const o = opticsAt(raw);
     if (o.swapped && !wv.swapped) {
@@ -346,7 +404,8 @@ function createEngine(get: { root: () => HTMLDivElement | null; content: () => H
     if (content) {
       content.style.willChange = "transform, filter";
       content.style.filter = o.blur > 0.05 ? `blur(${o.blur.toFixed(2)}px)` : "";
-      content.style.transform = Math.abs(o.scale - 1) > 0.0005 ? `scale(${o.scale.toFixed(4)})` : "";
+      content.style.transform =
+        Math.abs(o.scale - 1) > 0.0005 ? `scale(${o.scale.toFixed(4)})` : "";
     }
     const veil = get.veil();
     if (veil) veil.style.opacity = o.veil.toFixed(3);
@@ -365,7 +424,10 @@ function createEngine(get: { root: () => HTMLDivElement | null; content: () => H
       ctx.globalAlpha = o.wave * p.strength;
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
-      for (const [edgeY, top] of [[0, true], [h, false]] as const) {
+      for (const [edgeY, top] of [
+        [0, true],
+        [h, false],
+      ] as const) {
         const e = ctx.createRadialGradient(x, edgeY, 2, x, edgeY, half * 1.35);
         e.addColorStop(0, p.core);
         e.addColorStop(0.5, p.outerFringe);
@@ -380,7 +442,8 @@ function createEngine(get: { root: () => HTMLDivElement | null; content: () => H
         const behind = x - px;
         if (behind <= -22 || behind >= w * 0.95) continue;
         const fresh = clamp(1 - Math.abs(behind) / (w * 0.65), 0.15, 1);
-        const a = o.dust * fresh * (0.35 + 0.65 * Math.sin(now * 0.01 * d.twinkle * 0.2 + d.phase)) * 0.88;
+        const a =
+          o.dust * fresh * (0.35 + 0.65 * Math.sin(now * 0.01 * d.twinkle * 0.2 + d.phase)) * 0.88;
         if (a <= 0.02) continue;
         const sx = px + clamp(behind * 0.04, 0, 12);
         ctx.globalAlpha = a;
@@ -429,10 +492,22 @@ function createEngine(get: { root: () => HTMLDivElement | null; content: () => H
       // A thin crest of light spreading from a point, a warm wash behind it.
       const ox = wv.origin.x * w;
       const oy = wv.origin.y * h;
-      const far = Math.max(Math.hypot(ox, oy), Math.hypot(w - ox, oy), Math.hypot(ox, h - oy), Math.hypot(w - ox, h - oy));
+      const far = Math.max(
+        Math.hypot(ox, oy),
+        Math.hypot(w - ox, oy),
+        Math.hypot(ox, h - oy),
+        Math.hypot(w - ox, h - oy),
+      );
       const radius = easeOutQuart(raw) * (far * 1.16 + 44);
       const ring = Math.max(64, far * 0.22);
-      const g = ctx.createRadialGradient(ox, oy, Math.max(0, radius - ring * 0.92), ox, oy, radius + ring * 0.8);
+      const g = ctx.createRadialGradient(
+        ox,
+        oy,
+        Math.max(0, radius - ring * 0.92),
+        ox,
+        oy,
+        radius + ring * 0.8,
+      );
       g.addColorStop(0, "rgba(0,0,0,0)");
       g.addColorStop(0.22, p.innerFringe);
       g.addColorStop(0.42, p.ambient);
@@ -591,7 +666,11 @@ export function LightSurface({
   const engineRef = React.useRef<Engine | null>(null);
   const [settling, setSettling] = React.useState(false);
   const pal = resolvePalette(palette);
-  const live = React.useRef<Settings>({ palette: pal, direction, duration: duration ?? DURATION[direction] });
+  const live = React.useRef<Settings>({
+    palette: pal,
+    direction,
+    duration: duration ?? DURATION[direction],
+  });
   React.useLayoutEffect(() => {
     live.current = { palette: pal, direction, duration: duration ?? DURATION[direction] };
   });
@@ -653,7 +732,14 @@ export function LightSurface({
       }}
       {...props}
     >
-      <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{ background: "linear-gradient(180deg, color-mix(in oklab, var(--foreground) 3.5%, transparent) 0%, transparent 26%)" }} />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 rounded-[inherit]"
+        style={{
+          background:
+            "linear-gradient(180deg, color-mix(in oklab, var(--foreground) 3.5%, transparent) 0%, transparent 26%)",
+        }}
+      />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-[1400ms] ease-out"
@@ -684,12 +770,26 @@ export function LightSurface({
           background: `linear-gradient(135deg, ${pal.rimPrimary} 0%, color-mix(in oklab, var(--foreground) 26%, transparent) 28%, color-mix(in oklab, var(--foreground) 6%, transparent) 54%, ${pal.rimSecondary} 100%)`,
         }}
       />
-      <div ref={sheenRef} aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300" style={{ ...MASK_EDGE, padding: 1 }} />
+      <div
+        ref={sheenRef}
+        aria-hidden
+        className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300"
+        style={{ ...MASK_EDGE, padding: 1 }}
+      />
       <div ref={contentRef} className="relative z-10 h-full w-full">
         {children}
       </div>
-      <div ref={veilRef} aria-hidden className="pointer-events-none absolute inset-0 z-20 rounded-[inherit] opacity-0" style={{ background: veil }} />
-      <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 z-30 size-full rounded-[inherit]" />
+      <div
+        ref={veilRef}
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-20 rounded-[inherit] opacity-0"
+        style={{ background: veil }}
+      />
+      <canvas
+        ref={canvasRef}
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-30 size-full rounded-[inherit]"
+      />
     </div>
   );
 }
@@ -699,7 +799,12 @@ export function LightSurface({
  * `next` is what the props say now; `key` changes only for changes worth a wave.
  * Returns what to show.
  */
-export function useLightHeld<T>(next: T, key: string | number | boolean, surface: React.RefObject<LightSurfaceHandle | null>, wave: () => LightWaveOptions | null) {
+export function useLightHeld<T>(
+  next: T,
+  key: string | number | boolean,
+  surface: React.RefObject<LightSurfaceHandle | null>,
+  wave: () => LightWaveOptions | null,
+) {
   const [held, setHeld] = React.useState<{ key: typeof key; value: T }>({ key, value: next });
   const latest = React.useRef({ next, key });
   React.useLayoutEffect(() => {

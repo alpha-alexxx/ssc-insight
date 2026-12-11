@@ -14,7 +14,6 @@ const GROUP_COLORS = [
 
 export function groupColor(name: string): string {
   let h = 0;
-  for (let i = 0; i < name.length; i += 1)
-    h = (Math.imul(h, 31) + name.charCodeAt(i)) >>> 0;
+  for (let i = 0; i < name.length; i += 1) h = (Math.imul(h, 31) + name.charCodeAt(i)) >>> 0;
   return GROUP_COLORS[h % GROUP_COLORS.length];
 }

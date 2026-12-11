@@ -5,11 +5,7 @@ import { Skeleton } from "@/components/skeleton";
  * ledger (date gutter + assignment rows + open-day control per day). */
 export default function PlanWeekLoading() {
   return (
-    <div
-      className="mx-auto w-full max-w-[1560px]"
-      aria-busy="true"
-      aria-live="polite"
-    >
+    <div className="mx-auto w-full max-w-[1560px]" aria-busy="true" aria-live="polite">
       <span className="sr-only" role="status">
         Loading…
       </span>
@@ -40,11 +36,7 @@ export default function PlanWeekLoading() {
                 <Skeleton width={192} height={12} />
                 <Skeleton width={160} height={2} />
               </div>
-              <Skeleton
-                width={96}
-                height={32}
-                className="shrink-0 rounded-full"
-              />
+              <Skeleton width={96} height={32} className="shrink-0 rounded-full" />
             </div>
           ))}
         </div>

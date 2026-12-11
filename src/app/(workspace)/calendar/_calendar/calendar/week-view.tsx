@@ -5,11 +5,7 @@ import { ProgressRing } from "@/components/progress-ring";
 import { StatusDot } from "@/components/shared/plan/plan-shared";
 import { cn } from "@/lib/utils";
 import { istTimeLabel, shortDate } from "@/lib/format";
-import {
-  addIsoDays,
-  isoWeekdayShort,
-  weekRange,
-} from "@/lib/plan/view-model";
+import { addIsoDays, isoWeekdayShort, weekRange } from "@/lib/plan/view-model";
 import {
   countEntries,
   dayUnits,
@@ -21,12 +17,7 @@ import {
 } from "@/lib/plan/calendar-entries";
 import { progressFraction } from "@/lib/band-color";
 import { planItemTime } from "@/lib/plans/model";
-import {
-  planItemRowClass,
-  planItemTickClass,
-  planRowClass,
-  planTickClass,
-} from "./visuals";
+import { planItemRowClass, planItemTickClass, planRowClass, planTickClass } from "./visuals";
 import { categoryLabel } from "./entry-rows";
 
 const MAX_BLOCKS = 3;
@@ -64,10 +55,7 @@ export const WeekView = memo(function WeekView({
   onSelect: (iso: string) => void;
 }) {
   const from = weekRange(selected).from;
-  const week = useMemo(
-    () => Array.from({ length: 7 }, (_, at) => addIsoDays(from, at)),
-    [from],
-  );
+  const week = useMemo(() => Array.from({ length: 7 }, (_, at) => addIsoDays(from, at)), [from]);
 
   return (
     <div className="@container cal-week min-w-0">
@@ -91,10 +79,7 @@ export const WeekView = memo(function WeekView({
       </div>
 
       {/* Narrow surfaces — one row per day, still inside the week */}
-      <ul
-        className="flex flex-col @min-[560px]:hidden"
-        aria-label={`Week of ${shortDate(from)}`}
-      >
+      <ul className="flex flex-col @min-[560px]:hidden" aria-label={`Week of ${shortDate(from)}`}>
         {week.map((iso) => (
           <li key={iso} className="border-b border-border last:border-0">
             <WeekRow
@@ -152,9 +137,7 @@ function WeekColumn({
 }) {
   const units = dayUnits(entries);
   const ring = progressFraction(units);
-  const label = `${isoWeekdayShort(iso)} ${shortDate(iso)}${
-    isToday ? ", today" : ""
-  }${
+  const label = `${isoWeekdayShort(iso)} ${shortDate(iso)}${isToday ? ", today" : ""}${
     units.total ? `, ${units.done} of ${units.total} done` : ""
   }${counts.tasks.total && !units.total ? `, ${counts.tasks.total} personal` : ""}${
     counts.mocks ? `, ${counts.mocks} logged` : ""
@@ -215,9 +198,7 @@ function WeekColumn({
           </span>
         )}
         {!entries.length && (
-          <span className="px-1 py-1 text-[12.5px] text-muted-foreground">
-            Nothing
-          </span>
+          <span className="px-1 py-1 text-[12.5px] text-muted-foreground">Nothing</span>
         )}
       </span>
     </button>
@@ -240,9 +221,7 @@ function WeekRow({
   onSelect: () => void;
 }) {
   const units = dayUnits(entries);
-  const label = `${isoWeekdayShort(iso)} ${shortDate(iso)}${
-    isToday ? ", today" : ""
-  }${
+  const label = `${isoWeekdayShort(iso)} ${shortDate(iso)}${isToday ? ", today" : ""}${
     units.total ? `, ${units.done} of ${units.total} done` : ""
   }${!entries.length ? ", nothing scheduled" : ""}`;
 
@@ -270,9 +249,7 @@ function WeekRow({
         <span
           className={cn(
             "inline-grid h-6 min-w-7 place-items-center rounded-full px-1 font-serif text-[13px] tabular-nums leading-none",
-            isToday
-              ? "bg-primary font-semibold text-primary-foreground"
-              : "text-foreground",
+            isToday ? "bg-primary font-semibold text-primary-foreground" : "text-foreground",
           )}
         >
           {Number(iso.slice(8))}
@@ -293,9 +270,7 @@ function WeekRow({
             )}
           </>
         ) : (
-          <span className="py-0.5 text-[12.5px] text-muted-foreground">
-            No assignments
-          </span>
+          <span className="py-0.5 text-[12.5px] text-muted-foreground">No assignments</span>
         )}
       </span>
       {counts.mocks > 0 && (
@@ -332,9 +307,7 @@ function WeekBlock({ entry }: { entry: CalendarEntry }) {
             {categoryLabel(entry.task)}
           </span>
         </span>
-        <span className="block truncate text-muted-foreground">
-          {entry.task.name}
-        </span>
+        <span className="block truncate text-muted-foreground">{entry.task.name}</span>
       </span>
     );
   if (entry.kind === "plan-item")
@@ -359,9 +332,7 @@ function WeekBlock({ entry }: { entry: CalendarEntry }) {
             {entry.item.title}
           </span>
         </span>
-        <span className="block truncate text-muted-foreground">
-          {entry.plan.title}
-        </span>
+        <span className="block truncate text-muted-foreground">{entry.plan.title}</span>
       </span>
     );
   if (entry.kind === "revision")
@@ -385,9 +356,7 @@ function WeekBlock({ entry }: { entry: CalendarEntry }) {
   return (
     <span className="flex items-center gap-1 rounded-[6px] border-l-2 border-l-foreground/60 bg-muted px-1.5 py-1 text-[11px] leading-tight text-foreground">
       <span className="truncate">{entry.attempt.name}</span>
-      <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">
-        {entry.scorePct}%
-      </span>
+      <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">{entry.scorePct}%</span>
     </span>
   );
 }

@@ -11,10 +11,7 @@ import type { SearchResponse } from "@/lib/search";
  * days to their date.
  */
 export function NotFoundClient() {
-  const search = async (
-    query: string,
-    signal: AbortSignal,
-  ): Promise<NotFoundResult[]> => {
+  const search = async (query: string, signal: AbortSignal): Promise<NotFoundResult[]> => {
     // The API answers nothing under its minimum query length; keep it a
     // "no results" instead of a failed search.
     if (query.trim().length < 2) return [];

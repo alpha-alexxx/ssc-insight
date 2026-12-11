@@ -1,22 +1,9 @@
 import { getOverview, getPerformance } from "./analytics";
-import {
-  getAttemptTool,
-  listAttempts,
-  logMockAttempt,
-} from "./attempts";
+import { getAttemptTool, listAttempts, logMockAttempt } from "./attempts";
 import { getCalendar } from "./calendar";
 import { getFileLink, listFiles } from "./files";
-import {
-  getPlanDay,
-  getPlanProgress,
-  setPlanRevision,
-  setPlanTask,
-} from "./plan";
-import {
-  appendScheduleItems,
-  getSchedule,
-  listSchedules,
-} from "./schedules";
+import { getPlanDay, getPlanProgress, setPlanRevision, setPlanTask } from "./plan";
+import { appendScheduleItems, getSchedule, listSchedules } from "./schedules";
 import { getTargets, listExams, setTargets } from "./settings";
 import { createTask, listTasks, updateTask } from "./tasks";
 

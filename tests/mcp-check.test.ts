@@ -3,9 +3,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const SCRIPT = fileURLToPath(
-  new URL("../scripts/mcp-check.mjs", import.meta.url),
-);
+const SCRIPT = fileURLToPath(new URL("../scripts/mcp-check.mjs", import.meta.url));
 
 const FAKE_FETCH = `
 globalThis.fetch = async (_input, init) => {

@@ -6,8 +6,7 @@ export const CONTEXT_TOKEN_ESTIMATE = 12_000;
 
 export type AiQuotaUsage = { requests: number; tokens: number };
 export type AiQuotaLimits = { requests: number; tokens: number };
-export type ReservationPlan =
-  { allowed: true } | { allowed: false; reason: "requests" | "tokens" };
+export type ReservationPlan = { allowed: true } | { allowed: false; reason: "requests" | "tokens" };
 
 export function planReservation(
   used: AiQuotaUsage,
@@ -18,10 +17,7 @@ export function planReservation(
     return { allowed: false, reason: "requests" };
   // A personal key has no daily token ceiling at all; only a real number can
   // be exceeded.
-  if (
-    Number.isFinite(limits.tokens) &&
-    used.tokens + Math.max(0, reservation) > limits.tokens
-  )
+  if (Number.isFinite(limits.tokens) && used.tokens + Math.max(0, reservation) > limits.tokens)
     return { allowed: false, reason: "tokens" };
   return { allowed: true };
 }
@@ -51,11 +47,7 @@ export function chargedOnFailure(knownTokens: number, reservedTokens: number) {
   return Math.max(Math.max(0, knownTokens), Math.max(0, reservedTokens));
 }
 
-export function chargedForAiFailure(
-  error: unknown,
-  reservedTokens: number,
-  knownTokens = 0,
-) {
+export function chargedForAiFailure(error: unknown, reservedTokens: number, knownTokens = 0) {
   if (error instanceof AiError && error.billability === "none")
     return Math.max(0, Math.floor(knownTokens));
   return chargedOnFailure(knownTokens, reservedTokens);

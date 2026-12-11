@@ -20,8 +20,7 @@ import { FilePreview } from "./file-preview";
  * Escape asks to close, and the page behind never scrolls.
  */
 
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 
 const SOURCE_LABEL: Record<CloudFileView["source"], string> = {
   chat: "Attached in a chat",

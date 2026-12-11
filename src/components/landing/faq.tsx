@@ -49,11 +49,5 @@ export const FAQ_ITEMS: { question: string; answer: string }[] = [
 ];
 
 export function Faq() {
-  return (
-    <FaqAccordion
-      type="single"
-      className="mt-0"
-      items={FAQ_ITEMS}
-    />
-  );
+  return <FaqAccordion type="single" className="mt-0" items={FAQ_ITEMS} />;
 }

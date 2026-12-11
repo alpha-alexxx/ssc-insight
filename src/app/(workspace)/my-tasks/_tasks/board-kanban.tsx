@@ -10,10 +10,7 @@ import { Button } from "@/components/button";
 import { Checkbox } from "@/components/checkbox";
 import { DropdownMenu } from "@/components/dropdown-menu";
 import { PlainIcon } from "@/components/icon";
-import {
-  ProgressRule,
-  statusOf,
-} from "@/components/shared/plan/plan-shared";
+import { ProgressRule, statusOf } from "@/components/shared/plan/plan-shared";
 import { addIsoDays, linkHost } from "@/lib/plan/view-model";
 import { shortDate } from "@/lib/format";
 import { groupColor } from "@/components/shared/tasks/group-color";
@@ -115,12 +112,8 @@ export function BoardKanban({
               size="sm"
               checked={done}
               disabled={pending}
-              aria-label={
-                done ? `Reopen ${task.title}` : `Mark ${task.title} done`
-              }
-              onCheckedChange={() =>
-                onStatus(task, done ? "todo" : "completed")
-              }
+              aria-label={done ? `Reopen ${task.title}` : `Mark ${task.title} done`}
+              onCheckedChange={() => onStatus(task, done ? "todo" : "completed")}
             />
           ),
           chips: (
@@ -201,11 +194,7 @@ export function BoardKanban({
                 className={cnPriority(task.priority, done)}
                 title={`Priority: ${task.priority}`}
               >
-                {task.priority === "high"
-                  ? "High"
-                  : task.priority === "low"
-                    ? "Low"
-                    : "·"}
+                {task.priority === "high" ? "High" : task.priority === "low" ? "Low" : "·"}
               </span>
             </>
           ),
@@ -237,14 +226,10 @@ export function BoardKanban({
                   ? {
                       type: "item" as const,
                       id: "start",
-                      label:
-                        display === "in_progress" ? "Move to To do" : "Start now",
+                      label: display === "in_progress" ? "Move to To do" : "Start now",
                       icon: <PlainIcon name="check" size={13} />,
                       onSelect: () =>
-                        onStatus(
-                          task,
-                          display === "in_progress" ? "todo" : "in_progress",
-                        ),
+                        onStatus(task, display === "in_progress" ? "todo" : "in_progress"),
                     }
                   : {
                       type: "item" as const,
@@ -275,9 +260,7 @@ export function BoardKanban({
                                 description: host ?? undefined,
                               }),
                             )
-                            .catch(() =>
-                              toast.error("Could not copy the link"),
-                            );
+                            .catch(() => toast.error("Could not copy the link"));
                         },
                       },
                     ] satisfies import("@/components/dropdown-menu").MenuEntry[])
@@ -306,16 +289,12 @@ export function BoardKanban({
   // (refetch, status patch), the key no longer matches and the echo is simply
   // not rendered — no reset effect needed. A drop into a derived section
   // (Overdue/Undated) clears the echo directly.
-  const serverKey = useMemo(
-    () => cards.map((c) => `${c.id}:${c.group}`).join("|"),
-    [cards],
-  );
+  const serverKey = useMemo(() => cards.map((c) => `${c.id}:${c.group}`).join("|"), [cards]);
   const [echoState, setEchoState] = useState<{
     key: string;
     list: KanbanTask[];
   } | null>(null);
-  const echo =
-    echoState && echoState.key === serverKey ? echoState.list : null;
+  const echo = echoState && echoState.key === serverKey ? echoState.list : null;
 
   // Scroll appends pause while a pointer drag is active anywhere on the page.
   const draggingRef = useRef(false);
@@ -342,11 +321,7 @@ export function BoardKanban({
     if (!node || !hasMore) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (
-          entries.some((entry) => entry.isIntersecting) &&
-          !loadingMore &&
-          !draggingRef.current
-        )
+        if (entries.some((entry) => entry.isIntersecting) && !loadingMore && !draggingRef.current)
           onLoadMore();
       },
       { rootMargin: "320px 0px" },
@@ -389,9 +364,7 @@ export function BoardKanban({
             disabled={loadingMore}
             onClick={onLoadMore}
           >
-            {loadingMore
-              ? "Loading…"
-              : `Load 100 more · ${loaded} of ${total}`}
+            {loadingMore ? "Loading…" : `Load 100 more · ${loaded} of ${total}`}
           </Button>
         </div>
       )}

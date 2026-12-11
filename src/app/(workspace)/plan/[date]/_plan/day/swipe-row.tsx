@@ -53,9 +53,7 @@ export function SwipeRow({
     id: -1,
   });
 
-  const coarse = () =>
-    typeof window !== "undefined" &&
-    window.matchMedia("(hover: none)").matches;
+  const coarse = () => typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (!coarse() || event.pointerType === "mouse") return;
@@ -142,7 +140,9 @@ export function SwipeRow({
       <div
         style={{
           transform: `translate3d(${dx}px,0,0)`,
-          transition: dragging ? "none" : "transform 220ms var(--ease-out-soft, cubic-bezier(.22,1,.36,1))",
+          transition: dragging
+            ? "none"
+            : "transform 220ms var(--ease-out-soft, cubic-bezier(.22,1,.36,1))",
         }}
         className="relative bg-background"
       >

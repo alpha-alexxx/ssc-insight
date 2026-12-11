@@ -45,22 +45,11 @@ export const MotionButton = motion.create(Button);
 
 /** Stagger container for a settings panel's rows. Renders a plain div when
  * the user prefers reduced motion so nothing animates at all. */
-export function Reveal({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
+export function Reveal({ children, className }: { children: React.ReactNode; className?: string }) {
   const reduce = useReducedMotion();
   if (reduce) return <div className={className}>{children}</div>;
   return (
-    <motion.div
-      className={className}
-      variants={staggerContainer}
-      initial="hidden"
-      animate="show"
-    >
+    <motion.div className={className} variants={staggerContainer} initial="hidden" animate="show">
       {children}
     </motion.div>
   );

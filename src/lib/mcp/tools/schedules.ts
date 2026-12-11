@@ -70,10 +70,7 @@ export const getSchedule = {
 } satisfies ToolDefinition<typeof getSchema>;
 
 const appendSchema = writeInput({
-  id: z
-    .uuid()
-    .optional()
-    .describe("Append to this existing schedule. Omit to create a new one."),
+  id: z.uuid().optional().describe("Append to this existing schedule. Omit to create a new one."),
   title: z
     .string()
     .trim()

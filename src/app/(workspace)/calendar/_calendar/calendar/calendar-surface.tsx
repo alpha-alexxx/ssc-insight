@@ -40,10 +40,7 @@ export function CalendarSurface({
           {actions}
         </div>
       )}
-      <div
-        className={flush ? "pb-4 pt-3" : "px-4 pb-4 pt-3 sm:px-6"}
-        {...touchHandlers}
-      >
+      <div className={flush ? "pb-4 pt-3" : "px-4 pb-4 pt-3 sm:px-6"} {...touchHandlers}>
         {children}
       </div>
     </section>

@@ -8,12 +8,12 @@ queryable knowledge graph (`graphify-out/graph.json`), a readable audit report
 
 This project runs the same pipeline **offline**, with no API key:
 
-| Stage | Who does it | Cost |
-| --- | --- | --- |
-| Detect corpus | `graphify.detect` | free |
-| Code extraction | `graphify.extract` (tree-sitter AST) | free, deterministic |
-| Doc/image extraction | an agent subagent per chunk (this harness's model) | inside the session |
-| Build, cluster, analyze, report | `graphify.build` / `cluster` / `analyze` / `report` | free |
+| Stage                           | Who does it                                         | Cost                |
+| ------------------------------- | --------------------------------------------------- | ------------------- |
+| Detect corpus                   | `graphify.detect`                                   | free                |
+| Code extraction                 | `graphify.extract` (tree-sitter AST)                | free, deterministic |
+| Doc/image extraction            | an agent subagent per chunk (this harness's model)  | inside the session  |
+| Build, cluster, analyze, report | `graphify.build` / `cluster` / `analyze` / `report` | free                |
 
 ## Why a project-local environment
 

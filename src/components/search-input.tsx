@@ -30,7 +30,12 @@ function Magnifier() {
   return (
     <svg viewBox="0 0 16 16" fill="none" className="size-3.5">
       <circle cx="7" cy="7" r="4.6" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M10.4 10.4 13.5 13.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path
+        d="M10.4 10.4 13.5 13.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -82,7 +87,10 @@ export function SearchInput({
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       const typing = target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
-      const hit = shortcut === "/" ? e.key === "/" && !typing : e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey);
+      const hit =
+        shortcut === "/"
+          ? e.key === "/" && !typing
+          : e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey);
       if (!hit) return;
       e.preventDefault();
       inner.current?.focus();
@@ -133,11 +141,19 @@ export function SearchInput({
       }}
       leading={
         <span className="relative size-3.5" aria-hidden="true">
-          <span className="absolute inset-0 flex items-center justify-center" style={interactionIcon(!loading, reduced)}>
+          <span
+            className="absolute inset-0 flex items-center justify-center"
+            style={interactionIcon(!loading, reduced)}
+          >
             <Magnifier />
           </span>
-          <span className="absolute inset-0 flex items-center justify-center" style={interactionIcon(loading, reduced)}>
-            <span className={`size-3 rounded-full border-[1.5px] border-current border-t-transparent ${loading ? "animate-spin" : ""}`} />
+          <span
+            className="absolute inset-0 flex items-center justify-center"
+            style={interactionIcon(loading, reduced)}
+          >
+            <span
+              className={`size-3 rounded-full border-[1.5px] border-current border-t-transparent ${loading ? "animate-spin" : ""}`}
+            />
           </span>
         </span>
       }
@@ -145,13 +161,22 @@ export function SearchInput({
         shortcut ? (
           <span
             className="grid"
-            style={{ gridTemplateColumns: showKey ? "1fr" : "0fr", transition: reduced ? "none" : `grid-template-columns 320ms ${EASE_OUT}` }}
+            style={{
+              gridTemplateColumns: showKey ? "1fr" : "0fr",
+              transition: reduced ? "none" : `grid-template-columns 320ms ${EASE_OUT}`,
+            }}
           >
             <span className="min-w-0 overflow-hidden">
               <kbd
                 aria-hidden="true"
                 className={`mr-1.5 block whitespace-nowrap rounded-full px-1.5 font-mono text-[10.5px] leading-[18px] text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]`}
-                style={{ opacity: showKey ? 1 : 0, filter: showKey ? "none" : "blur(3px)", transition: reduced ? "none" : `opacity 200ms ${EASE_OUT}, filter 200ms ${EASE_OUT}` }}
+                style={{
+                  opacity: showKey ? 1 : 0,
+                  filter: showKey ? "none" : "blur(3px)",
+                  transition: reduced
+                    ? "none"
+                    : `opacity 200ms ${EASE_OUT}, filter 200ms ${EASE_OUT}`,
+                }}
               >
                 {keyLabel}
               </kbd>

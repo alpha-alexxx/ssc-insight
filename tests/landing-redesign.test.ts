@@ -34,17 +34,33 @@ test("the landing composes every requested registry mechanism below the unchange
   assert.ok(page.indexOf("<FaqSection") < page.indexOf("<CtaBanner"));
   assert.ok(page.indexOf("<CtaBanner") < page.indexOf("<LandingFooter"));
   assert.doesNotMatch(page, /LedgerFacts|FilmSection|Plate|Showcase/);
-  for (const component of ["ShowcaseDeviceGallery", "FeaturesLiveTabs", "BentoLiveWidgets", "FeaturesOrbit", "StatsCounters", "ComparisonVersus", "ProofTiltedWall", "DiamondGrid", "NoiseField"]) {
+  for (const component of [
+    "ShowcaseDeviceGallery",
+    "FeaturesLiveTabs",
+    "BentoLiveWidgets",
+    "FeaturesOrbit",
+    "StatsCounters",
+    "ComparisonVersus",
+    "ProofTiltedWall",
+    "DiamondGrid",
+    "NoiseField",
+  ]) {
     assert.ok(sections.includes(`<${component}`), `missing ${component}`);
   }
   const footer = source("src/components/landing/footer.tsx");
   assert.match(footer, /<FlutedFooter/);
   assert.match(footer, /The paper-and-plan facts, kept as the small print/);
-  assert.equal(source("src/components/landing/hero.tsx"), readFileSync(new URL("../src/components/landing/hero.tsx", import.meta.url), "utf8"));
+  assert.equal(
+    source("src/components/landing/hero.tsx"),
+    readFileSync(new URL("../src/components/landing/hero.tsx", import.meta.url), "utf8"),
+  );
 });
 
 test("the device tour is exactly phone, tablet and computer", () => {
-  assert.deepEqual(LANDING_DEVICES.map((device) => device.id), ["phone", "tablet", "laptop"]);
+  assert.deepEqual(
+    LANDING_DEVICES.map((device) => device.id),
+    ["phone", "tablet", "laptop"],
+  );
   assert.equal(LANDING_DEVICES.at(-1)?.label, "Computer");
   const gallery = source("src/components/hyperblur/showcase-device-gallery.tsx");
   assert.match(gallery, /screens\?: Partial<Record<DeviceGalleryKind, React.ReactNode>>/);
@@ -54,11 +70,17 @@ test("the device tour is exactly phone, tablet and computer", () => {
 });
 
 test("the four scope tabs use the real projection counts", () => {
-  assert.deepEqual(LANDING_FEATURES.map((item) => item.scene), ["full", "subject", "sectional", "all"]);
+  assert.deepEqual(
+    LANDING_FEATURES.map((item) => item.scene),
+    ["full", "subject", "sectional", "all"],
+  );
   for (const item of LANDING_FEATURES) {
     assert.equal(item.stat, `${LANDING_SCOPES[item.scene].pointCount} analytical points`);
     assert.equal(data.scopePreviews[item.scene].pointCount, LANDING_SCOPES[item.scene].pointCount);
-    assert.equal(data.scopePreviews[item.scene].points.length, LANDING_SCOPES[item.scene].pointCount);
+    assert.equal(
+      data.scopePreviews[item.scene].points.length,
+      LANDING_SCOPES[item.scene].pointCount,
+    );
   }
   assert.doesNotMatch(source("src/components/landing/redesigned-sections.tsx"), /from "recharts"/);
 });
@@ -66,12 +88,21 @@ test("the four scope tabs use the real projection counts", () => {
 test("counter values and trends are derived from product and plan rows", () => {
   const stats = buildLandingStats(plan);
   assert.equal(stats.length, 4);
-  assert.deepEqual(stats.map((stat) => stat.value), [390, 4, plan.days.length, plan.taskCount]);
+  assert.deepEqual(
+    stats.map((stat) => stat.value),
+    [390, 4, plan.days.length, plan.taskCount],
+  );
   assert.deepEqual(stats[0].trend?.length, LANDING_FULL_MOCKS.length);
-  assert.deepEqual(stats[1].trend, Object.values(LANDING_SCOPES).map((scope) => scope.pointCount));
+  assert.deepEqual(
+    stats[1].trend,
+    Object.values(LANDING_SCOPES).map((scope) => scope.pointCount),
+  );
   assert.deepEqual(stats[2].trend?.at(-1), 100);
   assert.equal(stats[3].trend?.length, plan.days.length);
-  assert.equal(stats[3].trend?.reduce((sum, count) => sum + count, 0), plan.taskCount);
+  assert.equal(
+    stats[3].trend?.reduce((sum, count) => sum + count, 0),
+    plan.taskCount,
+  );
 });
 
 test("comparison uses the last two full mocks and real totals", () => {
@@ -92,7 +123,10 @@ test("proof cards are disclosed fictional workflows, never customer claims", () 
   for (const [index, review] of LANDING_REVIEWS.entries()) {
     assert.equal(review.name, `Scenario ${String(index + 1).padStart(2, "0")}`);
     assert.match(review.role, /Fictional workflow/);
-    assert.ok(review.highlight && review.quote.includes(review.highlight), `missing highlight in scenario ${index + 1}`);
+    assert.ok(
+      review.highlight && review.quote.includes(review.highlight),
+      `missing highlight in scenario ${index + 1}`,
+    );
     assert.equal(review.rating, undefined);
   }
   const sections = source("src/components/landing/redesigned-sections.tsx");

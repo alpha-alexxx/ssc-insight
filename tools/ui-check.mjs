@@ -52,10 +52,19 @@ ws.on("message", (raw) => {
   }
   if (message.method === "Runtime.exceptionThrown") {
     const detail = message.params.exceptionDetails;
-    problems.push({ kind: "exception", text: (detail?.exception?.description ?? detail?.text ?? "").slice(0, 300) });
+    problems.push({
+      kind: "exception",
+      text: (detail?.exception?.description ?? detail?.text ?? "").slice(0, 300),
+    });
   }
   if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error") {
-    problems.push({ kind: "console", text: message.params.args.map((a) => a.value ?? a.description).join(" ").slice(0, 300) });
+    problems.push({
+      kind: "console",
+      text: message.params.args
+        .map((a) => a.value ?? a.description)
+        .join(" ")
+        .slice(0, 300),
+    });
   }
 });
 
@@ -68,7 +77,11 @@ await send("Runtime.enable");
 await send("Page.enable");
 
 const evaluate = async (expression) => {
-  const result = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+  const result = await send("Runtime.evaluate", {
+    expression,
+    returnByValue: true,
+    awaitPromise: true,
+  });
   if (result.exceptionDetails) throw new Error(result.exceptionDetails.text);
   return result.result.value;
 };
@@ -76,7 +89,12 @@ const evaluate = async (expression) => {
 const withMedia = (features) => send("Emulation.setEmulatedMedia", { features });
 
 await withMedia([{ name: "prefers-color-scheme", value: "light" }]);
-await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 768 });
+await send("Emulation.setDeviceMetricsOverride", {
+  width,
+  height,
+  deviceScaleFactor: 1,
+  mobile: width < 768,
+});
 await send("Page.navigate", { url });
 await sleep(settle);
 
@@ -142,10 +160,24 @@ report.reducedMotion = await (async () => {
 
 // 3) Keyboard: the first strip cell must show an inset accent ring.
 report.focus = await (async () => {
-  await evaluate(`document.querySelector('#main-content')?.scrollIntoView({ block: 'start' }); document.body.focus();`);
+  await evaluate(
+    `document.querySelector('#main-content')?.scrollIntoView({ block: 'start' }); document.body.focus();`,
+  );
   for (let i = 0; i < 60; i += 1) {
-    await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
-    await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
+    await send("Input.dispatchKeyEvent", {
+      type: "keyDown",
+      key: "Tab",
+      code: "Tab",
+      windowsVirtualKeyCode: 9,
+      nativeVirtualKeyCode: 9,
+    });
+    await send("Input.dispatchKeyEvent", {
+      type: "keyUp",
+      key: "Tab",
+      code: "Tab",
+      windowsVirtualKeyCode: 9,
+      nativeVirtualKeyCode: 9,
+    });
     await sleep(90);
     const state = await evaluate(`(function(){
       const a = document.activeElement;

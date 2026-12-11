@@ -94,17 +94,14 @@ function EndpointBar({
             <div>
               <p className="font-medium text-foreground">Reads — full access</p>
               <p className="mt-0.5">
-                Analytics, mocks, study plan, tasks, schedules, targets, exam
-                catalog, cloud files.
+                Analytics, mocks, study plan, tasks, schedules, targets, exam catalog, cloud files.
               </p>
             </div>
             <div>
-              <p className="font-medium text-foreground">
-                Writes — six operations, no delete
-              </p>
+              <p className="font-medium text-foreground">Writes — six operations, no delete</p>
               <p className="mt-0.5">
-                Log a mock, tasks, plan progress, schedule rows, targets. Every
-                write requires typing{" "}
+                Log a mock, tasks, plan progress, schedule rows, targets. Every write requires
+                typing{" "}
                 <code className="font-mono text-[11px] font-semibold text-foreground">
                   {CONFIRM_PHRASE}
                 </code>{" "}
@@ -129,25 +126,13 @@ function EndpointBar({
    Token row — single aligned row, not a stacked card
    ────────────────────────────────────────────────────────────────── */
 
-function TokenRow({
-  token,
-  onRevoke,
-}: {
-  token: McpTokenDto;
-  onRevoke: (t: McpTokenDto) => void;
-}) {
+function TokenRow({ token, onRevoke }: { token: McpTokenDto; onRevoke: (t: McpTokenDto) => void }) {
   return (
     <div className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 border-b border-border/50 py-3 last:border-b-0 sm:grid-cols-[1fr_120px_160px_auto]">
       {/* Name + scope */}
       <div className="min-w-0">
-        <span className="truncate text-[13px] font-medium text-foreground">
-          {token.name}
-        </span>
-        <Badge
-          size="sm"
-          tone={token.scope === "write" ? "warning" : "neutral"}
-          className="ml-2"
-        >
+        <span className="truncate text-[13px] font-medium text-foreground">{token.name}</span>
+        <Badge size="sm" tone={token.scope === "write" ? "warning" : "neutral"} className="ml-2">
           {SCOPE_LABEL[token.scope]}
         </Badge>
       </div>
@@ -199,10 +184,7 @@ function TokenList({
 }) {
   if (isPending) {
     return (
-      <div
-        role="status"
-        className="flex items-center gap-2 py-8 text-[13px] text-muted-foreground"
-      >
+      <div role="status" className="flex items-center gap-2 py-8 text-[13px] text-muted-foreground">
         <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-muted-foreground/25 border-t-muted-foreground" />
         Loading tokens…
       </div>
@@ -229,8 +211,7 @@ function TokenList({
           <Icon name="key" size={18} className="text-muted-foreground" />
         </div>
         <p className="max-w-xs text-[13px] text-muted-foreground">
-          No tokens yet. Create one per client so revoking never disturbs the
-          others.
+          No tokens yet. Create one per client so revoking never disturbs the others.
         </p>
         <Button size="sm" onClick={onCreate}>
           Create your first token
@@ -269,11 +250,7 @@ function CreateTokenDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  onSubmit: (opts: {
-    name: string;
-    scope: McpTokenDto["scope"];
-    expiresInDays?: number;
-  }) => void;
+  onSubmit: (opts: { name: string; scope: McpTokenDto["scope"]; expiresInDays?: number }) => void;
   creating: boolean;
   error: string;
 }) {
@@ -314,11 +291,7 @@ function CreateTokenDialog({
           <Button variant="outline" onClick={handleClose} disabled={creating}>
             Cancel
           </Button>
-          <Button
-            loading={creating}
-            disabled={creating || !name.trim()}
-            onClick={handleSubmit}
-          >
+          <Button loading={creating} disabled={creating || !name.trim()} onClick={handleSubmit}>
             Create
           </Button>
         </>
@@ -340,9 +313,7 @@ function CreateTokenDialog({
 
         {/* Scope toggle */}
         <fieldset className="space-y-1.5">
-          <legend className="text-[12px] font-medium text-foreground">
-            Access
-          </legend>
+          <legend className="text-[12px] font-medium text-foreground">Access</legend>
           <div className="inline-flex rounded-lg border border-border/70 p-0.5">
             {(["read", "write"] as const).map((s) => (
               <button
@@ -370,9 +341,7 @@ function CreateTokenDialog({
 
         {/* Expiry pills */}
         <fieldset className="space-y-1.5">
-          <legend className="text-[12px] font-medium text-foreground">
-            Expiry
-          </legend>
+          <legend className="text-[12px] font-medium text-foreground">Expiry</legend>
           <div className="flex gap-1.5">
             {EXPIRY_OPTIONS.map((o) => (
               <button
@@ -443,10 +412,9 @@ function SecretDialog({
         </Button>
 
         <p className="text-[12px] leading-relaxed text-muted-foreground">
-          Use it as{" "}
-          <code className="font-mono text-[11px]">Bearer ssc_mcp_…{hint}</code>{" "}
-          in the <code className="font-mono text-[11px]">Authorization</code>{" "}
-          header. If it leaks, revoke it from this panel.
+          Use it as <code className="font-mono text-[11px]">Bearer ssc_mcp_…{hint}</code> in the{" "}
+          <code className="font-mono text-[11px]">Authorization</code> header. If it leaks, revoke
+          it from this panel.
         </p>
       </div>
     </Dialog>
@@ -484,12 +452,7 @@ function RevokeDialog({
           <Button variant="outline" onClick={onCancel} disabled={revoking}>
             Keep
           </Button>
-          <Button
-            variant="destructive"
-            loading={revoking}
-            disabled={revoking}
-            onClick={onConfirm}
-          >
+          <Button variant="destructive" loading={revoking} disabled={revoking} onClick={onConfirm}>
             Revoke
           </Button>
         </>
@@ -504,9 +467,7 @@ function RevokeDialog({
 
 export function ConnectionsPanel() {
   const queryClient = useQueryClient();
-  const { data, isPending, isError, error, refetch } = useQuery(
-    connectionsQueryOptions,
-  );
+  const { data, isPending, isError, error, refetch } = useQuery(connectionsQueryOptions);
 
   const origin = useSyncExternalStore(
     subscribeToNothing,
@@ -555,11 +516,7 @@ export function ConnectionsPanel() {
   }, []);
 
   const handleCreate = useCallback(
-    async (opts: {
-      name: string;
-      scope: McpTokenDto["scope"];
-      expiresInDays?: number;
-    }) => {
+    async (opts: { name: string; scope: McpTokenDto["scope"]; expiresInDays?: number }) => {
       setCreating(true);
       setCreateError("");
       try {
@@ -568,9 +525,7 @@ export function ConnectionsPanel() {
         setCreateOpen(false);
         setCreated(result);
       } catch (e) {
-        setCreateError(
-          e instanceof Error ? e.message : "Could not create the token.",
-        );
+        setCreateError(e instanceof Error ? e.message : "Could not create the token.");
       } finally {
         setCreating(false);
       }
@@ -587,9 +542,7 @@ export function ConnectionsPanel() {
       toast.success(`${pendingRevoke.name} revoked`);
       setPendingRevoke(null);
     } catch (e) {
-      toast.error(
-        e instanceof Error ? e.message : "Could not revoke that token.",
-      );
+      toast.error(e instanceof Error ? e.message : "Could not revoke that token.");
     } finally {
       setRevoking(false);
     }

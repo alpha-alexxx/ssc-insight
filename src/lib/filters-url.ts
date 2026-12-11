@@ -36,13 +36,7 @@ const lenientFiltersSchema = filtersSchema.extend({
 // List-state mirror (page/pageSize/sort/dir). One `page` param serves both
 // /history and /compare — each view owns its own page state and only the
 // active view's is written, matching how filters reset on navigation.
-const lenientPageSchema = z.coerce
-  .number()
-  .int()
-  .min(1)
-  .max(100_000)
-  .optional()
-  .catch(undefined);
+const lenientPageSchema = z.coerce.number().int().min(1).max(100_000).optional().catch(undefined);
 const lenientPageSizeSchema = z.coerce
   .number()
   .int()
@@ -158,9 +152,7 @@ export function parseWorkspaceState(search: string): WorkspaceUrlState {
     .parse(params.get("scope") ?? DEFAULT_SCOPE);
   const list: WorkspaceListState = {
     page: lenientPageSchema.parse(params.get("page")) ?? defaultListState.page,
-    pageSize:
-      lenientPageSizeSchema.parse(params.get("pageSize")) ??
-      defaultListState.pageSize,
+    pageSize: lenientPageSizeSchema.parse(params.get("pageSize")) ?? defaultListState.pageSize,
     sort: lenientSortSchema.parse(params.get("sort")) ?? defaultListState.sort,
     dir: lenientDirSchema.parse(params.get("dir")) ?? defaultListState.dir,
   };
@@ -185,15 +177,9 @@ export function serializeWorkspaceState(
   // is percent-encoded before the raw comma join. A platform value that
   // itself contains a comma is not representable (the parse re-splits it).
   const rawParams: string[] = [];
-  if (filters.subject?.length)
-    rawParams.push(`subject=${[...filters.subject].sort().join(",")}`);
+  if (filters.subject?.length) rawParams.push(`subject=${[...filters.subject].sort().join(",")}`);
   if (filters.platform?.length)
-    rawParams.push(
-      `platform=${[...filters.platform]
-        .map(encodeURIComponent)
-        .sort()
-        .join(",")}`,
-    );
+    rawParams.push(`platform=${[...filters.platform].map(encodeURIComponent).sort().join(",")}`);
   // Neither default is worth a query param: "full" is /performance's initial
   // scope and "all" is the dashboard's fixed one.
   if (scope !== DEFAULT_SCOPE) params.set("scope", scope);
@@ -208,8 +194,6 @@ export function serializeWorkspaceState(
     pathname === "/compare" && ids?.length
       ? `ids=${ids.slice(0, MAX_COMPARE_IDS).join(",")}`
       : null;
-  const query = [params.toString(), ...rawParams, selection]
-    .filter(Boolean)
-    .join("&");
+  const query = [params.toString(), ...rawParams, selection].filter(Boolean).join("&");
   return query ? `${pathname}?${query}` : pathname;
 }

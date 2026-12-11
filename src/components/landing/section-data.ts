@@ -7,18 +7,9 @@ import type { VersusMetric, VersusSide } from "@/components/hyperblur/comparison
 import { projectPerformance } from "@/lib/analytics";
 import { totals } from "@/lib/domain";
 import { shortDate } from "@/lib/format";
-import {
-  LANDING_ATTEMPTS,
-  LANDING_FULL_MOCKS,
-  LANDING_SCOPES,
-  LANDING_SUMMARY,
-} from "./fixtures";
+import { LANDING_ATTEMPTS, LANDING_FULL_MOCKS, LANDING_SCOPES, LANDING_SUMMARY } from "./fixtures";
 import type { LandingPlanData } from "./plan-facts";
-import type {
-  LandingDeviceKind,
-  LandingSceneKey,
-  LandingScopePreviewData,
-} from "./previews/types";
+import type { LandingDeviceKind, LandingSceneKey, LandingScopePreviewData } from "./previews/types";
 
 const SCENE_ORDER = ["full", "subject", "sectional", "all"] as const;
 
@@ -27,32 +18,28 @@ export type LandingFeatureItem = FeaturesLiveTabsItem & {
 };
 
 /** Four tabs, in the same order as the real analytical scopes. */
-export const LANDING_FEATURES: readonly LandingFeatureItem[] = SCENE_ORDER.map(
-  (scene) => {
-    const scope = LANDING_SCOPES[scene];
-    const titles: Record<LandingSceneKey, string> = {
-      full: "One sitting, one honest score",
-      subject: "Every subject keeps its own line",
-      sectional: "Sections derived, never duplicated",
-      all: "Every saved record, exactly once",
-    };
-    return {
-      scene,
-      label: scope.label,
-      title: titles[scene],
-      body: `${scope.summary.charAt(0).toUpperCase()}${scope.summary.slice(1)}. Missing values stay missing, and percentages keep different paper sizes comparable.`,
-      stat: `${scope.pointCount} analytical points`,
-    };
-  },
-);
+export const LANDING_FEATURES: readonly LandingFeatureItem[] = SCENE_ORDER.map((scene) => {
+  const scope = LANDING_SCOPES[scene];
+  const titles: Record<LandingSceneKey, string> = {
+    full: "One sitting, one honest score",
+    subject: "Every subject keeps its own line",
+    sectional: "Sections derived, never duplicated",
+    all: "Every saved record, exactly once",
+  };
+  return {
+    scene,
+    label: scope.label,
+    title: titles[scene],
+    body: `${scope.summary.charAt(0).toUpperCase()}${scope.summary.slice(1)}. Missing values stay missing, and percentages keep different paper sizes comparable.`,
+    stat: `${scope.pointCount} analytical points`,
+  };
+});
 
 /** Serializable chart inputs; the browser never needs the exam catalog. */
-export const LANDING_SCOPE_PREVIEWS: Readonly<
-  Record<LandingSceneKey, LandingScopePreviewData>
-> = Object.fromEntries(
-  SCENE_ORDER.map((scene) => {
-    const points = projectPerformance([...LANDING_ATTEMPTS], scene).map(
-      (point) => ({
+export const LANDING_SCOPE_PREVIEWS: Readonly<Record<LandingSceneKey, LandingScopePreviewData>> =
+  Object.fromEntries(
+    SCENE_ORDER.map((scene) => {
+      const points = projectPerformance([...LANDING_ATTEMPTS], scene).map((point) => ({
         key: point.key,
         date: point.date,
         name: point.name,
@@ -67,20 +54,18 @@ export const LANDING_SCOPE_PREVIEWS: Readonly<
         attempted: point.attempted,
         questions: point.questions,
         timeSeconds: point.timeSeconds,
-      }),
-    );
-    return [
-      scene,
-      {
+      }));
+      return [
         scene,
-        pointCount: LANDING_SCOPES[scene].pointCount,
-        targetPercentage:
-          scene === "full" ? LANDING_SUMMARY.targetPercentage : null,
-        points,
-      },
-    ];
-  }),
-) as unknown as Record<LandingSceneKey, LandingScopePreviewData>;
+        {
+          scene,
+          pointCount: LANDING_SCOPES[scene].pointCount,
+          targetPercentage: scene === "full" ? LANDING_SUMMARY.targetPercentage : null,
+          points,
+        },
+      ];
+    }),
+  ) as unknown as Record<LandingSceneKey, LandingScopePreviewData>;
 
 export type LandingDeviceDefinition = Omit<DeviceGalleryDevice, "id"> & {
   id: LandingDeviceKind;
@@ -124,15 +109,13 @@ export function buildLandingStats(plan: LandingPlanData): CounterStat[] {
   const fullTrend = LANDING_SUMMARY.trend.map((point) => point.percentage);
   const latest = fullTrend.at(-1) ?? 0;
   const first = fullTrend[0] ?? 0;
-  const scopeTrend = SCENE_ORDER.map(
-    (scene) => LANDING_SCOPES[scene].pointCount,
-  );
+  const scopeTrend = SCENE_ORDER.map((scene) => LANDING_SCOPES[scene].pointCount);
   return [
     {
       value: LANDING_SUMMARY.latestMax,
       label: "Marks in the sample full-mock paper; its line plots real score percentages.",
       suffix: " marks",
-      delta: `${latest.toFixed(1)}% latest · ${(latest - first >= 0 ? "+" : "")}${(latest - first).toFixed(1)} pp across samples`,
+      delta: `${latest.toFixed(1)}% latest · ${latest - first >= 0 ? "+" : ""}${(latest - first).toFixed(1)} pp across samples`,
       trend: fullTrend,
     },
     {
@@ -153,7 +136,8 @@ export function buildLandingStats(plan: LandingPlanData): CounterStat[] {
     },
     {
       value: plan.taskCount,
-      label: "Scheduled assignments, counted from the actual rows rather than the source declaration.",
+      label:
+        "Scheduled assignments, counted from the actual rows rather than the source declaration.",
       suffix: " tasks",
       delta: `${plan.mockDayCount} days include a full-length mock`,
       trend: plan.days.map((day) => day.taskCount),
@@ -219,10 +203,22 @@ export const LANDING_COMPARISON: LandingComparison = (() => {
     after,
     metrics: [
       metric("Score", earlier.score, latest.score, (value) => `${value} / ${latest.maxScore}`),
-      metric("Score percentage", earlier.percentage, latest.percentage, (value) => `${value.toFixed(1)}%`),
-      metric("Accuracy", earlier.accuracy ?? 0, latest.accuracy ?? 0, (value) => `${value.toFixed(1)}%`),
+      metric(
+        "Score percentage",
+        earlier.percentage,
+        latest.percentage,
+        (value) => `${value.toFixed(1)}%`,
+      ),
+      metric(
+        "Accuracy",
+        earlier.accuracy ?? 0,
+        latest.accuracy ?? 0,
+        (value) => `${value.toFixed(1)}%`,
+      ),
       metric("Attempted", earlier.attempted, latest.attempted, (value) => `${value} questions`),
-      metric("Time taken", earlier.timeSeconds ?? 0, latest.timeSeconds ?? 0, (value) => minutes(value)),
+      metric("Time taken", earlier.timeSeconds ?? 0, latest.timeSeconds ?? 0, (value) =>
+        minutes(value),
+      ),
     ],
     badge: "→",
     note: "Two illustrative sample attempts, not evidence that the tracker caused an improvement.",
@@ -248,14 +244,12 @@ const SCENARIO_HIGHLIGHTS = [
 ] as const;
 
 /** Named scenarios make the illustrative provenance explicit on every card. */
-export const LANDING_REVIEWS: TiltedWallReview[] = SCENARIO_HIGHLIGHTS.map(
-  (highlight, index) => ({
-    name: `Scenario ${String(index + 1).padStart(2, "0")}`,
-    role: "Fictional workflow · no person or rating",
-    highlight,
-    quote: `In this illustrative workflow: ${highlight}. This describes product behavior, not a claimed customer outcome.`,
-  }),
-);
+export const LANDING_REVIEWS: TiltedWallReview[] = SCENARIO_HIGHLIGHTS.map((highlight, index) => ({
+  name: `Scenario ${String(index + 1).padStart(2, "0")}`,
+  role: "Fictional workflow · no person or rating",
+  highlight,
+  quote: `In this illustrative workflow: ${highlight}. This describes product behavior, not a claimed customer outcome.`,
+}));
 
 export const LANDING_ORBIT_ITEMS: OrbitItem[] = [
   { label: "Full mocks", ring: "inner" },
@@ -283,7 +277,8 @@ export const LANDING_ORBIT_CAPTIONS: OrbitCaption[] = [
   },
   {
     title: "AI stays optional",
-    description: "A configured coach can read permitted aggregates; it never writes to the tracker.",
+    description:
+      "A configured coach can read permitted aggregates; it never writes to the tracker.",
   },
 ];
 

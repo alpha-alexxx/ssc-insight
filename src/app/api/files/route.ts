@@ -7,10 +7,7 @@ import { storageConfig } from "@/lib/storage/config";
 import { StorageError } from "@/lib/storage/errors";
 import { contentHash, objectKey } from "@/lib/storage/keys-core";
 import { loadFileList } from "@/lib/storage/listing";
-import {
-  deleteAfterFor,
-  quotaDecision,
-} from "@/lib/storage/lifecycle-core";
+import { deleteAfterFor, quotaDecision } from "@/lib/storage/lifecycle-core";
 import {
   findFileByHash,
   getOwnedFolder,
@@ -53,9 +50,7 @@ const listQuery = z.object({
   everywhere: z.enum(["1", "true"]).optional(),
   /** `folders` opts that location's own files into a folder-wide search. */
   scope: z.enum(["folders"]).optional(),
-  sort: z
-    .enum(["newest", "oldest", "name", "nameDesc", "largest", "smallest"])
-    .optional(),
+  sort: z.enum(["newest", "oldest", "name", "nameDesc", "largest", "smallest"]).optional(),
 });
 
 /**
@@ -69,8 +64,7 @@ async function resolveFolderScope(
 ): Promise<string | null> {
   if (!folder) return null;
   const owned = await getOwnedFolder(userId, folder);
-  if (!owned)
-    throw new StorageError("STORAGE_FOLDER_NOT_FOUND", "That folder is gone.", 404);
+  if (!owned) throw new StorageError("STORAGE_FOLDER_NOT_FOUND", "That folder is gone.", 404);
   return owned.id;
 }
 
@@ -111,8 +105,7 @@ export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => {
    * the place being searched, so "find this inside this folder" means exactly
    * that. `everywhere` still wins: the picker always spans every folder.
    */
-  const searchEverywhere =
-    everywhere || parsed.scope !== "folders" || folderId === null;
+  const searchEverywhere = everywhere || parsed.scope !== "folders" || folderId === null;
 
   // One builder assembles the document for this route AND for the page's
   // prefetch, so the two can never disagree about a field.
@@ -141,9 +134,7 @@ export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => 
   const upload = await readUpload(request, config.maxFileBytes);
   // A folder claim is checked before any byte moves, so an upload can never
   // land in a folder the caller does not own.
-  const folderId = upload.folderId
-    ? await resolveFolderScope(user.id, upload.folderId)
-    : null;
+  const folderId = upload.folderId ? await resolveFolderScope(user.id, upload.folderId) : null;
   const sha256 = contentHash(upload.bytes);
 
   // Identical bytes already in the library: hand back the existing id. The

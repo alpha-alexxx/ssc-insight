@@ -15,8 +15,25 @@ import { EASE_OUT, useInteractionReducedMotion } from "./ui-interaction-motion";
  * ───────────────────────────────────────────────────────── */
 
 export type MenuEntry =
-  | { type?: "item"; id: string; label: string; icon?: React.ReactNode; shortcut?: string; destructive?: boolean; disabled?: boolean; onSelect?: () => void }
-  | { type: "checkbox"; id: string; label: string; icon?: React.ReactNode; checked: boolean; onCheckedChange: (checked: boolean) => void; disabled?: boolean }
+  | {
+      type?: "item";
+      id: string;
+      label: string;
+      icon?: React.ReactNode;
+      shortcut?: string;
+      destructive?: boolean;
+      disabled?: boolean;
+      onSelect?: () => void;
+    }
+  | {
+      type: "checkbox";
+      id: string;
+      label: string;
+      icon?: React.ReactNode;
+      checked: boolean;
+      onCheckedChange: (checked: boolean) => void;
+      disabled?: boolean;
+    }
   | { type: "label"; label: string }
   | { type: "separator" };
 
@@ -42,7 +59,10 @@ function Tick({ on, reduced }: { on: boolean; reduced: boolean }) {
         strokeLinejoin="round"
         pathLength={1}
         strokeDasharray={1}
-        style={{ strokeDashoffset: on ? 0 : 1, transition: reduced ? "none" : `stroke-dashoffset ${on ? 280 : 140}ms ${EASE_OUT}` }}
+        style={{
+          strokeDashoffset: on ? 0 : 1,
+          transition: reduced ? "none" : `stroke-dashoffset ${on ? 280 : 140}ms ${EASE_OUT}`,
+        }}
       />
     </svg>
   );
@@ -52,20 +72,29 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
   const reduced = useInteractionReducedMotion();
   const listRef = React.useRef<HTMLDivElement>(null);
   const rows = items.filter((i): i is Row => "id" in i && !i.disabled);
-  const [active, setActive] = React.useState<string | null>(() => (autoFocus === "none" ? null : ((autoFocus === "first" ? rows[0] : rows[rows.length - 1])?.id ?? null)));
+  const [active, setActive] = React.useState<string | null>(() =>
+    autoFocus === "none"
+      ? null
+      : ((autoFocus === "first" ? rows[0] : rows[rows.length - 1])?.id ?? null),
+  );
   const [mark, setMark] = React.useState<{ y: number; h: number } | null>(null);
   const [ready, setReady] = React.useState(false);
   const typed = React.useRef({ text: "", at: 0 });
 
   const focusRow = (id: string | null) => {
     setActive(id);
-    if (id) listRef.current?.querySelector<HTMLElement>(`[data-menu-row="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+    if (id)
+      listRef.current
+        ?.querySelector<HTMLElement>(`[data-menu-row="${CSS.escape(id)}"]`)
+        ?.focus({ preventScroll: true });
   };
 
   // On mount: focus the starting row (keyboard open) or the list itself.
   React.useEffect(() => {
     const list = listRef.current;
-    const row = active ? list?.querySelector<HTMLElement>(`[data-menu-row="${CSS.escape(active)}"]`) : null;
+    const row = active
+      ? list?.querySelector<HTMLElement>(`[data-menu-row="${CSS.escape(active)}"]`)
+      : null;
     (row ?? list)?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -74,8 +103,16 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
     const list = listRef.current;
     if (!list) return;
     const measure = () => {
-      const el = active ? list.querySelector<HTMLElement>(`[data-menu-row="${CSS.escape(active)}"]`) : null;
-      setMark((p) => (el ? (p && p.y === el.offsetTop && p.h === el.offsetHeight ? p : { y: el.offsetTop, h: el.offsetHeight }) : null));
+      const el = active
+        ? list.querySelector<HTMLElement>(`[data-menu-row="${CSS.escape(active)}"]`)
+        : null;
+      setMark((p) =>
+        el
+          ? p && p.y === el.offsetTop && p.h === el.offsetHeight
+            ? p
+            : { y: el.offsetTop, h: el.offsetHeight }
+          : null,
+      );
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -107,7 +144,10 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
     } else if (e.key === "Tab") return onClose();
     else if (e.key.length === 1 && /\S/.test(e.key)) {
       const now = e.timeStamp;
-      typed.current = { text: (now - typed.current.at < 600 ? typed.current.text : "") + e.key.toLowerCase(), at: now };
+      typed.current = {
+        text: (now - typed.current.at < 600 ? typed.current.text : "") + e.key.toLowerCase(),
+        at: now,
+      };
       next = rows.find((r) => r.label.toLowerCase().startsWith(typed.current.text));
     }
     if (!next) return;
@@ -116,7 +156,15 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
   };
 
   return (
-    <div ref={listRef} role="menu" aria-label={label} tabIndex={-1} onKeyDown={onKeyDown} onPointerLeave={() => setActive(null)} className="relative flex flex-col p-1 outline-none">
+    <div
+      ref={listRef}
+      role="menu"
+      aria-label={label}
+      tabIndex={-1}
+      onKeyDown={onKeyDown}
+      onPointerLeave={() => setActive(null)}
+      className="relative flex flex-col p-1 outline-none"
+    >
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-1 top-0 rounded-[10px] bg-accent"
@@ -124,12 +172,24 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
           transform: `translateY(${mark?.y ?? 0}px)`,
           height: mark?.h ?? 0,
           opacity: mark ? 1 : 0,
-          transition: reduced || !ready ? "opacity 120ms" : `transform 220ms ${EASE_OUT}, height 220ms ${EASE_OUT}, opacity 160ms ${EASE_OUT}`,
+          transition:
+            reduced || !ready
+              ? "opacity 120ms"
+              : `transform 220ms ${EASE_OUT}, height 220ms ${EASE_OUT}, opacity 160ms ${EASE_OUT}`,
         }}
       />
       {items.map((item, i) => {
-        if (item.type === "separator") return <div key={`s${i}`} role="separator" className="mx-2 my-1 h-px bg-border" />;
-        if (item.type === "label") return <div key={`l${i}`} className="px-2.5 pb-1 pt-2 text-[11.5px] font-medium text-muted-foreground">{item.label}</div>;
+        if (item.type === "separator")
+          return <div key={`s${i}`} role="separator" className="mx-2 my-1 h-px bg-border" />;
+        if (item.type === "label")
+          return (
+            <div
+              key={`l${i}`}
+              className="px-2.5 pb-1 pt-2 text-[11.5px] font-medium text-muted-foreground"
+            >
+              {item.label}
+            </div>
+          );
         const row = item as Row;
         const check = row.type === "checkbox";
         const destructive = !check && "destructive" in row && row.destructive;
@@ -152,10 +212,18 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
                 <Tick on={row.checked} reduced={reduced} />
               </span>
             ) : (
-              row.icon && <span className={`flex size-4 items-center justify-center [&_svg]:size-3.5 ${destructive ? "" : "text-muted-foreground"}`}>{row.icon}</span>
+              row.icon && (
+                <span
+                  className={`flex size-4 items-center justify-center [&_svg]:size-3.5 ${destructive ? "" : "text-muted-foreground"}`}
+                >
+                  {row.icon}
+                </span>
+              )
             )}
             <span className="flex-1 truncate">{row.label}</span>
-            {!check && "shortcut" in row && row.shortcut && <kbd className="font-mono text-[11px] text-muted-foreground">{row.shortcut}</kbd>}
+            {!check && "shortcut" in row && row.shortcut && (
+              <kbd className="font-mono text-[11px] text-muted-foreground">{row.shortcut}</kbd>
+            )}
           </div>
         );
       })}

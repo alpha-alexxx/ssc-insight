@@ -64,10 +64,7 @@ const istDayKey = new Intl.DateTimeFormat("en-CA", {
 });
 
 /** Safe formatter: an invalid/legacy value must never crash a render. */
-function safeFormat(
-  formatter: Intl.DateTimeFormat,
-  value: string | Date,
-): string {
+function safeFormat(formatter: Intl.DateTimeFormat, value: string | Date): string {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   try {
@@ -116,9 +113,7 @@ export function isIsoDate(value: string): boolean {
   const day = Number(match[3]);
   const date = new Date(Date.UTC(year, month - 1, day, 12));
   return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
   );
 }
 
@@ -155,7 +150,17 @@ export function timeOfDayLabel(minuteOfDay: number | null | undefined): string {
   return `${pad2(hour12)}:${pad2(minute % 60)} ${suffix}`;
 }
 
-const calendarShortMonth = new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "Asia/Kolkata" });
-const calendarShortWeekday = new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" });
-export function calendarMonthShort(date: string): string { return safeFormat(calendarShortMonth, date); }
-export function calendarWeekdayShort(date: string): string { return safeFormat(calendarShortWeekday, date); }
+const calendarShortMonth = new Intl.DateTimeFormat("en-IN", {
+  month: "short",
+  timeZone: "Asia/Kolkata",
+});
+const calendarShortWeekday = new Intl.DateTimeFormat("en-IN", {
+  weekday: "short",
+  timeZone: "Asia/Kolkata",
+});
+export function calendarMonthShort(date: string): string {
+  return safeFormat(calendarShortMonth, date);
+}
+export function calendarWeekdayShort(date: string): string {
+  return safeFormat(calendarShortWeekday, date);
+}

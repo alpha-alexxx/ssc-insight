@@ -20,9 +20,7 @@ function round(value: number | null | undefined, digits = 2) {
 }
 
 function average(values: number[]) {
-  return values.length
-    ? values.reduce((sum, value) => sum + value, 0) / values.length
-    : null;
+  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 }
 
 function subjectProfile(attempt: AnalyticsAttempt) {
@@ -59,20 +57,10 @@ function recentFullMock(attempt: AnalyticsAttempt) {
 }
 
 function fullMockProfile(fullMocks: AnalyticsAttempt[]) {
-  const chronological = [...fullMocks].sort((a, b) =>
-    a.completedAt.localeCompare(b.completedAt),
-  );
-  const percentages = chronological.map(
-    (attempt) => totals(attempt).percentage,
-  );
-  const correct = chronological.reduce(
-    (sum, attempt) => sum + totals(attempt).correct,
-    0,
-  );
-  const attempted = chronological.reduce(
-    (sum, attempt) => sum + totals(attempt).attempted,
-    0,
-  );
+  const chronological = [...fullMocks].sort((a, b) => a.completedAt.localeCompare(b.completedAt));
+  const percentages = chronological.map((attempt) => totals(attempt).percentage);
+  const correct = chronological.reduce((sum, attempt) => sum + totals(attempt).correct, 0);
+  const attempted = chronological.reduce((sum, attempt) => sum + totals(attempt).attempted, 0);
   const recent = percentages.slice(-5);
   const previous = percentages.slice(-10, -5);
   const recentAverage = average(recent);
@@ -85,24 +73,18 @@ function fullMockProfile(fullMocks: AnalyticsAttempt[]) {
     recentFiveAverage: round(recentAverage),
     previousFiveAverage: round(previousAverage),
     recentChange: round(
-      recentAverage != null && previousAverage != null
-        ? recentAverage - previousAverage
-        : null,
+      recentAverage != null && previousAverage != null ? recentAverage - previousAverage : null,
     ),
   };
 }
 
-function sectionProfile(
-  attempts: AnalyticsAttempt[],
-  pattern: PatternShape,
-) {
+function sectionProfile(attempts: AnalyticsAttempt[], pattern: PatternShape) {
   // Sections are tier-specific data (only CGL and CHSL Tier 2 define them
   // today); aggregate only attempts of that tier so mixed-tier totals never
   // mix. A qualifying section is a gate, not merit, so it is reported only as
   // a pass/fail readiness note — never folded into the merit section rows.
   const tierAttempts = attempts.filter(
-    (attempt) =>
-      attempt.examId === pattern.examId && attempt.tierId === pattern.tierId,
+    (attempt) => attempt.examId === pattern.examId && attempt.tierId === pattern.tierId,
   );
   const rows = tierAttempts.flatMap((attempt) =>
     attempt.subjects.map((subject) => ({ attempt, subject })),
@@ -110,37 +92,25 @@ function sectionProfile(
   return pattern.sections
     .filter((section) => !section.qualifying)
     .map((section) => {
-    const matching = rows.filter(({ subject }) =>
-      section.subjectIds.includes(subject.subjectId),
-    );
-    const correct = matching.reduce((sum, { subject }) => sum + subject.correct, 0);
-    const incorrect = matching.reduce(
-      (sum, { subject }) => sum + subject.incorrect,
-      0,
-    );
-    const questions = matching.reduce(
-      (sum, { subject }) => sum + subject.questions,
-      0,
-    );
-    const score = matching.reduce(
-      (sum, { attempt, subject }) =>
-        sum + subjectStats(subject, attempt.marking).score,
-      0,
-    );
-    return {
-      section: section.id,
-      label: `${section.name} · ${section.description}`,
-      results: matching.length,
-      questions,
-      score: round(score, 2),
-      maxScore: questions * pattern.marking.correct,
-      percentage: questions ? round((score / (questions * pattern.marking.correct)) * 100) : null,
-      accuracy:
-        correct + incorrect
-          ? round((correct / (correct + incorrect)) * 100)
-          : null,
-    };
-  });
+      const matching = rows.filter(({ subject }) => section.subjectIds.includes(subject.subjectId));
+      const correct = matching.reduce((sum, { subject }) => sum + subject.correct, 0);
+      const incorrect = matching.reduce((sum, { subject }) => sum + subject.incorrect, 0);
+      const questions = matching.reduce((sum, { subject }) => sum + subject.questions, 0);
+      const score = matching.reduce(
+        (sum, { attempt, subject }) => sum + subjectStats(subject, attempt.marking).score,
+        0,
+      );
+      return {
+        section: section.id,
+        label: `${section.name} · ${section.description}`,
+        results: matching.length,
+        questions,
+        score: round(score, 2),
+        maxScore: questions * pattern.marking.correct,
+        percentage: questions ? round((score / (questions * pattern.marking.correct)) * 100) : null,
+        accuracy: correct + incorrect ? round((correct / (correct + incorrect)) * 100) : null,
+      };
+    });
 }
 
 function payload(
@@ -154,11 +124,8 @@ function payload(
   const fullMocks = attempts.filter((attempt) => attempt.type === "full");
   const latest = recentFullMocks[0] ?? null;
   const targetMaxScore = patternMaxScore(pattern);
-  const targetPercentage =
-    targetScore != null ? (targetScore / targetMaxScore) * 100 : null;
-  const dates = attempts
-    .map((attempt) => attempt.completedAt)
-    .sort((a, b) => b.localeCompare(a));
+  const targetPercentage = targetScore != null ? (targetScore / targetMaxScore) * 100 : null;
+  const dates = attempts.map((attempt) => attempt.completedAt).sort((a, b) => b.localeCompare(a));
 
   return {
     dataAsOf: dates[0] ?? null,
@@ -170,10 +137,8 @@ function payload(
     coverage: {
       totalAttempts: attempts.length,
       fullMocks: fullMocks.length,
-      subjectMocks: attempts.filter((attempt) => attempt.type === "subject")
-        .length,
-      sectionalMocks: attempts.filter((attempt) => attempt.type === "sectional")
-        .length,
+      subjectMocks: attempts.filter((attempt) => attempt.type === "subject").length,
+      sectionalMocks: attempts.filter((attempt) => attempt.type === "sectional").length,
       recentFullMocksIncluded: recentFullMocks.length,
       recentFullMockLimit: RECENT_FULL_MOCK_LIMIT,
     },
@@ -229,10 +194,7 @@ export function buildAiContext(
     .slice(0, RECENT_FULL_MOCK_LIMIT);
   const recent = fullMocks.map(recentFullMock);
   let context = payload(attempts, targetScore, recent, pattern, examName);
-  while (
-    context.recentFullMocks.length > 0 &&
-    JSON.stringify(context).length > MAX_CONTEXT_CHARS
-  ) {
+  while (context.recentFullMocks.length > 0 && JSON.stringify(context).length > MAX_CONTEXT_CHARS) {
     context = payload(
       attempts,
       targetScore,

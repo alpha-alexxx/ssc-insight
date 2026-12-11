@@ -11,8 +11,8 @@ function arg(name, fallback) {
   return i >= 0 ? args[i + 1] : fallback;
 }
 const outDir = arg("out", ".impeccable/refine");
-const routes = (arg("routes", "/dashboard")).split(",");
-const widths = (arg("widths", "1440")).split(",").map(Number);
+const routes = arg("routes", "/dashboard").split(",");
+const widths = arg("widths", "1440").split(",").map(Number);
 const dark = arg("dark", "0") === "1";
 const base = process.env.CDP_BASE ?? "http://localhost:3000";
 const waitMs = Number(arg("wait", "7000"));
@@ -20,7 +20,10 @@ const waitMs = Number(arg("wait", "7000"));
 const targets = await fetch("http://127.0.0.1:9222/json/list").then((r) => r.json());
 const target = targets.find((item) => item.type === "page");
 if (!target) throw new Error("No CDP page target");
-const ws = new WebSocket(target.webSocketDebuggerUrl, { perMessageDeflate: false, maxPayload: 256 * 1024 * 1024 });
+const ws = new WebSocket(target.webSocketDebuggerUrl, {
+  perMessageDeflate: false,
+  maxPayload: 256 * 1024 * 1024,
+});
 let nextId = 0;
 const pending = new Map();
 const logs = [];
@@ -42,20 +45,31 @@ ws.on("message", (raw) => {
     const item = pending.get(message.id);
     if (!item) return;
     pending.delete(message.id);
-    if (message.error) item.reject(new Error(message.error.message ?? JSON.stringify(message.error)));
+    if (message.error)
+      item.reject(new Error(message.error.message ?? JSON.stringify(message.error)));
     else item.resolve(message.result);
     return;
   }
   if (message.method === "Runtime.consoleAPICalled") {
     const type = message.params.type;
     if (["error", "warning", "assert"].includes(type)) {
-      logs.push({ type, text: message.params.args.map((a) => a.value ?? a.description).join(" ").slice(0, 400) });
+      logs.push({
+        type,
+        text: message.params.args
+          .map((a) => a.value ?? a.description)
+          .join(" ")
+          .slice(0, 400),
+      });
     }
   }
   if (message.method === "Runtime.exceptionThrown") {
     logs.push({
       type: "exception",
-      text: (message.params.exceptionDetails?.exception?.description ?? message.params.exceptionDetails?.text ?? "").slice(0, 400),
+      text: (
+        message.params.exceptionDetails?.exception?.description ??
+        message.params.exceptionDetails?.text ??
+        ""
+      ).slice(0, 400),
     });
   }
   if (message.method === "Network.responseReceived") {
@@ -69,7 +83,10 @@ ws.on("message", (raw) => {
   }
 });
 
-await new Promise((resolve, reject) => { ws.on("open", resolve); ws.on("error", reject); });
+await new Promise((resolve, reject) => {
+  ws.on("open", resolve);
+  ws.on("error", reject);
+});
 await send("Runtime.enable");
 await send("Log.enable");
 await send("Network.enable");
@@ -88,11 +105,15 @@ if (dark) {
 }
 // Optional palette/style pin for multi-theme QA (read back before paint by
 // the ThemeStyleProvider script; "clear" resets to the defaults).
-for (const [key, value] of [["ssc.palette", arg("palette", "")], ["ssc.style", arg("style", "")]]) {
+for (const [key, value] of [
+  ["ssc.palette", arg("palette", "")],
+  ["ssc.style", arg("style", "")],
+]) {
   if (!value) continue;
-  const expr = value === "clear"
-    ? `localStorage.removeItem('${key}')`
-    : `localStorage.setItem('${key}','${value}')`;
+  const expr =
+    value === "clear"
+      ? `localStorage.removeItem('${key}')`
+      : `localStorage.setItem('${key}','${value}')`;
   await send("Runtime.evaluate", { expression: expr });
 }
 
@@ -101,7 +122,12 @@ mkdirSync(outDir, { recursive: true });
 for (const width of widths) {
   const height = width < 700 ? 844 : 900;
   const mobile = width < 700;
-  await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile });
+  await send("Emulation.setDeviceMetricsOverride", {
+    width,
+    height,
+    deviceScaleFactor: mobile ? 2 : 1,
+    mobile,
+  });
   for (const route of routes) {
     logs.length = 0;
     await send("Page.navigate", { url: base + route });
@@ -110,13 +136,19 @@ for (const width of widths) {
     // before capturing: captureBeyondViewport forces a mid-paint reflow that
     // collapses ResponsiveContainers (width/height 0 → blank panels).
     const size = await send("Runtime.evaluate", {
-      expression: "JSON.stringify({w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight})",
+      expression:
+        "JSON.stringify({w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight})",
       returnByValue: true,
     });
     const { h: contentH } = JSON.parse(size.result.value);
     const tall = Math.min(contentH + 40, 4400);
     if (tall > height) {
-      await send("Emulation.setDeviceMetricsOverride", { width, height: tall, deviceScaleFactor: mobile ? 2 : 1, mobile });
+      await send("Emulation.setDeviceMetricsOverride", {
+        width,
+        height: tall,
+        deviceScaleFactor: mobile ? 2 : 1,
+        mobile,
+      });
       await new Promise((resolve) => setTimeout(resolve, 2200));
     }
     const probe = await send("Runtime.evaluate", {
@@ -125,7 +157,8 @@ for (const width of widths) {
     });
     const metrics = await send("Page.getLayoutMetrics");
     const content = metrics.cssContentSize;
-    const name = (route === "/" ? "root" : route.replace(/\//g, "-").replace(/[^\w-]/g, "")) || "root";
+    const name =
+      (route === "/" ? "root" : route.replace(/\//g, "-").replace(/[^\w-]/g, "")) || "root";
     const suffix = `${name}-${width}${dark ? "-dark" : ""}.png`;
     const shot = await send("Page.captureScreenshot", {
       format: "png",
@@ -135,7 +168,8 @@ for (const width of widths) {
     writeFileSync(`${outDir}/${suffix}`, Buffer.from(shot.data, "base64"));
     console.log(`SHOT ${suffix} | probe: ${probe.result.value}`);
     const interesting = logs.filter((l) => l.type !== "network" || !l.text.startsWith("200"));
-    if (interesting.length) console.log(`LOGS ${suffix}: ${JSON.stringify(interesting.slice(0, 12))}`);
+    if (interesting.length)
+      console.log(`LOGS ${suffix}: ${JSON.stringify(interesting.slice(0, 12))}`);
   }
 }
 ws.close();

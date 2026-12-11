@@ -30,22 +30,14 @@ import { isIsoDate } from "@/lib/format";
 import { api } from "@/lib/api-client";
 import { parseReport } from "@/lib/report-parser";
 import type { AiStatus, ExtractResponse } from "@/lib/ai/client-types";
-import {
-  extractionToAttempt,
-  MAX_EXTRACT_CHARS,
-  type ExtractionDraft,
-} from "@/lib/ai/extraction";
+import { extractionToAttempt, MAX_EXTRACT_CHARS, type ExtractionDraft } from "@/lib/ai/extraction";
 import { ExtractionReview } from "@/components/shared/add/extraction-review";
 import { SideSummaryPanel } from "./side-summary-panel";
 import { MockDetailsStep } from "./steps/mock-details-step";
 import { SubjectResultsStep } from "./steps/subject-results-step";
 import { AdditionalResultsStep } from "./steps/additional-results-step";
 import { ReviewSaveStep } from "./steps/review-save-step";
-import {
-  blankSubject,
-  defaultTierId,
-  meritSubjectIds,
-} from "./form-helpers";
+import { blankSubject, defaultTierId, meritSubjectIds } from "./form-helpers";
 
 /* ── Draft persistence ──────────────────────────────────────────────── */
 const DRAFT_KEY = "ssc.add.draft.v2";
@@ -119,17 +111,12 @@ export function MockFormV2({
   onSaved: (returnTo?: string | null) => void | Promise<void>;
 }) {
   const scope = useExamScope();
-  const editShape = attempt
-    ? scope.resolveShape(attempt.examId, attempt.tierId)
-    : null;
+  const editShape = attempt ? scope.resolveShape(attempt.examId, attempt.tierId) : null;
   const activeExam = scope.exams
-    ? (scope.exams.builtIn.find((exam) => exam.id === scope.activeExamId) ??
-      null)
+    ? (scope.exams.builtIn.find((exam) => exam.id === scope.activeExamId) ?? null)
     : null;
   const [tierId, setTierId] = useState(
-    () =>
-      attempt?.tierId ??
-      defaultTierId(activeExam, knownAttempts, scope.activeExamId),
+    () => attempt?.tierId ?? defaultTierId(activeExam, knownAttempts, scope.activeExamId),
   );
   const tierOptions: { id: string; label: string }[] = attempt
     ? []
@@ -149,20 +136,14 @@ export function MockFormV2({
   const effectiveTierId = attempt
     ? tierId
     : (tierOptions.find(
-        (tier) =>
-          tier.id ===
-          (scope.activeTierId !== "all" ? scope.activeTierId : tierId),
+        (tier) => tier.id === (scope.activeTierId !== "all" ? scope.activeTierId : tierId),
       )?.id ??
       tierOptions.find((tier) => tier.id === tierId)?.id ??
       tierOptions[0]?.id ??
       activeExam?.primaryTierId ??
       tierId);
-  const shape: PatternShape =
-    editShape ??
-    scope.resolveShape(
-      scope.activeExamId,
-      attempt?.tierId ?? effectiveTierId,
-    ) ?? {
+  const shape: PatternShape = editShape ??
+    scope.resolveShape(scope.activeExamId, attempt?.tierId ?? effectiveTierId) ?? {
       examId: "cgl",
       tierId: "tier2",
       subjects: [
@@ -177,11 +158,8 @@ export function MockFormV2({
     };
   const examName =
     (scope.exams
-      ? (scope.exams.builtIn.find(
-          (exam) => exam.id === shape.examId,
-        )?.name ??
-        scope.exams.customExams.find((exam) => exam.id === shape.examId)
-          ?.name)
+      ? (scope.exams.builtIn.find((exam) => exam.id === shape.examId)?.name ??
+        scope.exams.customExams.find((exam) => exam.id === shape.examId)?.name)
       : null) ?? "SSC CGL";
   const tierLabel =
     (scope.exams
@@ -199,8 +177,8 @@ export function MockFormV2({
   const [mountDraft] = useState<StoredDraft | null>(() => (attempt ? null : loadDraft()));
   const mountValid = Boolean(
     mountDraft &&
-      mountDraft.values.examId === shape.examId &&
-      mountDraft.values.tierId === shape.tierId,
+    mountDraft.values.examId === shape.examId &&
+    mountDraft.values.tierId === shape.tierId,
   );
   const [values, setValues] = useState<AttemptInput>(
     attempt ??
@@ -222,16 +200,14 @@ export function MockFormV2({
   const [date, setDate] = useState(
     attempt
       ? completionDate(attempt.completedAt)
-      : (mountValid && isIsoDate(mountDraft!.date)
-          ? mountDraft!.date
-          : (initialDate && isIsoDate(initialDate)
-              ? initialDate
-              : istTodayIso())),
+      : mountValid && isIsoDate(mountDraft!.date)
+        ? mountDraft!.date
+        : initialDate && isIsoDate(initialDate)
+          ? initialDate
+          : istTodayIso(),
   );
   const [platformChoice, setPlatformChoice] = useState(
-    mountValid
-      ? mountDraft!.platformChoice
-      : platformSelection(attempt?.platform ?? ""),
+    mountValid ? mountDraft!.platformChoice : platformSelection(attempt?.platform ?? ""),
   );
   const draftDirty = useRef(false);
   const markDirty = useCallback(() => {
@@ -315,18 +291,13 @@ export function MockFormV2({
       tierId: nextShape.tierId,
       marking: nextShape.marking,
       type: "full",
-      subjects: meritSubjectIds(nextShape).map((id) =>
-        blankSubject(id, nextShape),
-      ),
+      subjects: meritSubjectIds(nextShape).map((id) => blankSubject(id, nextShape)),
     }));
     setDuplicateReviewed(false);
     markDirty();
   };
 
-  const computedValues = useMemo(
-    () => calculatedEntry(values),
-    [values],
-  );
+  const computedValues = useMemo(() => calculatedEntry(values), [values]);
   const stats = totals(computedValues);
   const qualifyingSubject = shape.subjects.find((s) => s.qualifying);
   const includesQualifying =
@@ -386,23 +357,17 @@ export function MockFormV2({
       if (incoming[key] === undefined) delete incoming[key];
     }
     const incomingSubjects = incoming.subjects;
-    const type = incomingSubjects?.length
-      ? (incoming.type ?? values.type)
-      : values.type;
+    const type = incomingSubjects?.length ? (incoming.type ?? values.type) : values.type;
     let subjects = values.subjects;
     if (incomingSubjects?.length) {
       const section = sectionForSubjects(incomingSubjects, shape.sections);
       const meritIds = meritSubjectIds(shape);
-      const qualifyingIds = shape.subjects
-        .filter((s) => s.qualifying)
-        .map((s) => s.subjectId);
+      const qualifyingIds = shape.subjects.filter((s) => s.qualifying).map((s) => s.subjectId);
       const ids: SubjectId[] =
         type === "full"
           ? [
               ...meritIds,
-              ...qualifyingIds.filter((id) =>
-                incomingSubjects.some((s) => s.subjectId === id),
-              ),
+              ...qualifyingIds.filter((id) => incomingSubjects.some((s) => s.subjectId === id)),
             ]
           : type === "sectional"
             ? section
@@ -410,22 +375,17 @@ export function MockFormV2({
               : incomingSubjects.map((s) => s.subjectId)
             : [incomingSubjects[0].subjectId];
       subjects = ids.map((id) => {
-        const base =
-          values.subjects.find((s) => s.subjectId === id) ??
-          blankSubject(id, shape);
+        const base = values.subjects.find((s) => s.subjectId === id) ?? blankSubject(id, shape);
         const found = incomingSubjects.find((s) => s.subjectId === id);
         if (!found) return base;
         return {
           ...base,
           ...found,
           subjectId: id,
-          qualifying:
-            shape.subjects.find((s) => s.subjectId === id)?.qualifying ??
-            false,
+          qualifying: shape.subjects.find((s) => s.subjectId === id)?.qualifying ?? false,
           questions:
             type === "full"
-              ? (shape.subjects.find((s) => s.subjectId === id)?.questions ??
-                found.questions)
+              ? (shape.subjects.find((s) => s.subjectId === id)?.questions ?? found.questions)
               : found.questions,
         };
       });
@@ -485,9 +445,7 @@ export function MockFormV2({
       setAiDraft(result.draft);
       setAiReviewing(true);
     } catch (e) {
-      setAiError(
-        e instanceof Error ? e.message : "Could not arrange this report",
-      );
+      setAiError(e instanceof Error ? e.message : "Could not arrange this report");
     } finally {
       setAiBusy(false);
     }
@@ -520,98 +478,90 @@ export function MockFormV2({
   /* ── Steps ──────────────────────────────────────────────────────────── */
 
   const detailsStep: Step = {
-      id: "details",
-      label: "Details",
-      title: "Mock details",
-      description: "Name, platform, date, and the paper you sat.",
-      content: (
-        <MockDetailsStep
-          values={values}
-          setValues={setValues}
-          attempt={attempt}
-          shape={shape}
-          examName={examName}
-          tierOptions={tierOptions}
-          effectiveTierId={effectiveTierId}
-          chooseTier={chooseTier}
-          platformChoice={platformChoice}
-          setPlatformChoice={(value) => {
-            setPlatformChoice(value);
-            markDirty();
-          }}
-          date={date}
-          setDate={(value) => {
-            setDate(value);
-            markDirty();
-          }}
-          onDuplicateReviewed={markDirty}
-        />
-      ),
-      validate: () => {
-        if (!values.name.trim())
-          return "Give the mock a name so you can find it later.";
-        if (platformChoice === "other" && !values.platform.trim())
-          return "Name the platform, or pick one of the listed ones.";
-        if (!isIsoDate(date))
-          return "Choose the date you attempted this mock.";
-        return null;
-      },
+    id: "details",
+    label: "Details",
+    title: "Mock details",
+    description: "Name, platform, date, and the paper you sat.",
+    content: (
+      <MockDetailsStep
+        values={values}
+        setValues={setValues}
+        attempt={attempt}
+        shape={shape}
+        examName={examName}
+        tierOptions={tierOptions}
+        effectiveTierId={effectiveTierId}
+        chooseTier={chooseTier}
+        platformChoice={platformChoice}
+        setPlatformChoice={(value) => {
+          setPlatformChoice(value);
+          markDirty();
+        }}
+        date={date}
+        setDate={(value) => {
+          setDate(value);
+          markDirty();
+        }}
+        onDuplicateReviewed={markDirty}
+      />
+    ),
+    validate: () => {
+      if (!values.name.trim()) return "Give the mock a name so you can find it later.";
+      if (platformChoice === "other" && !values.platform.trim())
+        return "Name the platform, or pick one of the listed ones.";
+      if (!isIsoDate(date)) return "Choose the date you attempted this mock.";
+      return null;
+    },
   };
 
   const subjectsStep: Step = {
-      id: "subjects",
-      label: "Subjects",
-      title: "Subject results",
-      description: "Questions, correct, incorrect, and time per subject.",
-      content: (
-        <SubjectResultsStep
-          values={values}
-          shape={shape}
-          updateSubject={updateSubject}
-          importVersion={importVersion}
-        />
-      ),
-      validate: () => {
-        const over = values.subjects.find(
-          (s) => s.correct + s.incorrect > s.questions,
-        );
-        if (over)
-          return `${SUBJECTS[over.subjectId].name}: correct + incorrect cannot exceed the questions attempted.`;
-        return null;
-      },
-    };
+    id: "subjects",
+    label: "Subjects",
+    title: "Subject results",
+    description: "Questions, correct, incorrect, and time per subject.",
+    content: (
+      <SubjectResultsStep
+        values={values}
+        shape={shape}
+        updateSubject={updateSubject}
+        importVersion={importVersion}
+      />
+    ),
+    validate: () => {
+      const over = values.subjects.find((s) => s.correct + s.incorrect > s.questions);
+      if (over)
+        return `${SUBJECTS[over.subjectId].name}: correct + incorrect cannot exceed the questions attempted.`;
+      return null;
+    },
+  };
 
   const additionalStep: Step = {
-      id: "additional",
-      label: "Optional",
-      title: "Additional results",
-      description: "Rank, percentile, and notes — all of it optional.",
-      content: (
-        <AdditionalResultsStep
-          values={values}
-          set={setField}
-          computedValues={computedValues}
-        />
-      ),
-    };
+    id: "additional",
+    label: "Optional",
+    title: "Additional results",
+    description: "Rank, percentile, and notes — all of it optional.",
+    content: (
+      <AdditionalResultsStep values={values} set={setField} computedValues={computedValues} />
+    ),
+  };
 
   const reviewStep: Step = {
-      id: "review",
-      label: "Review",
-      title: "Review & save",
-      description: "Read it back once, then save the mock.",
-      content: (
-        <ReviewSaveStep
-          values={values}
-          shape={shape}
-          stats={stats}
-          overallTimeSeconds={computedValues.overallTimeSeconds ?? 0}
-          examName={examName}
-          tierLabel={tierLabel}
-          date={date}
-        />
-      ),
-    };
+    id: "review",
+    label: "Review",
+    title: "Review & save",
+    description: "Read it back once, then save the mock.",
+    content: (
+      <ReviewSaveStep
+        values={values}
+        shape={shape}
+        stats={stats}
+        overallTimeSeconds={computedValues.overallTimeSeconds ?? 0}
+        examName={examName}
+        tierLabel={tierLabel}
+        date={date}
+      />
+    ),
+  };
 
   const steps: Step[] = [detailsStep, subjectsStep, additionalStep, reviewStep];
 
@@ -692,10 +642,12 @@ export function MockFormV2({
               />
               <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
                 <span>
-                  AI can arrange up to {MAX_EXTRACT_CHARS.toLocaleString("en-IN")} characters. The manual parser accepts longer reports.
+                  AI can arrange up to {MAX_EXTRACT_CHARS.toLocaleString("en-IN")} characters. The
+                  manual parser accepts longer reports.
                 </span>
                 <span className={paste.length > MAX_EXTRACT_CHARS ? "text-warning" : ""}>
-                  {paste.length.toLocaleString("en-IN")} / {MAX_EXTRACT_CHARS.toLocaleString("en-IN")} for AI
+                  {paste.length.toLocaleString("en-IN")} /{" "}
+                  {MAX_EXTRACT_CHARS.toLocaleString("en-IN")} for AI
                 </span>
               </div>
               <div className="mt-5 flex flex-wrap gap-3">
@@ -750,11 +702,10 @@ export function MockFormV2({
                 </p>
               )}
               <p className="mt-3 text-xs text-muted-foreground">
-                AI maps the pasted report into an editable draft but never saves. You will review every field before copying it to the form.
+                AI maps the pasted report into an editable draft but never saves. You will review
+                every field before copying it to the form.
               </p>
-              {aiError && (
-                <Alert tone="warning" title={aiError} className="mt-4" />
-              )}
+              {aiError && <Alert tone="warning" title={aiError} className="mt-4" />}
             </>
           )}
         </section>
@@ -847,11 +798,7 @@ export function MockFormV2({
             steps={steps}
             onSubmit={save}
             submitLabels={{
-              idle: duplicateReviewed
-                ? "Save repeat mock"
-                : attempt
-                  ? "Update mock"
-                  : "Save mock",
+              idle: duplicateReviewed ? "Save repeat mock" : attempt ? "Update mock" : "Save mock",
               pending: "Saving…",
               success: "Saved",
             }}
@@ -861,8 +808,7 @@ export function MockFormV2({
               <PlainIcon name="arrowLeft" size={16} /> {backLabel}
             </Button>
             <p className="text-xs text-muted-foreground" aria-live="polite">
-              {formatTime(computedValues.overallTimeSeconds)} total ·{" "}
-              {stats.attempted} attempted
+              {formatTime(computedValues.overallTimeSeconds)} total · {stats.attempted} attempted
             </p>
           </div>
         </div>

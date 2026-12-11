@@ -16,15 +16,8 @@ import { Select } from "./select";
 import { api } from "@/lib/api-client";
 import { toast } from "./toast-stack";
 import { PlainIcon } from "./icon";
-import {
-  PROVIDER_PRESETS,
-  providerPreset,
-  type ProviderId,
-} from "@/lib/ai/providers";
-import {
-  generationPathFor,
-  type AiProtocol,
-} from "@/lib/ai/protocols";
+import { PROVIDER_PRESETS, providerPreset, type ProviderId } from "@/lib/ai/providers";
+import { generationPathFor, type AiProtocol } from "@/lib/ai/protocols";
 import { joinProviderUrl } from "@/lib/ai/protocols";
 import { sameCredentialTarget } from "@/lib/ai/connection-target";
 import type {
@@ -78,8 +71,7 @@ function credentialToValues(credential: AiCredentialSummary): AiValues {
     thinking: THINKING_LEVELS.includes(credential.thinking as AiValues["thinking"])
       ? (credential.thinking as AiValues["thinking"])
       : "default",
-    historyTurns:
-      credential.historyTurns != null ? String(credential.historyTurns) : "",
+    historyTurns: credential.historyTurns != null ? String(credential.historyTurns) : "",
     visionEnabled: credential.visionEnabled,
   };
 }
@@ -105,11 +97,7 @@ const PROTOCOL_LABELS: Record<AiProtocol, string> = {
  * Field state is one react-hook-form draft validated by `_lib/schema.ts`;
  * the save/test/model flows are the real API calls. In Settings the sticky
  * save bar drives save; the chat sheet keeps its own button. */
-export function AiSettingsForm({
-  onChanged,
-  variant = "settings",
-  showHeading = true,
-}: Props) {
+export function AiSettingsForm({ onChanged, variant = "settings", showHeading = true }: Props) {
   const id = useId();
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -143,11 +131,7 @@ export function AiSettingsForm({
         if (data.credential) {
           const credential = data.credential;
           reset(credentialToValues(credential));
-          setManual(
-            !providerPreset(credential.provider)?.models.includes(
-              credential.model,
-            ),
-          );
+          setManual(!providerPreset(credential.provider)?.models.includes(credential.model));
         }
       })
       .catch(() => {
@@ -185,13 +169,9 @@ export function AiSettingsForm({
   const keepingKey = Boolean(
     values.authMode !== "none" && stored && sameCredentialTarget(stored, values),
   );
-  const hasCredential =
-    values.authMode === "none" ||
-    Boolean(values.apiKey.trim() || keepingKey);
+  const hasCredential = values.authMode === "none" || Boolean(values.apiKey.trim() || keepingKey);
   const connectionReady = Boolean(
-    hasCredential &&
-      values.baseUrl.trim() &&
-      (!isLocal || values.allowPrivate),
+    hasCredential && values.baseUrl.trim() && (!isLocal || values.allowPrivate),
   );
   const dirty = !stored
     ? Boolean(values.apiKey.trim() || values.model) || values.authMode === "none"
@@ -205,11 +185,7 @@ export function AiSettingsForm({
       stored.visionEnabled !== values.visionEnabled ||
       Boolean(values.apiKey.trim());
   const canSave =
-    !busy &&
-    connectionReady &&
-    Boolean(values.model.trim()) &&
-    dirty &&
-    storageAvailable;
+    !busy && connectionReady && Boolean(values.model.trim()) && dirty && storageAvailable;
   const effectiveGenerationPath =
     values.generationPath.trim() || generationPathFor(values.protocol);
   const requestPreview = values.baseUrl.trim()
@@ -260,24 +236,27 @@ export function AiSettingsForm({
   // settings guard's draft registration through `submitSave`. A fresh identity
   // here re-registers the draft on every render — the register/unregister
   // ping-pong that exceeds React's update depth on this panel.
-  const payloadFrom = useCallback((source: AiValues) => {
-    const turns = source.historyTurns.trim();
-    return {
-      provider: source.provider,
-      protocol: source.protocol,
-      authMode: source.authMode,
-      baseUrl: source.baseUrl.trim(),
-      generationPath: source.generationPath.trim() || undefined,
-      model: source.model.trim(),
-      ...(source.apiKey.trim() ? { apiKey: source.apiKey.trim() } : {}),
-      jsonMode: source.jsonMode,
-      allowHttp: isLocal,
-      allowPrivate: source.allowPrivate,
-      thinking: source.thinking,
-      historyTurns: turns === "" ? null : Number(turns),
-      visionEnabled: source.visionEnabled,
-    };
-  }, [isLocal]);
+  const payloadFrom = useCallback(
+    (source: AiValues) => {
+      const turns = source.historyTurns.trim();
+      return {
+        provider: source.provider,
+        protocol: source.protocol,
+        authMode: source.authMode,
+        baseUrl: source.baseUrl.trim(),
+        generationPath: source.generationPath.trim() || undefined,
+        model: source.model.trim(),
+        ...(source.apiKey.trim() ? { apiKey: source.apiKey.trim() } : {}),
+        jsonMode: source.jsonMode,
+        allowHttp: isLocal,
+        allowPrivate: source.allowPrivate,
+        thinking: source.thinking,
+        historyTurns: turns === "" ? null : Number(turns),
+        visionEnabled: source.visionEnabled,
+      };
+    },
+    [isLocal],
+  );
 
   async function fetchModels() {
     catalogRequest.current?.abort();
@@ -329,9 +308,7 @@ export function AiSettingsForm({
       } catch (cause) {
         if (mounted.current)
           setError(
-            cause instanceof Error
-              ? cause.message
-              : "Could not save AI settings. Try again.",
+            cause instanceof Error ? cause.message : "Could not save AI settings. Try again.",
           );
       } finally {
         if (mounted.current) setBusy(null);
@@ -340,10 +317,10 @@ export function AiSettingsForm({
     [onChanged, payloadFrom, setValue, storageAvailable],
   );
 
-  const submitSave = useCallback(() => handleSubmit((source) => save(source))(), [
-    handleSubmit,
-    save,
-  ]);
+  const submitSave = useCallback(
+    () => handleSubmit((source) => save(source))(),
+    [handleSubmit, save],
+  );
 
   async function test() {
     setBusy("test");
@@ -387,17 +364,12 @@ export function AiSettingsForm({
       setTested(false);
       setTestFailed(false);
       setConfirmRemove(false);
-      toast.info(
-        "Personal AI settings removed",
-        {
-          description:
-            "The server configuration, if available, will be used instead.",
-        },
-      );
+      toast.info("Personal AI settings removed", {
+        description: "The server configuration, if available, will be used instead.",
+      });
       onChanged?.(null);
     } catch {
-      if (mounted.current)
-        setError("Could not remove your settings. Try again.");
+      if (mounted.current) setError("Could not remove your settings. Try again.");
     } finally {
       if (mounted.current) setBusy(null);
     }
@@ -406,9 +378,7 @@ export function AiSettingsForm({
   const resetDraft = useCallback(() => {
     if (stored) {
       reset(credentialToValues(stored));
-      setManual(
-        !providerPreset(stored.provider)?.models.includes(stored.model),
-      );
+      setManual(!providerPreset(stored.provider)?.models.includes(stored.model));
     } else {
       reset(EMPTY_FORM);
       setManual(false);
@@ -469,12 +439,10 @@ export function AiSettingsForm({
       }}
     >
       <div className="space-y-2">
-        {showHeading && (
-          <h2 className="text-base font-semibold text-foreground">AI provider</h2>
-        )}
+        {showHeading && <h2 className="text-base font-semibold text-foreground">AI provider</h2>}
         <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-          Choose the provider and model for your coach and report assistant.
-          Your personal settings take priority over the server defaults.
+          Choose the provider and model for your coach and report assistant. Your personal settings
+          take priority over the server defaults.
         </p>
         {stored && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs">
@@ -482,8 +450,7 @@ export function AiSettingsForm({
               <PlainIcon name="check" size={14} tone="success" /> Saved configuration
             </span>
             <span className="min-w-0 break-all text-muted-foreground">
-              {providerPreset(stored.provider)?.label ?? stored.provider} ·{" "}
-              {stored.model}
+              {providerPreset(stored.provider)?.label ?? stored.provider} · {stored.model}
             </span>
           </div>
         )}
@@ -491,22 +458,19 @@ export function AiSettingsForm({
 
       {!storageAvailable && (
         <Alert tone="warning" title="Personal key storage is unavailable on this installation.">
-          You can fetch models and test a key for this session, but saving needs
-          to be enabled by the person managing the app.
+          You can fetch models and test a key for this session, but saving needs to be enabled by
+          the person managing the app.
         </Alert>
       )}
 
       <div
         className={cn(
           "grid min-w-0 gap-7",
-          !compact &&
-            "xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] xl:gap-8",
+          !compact && "xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] xl:gap-8",
         )}
       >
         <fieldset disabled={Boolean(busy)} className="min-w-0 space-y-5">
-          <legend className="mb-4 text-[15px] font-semibold text-foreground">
-            Connection
-          </legend>
+          <legend className="mb-4 text-[15px] font-semibold text-foreground">Connection</legend>
           <div className="space-y-2">
             <Select
               id={`${id}-provider`}
@@ -519,9 +483,7 @@ export function AiSettingsForm({
               }))}
             />
             {preset?.note && (
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {preset.note}
-              </p>
+              <p className="text-xs leading-relaxed text-muted-foreground">{preset.note}</p>
             )}
           </div>
 
@@ -532,10 +494,7 @@ export function AiSettingsForm({
                 label="API format"
                 value={values.protocol}
                 onValueChange={(next) =>
-                  patchFields(
-                    { protocol: next as AiProtocol, generationPath: "" },
-                    true,
-                  )
+                  patchFields({ protocol: next as AiProtocol, generationPath: "" }, true)
                 }
                 options={(preset?.protocols ?? []).map((item) => ({
                   value: item,
@@ -561,9 +520,7 @@ export function AiSettingsForm({
                 label="API base URL"
                 type="url"
                 value={values.baseUrl}
-                onValueChange={(baseUrl) =>
-                  patchFields({ baseUrl }, true)
-                }
+                onValueChange={(baseUrl) => patchFields({ baseUrl }, true)}
                 placeholder="https://your-provider.com/v1"
                 autoComplete="off"
                 spellCheck={false}
@@ -573,15 +530,12 @@ export function AiSettingsForm({
               {requestPreview && (
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   Requests will be sent to{" "}
-                  <span className="break-all font-medium text-foreground">
-                    {requestPreview}
-                  </span>
+                  <span className="break-all font-medium text-foreground">{requestPreview}</span>
                 </p>
               )}
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Use the base URL without the generation path. Pasting a full
-                endpoint also works — the matching suffix is moved into the
-                path automatically.
+                Use the base URL without the generation path. Pasting a full endpoint also works —
+                the matching suffix is moved into the path automatically.
               </p>
             </div>
           )}
@@ -590,8 +544,7 @@ export function AiSettingsForm({
             <div className="space-y-2">
               <p className="text-[12.5px] font-medium text-foreground">API key</p>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                This provider is used without authentication. No key is
-                required or stored.
+                This provider is used without authentication. No key is required or stored.
               </p>
             </div>
           ) : (
@@ -641,18 +594,14 @@ export function AiSettingsForm({
               )}
               <Checkbox
                 checked={values.jsonMode}
-                onCheckedChange={(checked) =>
-                  patchFields({ jsonMode: checked })
-                }
+                onCheckedChange={(checked) => patchFields({ jsonMode: checked })}
                 label="Request structured JSON responses"
                 description="Turn this off if your provider does not support JSON mode."
               />
               {isLocal && (
                 <Checkbox
                   checked={values.allowPrivate}
-                    onCheckedChange={(checked) =>
-                    patchFields({ allowPrivate: checked }, true)
-                  }
+                  onCheckedChange={(checked) => patchFields({ allowPrivate: checked }, true)}
                   label="Allow access to my local server"
                   description="It must be reachable from the app’s server."
                 />
@@ -662,13 +611,11 @@ export function AiSettingsForm({
         </fieldset>
 
         <fieldset disabled={Boolean(busy)} className="min-w-0 space-y-4">
-          <legend className="mb-4 text-[15px] font-semibold text-foreground">
-            Model
-          </legend>
+          <legend className="mb-4 text-[15px] font-semibold text-foreground">Model</legend>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <p className="max-w-[30ch] flex-1 text-xs leading-relaxed text-muted-foreground">
-              Fetch the provider’s catalog, then choose a model. Availability
-              depends on your account.
+              Fetch the provider’s catalog, then choose a model. Availability depends on your
+              account.
             </p>
             <Button
               type="button"
@@ -712,17 +659,14 @@ export function AiSettingsForm({
                 label="Model ID"
                 value={values.model}
                 onValueChange={(model) => patchFields({ model })}
-                placeholder={
-                  preset?.models[0] ?? "Your provider’s exact model ID"
-                }
+                placeholder={preset?.models[0] ?? "Your provider’s exact model ID"}
                 autoComplete="off"
                 spellCheck={false}
                 maxLength={120}
                 error={formState.errors.model?.message}
               />
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Use the exact ID from your provider. You can test it before
-                saving.
+                Use the exact ID from your provider. You can test it before saving.
               </p>
             </div>
           ) : (
@@ -733,9 +677,7 @@ export function AiSettingsForm({
                 searchPlaceholder="Search model name or ID"
                 options={modelOptions}
                 value={currentModel}
-                onValueChange={(option) =>
-                  patchFields({ model: option?.value ?? "" })
-                }
+                onValueChange={(option) => patchFields({ model: option?.value ?? "" })}
                 emptyMessage={(q) =>
                   q
                     ? "No models match your search."
@@ -744,11 +686,7 @@ export function AiSettingsForm({
                       : "Fetch a model list or enter an ID manually."
                 }
               />
-              <p
-                role="status"
-                aria-live="polite"
-                className="text-xs text-muted-foreground"
-              >
+              <p role="status" aria-live="polite" className="text-xs text-muted-foreground">
                 {catalog.state === "loading"
                   ? "Loading models from your provider…"
                   : catalog.state === "ready"
@@ -772,8 +710,7 @@ export function AiSettingsForm({
             values.model &&
             !catalog.models.some((model) => model.id === values.model) && (
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Your selected model is not in this catalog. Keep its ID or
-                choose another model.
+                Your selected model is not in this catalog. Keep its ID or choose another model.
               </p>
             )}
 
@@ -798,39 +735,35 @@ export function AiSettingsForm({
                 }))}
               />
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Asks the model to reason before answering. What the provider
-                does with this depends on the model — its own thinking is
-                always shown collapsed above the answer when it streams any.
+                Asks the model to reason before answering. What the provider does with this depends
+                on the model — its own thinking is always shown collapsed above the answer when it
+                streams any.
               </p>
             </div>
             <Input
-                id={`${id}-history`}
-                label="Conversation memory"
-                type="number"
-                inputMode="numeric"
-                className="max-w-40"
-                inputClassName="appearance-none"
-                min={2}
-                max={16}
-                step={1}
-                value={values.historyTurns}
-                onValueChange={(historyTurns) =>
-                  patchFields({ historyTurns })
-                }
-                placeholder="Default (8 turns)"
-                autoComplete="off"
-                error={formState.errors.historyTurns?.message}
-                hint={
-                  formState.errors.historyTurns
-                    ? undefined
-                    : "2–16 earlier turns sent with each question."
-                }
-              />
+              id={`${id}-history`}
+              label="Conversation memory"
+              type="number"
+              inputMode="numeric"
+              className="max-w-40"
+              inputClassName="appearance-none"
+              min={2}
+              max={16}
+              step={1}
+              value={values.historyTurns}
+              onValueChange={(historyTurns) => patchFields({ historyTurns })}
+              placeholder="Default (8 turns)"
+              autoComplete="off"
+              error={formState.errors.historyTurns?.message}
+              hint={
+                formState.errors.historyTurns
+                  ? undefined
+                  : "2–16 earlier turns sent with each question."
+              }
+            />
             <Checkbox
               checked={values.visionEnabled}
-              onCheckedChange={(checked) =>
-                patchFields({ visionEnabled: checked })
-              }
+              onCheckedChange={(checked) => patchFields({ visionEnabled: checked })}
               label="Allow image input"
               description="Attach screenshots in the chat and read scorecard images in the Log tab. Images are downscaled before sending."
             />
@@ -845,9 +778,7 @@ export function AiSettingsForm({
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          {busy === "test" && (
-            <Badge tone="neutral">Testing…</Badge>
-          )}
+          {busy === "test" && <Badge tone="neutral">Testing…</Badge>}
           {tested && !busy && testResult?.streaming !== false && (
             <Badge tone="success">Connected</Badge>
           )}
@@ -885,9 +816,7 @@ export function AiSettingsForm({
               )}
               <span className="text-foreground">Streaming</span>
               {testResult.streaming ? (
-                <span>
-                  · first byte {testResult.streamLatencyMs ?? "—"} ms
-                </span>
+                <span>· first byte {testResult.streamLatencyMs ?? "—"} ms</span>
               ) : (
                 <span className="text-destructive">
                   · no stream data — chat will fall back to errors
@@ -899,10 +828,7 @@ export function AiSettingsForm({
               {testResult.thinkingObserved ? (
                 <PlainIcon name="check" size={13} tone="success" />
               ) : (
-                <span
-                  aria-hidden
-                  className="inline-block size-[13px] rounded-full bg-muted"
-                />
+                <span aria-hidden className="inline-block size-[13px] rounded-full bg-muted" />
               )}
               <span className="text-foreground">Thinking</span>
               <span>
@@ -930,16 +856,12 @@ export function AiSettingsForm({
             Test connection
           </Button>
           <span role="status" className="text-xs text-muted-foreground">
-            {dirty
-              ? "Unsaved changes"
-              : stored
-                ? "All changes saved"
-                : "Not configured"}
+            {dirty ? "Unsaved changes" : stored ? "All changes saved" : "Not configured"}
           </span>
         </div>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Testing sends one short request to the selected model and may use
-          provider credits. It does not save your settings.
+          Testing sends one short request to the selected model and may use provider credits. It
+          does not save your settings.
         </p>
         {stored && (
           <div className="pt-1">

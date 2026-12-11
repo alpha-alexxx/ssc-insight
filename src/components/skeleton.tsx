@@ -22,16 +22,35 @@ export interface SkeletonProps extends React.HTMLAttributes<HTMLSpanElement> {
   height?: number | string;
 }
 
-export function Skeleton({ shape = "line", width, height, className = "", style, ...props }: SkeletonProps) {
+export function Skeleton({
+  shape = "line",
+  width,
+  height,
+  className = "",
+  style,
+  ...props
+}: SkeletonProps) {
   const reduced = useInteractionReducedMotion();
   const dims = {
     ...(width !== undefined ? { width } : {}),
-    ...(height !== undefined ? { height } : shape === "circle" && width !== undefined ? { height: width } : {}),
+    ...(height !== undefined
+      ? { height }
+      : shape === "circle" && width !== undefined
+        ? { height: width }
+        : {}),
   };
   return (
     <span
       aria-hidden="true"
-      className={cn("relative block max-w-full overflow-hidden bg-muted", shape === "circle" ? "size-9 rounded-full" : shape === "line" ? "h-3 w-full rounded-full" : "h-20 w-full rounded-xl", className)}
+      className={cn(
+        "relative block max-w-full overflow-hidden bg-muted",
+        shape === "circle"
+          ? "size-9 rounded-full"
+          : shape === "line"
+            ? "h-3 w-full rounded-full"
+            : "h-20 w-full rounded-xl",
+        className,
+      )}
       style={{ ...dims, ...style }}
       {...props}
     >
@@ -53,7 +72,13 @@ export interface SkeletonSwapProps {
 }
 
 /** Holds a skeleton while `loading`, then hands over to the content in one motion. */
-export function SkeletonSwap({ loading, fallback, children, label = "Loading", className = "" }: SkeletonSwapProps) {
+export function SkeletonSwap({
+  loading,
+  fallback,
+  children,
+  label = "Loading",
+  className = "",
+}: SkeletonSwapProps) {
   const reduced = useInteractionReducedMotion();
   const inner = React.useRef<HTMLDivElement>(null);
   const [height, setHeight] = React.useState<number | null>(null);
@@ -91,7 +116,14 @@ export function SkeletonSwap({ loading, fallback, children, label = "Loading", c
   const t = (ms: number, delay = 0) => (reduced ? "none" : `${ms}ms ${EASE_OUT} ${delay}ms`);
 
   return (
-    <div aria-busy={loading || undefined} className={`relative overflow-hidden ${className}`} style={{ height: height ?? undefined, transition: reduced ? "none" : `height 360ms ${EASE_OUT}` }}>
+    <div
+      aria-busy={loading || undefined}
+      className={`relative overflow-hidden ${className}`}
+      style={{
+        height: height ?? undefined,
+        transition: reduced ? "none" : `height 360ms ${EASE_OUT}`,
+      }}
+    >
       {loading && (
         <span className="sr-only" role="status">
           {label}
@@ -106,7 +138,9 @@ export function SkeletonSwap({ loading, fallback, children, label = "Loading", c
               opacity: arriving ? 0 : 1,
               filter: arriving && !reduced ? "blur(4px)" : "blur(0px)",
               translate: arriving && !reduced ? "0 4px" : "0 0",
-              transition: arriving ? "none" : `opacity ${t(300, 40)}, filter ${t(300, 40)}, translate ${t(420, 40)}`,
+              transition: arriving
+                ? "none"
+                : `opacity ${t(300, 40)}, filter ${t(300, 40)}, translate ${t(420, 40)}`,
             }}
           >
             {children}

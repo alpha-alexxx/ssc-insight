@@ -47,17 +47,13 @@ const DEBOUNCE_MS = 350;
 function loadRecentSearches(): string[] {
   if (typeof window === "undefined") return [];
   try {
-    const parsed: unknown = JSON.parse(
-      window.localStorage.getItem(RECENT_KEY) ?? "[]",
-    );
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(RECENT_KEY) ?? "[]");
     if (!Array.isArray(parsed)) return [];
     return [
       ...new Set(
         parsed.filter(
           (entry): entry is string =>
-            typeof entry === "string" &&
-            entry.trim().length >= 2 &&
-            entry.length <= 80,
+            typeof entry === "string" && entry.trim().length >= 2 && entry.length <= 80,
         ),
       ),
     ].slice(0, RECENT_MAX);
@@ -119,10 +115,7 @@ export function WorkspaceCommandPalette({
   const grouped = collectResultsByType(search.data?.pages);
   const hasMore = searchHasMore(search.data?.pages);
   const resultCount =
-    grouped.attempts.length +
-    grouped.tasks.length +
-    grouped.groups.length +
-    grouped.plan.length;
+    grouped.attempts.length + grouped.tasks.length + grouped.groups.length + grouped.plan.length;
 
   const [recent, setRecent] = useState<string[]>(loadRecentSearches);
 
@@ -131,9 +124,7 @@ export function WorkspaceCommandPalette({
     if (normalized.length < 2) return;
     const next = [
       normalized,
-      ...loadRecentSearches().filter(
-        (entry) => entry.toLowerCase() !== normalized.toLowerCase(),
-      ),
+      ...loadRecentSearches().filter((entry) => entry.toLowerCase() !== normalized.toLowerCase()),
     ].slice(0, RECENT_MAX);
     persistRecentSearches(next);
     setRecent(next);
@@ -148,8 +139,7 @@ export function WorkspaceCommandPalette({
   // request in the UI store. The view consumes the request whenever it is
   // (or becomes) mounted, so no timing dance is needed for navigation.
   const newTask = () => {
-    if (!window.location.pathname.startsWith("/my-tasks"))
-      guardedPush(router, "/my-tasks");
+    if (!window.location.pathname.startsWith("/my-tasks")) guardedPush(router, "/my-tasks");
     useUiStore.getState().requestQuickAdd();
   };
 
@@ -188,9 +178,7 @@ export function WorkspaceCommandPalette({
             ...(item.view === "storage" ? ["cloud storage", "cloud", "files"] : []),
           ],
           onSelect: () =>
-            guardedPush(router,
-              typeof item.href === "function" ? item.href() : item.href,
-            ),
+            guardedPush(router, typeof item.href === "function" ? item.href() : item.href),
         });
       }
     }
@@ -327,10 +315,7 @@ export function WorkspaceCommandPalette({
     return rows;
   }, [searching, grouped, hasMore, query, remember, router, search]);
 
-  const allItems = useMemo(
-    () => [...items, ...searchItems],
-    [items, searchItems],
-  );
+  const allItems = useMemo(() => [...items, ...searchItems], [items, searchItems]);
 
   const placeholder = searching
     ? `Searching ${resultCount} ${resultCount === 1 ? "result" : "results"}…`
@@ -338,8 +323,7 @@ export function WorkspaceCommandPalette({
 
   const loadingFirstPage = searching && search.isPending && !search.data;
   const searchFailed = searching && search.isError;
-  const nothingFound =
-    searching && !loadingFirstPage && !searchFailed && resultCount === 0;
+  const nothingFound = searching && !loadingFirstPage && !searchFailed && resultCount === 0;
 
   return (
     <CommandPalette
@@ -360,9 +344,7 @@ export function WorkspaceCommandPalette({
       {loadingFirstPage && <SearchSkeleton />}
       {searchFailed && (
         <div role="alert" className="px-3 py-5">
-          <p className="font-serif text-[15px] text-foreground">
-            Search could not load.
-          </p>
+          <p className="font-serif text-[15px] text-foreground">Search could not load.</p>
           <p className="mt-1 max-w-xs text-[12px] leading-relaxed text-muted-foreground">
             {search.error instanceof Error
               ? search.error.message
@@ -379,9 +361,7 @@ export function WorkspaceCommandPalette({
       )}
       {nothingFound && (
         <div role="status" className="px-3 py-5">
-          <p className="font-serif text-[15px] text-foreground">
-            No matches for “{query}”.
-          </p>
+          <p className="font-serif text-[15px] text-foreground">No matches for “{query}”.</p>
           <p className="mt-1 max-w-xs text-[12px] leading-relaxed text-muted-foreground">
             {allItems.length > 0
               ? `Nothing in your records matches — the ${allItems.length} ${allItems.length === 1 ? "page above" : "pages above"} did.`
@@ -400,10 +380,7 @@ function SearchSkeleton() {
       {[0, 1, 2].map((row) => (
         <div key={row} className="flex h-10 items-center gap-3 px-3 opacity-60">
           <span className="size-4 shrink-0 animate-[ui-blink_1.2s_ease-in-out_infinite] rounded-full bg-muted" />
-          <span
-            className="h-3.5 rounded-full bg-muted"
-            style={{ width: `${68 - row * 14}%` }}
-          />
+          <span className="h-3.5 rounded-full bg-muted" style={{ width: `${68 - row * 14}%` }} />
         </div>
       ))}
     </div>
@@ -434,9 +411,7 @@ export function CommandPaletteTrigger({
       )}
     >
       <PlainIcon name="search" size={16} />
-      <span className="min-w-0 flex-1 truncate pr-2 text-left sm:flex-none sm:pr-6">
-        Search…
-      </span>
+      <span className="min-w-0 flex-1 truncate pr-2 text-left sm:flex-none sm:pr-6">Search…</span>
       <span className="hidden items-center gap-0.5 sm:flex">
         <Kbd keys={["mod"]} size="sm" />
         <Kbd keys={["k"]} size="sm" />

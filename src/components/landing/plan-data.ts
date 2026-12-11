@@ -13,7 +13,4 @@ import { buildLandingPlan, type LandingPlanData } from "./plan-facts";
  */
 const plan = studyPlanSchema.parse(planJson);
 
-export const LANDING_PLAN: LandingPlanData = buildLandingPlan(
-  plan.daily_targets,
-  plan.phases,
-);
+export const LANDING_PLAN: LandingPlanData = buildLandingPlan(plan.daily_targets, plan.phases);

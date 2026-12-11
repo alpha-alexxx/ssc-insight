@@ -47,7 +47,11 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 function parsePoint(p: SparklinePoint): { val: number; date?: string; label?: string } {
   if (typeof p === "number") return { val: p };
@@ -106,9 +110,7 @@ export function Sparkline({
   const isPositive = values.length >= 2 ? values[values.length - 1] >= values[0] : true;
   const colorClass = React.useMemo(() => {
     if (color === "auto") {
-      return isPositive
-        ? "text-success"
-        : "text-destructive";
+      return isPositive ? "text-success" : "text-destructive";
     }
     if (color === "primary") return "text-primary";
     if (color === "muted") return "text-muted-foreground";
@@ -209,11 +211,7 @@ export function Sparkline({
 
         {/* Variant Area Fill */}
         {variant === "area" && areaPath && (
-          <path
-            d={areaPath}
-            fill={`url(#${gradId})`}
-            className="transition-opacity duration-300"
-          />
+          <path d={areaPath} fill={`url(#${gradId})`} className="transition-opacity duration-300" />
         )}
 
         {/* Variant Bars */}
@@ -304,7 +302,11 @@ export function Sparkline({
         >
           <div className="flex items-center gap-1 font-mono text-[11px] font-medium leading-none">
             {prefix && <span>{prefix}</span>}
-            <span>{format ? activePoint.val.toLocaleString(undefined, format) : activePoint.val.toLocaleString()}</span>
+            <span>
+              {format
+                ? activePoint.val.toLocaleString(undefined, format)
+                : activePoint.val.toLocaleString()}
+            </span>
             {suffix && <span>{suffix}</span>}
           </div>
           {activePoint.date && (
@@ -317,7 +319,8 @@ export function Sparkline({
 
       {/* Screen reader summary */}
       <span className="sr-only">
-        {label}: start {values[0] ?? 0}, end {values[values.length - 1] ?? 0}, {isPositive ? "upward trend" : "downward trend"}.
+        {label}: start {values[0] ?? 0}, end {values[values.length - 1] ?? 0},{" "}
+        {isPositive ? "upward trend" : "downward trend"}.
       </span>
     </div>
   );

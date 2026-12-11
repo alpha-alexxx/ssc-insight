@@ -80,10 +80,7 @@ export const RISK_TIER_LABEL: Record<RiskTier, string> = {
  * Badge tone per tier. `danger` / `warning` / `primary` / `neutral` are the house
  * `badge.tsx` tones, so risk never introduces a colour outside the token set.
  */
-export const RISK_TIER_TONE: Record<
-  RiskTier,
-  "danger" | "warning" | "primary" | "neutral"
-> = {
+export const RISK_TIER_TONE: Record<RiskTier, "danger" | "warning" | "primary" | "neutral"> = {
   critical: "danger",
   high: "warning",
   medium: "primary",

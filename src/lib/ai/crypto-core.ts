@@ -77,17 +77,9 @@ export function encryptCredential(plaintext: string, key: Buffer): string {
   }
   const iv = randomBytes(IV_BYTES);
   const cipher = createCipheriv(ALGORITHM, key, iv, { authTagLength: TAG_BYTES });
-  const ciphertext = Buffer.concat([
-    cipher.update(plaintext, "utf8"),
-    cipher.final(),
-  ]);
+  const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
-  return [
-    VERSION,
-    b64url(iv),
-    b64url(tag),
-    b64url(ciphertext),
-  ].join(".");
+  return [VERSION, b64url(iv), b64url(tag), b64url(ciphertext)].join(".");
 }
 
 export function decryptCredential(payload: string, key: Buffer): string {
@@ -109,10 +101,7 @@ export function decryptCredential(payload: string, key: Buffer): string {
   });
   decipher.setAuthTag(tag);
   try {
-    return Buffer.concat([
-      decipher.update(ciphertext),
-      decipher.final(),
-    ]).toString("utf8");
+    return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
   } catch {
     // Authentication failed: wrong key or tampered ciphertext. Never fall
     // back to the unauthenticated bytes.

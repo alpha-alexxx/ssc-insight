@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
 const base = process.env.APP_URL ?? "http://localhost:3000";
-const cookies = [
-  process.env.TEST_SESSION_COOKIE,
-  process.env.TEST_OTHER_SESSION_COOKIE,
-];
+const cookies = [process.env.TEST_SESSION_COOKIE, process.env.TEST_OTHER_SESSION_COOKIE];
 if (cookies.some((c) => !c))
   throw new Error(
     "Two real disposable QA session cookies are required. Never use production accounts.",
@@ -27,19 +24,13 @@ async function raw(user, path, method = "GET", body) {
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  assert.match(
-    response.headers.get("cache-control") ?? "",
-    /private.*no-store/,
-  );
+  assert.match(response.headers.get("cache-control") ?? "", /private.*no-store/);
   return response;
 }
 async function api(user, path, method = "GET", body) {
   const response = await raw(user, path, method, body);
   const json = await response.json();
-  assert.ok(
-    response.ok,
-    `${method} ${path}: ${response.status} ${json.error?.message}`,
-  );
+  assert.ok(response.ok, `${method} ${path}: ${response.status} ${json.error?.message}`);
   return json.data;
 }
 async function backup(user) {
@@ -83,12 +74,7 @@ try {
   bOriginal = await backup(1);
 
   aCreated = await api(0, "/api/mock-attempts", "POST", subjectInput(marker));
-  await api(
-    1,
-    "/api/mock-attempts",
-    "POST",
-    subjectInput(marker + " old"),
-  );
+  await api(1, "/api/mock-attempts", "POST", subjectInput(marker + " old"));
   await api(0, "/api/settings", "PUT", { targetScore: 330 });
   await api(1, "/api/settings", "PUT", { targetScore: 210 });
   const aBackup = await backup(0);
@@ -98,10 +84,7 @@ try {
 
   const before = await preview(1, aBackup, true);
   assert.ok(before.willDelete >= 1);
-  assert.equal(
-    before.importable,
-    aBackup.attempts.length,
-  );
+  assert.equal(before.importable, aBackup.attempts.length);
   assert.equal(before.target.incoming, 330);
   const refused = await raw(1, "/api/backup", "POST", {
     backup: aBackup,
@@ -112,25 +95,16 @@ try {
   });
   assert.equal(refused.status, 400);
   assert.equal(
-    (await api(1, "/api/mock-attempts?platform=" + encodeURIComponent(marker)))
-      .length,
+    (await api(1, "/api/mock-attempts?platform=" + encodeURIComponent(marker))).length,
     1,
   );
 
-  const imported = await replace(
-    1,
-    aBackup,
-    true,
-    before.previewFingerprint,
-  );
+  const imported = await replace(1, aBackup, true, before.previewFingerprint);
   assert.equal(imported.imported, aBackup.attempts.length);
   assert.ok(imported.deleted >= 1);
   assert.equal(imported.target.targetScore, 330);
   assert.equal((await api(1, "/api/settings")).targetScore, 330);
-  const bAfterReplace = await api(
-    1,
-    "/api/mock-attempts?platform=" + encodeURIComponent(marker),
-  );
+  const bAfterReplace = await api(1, "/api/mock-attempts?platform=" + encodeURIComponent(marker));
   assert.equal(bAfterReplace.length, 1);
   assert.equal(bAfterReplace[0].name, marker);
   assert.notEqual(bAfterReplace[0].id, aCreated.id);
@@ -140,18 +114,13 @@ try {
   const restorePreview = await preview(1, bOriginal, true);
   await replace(1, bOriginal, true, restorePreview.previewFingerprint);
   bRestored = true;
-  assert.equal(
-    (await api(1, "/api/mock-attempts")).length,
-    bOriginal.attempts.length,
-  );
+  assert.equal((await api(1, "/api/mock-attempts")).length, bOriginal.attempts.length);
   console.log(
     "PASS: guarded v2 replace preview, confirm requirement, deletion/import, target transfer, and QA restore.",
   );
 } finally {
   if (aCreated) {
-    await api(0, `/api/mock-attempts/${aCreated.id}`, "DELETE", {}).catch(
-      () => {},
-    );
+    await api(0, `/api/mock-attempts/${aCreated.id}`, "DELETE", {}).catch(() => {});
   }
   if (bOriginal && !bRestored) {
     try {
@@ -165,7 +134,6 @@ try {
     }
   }
   for (const [user, original] of settings.entries()) {
-    if (original)
-      await api(user, "/api/settings", "PUT", original).catch(() => {});
+    if (original) await api(user, "/api/settings", "PUT", original).catch(() => {});
   }
 }

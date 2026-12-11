@@ -9,10 +9,7 @@ import { ScopeFilters } from "@/components/scope-filters";
 import { useExamScope } from "@/components/exam-context";
 import { useFiltersState } from "@/components/shared/use-filters-state";
 import { useAnalyticsData } from "@/components/shared/use-analytics-data";
-import {
-  attemptDetailQueryOptions,
-  attemptListQueryOptions,
-} from "@/lib/queries/attempts";
+import { attemptDetailQueryOptions, attemptListQueryOptions } from "@/lib/queries/attempts";
 import { collectSelectedAttempts } from "@/components/use-attempt-list";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { CompareView, type CompareReference } from "./compare-view";
@@ -98,9 +95,7 @@ export function CompareRoute() {
   const reference = useMemo<CompareReference>(
     () => ({
       targetFor: (attempt) => {
-        const target = examScope.targetForTier(
-          `${attempt.examId}:${attempt.tierId}`,
-        );
+        const target = examScope.targetForTier(`${attempt.examId}:${attempt.tierId}`);
         if (!target?.marks) return null;
         return { marks: target.marks, maxScore: target.maxScore };
       },

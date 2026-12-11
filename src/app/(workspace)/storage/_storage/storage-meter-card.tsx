@@ -12,11 +12,7 @@ import {
   type CloudTrashView,
   type CloudUsageView,
 } from "@/lib/storage/file-view";
-import {
-  bucketTotals,
-  BUCKET_META,
-  CLOUD_BUCKETS,
-} from "@/lib/storage/kind-buckets";
+import { bucketTotals, BUCKET_META, CLOUD_BUCKETS } from "@/lib/storage/kind-buckets";
 import { cn } from "@/lib/utils";
 
 /**
@@ -69,8 +65,7 @@ export function StorageMeterCard({
   const stored = summary.reduce((sum, each) => sum + each.bytes, 0);
   const present = CLOUD_BUCKETS.filter((bucket) => totals[bucket].bytes > 0);
 
-  const ratio =
-    usage.quotaBytes > 0 ? Math.min(1, usage.usedBytes / usage.quotaBytes) : 0;
+  const ratio = usage.quotaBytes > 0 ? Math.min(1, usage.usedBytes / usage.quotaBytes) : 0;
   const percent = Math.round(ratio * 100);
   /* The arc follows the rounded percentage, never the raw fraction: at 23 KB
      against 1 GB a hairline arc still paints its round cap, which reads as a
@@ -81,11 +76,7 @@ export function StorageMeterCard({
   // The same 75/90 thresholds the ledger uses, so the two surfaces never
   // disagree about whether the library is comfortable.
   const tone =
-    percent >= 90
-      ? "var(--destructive)"
-      : percent >= 75
-        ? "var(--warning)"
-        : "var(--primary)";
+    percent >= 90 ? "var(--destructive)" : percent >= 75 ? "var(--warning)" : "var(--primary)";
 
   const runCleanUp = async () => {
     if (!onCleanUp) return;
@@ -102,8 +93,7 @@ export function StorageMeterCard({
 
   // Shown while there is something to reclaim, and for the beat its own
   // success takes — the refresh has already emptied Trash by then.
-  const showCleanUp =
-    Boolean(onCleanUp) && (trash.files > 0 || status !== "idle");
+  const showCleanUp = Boolean(onCleanUp) && (trash.files > 0 || status !== "idle");
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-4", className)}>
@@ -115,8 +105,7 @@ export function StorageMeterCard({
             Storage
           </h2>
           <p className="mt-1.5 text-[12px] tabular-nums text-muted-foreground">
-            {formatBytes(usage.usedBytes)} of {formatBytes(usage.quotaBytes)}{" "}
-            used
+            {formatBytes(usage.usedBytes)} of {formatBytes(usage.quotaBytes)} used
           </p>
           <p className="mt-1 text-[11.5px] tabular-nums text-muted-foreground">
             {usage.usedFiles} of {usage.quotaFiles} files
@@ -128,11 +117,7 @@ export function StorageMeterCard({
             ) : null}
           </p>
           {percent >= 75 ? (
-            <Badge
-              tone={percent >= 90 ? "danger" : "warning"}
-              size="sm"
-              className="mt-2"
-            >
+            <Badge tone={percent >= 90 ? "danger" : "warning"} size="sm" className="mt-2">
               {percent >= 90 ? "Nearly full" : "Getting full"}
             </Badge>
           ) : null}
@@ -150,10 +135,7 @@ export function StorageMeterCard({
           className="relative grid size-[62px] shrink-0 place-items-center"
         >
           <ProgressRing progress={arc} size={62} color={tone} />
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 grid place-items-center"
-          >
+          <span aria-hidden="true" className="absolute inset-0 grid place-items-center">
             <NumberRoll
               value={percent}
               suffix="%"
@@ -169,10 +151,7 @@ export function StorageMeterCard({
         className="flex h-2.5 w-full gap-[2px] overflow-hidden rounded-full bg-muted"
       >
         {present.map((bucket) => {
-          const share =
-            usage.quotaBytes > 0
-              ? (totals[bucket].bytes / usage.quotaBytes) * 100
-              : 0;
+          const share = usage.quotaBytes > 0 ? (totals[bucket].bytes / usage.quotaBytes) * 100 : 0;
           return (
             <span
               key={bucket}
@@ -194,10 +173,7 @@ export function StorageMeterCard({
             const { bytes } = totals[bucket];
             const share = stored > 0 ? Math.round((bytes / stored) * 100) : 0;
             return (
-              <li
-                key={bucket}
-                className="flex items-center gap-2.5 text-[12.5px]"
-              >
+              <li key={bucket} className="flex items-center gap-2.5 text-[12.5px]">
                 <span
                   aria-hidden="true"
                   className="size-2 shrink-0 rounded-full"
@@ -208,21 +184,14 @@ export function StorageMeterCard({
                 </span>
                 <span className="shrink-0 whitespace-nowrap tabular-nums">
                   <span className="text-foreground">{formatBytes(bytes)}</span>
-                  <span className="ml-2 text-[11px] text-muted-foreground">
-                    {share}%
-                  </span>
+                  <span className="ml-2 text-[11px] text-muted-foreground">{share}%</span>
                 </span>
               </li>
             );
           })}
           <li className="flex items-center gap-2.5 text-[12.5px]">
-            <span
-              aria-hidden="true"
-              className="size-2 shrink-0 rounded-full bg-foreground/15"
-            />
-            <span className="min-w-0 flex-1 truncate text-muted-foreground">
-              Free
-            </span>
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-foreground/15" />
+            <span className="min-w-0 flex-1 truncate text-muted-foreground">Free</span>
             <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
               {formatBytes(remaining)}
             </span>
@@ -255,9 +224,7 @@ export function StorageMeterCard({
       ) : trash.files === 0 ? (
         /* The pill is absent because there is nothing to reclaim; say so, or a
            missing button reads as a broken one. */
-        <p className="text-[11.5px] text-muted-foreground">
-          Trash is empty — nothing to reclaim.
-        </p>
+        <p className="text-[11.5px] text-muted-foreground">Trash is empty — nothing to reclaim.</p>
       ) : null}
     </div>
   );

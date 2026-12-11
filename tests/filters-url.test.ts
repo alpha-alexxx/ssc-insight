@@ -24,7 +24,10 @@ test("workspace url state round-trips through serialize and parse", () => {
     list: defaultListState,
   };
   const url = serializeWorkspaceState("/history", state);
-  assert.equal(url, "/history?type=full&search=mock+12&from=2026-01-01&to=2026-02-01&scope=sectional&subject=quant&platform=Testbook");
+  assert.equal(
+    url,
+    "/history?type=full&search=mock+12&from=2026-01-01&to=2026-02-01&scope=sectional&subject=quant&platform=Testbook",
+  );
   // A restored state always carries the (empty) compare selection.
   assert.deepEqual(parseWorkspaceState(url.slice(url.indexOf("?"))), {
     ...state,
@@ -77,10 +80,10 @@ test("spaces in a platform value round-trip through the encoded join", () => {
     list: defaultListState,
   });
   assert.equal(url, "/history?platform=RBE,Test%20Book");
-  assert.deepEqual(
-    parseWorkspaceState(url.slice(url.indexOf("?"))).filters.platform,
-    ["RBE", "Test Book"],
-  );
+  assert.deepEqual(parseWorkspaceState(url.slice(url.indexOf("?"))).filters.platform, [
+    "RBE",
+    "Test Book",
+  ]);
 });
 
 test("default values keep the URL bare", () => {
@@ -188,10 +191,7 @@ test("a compare selection round-trips and is capped at four", () => {
   assert.deepEqual(tooMany.ids, ids);
 
   // Malformed entries are dropped, and duplicates collapse.
-  assert.deepEqual(
-    parseWorkspaceState("?ids=aaa111,!!,aaa111,bbb222").ids,
-    ["aaa111", "bbb222"],
-  );
+  assert.deepEqual(parseWorkspaceState("?ids=aaa111,!!,aaa111,bbb222").ids, ["aaa111", "bbb222"]);
 
   // The selection is only serialized on /compare — it means nothing elsewhere.
   assert.equal(
@@ -222,10 +222,9 @@ test("the strict schema normalizes multi-check values and rejects bogus ones", (
   assert.deepEqual(filtersSchema.parse({ platform: "RBE,Testbook,RBE" }), {
     platform: ["RBE", "Testbook"],
   });
-  assert.deepEqual(
-    filtersSchema.parse({ subject: ["ga", "quant", "ga"] }),
-    { subject: ["ga", "quant"] },
-  );
+  assert.deepEqual(filtersSchema.parse({ subject: ["ga", "quant", "ga"] }), {
+    subject: ["ga", "quant"],
+  });
   // A literal "all" (legacy URLs) and an empty list normalize to an absent
   // (undefined) value, which every consumer reads as unfiltered.
   assert.equal(filtersSchema.parse({ platform: "all" }).platform, undefined);

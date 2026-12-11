@@ -10,8 +10,7 @@ export interface TiltedWallReview {
   rating?: number;
 }
 
-export interface ProofTiltedWallProps
-  extends Omit<React.HTMLAttributes<HTMLElement>, "title"> {
+export interface ProofTiltedWallProps extends Omit<React.HTMLAttributes<HTMLElement>, "title"> {
   eyebrow?: string;
   title?: string;
   subtitle?: string;
@@ -285,9 +284,7 @@ export function ProofTiltedWall({
   const uid = React.useId();
   const [paused, setPaused] = React.useState(false);
   const cols = Math.max(2, Math.min(columns, 5));
-  const lanes = Array.from({ length: cols }, (_, c) =>
-    reviews.filter((_, i) => i % cols === c),
-  );
+  const lanes = Array.from({ length: cols }, (_, c) => reviews.filter((_, i) => i % cols === c));
   const vars = {
     ...(accent ? { "--hb-wb1-accent": accent } : {}),
     "--hb-wb1-speed": `${Math.max(speed, 8)}s`,
@@ -375,11 +372,13 @@ export function ProofTiltedWall({
                     const stars = r.rating == null ? 0 : Math.round(r.rating);
                     return (
                       <article key={`${c}-${i}`} className="hb-wb1-card">
-                        {stars > 0 ? <div className="hb-wb1-stars" aria-label={`${stars} out of 5`}>
-                          {Array.from({ length: stars }, (_, k) => (
-                            <Star key={k} />
-                          ))}
-                        </div> : null}
+                        {stars > 0 ? (
+                          <div className="hb-wb1-stars" aria-label={`${stars} out of 5`}>
+                            {Array.from({ length: stars }, (_, k) => (
+                              <Star key={k} />
+                            ))}
+                          </div>
+                        ) : null}
                         <p className="hb-wb1-q">
                           <Quote text={r.quote} highlight={r.highlight} />
                         </p>

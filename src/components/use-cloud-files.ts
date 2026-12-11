@@ -184,9 +184,10 @@ export function useCloudFiles({
    * an empty array rather than appending strangers to the old list.
    */
   const listingKey = JSON.stringify(listing);
-  const [paging, setPaging] = React.useState<{ key: string; cursors: string[] }>(
-    { key: listingKey, cursors: [] },
-  );
+  const [paging, setPaging] = React.useState<{ key: string; cursors: string[] }>({
+    key: listingKey,
+    cursors: [],
+  });
   if (paging.key !== listingKey) {
     // React's "adjust state when a prop changes": the listing changed, so the
     // page trail belongs to the previous one and is dropped immediately.
@@ -255,8 +256,7 @@ export function useCloudFiles({
   });
 
   const rename = useMutation({
-    mutationFn: ({ id, name }: { id: string; name: string }) =>
-      renameCloudFile(id, name),
+    mutationFn: ({ id, name }: { id: string; name: string }) => renameCloudFile(id, name),
     onSuccess: invalidate,
   });
 
@@ -273,8 +273,7 @@ export function useCloudFiles({
   });
 
   const renameFolder = useMutation({
-    mutationFn: ({ id, name }: { id: string; name: string }) =>
-      renameCloudFolder(id, name),
+    mutationFn: ({ id, name }: { id: string; name: string }) => renameCloudFolder(id, name),
     onSuccess: invalidate,
   });
 
@@ -290,8 +289,11 @@ export function useCloudFiles({
   });
 
   const upload = React.useCallback(
-    (files: File[], source: "chat" | "schedule" | "library" = "chat", options: UploadOptions = {}) =>
-      runUpload(files, source, { ...options, folderId: folder }),
+    (
+      files: File[],
+      source: "chat" | "schedule" | "library" = "chat",
+      options: UploadOptions = {},
+    ) => runUpload(files, source, { ...options, folderId: folder }),
     [folder, runUpload],
   );
 
@@ -319,14 +321,12 @@ export function useCloudFiles({
     trash: query.data?.trash ?? { files: 0, bytes: 0 },
     nextCursor,
     loadingMore,
-    pageError:
-      pageQuery.error instanceof Error ? pageQuery.error.message : null,
+    pageError: pageQuery.error instanceof Error ? pageQuery.error.message : null,
     loadMore,
     isLoading: query.isLoading,
     isRefreshing: query.isFetching && query.data !== undefined,
     error: (query.error as Error | null) ?? null,
-    errorCode:
-      (query.error as (Error & { code?: string }) | null)?.code ?? null,
+    errorCode: (query.error as (Error & { code?: string }) | null)?.code ?? null,
     uploading: uploading + (busy ? 1 : 0),
     upload,
     remove: async (ids) => {

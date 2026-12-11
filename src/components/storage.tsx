@@ -60,7 +60,8 @@ export interface StorageProps {
   className?: string;
 }
 
-const mix = (color: string, amount: number, into = "transparent") => `color-mix(in oklab, ${color} ${amount}%, ${into})`;
+const mix = (color: string, amount: number, into = "transparent") =>
+  `color-mix(in oklab, ${color} ${amount}%, ${into})`;
 const PF = "var(--primary-foreground)";
 const CARD: React.CSSProperties = {
   backgroundImage: `linear-gradient(180deg, var(--card), ${mix("var(--card)", 95, "var(--foreground)")})`,
@@ -83,7 +84,13 @@ const LIT: React.CSSProperties = {
   backgroundImage: `linear-gradient(180deg, ${mix(PF, 16)}, transparent 60%)`,
   boxShadow: `inset 0 1px 0 ${mix(PF, 32)}, inset 0 0 0 1px ${mix("black", 10)}`,
 };
-const CHART = ["var(--chart-1, var(--primary))", "var(--chart-2, #10b981)", "var(--chart-3, #f59e0b)", "var(--chart-4, #8b5cf6)", "var(--chart-5, #ef4444)"];
+const CHART = [
+  "var(--chart-1, var(--primary))",
+  "var(--chart-2, #10b981)",
+  "var(--chart-3, #f59e0b)",
+  "var(--chart-4, #8b5cf6)",
+  "var(--chart-5, #ef4444)",
+];
 
 /* the scene, drawn at 364 × 168 and scaled to the stage */
 const W = 364;
@@ -109,17 +116,43 @@ function PackSprite({ mode, reduced }: { mode: Mode; reduced: boolean }) {
     const prev = was.current;
     was.current = mode;
     const loop = (clip: "lean" | "push" | "cheer") =>
-      playStrip(el, { src: ART[clip], frames: F.clips[clip].frames, fps: F.clips[clip].fps, size: FRAME_W, height: FRAME_H, reduced });
-    const idle = { lean: () => loop("lean"), full: () => loop("push"), roomy: () => loop("cheer") }[mode];
+      playStrip(el, {
+        src: ART[clip],
+        frames: F.clips[clip].frames,
+        fps: F.clips[clip].fps,
+        size: FRAME_W,
+        height: FRAME_H,
+        reduced,
+      });
+    const idle = { lean: () => loop("lean"), full: () => loop("push"), roomy: () => loop("cheer") }[
+      mode
+    ];
     if (prev === null || prev === mode || reduced) return void idle();
     if (prev === "lean" && mode === "full") {
       // the case bulges and he climbs on top to hold it shut
-      playStrip(el, { src: ART.fill, frames: F.clips.fill.frames, fps: F.clips.fill.fps, size: FRAME_W, height: FRAME_H, loop: false, onEnd: idle });
+      playStrip(el, {
+        src: ART.fill,
+        frames: F.clips.fill.frames,
+        fps: F.clips.fill.fps,
+        size: FRAME_W,
+        height: FRAME_H,
+        loop: false,
+        onEnd: idle,
+      });
       return;
     }
     if (prev === "full" && mode === "lean") {
       // the same, backwards: the clothes go back in and he climbs down
-      playStrip(el, { src: ART.fill, frames: F.clips.fill.frames, fps: F.clips.fill.fps, size: FRAME_W, height: FRAME_H, loop: false, reverse: true, onEnd: idle });
+      playStrip(el, {
+        src: ART.fill,
+        frames: F.clips.fill.frames,
+        fps: F.clips.fill.fps,
+        size: FRAME_W,
+        height: FRAME_H,
+        loop: false,
+        reverse: true,
+        onEnd: idle,
+      });
       return;
     }
     // a different case altogether: a quick pop between them
@@ -134,7 +167,16 @@ function PackSprite({ mode, reduced }: { mode: Mode; reduced: boolean }) {
   }, [mode, reduced]);
 
   return (
-    <div className="absolute" style={{ left: W / 2 - FRAME_W / 2 + 26, top: H - FRAME_H - 4, width: FRAME_W, height: FRAME_H, transformOrigin: "50% 100%" }}>
+    <div
+      className="absolute"
+      style={{
+        left: W / 2 - FRAME_W / 2 + 26,
+        top: H - FRAME_H - 4,
+        width: FRAME_W,
+        height: FRAME_H,
+        transformOrigin: "50% 100%",
+      }}
+    >
       <div ref={sprite} className="size-full" />
     </div>
   );
@@ -155,7 +197,11 @@ function Size({ n }: { n: number }) {
   const b = bytes(n);
   return (
     <span className="whitespace-nowrap tabular-nums">
-      <NumberRoll value={b.value} format={{ maximumFractionDigits: b.digits, minimumFractionDigits: b.digits }} /> {b.unit}
+      <NumberRoll
+        value={b.value}
+        format={{ maximumFractionDigits: b.digits, minimumFractionDigits: b.digits }}
+      />{" "}
+      {b.unit}
     </span>
   );
 }
@@ -207,12 +253,24 @@ export function Storage({
   const left = Math.max(0, limit - used);
 
   return (
-    <section aria-labelledby={`${baseId}-title`} className={`relative w-full max-w-[380px] rounded-[28px] p-2 text-card-foreground ${className}`} style={CARD}>
+    <section
+      aria-labelledby={`${baseId}-title`}
+      className={`relative w-full max-w-[380px] rounded-[28px] p-2 text-card-foreground ${className}`}
+      style={CARD}
+    >
       {/* Its natural width where the parent sizes to its content, without forcing it on narrow screens. */}
-      <div aria-hidden="true" data-natural-width className="grid h-0" style={{ gridTemplateColumns: "minmax(0, 380px)" }} />
+      <div
+        aria-hidden="true"
+        data-natural-width
+        className="grid h-0"
+        style={{ gridTemplateColumns: "minmax(0, 380px)" }}
+      />
       <div className="@container w-full">
         {showStage ? (
-          <div className="relative overflow-clip rounded-[22px] text-primary-foreground" style={STAGE}>
+          <div
+            className="relative overflow-clip rounded-[22px] text-primary-foreground"
+            style={STAGE}
+          >
             <Scene>
               <PackSprite mode={mode} reduced={reduced} />
             </Scene>
@@ -227,7 +285,9 @@ export function Storage({
             <h2 id={`${baseId}-title`} className="text-[13.5px] font-medium tracking-[-0.01em]">
               Storage
             </h2>
-            <p className={`text-[12px] ${full ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}>
+            <p
+              className={`text-[12px] ${full ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}
+            >
               <span className="font-medium text-foreground">
                 <Size n={used} />
               </span>{" "}
@@ -259,10 +319,15 @@ export function Storage({
             ))}
           </div>
           {kinds.length > 0 && (
-            <ul className={`flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground ${showStage ? "mt-2 text-[12px]" : "mt-1.5 text-[11.5px]"}`}>
+            <ul
+              className={`flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground ${showStage ? "mt-2 text-[12px]" : "mt-1.5 text-[11.5px]"}`}
+            >
               {kinds.map((k, i) => (
                 <li key={k.id} className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-full" style={{ background: k.color ?? CHART[i % CHART.length] }} />
+                  <span
+                    className="size-2 rounded-full"
+                    style={{ background: k.color ?? CHART[i % CHART.length] }}
+                  />
                   {k.label}
                   <span className="text-foreground">
                     <Size n={k.bytes} />
@@ -270,7 +335,10 @@ export function Storage({
                 </li>
               ))}
               <li className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full" style={{ background: mix("var(--foreground)", 12) }} />
+                <span
+                  className="size-2 rounded-full"
+                  style={{ background: mix("var(--foreground)", 12) }}
+                />
                 Free
                 <span className="text-foreground">
                   <Size n={left} />
@@ -286,7 +354,12 @@ export function Storage({
               <StatusButton
                 variant="outline"
                 status={clean}
-                labels={{ idle: cleanUpLabel, pending: "Cleaning up", success: "Cleaned up", error: "Try again" }}
+                labels={{
+                  idle: cleanUpLabel,
+                  pending: "Cleaning up",
+                  success: "Cleaned up",
+                  error: "Try again",
+                }}
                 onClick={() => run(onCleanUp, setClean)}
                 className={showStage ? "h-10 flex-1 text-[13.5px]" : "h-8 flex-1 text-[12px]"}
               />
@@ -294,7 +367,12 @@ export function Storage({
             {onUpgrade && !roomy && (
               <StatusButton
                 status={upgrade}
-                labels={{ idle: upgradeLabel, pending: "Upgrading", success: "Upgraded", error: "Try again" }}
+                labels={{
+                  idle: upgradeLabel,
+                  pending: "Upgrading",
+                  success: "Upgraded",
+                  error: "Try again",
+                }}
                 onClick={() => run(onUpgrade, setUpgrade)}
                 className="h-10 flex-1 text-[13.5px]"
                 style={upgrade === "error" ? undefined : LIT}
@@ -322,8 +400,17 @@ function Scene({ children }: { children: React.ReactNode }) {
     return () => ro.disconnect();
   }, []);
   return (
-    <div ref={host} aria-hidden="true" className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }}>
-      <div ref={scene} className="absolute left-0 top-0 origin-top-left" style={{ width: W, height: H }}>
+    <div
+      ref={host}
+      aria-hidden="true"
+      className="relative w-full"
+      style={{ aspectRatio: `${W} / ${H}` }}
+    >
+      <div
+        ref={scene}
+        className="absolute left-0 top-0 origin-top-left"
+        style={{ width: W, height: H }}
+      >
         {children}
       </div>
     </div>

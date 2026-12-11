@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, ChevronLeft, ChevronRight, ListFilter, Plus, Sparkles, X } from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import { NumberRoll } from "./number-roll";
 import { TextMorph } from "./text-morph";
 
@@ -57,7 +57,10 @@ type Without<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 /** A filter before it has an id: what parse() returns. */
 export type NewFilter = Without<Filter, "id">;
 
-export interface FilterBarProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "defaultValue" | "onChange"> {
+export interface FilterBarProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "defaultValue" | "onChange"
+> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   fields: FilterField<any>[];
   value?: Filter[];
@@ -116,21 +119,33 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** One of two icons in the same place: the other shrinks away through a blur. */
 const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   transform: on ? "none" : "scale(0.6)",
   filter: on ? "none" : "blur(3px)",
-  transition: reduced ? "none" : `opacity 200ms ${EASE}, transform 320ms ${EASE}, filter 200ms ${EASE}`,
+  transition: reduced
+    ? "none"
+    : `opacity 200ms ${EASE}, transform 320ms ${EASE}, filter 200ms ${EASE}`,
 });
 
 let seq = 0;
 const newId = () => `f${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 const dayLabel = (d: number) =>
-  d === 1 ? "1 day" : d % 365 === 0 ? `${d / 365} ${d === 365 ? "year" : "years"}` : d >= 60 && d % 30 === 0 ? `${d / 30} months` : `${d} days`;
+  d === 1
+    ? "1 day"
+    : d % 365 === 0
+      ? `${d / 365} ${d === 365 ? "year" : "years"}`
+      : d >= 60 && d % 30 === 0
+        ? `${d / 30} months`
+        : `${d} days`;
 
 const OPS: Record<FilterFieldType, Filter["op"][]> = {
   option: ["is", "is not"],
@@ -147,16 +162,33 @@ function words(f: Filter | NewFilter, field: FilterField | undefined, num: Intl.
     const values = [...f.values].sort((a, b) => order(a) - order(b));
     const labels = values.map((v) => field?.options?.find((o) => o.value === v)?.label ?? v);
     const op = labels.length > 1 ? (f.op === "is" ? "is any of" : "is none of") : f.op;
-    const value = labels.length === 0 ? "nothing" : labels.length === 2 ? `${labels[0]}, ${labels[1]}` : labels.length > 2 ? `${labels[0]} +${labels.length - 1}` : labels[0];
+    const value =
+      labels.length === 0
+        ? "nothing"
+        : labels.length === 2
+          ? `${labels[0]}, ${labels[1]}`
+          : labels.length > 2
+            ? `${labels[0]} +${labels.length - 1}`
+            : labels[0];
     return { op, value, icon: field?.options?.find((o) => o.value === values[0])?.icon };
   }
-  if ("text" in f) return { op: f.op === "contains" ? "contains" : "doesn't contain", value: `“${f.text}”`, icon: undefined };
+  if ("text" in f)
+    return {
+      op: f.op === "contains" ? "contains" : "doesn't contain",
+      value: `“${f.text}”`,
+      icon: undefined,
+    };
   if ("number" in f) return { op: f.op, value: num.format(f.number), icon: undefined };
   return { op: f.op, value: dayLabel(f.days), icon: undefined };
 }
 
 /** Keeps the rows every filter allows. Filters on the same field and on different fields must all hold. */
-export function matchFilters<T>(rows: T[], filters: Filter[], fields: FilterField<T>[], now = Date.now()): T[] {
+export function matchFilters<T>(
+  rows: T[],
+  filters: Filter[],
+  fields: FilterField<T>[],
+  now = Date.now(),
+): T[] {
   const live = filters.filter((f) => !("values" in f) || f.values.length);
   if (!live.length) return rows;
   const byId = new Map(fields.map((f) => [f.id, f]));
@@ -164,7 +196,11 @@ export function matchFilters<T>(rows: T[], filters: Filter[], fields: FilterFiel
     live.every((f) => {
       const field = byId.get(f.field);
       if (!field) return true;
-      const raw = field.get ? field.get(row) : ((row as Record<string, unknown>)[field.id] as ReturnType<NonNullable<FilterField["get"]>>);
+      const raw = field.get
+        ? field.get(row)
+        : ((row as Record<string, unknown>)[field.id] as ReturnType<
+            NonNullable<FilterField["get"]>
+          >);
       switch (f.op) {
         case "is":
         case "is not": {
@@ -174,7 +210,9 @@ export function matchFilters<T>(rows: T[], filters: Filter[], fields: FilterFiel
         }
         case "contains":
         case "does not contain": {
-          const hit = String(raw ?? "").toLowerCase().includes(f.text.toLowerCase());
+          const hit = String(raw ?? "")
+            .toLowerCase()
+            .includes(f.text.toLowerCase());
           return f.op === "contains" ? hit : !hit;
         }
         case "at least":
@@ -185,7 +223,12 @@ export function matchFilters<T>(rows: T[], filters: Filter[], fields: FilterFiel
           return typeof raw === "number" && raw === f.number;
         case "within":
         case "older than": {
-          const t = raw instanceof Date ? raw.getTime() : typeof raw === "string" || typeof raw === "number" ? new Date(raw).getTime() : NaN;
+          const t =
+            raw instanceof Date
+              ? raw.getTime()
+              : typeof raw === "string" || typeof raw === "number"
+                ? new Date(raw).getTime()
+                : NaN;
           if (Number.isNaN(t)) return false;
           return f.op === "within" ? t >= now - f.days * DAY : t < now - f.days * DAY;
         }
@@ -201,7 +244,8 @@ function merge(list: Filter[], draft: NewFilter, added: string[]): Filter[] {
     const values = [...twin.values, ...draft.values.filter((v) => !twin.values.includes(v))];
     return list.map((f) => (f === twin ? { ...twin, values } : f));
   }
-  if (twin && !("values" in draft)) return list.map((f) => (f === twin ? ({ ...draft, id: twin.id } as Filter) : f));
+  if (twin && !("values" in draft))
+    return list.map((f) => (f === twin ? ({ ...draft, id: twin.id } as Filter) : f));
   const id = newId();
   added.push(id);
   return [...list, { ...draft, id } as Filter];
@@ -223,8 +267,15 @@ class BeforeChange extends React.Component<{ value: unknown; onBeforeChange: () 
   }
 }
 
-function useChipMotion(list: React.RefObject<HTMLElement | null>, ghosts: React.RefObject<HTMLElement | null>, reduced: boolean) {
-  const before = React.useRef<Map<string, { x: number; y: number; w: number; h: number; el: HTMLElement }> | null>(null);
+function useChipMotion(
+  list: React.RefObject<HTMLElement | null>,
+  ghosts: React.RefObject<HTMLElement | null>,
+  reduced: boolean,
+) {
+  const before = React.useRef<Map<
+    string,
+    { x: number; y: number; w: number; h: number; el: HTMLElement }
+  > | null>(null);
   const capture = React.useCallback(() => {
     const el = list.current;
     if (!el) return;
@@ -232,7 +283,13 @@ function useChipMotion(list: React.RefObject<HTMLElement | null>, ghosts: React.
     const m = new Map<string, { x: number; y: number; w: number; h: number; el: HTMLElement }>();
     el.querySelectorAll<HTMLElement>("[data-chip]").forEach((c) => {
       const r = c.getBoundingClientRect();
-      m.set(c.dataset.chip!, { x: r.left - o.left + el.scrollLeft, y: r.top - o.top, w: r.width, h: r.height, el: c });
+      m.set(c.dataset.chip!, {
+        x: r.left - o.left + el.scrollLeft,
+        y: r.top - o.top,
+        w: r.width,
+        h: r.height,
+        el: c,
+      });
     });
     before.current = m;
   }, [list]);
@@ -255,7 +312,12 @@ function useChipMotion(list: React.RefObject<HTMLElement | null>, ghosts: React.
               { opacity: 0, transform: "translateY(6px)", filter: "blur(3px)" },
               { opacity: 1, transform: "none", filter: "blur(0px)" },
             ],
-            { duration: 320, delay: Math.max(0, stagger.indexOf(id)) * 70, easing: EASE, fill: "backwards" },
+            {
+              duration: 320,
+              delay: Math.max(0, stagger.indexOf(id)) * 70,
+              easing: EASE,
+              fill: "backwards",
+            },
           );
           return;
         }
@@ -265,7 +327,10 @@ function useChipMotion(list: React.RefObject<HTMLElement | null>, ghosts: React.
         const dx = was.x - (r.left - o.left + el.scrollLeft);
         const dy = was.y - (r.top - o.top);
         if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
-        c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 340, easing: EASE }).id = "chip-glide";
+        c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], {
+          duration: 340,
+          easing: EASE,
+        }).id = "chip-glide";
       });
       // A chip that went is its own element, detached by React: back where it stood, fading.
       b.forEach((was, id) => {
@@ -275,7 +340,14 @@ function useChipMotion(list: React.RefObject<HTMLElement | null>, ghosts: React.
         g.inert = true;
         g.setAttribute("aria-hidden", "true");
         g.removeAttribute("data-chip");
-        Object.assign(g.style, { position: "absolute", left: `${was.x}px`, top: `${was.y}px`, width: `${was.w}px`, height: `${was.h}px`, margin: "0" });
+        Object.assign(g.style, {
+          position: "absolute",
+          left: `${was.x}px`,
+          top: `${was.y}px`,
+          width: `${was.w}px`,
+          height: `${was.h}px`,
+          margin: "0",
+        });
         layer.appendChild(g);
         const a = g.animate(
           [
@@ -298,10 +370,27 @@ function CheckBox({ on, reduced }: { on: boolean; reduced: boolean }) {
     <span
       aria-hidden="true"
       className="flex size-3.5 shrink-0 items-center justify-center rounded-[4px] transition-[background-color,box-shadow] duration-200"
-      style={{ background: on ? "var(--primary)" : "transparent", boxShadow: on ? "inset 0 0 0 1px var(--primary)" : "inset 0 0 0 1px color-mix(in oklab, var(--foreground) 28%, transparent)" }}
+      style={{
+        background: on ? "var(--primary)" : "transparent",
+        boxShadow: on
+          ? "inset 0 0 0 1px var(--primary)"
+          : "inset 0 0 0 1px color-mix(in oklab, var(--foreground) 28%, transparent)",
+      }}
     >
       <svg viewBox="0 0 16 16" className="size-3 text-primary-foreground" fill="none">
-        <path d="M3.5 8.5 6.5 11.5 12.5 4.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={1} style={{ strokeDashoffset: on ? 0 : 1, transition: reduced ? "none" : `stroke-dashoffset 260ms ${EASE}` }} />
+        <path
+          d="M3.5 8.5 6.5 11.5 12.5 4.5"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          pathLength={1}
+          strokeDasharray={1}
+          style={{
+            strokeDashoffset: on ? 0 : 1,
+            transition: reduced ? "none" : `stroke-dashoffset 260ms ${EASE}`,
+          }}
+        />
       </svg>
     </span>
   );
@@ -336,11 +425,16 @@ export function FilterBar({
   const [step, setStep] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState("");
   const [active, setActive] = React.useState(0);
-  const [parsing, setParsing] = React.useState<{ status: "idle" | "pending" | "error"; text?: string }>({ status: "idle" });
+  const [parsing, setParsing] = React.useState<{
+    status: "idle" | "pending" | "error";
+    text?: string;
+  }>({ status: "idle" });
   const [box, setBox] = React.useState<Box>({ left: 0, top: 0, width: 0, height: 28 });
   const [wrapW, setWrapW] = React.useState(PANEL_W);
   const [panelH, setPanelH] = React.useState(0);
-  const [leaving, setLeaving] = React.useState<{ rows: Row[]; dir: number; key: number } | null>(null);
+  const [leaving, setLeaving] = React.useState<{ rows: Row[]; dir: number; key: number } | null>(
+    null,
+  );
   const [slide, setSlide] = React.useState({ dir: 0, key: 0 });
   const [announce, setAnnounce] = React.useState("");
 
@@ -394,10 +488,17 @@ export function FilterBar({
     setBox({ left: a.left - w.left, top: a.top - w.top, width: a.width, height: a.height });
     setWrapW(w.width);
     anchorRef.current = anchor;
-    const editing = m.mode === "edit" ? filtersRef.current.find((f) => f.id === m.filter) : undefined;
+    const editing =
+      m.mode === "edit" ? filtersRef.current.find((f) => f.id === m.filter) : undefined;
     setMenu(m);
     setStep(editing ? editing.field : null);
-    setQuery(editing && "text" in editing ? editing.text : editing && "number" in editing ? String(editing.number) : "");
+    setQuery(
+      editing && "text" in editing
+        ? editing.text
+        : editing && "number" in editing
+          ? String(editing.number)
+          : "",
+    );
     setActive(0);
     setLeaving(null);
     setSlide((s) => ({ dir: 0, key: s.key + 1 }));
@@ -477,7 +578,15 @@ export function FilterBar({
   React.useEffect(() => {
     if (!hotkey) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== hotkey.toLowerCase() || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || menu) return;
+      if (
+        e.key.toLowerCase() !== hotkey.toLowerCase() ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.isComposing ||
+        menu
+      )
+        return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       const r = wrapRef.current?.getBoundingClientRect();
@@ -497,11 +606,14 @@ export function FilterBar({
     const q = query.trim().toLowerCase();
     if (!menu) return [];
     if (!stepField) {
-      const out: Row[] = fields.filter((f) => !q || f.label.toLowerCase().includes(q)).map((field) => ({ kind: "field", field }));
+      const out: Row[] = fields
+        .filter((f) => !q || f.label.toLowerCase().includes(q))
+        .map((field) => ({ kind: "field", field }));
       if (q)
         for (const field of fields)
           for (const option of field.type === "option" ? (field.options ?? []) : [])
-            if (option.label.toLowerCase().includes(q) && out.length < 8) out.push({ kind: "jump", field, option });
+            if (option.label.toLowerCase().includes(q) && out.length < 8)
+              out.push({ kind: "jump", field, option });
       if (parse && q.length > 2) out.push({ kind: "parse", text: query.trim() });
       if (!out.length) out.push({ kind: "hint", text: "No properties match" });
       return out;
@@ -509,15 +621,32 @@ export function FilterBar({
     const field = stepField;
     if (field.type === "option") {
       const ticked = editing && "values" in editing ? editing.values : [];
-      const out: Row[] = (field.options ?? []).filter((o) => !q || o.label.toLowerCase().includes(q)).map((option) => ({ kind: "option", field, option, checked: ticked.includes(option.value) }));
+      const out: Row[] = (field.options ?? [])
+        .filter((o) => !q || o.label.toLowerCase().includes(q))
+        .map((option) => ({
+          kind: "option",
+          field,
+          option,
+          checked: ticked.includes(option.value),
+        }));
       return out.length ? out : [{ kind: "hint", text: `No ${field.label.toLowerCase()} matches` }];
     }
     if (field.type === "text") {
       const t = query.trim();
       if (!t) return [{ kind: "hint", text: `Type to filter by ${field.label.toLowerCase()}` }];
       return [
-        { kind: "set", field, filter: { field: field.id, op: "contains", text: t }, label: `Contains “${t}”` },
-        { kind: "set", field, filter: { field: field.id, op: "does not contain", text: t }, label: `Doesn't contain “${t}”` },
+        {
+          kind: "set",
+          field,
+          filter: { field: field.id, op: "contains", text: t },
+          label: `Contains “${t}”`,
+        },
+        {
+          kind: "set",
+          field,
+          filter: { field: field.id, op: "does not contain", text: t },
+          label: `Doesn't contain “${t}”`,
+        },
       ];
     }
     if (field.type === "number") {
@@ -535,11 +664,29 @@ export function FilterBar({
     const typed: Row[] =
       n > 0
         ? [
-            { kind: "set", field, filter: { field: field.id, op: "within", days: n }, label: `Last ${dayLabel(n)}` },
-            { kind: "set", field, filter: { field: field.id, op: "older than", days: n }, label: `More than ${dayLabel(n)} ago` },
+            {
+              kind: "set",
+              field,
+              filter: { field: field.id, op: "within", days: n },
+              label: `Last ${dayLabel(n)}`,
+            },
+            {
+              kind: "set",
+              field,
+              filter: { field: field.id, op: "older than", days: n },
+              label: `More than ${dayLabel(n)} ago`,
+            },
           ]
         : [];
-    return [...typed, ...DATE_PRESETS.filter((p) => !q || p.label.toLowerCase().includes(q)).map((p) => ({ kind: "set" as const, field, filter: { field: field.id, op: p.op, days: p.days }, label: p.label }))];
+    return [
+      ...typed,
+      ...DATE_PRESETS.filter((p) => !q || p.label.toLowerCase().includes(q)).map((p) => ({
+        kind: "set" as const,
+        field,
+        filter: { field: field.id, op: p.op, days: p.days },
+        label: p.label,
+      })),
+    ];
   })();
   const choosable = rows.filter((r) => r.kind !== "hint");
   const activeIndex = Math.min(active, Math.max(0, choosable.length - 1));
@@ -564,14 +711,23 @@ export function FilterBar({
   const toggleValue = (field: FilterField, option: FilterOption) => {
     if (editing && "values" in editing) {
       const on = editing.values.includes(option.value);
-      const values = on ? editing.values.filter((v) => v !== option.value) : [...editing.values, option.value];
-      commit(filtersRef.current.map((f) => (f.id === editing.id ? { ...editing, values } : f)), false);
+      const values = on
+        ? editing.values.filter((v) => v !== option.value)
+        : [...editing.values, option.value];
+      commit(
+        filtersRef.current.map((f) => (f.id === editing.id ? { ...editing, values } : f)),
+        false,
+      );
       say(`${option.label} ${on ? "removed from" : "added to"} ${field.label}.`);
       return;
     }
     // From "Filter": the first tick makes the chip and the panel goes on editing it.
     const added: string[] = [];
-    const next = merge(filtersRef.current, { field: field.id, op: "is", values: [option.value] }, added);
+    const next = merge(
+      filtersRef.current,
+      { field: field.id, op: "is", values: [option.value] },
+      added,
+    );
     commit(next, true, added);
     const made = next.find((f) => f.field === field.id && f.op === "is");
     if (made) setMenu({ mode: "edit", filter: made.id });
@@ -595,7 +751,16 @@ export function FilterBar({
       setParsing({ status: "error", text });
       say(`Couldn't turn “${text}” into filters.`);
       if (!reduced)
-        parseRowRef.current?.animate([{ transform: "none" }, { transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "translateX(-2px)" }, { transform: "none" }], { duration: 380, easing: "ease-out" });
+        parseRowRef.current?.animate(
+          [
+            { transform: "none" },
+            { transform: "translateX(-4px)" },
+            { transform: "translateX(4px)" },
+            { transform: "translateX(-2px)" },
+            { transform: "none" },
+          ],
+          { duration: 380, easing: "ease-out" },
+        );
     }
   };
 
@@ -618,7 +783,10 @@ export function FilterBar({
       case "set":
         if (editing) {
           const next = { ...row.filter, id: editing.id } as Filter;
-          commit(filtersRef.current.map((f) => (f.id === editing.id ? next : f)), false);
+          commit(
+            filtersRef.current.map((f) => (f.id === editing.id ? next : f)),
+            false,
+          );
           say(`Filter changed: ${sentence(next)}.`);
         } else addFilter(row.filter);
         close();
@@ -635,7 +803,15 @@ export function FilterBar({
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       if (last < 0) return;
-      setActive(e.key === "ArrowDown" ? (activeIndex >= last ? 0 : activeIndex + 1) : activeIndex <= 0 ? last : activeIndex - 1);
+      setActive(
+        e.key === "ArrowDown"
+          ? activeIndex >= last
+            ? 0
+            : activeIndex + 1
+          : activeIndex <= 0
+            ? last
+            : activeIndex - 1,
+      );
     } else if (e.key === "Enter") {
       e.preventDefault();
       const row = choosable[activeIndex];
@@ -660,7 +836,10 @@ export function FilterBar({
     const ops = OPS[field?.type ?? "option"];
     const op = ops[(ops.indexOf(f.op) + 1) % ops.length];
     const next = { ...f, op } as Filter;
-    commit(filtersRef.current.map((x) => (x.id === f.id ? next : x)), false);
+    commit(
+      filtersRef.current.map((x) => (x.id === f.id ? next : x)),
+      false,
+    );
     say(`${sentence(next)}.`);
   };
 
@@ -685,23 +864,44 @@ export function FilterBar({
   const listId = `${uid}-list`;
   const optionId = (i: number) => `${uid}-o${i}`;
   const filtered = filters.length > 0;
-  const placeholder = editing ? (stepField?.type === "option" ? `Find ${stepField.label.toLowerCase()}…` : `${stepField?.label}…`) : stepField ? `${stepField.label}…` : parse ? "Filter by property, or describe it…" : "Filter by…";
+  const placeholder = editing
+    ? stepField?.type === "option"
+      ? `Find ${stepField.label.toLowerCase()}…`
+      : `${stepField?.label}…`
+    : stepField
+      ? `${stepField.label}…`
+      : parse
+        ? "Filter by property, or describe it…"
+        : "Filter by…";
 
   const renderRows = (list: Row[], live: boolean) => {
     let n = -1;
     return list.map((row, i) => {
       if (row.kind === "hint")
         return (
-          <p key={`hint-${i}`} className="flex h-8 items-center px-2 text-[12.5px] text-muted-foreground">
+          <p
+            key={`hint-${i}`}
+            className="flex h-8 items-center px-2 text-[12.5px] text-muted-foreground"
+          >
             {row.text}
           </p>
         );
       n++;
       const index = n;
       const on = live && index === activeIndex;
-      const key = row.kind === "field" ? `f-${row.field.id}` : row.kind === "jump" ? `j-${row.field.id}-${row.option.value}` : row.kind === "option" ? `o-${row.option.value}` : row.kind === "set" ? `s-${row.label}` : "parse";
+      const key =
+        row.kind === "field"
+          ? `f-${row.field.id}`
+          : row.kind === "jump"
+            ? `j-${row.field.id}-${row.option.value}`
+            : row.kind === "option"
+              ? `o-${row.option.value}`
+              : row.kind === "set"
+                ? `s-${row.label}`
+                : "parse";
       const pending = row.kind === "parse" && parsing.status === "pending";
-      const failed = row.kind === "parse" && parsing.status === "error" && parsing.text === row.text;
+      const failed =
+        row.kind === "parse" && parsing.status === "error" && parsing.text === row.text;
       return (
         <div
           key={key}
@@ -728,16 +928,29 @@ export function FilterBar({
             </span>
           )}
           {row.kind === "parse" ? (
-            <span className={`flex size-4 shrink-0 items-center justify-center ${failed ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}`} aria-hidden="true">
-              {pending ? <span className="size-3.5 animate-spin rounded-full border-[1.5px] border-current border-r-transparent" /> : <Sparkles className="size-3.5" strokeWidth={1.75} />}
+            <span
+              className={`flex size-4 shrink-0 items-center justify-center ${failed ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}`}
+              aria-hidden="true"
+            >
+              {pending ? (
+                <span className="size-3.5 animate-spin rounded-full border-[1.5px] border-current border-r-transparent" />
+              ) : (
+                <PlainIcon name="sparkles" className="size-3.5" strokeWidth={1.75} />
+              )}
             </span>
           ) : row.kind === "field" ? (
-            <span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-3.5" aria-hidden="true">
-              {row.field.icon ?? <ListFilter strokeWidth={1.75} />}
+            <span
+              className="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-3.5"
+              aria-hidden="true"
+            >
+              {row.field.icon ?? <PlainIcon name="filter" strokeWidth={1.75} />}
             </span>
           ) : row.kind === "jump" || row.kind === "option" ? (
             row.option.icon ? (
-              <span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-3.5" aria-hidden="true">
+              <span
+                className="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-3.5"
+                aria-hidden="true"
+              >
                 {row.option.icon}
               </span>
             ) : null
@@ -745,15 +958,41 @@ export function FilterBar({
           {row.kind === "jump" && (
             <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
               {row.field.label}
-              <ChevronRight className="size-3" strokeWidth={2} aria-hidden="true" />
+              <PlainIcon
+                name="chevronRight"
+                className="size-3"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
             </span>
           )}
-          <span className={`min-w-0 flex-1 truncate ${failed ? "text-red-600 dark:text-red-400" : ""}`}>
-            {row.kind === "field" ? row.field.label : row.kind === "jump" || row.kind === "option" ? row.option.label : row.kind === "set" ? row.label : (
-              <TextMorph animateWidth={false}>{pending ? "Working out the filters" : failed ? "Couldn't make filters from that" : `Filter by “${row.text}”`}</TextMorph>
+          <span
+            className={`min-w-0 flex-1 truncate ${failed ? "text-red-600 dark:text-red-400" : ""}`}
+          >
+            {row.kind === "field" ? (
+              row.field.label
+            ) : row.kind === "jump" || row.kind === "option" ? (
+              row.option.label
+            ) : row.kind === "set" ? (
+              row.label
+            ) : (
+              <TextMorph animateWidth={false}>
+                {pending
+                  ? "Working out the filters"
+                  : failed
+                    ? "Couldn't make filters from that"
+                    : `Filter by “${row.text}”`}
+              </TextMorph>
             )}
           </span>
-          {row.kind === "field" && <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />}
+          {row.kind === "field" && (
+            <PlainIcon
+              name="chevronRight"
+              className="size-3.5 shrink-0 text-muted-foreground"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+          )}
         </div>
       );
     });
@@ -765,7 +1004,13 @@ export function FilterBar({
       className={`@container relative w-full text-foreground ${className}`}
       onBlur={(e) => {
         // Focus leaving for another window (a screenshot, a switch of app) keeps it open; leaving the bar closes it.
-        if (!menu || phase === "closing" || !document.hasFocus() || wrapRef.current?.contains(e.relatedTarget as Node)) return;
+        if (
+          !menu ||
+          phase === "closing" ||
+          !document.hasFocus() ||
+          wrapRef.current?.contains(e.relatedTarget as Node)
+        )
+          return;
         close(false);
       }}
       {...props}
@@ -783,7 +1028,13 @@ export function FilterBar({
             const w = words(f, field, num);
             const isOpen = mounted && editing?.id === f.id && phase !== "closing";
             return (
-              <div key={f.id} data-chip={f.id} role="group" aria-label={sentence(f)} className="inline-flex h-7 shrink-0 items-center rounded-full bg-background pl-2.5 pr-0.5 text-[12.5px] shadow-[inset_0_0_0_1px_var(--border)]">
+              <div
+                key={f.id}
+                data-chip={f.id}
+                role="group"
+                aria-label={sentence(f)}
+                className="inline-flex h-7 shrink-0 items-center rounded-full bg-background pl-2.5 pr-0.5 text-[12.5px] shadow-[inset_0_0_0_1px_var(--border)]"
+              >
                 <span className="flex items-center gap-1.5 whitespace-nowrap pr-1.5 text-muted-foreground [&_svg]:size-3.5">
                   {field?.icon && <span aria-hidden="true">{field.icon}</span>}
                   {field?.label ?? f.field}
@@ -804,11 +1055,16 @@ export function FilterBar({
                   aria-haspopup="listbox"
                   aria-expanded={isOpen}
                   aria-label={`${field?.label} ${w.op} ${w.value}. Change the value`}
-                  onClick={(e) => (isOpen ? close() : open({ mode: "edit", filter: f.id }, e.currentTarget))}
+                  onClick={(e) =>
+                    isOpen ? close() : open({ mode: "edit", filter: f.id }, e.currentTarget)
+                  }
                   className={`mx-0.5 inline-flex h-6 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-1.5 font-medium transition-colors hover:bg-accent ${isOpen ? "bg-accent" : ""} ${FOCUS}`}
                 >
                   {w.icon && (
-                    <span aria-hidden="true" className="flex text-muted-foreground [&_svg]:size-3.5">
+                    <span
+                      aria-hidden="true"
+                      className="flex text-muted-foreground [&_svg]:size-3.5"
+                    >
                       {w.icon}
                     </span>
                   )}
@@ -820,7 +1076,7 @@ export function FilterBar({
                   aria-label={`Remove ${field?.label ?? f.field} filter`}
                   className={`flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
                 >
-                  <X className="size-3.5" strokeWidth={1.75} />
+                  <PlainIcon name="close" className="size-3.5" strokeWidth={1.75} />
                 </button>
               </div>
             );
@@ -835,14 +1091,35 @@ export function FilterBar({
             aria-expanded={mounted && menu?.mode === "new" && phase !== "closing"}
             aria-keyshortcuts={hotkey ?? undefined}
             aria-label={filtered ? "Add filter" : undefined}
-            onClick={(e) => (mounted && menu?.mode === "new" ? close() : open({ mode: "new" }, e.currentTarget))}
+            onClick={(e) =>
+              mounted && menu?.mode === "new" ? close() : open({ mode: "new" }, e.currentTarget)
+            }
             className={`inline-flex h-7 shrink-0 cursor-pointer items-center rounded-full px-2 text-[12.5px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground @max-[30rem]:order-first ${mounted && menu?.mode === "new" ? "bg-accent text-foreground" : ""} ${filtered ? "@max-[30rem]:shadow-[inset_0_0_0_1px_var(--border)]" : "shadow-[inset_0_0_0_1px_var(--border)]"} ${FOCUS}`}
           >
             <span className="relative flex size-3.5 items-center justify-center" aria-hidden="true">
-              <ListFilter className="absolute size-3.5" strokeWidth={1.75} style={swap(!filtered, reduced)} />
-              <Plus className="absolute size-3.5" strokeWidth={1.75} style={swap(filtered, reduced)} />
+              <PlainIcon
+                name="filter"
+                className="absolute size-3.5"
+                strokeWidth={1.75}
+                style={swap(!filtered, reduced)}
+              />
+              <PlainIcon
+                name="plus"
+                className="absolute size-3.5"
+                strokeWidth={1.75}
+                style={swap(filtered, reduced)}
+              />
             </span>
-            <span className="grid" style={{ gridTemplateColumns: filtered ? "0fr" : "1fr", opacity: filtered ? 0 : 1, transition: reduced ? "none" : `grid-template-columns 320ms ${EASE}, opacity 200ms ${EASE}` }}>
+            <span
+              className="grid"
+              style={{
+                gridTemplateColumns: filtered ? "0fr" : "1fr",
+                opacity: filtered ? 0 : 1,
+                transition: reduced
+                  ? "none"
+                  : `grid-template-columns 320ms ${EASE}, opacity 200ms ${EASE}`,
+              }}
+            >
               <span className="min-w-0 overflow-hidden whitespace-nowrap pl-1.5">Filter</span>
             </span>
           </button>
@@ -865,8 +1142,19 @@ export function FilterBar({
         {count !== undefined && (
           <span className="flex h-7 shrink-0 items-center whitespace-nowrap text-[12px] tabular-nums text-muted-foreground">
             <NumberRoll value={count} locales={locales} />
-            <span className="grid" style={{ gridTemplateColumns: filtered && total !== undefined ? "1fr" : "0fr", opacity: filtered && total !== undefined ? 1 : 0, transition: reduced ? "none" : `grid-template-columns 320ms ${EASE}, opacity 200ms ${EASE}` }}>
-              <span className="min-w-0 overflow-hidden whitespace-nowrap">&nbsp;of {total !== undefined ? num.format(total) : ""}</span>
+            <span
+              className="grid"
+              style={{
+                gridTemplateColumns: filtered && total !== undefined ? "1fr" : "0fr",
+                opacity: filtered && total !== undefined ? 1 : 0,
+                transition: reduced
+                  ? "none"
+                  : `grid-template-columns 320ms ${EASE}, opacity 200ms ${EASE}`,
+              }}
+            >
+              <span className="min-w-0 overflow-hidden whitespace-nowrap">
+                &nbsp;of {total !== undefined ? num.format(total) : ""}
+              </span>
             </span>
             &nbsp;{count === 1 ? noun[0] : noun[1]}
           </span>
@@ -892,7 +1180,20 @@ export function FilterBar({
                 : `width ${OPEN}ms ${UI}, height ${OPEN}ms ${UI}, left ${OPEN}ms ${UI}, border-radius ${OPEN}ms ${UI}, opacity 160ms ${UI}`,
           }}
         >
-          <div ref={panelRef} inert={!expanded} className="absolute left-0 top-0" style={{ width, opacity: expanded ? 1 : 0, transition: reduced ? "none" : expanded ? `opacity 180ms ${EASE} 60ms` : "opacity 90ms ease-out" }}>
+          <div
+            ref={panelRef}
+            inert={!expanded}
+            className="absolute left-0 top-0"
+            style={{
+              width,
+              opacity: expanded ? 1 : 0,
+              transition: reduced
+                ? "none"
+                : expanded
+                  ? `opacity 180ms ${EASE} 60ms`
+                  : "opacity 90ms ease-out",
+            }}
+          >
             <div className="flex h-10 items-center gap-1 border-b border-border pl-1.5 pr-2">
               {menu?.mode === "new" && step ? (
                 <button
@@ -902,11 +1203,14 @@ export function FilterBar({
                   onClick={() => goStep(null, -1)}
                   className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
-                  <ChevronLeft className="size-4" strokeWidth={1.75} />
+                  <PlainIcon name="chevronLeft" className="size-4" strokeWidth={1.75} />
                 </button>
               ) : (
-                <span className="flex size-7 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-3.5" aria-hidden="true">
-                  {stepField?.icon ?? <ListFilter strokeWidth={1.75} />}
+                <span
+                  className="flex size-7 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-3.5"
+                  aria-hidden="true"
+                >
+                  {stepField?.icon ?? <PlainIcon name="filter" strokeWidth={1.75} />}
                 </span>
               )}
               <input
@@ -925,7 +1229,9 @@ export function FilterBar({
                 }}
                 onKeyDown={onInputKey}
                 placeholder={placeholder}
-                inputMode={stepField?.type === "number" || stepField?.type === "date" ? "decimal" : undefined}
+                inputMode={
+                  stepField?.type === "number" || stepField?.type === "date" ? "decimal" : undefined
+                }
                 className="h-9 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground [@media(pointer:coarse)]:text-[16px]"
               />
             </div>
@@ -953,7 +1259,11 @@ export function FilterBar({
                 <span
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-0 top-0 h-8 rounded-[8px] bg-accent"
-                  style={{ transform: `translateY(${activeIndex * ROW}px)`, opacity: choosable.length ? 1 : 0, transition: reduced ? "none" : `transform 160ms ${UI}` }}
+                  style={{
+                    transform: `translateY(${activeIndex * ROW}px)`,
+                    opacity: choosable.length ? 1 : 0,
+                    transition: reduced ? "none" : `transform 160ms ${UI}`,
+                  }}
                 />
                 {renderRows(rows, true)}
               </div>
@@ -989,7 +1299,7 @@ export function FilterBar({
                   onClick={() => close()}
                   className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full px-2.5 font-medium text-foreground hover:bg-accent"
                 >
-                  <Check className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                  <PlainIcon name="check" className="size-3.5" strokeWidth={2} aria-hidden="true" />
                   Done
                 </button>
               </div>

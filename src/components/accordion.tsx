@@ -40,7 +40,19 @@ export interface AccordionProps {
 }
 
 /** The fold every disclosure in the library uses: height by grid rows, content through a blur. */
-export function Fold({ open, children, reduced, id, labelledBy }: { open: boolean; children: React.ReactNode; reduced: boolean; id?: string; labelledBy?: string }) {
+export function Fold({
+  open,
+  children,
+  reduced,
+  id,
+  labelledBy,
+}: {
+  open: boolean;
+  children: React.ReactNode;
+  reduced: boolean;
+  id?: string;
+  labelledBy?: string;
+}) {
   return (
     <div
       id={id}
@@ -48,7 +60,10 @@ export function Fold({ open, children, reduced, id, labelledBy }: { open: boolea
       aria-labelledby={labelledBy}
       inert={!open || undefined}
       className="grid"
-      style={{ gridTemplateRows: open ? "1fr" : "0fr", transition: reduced ? "none" : `grid-template-rows 420ms ${EASE_OUT}` }}
+      style={{
+        gridTemplateRows: open ? "1fr" : "0fr",
+        transition: reduced ? "none" : `grid-template-rows 420ms ${EASE_OUT}`,
+      }}
     >
       <div className="min-h-0 overflow-hidden">
         <div
@@ -56,7 +71,11 @@ export function Fold({ open, children, reduced, id, labelledBy }: { open: boolea
             opacity: open ? 1 : 0,
             filter: open || reduced ? "blur(0px)" : "blur(4px)",
             translate: open || reduced ? "0 0" : "0 -6px",
-            transition: reduced ? "none" : open ? `opacity 300ms ${EASE_OUT} 90ms, filter 300ms ${EASE_OUT} 90ms, translate 420ms ${EASE_OUT}` : `opacity 160ms ${EASE_OUT}, filter 160ms ${EASE_OUT}, translate 260ms ${EASE_OUT}`,
+            transition: reduced
+              ? "none"
+              : open
+                ? `opacity 300ms ${EASE_OUT} 90ms, filter 300ms ${EASE_OUT} 90ms, translate 420ms ${EASE_OUT}`
+                : `opacity 160ms ${EASE_OUT}, filter 160ms ${EASE_OUT}, translate 260ms ${EASE_OUT}`,
           }}
         >
           {children}
@@ -73,14 +92,31 @@ export function Chevron({ open, reduced }: { open: boolean; reduced: boolean }) 
       fill="none"
       aria-hidden="true"
       className="size-3.5 shrink-0 text-muted-foreground"
-      style={{ transform: open ? "rotate(180deg)" : "none", transition: reduced ? "none" : `transform 420ms ${EASE_OUT}` }}
+      style={{
+        transform: open ? "rotate(180deg)" : "none",
+        transition: reduced ? "none" : `transform 420ms ${EASE_OUT}`,
+      }}
     >
-      <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M4 6l4 4 4-4"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
 
-export function Accordion({ items, type = "single", value, defaultValue = [], onValueChange, variant = "rows", className = "" }: AccordionProps) {
+export function Accordion({
+  items,
+  type = "single",
+  value,
+  defaultValue = [],
+  onValueChange,
+  variant = "rows",
+  className = "",
+}: AccordionProps) {
   const reduced = useInteractionReducedMotion();
   const baseId = React.useId();
   const rootRef = React.useRef<HTMLDivElement>(null);
@@ -89,13 +125,21 @@ export function Accordion({ items, type = "single", value, defaultValue = [], on
   const cards = variant === "cards";
 
   const toggle = (v: string) => {
-    const next = open.includes(v) ? open.filter((x) => x !== v) : type === "single" ? [v] : [...open, v];
+    const next = open.includes(v)
+      ? open.filter((x) => x !== v)
+      : type === "single"
+        ? [v]
+        : [...open, v];
     if (value === undefined) setOwn(next);
     onValueChange?.(next);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    const heads = Array.from(rootRef.current?.querySelectorAll<HTMLButtonElement>("[data-accordion-head]:not(:disabled)") ?? []);
+    const heads = Array.from(
+      rootRef.current?.querySelectorAll<HTMLButtonElement>(
+        "[data-accordion-head]:not(:disabled)",
+      ) ?? [],
+    );
     const i = heads.indexOf(document.activeElement as HTMLButtonElement);
     if (i < 0) return;
     let next = -1;
@@ -109,13 +153,24 @@ export function Accordion({ items, type = "single", value, defaultValue = [], on
   };
 
   return (
-    <div ref={rootRef} onKeyDown={onKeyDown} className={`flex w-full flex-col ${cards ? "gap-2" : "divide-y divide-border border-y border-border"} ${className}`}>
+    <div
+      ref={rootRef}
+      onKeyDown={onKeyDown}
+      className={`flex w-full flex-col ${cards ? "gap-2" : "divide-y divide-border border-y border-border"} ${className}`}
+    >
       {items.map((item) => {
         const on = open.includes(item.value);
         const head = `${baseId}-h-${item.value}`;
         const panel = `${baseId}-p-${item.value}`;
         return (
-          <div key={item.value} className={cards ? `rounded-[16px] bg-card shadow-[inset_0_0_0_1px_var(--border)] transition-colors duration-300 ${on ? "" : "hover:bg-accent/40"}` : ""}>
+          <div
+            key={item.value}
+            className={
+              cards
+                ? `rounded-[16px] bg-card shadow-[inset_0_0_0_1px_var(--border)] transition-colors duration-300 ${on ? "" : "hover:bg-accent/40"}`
+                : ""
+            }
+          >
             <h3 className="m-0">
               <button
                 type="button"
@@ -129,13 +184,19 @@ export function Accordion({ items, type = "single", value, defaultValue = [], on
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-[14px] font-medium text-foreground">{item.title}</span>
-                  {item.subtitle && <span className="text-[12.5px] text-muted-foreground">{item.subtitle}</span>}
+                  {item.subtitle && (
+                    <span className="text-[12.5px] text-muted-foreground">{item.subtitle}</span>
+                  )}
                 </span>
                 <Chevron open={on} reduced={reduced} />
               </button>
             </h3>
             <Fold open={on} reduced={reduced} id={panel} labelledBy={head}>
-              <div className={`text-[13.5px] leading-relaxed text-muted-foreground ${cards ? "px-4 pb-4" : "pb-4"}`}>{item.content}</div>
+              <div
+                className={`text-[13.5px] leading-relaxed text-muted-foreground ${cards ? "px-4 pb-4" : "pb-4"}`}
+              >
+                {item.content}
+              </div>
             </Fold>
           </div>
         );

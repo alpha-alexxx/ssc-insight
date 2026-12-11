@@ -13,12 +13,7 @@ import {
   aiTimeout,
 } from "./errors";
 import { retryAfterFromHeaders } from "../retry-after";
-import {
-  authModeFor,
-  generationPathFor,
-  joinProviderUrl,
-  modelsPathFor,
-} from "./protocols";
+import { authModeFor, generationPathFor, joinProviderUrl, modelsPathFor } from "./protocols";
 import { estimateTokens } from "./tokens";
 
 export type AiMessage = {
@@ -29,16 +24,13 @@ export type AiMessage = {
 
 /** Provider-agnostic multimodal part; each protocol maps it to its own shape. */
 export type AiContentPart =
-  | { type: "text"; text: string }
-  | { type: "image_url"; imageUrl: string };
+  { type: "text"; text: string } | { type: "image_url"; imageUrl: string };
 
 /** Flatten a message to its text for prompt-length estimation and text-only
  * protocols. Images contribute nothing to the character estimate. */
 export function messageText(message: AiMessage): string {
   if (typeof message.content === "string") return message.content;
-  return message.content
-    .map((part) => (part.type === "text" ? part.text : ""))
-    .join("");
+  return message.content.map((part) => (part.type === "text" ? part.text : "")).join("");
 }
 
 export type AiUsage = {
@@ -129,10 +121,8 @@ type UsagePatch = {
 function usagePatch(payload: unknown): UsagePatch | null {
   if (!payload || typeof payload !== "object") return null;
   const record = payload as Record<string, unknown>;
-  const input =
-    numberValue(record.prompt_tokens) ?? numberValue(record.input_tokens);
-  const output =
-    numberValue(record.completion_tokens) ?? numberValue(record.output_tokens);
+  const input = numberValue(record.prompt_tokens) ?? numberValue(record.input_tokens);
+  const output = numberValue(record.completion_tokens) ?? numberValue(record.output_tokens);
   const total = numberValue(record.total_tokens);
   if (input == null && output == null && total == null) return null;
   return {
@@ -157,9 +147,7 @@ function usageFrom(payload: unknown, fallback: AiUsage): AiUsage {
 }
 
 function estimatedUsage(messages: AiMessage[], output: string): AiUsage {
-  const inputTokens = estimateTokens(
-    messages.map((message) => messageText(message)).join("\n"),
-  );
+  const inputTokens = estimateTokens(messages.map((message) => messageText(message)).join("\n"));
   const outputTokens = estimateTokens(output);
   return {
     inputTokens,
@@ -186,8 +174,7 @@ function contentText(content: unknown): string {
       if (typeof part === "string") return part;
       if (!part || typeof part !== "object") return "";
       const record = part as Record<string, unknown>;
-      if (record.type === "refusal" && typeof record.refusal === "string")
-        throw aiRefused();
+      if (record.type === "refusal" && typeof record.refusal === "string") throw aiRefused();
       return typeof record.text === "string" ? record.text : "";
     })
     .join("");
@@ -216,10 +203,7 @@ async function readLimitedText(response: Response, limit: number) {
   }
 }
 
-function providerHeaders(
-  config: AiConfig,
-  stream: boolean,
-): Record<string, string> {
+function providerHeaders(config: AiConfig, stream: boolean): Record<string, string> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Accept: stream ? "text/event-stream" : "application/json",
@@ -244,9 +228,7 @@ function dataUrlParts(dataUrl: string): {
   mediaType: string;
   data: string;
 } | null {
-  const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(
-    dataUrl,
-  );
+  const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!match) return null;
   return { mediaType: match[1], data: match[2] };
 }
@@ -321,22 +303,15 @@ function responsesTextFormat(format?: AiStructuredFormat) {
     : { format: { type: "json_object" } };
 }
 
-const ANTHROPIC_THINKING_BUDGET: Record<
-  "low" | "medium" | "high",
-  number
-> = {
+const ANTHROPIC_THINKING_BUDGET: Record<"low" | "medium" | "high", number> = {
   low: 2_048,
   medium: 6_144,
   high: 12_288,
 };
 
 /** The effort value for protocols that accept one, or null to send nothing. */
-function reasoningEffort(
-  thinking: AiThinking,
-): "low" | "medium" | "high" | null {
-  return thinking === "low" || thinking === "medium" || thinking === "high"
-    ? thinking
-    : null;
+function reasoningEffort(thinking: AiThinking): "low" | "medium" | "high" | null {
+  return thinking === "low" || thinking === "medium" || thinking === "high" ? thinking : null;
 }
 
 function requestBody(
@@ -356,8 +331,7 @@ function requestBody(
   // A missing ceiling is not "zero tokens": the field is omitted so the
   // provider applies its own model default. Every AI route now runs without a
   // reply cap; only the probe routes pass an explicit small budget.
-  const cap = (value: number | undefined) =>
-    value != null ? { max_output_tokens: value } : {};
+  const cap = (value: number | undefined) => (value != null ? { max_output_tokens: value } : {});
   switch (config.protocol) {
     case "openai-responses":
       return {
@@ -396,10 +370,7 @@ function requestBody(
       // thinking budget is used as-is.
       const budget =
         effort && args.maxOutputTokens != null
-          ? Math.min(
-              ANTHROPIC_THINKING_BUDGET[effort],
-              Math.max(0, args.maxOutputTokens - 1_024),
-            )
+          ? Math.min(ANTHROPIC_THINKING_BUDGET[effort], Math.max(0, args.maxOutputTokens - 1_024))
           : effort
             ? ANTHROPIC_THINKING_BUDGET[effort]
             : null;
@@ -407,9 +378,7 @@ function requestBody(
         model: config.model,
         ...(systems ? { system: systems } : {}),
         messages,
-        ...(args.maxOutputTokens != null
-          ? { max_tokens: args.maxOutputTokens }
-          : {}),
+        ...(args.maxOutputTokens != null ? { max_tokens: args.maxOutputTokens } : {}),
         ...(budget && budget >= 1_024
           ? { thinking: { type: "enabled", budget_tokens: budget } }
           : {}),
@@ -444,9 +413,7 @@ function requestBody(
         ...(options.stream
           ? {
               stream: true,
-              ...(config.provider === "openai"
-                ? { stream_options: { include_usage: true } }
-                : {}),
+              ...(config.provider === "openai" ? { stream_options: { include_usage: true } } : {}),
             }
           : {}),
         ...(structured ? { response_format: responseFormat(options.format) } : {}),
@@ -455,9 +422,7 @@ function requestBody(
 }
 
 function hasStructuredRequest(body: Record<string, unknown>) {
-  return (
-    "response_format" in body || "text" in body || "output_config" in body
-  );
+  return "response_format" in body || "text" in body || "output_config" in body;
 }
 
 function retryAfterSeconds(response: Response) {
@@ -469,12 +434,8 @@ function retryAfterSeconds(response: Response) {
 function errorForStatus(status: number, errorText: string, response: Response) {
   if (status === 401 || status === 403) return aiProviderAuth();
   if (status === 404 || status === 405) return aiEndpointError();
-  if (status === 429)
-    return aiProviderRateLimit(retryAfterSeconds(response));
-  if (
-    (status === 400 || status === 422) &&
-    /(^|[^a-z])model([^a-z]|$)/i.test(errorText)
-  )
+  if (status === 429) return aiProviderRateLimit(retryAfterSeconds(response));
+  if ((status === 400 || status === 422) && /(^|[^a-z])model([^a-z]|$)/i.test(errorText))
     return aiModelError();
   return aiProviderError();
 }
@@ -551,8 +512,7 @@ class ProviderStreamDecoder {
         if (line) frames.push({ event: null, data: line });
         newline = this.buffer.indexOf("\n");
       }
-      if (final && this.buffer.trim())
-        frames.push({ event: null, data: this.buffer.trim() });
+      if (final && this.buffer.trim()) frames.push({ event: null, data: this.buffer.trim() });
       if (final) this.buffer = "";
       return frames;
     }
@@ -602,10 +562,7 @@ type StreamResult = {
   finishReason?: string;
 };
 
-function parseStreamPayload(
-  config: AiConfig,
-  payload: unknown,
-): StreamResult {
+function parseStreamPayload(config: AiConfig, payload: unknown): StreamResult {
   if (!payload || typeof payload !== "object") return {};
   const record = payload as Record<string, unknown>;
   if (record.type === "error" || "error" in record) throw aiProviderError();
@@ -645,10 +602,7 @@ function parseStreamPayload(
       if (delta?.type === "thinking_delta" && typeof delta.thinking === "string")
         return { reasoning: delta.thinking };
       return {
-        delta:
-          delta?.type === "text_delta" && typeof delta.text === "string"
-            ? delta.text
-            : "",
+        delta: delta?.type === "text_delta" && typeof delta.text === "string" ? delta.text : "",
       };
     }
     if (type === "message_start") {
@@ -659,8 +613,7 @@ function parseStreamPayload(
       const delta = record.delta as Record<string, unknown> | undefined;
       return {
         usage: usagePatch(record.usage),
-        finishReason:
-          typeof delta?.stop_reason === "string" ? delta.stop_reason : undefined,
+        finishReason: typeof delta?.stop_reason === "string" ? delta.stop_reason : undefined,
       };
     }
     if (type === "message_stop") return { done: true };
@@ -691,22 +644,14 @@ function parseStreamPayload(
         ? first.delta.reasoning
         : "";
   return {
-    delta: contentText(
-      first?.delta?.content ?? first?.message?.content ?? first?.text,
-    ),
+    delta: contentText(first?.delta?.content ?? first?.message?.content ?? first?.text),
     ...(reasoningText ? { reasoning: reasoningText } : {}),
     usage: usagePatch(record.usage),
-    finishReason:
-      typeof first?.finish_reason === "string"
-        ? first.finish_reason
-        : undefined,
+    finishReason: typeof first?.finish_reason === "string" ? first.finish_reason : undefined,
   };
 }
 
-export function createAiProvider(
-  config: AiConfig,
-  fetchImpl: typeof fetch = fetch,
-): AiProvider {
+export function createAiProvider(config: AiConfig, fetchImpl: typeof fetch = fetch): AiProvider {
   // Runtime compatibility matters during an expand migration: an older caller
   // or persisted row may not have the new protocol fields yet. Its behavior is
   // exactly the old OpenAI-compatible Chat Completions contract.
@@ -717,10 +662,8 @@ export function createAiProvider(
     provider: legacy.provider ?? "custom",
     protocol,
     authMode: legacy.authMode ?? authModeFor(protocol, legacy.provider),
-    generationPath:
-      legacy.generationPath ?? generationPathFor(protocol),
-    modelsPath:
-      legacy.modelsPath === undefined ? modelsPathFor(protocol) : legacy.modelsPath,
+    generationPath: legacy.generationPath ?? generationPathFor(protocol),
+    modelsPath: legacy.modelsPath === undefined ? modelsPathFor(protocol) : legacy.modelsPath,
     allowHttp: legacy.allowHttp ?? false,
     allowPrivate: legacy.allowPrivate ?? false,
     thinking: legacy.thinking ?? "default",
@@ -734,10 +677,7 @@ export function createAiProvider(
     kick: () => void;
   };
 
-  async function open(
-    body: Record<string, unknown>,
-    signal: AbortSignal,
-  ): Promise<Opened> {
+  async function open(body: Record<string, unknown>, signal: AbortSignal): Promise<Opened> {
     if (signal.aborted) throw aiAborted();
     const controller = new AbortController();
     let timedOut = false;
@@ -748,9 +688,7 @@ export function createAiProvider(
     // token. After the first byte, kick() re-arms the shorter inactivity
     // deadline per chunk, so a flowing stream is never killed. complete()
     // never kicks, keeping its total wall-clock contract.
-    const firstWindow = body.stream
-      ? config.firstTokenTimeoutMs
-      : config.timeoutMs;
+    const firstWindow = body.stream ? config.firstTokenTimeoutMs : config.timeoutMs;
     let timer = setTimeout(() => {
       timedOut = true;
       controller.abort();
@@ -770,16 +708,13 @@ export function createAiProvider(
 
     let response: Response;
     try {
-      response = await fetchImpl(
-        joinProviderUrl(config.baseUrl, config.generationPath),
-        {
-          method: "POST",
-          headers: providerHeaders(config, Boolean(body.stream)),
-          body: JSON.stringify(body),
-          redirect: "error",
-          signal: controller.signal,
-        },
-      );
+      response = await fetchImpl(joinProviderUrl(config.baseUrl, config.generationPath), {
+        method: "POST",
+        headers: providerHeaders(config, Boolean(body.stream)),
+        body: JSON.stringify(body),
+        redirect: "error",
+        signal: controller.signal,
+      });
     } catch {
       cleanup();
       if (timedOut) throw aiTimeout();
@@ -788,10 +723,7 @@ export function createAiProvider(
     }
 
     if (!response.ok) {
-      const errorBody = await readLimitedText(
-        response,
-        MAX_ERROR_BODY_CHARS,
-      ).catch(() => "");
+      const errorBody = await readLimitedText(response, MAX_ERROR_BODY_CHARS).catch(() => "");
       cleanup();
       const errorText = errorBody.toLowerCase();
       if (
@@ -821,16 +753,10 @@ export function createAiProvider(
   ): Promise<{ text: string; usage: AiUsage; providerCalls: number }> {
     let opened: Opened;
     try {
-      opened = await open(
-        requestBody(config, args, { stream: false, json, format }),
-        args.signal,
-      );
+      opened = await open(requestBody(config, args, { stream: false, json, format }), args.signal);
     } catch (error) {
       if (!(error instanceof StructuredOutputUnsupported)) throw error;
-      opened = await open(
-        requestBody(config, args, { stream: false, json: false }),
-        args.signal,
-      );
+      opened = await open(requestBody(config, args, { stream: false, json: false }), args.signal);
     }
 
     try {
@@ -946,10 +872,8 @@ export function createAiProvider(
         for (const frame of decoder.flush()) handleFrame(frame);
       }
       if (!text.trim()) {
-        if (finishReason === "length" || finishReason === "max_tokens")
-          throw aiOutputIncomplete();
-        if (finishReason === "content_filter" || finishReason === "refusal")
-          throw aiRefused();
+        if (finishReason === "length" || finishReason === "max_tokens") throw aiOutputIncomplete();
+        if (finishReason === "content_filter" || finishReason === "refusal") throw aiRefused();
         throw aiInvalidOutput();
       }
       const tokens = providerTokens;
@@ -985,9 +909,7 @@ export function createAiProvider(
     }
   }
 
-  async function streamJson<T>(
-    args: JsonStreamArgs<T>,
-  ): Promise<{
+  async function streamJson<T>(args: JsonStreamArgs<T>): Promise<{
     value: T;
     usage: AiUsage;
     providerCalls: number;

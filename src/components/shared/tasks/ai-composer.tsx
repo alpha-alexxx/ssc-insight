@@ -18,10 +18,7 @@ import { ThinkingTrace } from "@/components/thinking-trace";
 import { ClarifyingQuestion } from "@/components/clarifying-question";
 import { AiSettingsForm } from "@/components/ai-settings-form";
 import { api, apiStream, ApiError } from "@/lib/api-client";
-import {
-  MAX_TODO_PROMPT_CHARS,
-  type AiCredentialSummary,
-} from "@/lib/ai/client-types";
+import { MAX_TODO_PROMPT_CHARS, type AiCredentialSummary } from "@/lib/ai/client-types";
 import { addIsoDays, istTodayIso } from "@/lib/plan/view-model";
 import { weekdayDate, shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -58,8 +55,7 @@ function weekdayDateLabel(iso: string): string {
   return `${weekday.slice(0, 3)} ${shortDate(iso)}`;
 }
 
-const fieldLabel =
-  "text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground";
+const fieldLabel = "text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground";
 
 /** Calendar dates stay independent of the browser's UTC offset. */
 export function isoToCalendarDate(iso: string): Date | null {
@@ -128,8 +124,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 /** One line naming what a proposal does, e.g. "Add Revise geometry". */
 function operationLabel(op: Proposal, before?: Task | null): string {
-  const verb =
-    op.type === "delete" ? "Trash" : op.type === "create" ? "Add" : "Change";
+  const verb = op.type === "delete" ? "Trash" : op.type === "create" ? "Add" : "Change";
   const title = op.data?.title ?? before?.title ?? "untitled task";
   return `${verb} ${title}`;
 }
@@ -211,10 +206,7 @@ export function TodoAiComposer({
 
   if (slim && configured === false) {
     return (
-      <section
-        className="flex flex-col gap-4 py-2"
-        aria-label="AI todo assistant"
-      >
+      <section className="flex flex-col gap-4 py-2" aria-label="AI todo assistant">
         <div>
           {variant === "compact" && (
             <h3 className="font-serif text-[1.375rem] font-medium leading-tight text-foreground">
@@ -222,16 +214,12 @@ export function TodoAiComposer({
             </h3>
           )}
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            Todo planning runs on AI. Set up a provider to draft revision todos
-            and reschedules here — manual entry stays available in My Tasks.
+            Todo planning runs on AI. Set up a provider to draft revision todos and reschedules here
+            — manual entry stays available in My Tasks.
           </p>
         </div>
         <div className="rounded-xl bg-muted/40 p-4 shadow-[inset_0_0_0_1px_var(--border)]">
-          <AiSettingsForm
-            variant="panel"
-            showHeading={false}
-            onChanged={onAiConfigured}
-          />
+          <AiSettingsForm variant="panel" showHeading={false} onChanged={onAiConfigured} />
         </div>
       </section>
     );
@@ -307,9 +295,7 @@ function TodoAiComposerInner({
     initialSuggestion ? suggestionDraft(initialSuggestion) : null,
   );
   const [reviewing, setReviewing] = useState(Boolean(initialSuggestion));
-  const [selected, setSelected] = useState<number[]>(
-    initialSuggestion ? [0] : [],
-  );
+  const [selected, setSelected] = useState<number[]>(initialSuggestion ? [0] : []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -347,10 +333,8 @@ function TodoAiComposerInner({
     ? null
     : (() => {
         const span = selectedRange
-          ? Math.round(
-              (selectedRange.end.getTime() - selectedRange.start.getTime()) /
-                86_400_000,
-            ) + 1
+          ? Math.round((selectedRange.end.getTime() - selectedRange.start.getTime()) / 86_400_000) +
+            1
           : 1;
         const choice = DATE_CHOICES.find((item) => item.days === span);
         if (choice) return { ids: [choice.id], labels: [choice.label] };
@@ -424,8 +408,7 @@ function TodoAiComposerInner({
   const invalidateTodos = useInvalidateTodos();
   const groups = reference.data?.groups ?? [];
   const existingTodos = reference.data?.items ?? [];
-  const duplicateLookupTruncated =
-    (reference.data?.total ?? 0) > existingTodos.length;
+  const duplicateLookupTruncated = (reference.data?.total ?? 0) > existingTodos.length;
   const loadTodoReference = reference.refresh;
 
   async function generate(overrides?: {
@@ -603,7 +586,10 @@ function TodoAiComposerInner({
       });
       await invalidateTodos();
       onChanged?.();
-      onApplied?.(picked.length, picked.map((op) => operationLabel(op)));
+      onApplied?.(
+        picked.length,
+        picked.map((op) => operationLabel(op)),
+      );
       reset();
       setSuccess("Your selected changes were applied.");
     } catch (cause) {
@@ -633,8 +619,7 @@ function TodoAiComposerInner({
       <section
         className={cn(
           "flex flex-col",
-          !slim &&
-            "rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]",
+          !slim && "rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]",
         )}
         aria-label="Review proposed todos"
       >
@@ -658,8 +643,8 @@ function TodoAiComposerInner({
             </span>
           </div>
           <p className="mt-1 text-[11px] text-muted-foreground">
-            Only checked rows are applied. Click Edit on any row to adjust its
-            title, date, priority, status, or subtasks.
+            Only checked rows are applied. Click Edit on any row to adjust its title, date,
+            priority, status, or subtasks.
           </p>
         </div>
 
@@ -696,8 +681,8 @@ function TodoAiComposerInner({
         <div className="py-1">
           {draft.contextTruncated && (
             <p className="my-2 border-l-2 border-l-warning pl-2.5 text-[11px] leading-relaxed text-warning">
-              Only part of your task history fitted in the AI context. Review
-              suggestions against the rest of your planner.
+              Only part of your task history fitted in the AI context. Review suggestions against
+              the rest of your planner.
             </p>
           )}
 
@@ -713,9 +698,7 @@ function TodoAiComposerInner({
                 const duplicate = duplicateWarning(index, op, before ?? null);
                 const checked = selected.includes(index);
                 const rowOpen = expanded[index] ?? false;
-                const dateLabel = after.dueDate
-                  ? weekdayDateLabel(after.dueDate)
-                  : "Needs date";
+                const dateLabel = after.dueDate ? weekdayDateLabel(after.dueDate) : "Needs date";
 
                 return (
                   <li key={index} className="py-2.5">
@@ -726,17 +709,11 @@ function TodoAiComposerInner({
                         checked={checked}
                         disabled={busy}
                         aria-label={`${
-                          op.type === "delete"
-                            ? "Trash"
-                            : op.type === "create"
-                              ? "Add"
-                              : "Update"
+                          op.type === "delete" ? "Trash" : op.type === "create" ? "Add" : "Update"
                         } ${after.title || "proposal"}`}
                         onCheckedChange={(value) => {
                           setSelected(
-                            value
-                              ? [...selected, index]
-                              : selected.filter((i) => i !== index),
+                            value ? [...selected, index] : selected.filter((i) => i !== index),
                           );
                           token.current = crypto.randomUUID();
                         }}
@@ -752,20 +729,12 @@ function TodoAiComposerInner({
                               : "text-primary",
                         )}
                       >
-                        {op.type === "delete"
-                          ? "−"
-                          : op.type === "create"
-                            ? "+"
-                            : "~"}
+                        {op.type === "delete" ? "−" : op.type === "create" ? "+" : "~"}
                       </span>
 
                       <div className="min-w-0 flex-1">
                         <p className={fieldLabel}>
-                          {op.type === "delete"
-                            ? "Trash"
-                            : op.type === "create"
-                              ? "Add"
-                              : "Change"}{" "}
+                          {op.type === "delete" ? "Trash" : op.type === "create" ? "Add" : "Change"}{" "}
                           · {dateLabel}
                         </p>
                         <p
@@ -779,46 +748,35 @@ function TodoAiComposerInner({
                           {after.title || "(untitled)"}
                         </p>
                         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
-                          <span className="capitalize">
-                            {after.priority} priority
-                          </span>
-                          <span>
-                            {STATUS_LABELS[after.status] ?? after.status}
-                          </span>
-                          {before &&
-                            before.dueDate &&
-                            before.dueDate !== after.dueDate && (
-                              <span className="line-through">
-                                was {weekdayDateLabel(before.dueDate)}
-                              </span>
-                            )}
-                          {before &&
-                            op.data?.status &&
-                            before.status !== after.status && (
-                              <span className="line-through">
-                                was{" "}
-                                {STATUS_LABELS[before.status] ?? before.status}
-                              </span>
-                            )}
+                          <span className="capitalize">{after.priority} priority</span>
+                          <span>{STATUS_LABELS[after.status] ?? after.status}</span>
+                          {before && before.dueDate && before.dueDate !== after.dueDate && (
+                            <span className="line-through">
+                              was {weekdayDateLabel(before.dueDate)}
+                            </span>
+                          )}
+                          {before && op.data?.status && before.status !== after.status && (
+                            <span className="line-through">
+                              was {STATUS_LABELS[before.status] ?? before.status}
+                            </span>
+                          )}
                           {after.subtasks.length > 0 && (
                             <span>
-                              {after.subtasks.filter((s) => s.completed).length}
-                              /{after.subtasks.length} subtasks
+                              {after.subtasks.filter((s) => s.completed).length}/
+                              {after.subtasks.length} subtasks
                             </span>
                           )}
                         </p>
 
-                        {op.type === "create" &&
-                          !op.data?.groupId &&
-                          draft.suggestedGroupName && (
-                            <p className="mt-1.5 text-[11px] text-muted-foreground">
-                              Suggested group:{" "}
-                              <span className="font-medium text-foreground">
-                                {draft.suggestedGroupName}
-                              </span>{" "}
-                              — pick it in Edit if it matches one of yours.
-                            </p>
-                          )}
+                        {op.type === "create" && !op.data?.groupId && draft.suggestedGroupName && (
+                          <p className="mt-1.5 text-[11px] text-muted-foreground">
+                            Suggested group:{" "}
+                            <span className="font-medium text-foreground">
+                              {draft.suggestedGroupName}
+                            </span>{" "}
+                            — pick it in Edit if it matches one of yours.
+                          </p>
+                        )}
 
                         {duplicate && (
                           <p
@@ -850,9 +808,7 @@ function TodoAiComposerInner({
                                 type="date"
                                 size="sm"
                                 required
-                                value={
-                                  op.data?.dueDate ?? before?.dueDate ?? ""
-                                }
+                                value={op.data?.dueDate ?? before?.dueDate ?? ""}
                                 onChange={(e) =>
                                   changeOperation(index, {
                                     dueDate: e.target.value,
@@ -862,11 +818,7 @@ function TodoAiComposerInner({
                               />
                               <Select
                                 label="Priority"
-                                value={
-                                  op.data?.priority ??
-                                  before?.priority ??
-                                  "normal"
-                                }
+                                value={op.data?.priority ?? before?.priority ?? "normal"}
                                 onValueChange={(value) =>
                                   changeOperation(index, { priority: value })
                                 }
@@ -879,9 +831,7 @@ function TodoAiComposerInner({
                               />
                               <Select
                                 label="Status"
-                                value={
-                                  op.data?.status ?? before?.status ?? "todo"
-                                }
+                                value={op.data?.status ?? before?.status ?? "todo"}
                                 onValueChange={(value) =>
                                   changeOperation(index, {
                                     status: value as TaskDraft["status"],
@@ -946,10 +896,7 @@ function TodoAiComposerInner({
                               }}
                             />
                             {after.subtasks.map((sub, i) => (
-                              <div
-                                key={sub.id ?? i}
-                                className="flex items-center gap-2"
-                              >
+                              <div key={sub.id ?? i} className="flex items-center gap-2">
                                 <Checkbox
                                   size="sm"
                                   checked={sub.completed}
@@ -998,9 +945,7 @@ function TodoAiComposerInner({
                                   aria-label={`Remove proposed subtask ${i + 1}`}
                                   onClick={() =>
                                     changeOperation(index, {
-                                      subtasks: after.subtasks.filter(
-                                        (_, n) => n !== i,
-                                      ),
+                                      subtasks: after.subtasks.filter((_, n) => n !== i),
                                       completed: undefined,
                                     })
                                   }
@@ -1058,8 +1003,7 @@ function TodoAiComposerInner({
 
           {duplicateLookupTruncated && (
             <p className="mt-2 text-[11px] text-muted-foreground">
-              Duplicate hints compare this draft with the first 100 active
-              todos.
+              Duplicate hints compare this draft with the first 100 active todos.
             </p>
           )}
 
@@ -1088,13 +1032,7 @@ function TodoAiComposerInner({
             >
               Back
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              onClick={reset}
-            >
+            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={reset}>
               Discard
             </Button>
             <Button
@@ -1124,9 +1062,7 @@ function TodoAiComposerInner({
       <section className="flex flex-col gap-3" aria-label="AI todo run">
         {draft?.needsDates && (
           <ClarifyingQuestion
-            question={
-              draft.question ?? "Which date or date range should these todos use?"
-            }
+            question={draft.question ?? "Which date or date range should these todos use?"}
             detail="Pick a window and the draft is prepared again with it."
             options={DATE_CHOICES.map((choice) => ({
               id: choice.id,
@@ -1224,8 +1160,7 @@ function TodoAiComposerInner({
     <section
       className={cn(
         "flex flex-col gap-4",
-        !slim &&
-          "rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]",
+        !slim && "rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]",
         slim && "py-1",
       )}
       aria-label="AI todo assistant"
@@ -1236,16 +1171,16 @@ function TodoAiComposerInner({
             Plan your study todos
           </h3>
           <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-            Choose dates and say what you want to plan. You review every
-            proposed todo before anything is saved.
+            Choose dates and say what you want to plan. You review every proposed todo before
+            anything is saved.
           </p>
         </div>
       )}
 
       {page && (
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Choose dates and describe the week. You review every proposed todo
-          here before anything is saved.
+          Choose dates and describe the week. You review every proposed todo here before anything is
+          saved.
         </p>
       )}
 
@@ -1310,10 +1245,7 @@ function TodoAiComposerInner({
 
             {draft?.needsDates && (
               <ClarifyingQuestion
-                question={
-                  draft.question ??
-                  "Which date or date range should these todos use?"
-                }
+                question={draft.question ?? "Which date or date range should these todos use?"}
                 detail="Pick a range and the draft is prepared again with it."
                 options={DATE_CHOICES.map((choice) => ({
                   id: choice.id,
@@ -1329,9 +1261,7 @@ function TodoAiComposerInner({
                   // No preset means the window already chosen above. With none
                   // at all, today is the honest default (and it is shown in
                   // the picker), never an empty date that re-asks forever.
-                  const nextDate = range
-                    ? calendarDateToIso(range.start)
-                    : date;
+                  const nextDate = range ? calendarDateToIso(range.start) : date;
                   const nextEnd = range
                     ? calendarDateToIso(range.end ?? range.start)
                     : endDate || nextDate;
@@ -1356,14 +1286,10 @@ function TodoAiComposerInner({
 
             {slim && !panel && (
               <div className="border-t border-border pt-3">
-                <p className={cn("flex items-center gap-1.5", fieldLabel)}>
-                  <PlainIcon
-                    name="flash"
-                    size={12}
-                    className="shrink-0 text-primary"
-                  />
+                <div className={cn("flex items-center gap-1.5", fieldLabel)}>
+                  <PlainIcon name="flash" size={12} className="shrink-0 text-primary" />
                   Start from a template
-                </p>
+                </div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button
                     type="button"
@@ -1404,7 +1330,8 @@ function TodoAiComposerInner({
                       size="sm"
                       disabled={busy}
                       onClick={() => {
-                        if (!date) setWindow({ date: istTodayIso(), endDate: endDate || istTodayIso() });
+                        if (!date)
+                          setWindow({ date: istTodayIso(), endDate: endDate || istTodayIso() });
                         setPrompt(value);
                       }}
                     >
@@ -1416,13 +1343,13 @@ function TodoAiComposerInner({
             )}
 
             <div className="flex flex-col gap-2.5 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-              <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+              <div className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
                 <PlainIcon name="info" size={15} className="mt-0.5 shrink-0" />
                 <span>
-                  Uses your mock performance, study plan, and active tasks.
-                  Nothing is saved until you approve.
+                  Uses your mock performance, study plan, and active tasks. Nothing is saved until
+                  you approve.
                 </span>
-              </p>
+              </div>
 
               <div className="flex shrink-0 items-center gap-2">
                 {draft && !draft.needsDates && (
@@ -1442,11 +1369,7 @@ function TodoAiComposerInner({
                   disabled={busy || !prompt.trim()}
                   icon={<PlainIcon name="sparkles" size={14} />}
                 >
-                  {busy
-                    ? "Working…"
-                    : draft && !draft.needsDates
-                      ? "Regenerate"
-                      : "Prepare draft"}
+                  {busy ? "Working…" : draft && !draft.needsDates ? "Regenerate" : "Prepare draft"}
                 </Button>
               </div>
             </div>
@@ -1470,9 +1393,7 @@ function TodoAiComposerInner({
               phase={0}
               startedAt={startedAt ?? undefined}
               message="Nothing is saved until you apply the draft."
-              onCancel={
-                busy ? () => abortRef.current?.abort() : undefined
-              }
+              onCancel={busy ? () => abortRef.current?.abort() : undefined}
             />
           )}
 

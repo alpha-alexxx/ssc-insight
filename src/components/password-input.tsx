@@ -5,7 +5,12 @@ import { Icon } from "./icon";
 import { IconMorph } from "./icon-morph";
 import { Input, type InputProps } from "./input";
 import { TextMorph } from "./text-morph";
-import { EASE_OUT, INTERACTION_FOCUS, INTERACTION_PRESS, useInteractionReducedMotion } from "./ui-interaction-motion";
+import {
+  EASE_OUT,
+  INTERACTION_FOCUS,
+  INTERACTION_PRESS,
+  useInteractionReducedMotion,
+} from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * PASSWORD INPUT: show, measure, warn
@@ -67,8 +72,14 @@ export function PasswordInput({
   const [text, setText] = React.useState(String(defaultValue ?? ""));
   const [caps, setCaps] = React.useState(false);
   const current = value !== undefined ? String(value) : text;
-  const score: PasswordScore = !strength || !current ? 0 : typeof strength === "function" ? strength(current) : scorePassword(current);
-  const readCaps = (e: React.KeyboardEvent<HTMLInputElement>) => setCaps(e.getModifierState?.("CapsLock") ?? false);
+  const score: PasswordScore =
+    !strength || !current
+      ? 0
+      : typeof strength === "function"
+        ? strength(current)
+        : scorePassword(current);
+  const readCaps = (e: React.KeyboardEvent<HTMLInputElement>) =>
+    setCaps(e.getModifierState?.("CapsLock") ?? false);
 
   return (
     <div className="flex w-full flex-col">
@@ -109,7 +120,13 @@ export function PasswordInput({
             }}
             className={`flex items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${size === "sm" ? "size-5" : "size-7"} ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
           >
-            <IconMorph size={14} mode="rotate" active={shown} from={<Icon name="eye" size={14} />} to={<Icon name="eyeOff" size={14} />} />
+            <IconMorph
+              size={14}
+              mode="rotate"
+              active={shown}
+              from={<Icon name="eye" size={14} />}
+              to={<Icon name="eyeOff" size={14} />}
+            />
           </button>
         }
       />
@@ -117,18 +134,25 @@ export function PasswordInput({
         <div className="flex items-center gap-3 px-3 pt-2" aria-live="polite">
           <div className="flex flex-1 gap-1" aria-hidden="true">
             {[1, 2, 3, 4].map((step) => (
-              <span key={step} className="relative h-1 flex-1 overflow-hidden rounded-full bg-muted">
+              <span
+                key={step}
+                className="relative h-1 flex-1 overflow-hidden rounded-full bg-muted"
+              >
                 <span
                   className={`absolute inset-0 origin-left rounded-full ${TONES[Math.max(0, score - 1)]}`}
                   style={{
                     transform: score >= step ? "scaleX(1)" : "scaleX(0)",
-                    transition: reduced ? "none" : `transform 420ms ${EASE_OUT} ${score >= step ? (step - 1) * 50 : 0}ms, background-color 300ms`,
+                    transition: reduced
+                      ? "none"
+                      : `transform 420ms ${EASE_OUT} ${score >= step ? (step - 1) * 50 : 0}ms, background-color 300ms`,
                   }}
                 />
               </span>
             ))}
           </div>
-          <span className={`w-12 text-right text-[12px] font-medium ${score ? TEXT[score - 1] : "text-muted-foreground"}`}>
+          <span
+            className={`w-12 text-right text-[12px] font-medium ${score ? TEXT[score - 1] : "text-muted-foreground"}`}
+          >
             <TextMorph>{score ? strengthLabels[score - 1] : " "}</TextMorph>
           </span>
         </div>

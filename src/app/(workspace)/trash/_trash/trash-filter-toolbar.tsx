@@ -54,25 +54,21 @@ export function TrashFilterToolbar({
         size="sm"
         value={kind}
         onValueChange={(next) => onKindChange(next as TrashKind | "all")}
-        tabs={(["all", ...TRASH_KIND_ORDER] as (TrashKind | "all")[]).map(
-          (option) => ({
-            value: option,
-            label: (
-              <>
-                {option === "all" ? "All" : TRASH_KIND_META[option].plural}
-                {counts ? (
-                  <span className="ml-1.5 tabular-nums opacity-70">
-                    {counts[option]}
-                  </span>
-                ) : null}
-              </>
-            ),
-            ariaLabel:
-              option === "all"
-                ? `All${counts ? `, ${counts.all}` : ""}`
-                : `${TRASH_KIND_META[option].plural}${counts ? `, ${counts[option]}` : ""}`,
-          }),
-        )}
+        tabs={(["all", ...TRASH_KIND_ORDER] as (TrashKind | "all")[]).map((option) => ({
+          value: option,
+          label: (
+            <>
+              {option === "all" ? "All" : TRASH_KIND_META[option].plural}
+              {counts ? (
+                <span className="ml-1.5 tabular-nums opacity-70">{counts[option]}</span>
+              ) : null}
+            </>
+          ),
+          ariaLabel:
+            option === "all"
+              ? `All${counts ? `, ${counts.all}` : ""}`
+              : `${TRASH_KIND_META[option].plural}${counts ? `, ${counts[option]}` : ""}`,
+        }))}
       />
 
       <SearchInput

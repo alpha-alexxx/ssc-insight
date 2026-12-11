@@ -48,19 +48,13 @@ export const PUT = defineRoute(
     const parsed = aiCredentialSchema.safeParse(await readBody(request));
     if (!parsed.success) {
       const first = parsed.error.issues[0];
-      throw new RequestError(
-        first?.message ?? "Check the AI settings and try again.",
-        400,
-      );
+      throw new RequestError(first?.message ?? "Check the AI settings and try again.", 400);
     }
 
     if (!parsed.data.apiKey && parsed.data.authMode !== "none") {
       const existing = await describeAiCredential(user.id);
       if (!existing || !sameCredentialTarget(existing, parsed.data)) {
-        throw new RequestError(
-          "Enter a new API key when changing provider or endpoint.",
-          400,
-        );
+        throw new RequestError("Enter a new API key when changing provider or endpoint.", 400);
       }
     }
 

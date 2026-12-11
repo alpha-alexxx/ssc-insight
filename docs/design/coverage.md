@@ -4,15 +4,15 @@
 
 Design reference: the user-provided `online_viewer_net.htm`. Review surface: local browser preview using synthetic data; Figma is excluded from this task at the user's request.
 
-| Surface or state | Design status | Integration status |
-| --- | --- | --- |
-| Today, formatting, templates and focus | R1 approved | Integrated; live data QA pending |
-| Shared check-in, prompt browser and calendar | R1 approved | Integrated; live data QA pending |
-| Timeline, search and collection management | R1 approved | Integrated; live data QA pending |
-| Insights, sparse data and empty states | R1 approved | Integrated; live data QA pending |
-| Letters, compose, sealed, due and opened | R1 approved | Integrated; live data QA pending |
-| Loading, save error and conflict | R1 approved | Integrated; live data QA pending |
-| Desktop, tablet and phone; light/dark | R1 approved | Integrated; prior preview evidence below |
+| Surface or state                             | Design status | Integration status                       |
+| -------------------------------------------- | ------------- | ---------------------------------------- |
+| Today, formatting, templates and focus       | R1 approved   | Integrated; live data QA pending         |
+| Shared check-in, prompt browser and calendar | R1 approved   | Integrated; live data QA pending         |
+| Timeline, search and collection management   | R1 approved   | Integrated; live data QA pending         |
+| Insights, sparse data and empty states       | R1 approved   | Integrated; live data QA pending         |
+| Letters, compose, sealed, due and opened     | R1 approved   | Integrated; live data QA pending         |
+| Loading, save error and conflict             | R1 approved   | Integrated; live data QA pending         |
+| Desktop, tablet and phone; light/dark        | R1 approved   | Integrated; prior preview evidence below |
 
 Functional decisions were approved in the chat plan. The R1 browser preview was subsequently approved on 10 December 2026; see the integration record below.
 

@@ -34,10 +34,7 @@ export function Section({
   bordered?: boolean;
 }) {
   return (
-    <section
-      id={id}
-      className={cn(bordered && "border-b border-border", className)}
-    >
+    <section id={id} className={cn(bordered && "border-b border-border", className)}>
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         {number ? (
           <div className="grid gap-4 pt-2 sm:grid-cols-[2.75rem_minmax(0,1fr)] sm:gap-8">
@@ -72,11 +69,7 @@ export function SectionHead({
 }) {
   return (
     <header
-      className={cn(
-        "border-b border-border pb-8",
-        align === "center" && "text-center",
-        className,
-      )}
+      className={cn("border-b border-border pb-8", align === "center" && "text-center", className)}
     >
       <p className={EYEBROW}>{eyebrow}</p>
       <h2 className="mt-3 max-w-3xl text-balance font-serif text-[clamp(1.75rem,3.4vw,2.75rem)] font-[450] leading-[1.1] tracking-[-0.02em] text-foreground">
@@ -114,10 +107,7 @@ export function Plate({
   className?: string;
 }) {
   return (
-    <div
-      id={id}
-      className={cn("relative border-y border-border bg-muted", className)}
-    >
+    <div id={id} className={cn("relative border-y border-border bg-muted", className)}>
       <div className="relative mx-auto max-w-6xl px-5 pt-16 sm:px-8 sm:pt-20">
         {label ? (
           <p className={cn(EYEBROW, "mb-6 flex items-center gap-3")}>

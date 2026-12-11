@@ -31,13 +31,8 @@ export type AuditEvent = {
 const startedAt = Date.now();
 
 /** Structured error logger — same single-line JSON shape as audit events. */
-export function logError(
-  op: string,
-  userId: string | undefined,
-  error: unknown,
-) {
-  const prismaCode =
-    error && typeof error === "object" && "code" in error ? error.code : null;
+export function logError(op: string, userId: string | undefined, error: unknown) {
+  const prismaCode = error && typeof error === "object" && "code" in error ? error.code : null;
   const evt: AuditEvent = {
     ts: new Date().toISOString(),
     op,
@@ -45,10 +40,7 @@ export function logError(
     outcome: "error",
     meta: {
       name: error instanceof Error ? error.name : "UnknownError",
-      code:
-        typeof prismaCode === "string" && /^P\d{4}$/.test(prismaCode)
-          ? prismaCode
-          : "UNKNOWN",
+      code: typeof prismaCode === "string" && /^P\d{4}$/.test(prismaCode) ? prismaCode : "UNKNOWN",
     },
   };
   // Stable JSON ordering for grep-ability.
@@ -58,7 +50,12 @@ export function logError(
 export function audit(
   op: string,
   userId: string | undefined,
-  opts: { outcome?: "ok" | "error" | "denied"; sid?: string; ms?: number; meta?: AuditEvent["meta"] } = {},
+  opts: {
+    outcome?: "ok" | "error" | "denied";
+    sid?: string;
+    ms?: number;
+    meta?: AuditEvent["meta"];
+  } = {},
 ) {
   const evt: AuditEvent = {
     ts: new Date().toISOString(),

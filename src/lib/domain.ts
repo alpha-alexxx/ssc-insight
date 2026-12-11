@@ -49,12 +49,7 @@ export const MAIN_SUBJECT_IDS = [
  * exam-aware takes its max from the tier pattern (src/lib/exams.ts) instead;
  * this remains for the plan module, landing, and backup back-compat. */
 export const FULL_MOCK_MAX_SCORE = 390;
-export const dashboardScopeSchema = z.enum([
-  "full",
-  "subject",
-  "sectional",
-  "all",
-]);
+export const dashboardScopeSchema = z.enum(["full", "subject", "sectional", "all"]);
 export type DashboardScope = z.infer<typeof dashboardScopeSchema>;
 
 /** Marking scheme of one tier: marks per correct answer and the penalty per
@@ -72,12 +67,7 @@ export const markingSchema = z
  * so the vocabulary has to reach past the original two-way Section I/II split.
  * A tier only ever produces points for the sections it actually declares. */
 export type SectionId = "section1" | "section2" | "section3" | "section4";
-export const sectionIds = [
-  "section1",
-  "section2",
-  "section3",
-  "section4",
-] as const;
+export const sectionIds = ["section1", "section2", "section3", "section4"] as const;
 /** A section split of one tier pattern. */
 export type PatternSection = {
   id: SectionId;
@@ -146,8 +136,7 @@ export function subjectSchemaFor(marking: Marking) {
     .refine(
       (s) =>
         s.scoreOverride == null ||
-        (s.scoreOverride >=
-          -s.questions * marking.incorrect &&
+        (s.scoreOverride >= -s.questions * marking.incorrect &&
           s.scoreOverride <= s.questions * marking.correct),
       "Score must fit the question count",
     );
@@ -193,13 +182,7 @@ export function attemptSchemaFor(pattern: PatternShape) {
       marking: markingSchema,
       subjects: z.array(subjectRow).min(1).max(5),
       scoreOverride: optionalNumber,
-      overallTimeSeconds: z
-        .number()
-        .int()
-        .min(0)
-        .max(86400)
-        .nullable()
-        .optional(),
+      overallTimeSeconds: z.number().int().min(0).max(86400).nullable().optional(),
       rank: z.number().int().min(1).nullable().optional(),
       participants: z.number().int().min(1).nullable().optional(),
       percentile: z.number().min(0).max(100).nullable().optional(),
@@ -225,8 +208,7 @@ export function attemptSchemaFor(pattern: PatternShape) {
           message: "Marking scheme does not match the selected exam tier",
           path: ["marking"],
         });
-      if (new Set(ids).size !== ids.length)
-        fail("Each subject can appear only once");
+      if (new Set(ids).size !== ids.length) fail("Each subject can appear only once");
       if (a.type === "full") {
         const merit = pattern.subjects.filter((s) => !s.qualifying);
         const ok = merit.every((p) => {
@@ -238,15 +220,11 @@ export function attemptSchemaFor(pattern: PatternShape) {
           return p != null && (!p.qualifying || s.questions === p.questions);
         });
         if (!ok || !qualifyingOk)
-          fail(
-            "Full mocks require the tier's subjects at their standard question counts",
-          );
+          fail("Full mocks require the tier's subjects at their standard question counts");
       }
-      if (a.type === "subject" && ids.length !== 1)
-        fail("Subject mocks require one subject");
+      if (a.type === "subject" && ids.length !== 1) fail("Subject mocks require one subject");
       if (a.type === "sectional") {
-        if (!pattern.sections.length)
-          fail("This exam tier does not have sectional tests");
+        if (!pattern.sections.length) fail("This exam tier does not have sectional tests");
         else if (sectionForSubjects(a.subjects, pattern.sections) == null)
           fail("Select the subjects of one section");
       }
@@ -257,9 +235,7 @@ export function attemptSchemaFor(pattern: PatternShape) {
           path: ["rank"],
         });
       const scoringSubjects =
-        a.type === "full"
-          ? a.subjects.filter((s) => !s.qualifying)
-          : a.subjects;
+        a.type === "full" ? a.subjects.filter((s) => !s.qualifying) : a.subjects;
       const q = scoringSubjects.reduce((sum, s) => sum + s.questions, 0);
       if (
         a.scoreOverride != null &&
@@ -306,33 +282,24 @@ export type Filters = {
  * empty list both normalize to absent, i.e. unfiltered.
  */
 function multiFilter(item: z.ZodType<string>) {
-  return z.preprocess(
-    (input) => {
-      if (input == null || input === "") return undefined;
-      // Repeated keys arrive as an array of values, a joined deep link as
-      // one "A,B" string — and the two can mix ("?platform=A&platform=B,C").
-      // Every element splits on commas before validation.
-      const raw = (Array.isArray(input) ? input : [input]).flatMap((v) =>
-        String(v).split(","),
-      );
-      const cleaned = [
-        ...new Set(
-          raw
-            .map((v) => (typeof v === "string" ? v.trim() : ""))
-            .filter((v) => v.length > 0),
-        ),
-      ];
-      if (!cleaned.length || cleaned.includes("all")) return undefined;
-      return cleaned;
-    },
-    z.array(item).optional(),
-  );
+  return z.preprocess((input) => {
+    if (input == null || input === "") return undefined;
+    // Repeated keys arrive as an array of values, a joined deep link as
+    // one "A,B" string — and the two can mix ("?platform=A&platform=B,C").
+    // Every element splits on commas before validation.
+    const raw = (Array.isArray(input) ? input : [input]).flatMap((v) => String(v).split(","));
+    const cleaned = [
+      ...new Set(
+        raw.map((v) => (typeof v === "string" ? v.trim() : "")).filter((v) => v.length > 0),
+      ),
+    ];
+    if (!cleaned.length || cleaned.includes("all")) return undefined;
+    return cleaned;
+  }, z.array(item).optional());
 }
 export const filtersSchema = z.object({
   type: z.enum(["all", "full", "subject", "sectional"]).optional(),
-  subject: multiFilter(
-    z.enum(["quant", "reasoning", "english", "ga", "computer"]),
-  ),
+  subject: multiFilter(z.enum(["quant", "reasoning", "english", "ga", "computer"])),
   platform: multiFilter(z.string().min(1).max(80)),
   search: z.string().max(150).optional(),
   from: z.iso.date().or(z.literal("")).optional(),
@@ -401,9 +368,7 @@ export type PagedAttempts = {
 };
 export function subjectStats(s: SubjectResult, marking: Marking) {
   const attempted = s.correct + s.incorrect;
-  const score =
-    s.scoreOverride ??
-    s.correct * marking.correct - s.incorrect * marking.incorrect;
+  const score = s.scoreOverride ?? s.correct * marking.correct - s.incorrect * marking.incorrect;
   return {
     ...s,
     attempted,
@@ -419,19 +384,9 @@ export function subjectStats(s: SubjectResult, marking: Marking) {
  * server-side. Marking comes from the attempt's snapshotted tier pattern;
  * qualifying subjects are excluded from a full mock's merit total. */
 export function totals(
-  a: Pick<
-    AttemptInput,
-    | "type"
-    | "subjects"
-    | "scoreOverride"
-    | "overallTimeSeconds"
-    | "marking"
-  >,
+  a: Pick<AttemptInput, "type" | "subjects" | "scoreOverride" | "overallTimeSeconds" | "marking">,
 ) {
-  const scoringSubjects =
-    a.type === "full"
-      ? a.subjects.filter((s) => !s.qualifying)
-      : a.subjects;
+  const scoringSubjects = a.type === "full" ? a.subjects.filter((s) => !s.qualifying) : a.subjects;
   const sums = scoringSubjects.reduce(
     (acc, s) => {
       const t = subjectStats(s, a.marking);
@@ -460,10 +415,9 @@ export function totals(
    * `overallTimeSeconds` override describes the whole sitting and cannot be
    * decomposed into merit and qualifying parts, and a partially timed paper
    * understates any pace derived from it. */
-  const meritTimeSeconds =
-    scoringSubjects.every((s) => s.timeSeconds != null)
-      ? scoringSubjects.reduce((total, s) => total + (s.timeSeconds ?? 0), 0)
-      : null;
+  const meritTimeSeconds = scoringSubjects.every((s) => s.timeSeconds != null)
+    ? scoringSubjects.reduce((total, s) => total + (s.timeSeconds ?? 0), 0)
+    : null;
   return {
     ...sums,
     score,
@@ -482,9 +436,7 @@ export function totals(
   };
 }
 export function formatNumber(n: number | null | undefined, digits = 1) {
-  return n == null
-    ? "—"
-    : n.toLocaleString("en-IN", { maximumFractionDigits: digits });
+  return n == null ? "—" : n.toLocaleString("en-IN", { maximumFractionDigits: digits });
 }
 /** Scores can be fractional under −0.25/−0.50 penalties; show up to two
  * decimals and drop trailing zeros (142.75 stays, 130 stays "130"). */

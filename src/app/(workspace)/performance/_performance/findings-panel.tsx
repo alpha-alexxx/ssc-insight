@@ -55,9 +55,7 @@ function sentence(finding: Finding): string {
 }
 
 type RowInsight =
-  | { status: "loading" }
-  | { status: "ready"; text: string }
-  | { status: "error"; message: string };
+  { status: "loading" } | { status: "ready"; text: string } | { status: "error"; message: string };
 
 export function FindingsPanel({
   findings,
@@ -87,24 +85,21 @@ export function FindingsPanel({
     async (finding: Finding) => {
       setRows((prev) => ({ ...prev, [finding.id]: { status: "loading" } }));
       try {
-        const data = await api<{ finding: { id: string; text: string } }>(
-          "/api/ai/coach",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              findingId: finding.id,
-              scope,
-              filters: {
-                platform: filters.platform ?? "all",
-                subject: filters.subject,
-                tier: filters.tier,
-                from: filters.from ?? "",
-                to: filters.to ?? "",
-                search: filters.search,
-              },
-            }),
-          },
-        );
+        const data = await api<{ finding: { id: string; text: string } }>("/api/ai/coach", {
+          method: "POST",
+          body: JSON.stringify({
+            findingId: finding.id,
+            scope,
+            filters: {
+              platform: filters.platform ?? "all",
+              subject: filters.subject,
+              tier: filters.tier,
+              from: filters.from ?? "",
+              to: filters.to ?? "",
+              search: filters.search,
+            },
+          }),
+        });
         setRows((prev) => ({
           ...prev,
           [finding.id]: { status: "ready", text: data.finding.text },
@@ -115,9 +110,7 @@ export function FindingsPanel({
           [finding.id]: {
             status: "error",
             message:
-              error instanceof ApiError
-                ? error.message
-                : "The coach didn't answer. Try again.",
+              error instanceof ApiError ? error.message : "The coach didn't answer. Try again.",
           },
         }));
       }
@@ -148,18 +141,14 @@ export function FindingsPanel({
                 className={`mt-[3px] shrink-0 ${TONE_TEXT[finding.tone]}`}
               />
               <div className="min-w-0 flex-1">
-                <p className="text-xs leading-relaxed text-foreground">
-                  {sentence(finding)}
-                </p>
+                <p className="text-xs leading-relaxed text-foreground">{sentence(finding)}</p>
                 {insight?.status === "ready" ? (
                   <div className="mt-2 rounded-xl bg-accent/50 px-3 py-2.5 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_18%,transparent)]">
-                    <p className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-primary">
+                    <div className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-primary">
                       <PlainIcon name="sparkles" size={11} />
                       AI insight
-                    </p>
-                    <p className="text-[12.5px] leading-relaxed text-foreground">
-                      {insight.text}
-                    </p>
+                    </div>
+                    <p className="text-[12.5px] leading-relaxed text-foreground">{insight.text}</p>
                   </div>
                 ) : null}
                 {insight?.status === "error" ? (

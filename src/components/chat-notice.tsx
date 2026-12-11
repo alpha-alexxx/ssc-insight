@@ -57,18 +57,34 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** Icons trade places through a blur: the old one shrinks away as the new one grows in. */
 const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   transform: on ? "none" : "scale(0.6)",
   filter: on ? "none" : "blur(3px)",
-  transition: reduced ? "none" : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
+  transition: reduced
+    ? "none"
+    : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
 });
 
 /** A piece of a line that opens out of nothing and folds back into it. */
-function Reveal({ show, reduced, className = "", children }: { show: boolean; reduced: boolean; className?: string; children: React.ReactNode }) {
+function Reveal({
+  show,
+  reduced,
+  className = "",
+  children,
+}: {
+  show: boolean;
+  reduced: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
     <span
       aria-hidden={!show || undefined}
@@ -77,7 +93,9 @@ function Reveal({ show, reduced, className = "", children }: { show: boolean; re
         gridTemplateColumns: show ? "1fr" : "0fr",
         opacity: show ? 1 : 0,
         filter: show ? "none" : "blur(3px)",
-        transition: reduced ? "none" : `grid-template-columns 460ms ${MORPH}, opacity ${show ? "320ms" : "160ms"} ${MORPH}, filter 320ms ${MORPH}`,
+        transition: reduced
+          ? "none"
+          : `grid-template-columns 460ms ${MORPH}, opacity ${show ? "320ms" : "160ms"} ${MORPH}, filter 320ms ${MORPH}`,
       }}
     >
       <span className="min-w-0 whitespace-nowrap [clip-path:inset(-4px_-2px)]">{children}</span>
@@ -118,7 +136,13 @@ function Countdown({ ms, reduced }: { ms: number; reduced: boolean }) {
         <NumberRoll value={hours} suffix="h" duration={600} />
         &nbsp;
       </Reveal>
-      <NumberRoll value={minutes} suffix={hours ? "m" : ""} format={hours ? TWO_DIGITS : undefined} direction="down" duration={600} />
+      <NumberRoll
+        value={minutes}
+        suffix={hours ? "m" : ""}
+        format={hours ? TWO_DIGITS : undefined}
+        direction="down"
+        duration={600}
+      />
       <Reveal show={!hours} reduced={reduced}>
         :<NumberRoll value={s % 60} format={TWO_DIGITS} direction="down" duration={600} />
       </Reveal>
@@ -147,7 +171,8 @@ export function ChatNotice({
   const ready = left === 0;
   const [detailsOpen, setDetailsOpen] = React.useState(false);
   const detailsId = React.useId();
-  const counting = kind === "rate-limit" && description === undefined && resetAt !== undefined && !ready;
+  const counting =
+    kind === "rate-limit" && description === undefined && resetAt !== undefined && !ready;
 
   const preset = {
     error: {
@@ -160,11 +185,16 @@ export function ChatNotice({
     },
     "rate-limit": {
       title: ready ? "You can send messages again" : "You’ve reached your limit",
-      description: ready ? "Your limit has reset." : resetAt !== undefined ? "It resets in" : "It resets soon.",
+      description: ready
+        ? "Your limit has reset."
+        : resetAt !== undefined
+          ? "It resets in"
+          : "It resets soon.",
     },
     context: {
       title: "This chat is getting long",
-      description: "Earlier messages may be forgotten. Start fresh with a summary to keep answers sharp.",
+      description:
+        "Earlier messages may be forgotten. Start fresh with a summary to keep answers sharp.",
     },
   }[kind];
 
@@ -183,20 +213,32 @@ export function ChatNotice({
           strokeLinejoin="round"
           pathLength={1}
           strokeDasharray={1}
-          style={{ strokeDashoffset: iconKey === "ready" ? 0 : 1, transition: iconKey === "ready" && !reduced ? `stroke-dashoffset 420ms ${MORPH} 140ms` : "none" }}
+          style={{
+            strokeDashoffset: iconKey === "ready" ? 0 : 1,
+            transition:
+              iconKey === "ready" && !reduced ? `stroke-dashoffset 420ms ${MORPH} 140ms` : "none",
+          }}
         />
       </svg>
     ),
     context: <Icon name="layers" size={16} className="size-4 text-muted-foreground" />,
   };
   const shownIcons = kind === "rate-limit" ? ["rate-limit", "ready"] : [kind];
-  const resetsAt = resetAt !== undefined && left !== undefined ? new Date(resetAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : undefined;
+  const resetsAt =
+    resetAt !== undefined && left !== undefined
+      ? new Date(resetAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+      : undefined;
 
   return (
     // Laid out by its own width, not the screen's, so it reads right in a narrow column too.
     <div className="w-full">
       {/* Its natural width where the parent sizes to its content, without forcing it on narrow screens. */}
-      <div aria-hidden="true" data-natural-width className="grid h-0" style={{ gridTemplateColumns: "minmax(0, 560px)" }} />
+      <div
+        aria-hidden="true"
+        data-natural-width
+        className="grid h-0"
+        style={{ gridTemplateColumns: "minmax(0, 560px)" }}
+      />
       <div className="@container w-full">
         <div
           role={kind === "error" ? "alert" : "status"}
@@ -206,7 +248,11 @@ export function ChatNotice({
           <div className="flex min-w-0 flex-1 gap-3">
             <span aria-hidden="true" className="relative mt-0.5 flex size-4 shrink-0">
               {shownIcons.map((k) => (
-                <span key={k} className="absolute inset-0 flex items-center justify-center" style={swap(k === iconKey, reduced)}>
+                <span
+                  key={k}
+                  className="absolute inset-0 flex items-center justify-center"
+                  style={swap(k === iconKey, reduced)}
+                >
                   {icons[k]}
                 </span>
               ))}
@@ -253,7 +299,10 @@ export function ChatNotice({
                       name="chevronDown"
                       size={12}
                       className="size-3 transition-transform duration-300 motion-reduce:transition-none"
-                      style={{ transform: detailsOpen ? "rotate(180deg)" : "none", transitionTimingFunction: MORPH }}
+                      style={{
+                        transform: detailsOpen ? "rotate(180deg)" : "none",
+                        transitionTimingFunction: MORPH,
+                      }}
                     />
                   </button>
                   <div
@@ -263,11 +312,15 @@ export function ChatNotice({
                     style={{
                       gridTemplateRows: detailsOpen ? "1fr" : "0fr",
                       opacity: detailsOpen ? 1 : 0,
-                      transition: reduced ? "none" : `grid-template-rows 420ms ${MORPH}, opacity ${detailsOpen ? "320ms" : "160ms"} ${MORPH}`,
+                      transition: reduced
+                        ? "none"
+                        : `grid-template-rows 420ms ${MORPH}, opacity ${detailsOpen ? "320ms" : "160ms"} ${MORPH}`,
                     }}
                   >
                     <div className="min-h-0 overflow-hidden">
-                      <p className="pt-1 break-all font-mono text-[11px] leading-5 text-muted-foreground">{details}</p>
+                      <p className="pt-1 break-all font-mono text-[11px] leading-5 text-muted-foreground">
+                        {details}
+                      </p>
                     </div>
                   </div>
                 </>
@@ -282,7 +335,11 @@ export function ChatNotice({
                 size="sm"
                 icon={<Icon name="rotateCcw" size={16} />}
                 status={retrying ? "pending" : "idle"}
-                labels={kind === "offline" ? { idle: "Try now", pending: "Trying" } : { idle: "Retry", pending: "Retrying" }}
+                labels={
+                  kind === "offline"
+                    ? { idle: "Try now", pending: "Trying" }
+                    : { idle: "Retry", pending: "Retrying" }
+                }
                 onClick={onRetry}
               />
             )}

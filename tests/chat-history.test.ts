@@ -27,13 +27,7 @@ const assistant = (content: string) => ({
 });
 
 test("chat history keeps the trailing window and drops empties", () => {
-  const messages = [
-    user("one"),
-    assistant(""),
-    user("two"),
-    assistant("reply"),
-    user("three"),
-  ];
+  const messages = [user("one"), assistant(""), user("two"), assistant("reply"), user("three")];
   assert.deepEqual(trimChatHistory(messages, 8), [
     { role: "user", content: "one" },
     { role: "user", content: "two" },
@@ -43,12 +37,7 @@ test("chat history keeps the trailing window and drops empties", () => {
 });
 
 test("chat history never starts with an assistant turn", () => {
-  const messages = [
-    user("one"),
-    assistant("reply"),
-    user("two"),
-    assistant("r2"),
-  ];
+  const messages = [user("one"), assistant("reply"), user("two"), assistant("r2")];
   assert.deepEqual(trimChatHistory(messages, 2), [
     { role: "user", content: "two" },
     { role: "assistant", content: "r2" },
@@ -56,22 +45,14 @@ test("chat history never starts with an assistant turn", () => {
 });
 
 test("chat history window trims to the last N messages", () => {
-  const messages = [
-    user("1"),
-    assistant("a"),
-    user("2"),
-    assistant("b"),
-    user("3"),
-  ];
+  const messages = [user("1"), assistant("a"), user("2"), assistant("b"), user("3")];
   assert.deepEqual(trimChatHistory(messages, 3), [
     { role: "user", content: "2" },
     { role: "assistant", content: "b" },
     { role: "user", content: "3" },
   ]);
   // A window that would start with an assistant turn is shifted once more.
-  assert.deepEqual(trimChatHistory(messages, 2), [
-    { role: "user", content: "3" },
-  ]);
+  assert.deepEqual(trimChatHistory(messages, 2), [{ role: "user", content: "3" }]);
 });
 
 test("retry replaces only the failed exchange, preserving earlier conversation", () => {
@@ -92,16 +73,10 @@ test("retry replaces only the failed exchange, preserving earlier conversation",
 
 test("conversation titles come from the first user question and are capped", () => {
   assert.equal(
-    titleFromMessages([
-      assistant("hello"),
-      user("Why did my accuracy drop?"),
-    ]),
+    titleFromMessages([assistant("hello"), user("Why did my accuracy drop?")]),
     "Why did my accuracy drop?",
   );
-  assert.equal(
-    titleFromMessages([]),
-    "New conversation",
-  );
+  assert.equal(titleFromMessages([]), "New conversation");
   const long = titleFromMessages([user("x".repeat(100))]);
   assert.ok(long.length <= 60);
   assert.ok(long.endsWith("…"));
@@ -113,11 +88,12 @@ test("upsert creates the first conversation and reuses the existing id", () => {
   assert.ok(first.activeId);
   assert.equal(first.list[0]!.title, "q1");
 
-  const second = upsertConversation(
-    first.list,
-    first.activeId,
-    [user("q1"), assistant("a1"), user("q2"), assistant("a2")],
-  );
+  const second = upsertConversation(first.list, first.activeId, [
+    user("q1"),
+    assistant("a1"),
+    user("q2"),
+    assistant("a2"),
+  ]);
   assert.equal(second.list.length, 1);
   assert.equal(second.activeId, first.activeId);
   assert.equal(second.list[0]!.messages.length, 4);
@@ -277,10 +253,7 @@ test("storage failures degrade to an empty history, not a crash", () => {
     },
   ];
   // A denied write returns the list untouched; the chat keeps working.
-  assert.deepEqual(
-    saveConversations(conversations, throwing as unknown as Storage),
-    conversations,
-  );
+  assert.deepEqual(saveConversations(conversations, throwing as unknown as Storage), conversations);
   assert.deepEqual(loadConversations(null), []);
 });
 
@@ -299,8 +272,20 @@ test("a full quota evicts the oldest conversations instead of failing", () => {
     },
   };
   const conversations = [
-    { id: "big", title: "t", createdAt: "2026-01-02T00:00:00Z", updatedAt: "2026-01-02T00:00:00Z", messages: [user("q")] },
-    { id: "small", title: "t", createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", messages: [user("q")] },
+    {
+      id: "big",
+      title: "t",
+      createdAt: "2026-01-02T00:00:00Z",
+      updatedAt: "2026-01-02T00:00:00Z",
+      messages: [user("q")],
+    },
+    {
+      id: "small",
+      title: "t",
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-01-01T00:00:00Z",
+      messages: [user("q")],
+    },
   ];
   const saved = saveConversations(conversations, tinyStorage as never);
   assert.ok(writes > 1);

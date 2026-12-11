@@ -56,7 +56,8 @@ function morph(previous: Glyph[], text: string, nextKey: () => number): Glyph[] 
 
   const dp = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
   for (let i = a.length - 1; i >= 0; i--)
-    for (let j = b.length - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    for (let j = b.length - 1; j >= 0; j--)
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
 
   // Too little in common reads as two different words: crossfade them instead.
   if (dp[0][0] < Math.min(a.length, b.length) * 0.5) return fresh();
@@ -74,7 +75,17 @@ function morph(previous: Glyph[], text: string, nextKey: () => number): Glyph[] 
   return out;
 }
 
-function LeavingGlyph({ glyph, lift, duration, onDone }: { glyph: Leaving; lift: number; duration: number; onDone: (key: number) => void }) {
+function LeavingGlyph({
+  glyph,
+  lift,
+  duration,
+  onDone,
+}: {
+  glyph: Leaving;
+  lift: number;
+  duration: number;
+  onDone: (key: number) => void;
+}) {
   const ref = React.useRef<HTMLSpanElement>(null);
   React.useLayoutEffect(() => {
     const el = ref.current;
@@ -90,21 +101,37 @@ function LeavingGlyph({ glyph, lift, duration, onDone }: { glyph: Leaving; lift:
     return () => animation.cancel();
   }, [glyph.key, lift, duration, onDone]);
   return (
-    <span ref={ref} aria-hidden="true" className="pointer-events-none absolute whitespace-pre" style={{ left: glyph.x, top: glyph.y }}>
+    <span
+      ref={ref}
+      aria-hidden="true"
+      className="pointer-events-none absolute whitespace-pre"
+      style={{ left: glyph.x, top: glyph.y }}
+    >
       {glyph.char}
     </span>
   );
 }
 
-export function TextMorph({ children: text, duration = 460, direction = "up", animateWidth = true, className = "", ...props }: TextMorphProps) {
+export function TextMorph({
+  children: text,
+  duration = 460,
+  direction = "up",
+  animateWidth = true,
+  className = "",
+  ...props
+}: TextMorphProps) {
   const reduced = useReducedMotion();
   const counter = React.useRef(text.length);
   const nextKey = React.useCallback(() => ++counter.current, []);
-  const [glyphs, setGlyphs] = React.useState<Glyph[]>(() => Array.from(text).map((char, i) => ({ key: i + 1, char })));
+  const [glyphs, setGlyphs] = React.useState<Glyph[]>(() =>
+    Array.from(text).map((char, i) => ({ key: i + 1, char })),
+  );
   const [leaving, setLeaving] = React.useState<Leaving[]>([]);
   const rootRef = React.useRef<HTMLSpanElement>(null);
   const els = React.useRef(new Map<number, HTMLSpanElement>());
-  const before = React.useRef<{ at: Map<number, { x: number; y: number }>; width: number } | null>(null);
+  const before = React.useRef<{ at: Map<number, { x: number; y: number }>; width: number } | null>(
+    null,
+  );
   const rise = direction === "up" ? 0.35 : -0.35;
 
   // 1. The text changed: note where every letter stands, then work out which letters stay.
@@ -125,7 +152,12 @@ export function TextMorph({ children: text, duration = 460, direction = "up", an
     before.current = { at, width: box.width };
     const next = morph(glyphs, text, nextKey);
     const kept = new Set(next.map((g) => g.key));
-    setLeaving((l) => [...l, ...glyphs.filter((g) => !kept.has(g.key)).map((g) => ({ ...g, ...(at.get(g.key) ?? { x: 0, y: 0 }) }))]);
+    setLeaving((l) => [
+      ...l,
+      ...glyphs
+        .filter((g) => !kept.has(g.key))
+        .map((g) => ({ ...g, ...(at.get(g.key) ?? { x: 0, y: 0 }) })),
+    ]);
     setGlyphs(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, reduced]);
@@ -147,7 +179,10 @@ export function TextMorph({ children: text, duration = 460, direction = "up", an
         const dx = from.x - (r.left - box.left);
         const dy = from.y - (r.top - box.top);
         if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5)
-          el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration, easing: EASE });
+          el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], {
+            duration,
+            easing: EASE,
+          });
       } else {
         el.animate(
           [
@@ -161,19 +196,26 @@ export function TextMorph({ children: text, duration = 460, direction = "up", an
     if (animateWidth && Math.abs(prev.width - box.width) > 0.5) {
       // Hold the words on one line while the box is narrower than them, or "No credits left" would wrap mid-morph.
       root.style.whiteSpace = "nowrap";
-      const resize = root.animate([{ width: `${prev.width}px` }, { width: `${box.width}px` }], { duration, easing: EASE });
+      const resize = root.animate([{ width: `${prev.width}px` }, { width: `${box.width}px` }], {
+        duration,
+        easing: EASE,
+      });
       resize.onfinish = resize.oncancel = () => {
         root.style.whiteSpace = "";
       };
     }
   }, [glyphs, duration, rise, animateWidth]);
 
-  const done = React.useCallback((key: number) => setLeaving((l) => l.filter((g) => g.key !== key)), []);
+  const done = React.useCallback(
+    (key: number) => setLeaving((l) => l.filter((g) => g.key !== key)),
+    [],
+  );
 
   // Words stay unbroken; lines may only wrap at spaces.
   const words: Glyph[][] = [];
   for (const g of glyphs) {
-    if (g.char === " " || !words.length || words[words.length - 1][0]?.char === " ") words.push([g]);
+    if (g.char === " " || !words.length || words[words.length - 1][0]?.char === " ")
+      words.push([g]);
     else words[words.length - 1].push(g);
   }
 
@@ -197,7 +239,13 @@ export function TextMorph({ children: text, duration = 460, direction = "up", an
         </span>
       ))}
       {leaving.map((g) => (
-        <LeavingGlyph key={`out-${g.key}`} glyph={g} lift={-rise} duration={duration} onDone={done} />
+        <LeavingGlyph
+          key={`out-${g.key}`}
+          glyph={g}
+          lift={-rise}
+          duration={duration}
+          onDone={done}
+        />
       ))}
     </span>
   );

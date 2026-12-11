@@ -49,11 +49,9 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
   const result = await readEnvelope(response);
-  if (response.status === 401)
-    window.dispatchEvent(new Event("ssc:session-ended"));
+  if (response.status === 401) window.dispatchEvent(new Event("ssc:session-ended"));
   const code = result.error?.code ?? "REQUEST_ERROR";
-  if (code === "AUTH_UNAVAILABLE")
-    window.dispatchEvent(new Event("ssc:auth-unavailable"));
+  if (code === "AUTH_UNAVAILABLE") window.dispatchEvent(new Event("ssc:auth-unavailable"));
   if (!response.ok) {
     throw new ApiError(
       result.error?.message ?? "Request failed. Please retry.",
@@ -94,11 +92,9 @@ export async function apiStream<T>(
   });
   if (!response.ok) {
     const result = await readEnvelope(response);
-    if (response.status === 401)
-      window.dispatchEvent(new Event("ssc:session-ended"));
+    if (response.status === 401) window.dispatchEvent(new Event("ssc:session-ended"));
     const code = result.error?.code ?? "REQUEST_ERROR";
-    if (code === "AUTH_UNAVAILABLE")
-      window.dispatchEvent(new Event("ssc:auth-unavailable"));
+    if (code === "AUTH_UNAVAILABLE") window.dispatchEvent(new Event("ssc:auth-unavailable"));
     throw new ApiError(
       result.error?.message ?? "Request failed. Please retry.",
       response.status,
@@ -107,11 +103,7 @@ export async function apiStream<T>(
     );
   }
   if (!response.body)
-    throw new ApiError(
-      "The AI returned an empty answer. Try again.",
-      502,
-      "AI_PROVIDER_ERROR",
-    );
+    throw new ApiError("The AI returned an empty answer. Try again.", 502, "AI_PROVIDER_ERROR");
 
   const reader = response.body.getReader();
   const decoder = new NdjsonDecoder();
@@ -134,12 +126,7 @@ export async function apiStream<T>(
         if (event.type === "error") {
           if (event.code === "AUTH_UNAVAILABLE")
             window.dispatchEvent(new Event("ssc:auth-unavailable"));
-          throw new ApiError(
-            event.message,
-            502,
-            event.code,
-            event.retryAfter,
-          );
+          throw new ApiError(event.message, 502, event.code, event.retryAfter);
         }
       }
       if (done) break;

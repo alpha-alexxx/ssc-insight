@@ -47,7 +47,15 @@ function Chevron() {
       aria-hidden="true"
       className="inline-grid w-[22px] flex-none place-items-center text-muted-foreground/60 select-none @max-[359px]:w-[18px]"
     >
-      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="size-3">
+      <svg
+        viewBox="0 0 12 12"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="size-3"
+      >
         <path d="m4.5 2.5 3.5 3.5-3.5 3.5" />
       </svg>
     </span>
@@ -95,13 +103,12 @@ export function Breadcrumb({ items, max = 4, className = "" }: BreadcrumbProps) 
   const hiddenTo = items.length - 2;
 
   return (
-    <nav
-      aria-label="Breadcrumb"
-      className={`brc-root @container min-w-0 ${className}`}
-    >
+    <nav aria-label="Breadcrumb" className={`brc-root @container min-w-0 ${className}`}>
       {/* The stylesheet always applies — it carries the truncation widths,
           not only the sweep motion; the media query inside freezes that. */}
-      <style href="brc-underline" precedence="default">{css}</style>
+      <style href="brc-underline" precedence="default">
+        {css}
+      </style>
       {/* One row, always. The trail lives in the app header now, where it is a
           flex item beside the search pill; `nowrap` means a tight row truncates
           a label (see `brc-label`) instead of stacking crumbs on a second line.
@@ -145,7 +152,13 @@ export function Breadcrumb({ items, max = 4, className = "" }: BreadcrumbProps) 
               {folds && i === hiddenFrom && (
                 <li
                   className="grid"
-                  style={{ gridTemplateColumns: fold ? "1fr" : "0fr", opacity: fold ? 1 : 0, transition: reduced ? "none" : `grid-template-columns 320ms ${EASE_OUT}, opacity 160ms ${EASE_OUT}` }}
+                  style={{
+                    gridTemplateColumns: fold ? "1fr" : "0fr",
+                    opacity: fold ? 1 : 0,
+                    transition: reduced
+                      ? "none"
+                      : `grid-template-columns 320ms ${EASE_OUT}, opacity 160ms ${EASE_OUT}`,
+                  }}
                   aria-hidden={!fold || undefined}
                 >
                   <span className="flex min-w-0 items-center overflow-hidden">
@@ -172,12 +185,17 @@ export function Breadcrumb({ items, max = 4, className = "" }: BreadcrumbProps) 
                     ? {
                         gridTemplateColumns: fold ? "0fr" : "1fr",
                         opacity: fold ? 0 : 1,
-                        transition: reduced ? "none" : `grid-template-columns 380ms ${EASE_OUT} ${(i - hiddenFrom) * 40}ms, opacity 260ms ${EASE_OUT} ${(i - hiddenFrom) * 40 + 80}ms`,
+                        transition: reduced
+                          ? "none"
+                          : `grid-template-columns 380ms ${EASE_OUT} ${(i - hiddenFrom) * 40}ms, opacity 260ms ${EASE_OUT} ${(i - hiddenFrom) * 40 + 80}ms`,
                       }
                     : undefined
                 }
               >
-                <span className={`flex min-w-0 items-center ${folds ? "overflow-hidden" : ""}`} inert={(folds && fold) || undefined}>
+                <span
+                  className={`flex min-w-0 items-center ${folds ? "overflow-hidden" : ""}`}
+                  inert={(folds && fold) || undefined}
+                >
                   {node}
                   {!last && <Chevron />}
                 </span>

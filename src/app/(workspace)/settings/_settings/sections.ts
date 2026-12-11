@@ -77,9 +77,7 @@ export const SETTINGS_SECTIONS = [
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]["id"];
 
-export const SETTINGS_SECTION_IDS = new Set<string>(
-  SETTINGS_SECTIONS.map((s) => s.id),
-);
+export const SETTINGS_SECTION_IDS = new Set<string>(SETTINGS_SECTIONS.map((s) => s.id));
 
 export const SECTION_GROUPS: {
   title: string;
@@ -94,9 +92,7 @@ export const SECTION_GROUPS: {
 export const DEFAULT_SETTINGS_SECTION: SettingsSection = "exams";
 
 /** Narrow an untrusted query-string value. */
-export function isSettingsSection(
-  value: string | null | undefined,
-): value is SettingsSection {
+export function isSettingsSection(value: string | null | undefined): value is SettingsSection {
   return value != null && SETTINGS_SECTION_IDS.has(value);
 }
 

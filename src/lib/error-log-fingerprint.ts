@@ -17,10 +17,7 @@ import { createHash } from "node:crypto";
  * fault, so they collapse onto one fingerprint. */
 export function normalizeErrorMessage(message: string): string {
   return message
-    .replace(
-      /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
-      "<uuid>",
-    )
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<uuid>")
     .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?/g, "<timestamp>")
     .replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, "<ip>")
     .replace(/\d{10,}/g, "<number>")
@@ -38,12 +35,9 @@ export function errorFingerprint(parts: {
 }): string {
   return createHash("sha256")
     .update(
-      [
-        parts.type,
-        parts.code ?? "",
-        normalizeErrorMessage(parts.message),
-        parts.path ?? "",
-      ].join("\u0000"),
+      [parts.type, parts.code ?? "", normalizeErrorMessage(parts.message), parts.path ?? ""].join(
+        "\u0000",
+      ),
     )
     .digest("hex");
 }

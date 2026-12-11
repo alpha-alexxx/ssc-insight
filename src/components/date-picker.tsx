@@ -5,7 +5,13 @@ import { createPortal } from "react-dom";
 import { Field, fieldSurface, useFieldIds, useShake } from "./field";
 import { enterStyle, themeVars, useDismiss, useFloating, usePresence } from "./floating";
 import { TextMorph } from "./text-morph";
-import { EASE_OUT, EASE_THROW, INTERACTION_FOCUS, INTERACTION_PRESS, useInteractionReducedMotion } from "./ui-interaction-motion";
+import {
+  EASE_OUT,
+  EASE_THROW,
+  INTERACTION_FOCUS,
+  INTERACTION_PRESS,
+  useInteractionReducedMotion,
+} from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * DATE PICKER: one date, typed or picked
@@ -79,10 +85,14 @@ export function parseDate(input: string, today: string): string | null {
   if (t === "today" || t === "now") return today;
   if (t === "tomorrow" || t === "tmr") return addDays(today, 1);
   if (t === "yesterday") return addDays(today, -1);
-  let m = t.match(/^(?:in )?\+?(\d+) ?(d|day|days|w|wk|week|weeks|m|mo|month|months)(?: from now)?$/);
+  let m = t.match(
+    /^(?:in )?\+?(\d+) ?(d|day|days|w|wk|week|weeks|m|mo|month|months)(?: from now)?$/,
+  );
   if (m) {
     const n = Number(m[1]);
-    return m[2].startsWith("m") ? addMonths(today, n) : addDays(today, m[2].startsWith("w") ? n * 7 : n);
+    return m[2].startsWith("m")
+      ? addMonths(today, n)
+      : addDays(today, m[2].startsWith("w") ? n * 7 : n);
   }
   m = t.match(/^(next |this )?(sun|mon|tue|wed|thu|fri|sat)[a-z]*$/);
   if (m) {
@@ -101,7 +111,13 @@ export function parseDate(input: string, today: string): string | null {
   if (m) return withYear(+m[2], MONTHS.indexOf(m[1]) + 1, m[3], today);
   // 4/11/2026 reads day first
   m = t.match(/^(\d{1,2})[/.](\d{1,2})(?:[/.](\d{2,4}))?$/);
-  if (m) return withYear(+m[1], +m[2], m[3] ? (m[3].length === 2 ? `20${m[3]}` : m[3]) : undefined, today);
+  if (m)
+    return withYear(
+      +m[1],
+      +m[2],
+      m[3] ? (m[3].length === 2 ? `20${m[3]}` : m[3]) : undefined,
+      today,
+    );
   return null;
 }
 function valid(y: number, mo: number, d: number) {
@@ -120,7 +136,13 @@ function withYear(d: number, mo: number, y: string | undefined, today: string) {
 function Arrow({ back }: { back?: boolean }) {
   return (
     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="size-3.5">
-      <path d={back ? "M10 3.5 5.5 8l4.5 4.5" : "M6 3.5 10.5 8 6 12.5"} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d={back ? "M10 3.5 5.5 8l4.5 4.5" : "M6 3.5 10.5 8 6 12.5"}
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -156,16 +178,49 @@ export function DatePicker({
   const surface = React.useRef<HTMLDivElement>(null);
   const grid = React.useRef<HTMLDivElement>(null);
   const { mounted, shown } = usePresence(open, 180);
-  const place = useFloating({ open: mounted, anchor, floating: surface, side: "bottom", align: "start", offset: 6 });
+  const place = useFloating({
+    open: mounted,
+    anchor,
+    floating: surface,
+    side: "bottom",
+    align: "start",
+    offset: 6,
+  });
   const [vars, setVars] = React.useState<React.CSSProperties>({});
   const shakeRef = useShake<HTMLDivElement>(badInput || !!error);
   const [mark, setMark] = React.useState<{ x: number; y: number } | null>(null);
   const [markReady, setMarkReady] = React.useState(false);
 
-  const fmt = React.useMemo(() => new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }), [locale]);
-  const monthFmt = React.useMemo(() => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }), [locale]);
-  const dayFmt = React.useMemo(() => new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }), [locale]);
-  const headFmt = React.useMemo(() => new Intl.DateTimeFormat(locale, { weekday: "narrow", timeZone: "UTC" }), [locale]);
+  const fmt = React.useMemo(
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      }),
+    [locale],
+  );
+  const monthFmt = React.useMemo(
+    () => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }),
+    [locale],
+  );
+  const dayFmt = React.useMemo(
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      }),
+    [locale],
+  );
+  const headFmt = React.useMemo(
+    () => new Intl.DateTimeFormat(locale, { weekday: "narrow", timeZone: "UTC" }),
+    [locale],
+  );
 
   const allowed = (d: string) => (!min || d >= min) && (!max || d <= max);
   const commit = (next: string | null) => {
@@ -211,7 +266,12 @@ export function DatePicker({
     const first = fromISO(`${view}-01`);
     const lead = (first.getUTCDay() - weekStartsOn + 7) % 7;
     const start = addDays(`${view}-01`, -lead);
-    const count = Math.ceil((lead + new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()) / 7) * 7;
+    const count =
+      Math.ceil(
+        (lead +
+          new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()) /
+          7,
+      ) * 7;
     return Array.from({ length: count }, (_, i) => addDays(start, i));
   }, [view, weekStartsOn]);
 
@@ -227,7 +287,13 @@ export function DatePicker({
     if (!g) return;
     const measure = () => {
       const el = current ? g.querySelector<HTMLElement>(`[data-day="${current}"]`) : null;
-      setMark((p) => (el ? (p && p.x === el.offsetLeft && p.y === el.offsetTop ? p : { x: el.offsetLeft, y: el.offsetTop }) : null));
+      setMark((p) =>
+        el
+          ? p && p.x === el.offsetLeft && p.y === el.offsetTop
+            ? p
+            : { x: el.offsetLeft, y: el.offsetTop }
+          : null,
+      );
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -253,7 +319,9 @@ export function DatePicker({
   // Keep keyboard focus on the focused day once the calendar is up.
   React.useEffect(() => {
     if (!open || !shown || !focusDay) return;
-    grid.current?.querySelector<HTMLElement>(`[data-day="${focusDay}"]`)?.focus({ preventScroll: true });
+    grid.current
+      ?.querySelector<HTMLElement>(`[data-day="${focusDay}"]`)
+      ?.focus({ preventScroll: true });
   }, [open, shown, focusDay, view]);
 
   const onGridKey = (e: React.KeyboardEvent) => {
@@ -286,12 +354,26 @@ export function DatePicker({
   };
 
   const shownText = draft ?? (current ? fmt.format(fromISO(current)) : "");
-  const describedBy = [hint && !error && !badInput ? ids.hint : null, error || badInput ? ids.error : null].filter(Boolean).join(" ") || undefined;
+  const describedBy =
+    [hint && !error && !badInput ? ids.hint : null, error || badInput ? ids.error : null]
+      .filter(Boolean)
+      .join(" ") || undefined;
 
   return (
-    <Field id={ids.id} label={label} hint={hint} error={error ?? (badInput ? "Couldn't read that date. Try “tomorrow” or “4 Nov”." : undefined)} className={className}>
+    <Field
+      id={ids.id}
+      label={label}
+      hint={hint}
+      error={
+        error ?? (badInput ? "Couldn't read that date. Try “tomorrow” or “4 Nov”." : undefined)
+      }
+      className={className}
+    >
       <div ref={anchor}>
-        <div ref={shakeRef} className={`${fieldSurface({ invalid: !!error || badInput, disabled })} h-9 text-[16px] sm:text-[13.5px]`}>
+        <div
+          ref={shakeRef}
+          className={`${fieldSurface({ invalid: !!error || badInput, disabled })} h-9 text-[16px] sm:text-[13.5px]`}
+        >
           <input
             id={ids.id}
             value={shownText}
@@ -327,8 +409,21 @@ export function DatePicker({
             className={`mr-1 flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
           >
             <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="size-3.5">
-              <rect x="2.5" y="3.5" width="11" height="10" rx="2" stroke="currentColor" strokeWidth="1.4" />
-              <path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              <rect
+                x="2.5"
+                y="3.5"
+                width="11"
+                height="10"
+                rx="2"
+                stroke="currentColor"
+                strokeWidth="1.4"
+              />
+              <path
+                d="M2.5 6.5h11M5.5 2v3M10.5 2v3"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
             </svg>
           </button>
         </div>
@@ -340,7 +435,13 @@ export function DatePicker({
             role="dialog"
             aria-label="Choose date"
             className="fixed left-0 top-0 z-[55] w-[284px] rounded-[18px] bg-popover p-3 text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
-            style={{ ...vars, left: place.x, top: place.y, transformOrigin: place.origin, ...enterStyle(shown, place.side, reduced) }}
+            style={{
+              ...vars,
+              left: place.x,
+              top: place.y,
+              transformOrigin: place.origin,
+              ...enterStyle(shown, place.side, reduced),
+            }}
           >
             <div className="mb-2 flex items-center justify-between pl-2">
               <span className="text-[13.5px] font-medium text-foreground" aria-live="polite">
@@ -360,19 +461,31 @@ export function DatePicker({
                 ))}
               </div>
             </div>
-            <div className="grid grid-cols-7 pb-1 text-center text-[11px] text-muted-foreground" aria-hidden="true">
+            <div
+              className="grid grid-cols-7 pb-1 text-center text-[11px] text-muted-foreground"
+              aria-hidden="true"
+            >
               {days.slice(0, 7).map((d) => (
                 <span key={d}>{headFmt.format(fromISO(d))}</span>
               ))}
             </div>
-            <div ref={grid} role="grid" aria-label={monthFmt.format(fromISO(`${view}-01`))} onKeyDown={onGridKey} className="relative grid grid-cols-7 gap-y-0.5">
+            <div
+              ref={grid}
+              role="grid"
+              aria-label={monthFmt.format(fromISO(`${view}-01`))}
+              onKeyDown={onGridKey}
+              className="relative grid grid-cols-7 gap-y-0.5"
+            >
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute left-0 top-0 size-9 rounded-full bg-primary"
                 style={{
                   transform: `translate3d(${mark?.x ?? 0}px, ${mark?.y ?? 0}px, 0)`,
                   opacity: mark ? 1 : 0,
-                  transition: reduced || !markReady ? "none" : `transform 420ms ${EASE_THROW}, opacity 200ms ${EASE_OUT}`,
+                  transition:
+                    reduced || !markReady
+                      ? "none"
+                      : `transform 420ms ${EASE_THROW}, opacity 200ms ${EASE_OUT}`,
                 }}
               />
               {days.map((d) => {
@@ -397,7 +510,11 @@ export function DatePicker({
                       close(true);
                     }}
                     className={`relative z-10 mx-auto flex size-9 items-center justify-center rounded-full text-[13px] tabular-nums cursor-pointer transition-colors duration-200 disabled:cursor-default disabled:opacity-30 ${INTERACTION_FOCUS} focus-visible:ring-offset-0 ${
-                      on ? "text-primary-foreground" : inMonth ? "text-foreground hover:bg-accent" : "text-muted-foreground/50 hover:bg-accent"
+                      on
+                        ? "text-primary-foreground"
+                        : inMonth
+                          ? "text-foreground hover:bg-accent"
+                          : "text-muted-foreground/50 hover:bg-accent"
                     } ${d === today && !on ? "shadow-[inset_0_0_0_1px_var(--border)]" : ""}`}
                   >
                     {Number(d.slice(8))}
@@ -406,11 +523,28 @@ export function DatePicker({
               })}
             </div>
             <div className="mt-2 flex justify-between border-t border-border pt-2">
-              <button type="button" onClick={() => { const t = today ?? localToday(); commit(t); setDraft(null); close(true); }} className={`h-7 rounded-full px-2.5 text-[12.5px] font-medium text-foreground cursor-pointer hover:bg-accent ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}>
+              <button
+                type="button"
+                onClick={() => {
+                  const t = today ?? localToday();
+                  commit(t);
+                  setDraft(null);
+                  close(true);
+                }}
+                className={`h-7 rounded-full px-2.5 text-[12.5px] font-medium text-foreground cursor-pointer hover:bg-accent ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+              >
                 Today
               </button>
               {current && (
-                <button type="button" onClick={() => { commit(null); setDraft(null); close(true); }} className={`h-7 rounded-full px-2.5 text-[12.5px] text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    commit(null);
+                    setDraft(null);
+                    close(true);
+                  }}
+                  className={`h-7 rounded-full px-2.5 text-[12.5px] text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+                >
                   Clear
                 </button>
               )}

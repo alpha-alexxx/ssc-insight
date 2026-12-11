@@ -63,12 +63,8 @@ export function CalendarMetrics({
   );
 
   const planPct =
-    totals.plan.total === 0
-      ? 0
-      : Math.round((totals.plan.done / totals.plan.total) * 100);
-  const mocks = days.flatMap((day) =>
-    day.tasks.filter((task) => isMockType(task.type)),
-  );
+    totals.plan.total === 0 ? 0 : Math.round((totals.plan.done / totals.plan.total) * 100);
+  const mocks = days.flatMap((day) => day.tasks.filter((task) => isMockType(task.type)));
   const mocksDone = mocks.filter((task) => task.completed).length;
 
   return (

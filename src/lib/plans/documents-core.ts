@@ -44,8 +44,7 @@ const KIND_BY_EXTENSION: Record<string, PlanDocumentKind> = {
 
 const KIND_BY_MIME: Record<string, PlanDocumentKind> = {
   "application/pdf": "pdf",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-    "docx",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
   "text/csv": "csv",
   "text/plain": "txt",
@@ -69,10 +68,7 @@ function extensionOf(name: string): string {
  * read. Legacy `.doc`/`.xls` are reported as unsupported on purpose — parsing
  * them needs an entirely different stack.
  */
-export function documentKind(
-  name: string,
-  mime: string,
-): PlanDocumentKind | null {
+export function documentKind(name: string, mime: string): PlanDocumentKind | null {
   const extension = extensionOf(name);
   if (LEGACY_EXTENSIONS.has(extension)) return null;
   const byExtension = KIND_BY_EXTENSION[extension];
@@ -97,10 +93,7 @@ const ENTITIES: Record<string, string> = {
  * instead of being decoded twice into `<`. */
 function decodeEntities(text: string): string {
   return text
-    .replace(
-      /&(?:nbsp|ndash|mdash|quot|#39|lt|gt);/g,
-      (match) => ENTITIES[match] ?? match,
-    )
+    .replace(/&(?:nbsp|ndash|mdash|quot|#39|lt|gt);/g, (match) => ENTITIES[match] ?? match)
     .replace(/&amp;/g, "&");
 }
 
@@ -147,7 +140,10 @@ export function htmlToRows(html: string): string {
         .replace(/^ +| +$/g, ""),
     );
 
-  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return lines
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 /**
@@ -186,9 +182,7 @@ export function normaliseDocumentText(raw: string): {
     return { text: cleaned, truncated: false };
   }
 
-  const clipped = trimPartialCharacter(
-    cleaned.slice(0, DOCUMENT_LIMITS.chars),
-  );
+  const clipped = trimPartialCharacter(cleaned.slice(0, DOCUMENT_LIMITS.chars));
   const lastBreak = clipped.lastIndexOf("\n");
   const text = (lastBreak > 0 ? clipped.slice(0, lastBreak) : clipped)
     .replace(/\n{2,}$/, "")

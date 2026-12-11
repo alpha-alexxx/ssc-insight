@@ -8,13 +8,7 @@ import { RouteError } from "@/components/shared/route-error";
  * Next passes `error` and `retry`; `retry()` re-fetches the segment. The
  * conversation itself lives in client state and survives this boundary.
  */
-export default function AskError({
-  error,
-  retry,
-}: {
-  error: unknown;
-  retry: () => void;
-}) {
+export default function AskError({ error, retry }: { error: unknown; retry: () => void }) {
   return (
     <RouteError
       error={error}

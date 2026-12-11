@@ -10,10 +10,7 @@ import { Dropzone, type DropzoneHandle } from "@/components/hyperblur/dropzone";
 import { Icon } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { cn } from "@/lib/utils";
-import {
-  BUCKET_META,
-  CLOUD_BUCKETS,
-} from "@/lib/storage/kind-buckets";
+import { BUCKET_META, CLOUD_BUCKETS } from "@/lib/storage/kind-buckets";
 import {
   CLOUD_KIND_LABELS,
   formatBytes,
@@ -83,8 +80,7 @@ import { FolderBreadcrumb, MoveToDialog, type FolderCrumb } from "./storage-fold
  * name open the file.
  * ───────────────────────────────────────────────────────── */
 
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 
 const SOURCE_FILTERS = [
   { id: "all", label: "All" },
@@ -110,17 +106,7 @@ const KIND_GROUPS = [
   {
     label: "File types",
     options: (
-      [
-        "pdf",
-        "doc",
-        "sheet",
-        "text",
-        "image",
-        "video",
-        "audio",
-        "archive",
-        "other",
-      ] as const
+      ["pdf", "doc", "sheet", "text", "image", "video", "audio", "archive", "other"] as const
     ).map((kind) => ({ id: kind as string, label: CLOUD_KIND_LABELS[kind] })),
   },
 ] as const;
@@ -336,8 +322,7 @@ export function CloudFileManager({
   // Defaults keep every existing caller exactly as it was: the picker paints
   // what it always did, and only the page, which supplies a band, switches its
   // duplicated controls off.
-  const sourceFilterVisible =
-    showSourceFilter ?? filters === undefined;
+  const sourceFilterVisible = showSourceFilter ?? filters === undefined;
   const kindFilterVisible = showKindFilter ?? (onKindChange !== undefined && filters === undefined);
   const sortVisible = showSort ?? (onSortChange !== undefined && filters === undefined);
   const dropzoneRef = React.useRef<DropzoneHandle>(null);
@@ -362,22 +347,16 @@ export function CloudFileManager({
   const ids = React.useMemo(() => visibleFiles.map((file) => file.id), [visibleFiles]);
   // A refreshed Recent strip can replace a selected row. Derive the live
   // selection before counts or actions, without synchronising state in an effect.
-  const selected = React.useMemo(
-    () => pruneSelection(selectedIds, ids),
-    [selectedIds, ids],
-  );
+  const selected = React.useMemo(() => pruneSelection(selectedIds, ids), [selectedIds, ids]);
   const selectedSet = React.useMemo(() => new Set(selected), [selected]);
   const freshSet = React.useMemo(() => new Set(freshIds ?? []), [freshIds]);
-  const seatsLeft =
-    maxSelection === undefined ? Infinity : maxSelection - selected.length;
+  const seatsLeft = maxSelection === undefined ? Infinity : maxSelection - selected.length;
   const allSelected = isAllSelected(selected, ids);
   const someSelected = isSomeSelected(selected, ids);
   // The one file a share action can act on: a selection of exactly one, which is
   // what makes "Share" a per-file verb rather than a bulk operation.
   const shareTarget =
-    selected.length === 1
-      ? (files.find((file) => file.id === selected[0]) ?? null)
-      : null;
+    selected.length === 1 ? (files.find((file) => file.id === selected[0]) ?? null) : null;
 
   const toggle = (id: string) => onSelectedChange(toggleId(selected, id, maxSelection));
   const selectAll = () => onSelectedChange(toggleAll(selected, ids, maxSelection));
@@ -419,8 +398,7 @@ export function CloudFileManager({
      */
     items.push({
       id: "select",
-      label:
-        selectedSet.has(file.id) && selected.length === 1 ? "Deselect" : "Select",
+      label: selectedSet.has(file.id) && selected.length === 1 ? "Deselect" : "Select",
       icon: <Icon name="check" size={14} />,
       onSelect: () => onSelectedChange(toggleId(selected, file.id, maxSelection)),
     });
@@ -489,10 +467,7 @@ export function CloudFileManager({
   };
 
   /** Enter opens, Space selects — on the tile itself, never on its controls. */
-  const itemKeys = (
-    event: React.KeyboardEvent<HTMLDivElement>,
-    file: CloudFileView,
-  ) => {
+  const itemKeys = (event: React.KeyboardEvent<HTMLDivElement>, file: CloudFileView) => {
     if (event.target !== event.currentTarget) return;
     if (event.key === "Enter") {
       event.preventDefault();
@@ -512,8 +487,7 @@ export function CloudFileManager({
    */
   const onSectionKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     const target = event.target as HTMLElement | null;
-    const typing =
-      !!target?.closest("input, textarea, select, [contenteditable='true']");
+    const typing = !!target?.closest("input, textarea, select, [contenteditable='true']");
     if (event.key === "Escape" && selected.length) {
       event.preventDefault();
       onSelectedChange([]);
@@ -531,10 +505,7 @@ export function CloudFileManager({
     }
   };
 
-  const pct =
-    usage && usage.quotaBytes > 0
-      ? Math.min(1, usage.usedBytes / usage.quotaBytes)
-      : 0;
+  const pct = usage && usage.quotaBytes > 0 ? Math.min(1, usage.usedBytes / usage.quotaBytes) : 0;
 
   const filtered = query.trim().length > 0 || source !== "all" || kind !== "all";
   const isRecent = presentation === "recent";
@@ -567,166 +538,159 @@ export function CloudFileManager({
 
       {/* ── toolbar ─────────────────────────────────────── */}
       {!isRecent ? (
-      <div className="flex flex-wrap items-center gap-2">
-        <label
-          className={cn(
-            "flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-muted/60 px-2.5 text-muted-foreground ring-1 ring-inset ring-transparent focus-within:ring-ring/40",
-            FOCUS,
-          )}
-        >
-          <Icon name="search" size={14} className="shrink-0" />
-          <input
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Search files"
-            aria-label="Search files"
-            className="min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
-          />
-          {query ? (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={() => onQueryChange("")}
-              className={cn("shrink-0 cursor-pointer rounded p-0.5 hover:text-foreground", FOCUS)}
-            >
-              <Icon name="close" size={12} />
-            </button>
-          ) : null}
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <label
+            className={cn(
+              "flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-muted/60 px-2.5 text-muted-foreground ring-1 ring-inset ring-transparent focus-within:ring-ring/40",
+              FOCUS,
+            )}
+          >
+            <Icon name="search" size={14} className="shrink-0" />
+            <input
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+              placeholder="Search files"
+              aria-label="Search files"
+              className="min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
+            />
+            {query ? (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => onQueryChange("")}
+                className={cn("shrink-0 cursor-pointer rounded p-0.5 hover:text-foreground", FOCUS)}
+              >
+                <Icon name="close" size={12} />
+              </button>
+            ) : null}
+          </label>
 
-        {sourceFilterVisible ? (
+          {sourceFilterVisible ? (
+            <div
+              role="radiogroup"
+              aria-label="Where the file came from"
+              className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5"
+            >
+              {SOURCE_FILTERS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={source === option.id}
+                  onClick={() => onSourceChange(option.id)}
+                  className={cn(
+                    "h-8 cursor-pointer rounded-md px-2.5 text-[12px] font-medium transition-colors",
+                    source === option.id
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground",
+                    FOCUS,
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          {kindFilterVisible && onKindChange ? (
+            <label className="flex h-9 items-center gap-1.5 rounded-lg bg-muted/60 px-2 text-[12px] text-muted-foreground">
+              <Icon name="filter" size={13} className="shrink-0" />
+              <span className="sr-only">Filter by type</span>
+              <select
+                value={kind}
+                onChange={(event) => onKindChange(event.target.value)}
+                aria-label="Filter by type"
+                className={cn(
+                  "cursor-pointer bg-transparent text-[12px] font-medium text-foreground outline-none",
+                  FOCUS,
+                )}
+              >
+                <option value="all">Any type</option>
+                {KIND_GROUPS.map((group) => (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.options.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+          ) : null}
+
+          {sortVisible && onSortChange ? (
+            <label className="flex h-9 items-center gap-1.5 rounded-lg bg-muted/60 px-2 text-[12px] text-muted-foreground">
+              <Icon name="list" size={13} className="shrink-0" />
+              <span className="sr-only">Sort by</span>
+              <select
+                value={sort}
+                onChange={(event) => onSortChange(event.target.value as CloudSortId)}
+                aria-label="Sort files by"
+                className={cn(
+                  "cursor-pointer bg-transparent text-[12px] font-medium text-foreground outline-none",
+                  FOCUS,
+                )}
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+
           <div
             role="radiogroup"
-            aria-label="Where the file came from"
+            aria-label="Layout"
             className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5"
           >
-            {SOURCE_FILTERS.map((option) => (
+            {(["grid", "list"] as const).map((option) => (
               <button
-                key={option.id}
+                key={option}
                 type="button"
                 role="radio"
-                aria-checked={source === option.id}
-                onClick={() => onSourceChange(option.id)}
+                aria-checked={view === option}
+                aria-label={option === "grid" ? "Grid view" : "List view"}
+                onClick={() => onViewChange(option)}
                 className={cn(
-                  "h-8 cursor-pointer rounded-md px-2.5 text-[12px] font-medium transition-colors",
-                  source === option.id
+                  "grid size-8 cursor-pointer place-items-center rounded-md transition-colors",
+                  view === option
                     ? "bg-background text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
                   FOCUS,
                 )}
               >
-                {option.label}
+                <Icon name={option === "grid" ? "view" : "list"} size={14} />
               </button>
             ))}
           </div>
-        ) : null}
 
-        {kindFilterVisible && onKindChange ? (
-          <label className="flex h-9 items-center gap-1.5 rounded-lg bg-muted/60 px-2 text-[12px] text-muted-foreground">
-            <Icon name="filter" size={13} className="shrink-0" />
-            <span className="sr-only">Filter by type</span>
-            <select
-              value={kind}
-              onChange={(event) => onKindChange(event.target.value)}
-              aria-label="Filter by type"
-              className={cn(
-                "cursor-pointer bg-transparent text-[12px] font-medium text-foreground outline-none",
-                FOCUS,
-              )}
-            >
-              <option value="all">Any type</option>
-              {KIND_GROUPS.map((group) => (
-                <optgroup key={group.label} label={group.label}>
-                  {group.options.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.label}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-        ) : null}
-
-        {sortVisible && onSortChange ? (
-          <label className="flex h-9 items-center gap-1.5 rounded-lg bg-muted/60 px-2 text-[12px] text-muted-foreground">
-            <Icon name="list" size={13} className="shrink-0" />
-            <span className="sr-only">Sort by</span>
-            <select
-              value={sort}
-              onChange={(event) =>
-                onSortChange(event.target.value as CloudSortId)
-              }
-              aria-label="Sort files by"
-              className={cn(
-                "cursor-pointer bg-transparent text-[12px] font-medium text-foreground outline-none",
-                FOCUS,
-              )}
-            >
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-
-        <div
-          role="radiogroup"
-          aria-label="Layout"
-          className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5"
-        >
-          {(["grid", "list"] as const).map((option) => (
-            <button
-              key={option}
-              type="button"
-              role="radio"
-              aria-checked={view === option}
-              aria-label={option === "grid" ? "Grid view" : "List view"}
-              onClick={() => onViewChange(option)}
-              className={cn(
-                "grid size-8 cursor-pointer place-items-center rounded-md transition-colors",
-                view === option
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-                FOCUS,
-              )}
-            >
-              <Icon name={option === "grid" ? "view" : "list"} size={14} />
-            </button>
-          ))}
-        </div>
-
-        {onCreateFolder ? (
+          {onCreateFolder ? (
+            <Button type="button" size="sm" variant="outline" onClick={() => setCreating(true)}>
+              <Icon name="folder" size={13} />
+              New folder
+            </Button>
+          ) : null}
           <Button
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => setCreating(true)}
+            onClick={onBrowseUpload ?? (() => dropzoneRef.current?.browse())}
           >
-            <Icon name="folder" size={13} />
-            New folder
+            <Icon name="upload" size={13} />
+            Upload
           </Button>
-        ) : null}
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={onBrowseUpload ?? (() => dropzoneRef.current?.browse())}
-        >
-          <Icon name="upload" size={13} />
-          Upload
-        </Button>
-        <Dropzone
-          ref={dropzoneRef}
-          pickerOnly
-          accept={uploadAccept}
-          maxSize={100 * 1024 * 1024}
-          maxFiles={uploadMaxFiles ?? maxSelection ?? 500}
-          onFiles={onUpload}
-        />
-      </div>
+          <Dropzone
+            ref={dropzoneRef}
+            pickerOnly
+            accept={uploadAccept}
+            maxSize={100 * 1024 * 1024}
+            maxFiles={uploadMaxFiles ?? maxSelection ?? 500}
+            onFiles={onUpload}
+          />
+        </div>
       ) : null}
 
       {/* ── filter band (the page's FilterBar; absent in the picker) ── */}
@@ -843,9 +807,7 @@ export function CloudFileManager({
                 itemLabel={`${file.name}, ${CLOUD_KIND_LABELS[file.kind]}`}
                 items={menuItemsFor(file)}
                 selected={selectedSet.has(file.id)}
-                onBeforeOpen={() =>
-                  onSelectedChange(applyContextSelection(selected, file.id))
-                }
+                onBeforeOpen={() => onSelectedChange(applyContextSelection(selected, file.id))}
                 onKeyDown={(event) => itemKeys(event, file)}
                 className="min-w-0 rounded-xl"
               >
@@ -914,9 +876,7 @@ export function CloudFileManager({
                     itemLabel={`${file.name}, ${CLOUD_KIND_LABELS[file.kind]}, ${formatBytes(file.byteSize)}`}
                     items={menuItemsFor(file)}
                     selected={selectedSet.has(file.id)}
-                    onBeforeOpen={() =>
-                      onSelectedChange(applyContextSelection(selected, file.id))
-                    }
+                    onBeforeOpen={() => onSelectedChange(applyContextSelection(selected, file.id))}
                     onKeyDown={(event) => itemKeys(event, file)}
                     className={cn(
                       ROW_GRID,
@@ -992,13 +952,9 @@ export function CloudFileManager({
                             </button>
                           )}
                           <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground sm:hidden">
-                            <span className="tabular-nums">
-                              {formatBytes(file.byteSize)}
-                            </span>
+                            <span className="tabular-nums">{formatBytes(file.byteSize)}</span>
                             <span aria-hidden="true">·</span>
-                            <span className="tabular-nums">
-                              {shortDay(file.createdAt)}
-                            </span>
+                            <span className="tabular-nums">{shortDay(file.createdAt)}</span>
                           </span>
                         </span>
                         {file.hoursLeft !== null ? (
@@ -1176,11 +1132,7 @@ export function CloudFileManager({
               title="Enter a file name"
             />
             <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setRenaming(null)}
-              >
+              <Button type="button" variant="outline" onClick={() => setRenaming(null)}>
                 Cancel
               </Button>
               <Button type="submit">Rename</Button>
@@ -1195,9 +1147,7 @@ export function CloudFileManager({
           open={movingFiles}
           onOpenChange={setMovingFiles}
           folders={allFolders ?? folders}
-          movingLabel={
-            selected.length === 1 ? "1 file" : `${selected.length} files`
-          }
+          movingLabel={selected.length === 1 ? "1 file" : `${selected.length} files`}
           onPick={(folderId) => onMoveFiles(selected, folderId)}
         />
       ) : null}

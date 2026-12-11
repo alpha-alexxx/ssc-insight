@@ -70,7 +70,20 @@ const DURATION = 420;
 const MAX_LIST = 280;
 const PILL_SIZE = { sm: "h-7 px-2.5 text-[12px]", md: "h-9 pl-4 pr-3.5 text-[13.5px]" };
 // The theme travels with the list, so it matches the pill wherever the pill's colours were set.
-const TOKENS = ["--background", "--foreground", "--popover", "--popover-foreground", "--border", "--accent", "--accent-foreground", "--primary", "--primary-foreground", "--muted", "--muted-foreground", "--ring"];
+const TOKENS = [
+  "--background",
+  "--foreground",
+  "--popover",
+  "--popover-foreground",
+  "--border",
+  "--accent",
+  "--accent-foreground",
+  "--primary",
+  "--primary-foreground",
+  "--muted",
+  "--muted-foreground",
+  "--ring",
+];
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
@@ -80,12 +93,31 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 function Chevron({ up, reduced }: { up: boolean; reduced: boolean }) {
   return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" style={{ transform: up ? "rotate(180deg)" : "none", transition: reduced ? "none" : `transform 320ms ${EASE}` }}>
-      <path d="M4.5 6.25 8 9.75l3.5-3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      className="size-3 shrink-0 text-muted-foreground"
+      style={{
+        transform: up ? "rotate(180deg)" : "none",
+        transition: reduced ? "none" : `transform 320ms ${EASE}`,
+      }}
+    >
+      <path
+        d="M4.5 6.25 8 9.75l3.5-3.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -113,7 +145,14 @@ export function PillSelect({
   const [active, setActive] = React.useState(0);
   const [pill, setPill] = React.useState({ width: 0, height: 28 });
   const [panelHeight, setPanelHeight] = React.useState(0);
-  const [fit, setFit] = React.useState({ up: false, width, shift: 0, x: 0, y: 0, theme: {} as Record<string, string> });
+  const [fit, setFit] = React.useState({
+    up: false,
+    width,
+    shift: 0,
+    x: 0,
+    y: 0,
+    theme: {} as Record<string, string>,
+  });
   const [highlight, setHighlight] = React.useState({ top: 0, height: 0, ready: false });
   const [quiet, setQuiet] = React.useState(false);
   // Where the list mounts: the closest open native dialog when the pill lives
@@ -148,8 +187,12 @@ export function PillSelect({
     const vw = document.documentElement.clientWidth;
     const w = Math.min(Math.max(width, rect.width), vw - 24);
     // Lined up with the pill's edge, nudged back on screen.
-    const shift = align === "start" ? Math.min(0, vw - 12 - (rect.left + w)) : Math.max(0, 12 - (rect.right - w));
-    const estimate = Math.min(MAX_LIST, options.length * (options.some((o) => o.description) ? 46 : 32)) + 12;
+    const shift =
+      align === "start"
+        ? Math.min(0, vw - 12 - (rect.left + w))
+        : Math.max(0, 12 - (rect.right - w));
+    const estimate =
+      Math.min(MAX_LIST, options.length * (options.some((o) => o.description) ? 46 : 32)) + 12;
     const vh = window.innerHeight;
     const below = vh - 8 - rect.top;
     const above = rect.bottom - 8;
@@ -158,7 +201,10 @@ export function PillSelect({
     const x = align === "start" ? rect.left : vw - rect.right;
     const y = up ? vh - rect.bottom : rect.top;
     const cs = getComputedStyle(wrap);
-    const theme: Record<string, string> = { colorScheme: cs.colorScheme, fontFamily: cs.fontFamily };
+    const theme: Record<string, string> = {
+      colorScheme: cs.colorScheme,
+      fontFamily: cs.fontFamily,
+    };
     for (const t of TOKENS) {
       const v = cs.getPropertyValue(t);
       if (v) theme[t] = v;
@@ -170,7 +216,12 @@ export function PillSelect({
     if (disabled || phase === "open" || phase === "opening") return;
     window.clearTimeout(timer.current);
     measureFit();
-    setActive(Math.max(0, options.findIndex((o) => o.value === value)));
+    setActive(
+      Math.max(
+        0,
+        options.findIndex((o) => o.value === value),
+      ),
+    );
     setPortalEl(findFloatingPortal(wrapRef.current));
     setPhase(reduced ? "open" : "opening");
   };
@@ -189,7 +240,9 @@ export function PillSelect({
   React.useEffect(() => {
     if (phase !== "opening") return;
     let inner = 0;
-    const outer = requestAnimationFrame(() => (inner = requestAnimationFrame(() => setPhase("open"))));
+    const outer = requestAnimationFrame(
+      () => (inner = requestAnimationFrame(() => setPhase("open"))),
+    );
     return () => {
       cancelAnimationFrame(outer);
       cancelAnimationFrame(inner);
@@ -200,7 +253,12 @@ export function PillSelect({
   React.useLayoutEffect(() => {
     const trigger = triggerRef.current;
     if (!trigger) return;
-    const measure = () => setPill((p) => (p.width === trigger.offsetWidth && p.height === trigger.offsetHeight ? p : { width: trigger.offsetWidth, height: trigger.offsetHeight }));
+    const measure = () =>
+      setPill((p) =>
+        p.width === trigger.offsetWidth && p.height === trigger.offsetHeight
+          ? p
+          : { width: trigger.offsetWidth, height: trigger.offsetHeight },
+      );
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(trigger);
@@ -217,11 +275,16 @@ export function PillSelect({
     const row = rowRefs.current[active];
     const list = listRef.current;
     if (!row || !list) return;
-    setHighlight((h) => (h.top === row.offsetTop && h.height === row.offsetHeight && h.ready === (h.ready || expanded) ? h : { top: row.offsetTop, height: row.offsetHeight, ready: h.ready || expanded }));
+    setHighlight((h) =>
+      h.top === row.offsetTop && h.height === row.offsetHeight && h.ready === (h.ready || expanded)
+        ? h
+        : { top: row.offsetTop, height: row.offsetHeight, ready: h.ready || expanded },
+    );
     const scroller = list.parentElement;
     if (scroller && scroller.scrollHeight > scroller.clientHeight) {
       if (row.offsetTop < scroller.scrollTop) scroller.scrollTop = row.offsetTop - 4;
-      else if (row.offsetTop + row.offsetHeight > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = row.offsetTop + row.offsetHeight - scroller.clientHeight + 4;
+      else if (row.offsetTop + row.offsetHeight > scroller.scrollTop + scroller.clientHeight)
+        scroller.scrollTop = row.offsetTop + row.offsetHeight - scroller.clientHeight + 4;
     }
   }, [active, expanded, mounted]);
 
@@ -231,7 +294,8 @@ export function PillSelect({
 
   React.useEffect(() => {
     if (!expanded) return;
-    const inside = (n: Node) => Boolean(wrapRef.current?.contains(n) || surfaceRef.current?.contains(n));
+    const inside = (n: Node) =>
+      Boolean(wrapRef.current?.contains(n) || surfaceRef.current?.contains(n));
     const onDown = (e: PointerEvent) => {
       if (!inside(e.target as Node)) close(false);
     };
@@ -278,7 +342,10 @@ export function PillSelect({
     else if (e.key.length === 1 && /\S/.test(e.key)) {
       // A few letters typed quickly find the option that starts with them.
       const now = performance.now();
-      typed.current = { text: (now - typed.current.at < 700 ? typed.current.text : "") + e.key.toLowerCase(), at: now };
+      typed.current = {
+        text: (now - typed.current.at < 700 ? typed.current.text : "") + e.key.toLowerCase(),
+        at: now,
+      };
       const hit = options.findIndex((o) => o.label.toLowerCase().startsWith(typed.current.text));
       if (hit !== -1) setActive(hit);
     }
@@ -289,7 +356,9 @@ export function PillSelect({
   const listId = `${id}-list`;
   const pillText = renderValue ? null : (
     <>
-      <span className={`min-w-0 flex-1 truncate text-left ${mono ? "font-mono text-[11.5px]" : ""} ${muted || !selected ? "text-muted-foreground" : "text-foreground"}`}>
+      <span
+        className={`min-w-0 flex-1 truncate text-left ${mono ? "font-mono text-[11.5px]" : ""} ${muted || !selected ? "text-muted-foreground" : "text-foreground"}`}
+      >
         {block ? text : <TextMorph>{text}</TextMorph>}
       </span>
       <Chevron up={expanded} reduced={reduced} />
@@ -310,7 +379,12 @@ export function PillSelect({
       }}
       onBlur={(e) => {
         const to = e.relatedTarget as Node | null;
-        if (expanded && document.hasFocus() && !(to && (wrapRef.current?.contains(to) || surfaceRef.current?.contains(to)))) close(false);
+        if (
+          expanded &&
+          document.hasFocus() &&
+          !(to && (wrapRef.current?.contains(to) || surfaceRef.current?.contains(to)))
+        )
+          close(false);
       }}
     >
       <button
@@ -337,104 +411,144 @@ export function PillSelect({
       {mounted &&
         portalEl &&
         createPortal(
-        <div
-          ref={surfaceRef}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              e.preventDefault();
-              e.stopPropagation();
-              close();
-            }
-          }}
-          onPointerDown={(e) => {
-            if (!(e.target as HTMLElement).closest("[data-scroll]")) e.preventDefault();
-            setQuiet(true);
-          }}
-          className="fixed z-[60] overflow-hidden bg-popover text-popover-foreground"
-          style={{
-            ...fit.theme,
-            [fit.up ? "bottom" : "top"]: fit.y,
-            [align === "start" ? "left" : "right"]: fit.x + (expanded ? (align === "start" ? fit.shift : -fit.shift) : 0),
-            width: w,
-            height: h,
-            borderRadius: expanded ? 16 : pill.height / 2,
-            // The pill's own hairline, the whole way: it is the same surface.
-            boxShadow: "inset 0 0 0 1px var(--border)",
-            transition: reduced ? "none" : `width ${DURATION}ms ${EASE}, height ${DURATION}ms ${EASE}, left ${DURATION}ms ${EASE}, right ${DURATION}ms ${EASE}, border-radius ${DURATION}ms ${EASE}`,
-          }}
-        >
-          {/* The pill's label, fading out as the surface grows and back in as it folds. */}
-          <span
-            aria-hidden="true"
-            className={`pointer-events-none absolute inline-flex ${PILL_SIZE[size]} items-center gap-1.5 font-medium whitespace-nowrap ${fit.up ? "bottom-0" : "top-0"} ${align === "start" ? "left-0" : "right-0"}`}
-            style={{ width: pill.width, opacity: expanded ? 0 : 1, transition: reduced ? "none" : `opacity ${expanded ? 120 : 260}ms ${EASE} ${expanded ? 0 : 120}ms` }}
-          >
-            {renderValue ? renderValue(selected, expanded) : pillText}
-          </span>
           <div
-            ref={panelRef}
-            className={`absolute p-1 ${fit.up ? "bottom-0" : "top-0"} ${align === "start" ? "left-0" : "right-0"}`}
-            style={{ width: fit.width, opacity: expanded ? 1 : 0, transition: reduced ? "none" : `opacity ${expanded ? 260 : 120}ms ${EASE} ${expanded ? 90 : 0}ms` }}
+            ref={surfaceRef}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                close();
+              }
+            }}
+            onPointerDown={(e) => {
+              if (!(e.target as HTMLElement).closest("[data-scroll]")) e.preventDefault();
+              setQuiet(true);
+            }}
+            className="fixed z-[60] overflow-hidden bg-popover text-popover-foreground"
+            style={{
+              ...fit.theme,
+              [fit.up ? "bottom" : "top"]: fit.y,
+              [align === "start" ? "left" : "right"]:
+                fit.x + (expanded ? (align === "start" ? fit.shift : -fit.shift) : 0),
+              width: w,
+              height: h,
+              borderRadius: expanded ? 16 : pill.height / 2,
+              // The pill's own hairline, the whole way: it is the same surface.
+              boxShadow: "inset 0 0 0 1px var(--border)",
+              transition: reduced
+                ? "none"
+                : `width ${DURATION}ms ${EASE}, height ${DURATION}ms ${EASE}, left ${DURATION}ms ${EASE}, right ${DURATION}ms ${EASE}, border-radius ${DURATION}ms ${EASE}`,
+            }}
           >
-            <div data-scroll="" className="overflow-y-auto overscroll-contain" style={{ maxHeight: MAX_LIST }}>
+            {/* The pill's label, fading out as the surface grows and back in as it folds. */}
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute inline-flex ${PILL_SIZE[size]} items-center gap-1.5 font-medium whitespace-nowrap ${fit.up ? "bottom-0" : "top-0"} ${align === "start" ? "left-0" : "right-0"}`}
+              style={{
+                width: pill.width,
+                opacity: expanded ? 0 : 1,
+                transition: reduced
+                  ? "none"
+                  : `opacity ${expanded ? 120 : 260}ms ${EASE} ${expanded ? 0 : 120}ms`,
+              }}
+            >
+              {renderValue ? renderValue(selected, expanded) : pillText}
+            </span>
+            <div
+              ref={panelRef}
+              className={`absolute p-1 ${fit.up ? "bottom-0" : "top-0"} ${align === "start" ? "left-0" : "right-0"}`}
+              style={{
+                width: fit.width,
+                opacity: expanded ? 1 : 0,
+                transition: reduced
+                  ? "none"
+                  : `opacity ${expanded ? 260 : 120}ms ${EASE} ${expanded ? 90 : 0}ms`,
+              }}
+            >
               <div
-                ref={listRef}
-                id={listId}
-                role="listbox"
-                tabIndex={-1}
-                aria-label={label}
-                aria-activedescendant={`${id}-o${active}`}
-                onKeyDown={onListKey}
-                className="relative outline-none"
+                data-scroll=""
+                className="overflow-y-auto overscroll-contain"
+                style={{ maxHeight: MAX_LIST }}
               >
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 rounded-[12px] bg-accent"
-                  style={{
-                    height: highlight.height,
-                    transform: `translateY(${highlight.top}px)`,
-                    opacity: highlight.ready ? 1 : 0,
-                    transition: highlight.ready && !reduced ? `transform 260ms ${EASE}, height 260ms ${EASE}, opacity 200ms` : "none",
-                  }}
-                />
-                {options.map((o, i) => {
-                  const on = o.value === value;
-                  return (
-                    <div
-                      key={o.value}
-                      ref={(el) => {
-                        rowRefs.current[i] = el;
-                      }}
-                      id={`${id}-o${i}`}
-                      role="option"
-                      aria-selected={on}
-                      onPointerMove={() => setActive(i)}
-                      onClick={() => choose(o)}
-                      className="relative flex cursor-pointer items-start gap-2 rounded-[12px] px-2.5 py-1.5"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className={`block truncate ${mono ? "font-mono text-[12px]" : "text-[12.5px] font-medium"}`}>{o.label}</span>
-                        {o.description && <span className="mt-0.5 block truncate text-[11.5px] text-muted-foreground">{o.description}</span>}
-                      </span>
-                      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="mt-0.5 size-3.5 shrink-0">
-                        <path
-                          d="M3.5 8.5 6.5 11.5 12.5 4.5"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          pathLength={1}
-                          strokeDasharray={1}
-                          style={{ strokeDashoffset: on && expanded ? 0 : 1, transition: reduced ? "none" : `stroke-dashoffset 380ms ${EASE} 160ms` }}
-                        />
-                      </svg>
-                    </div>
-                  );
-                })}
+                <div
+                  ref={listRef}
+                  id={listId}
+                  role="listbox"
+                  tabIndex={-1}
+                  aria-label={label}
+                  aria-activedescendant={`${id}-o${active}`}
+                  onKeyDown={onListKey}
+                  className="relative outline-none"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 rounded-[12px] bg-accent"
+                    style={{
+                      height: highlight.height,
+                      transform: `translateY(${highlight.top}px)`,
+                      opacity: highlight.ready ? 1 : 0,
+                      transition:
+                        highlight.ready && !reduced
+                          ? `transform 260ms ${EASE}, height 260ms ${EASE}, opacity 200ms`
+                          : "none",
+                    }}
+                  />
+                  {options.map((o, i) => {
+                    const on = o.value === value;
+                    return (
+                      <div
+                        key={o.value}
+                        ref={(el) => {
+                          rowRefs.current[i] = el;
+                        }}
+                        id={`${id}-o${i}`}
+                        role="option"
+                        aria-selected={on}
+                        onPointerMove={() => setActive(i)}
+                        onClick={() => choose(o)}
+                        className="relative flex cursor-pointer items-start gap-2 rounded-[12px] px-2.5 py-1.5"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span
+                            className={`block truncate ${mono ? "font-mono text-[12px]" : "text-[12.5px] font-medium"}`}
+                          >
+                            {o.label}
+                          </span>
+                          {o.description && (
+                            <span className="mt-0.5 block truncate text-[11.5px] text-muted-foreground">
+                              {o.description}
+                            </span>
+                          )}
+                        </span>
+                        <svg
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          aria-hidden="true"
+                          className="mt-0.5 size-3.5 shrink-0"
+                        >
+                          <path
+                            d="M3.5 8.5 6.5 11.5 12.5 4.5"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            pathLength={1}
+                            strokeDasharray={1}
+                            style={{
+                              strokeDashoffset: on && expanded ? 0 : 1,
+                              transition: reduced
+                                ? "none"
+                                : `stroke-dashoffset 380ms ${EASE} 160ms`,
+                            }}
+                          />
+                        </svg>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
-          </div>
-        </div>,
+          </div>,
           portalEl,
         )}
     </div>

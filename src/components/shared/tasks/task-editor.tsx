@@ -10,14 +10,7 @@ import { SegmentedControl } from "@/components/segmented-control";
 import { Select } from "@/components/select";
 import { Textarea } from "@/components/textarea";
 import { safeHttpUrlCore } from "@/lib/plan/view-model";
-import type {
-  Subtask,
-  Task,
-  TaskDraft,
-  TaskGroup,
-  TaskPriority,
-  TaskStatus,
-} from "./types";
+import type { Subtask, Task, TaskDraft, TaskGroup, TaskPriority, TaskStatus } from "./types";
 
 const PRIORITIES: { id: TaskPriority; label: string }[] = [
   { id: "low", label: "Low" },
@@ -115,34 +108,25 @@ export function TaskEditorForm({
   const [priority, setPriority] = useState<TaskPriority>(
     (todo.priority as TaskPriority) || "normal",
   );
-  const [status, setStatus] = useState<TaskStatus>(
-    (todo.status as TaskStatus) || "todo",
-  );
+  const [status, setStatus] = useState<TaskStatus>((todo.status as TaskStatus) || "todo");
   const [groupId, setGroupId] = useState(todo.groupId ?? "");
   const [url, setUrl] = useState(todo.url ?? "");
   const [notes, setNotes] = useState(todo.notes ?? "");
   const [subtasks, setSubtasks] = useState<Subtask[]>(todo.subtasks);
   const [newSub, setNewSub] = useState("");
-  const hasMore = Boolean(
-    todo.groupId || todo.url || todo.notes || todo.subtasks.length,
-  );
+  const hasMore = Boolean(todo.groupId || todo.url || todo.notes || todo.subtasks.length);
   const [moreOpen, setMoreOpen] = useState(editing && hasMore);
   const [groupForm, setGroupForm] = useState<string | null>(null);
   const [groupError, setGroupError] = useState("");
   const [localError, setLocalError] = useState("");
 
   const urlProblem =
-    url && !safeHttpUrlCore(url)
-      ? "Use a full link starting with https:// or http://"
-      : "";
+    url && !safeHttpUrlCore(url) ? "Use a full link starting with https:// or http://" : "";
 
   function addSubtask() {
     const value = newSub.trim();
     if (!value) return;
-    setSubtasks((list) => [
-      ...list,
-      { id: crypto.randomUUID(), title: value, completed: false },
-    ]);
+    setSubtasks((list) => [...list, { id: crypto.randomUUID(), title: value, completed: false }]);
     setNewSub("");
   }
 
@@ -236,9 +220,7 @@ export function TaskEditorForm({
             onChange={(e) => setDate(e.target.value)}
           />
           <div>
-            <p className="mb-1.5 text-xs font-medium text-muted-foreground">
-              Priority
-            </p>
+            <p className="mb-1.5 text-xs font-medium text-muted-foreground">Priority</p>
             <SegmentedControl
               label="Priority"
               block
@@ -253,9 +235,7 @@ export function TaskEditorForm({
         </div>
         {editing && (
           <div>
-            <p className="mb-1.5 text-xs font-medium text-muted-foreground">
-              Status
-            </p>
+            <p className="mb-1.5 text-xs font-medium text-muted-foreground">Status</p>
             <SegmentedControl
               label="Status"
               block
@@ -277,16 +257,11 @@ export function TaskEditorForm({
           <PlainIcon
             name="chevronDown"
             size={14}
-            className={
-              moreOpen ? "rotate-180 transition-transform" : "transition-transform"
-            }
+            className={moreOpen ? "rotate-180 transition-transform" : "transition-transform"}
           />
           More options
           {hasMore && !moreOpen && (
-            <span
-              className="size-1.5 rounded-full bg-primary"
-              aria-hidden="true"
-            />
+            <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
           )}
         </button>
         {moreOpen && (
@@ -377,12 +352,9 @@ export function TaskEditorForm({
               onChange={(e) => setNotes(e.target.value)}
             />
             <fieldset className="space-y-2.5">
-              <legend className="mb-2 text-sm font-medium text-foreground">
-                Subtasks
-              </legend>
+              <legend className="mb-2 text-sm font-medium text-foreground">Subtasks</legend>
               <p className="text-xs text-muted-foreground">
-                Subtasks share this task&apos;s date. Completing all of
-                them marks the task done.
+                Subtasks share this task&apos;s date. Completing all of them marks the task done.
               </p>
               {subtasks.map((sub, index) => (
                 <div key={sub.id} className="flex items-center gap-2">
@@ -393,9 +365,7 @@ export function TaskEditorForm({
                     onCheckedChange={(checked) =>
                       setSubtasks(
                         subtasks.map((item, n) =>
-                          n === index
-                            ? { ...item, completed: checked }
-                            : item,
+                          n === index ? { ...item, completed: checked } : item,
                         ),
                       )
                     }
@@ -409,9 +379,7 @@ export function TaskEditorForm({
                     onChange={(e) =>
                       setSubtasks(
                         subtasks.map((item, n) =>
-                          n === index
-                            ? { ...item, title: e.target.value }
-                            : item,
+                          n === index ? { ...item, title: e.target.value } : item,
                         ),
                       )
                     }
@@ -421,9 +389,7 @@ export function TaskEditorForm({
                     size="icon"
                     variant="ghost"
                     aria-label={`Remove subtask ${sub.title}`}
-                    onClick={() =>
-                      setSubtasks(subtasks.filter((_, n) => n !== index))
-                    }
+                    onClick={() => setSubtasks(subtasks.filter((_, n) => n !== index))}
                   >
                     <PlainIcon name="close" size={14} />
                   </Button>
@@ -461,9 +427,13 @@ export function TaskEditorForm({
             {localError || error}
           </p>
         )}
-        <div className={variant === "dialog"
-          ? "sticky bottom-0 -mx-1 flex flex-wrap items-center gap-2 border-t border-border bg-background/95 px-1 pt-3 backdrop-blur-sm"
-          : "flex flex-wrap items-center gap-2 border-t border-border pt-4"}>
+        <div
+          className={
+            variant === "dialog"
+              ? "sticky bottom-0 -mx-1 flex flex-wrap items-center gap-2 border-t border-border bg-background/95 px-1 pt-3 backdrop-blur-sm"
+              : "flex flex-wrap items-center gap-2 border-t border-border pt-4"
+          }
+        >
           {!editing && (
             <Button
               type="button"
@@ -475,12 +445,7 @@ export function TaskEditorForm({
             </Button>
           )}
           <div className="ml-auto flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={onClose}
-            >
+            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={busy}>

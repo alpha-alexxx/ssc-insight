@@ -25,13 +25,11 @@ export function InsightCallout({
         className,
       )}
     >
-      <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-primary">
+      <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-primary">
         <PlainIcon name="sparkles" size={12} />
         {title}
-      </p>
-      <div className="text-[13px] leading-relaxed text-foreground">
-        {children}
       </div>
+      <div className="text-[13px] leading-relaxed text-foreground">{children}</div>
     </div>
   );
 }

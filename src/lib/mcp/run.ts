@@ -4,11 +4,7 @@ import { McpAuthError, requireWriteScope } from "./auth";
 import { gateWrite } from "./gate";
 import { stripConfirmation, type ConfirmationArgs } from "./input";
 import { fail, toToolError } from "./result";
-import type {
-  AnyToolDefinition,
-  ToolContext,
-  ToolResult,
-} from "./types";
+import type { AnyToolDefinition, ToolContext, ToolResult } from "./types";
 
 /**
  * One tool call, end to end: scope check → confirmation gate → handler →

@@ -17,14 +17,10 @@ const arg = (name, fallback) => {
   return i >= 0 ? args[i + 1] : fallback;
 };
 const url = arg("url", "http://127.0.0.1:3100/dashboard");
-const widths = arg("widths", "320,375,430,768,834,1024,1280,1440")
-  .split(",")
-  .map(Number);
+const widths = arg("widths", "320,375,430,768,834,1024,1280,1440").split(",").map(Number);
 const wait = Number(arg("wait", "4500"));
 
-const targets = await fetch("http://127.0.0.1:9222/json/list").then((r) =>
-  r.json(),
-);
+const targets = await fetch("http://127.0.0.1:9222/json/list").then((r) => r.json());
 const target = targets.find((item) => item.type === "page");
 if (!target) throw new Error("No CDP page target on :9222");
 

@@ -18,11 +18,7 @@ test("the backup layer never reads the credential table", () => {
   const backup = read("src/lib/backup.ts");
   const repository = read("src/lib/repository.ts");
   // Backups are assembled from attempts + settings only.
-  assert.equal(
-    /aiCredential/i.test(backup),
-    false,
-    "backup.ts must not mention AiCredential",
-  );
+  assert.equal(/aiCredential/i.test(backup), false, "backup.ts must not mention AiCredential");
   assert.equal(
     /aiCredential/i.test(repository),
     false,
@@ -48,10 +44,7 @@ test("the client-facing credential type cannot carry a plaintext key", () => {
 test("only the credential module marks its encryption output as server-only", () => {
   // crypto.ts is the guarded entry point; crypto-core.ts stays testable.
   assert.match(read("src/lib/ai/crypto.ts"), /server-only/);
-  assert.equal(
-    /^import "server-only"/m.test(read("src/lib/ai/crypto-core.ts")),
-    false,
-  );
+  assert.equal(/^import "server-only"/m.test(read("src/lib/ai/crypto-core.ts")), false);
 });
 
 test("AI routes resolve per-user config instead of reading env directly", () => {
@@ -62,11 +55,7 @@ test("AI routes resolve per-user config instead of reading env directly", () => 
     "src/app/api/ai/rewrite/route.ts",
   ]) {
     const source = read(route);
-    assert.match(
-      source,
-      /resolveAiConfig/,
-      `${route} must use the per-user resolver`,
-    );
+    assert.match(source, /resolveAiConfig/, `${route} must use the per-user resolver`);
     assert.equal(
       /aiConfig\(\)/.test(source),
       false,

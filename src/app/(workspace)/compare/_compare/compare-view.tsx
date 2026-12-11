@@ -6,10 +6,7 @@ import { Badge, type BadgeTone } from "@/components/badge";
 import { Alert } from "@/components/alert";
 import { SegmentedControl } from "@/components/segmented-control";
 import { CompareBars, type CompareBarsDatum } from "@/components/compare-bars";
-import {
-  ThresholdLine,
-  type ThresholdLineDatum,
-} from "@/components/threshold-line";
+import { ThresholdLine, type ThresholdLineDatum } from "@/components/threshold-line";
 import { AttemptPagination } from "@/components/attempt-pagination";
 import { MetricBand, MetricCell } from "@/components/metric-strip";
 import { scoreBarTone } from "@/components/attempt-display";
@@ -93,13 +90,7 @@ const SUBJECT_HUE: Record<string, string> = {
 /* ------------------------------------------------------------------ */
 
 /** The slot letter that ties a mock to its card, tray slot and table column. */
-function SlotBadge({
-  index,
-  className,
-}: {
-  index: number;
-  className?: string;
-}) {
+function SlotBadge({ index, className }: { index: number; className?: string }) {
   return (
     <span
       aria-hidden="true"
@@ -128,38 +119,24 @@ function DeltaBadge({
   const rising = value > 0;
   const improved = flat ? null : better === "up" ? rising : !rising;
   const tone: BadgeTone = flat ? "neutral" : improved ? "success" : "danger";
-  const text = flat
-    ? "No change"
-    : `${Math.round(Math.abs(value) * 10) / 10} ${unit}`;
+  const text = flat ? "No change" : `${Math.round(Math.abs(value) * 10) / 10} ${unit}`;
   return (
     <Badge
       tone={tone}
       size="sm"
       icon={
         flat ? undefined : (
-          <PlainIcon
-            name={rising ? "arrowUpRight" : "arrowDownRight"}
-            size={12}
-            aria-hidden
-          />
+          <PlainIcon name={rising ? "arrowUpRight" : "arrowDownRight"} size={12} aria-hidden />
         )
       }
-      aria-label={
-        flat ? "No change" : `${text} ${improved ? "(improved)" : "(worse)"}`
-      }
+      aria-label={flat ? "No change" : `${text} ${improved ? "(improved)" : "(worse)"}`}
     >
       {text}
     </Badge>
   );
 }
 
-function CardShell({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+function CardShell({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div
       className={cn(
@@ -184,13 +161,9 @@ function SectionHeading({
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
       <div className="min-w-0">
-        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">
-          {title}
-        </h2>
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">{title}</h2>
         {description && (
-          <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">
-            {description}
-          </p>
+          <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">{description}</p>
         )}
       </div>
       {action}
@@ -240,17 +213,12 @@ export const CompareView = memo(function CompareView({
   const refreshing = useSlowFlag(isFetching && !firstLoad);
   const [viewMode, setViewMode] = useState<CompareViewMode>("cards");
   const resultsRef = useRef<HTMLDivElement>(null);
-  const comparison = useMemo(
-    () => buildComparison(compared, reference),
-    [compared, reference],
-  );
+  const comparison = useMemo(() => buildComparison(compared, reference), [compared, reference]);
   const full = selected.length >= MAX_COMPARE;
 
   const jumpToResults = () =>
     resultsRef.current?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       block: "start",
     });
 
@@ -278,10 +246,7 @@ export const CompareView = memo(function CompareView({
             </div>
           </div>
           {refreshing && (
-            <span
-              role="status"
-              className="text-[11px] font-medium text-muted-foreground"
-            >
+            <span role="status" className="text-[11px] font-medium text-muted-foreground">
               Updating…
             </span>
           )}
@@ -325,10 +290,7 @@ export const CompareView = memo(function CompareView({
             ) : attempts.length ? (
               // A bounded, scrollable list from `lg` up keeps the read-out near
               // the selection; on phones the page itself scrolls.
-              <ScrollArea
-                className="lg:max-h-152"
-                viewportClassName="lg:max-h-[38rem]"
-              >
+              <ScrollArea className="lg:max-h-152" viewportClassName="lg:max-h-[38rem]">
                 {/* The masonry <ul> positions cards against its padding box,
                 so the horizontal padding lives on this wrapper. */}
                 <div
@@ -362,8 +324,7 @@ export const CompareView = memo(function CompareView({
                   No mocks match these filters.
                 </p>
                 <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-muted-foreground">
-                  Widen the platform, subject or date range to find the results
-                  you want to compare.
+                  Widen the platform, subject or date range to find the results you want to compare.
                 </p>
               </div>
             )}
@@ -418,10 +379,7 @@ function SelectionTray({
   return (
     <div className="mx-4 mb-4 rounded-xl bg-muted/50 p-3 shadow-[inset_0_0_0_1px_var(--border)] sm:mx-5">
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-        <p
-          className="text-[12.5px] font-medium text-foreground"
-          aria-live="polite"
-        >
+        <p className="text-[12.5px] font-medium text-foreground" aria-live="polite">
           {selectedCount === 0
             ? "No mocks selected"
             : `${selectedCount} of ${MAX_COMPARE} selected`}
@@ -444,9 +402,7 @@ function SelectionTray({
             size="xs"
             disabled={!ready}
             onClick={onJump}
-            icon={
-              <PlainIcon name="arrowRight" size={12} className="rotate-90" />
-            }
+            icon={<PlainIcon name="arrowRight" size={12} className="rotate-90" />}
           >
             View comparison
           </Button>
@@ -516,8 +472,8 @@ function ComparePlaceholder({ count }: { count: number }) {
         {count === 1 ? "One more to go." : "Pick two mocks to compare."}
       </p>
       <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed text-muted-foreground">
-        The read-out ranks every measure across your picks, charts the subject
-        shape, and uses percentages wherever the paper maxima differ.
+        The read-out ranks every measure across your picks, charts the subject shape, and uses
+        percentages wherever the paper maxima differ.
       </p>
       <ul className="mx-auto mt-6 grid max-w-2xl gap-2 text-left sm:grid-cols-3">
         {[
@@ -537,10 +493,7 @@ function ComparePlaceholder({ count }: { count: number }) {
             body: "Same hues, side by side.",
           },
         ].map((item) => (
-          <li
-            key={item.title}
-            className="flex items-start gap-2.5 rounded-xl bg-muted/50 p-3"
-          >
+          <li key={item.title} className="flex items-start gap-2.5 rounded-xl bg-muted/50 p-3">
             <PlainIcon
               name={item.icon as "target" | "trend" | "layers"}
               size={15}
@@ -548,9 +501,7 @@ function ComparePlaceholder({ count }: { count: number }) {
               className="mt-0.5 shrink-0"
             />
             <span className="min-w-0">
-              <span className="block text-[12.5px] font-medium text-foreground">
-                {item.title}
-              </span>
+              <span className="block text-[12.5px] font-medium text-foreground">{item.title}</span>
               <span className="block text-[11.5px] leading-snug text-muted-foreground">
                 {item.body}
               </span>
@@ -610,13 +561,9 @@ function comparable(t: ReturnType<typeof totals>): number {
   return t.maxScore ? (t.score / t.maxScore) * 100 : 0;
 }
 
-function buildComparison(
-  attempts: Attempt[],
-  reference?: CompareReference,
-): Comparison {
+function buildComparison(attempts: Attempt[], reference?: CompareReference): Comparison {
   const tt = attempts.map((a) => totals(a));
-  const sameMax =
-    attempts.length > 0 && tt.every((t) => t.maxScore === tt[0]!.maxScore);
+  const sameMax = attempts.length > 0 && tt.every((t) => t.maxScore === tt[0]!.maxScore);
   const pct = tt.map(comparable);
 
   const targetRows: (number | null)[] = attempts.map((a) => {
@@ -628,14 +575,9 @@ function buildComparison(
 
   // "Previous" is the attempt immediately before this one in attempt-date
   // order, so the delta describes real progression rather than column order.
-  const byDate = [...attempts].sort((a, b) =>
-    a.completedAt.localeCompare(b.completedAt),
-  );
+  const byDate = [...attempts].sort((a, b) => a.completedAt.localeCompare(b.completedAt));
   const previousIndex = attempts.length
-    ? Math.max(
-        0,
-        byDate.findIndex((a) => a.id === attempts[attempts.length - 1]!.id) - 1,
-      )
+    ? Math.max(0, byDate.findIndex((a) => a.id === attempts[attempts.length - 1]!.id) - 1)
     : 0;
 
   const rows: ComparisonRow[] = [
@@ -690,9 +632,7 @@ function buildComparison(
       key: "attempted",
       label: "Attempted",
       values: tt.map((t) => `${n(t.attempted)} / ${n(t.questions)}`),
-      numeric: tt.map((t) =>
-        t.questions ? (t.attempted / t.questions) * 100 : null,
-      ),
+      numeric: tt.map((t) => (t.questions ? (t.attempted / t.questions) * 100 : null)),
       unit: "pp",
       diffable: true,
     },
@@ -701,9 +641,7 @@ function buildComparison(
       label: "Left blank",
       hint: "Unattempted questions",
       values: tt.map((t) => n(t.unattempted)),
-      numeric: tt.map((t) =>
-        t.questions ? (t.unattempted / t.questions) * 100 : null,
-      ),
+      numeric: tt.map((t) => (t.questions ? (t.unattempted / t.questions) * 100 : null)),
       unit: "pp",
       diffable: true,
       better: "down",
@@ -722,14 +660,10 @@ function buildComparison(
       label: "Pace",
       hint: "Minutes per attempted question",
       values: tt.map((t) =>
-        t.attempted && t.timeSeconds != null
-          ? `${n(t.timeSeconds / 60 / t.attempted)} min`
-          : "—",
+        t.attempted && t.timeSeconds != null ? `${n(t.timeSeconds / 60 / t.attempted)} min` : "—",
       ),
       numeric: tt.map((t) =>
-        t.attempted && t.timeSeconds != null
-          ? t.timeSeconds / 60 / t.attempted
-          : null,
+        t.attempted && t.timeSeconds != null ? t.timeSeconds / 60 / t.attempted : null,
       ),
       unit: "min",
       diffable: true,
@@ -739,9 +673,7 @@ function buildComparison(
       key: "percentile",
       label: "Reported percentile",
       hint: "Only shown when the result sheet reported one",
-      values: attempts.map((a) =>
-        a.percentile == null ? "—" : `${n(a.percentile)}%`,
-      ),
+      values: attempts.map((a) => (a.percentile == null ? "—" : `${n(a.percentile)}%`)),
       numeric: attempts.map((a) => a.percentile ?? null),
       unit: "pp",
       diffable: false,
@@ -785,9 +717,7 @@ function buildComparison(
           qualifying: row.qualifying,
         };
       });
-      const present = values.filter(
-        (v): v is NonNullable<(typeof values)[number]> => v != null,
-      );
+      const present = values.filter((v): v is NonNullable<(typeof values)[number]> => v != null);
       if (!present.length) return null;
       return {
         id,
@@ -818,16 +748,11 @@ function buildComparison(
  * compared (a qualifying Section III is a gate, not a score). */
 function buildSectionRows(attempts: Attempt[]) {
   const perAttempt = attempts.map((attempt) => {
-    const sections: readonly PatternSection[] = sectionsForAttempt(
-      attempt.examId,
-      attempt.tierId,
-    );
+    const sections: readonly PatternSection[] = sectionsForAttempt(attempt.examId, attempt.tierId);
     return sections
       .filter((section) => !section.qualifying)
       .flatMap((section) => {
-        const children = attempt.subjects.filter((s) =>
-          section.subjectIds.includes(s.subjectId),
-        );
+        const children = attempt.subjects.filter((s) => section.subjectIds.includes(s.subjectId));
         if (children.length !== section.subjectIds.length) return [];
         const stats = children.map((s) => subjectStats(s, attempt.marking));
         const maxScore = stats.reduce((sum, s) => sum + s.maxScore, 0);
@@ -879,8 +804,7 @@ function ComparisonResults({
   const barData = useMemo(() => buildBarData(comparison), [comparison]);
   const average = reference?.averagePercentage ?? null;
   const hasThreshold = average != null && attempts.length >= 2;
-  const chartCols =
-    barData.length && hasThreshold ? "xl:grid-cols-2" : "xl:grid-cols-1";
+  const chartCols = barData.length && hasThreshold ? "xl:grid-cols-2" : "xl:grid-cols-1";
 
   const cards = (
     <div className="space-y-5">
@@ -890,12 +814,7 @@ function ComparisonResults({
         </h3>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18.5rem),1fr))] gap-3">
           {rows.map((row) => (
-            <MetricCompareCard
-              key={row.key}
-              row={row}
-              attempts={attempts}
-              sameMax={sameMax}
-            />
+            <MetricCompareCard key={row.key} row={row} attempts={attempts} sameMax={sameMax} />
           ))}
         </div>
       </div>
@@ -970,9 +889,7 @@ function ComparisonResults({
               format={{ maximumFractionDigits: 1 }}
             />
           )}
-          {hasThreshold && (
-            <AverageThreshold attempts={attempts} average={average} />
-          )}
+          {hasThreshold && <AverageThreshold attempts={attempts} average={average} />}
         </div>
       )}
 
@@ -1011,13 +928,7 @@ function ComparisonResults({
                   label: row.label,
                   hint: row.hint,
                   cells: attempts.map((_, i) => row.values[i]),
-                  change: (
-                    <ChangeCell
-                      row={row}
-                      firstIndex={0}
-                      secondIndex={attempts.length - 1}
-                    />
-                  ),
+                  change: <ChangeCell row={row} firstIndex={0} secondIndex={attempts.length - 1} />,
                 }))}
               />
               <LedgerTable
@@ -1030,10 +941,7 @@ function ComparisonResults({
                   hint: row.qualifying ? "Qualifying" : undefined,
                   cells: row.values.map((value) =>
                     value == null ? (
-                      <span
-                        key="none"
-                        className="text-xs text-muted-foreground"
-                      >
+                      <span key="none" className="text-xs text-muted-foreground">
                         Not in this mock
                       </span>
                     ) : (
@@ -1068,9 +976,7 @@ function ComparisonResults({
                   rows={sectionRows.map((row) => ({
                     key: row.id,
                     label: row.label,
-                    cells: row.values.map((value) =>
-                      value == null ? "—" : `${n(value)}%`,
-                    ),
+                    cells: row.values.map((value) => (value == null ? "—" : `${n(value)}%`)),
                   }))}
                 />
               )}
@@ -1101,8 +1007,7 @@ function HeadCard({
     index === 0
       ? null
       : {
-          tone:
-            diff > 0.05 ? "is-up" : diff < -0.05 ? "is-down" : "is-flat",
+          tone: diff > 0.05 ? "is-up" : diff < -0.05 ? "is-down" : "is-flat",
           label: `${diff > 0 ? "+" : ""}${n(diff, 1)} pp`,
         };
   return (
@@ -1142,9 +1047,7 @@ function leaderOf(row: ComparisonRow, sameMax: boolean): number | null {
   if (row.key === "score" && !sameMax) return null;
   const present = row.numeric
     .map((value, index) => ({ value, index }))
-    .filter(
-      (entry): entry is { value: number; index: number } => entry.value != null,
-    );
+    .filter((entry): entry is { value: number; index: number } => entry.value != null);
   if (present.length < 2) return null;
   if (present.every((entry) => entry.value === present[0]!.value)) return null;
   const down = row.better === "down";
@@ -1165,10 +1068,7 @@ function MetricCompareCard({
 }) {
   const leader = leaderOf(row, sameMax);
   const bars = BAR_KEYS.has(row.key) && !(row.key === "score" && !sameMax);
-  const max = Math.max(
-    ...row.numeric.map((value) => (value == null ? 0 : Math.abs(value))),
-    0,
-  );
+  const max = Math.max(...row.numeric.map((value) => (value == null ? 0 : Math.abs(value))), 0);
   const first = row.numeric[0];
   const last = row.numeric[attempts.length - 1];
   const showChange = row.diffable && first != null && last != null;
@@ -1176,14 +1076,9 @@ function MetricCompareCard({
   return (
     <CardShell className="flex min-w-0 flex-col p-4">
       <div className="flex items-baseline justify-between gap-2">
-        <h4 className="text-[12.5px] font-semibold text-foreground">
-          {row.label}
-        </h4>
+        <h4 className="text-[12.5px] font-semibold text-foreground">{row.label}</h4>
         {row.hint && (
-          <span
-            className="truncate text-[10.5px] text-muted-foreground"
-            title={row.hint}
-          >
+          <span className="truncate text-[10.5px] text-muted-foreground" title={row.hint}>
             {row.hint}
           </span>
         )}
@@ -1193,9 +1088,7 @@ function MetricCompareCard({
           const value = row.numeric[i];
           const isLeader = leader === i;
           const width =
-            bars && value != null && max > 0
-              ? Math.max(3, (Math.abs(value) / max) * 100)
-              : 0;
+            bars && value != null && max > 0 ? Math.max(3, (Math.abs(value) / max) * 100) : 0;
           return (
             <li key={attempt.id} className="min-w-0">
               <div className="flex items-center gap-2">
@@ -1246,11 +1139,7 @@ function MetricCompareCard({
           <span className="text-[11px] text-muted-foreground">
             Change {slotOf(0)} → {slotOf(attempts.length - 1)}
           </span>
-          <ChangeCell
-            row={row}
-            firstIndex={0}
-            secondIndex={attempts.length - 1}
-          />
+          <ChangeCell row={row} firstIndex={0} secondIndex={attempts.length - 1} />
         </div>
       )}
     </CardShell>
@@ -1268,15 +1157,11 @@ function SubjectCompareCard({
   const present = row.values
     .map((value, index) => ({ value, index }))
     .filter(
-      (
-        entry,
-      ): entry is { value: NonNullable<typeof entry.value>; index: number } =>
+      (entry): entry is { value: NonNullable<typeof entry.value>; index: number } =>
         entry.value != null,
     );
   const top =
-    present.length > 1
-      ? Math.max(...present.map((entry) => entry.value.percentage))
-      : null;
+    present.length > 1 ? Math.max(...present.map((entry) => entry.value.percentage)) : null;
   return (
     <CardShell className="min-w-0 p-4">
       <div className="flex items-center gap-2">
@@ -1313,9 +1198,7 @@ function SubjectCompareCard({
                 <span
                   className={cn(
                     "shrink-0 text-[13px] font-semibold tabular-nums",
-                    top != null && value.percentage === top
-                      ? "text-success"
-                      : "text-foreground",
+                    top != null && value.percentage === top ? "text-success" : "text-foreground",
                   )}
                 >
                   {n(value.percentage)}%
@@ -1334,11 +1217,8 @@ function SubjectCompareCard({
                   />
                 </div>
                 <p className="mt-1 text-[11px] tabular-nums text-muted-foreground">
-                  {n(value.score)} / {n(value.maxScore)} · {n(value.attempted)}{" "}
-                  attempted ·{" "}
-                  {value.accuracy == null
-                    ? "—"
-                    : `${n(value.accuracy)}% accuracy`}
+                  {n(value.score)} / {n(value.maxScore)} · {n(value.attempted)} attempted ·{" "}
+                  {value.accuracy == null ? "—" : `${n(value.accuracy)}% accuracy`}
                 </p>
               </>
             )}
@@ -1360,9 +1240,7 @@ function SectionCompareCard({
   const top = present.length > 1 ? Math.max(...present) : null;
   return (
     <CardShell className="min-w-0 p-4">
-      <h4 className="text-[12.5px] font-semibold text-foreground">
-        {row.label}
-      </h4>
+      <h4 className="text-[12.5px] font-semibold text-foreground">{row.label}</h4>
       <ul className="mt-3 space-y-3">
         {row.values.map((value, i) => (
           <li key={attempts[i]!.id} className="min-w-0">
@@ -1449,8 +1327,7 @@ function LedgerTable({
                         {attempt.name}
                       </span>
                       <span className="block truncate text-[11px] font-normal text-muted-foreground">
-                        {typeName(attempt.type)} ·{" "}
-                        {dateLabel(attempt.completedAt)}
+                        {typeName(attempt.type)} · {dateLabel(attempt.completedAt)}
                       </span>
                     </span>
                   </span>
@@ -1468,10 +1345,7 @@ function LedgerTable({
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr
-                key={row.key}
-                className="border-b border-border last:border-b-0"
-              >
+              <tr key={row.key} className="border-b border-border last:border-b-0">
                 <th
                   scope="row"
                   className="sticky left-0 z-1 bg-card px-5 py-2.5 text-left text-xs font-medium text-foreground"
@@ -1484,10 +1358,7 @@ function LedgerTable({
                   )}
                 </th>
                 {row.cells.map((cell, i) => (
-                  <td
-                    key={attempts[i]!.id}
-                    className="px-3 py-2.5 text-[13px] text-foreground"
-                  >
+                  <td key={attempts[i]!.id} className="px-3 py-2.5 text-[13px] text-foreground">
                     {cell}
                   </td>
                 ))}
@@ -1526,13 +1397,7 @@ function buildBarData(comparison: Comparison): CompareBarsDatum[] {
 
 /** ThresholdLine over the selected mocks' percentages, seeded at the
  * filtered average; the line drags so any cut-off can be tested. */
-function AverageThreshold({
-  attempts,
-  average,
-}: {
-  attempts: Attempt[];
-  average: number | null;
-}) {
+function AverageThreshold({ attempts, average }: { attempts: Attempt[]; average: number | null }) {
   const [line, setLine] = useState<number | null>(null);
   if (average == null || attempts.length < 2) return null;
 
@@ -1569,12 +1434,10 @@ function ChangeCell({
 }) {
   // Two-way compares first vs second; a wider selection compares the FIRST
   // and LAST columns, which is the overall movement across the comparison.
-  if (!row.diffable)
-    return <span className="text-xs text-muted-foreground">—</span>;
+  if (!row.diffable) return <span className="text-xs text-muted-foreground">—</span>;
   const a = row.numeric[firstIndex];
   const b = row.numeric[secondIndex];
-  if (a == null || b == null)
-    return <span className="text-xs text-muted-foreground">—</span>;
+  if (a == null || b == null) return <span className="text-xs text-muted-foreground">—</span>;
   const value = row.unit === "s" ? (b - a) / 60 : b - a;
   const unit = row.unit === "s" ? "min" : row.unit;
   return <DeltaBadge value={value} unit={unit} better={row.better ?? "up"} />;

@@ -6,15 +6,8 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import {
-  authFailureCopy,
-  EmailAuthError,
-  signUpEmail,
-} from "@/lib/auth/email-client";
-import {
-  registerEmailSchema,
-  type RegisterEmailValues,
-} from "@/lib/auth/email-schemas";
+import { authFailureCopy, EmailAuthError, signUpEmail } from "@/lib/auth/email-client";
+import { registerEmailSchema, type RegisterEmailValues } from "@/lib/auth/email-schemas";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
@@ -98,22 +91,14 @@ export function SignUpForm() {
   }
 
   return (
-    <Afterglow
-      ref={setGlow}
-      colors={colors}
-      className="flex w-full flex-1 flex-col"
-    >
+    <Afterglow ref={setGlow} colors={colors} className="flex w-full flex-1 flex-col">
       <div className="flex w-full flex-1 flex-col justify-center gap-6 rounded-[16px] p-5 sm:p-9">
         <AnimatePresence mode="wait" initial={false}>
           <StepPanel key={done ? "done" : "form"}>
             {done ? (
               <SuccessPanel
                 title="Workspace created"
-                description={
-                  <>
-                    {done.email} is ready. Opening your dashboard…
-                  </>
-                }
+                description={<>{done.email} is ready. Opening your dashboard…</>}
                 footnote="It starts empty by design — the first mock is yours to log."
               />
             ) : (
@@ -150,10 +135,7 @@ export function SignUpForm() {
                       } catch (error) {
                         setFormError(
                           error instanceof EmailAuthError
-                            ? authFailureCopy(
-                                error.reason,
-                                error.retryAfterSeconds,
-                              )
+                            ? authFailureCopy(error.reason, error.retryAfterSeconds)
                             : "Could not create the account. Please retry.",
                         );
                       }
@@ -197,9 +179,8 @@ export function SignUpForm() {
                       Create account
                     </Button>
                     <p className="text-center text-[13px] leading-relaxed text-muted-foreground">
-                      A new email account starts empty. Your existing Google
-                      workspace stays a separate account — move data between
-                      them with a backup file.
+                      A new email account starts empty. Your existing Google workspace stays a
+                      separate account — move data between them with a backup file.
                     </p>
                   </form>
 

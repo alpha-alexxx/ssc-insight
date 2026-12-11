@@ -4,7 +4,13 @@ import { Button } from "@/components/button";
 import { DropdownMenu } from "@/components/dropdown-menu";
 import { Checkbox } from "@/components/checkbox";
 import { PlainIcon } from "@/components/icon";
-import { ProgressRule, STATUS_META, StatusDot, statusOf, type PersonalTaskDisplayStatus } from "@/components/shared/plan/plan-shared";
+import {
+  ProgressRule,
+  STATUS_META,
+  StatusDot,
+  statusOf,
+  type PersonalTaskDisplayStatus,
+} from "@/components/shared/plan/plan-shared";
 import { addIsoDays } from "@/lib/plan/view-model";
 import { linkHost } from "@/lib/plan/view-model";
 import { shortDate } from "@/lib/format";

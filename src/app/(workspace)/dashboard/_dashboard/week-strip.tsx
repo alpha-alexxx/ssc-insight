@@ -195,10 +195,7 @@ function EmptyCell({ date }: { date: string }) {
 
 function DoneDot({ className = "" }: { className?: string }) {
   return (
-    <span
-      aria-hidden="true"
-      className={`size-2.5 shrink-0 rounded-full border ${className}`}
-    />
+    <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full border ${className}`} />
   );
 }
 

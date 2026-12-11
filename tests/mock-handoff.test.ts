@@ -25,10 +25,7 @@ import {
  */
 
 /** A window-like global the module's `safeStorage()` can find. */
-function withStorage<T>(
-  storage: Storage | null,
-  run: () => T,
-): T {
+function withStorage<T>(storage: Storage | null, run: () => T): T {
   const scope = globalThis as { window?: unknown };
   const previous = scope.window;
   scope.window = storage ? { localStorage: storage } : undefined;
@@ -96,11 +93,7 @@ test("a valid hand-off survives a read, so a re-mount can still apply it", () =>
 
     assert.ok(readMockHandoff(), "the first read sees it");
     assert.ok(readMockHandoff(), "a second mount still sees it");
-    assert.equal(
-      map.has(MOCK_HANDOFF_KEY),
-      true,
-      "only a merge may clear it",
-    );
+    assert.equal(map.has(MOCK_HANDOFF_KEY), true, "only a merge may clear it");
 
     clearMockHandoff();
     assert.equal(readMockHandoff(), null, "after the merge it is gone");
@@ -123,10 +116,7 @@ test("a stale hand-off is rejected and removed", () => {
   const { storage, map } = fakeStorage();
   withStorage(storage, () => {
     const savedAt = Date.now() - MOCK_HANDOFF_TTL_MS - 1000;
-    map.set(
-      MOCK_HANDOFF_KEY,
-      JSON.stringify({ version: 1, savedAt, values: { name: "Old" } }),
-    );
+    map.set(MOCK_HANDOFF_KEY, JSON.stringify({ version: 1, savedAt, values: { name: "Old" } }));
     assert.equal(readMockHandoff(), null, "an expired hand-off is not applied");
     assert.equal(map.has(MOCK_HANDOFF_KEY), false, "and it self-heals");
   });
@@ -160,10 +150,7 @@ test("corrupt JSON never throws and never survives", () => {
 test("a record with no values object is rejected", () => {
   const { storage, map } = fakeStorage();
   withStorage(storage, () => {
-    map.set(
-      MOCK_HANDOFF_KEY,
-      JSON.stringify({ version: 1, savedAt: Date.now() }),
-    );
+    map.set(MOCK_HANDOFF_KEY, JSON.stringify({ version: 1, savedAt: Date.now() }));
     assert.equal(readMockHandoff(), null);
     assert.equal(map.has(MOCK_HANDOFF_KEY), false);
   });

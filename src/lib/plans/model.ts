@@ -26,7 +26,11 @@ export type PlanKind = (typeof PLAN_KINDS)[number];
 
 export const PLAN_KIND_META: Record<
   PlanKind,
-  { label: string; short: string; icon: "report" | "book" | "target" | "refresh" | "layers" | "file" }
+  {
+    label: string;
+    short: string;
+    icon: "report" | "book" | "target" | "refresh" | "layers" | "file";
+  }
 > = {
   mock: { label: "Mock test", short: "Mock", icon: "report" },
   sectional: { label: "Sectional", short: "Sectional", icon: "book" },
@@ -160,8 +164,7 @@ export function comparePlanItems(
   if (a.date !== b.date) return a.date.localeCompare(b.date);
   const aMinute = a.startMinute;
   const bMinute = b.startMinute;
-  if (aMinute != null && bMinute != null && aMinute !== bMinute)
-    return aMinute - bMinute;
+  if (aMinute != null && bMinute != null && aMinute !== bMinute) return aMinute - bMinute;
   if (aMinute != null && bMinute == null) return -1;
   if (aMinute == null && bMinute != null) return 1;
   return a.title.localeCompare(b.title);
@@ -174,9 +177,7 @@ export function sortPlanItems<T extends Pick<PlanItemView, "startMinute" | "titl
 }
 
 /** Items grouped by IST date, each group in the canonical in-day order. */
-export function groupPlanItemsByDate(
-  items: readonly PlanItemView[],
-): Map<string, PlanItemView[]> {
+export function groupPlanItemsByDate(items: readonly PlanItemView[]): Map<string, PlanItemView[]> {
   const byDate = new Map<string, PlanItemView[]>();
   for (const item of sortPlanItems(items)) {
     const bucket = byDate.get(item.date);
@@ -252,9 +253,7 @@ export function partitionNewItems(
   existing: readonly Pick<PlanItemView, "date" | "title">[],
   incoming: readonly { date: string; title: string }[],
 ): { fresh: number[]; duplicates: number[] } {
-  const seen = new Set(
-    existing.map((item) => `${item.date}|${foldTitle(item.title)}`),
-  );
+  const seen = new Set(existing.map((item) => `${item.date}|${foldTitle(item.title)}`));
   const fresh: number[] = [];
   const duplicates: number[] = [];
   incoming.forEach((item, index) => {

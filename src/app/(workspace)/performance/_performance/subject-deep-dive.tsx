@@ -31,13 +31,7 @@ const CHART_H = 172;
 const PAD = { l: 34, r: 14, t: 14, b: 22 };
 
 const accuracyTone = (accuracy: number | null): BadgeTone =>
-  accuracy == null
-    ? "neutral"
-    : accuracy >= 80
-      ? "success"
-      : accuracy >= 65
-        ? "warning"
-        : "danger";
+  accuracy == null ? "neutral" : accuracy >= 80 ? "success" : accuracy >= 65 ? "warning" : "danger";
 
 export function SubjectDeepDive({ analytics }: { analytics: Analytics }) {
   const subjects = analytics.deepDive ?? [];
@@ -62,18 +56,12 @@ export function SubjectDeepDive({ analytics }: { analytics: Analytics }) {
 
 /** Column spans (in a 6-track xl grid / 2-track sm grid) that leave no gaps. */
 function spanFor(index: number, count: number): string {
-  const smSpan =
-    count % 2 === 1 && index === count - 1 ? "sm:col-span-2" : "sm:col-span-1";
+  const smSpan = count % 2 === 1 && index === count - 1 ? "sm:col-span-2" : "sm:col-span-1";
   const rem = count % 3;
   const lastRowStart = count - (rem === 0 ? 3 : rem);
   const inLastRow = index >= lastRowStart;
   const perRow = inLastRow ? (rem === 0 ? 3 : rem) : 3;
-  const xlSpan =
-    perRow === 3
-      ? "xl:col-span-2"
-      : perRow === 2
-        ? "xl:col-span-3"
-        : "xl:col-span-6";
+  const xlSpan = perRow === 3 ? "xl:col-span-2" : perRow === 2 ? "xl:col-span-3" : "xl:col-span-6";
   return `${smSpan} ${xlSpan}`;
 }
 
@@ -95,9 +83,7 @@ function DeepDiveCards({ subjects }: { subjects: DeepDiveSubject[] }) {
               isOpen ? "" : "shadow-[inset_0_0_0_1px_var(--border)]",
             )}
             style={
-              isOpen
-                ? { boxShadow: `inset 0 0 0 1.5px ${subjectColor(subject.id)}` }
-                : undefined
+              isOpen ? { boxShadow: `inset 0 0 0 1.5px ${subjectColor(subject.id)}` } : undefined
             }
           >
             <button
@@ -121,20 +107,15 @@ function DeepDiveCards({ subjects }: { subjects: DeepDiveSubject[] }) {
                     {subject.name}
                   </span>
                   <span className="shrink-0 text-lg font-semibold leading-none tabular-nums text-foreground">
-                    {subject.percentage == null
-                      ? "—"
-                      : `${n(subject.percentage)}%`}
+                    {subject.percentage == null ? "—" : `${n(subject.percentage)}%`}
                   </span>
                 </span>
                 <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground tabular-nums">
                   <span>
-                    {subject.count} result{subject.count === 1 ? "" : "s"} in
-                    view
+                    {subject.count} result{subject.count === 1 ? "" : "s"} in view
                   </span>
                   <Badge tone={accuracyTone(subject.accuracy)} size="sm">
-                    {subject.accuracy == null
-                      ? "no accuracy"
-                      : `${n(subject.accuracy)}% accuracy`}
+                    {subject.accuracy == null ? "no accuracy" : `${n(subject.accuracy)}% accuracy`}
                   </Badge>
                 </span>
                 <span className="mt-2 block h-11">
@@ -199,9 +180,7 @@ function SubjectLineChart({ subject }: { subject: DeepDiveSubject }) {
   const innerH = CHART_H - PAD.t - PAD.b;
   const scale = width / svgWidth;
   const xAt = (i: number) =>
-    points.length > 1
-      ? PAD.l + (i / (points.length - 1)) * innerW
-      : PAD.l + innerW / 2;
+    points.length > 1 ? PAD.l + (i / (points.length - 1)) * innerW : PAD.l + innerW / 2;
   const yAt = (v: number) => PAD.t + innerH * (1 - (v - min) / span);
 
   const stroke = subjectColor(subject.id);
@@ -222,9 +201,7 @@ function SubjectLineChart({ subject }: { subject: DeepDiveSubject }) {
             const viewBoxX = x * scale;
             const inner = Math.min(Math.max(viewBoxX - PAD.l, 0), innerW);
             const index =
-              points.length > 1
-                ? Math.round((inner / innerW) * (points.length - 1))
-                : 0;
+              points.length > 1 ? Math.round((inner / innerW) * (points.length - 1)) : 0;
             setHoverIndex(index);
           }}
           onPointerLeave={() => setHoverIndex(null)}
@@ -256,10 +233,7 @@ function SubjectLineChart({ subject }: { subject: DeepDiveSubject }) {
           })}
           <motion.path
             d={smoothPath(
-              points.map(
-                (point, i) =>
-                  [xAt(i), yAt(point.percentage)] as [number, number],
-              ),
+              points.map((point, i) => [xAt(i), yAt(point.percentage)] as [number, number]),
             )}
             fill="none"
             stroke={stroke}
@@ -283,11 +257,7 @@ function SubjectLineChart({ subject }: { subject: DeepDiveSubject }) {
               vectorEffect="non-scaling-stroke"
             />
           ))}
-          <text
-            x={PAD.l}
-            y={CHART_H - 6}
-            className="tabular-nums fill-muted-foreground text-[9px]"
-          >
+          <text x={PAD.l} y={CHART_H - 6} className="tabular-nums fill-muted-foreground text-[9px]">
             {shortDate(points[0]!.date)}
           </text>
           {points.length > 1 ? (
@@ -311,9 +281,8 @@ function SubjectLineChart({ subject }: { subject: DeepDiveSubject }) {
             {points[hoverIndex].name}
           </p>
           <p className="tabular-nums text-[11px] text-muted-foreground">
-            {shortDate(points[hoverIndex].date)} ·{" "}
-            {n(points[hoverIndex].percentage)}% · {n(points[hoverIndex].score)}/
-            {n(points[hoverIndex].maxScore)}
+            {shortDate(points[hoverIndex].date)} · {n(points[hoverIndex].percentage)}% ·{" "}
+            {n(points[hoverIndex].score)}/{n(points[hoverIndex].maxScore)}
           </p>
         </div>
       ) : null}

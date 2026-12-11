@@ -39,17 +39,16 @@ test("the toast server snapshot is a hoisted identifier, not an inline literal",
 
 test("that identifier resolves to one module-level empty array", () => {
   // e.g.  const NO_TOASTS: ToastData[] = [];  const getNone = () => NO_TOASTS;
-  const hoisted = /const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*\[\s*\]/.exec(
-    toastSource,
-  );
+  const hoisted = /const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*\[\s*\]/.exec(toastSource);
   assert.ok(
     hoisted,
     "a module-level empty array constant must exist to serve as the server snapshot",
   );
 
-  const getterName = /useSyncExternalStore\(\s*subscribe\s*,\s*[A-Za-z_$][\w$]*\s*,\s*([A-Za-z_$][\w$]*)\s*\)/.exec(
-    toastSource,
-  )?.[1];
+  const getterName =
+    /useSyncExternalStore\(\s*subscribe\s*,\s*[A-Za-z_$][\w$]*\s*,\s*([A-Za-z_$][\w$]*)\s*\)/.exec(
+      toastSource,
+    )?.[1];
   assert.ok(getterName, "the server snapshot getter should be a named identifier");
 
   const getter = new RegExp(

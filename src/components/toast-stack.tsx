@@ -2,7 +2,12 @@
 
 import * as React from "react";
 import { TextMorph } from "./text-morph";
-import { createSpring, projectInertia, rubberBand, useInteractionReducedMotion } from "./ui-interaction-motion";
+import {
+  createSpring,
+  projectInertia,
+  rubberBand,
+  useInteractionReducedMotion,
+} from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * TOAST STACK: notifications with continuous squircle craft
@@ -22,7 +27,8 @@ import { createSpring, projectInertia, rubberBand, useInteractionReducedMotion }
  * ───────────────────────────────────────────────────────── */
 
 export type ToastType = "default" | "success" | "error" | "warning" | "info" | "loading";
-export type ToastPosition = "bottom-right" | "bottom-center" | "bottom-left" | "top-right" | "top-center" | "top-left";
+export type ToastPosition =
+  "bottom-right" | "bottom-center" | "bottom-left" | "top-right" | "top-center" | "top-left";
 
 export interface ToastAction {
   label: string;
@@ -74,7 +80,12 @@ function toRadians(degrees: number) {
   return (degrees * Math.PI) / 180;
 }
 
-export function squirclePath(width: number, height: number, radius: number, smoothing = 0.9): string {
+export function squirclePath(
+  width: number,
+  height: number,
+  radius: number,
+  smoothing = 0.9,
+): string {
   if (width <= 0 || height <= 0) return "";
   const maxRadius = Math.min(width, height) / 2;
   const cornerRadius = Math.min(radius, maxRadius);
@@ -156,7 +167,8 @@ function upsert(title: React.ReactNode, options: ToastOptions = {}): string {
     id,
     title,
     type,
-    duration: options.duration ?? existing?.duration ?? (type === "loading" ? Infinity : DEFAULT_DURATION),
+    duration:
+      options.duration ?? existing?.duration ?? (type === "loading" ? Infinity : DEFAULT_DURATION),
     dismissible: options.dismissible ?? existing?.dismissible ?? true,
     version: (existing?.version ?? 0) + 1,
     dismissed: false,
@@ -170,27 +182,45 @@ export function toast(title: React.ReactNode, options?: ToastOptions) {
   return upsert(title, options);
 }
 
-toast.success = (title: React.ReactNode, options?: Omit<ToastOptions, "type">) => upsert(title, { ...options, type: "success" });
-toast.error = (title: React.ReactNode, options?: Omit<ToastOptions, "type">) => upsert(title, { ...options, type: "error" });
-toast.warning = (title: React.ReactNode, options?: Omit<ToastOptions, "type">) => upsert(title, { ...options, type: "warning" });
-toast.info = (title: React.ReactNode, options?: Omit<ToastOptions, "type">) => upsert(title, { ...options, type: "info" });
-toast.loading = (title: React.ReactNode, options?: Omit<ToastOptions, "type">) => upsert(title, { ...options, type: "loading" });
+toast.success = (title: React.ReactNode, options?: Omit<ToastOptions, "type">) =>
+  upsert(title, { ...options, type: "success" });
+toast.error = (title: React.ReactNode, options?: Omit<ToastOptions, "type">) =>
+  upsert(title, { ...options, type: "error" });
+toast.warning = (title: React.ReactNode, options?: Omit<ToastOptions, "type">) =>
+  upsert(title, { ...options, type: "warning" });
+toast.info = (title: React.ReactNode, options?: Omit<ToastOptions, "type">) =>
+  upsert(title, { ...options, type: "info" });
+toast.loading = (title: React.ReactNode, options?: Omit<ToastOptions, "type">) =>
+  upsert(title, { ...options, type: "loading" });
 
 /** Update only a live notification; a dismissed upload must stay dismissed. */
-toast.update = (id: string, title: React.ReactNode, options: Omit<ToastOptions, "id"> = {}): boolean => {
+toast.update = (
+  id: string,
+  title: React.ReactNode,
+  options: Omit<ToastOptions, "id"> = {},
+): boolean => {
   const existing = toasts.find((item) => item.id === id && !item.dismissed);
   if (!existing) return false;
   const settling = existing.type === "loading" && options.type && options.type !== "loading";
-  upsert(title, { ...options, id, duration: options.duration ?? (settling ? DEFAULT_DURATION : existing.duration) });
+  upsert(title, {
+    ...options,
+    id,
+    duration: options.duration ?? (settling ? DEFAULT_DURATION : existing.duration),
+  });
   return true;
 };
 
 toast.promise = <T,>(
   task: Promise<T> | (() => Promise<T>),
   messages: ToastPromiseMessages<T>,
-  options: ToastOptions = {}
+  options: ToastOptions = {},
 ) => {
-  const id = upsert(messages.loading, { ...options, type: "loading", description: messages.description, duration: Infinity });
+  const id = upsert(messages.loading, {
+    ...options,
+    type: "loading",
+    description: messages.description,
+    duration: Infinity,
+  });
   const pending = typeof task === "function" ? task() : task;
   pending
     .then((data) =>
@@ -199,7 +229,7 @@ toast.promise = <T,>(
         id,
         type: "success",
         duration: options.duration,
-      })
+      }),
     )
     .catch((error) =>
       upsert(typeof messages.error === "function" ? messages.error(error) : messages.error, {
@@ -207,7 +237,7 @@ toast.promise = <T,>(
         id,
         type: "error",
         duration: options.duration,
-      })
+      }),
     );
   return pending;
 };
@@ -254,7 +284,12 @@ function Stroke({ d, delay, reduced }: { d: string; delay: number; reduced: bool
   const ref = React.useRef<SVGPathElement>(null);
   React.useLayoutEffect(() => {
     if (reduced) return;
-    ref.current?.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: DRAW_MS, delay: DRAW_DELAY_MS + delay, easing: "ease-out", fill: "backwards" });
+    ref.current?.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+      duration: DRAW_MS,
+      delay: DRAW_DELAY_MS + delay,
+      easing: "ease-out",
+      fill: "backwards",
+    });
   }, [delay, reduced]);
   return <path ref={ref} d={d} pathLength={1} strokeDasharray={reduced ? undefined : 1} />;
 }
@@ -262,7 +297,14 @@ function Stroke({ d, delay, reduced }: { d: string; delay: number; reduced: bool
 function Glyph({ type, reduced, delay }: { type: ToastType; reduced: boolean; delay: number }) {
   if (type === "loading") {
     return (
-      <svg viewBox="0 0 24 24" className="size-[18px] animate-spin motion-reduce:animate-none" fill="none" stroke="currentColor" strokeWidth={2.75} strokeLinecap="round">
+      <svg
+        viewBox="0 0 24 24"
+        className="size-[18px] animate-spin motion-reduce:animate-none"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.75}
+        strokeLinecap="round"
+      >
         <circle cx="12" cy="12" r="8" strokeOpacity={0.25} />
         <path d="M12 4a8 8 0 0 1 8 8" />
       </svg>
@@ -270,7 +312,15 @@ function Glyph({ type, reduced, delay }: { type: ToastType; reduced: boolean; de
   }
 
   return (
-    <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      className="size-[18px]"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       {type === "success" && <Stroke d="M6 12.5l4 4 8-9" delay={delay} reduced={reduced} />}
       {type === "error" && (
         <>
@@ -295,7 +345,17 @@ function Glyph({ type, reduced, delay }: { type: ToastType; reduced: boolean; de
 }
 
 /** One glyph inside the tile: it pops in on a spring after `delay` ms. */
-function GlyphSlot({ type, delay, reduced, ref }: { type: ToastType; delay: number; reduced: boolean; ref?: React.Ref<HTMLSpanElement> }) {
+function GlyphSlot({
+  type,
+  delay,
+  reduced,
+  ref,
+}: {
+  type: ToastType;
+  delay: number;
+  reduced: boolean;
+  ref?: React.Ref<HTMLSpanElement>;
+}) {
   const own = React.useRef<HTMLSpanElement>(null);
   React.useImperativeHandle(ref, () => own.current as HTMLSpanElement);
   React.useLayoutEffect(() => {
@@ -358,8 +418,21 @@ function ToastIcon({ type }: { type: Exclude<ToastType, "default"> }) {
       const now = window.setTimeout(() => setShown(type), 0);
       return () => window.clearTimeout(now);
     }
-    slotRef.current?.animate([{ transform: "scale(1)", opacity: 1 }, { transform: "scale(0.5)", opacity: 0 }], { duration: LEAVE_MS, easing: "ease-in", fill: "forwards" });
-    tileRef.current?.animate([{ transform: "scale(1)" }, { transform: "scale(1.08)", offset: 0.4 }, { transform: "scale(1)" }], { duration: BUMP_MS, delay: LEAVE_MS, easing: "ease-out" });
+    slotRef.current?.animate(
+      [
+        { transform: "scale(1)", opacity: 1 },
+        { transform: "scale(0.5)", opacity: 0 },
+      ],
+      { duration: LEAVE_MS, easing: "ease-in", fill: "forwards" },
+    );
+    tileRef.current?.animate(
+      [
+        { transform: "scale(1)" },
+        { transform: "scale(1.08)", offset: 0.4 },
+        { transform: "scale(1)" },
+      ],
+      { duration: BUMP_MS, delay: LEAVE_MS, easing: "ease-out" },
+    );
     const timer = window.setTimeout(() => setShown(type), LEAVE_MS);
     return () => window.clearTimeout(timer);
   }, [type, shown, reduced]);
@@ -420,7 +493,9 @@ function ToastCard({
   React.useEffect(() => {
     if (mounted) return;
     let inner = 0;
-    const outer = requestAnimationFrame(() => (inner = requestAnimationFrame(() => setMounted(true))));
+    const outer = requestAnimationFrame(
+      () => (inner = requestAnimationFrame(() => setMounted(true))),
+    );
     return () => {
       cancelAnimationFrame(outer);
       cancelAnimationFrame(inner);
@@ -432,7 +507,11 @@ function ToastCard({
     if (!el) return;
     const measure = () => {
       onHeight(data.id, el.offsetHeight);
-      setBoxSize((prev) => (prev.width === el.offsetWidth && prev.height === el.offsetHeight ? prev : { width: el.offsetWidth, height: el.offsetHeight }));
+      setBoxSize((prev) =>
+        prev.width === el.offsetWidth && prev.height === el.offsetHeight
+          ? prev
+          : { width: el.offsetWidth, height: el.offsetHeight },
+      );
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -470,7 +549,7 @@ function ToastCard({
           { transform: "translateX(2px)" },
           { transform: "none" },
         ],
-        { duration: 400, easing: "ease-out" }
+        { duration: 400, easing: "ease-out" },
       );
     }
     lastType.current = data.type;
@@ -483,7 +562,11 @@ function ToastCard({
   const x = leaving ? exitX || 0 : drag.x;
   const opacity = !mounted || leaving || hiddenBehind ? 0 : 1;
   const transform = `translate3d(${x}px, ${y}px, 0) scale(${leaving && !exitX ? scale * 0.95 : scale})`;
-  const cardHeight = height ? (!expanded && index > 0 && frontHeight ? frontHeight : height) : undefined;
+  const cardHeight = height
+    ? !expanded && index > 0 && frontHeight
+      ? frontHeight
+      : height
+    : undefined;
 
   // Kinetic swipe-to-dismiss handlers with rational rubber-banding
   const onPointerDown = (e: React.PointerEvent) => {
@@ -510,7 +593,11 @@ function ToastCard({
     start.current = null;
     const projected = projectInertia(dx, velocity, 0.12);
 
-    if (Math.abs(projected) > 80 || Math.abs(dx) > 100 || (Math.abs(velocity) > 0.45 && Math.abs(dx) > 20)) {
+    if (
+      Math.abs(projected) > 80 ||
+      Math.abs(dx) > 100 ||
+      (Math.abs(velocity) > 0.45 && Math.abs(dx) > 20)
+    ) {
       setExitX(Math.sign(dx || velocity) * ((ref.current?.offsetWidth ?? 360) + 50));
       toast.dismiss(data.id);
     }
@@ -518,7 +605,10 @@ function ToastCard({
   };
 
   // Squircle continuous path for card
-  const outline = boxSize.width > 0 && boxSize.height > 0 ? squirclePath(boxSize.width, boxSize.height, CARD_RADIUS, 1) : null;
+  const outline =
+    boxSize.width > 0 && boxSize.height > 0
+      ? squirclePath(boxSize.width, boxSize.height, CARD_RADIUS, 1)
+      : null;
 
   return (
     <li
@@ -565,8 +655,18 @@ function ToastCard({
         >
           {/* Concentric squircle 1px hairline border & specular highlight */}
           {outline ? (
-            <svg aria-hidden="true" width={boxSize.width} height={boxSize.height} className="pointer-events-none absolute inset-0">
-              <path d={outline} fill="none" strokeWidth={2} className="stroke-border/75 dark:stroke-white/10" />
+            <svg
+              aria-hidden="true"
+              width={boxSize.width}
+              height={boxSize.height}
+              className="pointer-events-none absolute inset-0"
+            >
+              <path
+                d={outline}
+                fill="none"
+                strokeWidth={2}
+                className="stroke-border/75 dark:stroke-white/10"
+              />
             </svg>
           ) : (
             <div className="pointer-events-none absolute inset-0 rounded-[21px] shadow-[inset_0_0_0_1px_var(--border)]" />
@@ -575,14 +675,27 @@ function ToastCard({
           {/* Toast Content */}
           <div
             className="flex min-w-0 flex-1 items-center gap-3 pr-8 transition-opacity duration-300 group-data-[expanded=false]/toast:group-data-[front=false]/toast:opacity-0 motion-reduce:transition-none"
-            style={{ opacity: !expanded && index > 0 ? 0 : 1, transition: reduced ? "none" : `opacity 260ms ${EASE}` }}
+            style={{
+              opacity: !expanded && index > 0 ? 0 : 1,
+              transition: reduced ? "none" : `opacity 260ms ${EASE}`,
+            }}
           >
             {data.type !== "default" && <ToastIcon type={data.type} />}
-            <div className={`flex min-h-9 min-w-0 flex-1 flex-col justify-center ${data.type === "default" ? "pl-1.5" : ""}`}>
+            <div
+              className={`flex min-h-9 min-w-0 flex-1 flex-col justify-center ${data.type === "default" ? "pl-1.5" : ""}`}
+            >
               <div className="text-[13.5px] font-semibold leading-5 tracking-[-0.01em] text-foreground">
-                {typeof data.title === "string" ? <TextMorph animateWidth={false}>{data.title}</TextMorph> : data.title}
+                {typeof data.title === "string" ? (
+                  <TextMorph animateWidth={false}>{data.title}</TextMorph>
+                ) : (
+                  data.title
+                )}
               </div>
-              {data.description && <div className="mt-0.5 text-[12.5px] font-medium leading-[18px] text-muted-foreground">{data.description}</div>}
+              {data.description && (
+                <div className="mt-0.5 text-[12.5px] font-medium leading-[18px] text-muted-foreground">
+                  {data.description}
+                </div>
+              )}
             </div>
             {data.action && (
               <button
@@ -607,7 +720,13 @@ function ToastCard({
               className={`cursor-pointer absolute right-2.5 top-2.5 flex size-6 items-center justify-center rounded-full text-muted-foreground ${data.closeButtonVisibility === "always" ? "opacity-100" : "opacity-0"} transition-[opacity,color,background-color] duration-200 hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover/toast:opacity-100 [@media(hover:none)]:opacity-100 ${FOCUS}`}
             >
               <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3">
-                <path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                <path
+                  d="M3 3l6 6M9 3l-6 6"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
               </svg>
             </button>
           )}
@@ -628,7 +747,14 @@ export interface ToasterProps extends React.HTMLAttributes<HTMLElement> {
   gap?: number;
 }
 
-export function Toaster({ position = "bottom-right", visible = 3, hotkey = "t", gap = GAP, className = "", ...props }: ToasterProps) {
+export function Toaster({
+  position = "bottom-right",
+  visible = 3,
+  hotkey = "t",
+  gap = GAP,
+  className = "",
+  ...props
+}: ToasterProps) {
   const reduced = useInteractionReducedMotion();
   const list = React.useSyncExternalStore(subscribe, getToasts, getNone);
   const [heights, setHeights] = React.useState<Record<string, number>>({});
@@ -651,7 +777,7 @@ export function Toaster({ position = "bottom-right", visible = 3, hotkey = "t", 
         delete next[id];
         return next;
       }),
-    []
+    [],
   );
 
   React.useEffect(() => {
@@ -682,7 +808,7 @@ export function Toaster({ position = "bottom-right", visible = 3, hotkey = "t", 
 
   const shown = list.filter((t) => !t.dismissed);
   const front = shown[0];
-  const frontHeight = front ? heights[front.id] ?? 0 : 0;
+  const frontHeight = front ? (heights[front.id] ?? 0) : 0;
 
   const offsets: Record<string, number> = {};
   let acc = 0;
@@ -690,7 +816,9 @@ export function Toaster({ position = "bottom-right", visible = 3, hotkey = "t", 
     offsets[t.id] = acc;
     if (!t.dismissed) acc += (heights[t.id] ?? 0) + gap;
   }
-  const stackHeight = expanded ? Math.max(0, acc - gap) : frontHeight + Math.min(shown.length - 1, visible - 1) * PEEK;
+  const stackHeight = expanded
+    ? Math.max(0, acc - gap)
+    : frontHeight + Math.min(shown.length - 1, visible - 1) * PEEK;
 
   return (
     <section
@@ -716,7 +844,12 @@ export function Toaster({ position = "bottom-right", visible = 3, hotkey = "t", 
         style={{ height: stackHeight, transition: reduced ? "none" : `height 420ms ${EASE}` }}
       >
         {list.map((t) => {
-          const index = t.dismissed ? Math.max(0, shown.findIndex((s) => s.id === t.id)) : shown.indexOf(t);
+          const index = t.dismissed
+            ? Math.max(
+                0,
+                shown.findIndex((s) => s.id === t.id),
+              )
+            : shown.indexOf(t);
           return (
             <ToastCard
               key={t.id}

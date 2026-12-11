@@ -57,3 +57,17 @@ tool-results/
 /test-results
 /.zcode
 /.dsh-plugin
+
+# sandbox-only artifacts: npm is canonical (package-lock.json), and skills/ is
+# harness-synced assistant content — installs are recorded in skills-lock.json
+bun.lock
+/skills
+
+# husky internals (hook files themselves are committed)
+.husky/_/
+
+# sandbox agent runtime state
+.superpowers/
+
+*storybook.log
+storybook-static

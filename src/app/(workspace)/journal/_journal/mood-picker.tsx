@@ -53,13 +53,8 @@ export function MoodPicker({
                 aria-hidden="true"
                 className={styles.emoji}
                 style={{
-                  transform:
-                    value === mood.id
-                      ? "translateY(-1px) scale(1.08)"
-                      : undefined,
-                  transition: reduced
-                    ? "none"
-                    : "transform 180ms cubic-bezier(.16,1,.3,1)",
+                  transform: value === mood.id ? "translateY(-1px) scale(1.08)" : undefined,
+                  transition: reduced ? "none" : "transform 180ms cubic-bezier(.16,1,.3,1)",
                 }}
               >
                 {mood.emoji}

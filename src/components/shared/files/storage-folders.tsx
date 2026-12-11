@@ -25,8 +25,7 @@ import { FOLDER_TINT } from "./kind-tint";
  * drag and neither can a keyboard-only user.
  */
 
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 
 export type FolderCrumb = { id: string; name: string; parentId: string | null };
 
@@ -58,11 +57,7 @@ export function FolderBreadcrumb({
             current={path.length === 0}
             onClick={() => onNavigate(null)}
             over={over === "root"}
-            onDragOver={
-              onDropFiles && !disabled
-                ? () => setOver("root")
-                : undefined
-            }
+            onDragOver={onDropFiles && !disabled ? () => setOver("root") : undefined}
             onDragLeave={() => setOver(null)}
             onDrop={
               onDropFiles && !disabled
@@ -76,19 +71,13 @@ export function FolderBreadcrumb({
         </li>
         {path.map((crumb, index) => (
           <li key={crumb.id} className="flex min-w-0 items-center gap-1">
-            <Icon
-              name="chevronRight"
-              size={11}
-              className="shrink-0 text-muted-foreground/50"
-            />
+            <Icon name="chevronRight" size={11} className="shrink-0 text-muted-foreground/50" />
             <CrumbButton
               label={crumb.name}
               current={index === path.length - 1}
               onClick={() => onNavigate(crumb.id)}
               over={over === crumb.id}
-              onDragOver={
-                onDropFiles && !disabled ? () => setOver(crumb.id) : undefined
-              }
+              onDragOver={onDropFiles && !disabled ? () => setOver(crumb.id) : undefined}
               onDragLeave={() => setOver(null)}
               onDrop={
                 onDropFiles && !disabled
@@ -279,9 +268,7 @@ export function FolderCard({
           >
             {folder.name}
           </span>
-          <span className="block truncate text-[11.5px] text-muted-foreground">
-            {subtitle}
-          </span>
+          <span className="block truncate text-[11.5px] text-muted-foreground">{subtitle}</span>
         </span>
       </button>
       {onRename || onDelete || onMove ? (
@@ -473,8 +460,9 @@ export function MoveToDialog({
         for (const child of byParent.get(id) ?? []) queue.push(child.id);
       }
     }
-    const out: { id: string | null; name: string; depth: number; blocked: boolean }[] =
-      [{ id: null, name: "No folder (library root)", depth: 0, blocked: false }];
+    const out: { id: string | null; name: string; depth: number; blocked: boolean }[] = [
+      { id: null, name: "No folder (library root)", depth: 0, blocked: false },
+    ];
     const walk = (parentId: string | null, depth: number) => {
       for (const folder of (byParent.get(parentId) ?? []).sort((a, b) =>
         a.name.localeCompare(b.name),
@@ -503,11 +491,7 @@ export function MoveToDialog({
         if (event.target === dialog.current) onOpenChange(false);
       }}
     >
-      <div
-        aria-hidden="true"
-        className={SCRIM}
-        onClick={() => onOpenChange(false)}
-      />
+      <div aria-hidden="true" className={SCRIM} onClick={() => onOpenChange(false)} />
       <div
         data-modal-panel=""
         tabIndex={-1}
@@ -521,9 +505,7 @@ export function MoveToDialog({
       >
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-[14px] font-medium text-foreground">{title}</h2>
-          <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">
-            {movingLabel}
-          </p>
+          <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">{movingLabel}</p>
         </div>
         <ul className="min-h-0 flex-1 overflow-y-auto p-1.5" role="list">
           {rows.map((row) => (
@@ -555,12 +537,7 @@ export function MoveToDialog({
           ))}
         </ul>
         <div className="flex justify-end border-t border-border px-3 py-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => onOpenChange(false)}
-          >
+          <Button type="button" size="sm" variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
         </div>
@@ -595,9 +572,7 @@ export function ConfirmFolderDelete({
     folder.folderCount > 0
       ? `${folder.folderCount} folder${folder.folderCount === 1 ? "" : "s"}`
       : null,
-    folder.fileCount > 0
-      ? `${folder.fileCount} file${folder.fileCount === 1 ? "" : "s"}`
-      : null,
+    folder.fileCount > 0 ? `${folder.fileCount} file${folder.fileCount === 1 ? "" : "s"}` : null,
   ].filter(Boolean);
 
   return (
@@ -622,13 +597,8 @@ export function ConfirmFolderDelete({
           transition: "opacity 180ms ease-out, transform 200ms cubic-bezier(0.16,1,0.3,1)",
         }}
       >
-        <h2 className="text-[14.5px] font-medium text-foreground">
-          Delete “{folder.name}”?
-        </h2>
-        <p
-          id="folder-delete-body"
-          className="text-[12.5px] leading-relaxed text-muted-foreground"
-        >
+        <h2 className="text-[14.5px] font-medium text-foreground">Delete “{folder.name}”?</h2>
+        <p id="folder-delete-body" className="text-[12.5px] leading-relaxed text-muted-foreground">
           {parts.length > 0
             ? `This folder and its ${parts.join(" and ")} move to Trash for 15 days. Undo puts the folder back with its files inside.`
             : "This empty folder moves to Trash for 15 days. Undo brings it back."}
@@ -637,12 +607,7 @@ export function ConfirmFolderDelete({
           <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="destructive"
-            onClick={() => onConfirm(folder)}
-          >
+          <Button type="button" size="sm" variant="destructive" onClick={() => onConfirm(folder)}>
             Delete folder
           </Button>
         </div>

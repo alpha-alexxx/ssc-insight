@@ -17,7 +17,10 @@ import { EASE_OUT, EASE_THROW, useInteractionReducedMotion } from "./ui-interact
  * Space and screen readers all work as they always do.
  * ───────────────────────────────────────────────────────── */
 
-export interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "size" | "checked" | "defaultChecked"> {
+export interface CheckboxProps extends Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  "type" | "size" | "checked" | "defaultChecked"
+> {
   checked?: boolean | "mixed";
   defaultChecked?: boolean;
   onCheckedChange?: (checked: boolean) => void;
@@ -56,7 +59,8 @@ export function Checkbox({
   }, [mixed]);
 
   const box = size === "sm" ? "size-3.5 rounded-[4px]" : "size-4 rounded-[5px]";
-  const t = (ms: number, delay = 0, ease = EASE_OUT) => (reduced ? "none" : `${ms}ms ${ease} ${delay}ms`);
+  const t = (ms: number, delay = 0, ease = EASE_OUT) =>
+    reduced ? "none" : `${ms}ms ${ease} ${delay}ms`;
 
   return (
     <label
@@ -90,9 +94,19 @@ export function Checkbox({
         >
           <span
             className="absolute inset-0 rounded-[inherit] bg-primary"
-            style={{ transform: on || mixed ? "scale(1)" : "scale(0.4)", opacity: on || mixed ? 1 : 0, transition: reduced ? "none" : `transform ${t(320, 0, EASE_THROW)}, opacity ${t(160)}` }}
+            style={{
+              transform: on || mixed ? "scale(1)" : "scale(0.4)",
+              opacity: on || mixed ? 1 : 0,
+              transition: reduced
+                ? "none"
+                : `transform ${t(320, 0, EASE_THROW)}, opacity ${t(160)}`,
+            }}
           />
-          <svg viewBox="0 0 16 16" fill="none" className="absolute inset-0 size-full text-primary-foreground">
+          <svg
+            viewBox="0 0 16 16"
+            fill="none"
+            className="absolute inset-0 size-full text-primary-foreground"
+          >
             {/* The tick draws on the way in and retracts on the way out. */}
             <path
               d="M4 8.4 6.8 11 12 5.2"
@@ -102,22 +116,33 @@ export function Checkbox({
               strokeLinejoin="round"
               pathLength={1}
               strokeDasharray={1}
-              style={{ strokeDashoffset: on ? 0 : 1, transition: reduced ? "none" : `stroke-dashoffset ${on ? t(300, 90) : t(160)}` }}
+              style={{
+                strokeDashoffset: on ? 0 : 1,
+                transition: reduced ? "none" : `stroke-dashoffset ${on ? t(300, 90) : t(160)}`,
+              }}
             />
             <path
               d="M4.5 8h7"
               stroke="currentColor"
               strokeWidth="2"
               strokeLinecap="round"
-              style={{ transform: mixed ? "scaleX(1)" : "scaleX(0)", transformOrigin: "8px 8px", transition: reduced ? "none" : `transform ${t(260, mixed ? 60 : 0)}` }}
+              style={{
+                transform: mixed ? "scaleX(1)" : "scaleX(0)",
+                transformOrigin: "8px 8px",
+                transition: reduced ? "none" : `transform ${t(260, mixed ? 60 : 0)}`,
+              }}
             />
           </svg>
         </span>
       </span>
       {(label || description) && (
         <span className="flex min-w-0 flex-col gap-0.5">
-          {label && <span className="text-[13.5px] font-medium leading-5 text-foreground">{label}</span>}
-          {description && <span className="text-[12.5px] leading-snug text-muted-foreground">{description}</span>}
+          {label && (
+            <span className="text-[13.5px] font-medium leading-5 text-foreground">{label}</span>
+          )}
+          {description && (
+            <span className="text-[12.5px] leading-snug text-muted-foreground">{description}</span>
+          )}
         </span>
       )}
     </label>

@@ -5,8 +5,8 @@ import { durationSeconds } from "@/lib/mock-entry";
 function formatParts(value: number | null | undefined): string[] {
   return value == null
     ? ["", "", ""]
-    : [Math.floor(value / 3600), Math.floor(value / 60) % 60, value % 60].map(
-        (n) => String(n).padStart(2, "0"),
+    : [Math.floor(value / 3600), Math.floor(value / 60) % 60, value % 60].map((n) =>
+        String(n).padStart(2, "0"),
       );
 }
 
@@ -57,10 +57,7 @@ export function DurationInput({
               value={parts[index]}
               onChange={(e) => change(index, e.target.value)}
               onBlur={() =>
-                change(
-                  index,
-                  parts[index] === "" ? "00" : parts[index].padStart(2, "0"),
-                )
+                change(index, parts[index] === "" ? "00" : parts[index].padStart(2, "0"))
               }
             />
           </div>

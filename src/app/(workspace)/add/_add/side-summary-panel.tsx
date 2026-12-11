@@ -69,15 +69,7 @@ function ScoreRing({
   );
 }
 
-function MiniStat({
-  label,
-  value,
-  sub,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-}) {
+function MiniStat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -121,9 +113,7 @@ function SubjectMini({
           {subject.questions - subject.correct - subject.incorrect}u
         </p>
       </div>
-      {qualifying && (
-        <span className="shrink-0 text-[10px] text-muted-foreground">sep.</span>
-      )}
+      {qualifying && <span className="shrink-0 text-[10px] text-muted-foreground">sep.</span>}
     </div>
   );
 }
@@ -138,7 +128,13 @@ function SummaryBody({
 }: {
   values: AttemptInput;
   shape: PatternShape;
-  stats: { score: number; maxScore: number; accuracy: number | null; attempted: number; unattempted: number };
+  stats: {
+    score: number;
+    maxScore: number;
+    accuracy: number | null;
+    attempted: number;
+    unattempted: number;
+  };
   overallTimeSeconds: number;
   includesQualifying: boolean;
   qualifyingSubject: (typeof shape.subjects)[number] | undefined;
@@ -154,10 +150,7 @@ function SummaryBody({
     <div className="space-y-4">
       {/* Core metrics */}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-b border-border pb-4">
-        <MiniStat
-          label="Score"
-          value={`${formatNumber(stats.score)} / ${stats.maxScore}`}
-        />
+        <MiniStat label="Score" value={`${formatNumber(stats.score)} / ${stats.maxScore}`} />
         <MiniStat
           label="Accuracy"
           value={stats.accuracy == null ? "—" : `${formatNumber(stats.accuracy, 2)}%`}
@@ -212,10 +205,7 @@ function SummaryBody({
         <div>
           <dt className="text-muted-foreground">Unattempted</dt>
           <dd className="mt-0.5 text-sm font-medium tabular-nums text-muted-foreground">
-            {values.subjects.reduce(
-              (sum, s) => sum + s.questions - s.correct - s.incorrect,
-              0,
-            )}
+            {values.subjects.reduce((sum, s) => sum + s.questions - s.correct - s.incorrect, 0)}
           </dd>
         </div>
         <div>
@@ -244,7 +234,13 @@ export function SideSummaryPanel({
 }: {
   values: AttemptInput;
   shape: PatternShape;
-  stats: { score: number; maxScore: number; accuracy: number | null; attempted: number; unattempted: number };
+  stats: {
+    score: number;
+    maxScore: number;
+    accuracy: number | null;
+    attempted: number;
+    unattempted: number;
+  };
   overallTimeSeconds: number;
   includesQualifying: boolean;
   qualifyingSubject: (typeof shape.subjects)[number] | undefined;
@@ -270,9 +266,7 @@ export function SideSummaryPanel({
       >
         <div className="border-l-2 border-l-[var(--accent)] py-1 pl-5">
           <h3 className="font-serif text-lg text-foreground">Live summary</h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Updates as you type
-          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">Updates as you type</p>
           <div className="mt-4">{body}</div>
         </div>
       </aside>
@@ -288,9 +282,7 @@ export function SideSummaryPanel({
         >
           <PlainIcon name="list" size={16} />
           Summary
-          <span className="tabular-nums">
-            {formatNumber(stats.score)}
-          </span>
+          <span className="tabular-nums">{formatNumber(stats.score)}</span>
         </button>
         <Sheet
           open={open}

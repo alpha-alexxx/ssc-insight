@@ -1,15 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import type { OverType, Theme } from "overtype";
-import {
-  Bold,
-  Italic,
-  List,
-  ListOrdered,
-  Quote,
-  Code,
-  Heading2,
-} from "lucide-react";
+import { PlainIcon } from "@/components/icon";
 import { Button } from "@/components/button";
 const theme: Theme = {
   name: "journal",
@@ -132,19 +124,14 @@ export function JournalWriting({
         editor.textarea.addEventListener("compositionstart", startComposition);
         editor.textarea.addEventListener("compositionend", endComposition);
         cleanupComposition = () => {
-          editor.textarea.removeEventListener(
-            "compositionstart",
-            startComposition,
-          );
+          editor.textarea.removeEventListener("compositionstart", startComposition);
           editor.textarea.removeEventListener("compositionend", endComposition);
         };
         observer = new ResizeObserver(() => {
           cancelAnimationFrame(frame);
           frame = requestAnimationFrame(() => {
             if (editor.textarea.clientWidth)
-              editor.textarea.dispatchEvent(
-                new Event("input", { bubbles: true }),
-              );
+              editor.textarea.dispatchEvent(new Event("input", { bubbles: true }));
           });
         });
         observer.observe(host.current);
@@ -178,9 +165,7 @@ export function JournalWriting({
           : "var(--font-body)";
     instance.current.textarea.style.fontFamily = family;
     host.current
-      ?.querySelectorAll<HTMLElement>(
-        ".overtype-preview, .overtype-placeholder",
-      )
+      ?.querySelectorAll<HTMLElement>(".overtype-preview, .overtype-placeholder")
       .forEach((el) => (el.style.fontFamily = family));
     const textarea = instance.current.textarea;
     const frame = requestAnimationFrame(() =>
@@ -194,11 +179,7 @@ export function JournalWriting({
     const start = t.selectionStart,
       end = t.selectionEnd;
     const next =
-      value.slice(0, start) +
-      before +
-      value.slice(start, end) +
-      after +
-      value.slice(end);
+      value.slice(0, start) + before + value.slice(start, end) + after + value.slice(end);
     if (next.length > 20000) return;
     onChange(next);
     requestAnimationFrame(() => {
@@ -213,15 +194,16 @@ export function JournalWriting({
         aria-label="Journal formatting"
         className="flex min-w-0 flex-wrap items-center gap-0.5 border-y border-border bg-card px-2 py-1.5 @min-[640px]/journal:px-4"
       >
-        {[
-          [Bold, "Bold", "**", "**"],
-          [Italic, "Italic", "_", "_"],
-          [Heading2, "Heading", "\n## ", ""],
-          [List, "Bulleted list", "\n- ", ""],
-          [ListOrdered, "Numbered list", "\n1. ", ""],
-          [Quote, "Quote", "\n> ", ""],
-        ].map(([Icon, label, before, after]) => {
-          const Glyph = Icon as typeof Bold;
+        {(
+          [
+            ["bold", "Bold", "**", "**"],
+            ["italic", "Italic", "_", "_"],
+            ["heading2", "Heading", "\n## ", ""],
+            ["list", "Bulleted list", "\n- ", ""],
+            ["listOrdered", "Numbered list", "\n1. ", ""],
+            ["quote", "Quote", "\n> ", ""],
+          ] as const
+        ).map(([glyphName, label, before, after]) => {
           return (
             <Button
               key={label as string}
@@ -233,7 +215,7 @@ export function JournalWriting({
               disabled={!ready || disabled}
               onClick={() => format(before as string, after as string)}
             >
-              <Glyph size={15} />
+              <PlainIcon name={glyphName} size={15} />
             </Button>
           );
         })}
@@ -249,7 +231,7 @@ export function JournalWriting({
             setSource(!source);
           }}
         >
-          <Code size={15} />
+          <PlainIcon name="code" size={15} />
         </Button>
         <select
           aria-label="Reading typeface"
@@ -263,9 +245,7 @@ export function JournalWriting({
         </select>
       </div>
       <div className="relative min-h-96 px-5 py-7 @min-[640px]/journal:px-10 [&_.overtype-container]:!min-w-0 [&_.overtype-wrapper]:!min-w-0 [&_textarea]:!caret-primary [&_textarea]:!selection:bg-accent [&_.overtype-preview]:!break-words">
-        {!failed && (
-          <div ref={host} aria-busy={!ready} className="min-h-96 min-w-0" />
-        )}
+        {!failed && <div ref={host} aria-busy={!ready} className="min-h-96 min-w-0" />}
         {failed && (
           <textarea
             aria-label="Journal entry"
@@ -278,10 +258,7 @@ export function JournalWriting({
           />
         )}
         {!ready && !failed && (
-          <p
-            className="absolute left-5 top-7 text-sm text-muted-foreground"
-            role="status"
-          >
+          <p className="absolute left-5 top-7 text-sm text-muted-foreground" role="status">
             Preparing your writing space…
           </p>
         )}

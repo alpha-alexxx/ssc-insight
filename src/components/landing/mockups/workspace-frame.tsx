@@ -25,22 +25,12 @@ const RESULTS: { label: string; icon: IconName }[] = [
   { label: "Compare mocks", icon: "compare" },
 ];
 
-function NavItem({
-  label,
-  icon,
-  active,
-}: {
-  label: string;
-  icon: IconName;
-  active?: boolean;
-}) {
+function NavItem({ label, icon, active }: { label: string; icon: IconName; active?: boolean }) {
   return (
     <div
       className={cn(
         "flex items-center gap-[0.55em] rounded-full px-[0.6em] py-[0.42em] text-[0.9em]",
-        active
-          ? "bg-primary font-medium text-primary-foreground"
-          : "text-muted-foreground",
+        active ? "bg-primary font-medium text-primary-foreground" : "text-muted-foreground",
       )}
     >
       <PlainIcon name={icon} size={14} tone="current" />
@@ -65,9 +55,7 @@ export function MockSidebar({ active }: { active: string }) {
           <NavItem key={item.label} {...item} active={item.label === active} />
         ))}
       </div>
-      <p className={cn(MOCK_LABEL, "mt-[0.9em] px-[0.6em] pb-[0.35em]")}>
-        Results
-      </p>
+      <p className={cn(MOCK_LABEL, "mt-[0.9em] px-[0.6em] pb-[0.35em]")}>Results</p>
       <div className="flex flex-col gap-[0.1em]">
         {RESULTS.map((item) => (
           <NavItem key={item.label} {...item} active={item.label === active} />
@@ -88,13 +76,7 @@ export function MockSidebar({ active }: { active: string }) {
   );
 }
 
-export function MockTopBar({
-  view,
-  actions,
-}: {
-  view: string;
-  actions?: ReactNode;
-}) {
+export function MockTopBar({ view, actions }: { view: string; actions?: ReactNode }) {
   return (
     <div className="flex h-[2.8em] items-center gap-[0.8em] border-b border-border bg-card px-[1em]">
       <div className="flex min-w-0 items-center gap-[0.45em]">
@@ -105,9 +87,7 @@ export function MockTopBar({
         </span>
         <span className={cn(MOCK_LABEL, "truncate")}>Workspace</span>
         <span className="text-muted-foreground">›</span>
-        <span className="truncate text-[0.9em] font-medium text-foreground">
-          {view}
-        </span>
+        <span className="truncate text-[0.9em] font-medium text-foreground">{view}</span>
       </div>
       <div className="ml-auto flex items-center gap-[0.6em]">
         <span className="hidden items-center gap-[0.35em] rounded-full px-[0.5em] py-[0.2em] text-[0.8em] text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] @[520px]:flex">
@@ -144,20 +124,12 @@ export function MockPageHead({
     <div className="border-b border-border px-[1.1em] pb-[0.7em] pt-[1.1em]">
       <div className="flex flex-wrap items-start justify-between gap-[0.6em]">
         <div className="min-w-0">
-          <h3 className="text-[1.75em] font-[450] tracking-[-0.03em] text-foreground">
-            {title}
-          </h3>
+          <h3 className="text-[1.75em] font-[450] tracking-[-0.03em] text-foreground">{title}</h3>
           {subtitle ? (
-            <p className="mt-[0.2em] text-[0.85em] text-muted-foreground">
-              {subtitle}
-            </p>
+            <p className="mt-[0.2em] text-[0.85em] text-muted-foreground">{subtitle}</p>
           ) : null}
         </div>
-        {actions ? (
-          <div className="flex shrink-0 items-center gap-[0.4em]">
-            {actions}
-          </div>
-        ) : null}
+        {actions ? <div className="flex shrink-0 items-center gap-[0.4em]">{actions}</div> : null}
       </div>
       {meta ? <p className={cn(MOCK_LABEL, "mt-[0.55em]")}>{meta}</p> : null}
     </div>
@@ -180,34 +152,19 @@ export function MockPanel({
   bodyClassName?: string;
 }) {
   return (
-    <section
-      className={cn(
-        "rounded-xl bg-card shadow-[inset_0_0_0_1px_var(--border)]",
-        className,
-      )}
-    >
+    <section className={cn("rounded-xl bg-card shadow-[inset_0_0_0_1px_var(--border)]", className)}>
       {title ? (
         <div className="flex items-start justify-between gap-[0.6em] px-[0.9em] pb-[0.4em] pt-[0.75em]">
           <div className="min-w-0">
             <h4 className="text-[1.1em] font-[450] text-foreground">{title}</h4>
             {description ? (
-              <p className="mt-[0.15em] text-[0.78em] text-muted-foreground">
-                {description}
-              </p>
+              <p className="mt-[0.15em] text-[0.78em] text-muted-foreground">{description}</p>
             ) : null}
           </div>
-          {action ? (
-            <div className="shrink-0 text-[0.8em]">{action}</div>
-          ) : null}
+          {action ? <div className="shrink-0 text-[0.8em]">{action}</div> : null}
         </div>
       ) : null}
-      <div
-        className={cn(
-          "px-[0.9em] pb-[0.9em]",
-          !title && "pt-[0.9em]",
-          bodyClassName,
-        )}
-      >
+      <div className={cn("px-[0.9em] pb-[0.9em]", !title && "pt-[0.9em]", bodyClassName)}>
         {children}
       </div>
     </section>

@@ -46,7 +46,10 @@ ws.on("message", (raw) => {
     }
   }
   if (message.method === "Network.loadingFailed") {
-    logs.push({ type: "network-fail", text: `${message.params.errorText} ${message.params.requestId}` });
+    logs.push({
+      type: "network-fail",
+      text: `${message.params.errorText} ${message.params.requestId}`,
+    });
   }
 });
 

@@ -163,7 +163,23 @@ void main() {
   }
 }`;
 
-const UNIFORMS = ["uSize", "uPix", "uRadius", "uCenter", "uR0", "uRmax", "uBand", "uTime", "uFront", "uTotal", "uLight", "uSeed", "uWarm", "uMid", "uCool"] as const;
+const UNIFORMS = [
+  "uSize",
+  "uPix",
+  "uRadius",
+  "uCenter",
+  "uR0",
+  "uRmax",
+  "uBand",
+  "uTime",
+  "uFront",
+  "uTotal",
+  "uLight",
+  "uSeed",
+  "uWarm",
+  "uMid",
+  "uCool",
+] as const;
 type UniformName = (typeof UNIFORMS)[number];
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string) {
@@ -180,7 +196,14 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string) {
 
 /** A renderer on this canvas, or null where WebGL 2 isn't available (the element still blurs and glints). */
 export function createAfterglowRenderer(canvas: HTMLCanvasElement): AfterglowRenderer | null {
-  const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false });
+  const gl = canvas.getContext("webgl2", {
+    alpha: true,
+    premultipliedAlpha: true,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    preserveDrawingBuffer: false,
+  });
   if (!gl) return null;
   const vs = compile(gl, gl.VERTEX_SHADER, VERT);
   const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
@@ -195,7 +218,9 @@ export function createAfterglowRenderer(canvas: HTMLCanvasElement): AfterglowRen
     gl.deleteProgram(program);
     return null;
   }
-  const loc = Object.fromEntries(UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)])) as Record<UniformName, WebGLUniformLocation | null>;
+  const loc = Object.fromEntries(
+    UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)]),
+  ) as Record<UniformName, WebGLUniformLocation | null>;
 
   return {
     draw(f) {

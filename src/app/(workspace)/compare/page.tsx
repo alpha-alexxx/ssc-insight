@@ -15,6 +15,9 @@ import { CompareRoute } from "./_compare/compare-route";
 
 export const dynamic = "force-dynamic";
 
+/** Route metadata: composes with the root layout template. */
+export const metadata = { title: "Compare mocks" };
+
 /**
  * `/compare` — the picker plus the comparison ledger, served as a Server
  * Component.

@@ -74,10 +74,7 @@ export type PersonalTaskView = {
   createdAt: string;
 };
 
-export const PLAN_CATEGORIES: Record<
-  PlanTaskType,
-  { label: string; short: string }
-> = {
+export const PLAN_CATEGORIES: Record<PlanTaskType, { label: string; short: string }> = {
   live_mock: { label: "Live mock", short: "Live" },
   paid_mock: { label: "Paid mock", short: "Paid" },
   maths_sectional: { label: "Maths sectional", short: "Maths sec." },
@@ -91,10 +88,7 @@ export const PLAN_CATEGORIES: Record<
 };
 
 /** Mock-like categories (full-length papers); the rest are practice sets. */
-const MOCK_TYPES: ReadonlySet<PlanTaskType> = new Set([
-  "live_mock",
-  "paid_mock",
-]);
+const MOCK_TYPES: ReadonlySet<PlanTaskType> = new Set(["live_mock", "paid_mock"]);
 
 export function isMockType(type: PlanTaskType): boolean {
   return MOCK_TYPES.has(type);
@@ -237,32 +231,23 @@ export function dayAssignmentStats(day: PlanDayView) {
     completed,
     outstanding: total - completed,
     allTasksDone: total > 0 && completed === total,
-    dayCompleted:
-      day.checklist.every((item) => item.done) &&
-      total > 0 &&
-      completed === total,
+    dayCompleted: day.checklist.every((item) => item.done) && total > 0 && completed === total,
   };
 }
 
 export function planProgressStats(days: PlanDayView[]) {
-  const totalAssignments = days.reduce(
-    (sum, day) => sum + day.tasks.length,
-    0,
-  );
+  const totalAssignments = days.reduce((sum, day) => sum + day.tasks.length, 0);
   const completedAssignments = days.reduce(
     (sum, day) => sum + dayAssignmentStats(day).completed,
     0,
   );
   return {
     totalDays: days.length,
-    completedDays: days.filter((day) => dayAssignmentStats(day).dayCompleted)
-      .length,
+    completedDays: days.filter((day) => dayAssignmentStats(day).dayCompleted).length,
     totalAssignments,
     completedAssignments,
     completionPct:
-      totalAssignments === 0
-        ? 0
-        : Math.round((completedAssignments / totalAssignments) * 100),
+      totalAssignments === 0 ? 0 : Math.round((completedAssignments / totalAssignments) * 100),
   };
 }
 
@@ -352,8 +337,7 @@ export function revisionQueue(days: PlanDayView[], todayIso: string) {
   const items: RevisionItem[] = [];
   const week = weekRange(todayIso);
   for (const day of days) {
-    const inCurrentWeek =
-      day.date >= week.from && day.date <= week.to && day.date <= todayIso;
+    const inCurrentWeek = day.date >= week.from && day.date <= week.to && day.date <= todayIso;
     for (const task of day.tasks) {
       if (!task.completed) continue;
       if (!task.rev1)
@@ -367,14 +351,33 @@ export function revisionQueue(days: PlanDayView[], todayIso: string) {
       const done = day.revisionDone.includes(String(index));
       if (done) return;
       if (day.phase === 3)
-        items.push({ id: `d${day.day}:rev${index}`, kind: "rev3", label, date: day.date, day: day.day, dayRevisionIndex: index });
+        items.push({
+          id: `d${day.day}:rev${index}`,
+          kind: "rev3",
+          label,
+          date: day.date,
+          day: day.day,
+          dayRevisionIndex: index,
+        });
       else if (day.date <= todayIso)
-        items.push({ id: `d${day.day}:rev${index}`, kind: "rev2", label, date: day.date, day: day.day, dayRevisionIndex: index });
+        items.push({
+          id: `d${day.day}:rev${index}`,
+          kind: "rev2",
+          label,
+          date: day.date,
+          day: day.day,
+          dayRevisionIndex: index,
+        });
     });
   }
-  const byKind = (kind: RevisionItem["kind"]) =>
-    items.filter((item) => item.kind === kind);
-  return { items, rev1: byKind("rev1"), rev2: byKind("rev2"), rev3: byKind("rev3"), total: items.length };
+  const byKind = (kind: RevisionItem["kind"]) => items.filter((item) => item.kind === kind);
+  return {
+    items,
+    rev1: byKind("rev1"),
+    rev2: byKind("rev2"),
+    rev3: byKind("rev3"),
+    total: items.length,
+  };
 }
 
 /** Full plan view of one date plus its neighbouring plan days. */
@@ -406,8 +409,7 @@ export const safeHttpUrlCore = (value: string): boolean => {
   try {
     const parsed = new URL(value);
     return (
-      (parsed.protocol === "https:" || parsed.protocol === "http:") &&
-      Boolean(parsed.hostname)
+      (parsed.protocol === "https:" || parsed.protocol === "http:") && Boolean(parsed.hostname)
     );
   } catch {
     return false;
@@ -499,9 +501,7 @@ export function dayWorkItems(
       todoTotal: todos.length,
       empty: plan.length === 0 && todos.length === 0,
       allDone:
-        plan.length + todos.length > 0 &&
-        planDone === plan.length &&
-        todoDone === todos.length,
+        plan.length + todos.length > 0 && planDone === plan.length && todoDone === todos.length,
     },
   };
 }
@@ -538,12 +538,9 @@ export function subtaskWrite(
   status: "in_progress" | "completed";
 } {
   const subtasks = todo.subtasks.map((subtask) =>
-    subtask.id === subtaskId
-      ? { ...subtask, completed: !subtask.completed }
-      : subtask,
+    subtask.id === subtaskId ? { ...subtask, completed: !subtask.completed } : subtask,
   );
-  const allDone =
-    subtasks.length > 0 && subtasks.every((subtask) => subtask.completed);
+  const allDone = subtasks.length > 0 && subtasks.every((subtask) => subtask.completed);
   return {
     version: todo.version,
     subtasks,
@@ -552,9 +549,7 @@ export function subtaskWrite(
 }
 
 /** Personal tasks grouped by their due date ("" bucket = no due date). */
-export function personalTasksByDate(
-  tasks: PersonalTaskView[],
-): Map<string, PersonalTaskView[]> {
+export function personalTasksByDate(tasks: PersonalTaskView[]): Map<string, PersonalTaskView[]> {
   const byDate = new Map<string, PersonalTaskView[]>();
   for (const task of tasks) {
     const key = task.dueDate ?? "";

@@ -347,7 +347,10 @@ export const BUILT_IN_EXAMS: readonly ExamDef[] = [
         // sections would add no grouping (every part is one subject), so the
         // timers live on the parts.
         subjects: [
-          subject("reasoning", 25, { label: "General Intelligence and Reasoning", timeMinutes: 15 }),
+          subject("reasoning", 25, {
+            label: "General Intelligence and Reasoning",
+            timeMinutes: 15,
+          }),
           subject("ga", 25, { label: "General Knowledge and General Awareness", timeMinutes: 15 }),
           subject("quant", 25, { label: "Quantitative Aptitude", timeMinutes: 15 }),
           subject("english", 25, { label: "English Comprehension", timeMinutes: 15 }),
@@ -365,7 +368,10 @@ export const BUILT_IN_EXAMS: readonly ExamDef[] = [
         // carries 100 of the 160 questions. The 2025 pattern (English-only,
         // 200 questions) is superseded.
         subjects: [
-          subject("reasoning", 20, { label: "General Intelligence and Reasoning", timeMinutes: 20 }),
+          subject("reasoning", 20, {
+            label: "General Intelligence and Reasoning",
+            timeMinutes: 20,
+          }),
           subject("ga", 20, { label: "General Knowledge and General Awareness", timeMinutes: 20 }),
           subject("quant", 20, { label: "Quantitative Aptitude", timeMinutes: 20 }),
           subject("english", 100, { label: "English Comprehension" }),
@@ -446,8 +452,7 @@ export const BUILT_IN_EXAMS: readonly ExamDef[] = [
         afterTierId: "cbe",
         durationMinutes: 10,
         qualifying: true,
-        note:
-          "One 10-minute dictation at 100 wpm (Grade C) or 80 wpm (Grade D), transcribed on computer.",
+        note: "One 10-minute dictation at 100 wpm (Grade C) or 80 wpm (Grade D), transcribed on computer.",
       },
     ],
     tiers: [
@@ -502,7 +507,10 @@ export const BUILT_IN_EXAMS: readonly ExamDef[] = [
         subjects: [
           subject("reasoning", 25, { label: "General Intelligence", timeMinutes: 15 }),
           subject("ga", 25, { label: "General Awareness", timeMinutes: 15 }),
-          subject("quant", 25, { label: "Quantitative Aptitude (Basic Arithmetic Skill)", timeMinutes: 15 }),
+          subject("quant", 25, {
+            label: "Quantitative Aptitude (Basic Arithmetic Skill)",
+            timeMinutes: 15,
+          }),
           subject("english", 25, { label: "English Language (Basic Knowledge)", timeMinutes: 15 }),
         ],
         marking: { correct: 2, incorrect: 0.5 },
@@ -524,9 +532,7 @@ export function isBuiltInExamId(examId: string): boolean {
 
 /** uuid v4 — the only non-built-in examId shape the API accepts. */
 export function isCustomExamId(examId: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    examId,
-  );
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(examId);
 }
 
 export function isValidExamId(examId: string): boolean {
@@ -571,9 +577,7 @@ export function resolvePattern(
 /** Sections of a saved attempt's pattern. Custom exams carry none, so
  * section-derived analytics naturally skip them. */
 export function sectionsForAttempt(examId: string, tierId: string) {
-  return (
-    builtInExam(examId)?.tiers.find((t) => t.id === tierId)?.sections ?? []
-  );
+  return builtInExam(examId)?.tiers.find((t) => t.id === tierId)?.sections ?? [];
 }
 
 /** The stages of an exam, in occurrence order. */
@@ -597,9 +601,7 @@ export { patternShape };
  * by tests, so a bad edit fails loudly instead of silently producing a target
  * with the wrong ceiling.
  */
-export function validateCatalog(
-  exams: readonly ExamDef[] = BUILT_IN_EXAMS,
-): string[] {
+export function validateCatalog(exams: readonly ExamDef[] = BUILT_IN_EXAMS): string[] {
   const problems: string[] = [];
   const examIds = new Set<string>();
   for (const exam of exams) {
@@ -607,8 +609,7 @@ export function validateCatalog(
     examIds.add(exam.id);
     const tierIds = new Set<string>();
     for (const tier of exam.tiers) {
-      if (tierIds.has(tier.id))
-        problems.push(`${exam.id}: duplicate tier id ${tier.id}`);
+      if (tierIds.has(tier.id)) problems.push(`${exam.id}: duplicate tier id ${tier.id}`);
       tierIds.add(tier.id);
       const subjectIds = new Set(tier.subjects.map((s) => s.subjectId));
       if (subjectIds.size !== tier.subjects.length)
@@ -620,13 +621,10 @@ export function validateCatalog(
       if (tier.marking.correct <= 0)
         problems.push(`${exam.id}:${tier.id}: marks per correct must be positive`);
       const merit = tier.subjects.filter((s) => !s.qualifying);
-      if (!merit.length)
-        problems.push(`${exam.id}:${tier.id}: needs at least one merit subject`);
+      if (!merit.length) problems.push(`${exam.id}:${tier.id}: needs at least one merit subject`);
 
       for (const section of tier.sections) {
-        if (
-          section.subjectIds.some((id) => !subjectIds.has(id))
-        )
+        if (section.subjectIds.some((id) => !subjectIds.has(id)))
           problems.push(
             `${exam.id}:${tier.id}: section ${section.id} names a subject the tier does not declare`,
           );
@@ -645,10 +643,7 @@ export function validateCatalog(
           `${exam.id}:${tier.id}: section timers total ${sectionMinutes}m, tier says ${tier.durationMinutes}m`,
         );
 
-      const partMinutes = tier.subjects.reduce(
-        (sum, s) => sum + (s.timeMinutes ?? 0),
-        0,
-      );
+      const partMinutes = tier.subjects.reduce((sum, s) => sum + (s.timeMinutes ?? 0), 0);
       if (
         tier.durationMinutes != null &&
         tier.subjects.some((s) => s.timeMinutes != null) &&
@@ -692,9 +687,7 @@ export function validateCatalog(
 if (process.env.NODE_ENV !== "production") {
   const problems = validateCatalog();
   if (problems.length) {
-    throw new Error(
-      `Exam catalog is invalid:\n- ${problems.join("\n- ")}`,
-    );
+    throw new Error(`Exam catalog is invalid:\n- ${problems.join("\n- ")}`);
   }
 }
 

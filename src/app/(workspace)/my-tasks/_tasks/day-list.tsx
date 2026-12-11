@@ -54,10 +54,7 @@ export function DayList({
   return (
     <div className="space-y-5">
       {sections.map((section) => (
-        <section
-          key={section.key}
-          aria-label={`${section.label}: ${section.tasks.length} tasks`}
-        >
+        <section key={section.key} aria-label={`${section.label}: ${section.tasks.length} tasks`}>
           <div className="flex items-baseline justify-between gap-2 border-b border-border bg-muted/30 px-3 py-2">
             <h3 className="flex min-w-0 items-center gap-2 font-serif text-[15px] text-foreground">
               {section.color ? (
@@ -125,7 +122,6 @@ function groupSections(tasks: Task[], groups: TaskGroup[]) {
       });
   }
   const ungrouped = buckets.get("");
-  if (ungrouped?.length)
-    sections.push({ key: "", label: "Ungrouped", tasks: ungrouped });
+  if (ungrouped?.length) sections.push({ key: "", label: "Ungrouped", tasks: ungrouped });
   return sections;
 }

@@ -3,14 +3,7 @@
 import * as React from "react";
 
 export type DropzoneStatus =
-  | "ready"
-  | "queued"
-  | "preparing"
-  | "uploading"
-  | "saving"
-  | "done"
-  | "error"
-  | "cancelled";
+  "ready" | "queued" | "preparing" | "uploading" | "saving" | "done" | "error" | "cancelled";
 
 export interface DropzoneFile {
   id: string;
@@ -42,8 +35,10 @@ export interface DropzoneValidationOptions {
   existingCount?: number;
 }
 
-export interface DropzoneProps
-  extends Omit<React.HTMLAttributes<HTMLDivElement>, "children" | "onDrop"> {
+export interface DropzoneProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "children" | "onDrop"
+> {
   accept?: string;
   maxSize?: number;
   maxFiles?: number;
@@ -66,12 +61,7 @@ export interface DropzoneProps
 
 const DEFAULT_MAX_SIZE = 10 * 1024 * 1024;
 const DEFAULT_MAX_FILES = 6;
-const ACTIVE_STATUSES = new Set<DropzoneStatus>([
-  "queued",
-  "preparing",
-  "uploading",
-  "saving",
-]);
+const ACTIVE_STATUSES = new Set<DropzoneStatus>(["queued", "preparing", "uploading", "saving"]);
 const TERMINAL_STATUSES = new Set<DropzoneStatus>(["done", "error", "cancelled"]);
 
 const css = `
@@ -354,7 +344,9 @@ export function validateDropzoneFiles(
   const accept = options.accept ?? "";
   const maxSize = options.maxSize ?? DEFAULT_MAX_SIZE;
   const configuredMax = options.maxFiles ?? DEFAULT_MAX_FILES;
-  const maxFiles = Number.isFinite(configuredMax) ? Math.max(0, Math.floor(configuredMax)) : DEFAULT_MAX_FILES;
+  const maxFiles = Number.isFinite(configuredMax)
+    ? Math.max(0, Math.floor(configuredMax))
+    : DEFAULT_MAX_FILES;
   const single = options.multiple === false;
   const cap = single ? Math.min(maxFiles, 1) : maxFiles;
   const existingFiles = options.existingFiles ?? [];
@@ -389,14 +381,30 @@ export function validateDropzoneFiles(
 }
 
 const uploadIcon = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" />
     <path d="M4 15v2a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-2" />
   </svg>
 );
 
 const alertIcon = (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <circle cx="8" cy="8" r="6.25" />
     <path d="M8 4.75v3.5M8 11h.01" />
   </svg>
@@ -410,14 +418,22 @@ function clampProgress(progress: number) {
 
 function statusLabel(status: DropzoneStatus) {
   switch (status) {
-    case "ready": return "Ready";
-    case "queued": return "Queued";
-    case "preparing": return "Preparing";
-    case "uploading": return "Uploading";
-    case "saving": return "Saving…";
-    case "done": return "Saved";
-    case "error": return "Failed";
-    case "cancelled": return "Cancelled";
+    case "ready":
+      return "Ready";
+    case "queued":
+      return "Queued";
+    case "preparing":
+      return "Preparing";
+    case "uploading":
+      return "Uploading";
+    case "saving":
+      return "Saving…";
+    case "done":
+      return "Saved";
+    case "error":
+      return "Failed";
+    case "cancelled":
+      return "Cancelled";
   }
 }
 
@@ -487,12 +503,15 @@ export function Dropzone({
     );
   }, [controlled, controlledFiles]);
 
-  const updateDragState = React.useCallback((next: boolean) => {
-    if (dragActive.current === next) return;
-    dragActive.current = next;
-    setDragging(next);
-    onDragStateChange?.(next);
-  }, [onDragStateChange]);
+  const updateDragState = React.useCallback(
+    (next: boolean) => {
+      if (dragActive.current === next) return;
+      dragActive.current = next;
+      setDragging(next);
+      onDragStateChange?.(next);
+    },
+    [onDragStateChange],
+  );
 
   const commitLocal = React.useCallback((next: LocalSelection[]) => {
     localEntriesRef.current = next;
@@ -503,67 +522,74 @@ export function Dropzone({
     if (!disabled) input.current?.click();
   }, [disabled]);
 
-  const add = React.useCallback((incoming: File[]) => {
-    if (disabled || incoming.length === 0) return;
+  const add = React.useCallback(
+    (incoming: File[]) => {
+      if (disabled || incoming.length === 0) return;
 
-    const currentRows = controlled ? controlledFiles : localEntriesRef.current.map((entry) => entry.row);
-    const existingFiles = pickerTransient
-      ? []
-      : controlled
-        ? controlledFileRefs.current
-        : localEntriesRef.current.map((entry) => entry.file);
-    const existingCount = pickerTransient ? 0 : controlled ? currentRows.length : existingFiles.length;
-    const result = validateDropzoneFiles(incoming, {
+      const currentRows = controlled
+        ? controlledFiles
+        : localEntriesRef.current.map((entry) => entry.row);
+      const existingFiles = pickerTransient
+        ? []
+        : controlled
+          ? controlledFileRefs.current
+          : localEntriesRef.current.map((entry) => entry.file);
+      const existingCount = pickerTransient
+        ? 0
+        : controlled
+          ? currentRows.length
+          : existingFiles.length;
+      const result = validateDropzoneFiles(incoming, {
+        accept,
+        maxSize,
+        maxFiles,
+        multiple,
+        existingFiles,
+        existingCount,
+      });
+
+      setErrors(result.rejected);
+      if (result.accepted.length === 0) return;
+
+      const addedEntries = result.accepted.map((file) => {
+        sequence.current += 1;
+        return {
+          file,
+          row: {
+            id: `${idPrefix.replace(/:/g, "")}-${sequence.current}`,
+            name: file.name,
+            size: file.size,
+            progress: 0,
+            status: "ready" as const,
+          },
+        };
+      });
+
+      if (controlled) {
+        controlledFileRefs.current = [...existingFiles, ...result.accepted];
+      } else if (!pickerTransient) {
+        const next = multiple ? [...localEntriesRef.current, ...addedEntries] : addedEntries;
+        commitLocal(next);
+        onFilesChange?.(next.map((entry) => entry.file));
+      }
+
+      onFiles?.(result.accepted);
+    },
+    [
       accept,
-      maxSize,
+      commitLocal,
+      controlled,
+      controlledFiles,
+      disabled,
+      idPrefix,
       maxFiles,
+      maxSize,
       multiple,
-      existingFiles,
-      existingCount,
-    });
-
-    setErrors(result.rejected);
-    if (result.accepted.length === 0) return;
-
-    const addedEntries = result.accepted.map((file) => {
-      sequence.current += 1;
-      return {
-        file,
-        row: {
-          id: `${idPrefix.replace(/:/g, "")}-${sequence.current}`,
-          name: file.name,
-          size: file.size,
-          progress: 0,
-          status: "ready" as const,
-        },
-      };
-    });
-
-    if (controlled) {
-      controlledFileRefs.current = [...existingFiles, ...result.accepted];
-    } else if (!pickerTransient) {
-      const next = multiple
-        ? [...localEntriesRef.current, ...addedEntries]
-        : addedEntries;
-      commitLocal(next);
-      onFilesChange?.(next.map((entry) => entry.file));
-    }
-
-    onFiles?.(result.accepted);
-  }, [
-    accept,
-    commitLocal,
-    controlled,
-    controlledFiles,
-    disabled,
-    idPrefix,
-    maxFiles,
-    maxSize,
-    multiple,
-    onFiles,
-    onFilesChange,
-    pickerTransient,
-  ]);
+      onFiles,
+      onFilesChange,
+      pickerTransient,
+    ],
+  );
 
   const clear = React.useCallback(() => {
     if (controlled) {
@@ -577,15 +603,18 @@ export function Dropzone({
 
   React.useImperativeHandle(ref, () => ({ browse, add, clear }), [add, browse, clear]);
 
-  const remove = React.useCallback((row: DropzoneFile) => {
-    if (disabled) return;
-    if (!controlled && !pickerTransient) {
-      const next = localEntriesRef.current.filter((entry) => entry.row.id !== row.id);
-      commitLocal(next);
-      onFilesChange?.(next.map((entry) => entry.file));
-    }
-    onRemove?.(row);
-  }, [commitLocal, controlled, disabled, onFilesChange, onRemove, pickerTransient]);
+  const remove = React.useCallback(
+    (row: DropzoneFile) => {
+      if (disabled) return;
+      if (!controlled && !pickerTransient) {
+        const next = localEntriesRef.current.filter((entry) => entry.row.id !== row.id);
+        commitLocal(next);
+        onFilesChange?.(next.map((entry) => entry.file));
+      }
+      onRemove?.(row);
+    },
+    [commitLocal, controlled, disabled, onFilesChange, onRemove, pickerTransient],
+  );
 
   const limits = [
     accept ? describeAccept(accept) : "Any file type",
@@ -593,8 +622,10 @@ export function Dropzone({
   ].join(", ");
 
   function hasFileTransfer(dataTransfer: DataTransfer) {
-    return Array.from(dataTransfer.types).some((type) => type.toLowerCase() === "files") ||
-      Array.from(dataTransfer.items).some((item) => item.kind === "file");
+    return (
+      Array.from(dataTransfer.types).some((type) => type.toLowerCase() === "files") ||
+      Array.from(dataTransfer.items).some((item) => item.kind === "file")
+    );
   }
 
   return (
@@ -605,7 +636,9 @@ export function Dropzone({
       data-size={size}
       data-picker-only={pickerOnly || undefined}
     >
-      <style href="hb-dropzone" precedence="default">{css}</style>
+      <style href="hb-dropzone" precedence="default">
+        {css}
+      </style>
       <button
         type="button"
         disabled={disabled}
@@ -671,7 +704,9 @@ export function Dropzone({
           {errors.slice(0, 3).map((rejection, index) => (
             <li key={`${rejection.name}-${index}`} className="hb-drz-error">
               {alertIcon}
-              <span>{rejection.name}: {rejection.reason}</span>
+              <span>
+                {rejection.name}: {rejection.reason}
+              </span>
             </li>
           ))}
         </ul>
@@ -681,7 +716,9 @@ export function Dropzone({
           {rows.map((row) => {
             const progress = clampProgress(row.progress);
             const active = ACTIVE_STATUSES.has(row.status);
-            const canRemove = controlled ? Boolean(onRemove) : !pickerTransient || Boolean(onRemove);
+            const canRemove = controlled
+              ? Boolean(onRemove)
+              : !pickerTransient || Boolean(onRemove);
             return (
               <li key={row.id} className="hb-drz-file" data-status={row.status}>
                 <span className="hb-drz-ext" aria-hidden="true">
@@ -689,9 +726,13 @@ export function Dropzone({
                 </span>
                 <div className="hb-drz-main">
                   <div className="hb-drz-line">
-                    <span className="hb-drz-name" title={row.name}>{row.name}</span>
+                    <span className="hb-drz-name" title={row.name}>
+                      {row.name}
+                    </span>
                     <span className="hb-drz-meta">
-                      <span className="hb-drz-state" data-status={row.status}>{statusLabel(row.status)}</span>
+                      <span className="hb-drz-state" data-status={row.status}>
+                        {statusLabel(row.status)}
+                      </span>
                       <span className="hb-drz-size">{formatBytes(row.size)}</span>
                     </span>
                   </div>
@@ -708,12 +749,24 @@ export function Dropzone({
                     </div>
                   )}
                   {row.error && row.status === "error" && (
-                    <p className="hb-drz-error-message" role="alert">{row.error}</p>
+                    <p className="hb-drz-error-message" role="alert">
+                      {row.error}
+                    </p>
                   )}
                 </div>
                 <div className="hb-drz-side">
                   {row.status === "done" ? (
-                    <svg className="hb-drz-check" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="Saved">
+                    <svg
+                      className="hb-drz-check"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      role="img"
+                      aria-label="Saved"
+                    >
                       <circle cx="10" cy="10" r="9" />
                       <path d="m6 10.3 2.7 2.7L14 7.6" />
                     </svg>
@@ -738,7 +791,14 @@ export function Dropzone({
                         aria-label={`${active ? "Cancel" : "Remove"} ${row.name}`}
                         onClick={() => remove(row)}
                       >
-                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+                        <svg
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.75"
+                          strokeLinecap="round"
+                          aria-hidden="true"
+                        >
                           <path d="m3.5 3.5 9 9m0-9-9 9" />
                         </svg>
                       </button>

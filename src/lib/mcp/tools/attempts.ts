@@ -11,10 +11,7 @@ import {
 } from "@/lib/domain";
 import { loadExamContext, requirePattern } from "@/lib/exam-settings";
 import { createAttempt, getAttempt } from "@/lib/repository";
-import {
-  attemptFiltersFrom,
-  loadAttemptPage,
-} from "@/lib/services/attempts";
+import { attemptFiltersFrom, loadAttemptPage } from "@/lib/services/attempts";
 import { writeInput } from "../input";
 import type { ToolContext, ToolDefinition } from "../types";
 
@@ -130,9 +127,7 @@ export const getAttemptTool = {
     return {
       attempt,
       totals: totals(attempt),
-      subjects: attempt.subjects.map((subject) =>
-        subjectStats(subject, attempt.marking),
-      ),
+      subjects: attempt.subjects.map((subject) => subjectStats(subject, attempt.marking)),
     };
   },
 } satisfies ToolDefinition<typeof getSchema>;
@@ -157,7 +152,9 @@ const subjectInput = z.object({
 
 const logSchema = writeInput({
   type: z.enum(["full", "subject", "sectional"]).describe("The kind of sitting."),
-  completedAt: z.iso.datetime({ offset: true }).describe("ISO 8601 timestamp of the sitting, with Z or an explicit timezone offset."),
+  completedAt: z.iso
+    .datetime({ offset: true })
+    .describe("ISO 8601 timestamp of the sitting, with Z or an explicit timezone offset."),
   subjects: z.array(subjectInput).min(1).max(5),
   examId: z
     .string()
@@ -208,9 +205,7 @@ export const logMockAttempt = {
         correct: subject.correct,
         incorrect: subject.incorrect,
         questions,
-        ...(subject.timeSeconds === undefined
-          ? {}
-          : { timeSeconds: subject.timeSeconds }),
+        ...(subject.timeSeconds === undefined ? {} : { timeSeconds: subject.timeSeconds }),
       };
     });
 

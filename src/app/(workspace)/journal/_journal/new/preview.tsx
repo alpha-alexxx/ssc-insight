@@ -89,28 +89,16 @@ const initial: JournalModel = {
   letters: [],
   prompts,
 };
-export function JournalPreview({
-  onFocusChange,
-}: {
-  onFocusChange?: (v: boolean) => void;
-}) {
+export function JournalPreview({ onFocusChange }: { onFocusChange?: (v: boolean) => void }) {
   const [model, setModel] = useState(() => {
     const scenario =
-      typeof location === "undefined"
-        ? ""
-        : new URLSearchParams(location.search).get("scenario");
+      typeof location === "undefined" ? "" : new URLSearchParams(location.search).get("scenario");
     if (scenario === "empty") return { ...initial, entries: [], checkins: [] };
     if (scenario === "filled" || scenario === "letter-due")
       return {
         ...initial,
-        entries: [
-          ...initial.entries,
-          { ...initial.entries[0], id: "today", date: "2026-12-09" },
-        ],
-        checkins: [
-          ...initial.checkins,
-          { ...initial.checkins[0], date: "2026-12-09" },
-        ],
+        entries: [...initial.entries, { ...initial.entries[0], id: "today", date: "2026-12-09" }],
+        checkins: [...initial.checkins, { ...initial.checkins[0], date: "2026-12-09" }],
         letters: [
           {
             id: "sealed-demo",
@@ -126,21 +114,17 @@ export function JournalPreview({
     return initial;
   });
   const scenario =
-    typeof location === "undefined"
-      ? ""
-      : new URLSearchParams(location.search).get("scenario");
+    typeof location === "undefined" ? "" : new URLSearchParams(location.search).get("scenario");
   const actions: JournalActions = {
     saveEntry: async (entry) => {
       if (scenario === "save-error") throw new Error("Preview save failure");
-      if (scenario === "conflict")
-        throw new ApiError("Preview version conflict", 409, "CONFLICT");
+      if (scenario === "conflict") throw new ApiError("Preview version conflict", 409, "CONFLICT");
       const next = { ...entry, version: entry.version + 1 };
       setModel((m) => ({
         ...m,
         entries: [
           ...m.entries.filter(
-            (e) =>
-              e.date !== entry.date || e.collectionId !== entry.collectionId,
+            (e) => e.date !== entry.date || e.collectionId !== entry.collectionId,
           ),
           next,
         ],
@@ -149,8 +133,7 @@ export function JournalPreview({
     },
     saveCheckin: async (checkin) => {
       if (scenario === "save-error") throw new Error("Preview save failure");
-      if (scenario === "conflict")
-        throw new ApiError("Preview version conflict", 409, "CONFLICT");
+      if (scenario === "conflict") throw new ApiError("Preview version conflict", 409, "CONFLICT");
       const next = { ...checkin, version: checkin.version + 1 };
       setModel((m) => ({
         ...m,
@@ -190,11 +173,7 @@ export function JournalPreview({
       today="2026-12-09"
       onFocusChange={onFocusChange}
       loading={scenario === "loading"}
-      error={
-        scenario === "error"
-          ? "Your journal could not be opened. Please retry."
-          : undefined
-      }
+      error={scenario === "error" ? "Your journal could not be opened. Please retry." : undefined}
       onRetry={() => (location.search = "")}
     />
   );

@@ -86,9 +86,7 @@ export function featureAvailability(): FeatureAvailability {
   return {
     ai: readAiConfig(env) !== null,
     storage: parseStorageConfig(env).enabled,
-    sharedRateLimit: Boolean(
-      env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN,
-    ),
+    sharedRateLimit: Boolean(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN),
     cronCleanup: envTrimmed(env, "CRON_SECRET").length > 0,
     credentialStorage: envTrimmed(env, "AI_CREDENTIAL_SECRET").length > 0,
     devAuthBypass: devBypassActive(process.env),

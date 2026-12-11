@@ -18,11 +18,7 @@
 .card {
   --outcome-correct: var(--success);
   --outcome-incorrect: var(--destructive);
-  --outcome-unattempted: color-mix(
-    in oklab,
-    var(--muted-foreground) 45%,
-    transparent
-  );
+  --outcome-unattempted: color-mix(in oklab, var(--muted-foreground) 45%, transparent);
   min-width: 0;
   width: 100%;
   container: outcome-card / inline-size;

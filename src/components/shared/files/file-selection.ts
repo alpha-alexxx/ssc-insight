@@ -15,11 +15,7 @@
 
 /** Add or remove one id. `limit` is a seat cap; a pick that would exceed it is
  * refused rather than silently dropped from the middle of the list. */
-export function toggleId(
-  selected: readonly string[],
-  id: string,
-  limit?: number,
-): string[] {
+export function toggleId(selected: readonly string[], id: string, limit?: number): string[] {
   if (selected.includes(id)) return selected.filter((each) => each !== id);
   if (limit !== undefined && selected.length >= limit) return [...selected];
   return [...selected, id];
@@ -38,10 +34,7 @@ export function selectOnly(id: string): string[] {
  * Outside it, the clicked row becomes the selection — no file manager acts on
  * one row while another is highlighted.
  */
-export function applyContextSelection(
-  selected: readonly string[],
-  id: string,
-): string[] {
+export function applyContextSelection(selected: readonly string[], id: string): string[] {
   return selected.includes(id) ? [...selected] : [id];
 }
 
@@ -64,26 +57,17 @@ export function toggleAll(
   return isAllSelected(selected, ids) ? [] : selectMany(ids, limit);
 }
 
-export function isAllSelected(
-  selected: readonly string[],
-  ids: readonly string[],
-): boolean {
+export function isAllSelected(selected: readonly string[], ids: readonly string[]): boolean {
   return ids.length > 0 && ids.every((id) => selected.includes(id));
 }
 
 /** Some but not all: the checkbox's `indeterminate` state. */
-export function isSomeSelected(
-  selected: readonly string[],
-  ids: readonly string[],
-): boolean {
+export function isSomeSelected(selected: readonly string[], ids: readonly string[]): boolean {
   return ids.some((id) => selected.includes(id)) && !isAllSelected(selected, ids);
 }
 
 /** Drop ids that are no longer in the listing (deleted, or filtered away). */
-export function pruneSelection(
-  selected: readonly string[],
-  ids: readonly string[],
-): string[] {
+export function pruneSelection(selected: readonly string[], ids: readonly string[]): string[] {
   const live = new Set(ids);
   return selected.filter((id) => live.has(id));
 }

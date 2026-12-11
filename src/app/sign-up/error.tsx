@@ -2,13 +2,7 @@
 
 import { RouteError } from "@/components/shared/route-error";
 
-export default function SignUpError({
-  error,
-  retry,
-}: {
-  error: unknown;
-  retry: () => void;
-}) {
+export default function SignUpError({ error, retry }: { error: unknown; retry: () => void }) {
   return (
     <RouteError
       error={error}

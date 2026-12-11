@@ -49,13 +49,7 @@ const SLIDES: Record<AuthShellTask, BrandSlide[]> = {
   forgot: [RECOVERY, LEDGER, PLAN],
 };
 
-export function AuthShell({
-  task,
-  children,
-}: {
-  task: AuthShellTask;
-  children: React.ReactNode;
-}) {
+export function AuthShell({ task, children }: { task: AuthShellTask; children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       {/* Header — wordmark left, theme right, on the canvas above the stage. */}
@@ -88,9 +82,7 @@ export function AuthShell({
             />
 
             {/* The task. The card is the tilt surface; the forms own the steps. */}
-            <AuthCard className="md:min-h-[34rem] lg:min-h-[38rem]">
-              {children}
-            </AuthCard>
+            <AuthCard className="md:min-h-[34rem] lg:min-h-[38rem]">{children}</AuthCard>
           </div>
         </div>
       </main>

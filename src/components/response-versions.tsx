@@ -41,14 +41,20 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** Icons trade places through a blur: the old one shrinks away as the new one grows in. */
 const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   transform: on ? "none" : "scale(0.6)",
   filter: on ? "none" : "blur(3px)",
-  transition: reduced ? "none" : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
+  transition: reduced
+    ? "none"
+    : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
 });
 
 /** The version you stepped away from: it leaves toward the side you came from, then removes itself. */
@@ -62,19 +68,33 @@ function LeavingPane({ item, onDone }: { item: Leaving; onDone: (key: string) =>
         { opacity: 1, filter: "blur(0px)", transform: "none" },
         { opacity: 0, filter: "blur(6px)", transform: `translateX(${-item.dir * 24}px)` },
       ],
-      { duration: 260, easing: MORPH, fill: "forwards" }
+      { duration: 260, easing: MORPH, fill: "forwards" },
     );
     animation.onfinish = () => onDone(item.key);
     return () => animation.cancel();
   }, [item, onDone]);
   return (
-    <div ref={ref} inert aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0">
+    <div
+      ref={ref}
+      inert
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-0"
+    >
       {item.node}
     </div>
   );
 }
 
-export function ResponseVersions({ count, index, onIndexChange, onRegenerate, regenerating = false, children, className = "", ...props }: ResponseVersionsProps) {
+export function ResponseVersions({
+  count,
+  index,
+  onIndexChange,
+  onRegenerate,
+  regenerating = false,
+  children,
+  className = "",
+  ...props
+}: ResponseVersionsProps) {
   const reduced = useReducedMotion();
   const boxRef = React.useRef<HTMLDivElement>(null);
   const paneRef = React.useRef<HTMLDivElement>(null);
@@ -89,9 +109,13 @@ export function ResponseVersions({ count, index, onIndexChange, onRegenerate, re
     const d = index > shownIndex ? 1 : -1;
     setShownIndex(index);
     setDir(reduced ? 0 : d);
-    if (!reduced) setLeaving((l) => [...l, { key: `${shownIndex}>${index}`, node: latest.current, dir: d }]);
+    if (!reduced)
+      setLeaving((l) => [...l, { key: `${shownIndex}>${index}`, node: latest.current, dir: d }]);
   }
-  const done = React.useCallback((key: string) => setLeaving((l) => l.filter((x) => x.key !== key)), []);
+  const done = React.useCallback(
+    (key: string) => setLeaving((l) => l.filter((x) => x.key !== key)),
+    [],
+  );
 
   React.useLayoutEffect(() => {
     if (!dir) return;
@@ -102,12 +126,15 @@ export function ResponseVersions({ count, index, onIndexChange, onRegenerate, re
         { opacity: 0, filter: "blur(6px)", transform: `translateX(${dir * 24}px)` },
         { opacity: 1, filter: "blur(0px)", transform: "none" },
       ],
-      { duration: 420, easing: MORPH, delay: 60, fill: "backwards" }
+      { duration: 420, easing: MORPH, delay: 60, fill: "backwards" },
     );
     // The box eases from the old answer's height to the new one's.
     if (box && height.current && Math.abs(box.offsetHeight - height.current) > 1) {
       box.style.overflow = "hidden";
-      const resize = box.animate([{ height: `${height.current}px` }, { height: `${box.offsetHeight}px` }], { duration: 420, easing: MORPH });
+      const resize = box.animate(
+        [{ height: `${height.current}px` }, { height: `${box.offsetHeight}px` }],
+        { duration: 420, easing: MORPH },
+      );
       resize.onfinish = resize.oncancel = () => {
         box.style.overflow = "";
       };
@@ -132,26 +159,57 @@ export function ResponseVersions({ count, index, onIndexChange, onRegenerate, re
       </div>
 
       <div className="mt-3 flex items-center gap-1">
-        <button type="button" aria-label="Previous version" disabled={index <= 0} onClick={() => onIndexChange(index - 1)} className={ICON}>
+        <button
+          type="button"
+          aria-label="Previous version"
+          disabled={index <= 0}
+          onClick={() => onIndexChange(index - 1)}
+          className={ICON}
+        >
           <Icon name="chevronLeft" size={16} className="size-4" />
         </button>
-        <span aria-live="polite" className="flex min-w-[3.25rem] justify-center gap-[0.5ch] font-mono text-[11.5px] tabular-nums text-muted-foreground">
+        <span
+          aria-live="polite"
+          className="flex min-w-[3.25rem] justify-center gap-[0.5ch] font-mono text-[11.5px] tabular-nums text-muted-foreground"
+        >
           <span className="sr-only">Version </span>
           <NumberRoll value={index + 1} duration={600} />
           <span aria-hidden="true">/</span>
           <span className="sr-only">of</span>
           <NumberRoll value={count} duration={600} />
         </span>
-        <button type="button" aria-label="Next version" disabled={index >= count - 1} onClick={() => onIndexChange(index + 1)} className={ICON}>
+        <button
+          type="button"
+          aria-label="Next version"
+          disabled={index >= count - 1}
+          onClick={() => onIndexChange(index + 1)}
+          className={ICON}
+        >
           <Icon name="chevronRight" size={16} className="size-4" />
         </button>
         {onRegenerate && (
-          <button type="button" aria-label={regenerating ? "Regenerating" : "Regenerate"} disabled={regenerating} onClick={onRegenerate} className={`cursor-pointer disabled:cursor-default ${ICON} ml-1`}>
-            <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(!regenerating, reduced)}>
+          <button
+            type="button"
+            aria-label={regenerating ? "Regenerating" : "Regenerate"}
+            disabled={regenerating}
+            onClick={onRegenerate}
+            className={`cursor-pointer disabled:cursor-default ${ICON} ml-1`}
+          >
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 flex items-center justify-center"
+              style={swap(!regenerating, reduced)}
+            >
               <Icon name="rotateCcw" size={14} className="size-3.5" />
             </span>
-            <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center" style={swap(regenerating, reduced)}>
-              <span className={`size-3.5 rounded-full border-[1.5px] border-border border-t-foreground/70 motion-reduce:animate-none ${regenerating ? "animate-spin" : ""}`} />
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 flex items-center justify-center"
+              style={swap(regenerating, reduced)}
+            >
+              <span
+                className={`size-3.5 rounded-full border-[1.5px] border-border border-t-foreground/70 motion-reduce:animate-none ${regenerating ? "animate-spin" : ""}`}
+              />
             </span>
           </button>
         )}

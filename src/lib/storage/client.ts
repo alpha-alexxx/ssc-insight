@@ -2,13 +2,13 @@ import "server-only";
 import { storageConfig } from "./config";
 import { storageTarget } from "./config-core";
 import { StorageError } from "./errors";
-import { classifyStorageFailure } from "./s3-error";
 import {
-  EMPTY_SHA256,
-  presignPath,
-  sha256Hex,
-  signHeaders,
-} from "./sigv4-core";
+  classifyStorageFailure,
+  isRetryableStorageStatus,
+  retryDelayMs,
+  STORAGE_RETRY_ATTEMPTS,
+} from "./s3-error";
+import { EMPTY_SHA256, presignPath, sha256Hex, signHeaders } from "./sigv4-core";
 
 /**
  * The four S3 calls this app makes, and nothing else.
@@ -20,6 +20,10 @@ import {
  */
 
 const TIMEOUT_MS = 15_000;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 type Target = {
   host: string;
@@ -103,47 +107,66 @@ async function send(
   const account = target(key);
   const url = `${account.protocol}://${account.host}${account.path}`;
   const payloadHash = options.body ? sha256Hex(options.body) : EMPTY_SHA256;
-  const signed = signHeaders({
-    method,
-    host: account.host,
-    path: account.path,
-    payloadHash,
-    headers: options.contentType
-      ? { "content-type": options.contentType }
-      : undefined,
-    accessKeyId: account.keyId,
-    secretAccessKey: account.applicationKey,
-    region: account.region,
-    now: new Date(),
-  });
-  // `host` is signed but never sent as a header: fetch derives it from the URL,
-  // and the value it derives is the one that was signed.
-  const {
-    authorization,
-    "x-amz-content-sha256": contentSha,
-    "x-amz-date": amzDateHeader,
-  } = signed;
-  const headers: Record<string, string> = {
-    authorization,
-    "x-amz-content-sha256": contentSha,
-    "x-amz-date": amzDateHeader,
-    ...(options.contentType ? { "content-type": options.contentType } : {}),
-  };
 
-  try {
-    return await fetch(url, {
+  let lastResponse: Response | null = null;
+  let lastError: unknown = null;
+  for (let attempt = 1; attempt <= STORAGE_RETRY_ATTEMPTS; attempt += 1) {
+    if (attempt > 1) await sleep(retryDelayMs(attempt));
+    // Each attempt signs fresh: an x-amz-date from a previous attempt could
+    // already be past its validity window by the time the retry leaves.
+    const signed = signHeaders({
       method,
-      headers,
-      // A plain ArrayBuffer is a legal BodyInit everywhere this runs, and it
-      // is byte-identical to what `payloadHash` above signs.
-      body: options.body ? toArrayBuffer(options.body) : undefined,
-      redirect: "error",
-      cache: "no-store",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      host: account.host,
+      path: account.path,
+      payloadHash,
+      headers: options.contentType ? { "content-type": options.contentType } : undefined,
+      accessKeyId: account.keyId,
+      secretAccessKey: account.applicationKey,
+      region: account.region,
+      now: new Date(),
     });
-  } catch (error) {
-    throw unavailable(error);
+    // `host` is signed but never sent as a header: fetch derives it from the URL,
+    // and the value it derives is the one that was signed.
+    const {
+      authorization,
+      "x-amz-content-sha256": contentSha,
+      "x-amz-date": amzDateHeader,
+    } = signed;
+    const headers: Record<string, string> = {
+      authorization,
+      "x-amz-content-sha256": contentSha,
+      "x-amz-date": amzDateHeader,
+      ...(options.contentType ? { "content-type": options.contentType } : {}),
+    };
+
+    try {
+      const response = await fetch(url, {
+        method,
+        headers,
+        // A plain ArrayBuffer is a legal BodyInit everywhere this runs, and it
+        // is byte-identical to what `payloadHash` above signs. Re-created per
+        // attempt so a consumed body can never poison a retry.
+        body: options.body ? toArrayBuffer(options.body) : undefined,
+        redirect: "error",
+        cache: "no-store",
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (isRetryableStorageStatus(response.status)) {
+        // Drain the failed body so the socket is not held by a pending read.
+        await response.body?.cancel().catch(() => undefined);
+        lastResponse = response;
+        continue;
+      }
+      return response;
+    } catch (error) {
+      lastError = error;
+      continue;
+    }
   }
+  // Every attempt was transient-sick: hand back the last response for the
+  // caller's classifier (it logs the provider code), or the last network error.
+  if (lastResponse) return lastResponse;
+  throw unavailable(lastError);
 }
 
 export async function putObject(
@@ -175,8 +198,7 @@ export async function getObject(key: string): Promise<Uint8Array> {
 /** A missing object is the desired end state, so 404 is success here. */
 export async function deleteObject(key: string): Promise<void> {
   const response = await send("DELETE", key);
-  if (!response.ok && response.status !== 404)
-    throw await failedResponse(response);
+  if (!response.ok && response.status !== 404) throw await failedResponse(response);
 }
 
 export async function objectExists(key: string): Promise<boolean> {

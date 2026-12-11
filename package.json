@@ -9,14 +9,32 @@
     "build": "prisma generate && npm run predev && next build",
     "start": "next start --hostname 0.0.0.0",
     "lint": "eslint .",
-    "check": "npm run typecheck && npm run lint && npm run build",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run build",
     "check:env": "tsx scripts/check-env.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
-    "verify:neon": "node scripts/verify-neon.mjs"
+    "verify:neon": "node scripts/verify-neon.mjs",
+    "prepare": "husky",
+    "storybook": "storybook dev -p 6006 --ci",
+    "build-storybook": "storybook build"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{css,md,json,mjs}": [
+      "prettier --write"
+    ]
+  },
+  "engines": {
+    "node": ">=22.20.0"
   },
   "dependencies": {
     "@animateicons/react": "^0.13.1",
@@ -39,7 +57,6 @@
     "@vercel/speed-insights": "^2.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "lucide-react": "^1.78.0",
     "mammoth": "^1.13.0",
     "motion": "^14.14.0",
     "next": "^16.4.6",
@@ -60,6 +77,11 @@
     "zustand": "^5.0.16"
   },
   "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@storybook/addon-a11y": "^11.0.4",
+    "@storybook/addon-docs": "^11.0.4",
+    "@storybook/nextjs-vite": "^11.0.4",
     "@tailwindcss/postcss": "^4.0.0",
     "@tanstack/react-query-devtools": "^5.105.0",
     "@types/node": "^22.0.0",
@@ -70,11 +92,18 @@
     "culori": "^4.0.2",
     "eslint": "^9.0.0",
     "eslint-config-next": "^16.0.0",
+    "eslint-plugin-storybook": "^11.0.4",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "playwright": "latest",
+    "prettier": "3.10.2",
     "prisma": "7.10.1",
     "shadcn": "^4.23.1",
+    "storybook": "^11.0.4",
     "tailwindcss": "^4.0.0",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "vite": "latest"
   },
   "overrides": {
     "@neondatabase/auth": {

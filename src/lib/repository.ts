@@ -18,11 +18,7 @@ import {
   toCustomExamDef,
   type TrackerSettingsShape,
 } from "./exam-settings";
-import {
-  attemptComparator,
-  buildAttemptStats,
-  type AttemptSortRow,
-} from "./attempt-sort";
+import { attemptComparator, buildAttemptStats, type AttemptSortRow } from "./attempt-sort";
 import {
   attemptData,
   attemptInclude,
@@ -55,8 +51,6 @@ import { RequestError } from "./api";
  * removing it; never remove it.
  */
 export const LIST_ATTEMPTS_MAX = 500;
-
-
 
 export async function listAttempts(userId: string, filters: Filters = {}) {
   const rows = await database().mockAttempt.findMany({
@@ -201,20 +195,14 @@ export async function listAttemptsPaged(
     pageCount: Math.max(1, Math.ceil(total / params.pageSize)),
   });
 
-  if (
-    params.sort === "score" ||
-    params.sort === "accuracy" ||
-    params.sort === "time"
-  ) {
+  if (params.sort === "score" || params.sort === "accuracy" || params.sort === "time") {
     const [all, total] = await Promise.all([
       database().mockAttempt.findMany({ where, select: sortRowSelect }),
       database().mockAttempt.count({ where }),
     ]);
     const sorted = all.map(toSortRow).sort(attemptComparator(params.sort));
     if (params.dir === "desc") sorted.reverse();
-    const pageIds = sorted
-      .slice(skip, skip + params.pageSize)
-      .map((row) => row.id);
+    const pageIds = sorted.slice(skip, skip + params.pageSize).map((row) => row.id);
     return {
       items: await attemptsByIds(userId, pageIds),
       ...(params.withStats ? { stats: buildAttemptStats(sorted) } : {}),
@@ -237,9 +225,7 @@ export async function listAttemptsPaged(
   ]);
   return {
     items: rows.map(toAttempt),
-    ...(statRows
-      ? { stats: buildAttemptStats(statRows.map(toSortRow)) }
-      : {}),
+    ...(statRows ? { stats: buildAttemptStats(statRows.map(toSortRow)) } : {}),
     ...meta(total),
   };
 }
@@ -248,11 +234,7 @@ export async function listAttemptsPaged(
  * AI context data. Notes are omitted in SQL so private note text is never
  * loaded into server memory or placed in a prompt.
  */
-export async function listAttemptsForAi(
-  userId: string,
-  examId?: string,
-  tierId?: string,
-) {
+export async function listAttemptsForAi(userId: string, examId?: string, tierId?: string) {
   const rows = await database().mockAttempt.findMany({
     where: {
       userId,
@@ -279,11 +261,7 @@ export async function getAttempt(userId: string, id: string) {
   return toAttempt(row);
 }
 
-export async function createAttempt(
-  userId: string,
-  input: AttemptInput,
-  pattern?: PatternShape,
-) {
+export async function createAttempt(userId: string, input: AttemptInput, pattern?: PatternShape) {
   const attempt = toAttempt(
     await database().mockAttempt.create({
       data: { id: randomUUID(), ...attemptData(input, pattern), userId },
@@ -344,16 +322,8 @@ export {
 export async function exportBackup(userId: string) {
   return database().$transaction(
     async (tx) => {
-      const [
-        rows,
-        settings,
-        customExamRows,
-        planTasks,
-        planDays,
-        groups,
-        tasks,
-        plans,
-      ] = await Promise.all([
+      const [rows, settings, customExamRows, planTasks, planDays, groups, tasks, plans] =
+        await Promise.all([
           tx.mockAttempt.findMany({
             where: { userId, deletedAt: null },
             include: attemptInclude,
@@ -406,9 +376,7 @@ export async function exportBackup(userId: string) {
           targets: settings.targets,
           preferences: settings.preferences,
         },
-        customExamRows
-          .map(toCustomExamDef)
-          .filter((exam): exam is CustomExamDef => exam != null),
+        customExamRows.map(toCustomExamDef).filter((exam): exam is CustomExamDef => exam != null),
         new Date(),
         {
           planTasks: planTasks.map((row) => ({
@@ -438,9 +406,7 @@ export async function exportBackup(userId: string) {
             category: task.category,
             priority: task.priority,
             status: task.status,
-            groupName: task.groupId
-              ? (groupNameById.get(task.groupId) ?? null)
-              : null,
+            groupName: task.groupId ? (groupNameById.get(task.groupId) ?? null) : null,
             subtasks: normalizeSubtasks(task.subtasks),
             deletedAt: task.deletedAt?.toISOString() ?? null,
             createdAt: task.createdAt.toISOString(),
@@ -499,8 +465,7 @@ function importFingerprint(input: {
 }
 
 function* chunks<T>(items: T[], size: number) {
-  for (let index = 0; index < items.length; index += size)
-    yield items.slice(index, index + size);
+  for (let index = 0; index < items.length; index += size) yield items.slice(index, index + size);
 }
 
 export async function importBackup(
@@ -532,19 +497,21 @@ export async function importBackup(
               value.targets,
               value.preferences ?? null,
             ]);
-      const [existingPlanTasks, existingPlanDays, existingPersonalTasks] =
-        await Promise.all([
-          tx.planTaskProgress.count({ where: { userId } }),
-          tx.planDayProgress.count({ where: { userId } }),
-          tx.personalTask.count({ where: { userId } }),
-        ]);
+      const [existingPlanTasks, existingPlanDays, existingPersonalTasks] = await Promise.all([
+        tx.planTaskProgress.count({ where: { userId } }),
+        tx.planDayProgress.count({ where: { userId } }),
+        tx.personalTask.count({ where: { userId } }),
+      ]);
       const incomingPlanner = plannerCounts(backup.planner);
       const existingPlanner = {
         existingPlanTasks,
         existingPlanDays,
         existingPersonalTasks,
       };
-      const journalPreview = options.applyJournal && backup.journal ? await journalImportPreview(tx, userId, backup.journal) : null;
+      const journalPreview =
+        options.applyJournal && backup.journal
+          ? await journalImportPreview(tx, userId, backup.journal)
+          : null;
       const fingerprint = importFingerprint({
         userId,
         existing: existing.map((attempt) => attemptFingerprint(attempt)),
@@ -554,15 +521,19 @@ export async function importBackup(
         // Planner rows are part of what the import changes, so the preview
         // fingerprint has to cover them: a file whose only difference is a
         // completed task must still invalidate a stale preview.
-        planner: JSON.stringify([backup.planner, !!options.applyJournal, backup.journal ?? null, journalPreview?.fingerprint ?? null]),
+        planner: JSON.stringify([
+          backup.planner,
+          !!options.applyJournal,
+          backup.journal ?? null,
+          journalPreview?.fingerprint ?? null,
+        ]),
         mode: options.mode,
         applyTarget: options.applyTarget,
       });
       const settingsAvailable = backup.hasSettings;
       const settingsApplied = settingsAvailable && options.applyTarget;
       const settingsChanged =
-        settingsApplied &&
-        settingsKey(currentSettings) !== settingsKey(incomingSettings);
+        settingsApplied && settingsKey(currentSettings) !== settingsKey(incomingSettings);
       const settingsPreview = {
         available: settingsAvailable,
         applied: settingsApplied,
@@ -573,7 +544,15 @@ export async function importBackup(
         return {
           mode: options.mode,
           formatVersion: backup.version,
-          journal: { available: !!backup.journal, selected: !!options.applyJournal, entries: journalPreview?.entries ?? 0, capsules: journalPreview?.capsules ?? 0, checkins: journalPreview?.checkins ?? 0, collections: journalPreview?.collections ?? 0, conflicts: journalPreview?.conflicts ?? 0 },
+          journal: {
+            available: !!backup.journal,
+            selected: !!options.applyJournal,
+            entries: journalPreview?.entries ?? 0,
+            capsules: journalPreview?.capsules ?? 0,
+            checkins: journalPreview?.checkins ?? 0,
+            collections: journalPreview?.collections ?? 0,
+            conflicts: journalPreview?.conflicts ?? 0,
+          },
           legacy: backup.legacy,
           exportedAt: backup.exportedAt,
           total: plan.total,
@@ -598,10 +577,7 @@ export async function importBackup(
 
       if (!options.legacyRequest) {
         if (!options.previewFingerprint)
-          throw new RequestError(
-            "Preview the backup before importing it.",
-            400,
-          );
+          throw new RequestError("Preview the backup before importing it.", 400);
         if (options.previewFingerprint !== fingerprint)
           throw new RequestError(
             "Your workspace or preview changed. Review the backup again.",
@@ -609,10 +585,7 @@ export async function importBackup(
           );
       }
       if (options.mode === "replace" && !options.confirmReplace)
-        throw new RequestError(
-          "Confirm replacing this account's data before importing.",
-          400,
-        );
+        throw new RequestError("Confirm replacing this account's data before importing.", 400);
 
       let deleted = 0;
       if (options.mode === "replace") {
@@ -654,9 +627,7 @@ export async function importBackup(
           select: { id: true, deletedAt: true },
         });
         const have = new Set(existingRows.map((row) => row.id));
-        const trashed = existingRows
-          .filter((row) => row.deletedAt)
-          .map((row) => row.id);
+        const trashed = existingRows.filter((row) => row.deletedAt).map((row) => row.id);
         if (trashed.length)
           await tx.customExam.updateMany({
             where: { userId, id: { in: trashed } },
@@ -699,7 +670,10 @@ export async function importBackup(
       }
 
       const plannerResult = await importPlanner(tx, userId, backup.planner);
-      const journalResult = options.applyJournal && backup.journal ? await importJournal(tx, userId, backup.journal) : undefined;
+      const journalResult =
+        options.applyJournal && backup.journal
+          ? await importJournal(tx, userId, backup.journal)
+          : undefined;
 
       return {
         mode: options.mode,
@@ -758,19 +732,18 @@ async function importPlanner(
   )
     return result;
 
-  const [existingTasks, existingDays, existingGroups, existingPersonal] =
-    await Promise.all([
-      tx.planTaskProgress.findMany({ where: { userId } }),
-      tx.planDayProgress.findMany({ where: { userId } }),
-      tx.todoGroup.findMany({
-        where: { userId },
-        select: { id: true, name: true, deletedAt: true },
-      }),
-      tx.personalTask.findMany({
-        where: { userId },
-        select: { id: true, title: true, dueDate: true },
-      }),
-    ]);
+  const [existingTasks, existingDays, existingGroups, existingPersonal] = await Promise.all([
+    tx.planTaskProgress.findMany({ where: { userId } }),
+    tx.planDayProgress.findMany({ where: { userId } }),
+    tx.todoGroup.findMany({
+      where: { userId },
+      select: { id: true, name: true, deletedAt: true },
+    }),
+    tx.personalTask.findMany({
+      where: { userId },
+      select: { id: true, title: true, dueDate: true },
+    }),
+  ]);
 
   const taskByKey = new Map(existingTasks.map((row) => [row.taskKey, row]));
   for (const incoming of planner.planTasks) {
@@ -843,9 +816,7 @@ async function importPlanner(
     const checklistDone = [
       ...new Set([...current.checklistDone, ...incoming.checklistDone]),
     ].sort();
-    const revisionDone = [
-      ...new Set([...current.revisionDone, ...incoming.revisionDone]),
-    ].sort();
+    const revisionDone = [...new Set([...current.revisionDone, ...incoming.revisionDone])].sort();
     const dayNotes = current.dayNotes ?? incoming.dayNotes;
     if (
       checklistDone.join(",") !== current.checklistDone.join(",") ||
@@ -866,9 +837,7 @@ async function importPlanner(
   // trashed would silently capture the imported tasks in an invisible group.
   const groupIdByName = new Map(existingGroups.map((g) => [g.name, g.id]));
   const wantedGroups = new Set(
-    planner.personalTasks
-      .map((task) => task.groupName)
-      .filter((name): name is string => !!name),
+    planner.personalTasks.map((task) => task.groupName).filter((name): name is string => !!name),
   );
   for (const name of wantedGroups) {
     const existing = groupIdByName.get(name);
@@ -893,14 +862,12 @@ async function importPlanner(
   // Personal tasks are matched on (title, dueDate) — the same identity the
   // user perceives. An existing row is left alone so a re-import cannot
   // reopen a completed task or resurrect one the user has since trashed.
-  const personalKey = (title: string, dueDate: string | null) =>
-    `${title}\u0000${dueDate ?? ""}`;
+  const personalKey = (title: string, dueDate: string | null) => `${title}\u0000${dueDate ?? ""}`;
   const existingPersonalKeys = new Set(
     existingPersonal.map((row) => personalKey(row.title, row.dueDate)),
   );
   for (const incoming of planner.personalTasks) {
-    if (existingPersonalKeys.has(personalKey(incoming.title, incoming.dueDate)))
-      continue;
+    if (existingPersonalKeys.has(personalKey(incoming.title, incoming.dueDate))) continue;
     await tx.personalTask.create({
       data: {
         userId,
@@ -911,9 +878,7 @@ async function importPlanner(
         category: incoming.category,
         priority: incoming.priority,
         status: incoming.status,
-        groupId: incoming.groupName
-          ? (groupIdByName.get(incoming.groupName) ?? null)
-          : null,
+        groupId: incoming.groupName ? (groupIdByName.get(incoming.groupName) ?? null) : null,
         subtasks: incoming.subtasks,
         // A deletion timestamp from an older backup is clamped so the import
         // cannot create a row that is already past its retention window.
@@ -938,12 +903,9 @@ async function importPlanner(
         },
       },
     });
-    const planKey = (title: string, startDate: string) =>
-      `${title}\u0000${startDate}`;
+    const planKey = (title: string, startDate: string) => `${title}\u0000${startDate}`;
     const itemKey = (date: string, title: string) => `${date}\u0000${title}`;
-    const byKey = new Map(
-      existingPlans.map((plan) => [planKey(plan.title, plan.startDate), plan]),
-    );
+    const byKey = new Map(existingPlans.map((plan) => [planKey(plan.title, plan.startDate), plan]));
 
     for (const incoming of planner.plans) {
       const current = byKey.get(planKey(incoming.title, incoming.startDate));
@@ -1053,7 +1015,5 @@ async function importPlanner(
 }
 
 export function filtersFrom(url: string): Filters {
-  return filtersSchema.parse(
-    Object.fromEntries(new URL(url).searchParams.entries()),
-  );
+  return filtersSchema.parse(Object.fromEntries(new URL(url).searchParams.entries()));
 }

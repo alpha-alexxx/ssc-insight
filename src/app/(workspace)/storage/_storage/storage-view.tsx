@@ -56,8 +56,7 @@ const REASON_TEXT: Record<string, { title: string; body: string }> = {
   },
 };
 
-const delay = (ms: number) =>
-  new Promise((resolve) => window.setTimeout(resolve, ms));
+const delay = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
 export function StorageView({
   cloud,
@@ -78,7 +77,9 @@ export function StorageView({
   // (the Hyperblur dropzone's own picker), so a file can never be queued twice.
   const queue = React.useRef<UploadQueue | null>(null);
   const { jobs: uploadJobs } = useCloudUploads();
-  const freshIds = uploadJobs.flatMap((job) => job.status === "done" && job.stored ? [job.stored.id] : []);
+  const freshIds = uploadJobs.flatMap((job) =>
+    job.status === "done" && job.stored ? [job.stored.id] : [],
+  );
   // Search and filters are part of the location (the URL), with one exception:
   // the search field edits its local draft and commits after a pause, so a
   // request is not fired on every keystroke.
@@ -87,8 +88,7 @@ export function StorageView({
   const [selected, setSelected] = React.useState<string[]>([]);
   const [stageFile, setStageFile] = React.useState<CloudFileView | null>(null);
   const [sharing, setSharing] = React.useState<CloudFileView | null>(null);
-  const [creatingOverviewFolder, setCreatingOverviewFolder] =
-    React.useState(false);
+  const [creatingOverviewFolder, setCreatingOverviewFolder] = React.useState(false);
 
   // The committed search is the location's; keep the draft in step when the
   // URL changes underneath it (Back is not used, but a chip edit can clear it).
@@ -118,12 +118,7 @@ export function StorageView({
   const withQuery = React.useCallback(
     (query: StorageUrlState["query"]) =>
       go({
-        view:
-          location.view === "folder"
-            ? "folder"
-            : location.view === "recent"
-              ? "recent"
-              : "all",
+        view: location.view === "folder" ? "folder" : location.view === "recent" ? "recent" : "all",
         folder: location.view === "folder" ? location.folder : null,
         kind: query.kind.length === 1 ? query.kind[0] : "all",
         query,
@@ -205,8 +200,7 @@ export function StorageView({
   /** A category tile toggles one token in the include chip. */
   const pickKind = React.useCallback(
     (token: string) => {
-      const active =
-        location.query.kind.length === 1 && location.query.kind[0] === token;
+      const active = location.query.kind.length === 1 && location.query.kind[0] === token;
       withQuery({ ...location.query, kind: active ? [] : [token] });
     },
     [location.query, withQuery],
@@ -217,9 +211,7 @@ export function StorageView({
       // Images belong to the viewer that wraps the grids: find the tile's own
       // img and let the viewer's click handler grow it into the full view.
       rootRef.current
-        ?.querySelector<HTMLImageElement>(
-          `[data-file-id="${file.id}"] img[data-zoom]`,
-        )
+        ?.querySelector<HTMLImageElement>(`[data-file-id="${file.id}"] img[data-zoom]`)
         ?.click();
       return;
     }
@@ -233,10 +225,13 @@ export function StorageView({
   }, []);
 
   const uploadToLibrary = cloud.upload;
-  const uploadFiles = React.useCallback((files: File[]) => {
-    // The workspace owns errors, progress and refresh even if this route leaves.
-    void uploadToLibrary(files, "library").catch(() => undefined);
-  }, [uploadToLibrary]);
+  const uploadFiles = React.useCallback(
+    (files: File[]) => {
+      // The workspace owns errors, progress and refresh even if this route leaves.
+      void uploadToLibrary(files, "library").catch(() => undefined);
+    },
+    [uploadToLibrary],
+  );
 
   const emptyTrash = React.useCallback(async () => {
     try {
@@ -248,8 +243,7 @@ export function StorageView({
     } catch (error) {
       toast("Couldn't empty Trash", {
         type: "error",
-        description:
-          error instanceof Error ? error.message : "Try again in a moment.",
+        description: error instanceof Error ? error.message : "Try again in a moment.",
       });
       throw error;
     }
@@ -265,15 +259,9 @@ export function StorageView({
       // move the rows to Trash, then let the refetch drop them from state.
       // Reduced motion: sand-away fades instead — no branch here.
       const tiles = ids
-        .map((id) =>
-          rootRef.current?.querySelector<HTMLElement>(`[data-file-id="${id}"]`),
-        )
+        .map((id) => rootRef.current?.querySelector<HTMLElement>(`[data-file-id="${id}"]`))
         .filter((el): el is HTMLElement => el !== null);
-      await Promise.all(
-        tiles.map((tile, index) =>
-          delay(index * 120).then(() => sandAway(tile)),
-        ),
-      );
+      await Promise.all(tiles.map((tile, index) => delay(index * 120).then(() => sandAway(tile))));
       try {
         await cloud.remove(ids);
       } catch {
@@ -300,8 +288,7 @@ export function StorageView({
               .catch(() =>
                 toast("That restore didn't go through", {
                   type: "error",
-                  description:
-                    "The files are still in Trash — try again from there.",
+                  description: "The files are still in Trash — try again from there.",
                 }),
               );
           },
@@ -318,15 +305,12 @@ export function StorageView({
         await cloud.move(ids, folderId);
         setSelected([]);
         toast(ids.length === 1 ? "File moved" : `${ids.length} files moved`, {
-          description: folderId
-            ? undefined
-            : "They are back at the library root.",
+          description: folderId ? undefined : "They are back at the library root.",
         });
       } catch (error) {
         toast("That move didn't go through", {
           type: "error",
-          description:
-            error instanceof Error ? error.message : "Try again in a moment.",
+          description: error instanceof Error ? error.message : "Try again in a moment.",
         });
       }
     },
@@ -342,8 +326,7 @@ export function StorageView({
       } catch (error) {
         toast("Couldn't create that folder", {
           type: "error",
-          description:
-            error instanceof Error ? error.message : "Try again in a moment.",
+          description: error instanceof Error ? error.message : "Try again in a moment.",
         });
       }
     },
@@ -357,8 +340,7 @@ export function StorageView({
       } catch (error) {
         toast("Couldn't rename that folder", {
           type: "error",
-          description:
-            error instanceof Error ? error.message : "Try again in a moment.",
+          description: error instanceof Error ? error.message : "Try again in a moment.",
         });
       }
     },
@@ -374,8 +356,7 @@ export function StorageView({
         // meant to be read, so it is shown verbatim.
         toast("That move isn't possible", {
           type: "error",
-          description:
-            error instanceof Error ? error.message : "Try again in a moment.",
+          description: error instanceof Error ? error.message : "Try again in a moment.",
         });
       }
     },
@@ -387,9 +368,7 @@ export function StorageView({
       const target = cloud.folders.find((each) => each.id === id);
       // The tile leaves with the same sand-away the files use, so a folder
       // does not simply blink out of a grid that animates everything else.
-      const tile = rootRef.current?.querySelector<HTMLElement>(
-        `[data-folder-id="${id}"]`,
-      );
+      const tile = rootRef.current?.querySelector<HTMLElement>(`[data-folder-id="${id}"]`);
       if (tile) await sandAway(tile);
       try {
         const deleted = await cloud.deleteFolder(id);
@@ -405,8 +384,7 @@ export function StorageView({
         if (tile) void undoAway(tile);
         toast("Couldn't delete that folder", {
           type: "error",
-          description:
-            error instanceof Error ? error.message : "Try again in a moment.",
+          description: error instanceof Error ? error.message : "Try again in a moment.",
         });
       }
     },
@@ -428,9 +406,7 @@ export function StorageView({
           className="mt-6 flex flex-col items-center gap-3 rounded-2xl bg-card px-6 py-12 text-center shadow-[inset_0_0_0_1px_var(--border)]"
         >
           <Icon name="cloud" size={24} className="text-muted-foreground/70" />
-          <p className="text-[15px] font-medium text-foreground">
-            {reason.title}
-          </p>
+          <p className="text-[15px] font-medium text-foreground">{reason.title}</p>
           <p className="max-w-[52ch] text-[13px] leading-relaxed text-muted-foreground">
             {reason.body}
           </p>
@@ -490,9 +466,7 @@ export function StorageView({
                   name="refresh"
                   size={13}
                   className={
-                    cloud.isRefreshing
-                      ? "animate-spin motion-reduce:animate-none"
-                      : undefined
+                    cloud.isRefreshing ? "animate-spin motion-reduce:animate-none" : undefined
                   }
                 />
               }
@@ -520,14 +494,8 @@ export function StorageView({
         remaining={
           cloud.usage
             ? {
-                bytes: Math.max(
-                  0,
-                  cloud.usage.quotaBytes - cloud.usage.usedBytes,
-                ),
-                files: Math.max(
-                  0,
-                  cloud.usage.quotaFiles - cloud.usage.usedFiles,
-                ),
+                bytes: Math.max(0, cloud.usage.quotaBytes - cloud.usage.usedBytes),
+                files: Math.max(0, cloud.usage.quotaFiles - cloud.usage.usedFiles),
               }
             : null
         }
@@ -542,11 +510,7 @@ export function StorageView({
           /* One 24px rhythm for the whole overview: every section keeps the
              same distance from its neighbours, top to bottom. */
           <div className="mt-6 flex flex-col gap-6">
-            <StorageCategories
-              summary={cloud.summary}
-              kind={location.kind}
-              onPick={pickKind}
-            />
+            <StorageCategories summary={cloud.summary} kind={location.kind} onPick={pickKind} />
 
             <FolderSection
               folders={cloud.folders}
@@ -582,11 +546,7 @@ export function StorageView({
         ) : (
           <div className="mt-6">
             <CloudFileManager
-              files={
-                location.view === "recent"
-                  ? cloud.files.slice(0, 24)
-                  : cloud.files
-              }
+              files={location.view === "recent" ? cloud.files.slice(0, 24) : cloud.files}
               folders={cloud.folders}
               path={cloud.path}
               allFolders={cloud.allFolders}
@@ -656,14 +616,11 @@ export function StorageView({
       </ImageViewer>
 
       {cloud.error ? (
-        <p
-          role="status"
-          className="mt-4 text-[12.5px] leading-relaxed text-muted-foreground"
-        >
+        <p role="status" className="mt-4 text-[12.5px] leading-relaxed text-muted-foreground">
           {/* The real reason, in the server's words. "Couldn't refresh" hid
               a missing variable behind the same sentence as a network blip. */}
-          {cloud.error.message || "The library couldn't refresh just now."} Your
-          files are safe — try again in a moment.
+          {cloud.error.message || "The library couldn't refresh just now."} Your files are safe —
+          try again in a moment.
         </p>
       ) : null}
 
@@ -679,9 +636,7 @@ export function StorageView({
           <span className="grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground">
             <Icon name="upload" size={20} />
           </span>
-          <p className="text-[14px] font-medium text-foreground">
-            Drop to upload
-          </p>
+          <p className="text-[14px] font-medium text-foreground">Drop to upload</p>
           <p className="text-[12px] text-muted-foreground">
             Images, PDFs, Office files, CSV, text, media and archives
           </p>

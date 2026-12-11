@@ -74,13 +74,9 @@ function attempt(
     ...extra,
   };
 }
-const full = attempt(
-  "full",
-  "full",
-  [quant, reasoning, english, ga],
-  "2026-10-05T00:00:00.000Z",
-  { percentile: 65.59 },
-);
+const full = attempt("full", "full", [quant, reasoning, english, ga], "2026-10-05T00:00:00.000Z", {
+  percentile: 65.59,
+});
 const subject = attempt(
   "subject",
   "subject",
@@ -95,12 +91,7 @@ const SETTINGS = {
   // A legacy per-exam target is pinned to the tier it was measured on.
   targets: migrateLegacyExamTargets({ cgl: 320 }),
 };
-const backup = buildBackup(
-  [subject, full],
-  SETTINGS,
-  [],
-  new Date("2026-10-25T10:00:00.000Z"),
-);
+const backup = buildBackup([subject, full], SETTINGS, [], new Date("2026-10-25T10:00:00.000Z"));
 
 test("v2 backup includes complete records, target, and metadata but no ownership", () => {
   assert.equal(backup.format, BACKUP_FORMAT);
@@ -189,25 +180,13 @@ test("legacy v1 backups remain importable without settings", () => {
   assert.equal(parsed.settings, null);
   assert.equal(parsed.summary, null);
   assert.equal(parsed.attempts.length, 2);
-  assert.equal(
-    parseBackup({ schemaVersion: 1, attempts: [] }).attempts.length,
-    0,
-  );
+  assert.equal(parseBackup({ schemaVersion: 1, attempts: [] }).attempts.length, 0);
 });
 
 test("unsupported, malformed, and invalid-record backups fail cleanly", () => {
-  assert.throws(
-    () => parseBackup({ ...backup, formatVersion: 9 }),
-    /format version 9/,
-  );
-  assert.throws(
-    () => parseBackup({ format: "other", formatVersion: 4 }),
-    BackupError,
-  );
-  assert.throws(
-    () => parseBackup({ schemaVersion: 2, attempts: [] }),
-    BackupError,
-  );
+  assert.throws(() => parseBackup({ ...backup, formatVersion: 9 }), /format version 9/);
+  assert.throws(() => parseBackup({ format: "other", formatVersion: 4 }), BackupError);
+  assert.throws(() => parseBackup({ schemaVersion: 2, attempts: [] }), BackupError);
   assert.throws(() => parseBackup("text"), BackupError);
   assert.throws(() => parseBackup({}), BackupError);
   const invalid = {
@@ -290,9 +269,7 @@ test("v3 backups map exam-level scope onto tier keys", () => {
       {
         id: "0e3ff340-17b2-42b2-b537-d858eb6fa947",
         name: "My Exam",
-        subjects: [
-          { subjectId: "quant", questions: 20, qualifying: false },
-        ],
+        subjects: [{ subjectId: "quant", questions: 20, qualifying: false }],
         marking: { correct: 4, incorrect: 1 },
       },
     ],
@@ -433,18 +410,9 @@ test("fingerprints ignore provenance and normalize content", () => {
     attemptFingerprint({ ...two, subjects: [reasoning, quant] }),
     attemptFingerprint(two),
   );
-  assert.notEqual(
-    attemptFingerprint({ ...base, notes: "different" }),
-    baseFingerprint,
-  );
-  assert.notEqual(
-    attemptFingerprint({ ...base, rank: 12 }),
-    baseFingerprint,
-  );
-  assert.notEqual(
-    attemptFingerprint({ ...base, percentile: 88 }),
-    baseFingerprint,
-  );
+  assert.notEqual(attemptFingerprint({ ...base, notes: "different" }), baseFingerprint);
+  assert.notEqual(attemptFingerprint({ ...base, rank: 12 }), baseFingerprint);
+  assert.notEqual(attemptFingerprint({ ...base, percentile: 88 }), baseFingerprint);
   assert.notEqual(
     attemptFingerprint({
       ...base,
@@ -503,11 +471,7 @@ test("replace ignores existing records and dedupes only within the file", () => 
     [{ ...quant, questions: 10, correct: 5, incorrect: 2 }],
     "2026-10-10T00:00:00.000Z",
   );
-  const plan = planImport(
-    [full, subject],
-    [incomingA, incomingC, incomingC],
-    "replace",
-  );
+  const plan = planImport([full, subject], [incomingA, incomingC, incomingC], "replace");
   assert.equal(plan.total, 3);
   assert.equal(plan.importable, 2);
   assert.equal(plan.skippedDuplicates, 1);
@@ -685,10 +649,7 @@ test("a v4 file with the legacy target map migrates on read", () => {
 });
 
 test("a backup from a newer format is refused, not guessed at", () => {
-  assert.throws(
-    () => parseBackup({ ...v5, formatVersion: 9 }),
-    /format version 9/,
-  );
+  assert.throws(() => parseBackup({ ...v5, formatVersion: 9 }), /format version 9/);
 });
 
 /* ---------------- user plans (format 6) ---------------- */
@@ -732,13 +693,7 @@ const PLANNED: BackupPlanner = {
 };
 
 test("format 6 carries a user plan and its rows through a round trip", () => {
-  const backup = buildBackup(
-    [full],
-    SETTINGS,
-    [],
-    new Date("2026-11-05T10:00:00.000Z"),
-    PLANNED,
-  );
+  const backup = buildBackup([full], SETTINGS, [], new Date("2026-11-05T10:00:00.000Z"), PLANNED);
   assert.equal(backup.formatVersion, BACKUP_FORMAT_VERSION);
   assert.equal(backup.summary.plans, 1);
   assert.equal(backup.summary.planItems, 2);
@@ -757,9 +712,10 @@ test("format 6 carries a user plan and its rows through a round trip", () => {
 });
 
 test("a format-5 file still imports, with no plans invented", () => {
-  const v5 = JSON.parse(
-    JSON.stringify(buildBackup([full], SETTINGS, [])),
-  ) as Record<string, unknown>;
+  const v5 = JSON.parse(JSON.stringify(buildBackup([full], SETTINGS, []))) as Record<
+    string,
+    unknown
+  >;
   v5.formatVersion = 5;
   const planner = v5.planner as Record<string, unknown>;
   delete planner.plans;

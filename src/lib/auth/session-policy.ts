@@ -22,9 +22,7 @@ type LookupResult = {
   error?: unknown;
 };
 
-export async function verifiedUser(
-  lookup: () => Promise<LookupResult>,
-): Promise<AccountUser> {
+export async function verifiedUser(lookup: () => Promise<LookupResult>): Promise<AccountUser> {
   let result: LookupResult;
   try {
     result = await lookup();
@@ -33,14 +31,10 @@ export async function verifiedUser(
   }
   if (result.error) {
     const status =
-      typeof result.error === "object" && "status" in result.error
-        ? result.error.status
-        : null;
-    if (status === 401 || status === 403)
-      throw new SessionError("UNAUTHENTICATED", 401);
+      typeof result.error === "object" && "status" in result.error ? result.error.status : null;
+    if (status === 401 || status === 403) throw new SessionError("UNAUTHENTICATED", 401);
     throw new SessionError("AUTH_UNAVAILABLE", 503);
   }
-  if (!result.data?.user?.id?.trim())
-    throw new SessionError("UNAUTHENTICATED", 401);
+  if (!result.data?.user?.id?.trim()) throw new SessionError("UNAUTHENTICATED", 401);
   return result.data.user;
 }

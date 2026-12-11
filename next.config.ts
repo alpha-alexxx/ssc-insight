@@ -112,7 +112,12 @@ const storageImage = (() => {
   return {
     qualities: [40, 75],
     remotePatterns: [
-      { protocol: host.protocol, hostname: host.hostname, ...(host.port ? { port: String(host.port) } : {}), pathname: "/**" },
+      {
+        protocol: host.protocol,
+        hostname: host.hostname,
+        ...(host.port ? { port: String(host.port) } : {}),
+        pathname: "/**",
+      },
     ],
     dangerousLocalIp: host.local,
   };

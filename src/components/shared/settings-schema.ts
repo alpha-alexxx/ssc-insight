@@ -16,9 +16,7 @@ export const examsScopeSchema = z.object({
 export type ExamsScopeValues = z.infer<typeof examsScopeSchema>;
 
 /** Reminders: the preferences draft (PUT /api/settings `preferences`). */
-const timeOfDay = z
-  .string()
-  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a 24h HH:MM time.");
+const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a 24h HH:MM time.");
 
 export const remindersSchema = z.object({
   overdueEmphasis: z.boolean(),
@@ -40,28 +38,24 @@ export type ReminderValues = z.infer<typeof remindersSchema>;
  * An empty string means "no target" (same as the previous hand-rolled check).
  */
 export function targetsSchema(maxima: Record<string, number>) {
-  return z
-    .record(z.string(), z.string())
-    .superRefine((values, ctx) => {
-      for (const [key, raw] of Object.entries(values)) {
-        if (raw.trim() === "") continue;
-        const numeric = Number(raw);
-        if (!Number.isFinite(numeric) || numeric < 0) {
-          ctx.addIssue({ code: "custom", path: [key], message: "Enter a number." });
-          continue;
-        }
-        const max = key.startsWith("pct:")
-          ? 100
-          : (maxima[key] ?? Number.POSITIVE_INFINITY);
-        if (numeric > max) {
-          ctx.addIssue({
-            code: "custom",
-            path: [key],
-            message: `Enter 0–${max}.`,
-          });
-        }
+  return z.record(z.string(), z.string()).superRefine((values, ctx) => {
+    for (const [key, raw] of Object.entries(values)) {
+      if (raw.trim() === "") continue;
+      const numeric = Number(raw);
+      if (!Number.isFinite(numeric) || numeric < 0) {
+        ctx.addIssue({ code: "custom", path: [key], message: "Enter a number." });
+        continue;
       }
-    });
+      const max = key.startsWith("pct:") ? 100 : (maxima[key] ?? Number.POSITIVE_INFINITY);
+      if (numeric > max) {
+        ctx.addIssue({
+          code: "custom",
+          path: [key],
+          message: `Enter 0–${max}.`,
+        });
+      }
+    }
+  });
 }
 export type TargetsValues = Record<string, string>;
 
@@ -71,28 +65,20 @@ export type TargetsValues = Record<string, string>;
  * preferences are form strings where a blank value means "inherit". */
 export const aiSchema = z.object({
   provider: z.string().min(1),
-  protocol: z.enum([
-    "openai-responses",
-    "openai-chat",
-    "openai-completions",
-    "anthropic-messages",
-  ]),
+  protocol: z.enum(["openai-responses", "openai-chat", "openai-completions", "anthropic-messages"]),
   authMode: z.enum(["bearer", "anthropic-key", "none"]),
   baseUrl: z
     .string()
     .trim()
     .min(1, "A base URL is required.")
-    .refine(
-      (value) => {
-        try {
-          const parsed = new URL(value);
-          return parsed.protocol === "http:" || parsed.protocol === "https:";
-        } catch {
-          return false;
-        }
-      },
-      "Enter a valid http(s) URL.",
-    ),
+    .refine((value) => {
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === "http:" || parsed.protocol === "https:";
+      } catch {
+        return false;
+      }
+    }, "Enter a valid http(s) URL."),
   generationPath: z.string(),
   model: z.string().trim().min(1, "Choose or enter a model ID."),
   apiKey: z.string(),

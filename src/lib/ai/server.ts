@@ -1,11 +1,7 @@
 import "server-only";
 import { listAttemptsForAi } from "../repository";
 import { buildAiContext } from "./context";
-import {
-  activeResolved,
-  loadExamContext,
-  targetForTier,
-} from "../exam-settings";
+import { activeResolved, loadExamContext, targetForTier } from "../exam-settings";
 import { patternShape } from "../exam-pattern";
 import type { PatternShape } from "../domain";
 import { RequestError } from "../api";

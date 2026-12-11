@@ -46,9 +46,7 @@ export function RouteError({
         {message ? (
           <p className="mt-4 rounded-xl bg-muted px-3 py-2 text-xs leading-5 text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">
             {message}
-            {digest ? (
-              <span className="mt-1 block opacity-70">Reference: {digest}</span>
-            ) : null}
+            {digest ? <span className="mt-1 block opacity-70">Reference: {digest}</span> : null}
           </p>
         ) : null}
         <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -76,8 +74,7 @@ export function describeError(error: unknown): {
   digest: string | null;
 } {
   if (error instanceof Error) {
-    const digest =
-      "digest" in error && typeof error.digest === "string" ? error.digest : null;
+    const digest = "digest" in error && typeof error.digest === "string" ? error.digest : null;
     return { message: error.message.trim() || null, digest };
   }
   if (typeof error === "string") return { message: error.trim() || null, digest: null };

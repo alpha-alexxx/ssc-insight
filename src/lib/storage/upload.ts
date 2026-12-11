@@ -62,10 +62,7 @@ export function parseFolderField(value: unknown): string | null {
     : null;
 }
 
-export async function readUpload(
-  request: Request,
-  maxFileBytes: number,
-): Promise<AcceptedUpload> {
+export async function readUpload(request: Request, maxFileBytes: number): Promise<AcceptedUpload> {
   // Reject an oversized body before the runtime buffers it into memory.
   const declared = Number(request.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > maxFileBytes + MULTIPART_OVERHEAD_BYTES)

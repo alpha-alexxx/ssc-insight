@@ -26,8 +26,7 @@ import { kindTint } from "@/components/shared/files/kind-tint";
  * "clear" control.
  */
 
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 
 export function StorageCategories({
   summary,
@@ -77,11 +76,7 @@ export function StorageCategories({
                   className="grid size-10 shrink-0 place-items-center rounded-lg"
                   style={{ backgroundColor: tint.wash }}
                 >
-                  <Icon
-                    name={meta.icon}
-                    size={16}
-                    style={{ color: tint.ink }}
-                  />
+                  <Icon name={meta.icon} size={16} style={{ color: tint.ink }} />
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-[12.5px] font-medium leading-snug text-foreground">

@@ -4,11 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import { Icon, type IconName } from "@/components/icon";
 import { cn } from "@/lib/utils";
-import {
-  CLOUD_KIND_LABELS,
-  formatBytes,
-  type CloudFileView,
-} from "@/lib/storage/file-view";
+import { CLOUD_KIND_LABELS, formatBytes, type CloudFileView } from "@/lib/storage/file-view";
 import { kindTint } from "./kind-tint";
 
 /**
@@ -36,8 +32,7 @@ import { kindTint } from "./kind-tint";
 
 /** How the grid asks for its thumbnails: small, cheap, and honest about width. */
 const THUMB_QUALITY = 40;
-const THUMB_SIZES =
-  "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw";
+const THUMB_SIZES = "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw";
 
 export const KIND_ICON: Record<CloudFileView["kind"], IconName> = {
   image: "image",
@@ -51,8 +46,7 @@ export const KIND_ICON: Record<CloudFileView["kind"], IconName> = {
   other: "file",
 };
 
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 
 /** The extension as a short label, or null when the name has nothing useful. */
 export function fileExtension(name: string): string | null {
@@ -181,11 +175,7 @@ export function FileCard({
         className="relative aspect-[4/3] w-full overflow-hidden"
         /* The tint sits behind the thumbnail, so a slow or refused image shows
            its kind's wash instead of a hole, and the box never changes size. */
-        style={
-          thumbnail
-            ? { backgroundColor: kindTint(file.kind).wash }
-            : undefined
-        }
+        style={thumbnail ? { backgroundColor: kindTint(file.kind).wash } : undefined}
       >
         {thumbnail ? (
           <Image
@@ -230,10 +220,7 @@ export function FileCard({
               disabled={full}
               onChange={onToggle}
               aria-label={`Select ${file.name}`}
-              className={cn(
-                "size-5 cursor-pointer rounded-sm accent-[var(--primary)]",
-                FOCUS,
-              )}
+              className={cn("size-5 cursor-pointer rounded-sm accent-[var(--primary)]", FOCUS)}
             />
           </label>
         ) : null}

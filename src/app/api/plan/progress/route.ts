@@ -49,21 +49,11 @@ export const POST = defineRoute(
         };
       case "checklist":
         return {
-          data: await setChecklistItem(
-            user.id,
-            input.day,
-            input.itemId,
-            input.done,
-          ),
+          data: await setChecklistItem(user.id, input.day, input.itemId, input.done),
         };
       case "revision":
         return {
-          data: await setDayRevision(
-            user.id,
-            input.day,
-            input.revisionIndex,
-            input.done,
-          ),
+          data: await setDayRevision(user.id, input.day, input.revisionIndex, input.done),
         };
       case "day-notes":
         return {

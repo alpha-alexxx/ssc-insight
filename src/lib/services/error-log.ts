@@ -28,18 +28,13 @@ function listOf<T extends string>(value: T | T[] | undefined): T[] | undefined {
   return Array.isArray(value) ? value : [value];
 }
 
-function buildWhere(
-  userId: string,
-  filters: ErrorLogFilters,
-): Prisma.ErrorLogWhereInput {
+function buildWhere(userId: string, filters: ErrorLogFilters): Prisma.ErrorLogWhereInput {
   const where: Prisma.ErrorLogWhereInput = { userId };
 
   const types = listOf(filters.type as ErrorLogType | ErrorLogType[] | undefined);
   if (types) where.type = { in: types };
 
-  const severities = listOf(
-    filters.severity as ErrorLogSeverity | ErrorLogSeverity[] | undefined,
-  );
+  const severities = listOf(filters.severity as ErrorLogSeverity | ErrorLogSeverity[] | undefined);
   if (severities) where.severity = { in: severities };
 
   if (filters.resolved !== undefined) where.resolved = filters.resolved;
@@ -58,8 +53,7 @@ function buildWhere(
     if (filters.dateTo) {
       const to = new Date(filters.dateTo);
       // A bare YYYY-MM-DD means "through the end of that day".
-      if (/^\d{4}-\d{2}-\d{2}$/.test(filters.dateTo))
-        to.setUTCHours(23, 59, 59, 999);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(filters.dateTo)) to.setUTCHours(23, 59, 59, 999);
       lastSeenAt.lte = to;
     }
     where.lastSeenAt = lastSeenAt;
@@ -156,10 +150,7 @@ export async function loadErrorLogPage(
 }
 
 /** One error row, scoped to its owner. Returns null when absent or foreign. */
-export async function loadErrorLog(
-  userId: string,
-  id: string,
-): Promise<ErrorLogItem | null> {
+export async function loadErrorLog(userId: string, id: string): Promise<ErrorLogItem | null> {
   const row = await database().errorLog.findFirst({ where: { id, userId } });
   return row ? toItem(row) : null;
 }
@@ -184,9 +175,7 @@ export async function loadErrorLogStats(userId: string): Promise<ErrorLogStats> 
   return {
     total,
     byType: Object.fromEntries(byType.map((b) => [b.type, b._count._all])),
-    bySeverity: Object.fromEntries(
-      bySeverity.map((b) => [b.severity, b._count._all]),
-    ),
+    bySeverity: Object.fromEntries(bySeverity.map((b) => [b.severity, b._count._all])),
     resolved,
     unresolved: total - resolved,
   };
@@ -212,10 +201,7 @@ export async function setErrorLogResolved(
 }
 
 /** Delete one error row, scoped to its owner. */
-export async function deleteErrorLog(
-  userId: string,
-  id: string,
-): Promise<boolean> {
+export async function deleteErrorLog(userId: string, id: string): Promise<boolean> {
   const result = await database().errorLog.deleteMany({ where: { id, userId } });
   return result.count > 0;
 }

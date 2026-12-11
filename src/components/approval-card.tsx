@@ -53,7 +53,12 @@ export interface ApprovalCardProps extends Omit<React.HTMLAttributes<HTMLDivElem
 
 const MORPH = "cubic-bezier(0.16,1,0.3,1)";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
-const LABELS: Record<ApprovalStatus, string> = { pending: "Needs your approval", approved: "Approved", denied: "Denied", expired: "Expired" };
+const LABELS: Record<ApprovalStatus, string> = {
+  pending: "Needs your approval",
+  approved: "Approved",
+  denied: "Denied",
+  expired: "Expired",
+};
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (onChange: () => void) => {
@@ -62,14 +67,20 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 /** Icons trade places through a blur: the old one shrinks away as the new one grows in. */
 const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   transform: on ? "none" : "scale(0.6)",
   filter: on ? "none" : "blur(3px)",
-  transition: reduced ? "none" : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
+  transition: reduced
+    ? "none"
+    : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
 });
 
 function DrawnCheck({ drawn, reduced }: { drawn: boolean; reduced: boolean }) {
@@ -83,7 +94,10 @@ function DrawnCheck({ drawn, reduced }: { drawn: boolean; reduced: boolean }) {
         strokeLinejoin="round"
         pathLength={1}
         strokeDasharray={1}
-        style={{ strokeDashoffset: drawn ? 0 : 1, transition: drawn && !reduced ? `stroke-dashoffset 420ms ${MORPH} 160ms` : "none" }}
+        style={{
+          strokeDashoffset: drawn ? 0 : 1,
+          transition: drawn && !reduced ? `stroke-dashoffset 420ms ${MORPH} 160ms` : "none",
+        }}
       />
     </svg>
   );
@@ -131,7 +145,8 @@ export function ApprovalCard({
 
   const decide = (next: "approved" | "denied") => {
     // The buttons are about to fold away: keep focus on the card instead of dropping it on the page.
-    if (cardRef.current?.contains(document.activeElement)) cardRef.current.focus({ preventScroll: true });
+    if (cardRef.current?.contains(document.activeElement))
+      cardRef.current.focus({ preventScroll: true });
     if (status === undefined) setOwnStatus(next);
     if (next === "approved") onApprove?.();
     else onDeny?.();
@@ -155,7 +170,11 @@ export function ApprovalCard({
   const fade = (on: boolean): React.CSSProperties => ({
     opacity: on ? 1 : 0,
     filter: on ? "none" : "blur(4px)",
-    transition: reduced ? "none" : on ? `opacity 380ms ${MORPH} 120ms, filter 380ms ${MORPH} 120ms` : `opacity 160ms ease-out, filter 160ms ease-out`,
+    transition: reduced
+      ? "none"
+      : on
+        ? `opacity 380ms ${MORPH} 120ms, filter 380ms ${MORPH} 120ms`
+        : `opacity 160ms ease-out, filter 160ms ease-out`,
   });
 
   return (
@@ -173,14 +192,23 @@ export function ApprovalCard({
     >
       {/* The header is also the folded line: it keeps its place while everything under it closes. */}
       <div className="flex min-w-0 items-center gap-2 text-[12.5px] font-medium">
-        <span aria-hidden="true" className={`relative flex size-3.5 shrink-0 items-center justify-center transition-colors duration-300 ${decided ? "text-foreground/70" : "text-muted-foreground"}`}>
+        <span
+          aria-hidden="true"
+          className={`relative flex size-3.5 shrink-0 items-center justify-center transition-colors duration-300 ${decided ? "text-foreground/70" : "text-muted-foreground"}`}
+        >
           {(Object.keys(icons) as ApprovalStatus[]).map((s) => (
-            <span key={s} className="absolute inset-0 flex items-center justify-center" style={swap(s === current, reduced)}>
+            <span
+              key={s}
+              className="absolute inset-0 flex items-center justify-center"
+              style={swap(s === current, reduced)}
+            >
               {icons[s]}
             </span>
           ))}
         </span>
-        <span className={`shrink-0 transition-colors duration-300 ${decided ? "text-foreground" : "text-muted-foreground"}`}>
+        <span
+          className={`shrink-0 transition-colors duration-300 ${decided ? "text-foreground" : "text-muted-foreground"}`}
+        >
           <TextMorph>{LABELS[current]}</TextMorph>
         </span>
         {/* The action slides into the line as the card folds. */}
@@ -190,7 +218,9 @@ export function ApprovalCard({
           style={{
             gridTemplateColumns: decided ? "1fr" : "0fr",
             ...fade(decided),
-            transition: reduced ? "none" : `grid-template-columns 480ms ${MORPH}, ${decided ? `opacity 380ms ${MORPH} 160ms, filter 380ms ${MORPH} 160ms` : "opacity 160ms ease-out, filter 160ms ease-out"}`,
+            transition: reduced
+              ? "none"
+              : `grid-template-columns 480ms ${MORPH}, ${decided ? `opacity 380ms ${MORPH} 160ms, filter 380ms ${MORPH} 160ms` : "opacity 160ms ease-out, filter 160ms ease-out"}`,
           }}
         >
           <span className="min-w-0 truncate font-normal text-muted-foreground">{title}</span>
@@ -199,24 +229,44 @@ export function ApprovalCard({
           <span
             aria-hidden={decided || undefined}
             className="ml-auto grid shrink-0"
-            style={{ gridTemplateColumns: decided ? "0fr" : "1fr", ...fade(!decided), transition: reduced ? "none" : `grid-template-columns 480ms ${MORPH}, opacity 160ms ease-out, filter 160ms ease-out` }}
+            style={{
+              gridTemplateColumns: decided ? "0fr" : "1fr",
+              ...fade(!decided),
+              transition: reduced
+                ? "none"
+                : `grid-template-columns 480ms ${MORPH}, opacity 160ms ease-out, filter 160ms ease-out`,
+            }}
           >
             <span className="flex min-w-0 overflow-hidden font-mono font-normal tabular-nums text-muted-foreground">
               <span className="sr-only">Time left: </span>
               <NumberRoll value={Math.floor(left / 60)} duration={600} />
               <span aria-hidden="true">:</span>
-              <NumberRoll value={left % 60} format={{ minimumIntegerDigits: 2 }} direction="down" duration={600} />
+              <NumberRoll
+                value={left % 60}
+                format={{ minimumIntegerDigits: 2 }}
+                direction="down"
+                duration={600}
+              />
             </span>
           </span>
         )}
       </div>
 
       {/* Everything else folds shut once it's answered. */}
-      <div inert={decided} aria-hidden={decided || undefined} className="grid" style={fold(!decided)}>
+      <div
+        inert={decided}
+        aria-hidden={decided || undefined}
+        className="grid"
+        style={fold(!decided)}
+      >
         <div className="min-h-0 overflow-hidden">
           <div style={fade(!decided)}>
             <p className="pt-2 text-[14px] font-medium leading-snug text-foreground">{title}</p>
-            {description && <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{description}</p>}
+            {description && (
+              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+                {description}
+              </p>
+            )}
 
             {details && details.length > 0 && (
               <dl className="mt-3 grid grid-cols-[minmax(0,auto)_1fr] gap-x-4 gap-y-1.5 rounded-lg bg-muted px-3 py-2.5 text-[12.5px]">
@@ -229,7 +279,9 @@ export function ApprovalCard({
               </dl>
             )}
 
-            {reason && <p className="mt-2.5 text-[12px] leading-relaxed text-muted-foreground">{reason}</p>}
+            {reason && (
+              <p className="mt-2.5 text-[12px] leading-relaxed text-muted-foreground">{reason}</p>
+            )}
 
             <div className="mt-4 flex justify-end gap-2">
               <button
@@ -243,7 +295,9 @@ export function ApprovalCard({
                 type="button"
                 onClick={() => decide("approved")}
                 className={`cursor-pointer h-8 rounded-lg px-3.5 text-[12.5px] font-medium transition-[background-color,transform] active:scale-[0.98] ${FOCUS} ${
-                  destructive ? "bg-red-600 text-white hover:bg-red-700" : "bg-primary text-primary-foreground hover:bg-primary/90"
+                  destructive
+                    ? "bg-red-600 text-white hover:bg-red-700"
+                    : "bg-primary text-primary-foreground hover:bg-primary/90"
                 }`}
               >
                 {approveLabel}

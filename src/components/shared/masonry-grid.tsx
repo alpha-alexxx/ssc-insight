@@ -83,9 +83,7 @@ export function MasonryGrid({
 
   const items = useMemo(
     () =>
-      Children.toArray(children).filter((child): child is ReactElement =>
-        isValidElement(child),
-      ),
+      Children.toArray(children).filter((child): child is ReactElement => isValidElement(child)),
     [children],
   );
 
@@ -120,20 +118,13 @@ export function MasonryGrid({
       if (!el) continue;
       keys.push(key);
       els.push(el);
-      el.style.transitionProperty = placedRef.current.has(key)
-        ? ""
-        : "none";
+      el.style.transitionProperty = placedRef.current.has(key) ? "" : "none";
       el.style.width = `${columnWidth}px`;
     }
 
     // Pass 2 — measure at the widths just applied (reads force layout).
     const heights = els.map((el) => el.getBoundingClientRect().height);
-    const { placements, height } = computeMasonryLayout(
-      heights,
-      columnCount,
-      columnWidth,
-      gapPx,
-    );
+    const { placements, height } = computeMasonryLayout(heights, columnCount, columnWidth, gapPx);
 
     // Pass 3 — place. The glide re-arms on the next sync (see pass 1).
     for (let i = 0; i < els.length; i++) {
@@ -205,11 +196,7 @@ export function MasonryGrid({
   }, []);
 
   return (
-    <ul
-      ref={containerRef}
-      aria-label={ariaLabel}
-      className="invisible relative"
-    >
+    <ul ref={containerRef} aria-label={ariaLabel} className="invisible relative">
       {items.map((item) => (
         <li
           key={String(item.key)}

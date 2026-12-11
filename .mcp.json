@@ -23,6 +23,10 @@
       "type": "http",
       "url": "https://hairlineui.com/api/mcp"
     },
+    "hyperblur": {
+      "command": "npx",
+      "args": ["-y", "@hyperblur/mcp"]
+    },
     "next-devtools": {
       "command": "npx",
       "args": ["-y", "next-devtools-mcp@latest"]

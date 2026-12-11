@@ -24,12 +24,7 @@ export async function withAuthTimeout<T>(
   let timer: number | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = window.setTimeout(() => {
-      reject(
-        new EmailAuthError(
-          "unavailable",
-          "The sign-in service did not answer in time.",
-        ),
-      );
+      reject(new EmailAuthError("unavailable", "The sign-in service did not answer in time."));
     }, ms);
   });
   try {

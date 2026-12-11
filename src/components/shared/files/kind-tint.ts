@@ -1,9 +1,4 @@
-import {
-  BUCKET_META,
-  bucketForKind,
-  isBucket,
-  type CloudBucket,
-} from "@/lib/storage/kind-buckets";
+import { BUCKET_META, bucketForKind, isBucket, type CloudBucket } from "@/lib/storage/kind-buckets";
 import type { CloudFileKind } from "@/lib/storage/keys-core";
 
 /**

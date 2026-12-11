@@ -42,8 +42,7 @@ export const PATCH = defineRoute<{ id: string }>(
     const id = idSchema.parse(params.id);
     const body = patchSchema.parse(await readBody(request, 4 * 1024));
 
-    if (!(await getOwnedFile(user.id, id)))
-      throw new RequestError("File not found", 404);
+    if (!(await getOwnedFile(user.id, id))) throw new RequestError("File not found", 404);
 
     if (body.folderId !== undefined && body.folderId !== null) {
       // A foreign or deleted folder answers the same 404 as a missing file.
@@ -64,12 +63,9 @@ export const PATCH = defineRoute<{ id: string }>(
   },
 );
 
-export const DELETE = defineRoute<{ id: string }>(
-  { kind: "write" },
-  async ({ params, user }) => {
-    const id = idSchema.parse(params.id);
-    const deleted = await softDeleteFiles(user.id, [id]);
-    if (deleted === 0) throw new RequestError("File not found", 404);
-    return ok({ deleted });
-  },
-);
+export const DELETE = defineRoute<{ id: string }>({ kind: "write" }, async ({ params, user }) => {
+  const id = idSchema.parse(params.id);
+  const deleted = await softDeleteFiles(user.id, [id]);
+  if (deleted === 0) throw new RequestError("File not found", 404);
+  return ok({ deleted });
+});

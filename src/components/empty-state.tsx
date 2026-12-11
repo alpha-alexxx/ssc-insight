@@ -127,9 +127,7 @@ function drawIn(root: Element, delay = 0) {
 
 /** The reverse, front to back and quicker: lines retract and faces empty. */
 function drawOut(root: Element) {
-  const shapes = [
-    ...root.querySelectorAll<SVGPathElement>("[data-shape]"),
-  ].reverse();
+  const shapes = [...root.querySelectorAll<SVGPathElement>("[data-shape]")].reverse();
   shapes.forEach((el, i) => {
     const delay = Math.min(i * 14, 200);
     if (el.dataset.dashed) {
@@ -329,8 +327,7 @@ function Swap({
       className="relative w-full"
       style={{
         height: height ?? undefined,
-        transition:
-          reduced || height === null ? "none" : `height 380ms ${EASE_OUT}`,
+        transition: reduced || height === null ? "none" : `height 380ms ${EASE_OUT}`,
       }}
     >
       {prev && !reduced && (
@@ -374,9 +371,7 @@ export function EmptyState({
   const [seen, setSeen] = React.useState(false);
   const [status, setStatus] = React.useState<ActionStatus>("idle");
   const [error, setError] = React.useState<string | null>(null);
-  const [layers, setLayers] = React.useState([
-    { key: 0, scene, leaving: false },
-  ]);
+  const [layers, setLayers] = React.useState([{ key: 0, scene, leaving: false }]);
   const [lastScene, setLastScene] = React.useState(scene);
   const [generation, setGeneration] = React.useState(0);
   const generationRef = React.useRef(generation);
@@ -450,17 +445,12 @@ export function EmptyState({
       if (generationRef.current !== mine) return;
       setStatus("error");
       setError(
-        reason instanceof Error
-          ? reason.message
-          : typeof reason === "string"
-            ? reason
-            : null,
+        reason instanceof Error ? reason.message : typeof reason === "string" ? reason : null,
       );
     }
   };
 
-  const descriptionKey =
-    typeof description === "string" ? description : `${scene}:${title}`;
+  const descriptionKey = typeof description === "string" ? description : `${scene}:${title}`;
   const hasActions = Boolean(action || secondaryAction);
   const secondaryClass = `inline-flex h-9 cursor-pointer items-center rounded-full px-4 text-[13px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`;
 
@@ -515,9 +505,7 @@ export function EmptyState({
           className="grid w-full"
           style={{
             gridTemplateRows: hasActions ? "1fr" : "0fr",
-            transition: reduced
-              ? "none"
-              : `grid-template-rows 380ms ${EASE_OUT}`,
+            transition: reduced ? "none" : `grid-template-rows 380ms ${EASE_OUT}`,
           }}
         >
           <div className="min-h-0 overflow-clip">
@@ -563,9 +551,7 @@ export function EmptyState({
           className="grid w-full"
           style={{
             gridTemplateRows: error ? "1fr" : "0fr",
-            transition: reduced
-              ? "none"
-              : `grid-template-rows 320ms ${EASE_OUT}`,
+            transition: reduced ? "none" : `grid-template-rows 320ms ${EASE_OUT}`,
           }}
         >
           <div className="min-h-0 overflow-clip">

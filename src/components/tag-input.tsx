@@ -67,16 +67,23 @@ export interface TagInputHandle {
   clear: () => void;
 }
 
-export interface TagInputProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "defaultValue" | "onChange"> {
+export interface TagInputProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "defaultValue" | "onChange"
+> {
   value?: TagInputTag[];
   defaultValue?: TagInputTag[];
   onValueChange?: (tags: TagInputTag[]) => void;
   /** Return a message to mark a value invalid. */
   validate?: (value: string) => string | null | undefined | void;
   /** Look a value up once it's added: resolve to a label (and image) for the chip to morph into, or null to leave it. */
-  resolve?: (value: string) => Promise<{ label?: string; image?: string } | null | undefined | void>;
+  resolve?: (
+    value: string,
+  ) => Promise<{ label?: string; image?: string } | null | undefined | void>;
   /** A list to filter, or a function that finds matches for what's typed (may be async). */
-  suggestions?: TagInputSuggestion[] | ((query: string) => TagInputSuggestion[] | Promise<TagInputSuggestion[]>);
+  suggestions?:
+    | TagInputSuggestion[]
+    | ((query: string) => TagInputSuggestion[] | Promise<TagInputSuggestion[]>);
   /** Applied to every value before it's checked and compared, e.g. lower-casing addresses. */
   normalize?: (value: string) => string;
   /** What splits typed and pasted text into values. */
@@ -118,7 +125,13 @@ type Ghost = {
   avatar?: { image?: string; name: string };
 };
 /** A copy flying to a chip whose place is only known after layout; `after` starts it where it would have landed, after that chip. */
-type Flight = { kind: "fly" | "carry"; text: string; from: TokenBox | { after: string | null; w: number }; twin: string; delay: number };
+type Flight = {
+  kind: "fly" | "carry";
+  text: string;
+  from: TokenBox | { after: string | null; w: number };
+  twin: string;
+  delay: number;
+};
 type Pending = {
   before: TokenSnapshot | null;
   enter: Map<string, TokenEnter>;
@@ -157,7 +170,12 @@ const initials = (name: string) =>
     .slice(0, 2)
     .map((w) => w[0]!.toUpperCase())
     .join("");
-const shift = (b: TokenBox, dx: number, dy: number): TokenBox => ({ x: b.x + dx, y: b.y + dy, w: b.w, h: b.h });
+const shift = (b: TokenBox, dx: number, dy: number): TokenBox => ({
+  x: b.x + dx,
+  y: b.y + dy,
+  w: b.w,
+  h: b.h,
+});
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (onChange: () => void) => {
@@ -166,17 +184,27 @@ const subscribeReduced = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
+  React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(reducedQuery).matches,
+    () => false,
+  );
 
 const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   transform: on ? "none" : "scale(0.6)",
   filter: on ? "none" : "blur(3px)",
-  transition: reduced ? "none" : `opacity 240ms ${EASE}, transform 380ms ${EASE}, filter 240ms ${EASE}`,
+  transition: reduced
+    ? "none"
+    : `opacity 240ms ${EASE}, transform 380ms ${EASE}, filter 240ms ${EASE}`,
 });
 
 const shellStyle = (error: boolean, selected: boolean): React.CSSProperties => ({
-  background: error ? "color-mix(in oklab, #ef4444 7%, var(--background))" : selected ? "var(--accent)" : "var(--background)",
+  background: error
+    ? "color-mix(in oklab, #ef4444 7%, var(--background))"
+    : selected
+      ? "var(--accent)"
+      : "var(--background)",
   boxShadow: error
     ? `inset 0 0 0 1px color-mix(in oklab, #ef4444 ${selected ? 75 : 45}%, transparent)`
     : selected
@@ -187,7 +215,13 @@ const shellStyle = (error: boolean, selected: boolean): React.CSSProperties => (
 function Avatar({ image, name, size }: { image?: string; name: string; size: number }) {
   return image ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={image} alt="" draggable={false} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
+    <img
+      src={image}
+      alt=""
+      draggable={false}
+      className="shrink-0 rounded-full object-cover"
+      style={{ width: size, height: size }}
+    />
   ) : (
     <span
       className="flex shrink-0 items-center justify-center rounded-full bg-muted font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]"
@@ -201,7 +235,12 @@ function Avatar({ image, name, size }: { image?: string; name: string; size: num
 function Cross() {
   return (
     <svg viewBox="0 0 12 12" className="size-3" fill="none" aria-hidden="true">
-      <path d="M3.5 3.5 8.5 8.5M8.5 3.5 3.5 8.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <path
+        d="M3.5 3.5 8.5 8.5M8.5 3.5 3.5 8.5"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -266,10 +305,21 @@ function GhostChip({ ghost, onDone }: { ghost: Ghost; onDone: (ghost: Ghost) => 
     const el = ref.current;
     if (!el) return;
     let a: Animation;
-    if (ghost.kind === "leave") a = el.animate(LEAVE_FRAMES, { duration: 280, easing: EASE, fill: "forwards" });
+    if (ghost.kind === "leave")
+      a = el.animate(LEAVE_FRAMES, { duration: 280, easing: EASE, fill: "forwards" });
     else if (ghost.kind === "fly" && ghost.to)
-      a = el.animate(flyFrames(ghost.box, ghost.to, ghost.appear), { duration: ghost.appear ? 820 : 620, delay: ghost.delay ?? 0, easing: EASE, fill: "both" });
-    else if (ghost.kind === "carry" && ghost.to) a = el.animate(carryFrames(ghost.box, ghost.to), { duration: 480, easing: EASE, fill: "both" });
+      a = el.animate(flyFrames(ghost.box, ghost.to, ghost.appear), {
+        duration: ghost.appear ? 820 : 620,
+        delay: ghost.delay ?? 0,
+        easing: EASE,
+        fill: "both",
+      });
+    else if (ghost.kind === "carry" && ghost.to)
+      a = el.animate(carryFrames(ghost.box, ghost.to), {
+        duration: 480,
+        easing: EASE,
+        fill: "both",
+      });
     else {
       // The shell shrinks round the letters and fades; the letters fade into the input's own.
       const b = ghost.box;
@@ -283,8 +333,18 @@ function GhostChip({ ghost, onDone }: { ghost: Ghost; onDone: (ghost: Ghost) => 
         ],
         { duration: 360, easing: EASE, fill: "forwards" },
       );
-      el.querySelector<HTMLElement>("[data-ghost-avatar]")?.animate(LEAVE_FRAMES, { duration: 240, easing: EASE, fill: "forwards" });
-      a = (letters.current ?? el).animate([{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(4px)" }], { duration: 320, easing: EASE, fill: "forwards" });
+      el.querySelector<HTMLElement>("[data-ghost-avatar]")?.animate(LEAVE_FRAMES, {
+        duration: 240,
+        easing: EASE,
+        fill: "forwards",
+      });
+      a = (letters.current ?? el).animate(
+        [
+          { opacity: 1, filter: "blur(0px)" },
+          { opacity: 0, filter: "blur(4px)" },
+        ],
+        { duration: 320, easing: EASE, fill: "forwards" },
+      );
     }
     a.onfinish = () => onDone(ghost);
     return () => a.cancel();
@@ -300,15 +360,31 @@ function GhostChip({ ghost, onDone }: { ghost: Ghost; onDone: (ghost: Ghost) => 
       className={`pointer-events-none absolute flex items-center whitespace-nowrap will-change-transform ${carry ? "text-[13.5px]" : "rounded-full px-2.5 text-[13px]"} ${
         ghost.error ? "text-red-600 dark:text-red-400" : "text-foreground"
       }`}
-      style={{ left: ghost.box.x, top: ghost.box.y, width: ghost.box.w, height: ghost.box.h, transformOrigin: carry ? "left center" : "center" }}
+      style={{
+        left: ghost.box.x,
+        top: ghost.box.y,
+        width: ghost.box.w,
+        height: ghost.box.h,
+        transformOrigin: carry ? "left center" : "center",
+      }}
     >
-      {!carry && <span ref={shell} className="absolute inset-0 rounded-full" style={shellStyle(!!ghost.error, false)} />}
+      {!carry && (
+        <span
+          ref={shell}
+          className="absolute inset-0 rounded-full"
+          style={shellStyle(!!ghost.error, false)}
+        />
+      )}
       {ghost.avatar && (
         <span data-ghost-avatar="" className="absolute left-1 top-1">
           <Avatar image={ghost.avatar.image} name={ghost.avatar.name} size={20} />
         </span>
       )}
-      <span ref={letters} className={inner ? "absolute block py-1" : "relative"} style={inner ? { left: inner.x - ghost.box.x, top: inner.y - ghost.box.y } : undefined}>
+      <span
+        ref={letters}
+        className={inner ? "absolute block py-1" : "relative"}
+        style={inner ? { left: inner.x - ghost.box.x, top: inner.y - ghost.box.y } : undefined}
+      >
         {ghost.text}
       </span>
     </span>
@@ -354,7 +430,12 @@ export function TagInput({
   const [ghosts, setGhosts] = React.useState<Ghost[]>([]);
   const [announce, setAnnounce] = React.useState("");
   const [tick, setTick] = React.useState(0);
-  const [cut, setCut] = React.useState<{ hidden: string[]; x: number; y: number; height: number } | null>(null);
+  const [cut, setCut] = React.useState<{
+    hidden: string[];
+    x: number;
+    y: number;
+    height: number;
+  } | null>(null);
   const pending = React.useRef<Pending | null>(null);
   const rootRef = React.useRef<HTMLDivElement>(null);
   const fieldRef = React.useRef<HTMLDivElement>(null);
@@ -419,7 +500,12 @@ export function TagInput({
     const i = input.getBoundingClientRect();
     const l = list.getBoundingClientRect();
     const h = 18;
-    return { x: i.left - l.left + textWidth(input.value.slice(0, start)) - input.scrollLeft, y: i.top - l.top + (i.height - h) / 2, w: Math.max(1, textWidth(s)), h };
+    return {
+      x: i.left - l.left + textWidth(input.value.slice(0, start)) - input.scrollLeft,
+      y: i.top - l.top + (i.height - h) / 2,
+      w: Math.max(1, textWidth(s)),
+      h,
+    };
   };
   const caretPoint = () => {
     const input = inputRef.current;
@@ -434,7 +520,9 @@ export function TagInput({
     pending.current = {
       ...prev,
       ...p,
-      before: prev ? prev.before : (before ?? (listRef.current ? snapshotTokens(listRef.current) : null)),
+      before: prev
+        ? prev.before
+        : (before ?? (listRef.current ? snapshotTokens(listRef.current) : null)),
       enter: new Map([...(prev?.enter ?? []), ...(p.enter ?? [])]),
       ghosts: [...(prev?.ghosts ?? []), ...(p.ghosts ?? [])],
       flights: [...(prev?.flights ?? []), ...(p.flights ?? [])],
@@ -454,7 +542,12 @@ export function TagInput({
       if (!v) continue;
       const twin = next.find((t) => t.value === v);
       if (twin) {
-        dups.push({ draft: { ...d, value: v }, twin: twin.id, index: index++, after: next[next.length - 1]?.id ?? null });
+        dups.push({
+          draft: { ...d, value: v },
+          twin: twin.id,
+          index: index++,
+          after: next[next.length - 1]?.id ?? null,
+        });
         continue;
       }
       index++;
@@ -463,7 +556,13 @@ export function TagInput({
         continue;
       }
       const error = (validate?.(v) as string | null | undefined) || undefined;
-      const tag: TagInputTag = { id: newId(), value: v, ...(d.label ? { label: d.label } : {}), ...(d.image ? { image: d.image } : {}), ...(error ? { error } : {}) };
+      const tag: TagInputTag = {
+        id: newId(),
+        value: v,
+        ...(d.label ? { label: d.label } : {}),
+        ...(d.image ? { image: d.image } : {}),
+        ...(error ? { error } : {}),
+      };
       next.push(tag);
       added.push(tag);
     }
@@ -482,7 +581,13 @@ export function TagInput({
         .then((result) => {
           if (!alive.current) return;
           const found = result as { label?: string; image?: string } | null | undefined;
-          const fill = found && (found.label || found.image) ? { ...(found.label ? { label: found.label } : {}), ...(found.image ? { image: found.image } : {}) } : null;
+          const fill =
+            found && (found.label || found.image)
+              ? {
+                  ...(found.label ? { label: found.label } : {}),
+                  ...(found.image ? { image: found.image } : {}),
+                }
+              : null;
           const current = tagsRef.current;
           stage({});
           setResolving((s) => {
@@ -508,8 +613,10 @@ export function TagInput({
     const flights: Flight[] = [];
 
     result.added.forEach((t, i) => {
-      if ("type" in how) enter.set(t.id, how.type ? { from: "text", box: how.type } : { from: "text" });
-      else if ("paste" in how) enter.set(t.id, { from: "point", x: how.paste.x, y: how.paste.y, delay: delayOf(i) });
+      if ("type" in how)
+        enter.set(t.id, how.type ? { from: "text", box: how.type } : { from: "text" });
+      else if ("paste" in how)
+        enter.set(t.id, { from: "point", x: how.paste.x, y: how.paste.y, delay: delayOf(i) });
       else {
         enter.set(t.id, { from: "text", hold: 480 });
         flights.push({ kind: "carry", text: display(t), from: how.pick, twin: t.id, delay: 0 });
@@ -527,12 +634,23 @@ export function TagInput({
           : "paste" in how
             ? { after: d.after, w }
             : how.type
-              ? { x: how.type.x - 10 + dx, y: how.type.y + how.type.h / 2 - CHIP_H / 2 + dy, w, h: CHIP_H }
+              ? {
+                  x: how.type.x - 10 + dx,
+                  y: how.type.y + how.type.h / 2 - CHIP_H / 2 + dy,
+                  w,
+                  h: CHIP_H,
+                }
               : { x: dx, y: dy, w, h: CHIP_H };
       flights.push({ kind: "fly", text: word, from, twin: d.twin, delay: delayOf(d.index) });
     });
 
-    stage({ enter, shake, flights, skipInput: "type" in how && !!how.type, shakeField: result.overflow > 0 });
+    stage({
+      enter,
+      shake,
+      flights,
+      skipInput: "type" in how && !!how.type,
+      shakeField: result.overflow > 0,
+    });
     if (result.added.length) commit(result.next);
     // The list stays closed until you type again.
     setDismissed(true);
@@ -540,11 +658,20 @@ export function TagInput({
 
     if (result.overflow) flash(limitMessage, "warn");
     else if (result.dups.length)
-      flash(result.dups.length === 1 ? `${display(result.dups[0].draft)} is already here` : `${result.dups.length} were already here`, "muted");
+      flash(
+        result.dups.length === 1
+          ? `${display(result.dups[0].draft)} is already here`
+          : `${result.dups.length} were already here`,
+        "muted",
+      );
     const invalid = result.added.filter((t) => t.error).length;
     say(
       [
-        result.added.length === 1 ? `Added ${display(result.added[0])}.` : result.added.length ? `Added ${result.added.length}.` : "",
+        result.added.length === 1
+          ? `Added ${display(result.added[0])}.`
+          : result.added.length
+            ? `Added ${result.added.length}.`
+            : "",
         invalid ? `${invalid} not valid.` : "",
         result.dups.length ? `${result.dups.length} already added.` : "",
         result.overflow ? `${limitMessage}.` : "",
@@ -561,7 +688,10 @@ export function TagInput({
     if (words.length > 1) {
       const point = caretPoint();
       setText("");
-      add(words.map((w) => ({ value: w })), { paste: point });
+      add(
+        words.map((w) => ({ value: w })),
+        { paste: point },
+      );
       return;
     }
     const lead = raw.length - raw.trimStart().length;
@@ -574,7 +704,10 @@ export function TagInput({
     const combined = text.slice(0, start) + pasted + text.slice(end);
     const point = caretPoint();
     setText("");
-    add(combined.split(separators).map((w) => ({ value: w })), { paste: point });
+    add(
+      combined.split(separators).map((w) => ({ value: w })),
+      { paste: point },
+    );
   };
 
   const ghostOf = (t: TagInputTag, kind: Ghost["kind"], snap: TokenSnapshot): Ghost | null => {
@@ -623,7 +756,9 @@ export function TagInput({
       {
         ghosts: ghost ? [ghost] : [],
         skipInput: true,
-        inputFrom: ghost?.inner ? { box: ghost.inner, fade: display(tag) !== tag.value } : undefined,
+        inputFrom: ghost?.inner
+          ? { box: ghost.inner, fade: display(tag) !== tag.value }
+          : undefined,
         focus: "input",
       },
       before,
@@ -644,7 +779,11 @@ export function TagInput({
     say("Cleared.");
   };
 
-  React.useImperativeHandle(ref, () => ({ paste: (s: string) => pasteText(s, text.length, text.length), focus: () => inputRef.current?.focus(), clear }));
+  React.useImperativeHandle(ref, () => ({
+    paste: (s: string) => pasteText(s, text.length, text.length),
+    focus: () => inputRef.current?.focus(),
+    clear,
+  }));
 
   // ── Height and collapse ────────────────────────────────
   const measure = React.useCallback(() => {
@@ -662,13 +801,24 @@ export function TagInput({
         let x = PAD;
         for (const c of chips) {
           if (c.offsetTop < last) continue;
-          if (c.offsetTop === last && !hidden.length && c.offsetLeft + c.offsetWidth <= limit) x = c.offsetLeft + c.offsetWidth + GAP;
+          if (c.offsetTop === last && !hidden.length && c.offsetLeft + c.offsetWidth <= limit)
+            x = c.offsetLeft + c.offsetWidth + GAP;
           else hidden.push(c.dataset.token!);
         }
         next = { hidden, x, y: last, height: last + CHIP_H + PAD };
       }
     }
-    setCut((c) => (c === next || (c && next && c.x === next.x && c.y === next.y && c.height === next.height && c.hidden.join() === next.hidden.join()) ? c : next));
+    setCut((c) =>
+      c === next ||
+      (c &&
+        next &&
+        c.x === next.x &&
+        c.y === next.y &&
+        c.height === next.height &&
+        c.hidden.join() === next.hidden.join())
+        ? c
+        : next,
+    );
     const target = `${next ? next.height : list.offsetHeight}px`;
     if (wrap.style.height !== target) {
       wrap.style.transition = wrap.dataset.ready && !reduced ? `height 420ms ${EASE}` : "none";
@@ -689,8 +839,11 @@ export function TagInput({
     const list = listRef.current;
     if (!p || !list) return;
     pending.current = null;
-    const after = p.before ? playTokens(list, p.before, { enter: p.enter, skipInput: p.skipInput, reduced }) : snapshotTokens(list);
-    const chip = (id: string) => list.querySelector<HTMLElement>(`[data-token="${CSS.escape(id)}"]`);
+    const after = p.before
+      ? playTokens(list, p.before, { enter: p.enter, skipInput: p.skipInput, reduced })
+      : snapshotTokens(list);
+    const chip = (id: string) =>
+      list.querySelector<HTMLElement>(`[data-token="${CSS.escape(id)}"]`);
     p.shake.forEach((s) => shakeToken(chip(s.id), reduced, s.delay));
     if (p.shakeField) shakeToken(fieldRef.current, reduced);
 
@@ -711,7 +864,18 @@ export function TagInput({
           }
           box = { x: x + dx, y: y + dy, w: f.from.w, h: CHIP_H };
         } else box = f.from;
-        return [{ key: ++ghostKey.current, kind: f.kind, text: f.text, box, to: shift(f.kind === "carry" ? twin.label : twin.box, dx, dy), twin: f.twin, delay: f.delay, appear: "after" in f.from }];
+        return [
+          {
+            key: ++ghostKey.current,
+            kind: f.kind,
+            text: f.text,
+            box,
+            to: shift(f.kind === "carry" ? twin.label : twin.box, dx, dy),
+            twin: f.twin,
+            delay: f.delay,
+            appear: "after" in f.from,
+          },
+        ];
       });
       if (p.ghosts.length || flights.length) setGhosts((g) => [...g, ...p.ghosts, ...flights]);
 
@@ -721,11 +885,22 @@ export function TagInput({
         const root = rootRef.current!.getBoundingClientRect();
         const from = p.inputFrom.box;
         input.parentElement!.animate(
-          [{ transform: `translate(${from.x - (i.left - root.left)}px, ${from.y + from.h / 2 - (i.top - root.top + i.height / 2)}px)` }, { transform: "none" }],
+          [
+            {
+              transform: `translate(${from.x - (i.left - root.left)}px, ${from.y + from.h / 2 - (i.top - root.top + i.height / 2)}px)`,
+            },
+            { transform: "none" },
+          ],
           { duration: 440, easing: EASE },
         );
         if (p.inputFrom.fade)
-          input.animate([{ opacity: 0, filter: "blur(4px)" }, { opacity: 1, filter: "blur(0px)" }], { duration: 360, delay: 80, easing: EASE, fill: "backwards" });
+          input.animate(
+            [
+              { opacity: 0, filter: "blur(4px)" },
+              { opacity: 1, filter: "blur(0px)" },
+            ],
+            { duration: 360, delay: 80, easing: EASE, fill: "backwards" },
+          );
       }
     }
 
@@ -744,7 +919,11 @@ export function TagInput({
   const ghostDone = React.useCallback(
     (ghost: Ghost) => {
       setGhosts((g) => g.filter((x) => x.key !== ghost.key));
-      if (ghost.kind === "fly" && ghost.twin) pulseToken(listRef.current?.querySelector<HTMLElement>(`[data-token="${CSS.escape(ghost.twin)}"]`), reduced);
+      if (ghost.kind === "fly" && ghost.twin)
+        pulseToken(
+          listRef.current?.querySelector<HTMLElement>(`[data-token="${CSS.escape(ghost.twin)}"]`),
+          reduced,
+        );
     },
     [reduced],
   );
@@ -769,7 +948,8 @@ export function TagInput({
     Promise.resolve(suggestions(q)).then((found) => {
       if (live) {
         const taken = new Set(tags.map((t) => t.value));
-        const keep = (res: TagInputSuggestion[]) => res.filter((s) => !taken.has(normalize(s.value))).slice(0, 6);
+        const keep = (res: TagInputSuggestion[]) =>
+          res.filter((s) => !taken.has(normalize(s.value))).slice(0, 6);
         setAsyncOptions(keep(found));
       }
     });
@@ -783,14 +963,29 @@ export function TagInput({
     if (typeof suggestions === "function") return asyncOptions;
     const q = text.trim().toLowerCase();
     const taken = new Set(tags.map((t) => t.value));
-    const keep = (found: TagInputSuggestion[]) => found.filter((s) => !taken.has(normalize(s.value))).slice(0, 6);
-    return keep(q ? suggestions.filter((s) => [s.value, s.label, s.description].some((f) => f?.toLowerCase().includes(q))) : suggestions);
+    const keep = (found: TagInputSuggestion[]) =>
+      found.filter((s) => !taken.has(normalize(s.value))).slice(0, 6);
+    return keep(
+      q
+        ? suggestions.filter((s) =>
+            [s.value, s.label, s.description].some((f) => f?.toLowerCase().includes(q)),
+          )
+        : suggestions,
+    );
   }, [suggestions, inputFocus, asyncOptions, text, tags, normalize]);
 
   const query = text.trim();
-  const exact = options.some((o) => normalize(o.value) === normalize(query) || o.label?.toLowerCase() === query.toLowerCase());
+  const exact = options.some(
+    (o) =>
+      normalize(o.value) === normalize(query) || o.label?.toLowerCase() === query.toLowerCase(),
+  );
   const rows = React.useMemo<Row[]>(
-    () => [...options, ...(createLabel && query && !exact ? [{ value: query, label: createLabel(query), create: true }] : [])],
+    () => [
+      ...options,
+      ...(createLabel && query && !exact
+        ? [{ value: query, label: createLabel(query), create: true }]
+        : []),
+    ],
     [options, createLabel, query, exact],
   );
   const open = !!suggestions && inputFocus && !dismissed && rows.length > 0 && !disabled;
@@ -813,9 +1008,13 @@ export function TagInput({
   const pick = (row: Row, index: number) => {
     setDismissed(true);
     if (row.create) return commitText(row.value);
-    const label = rowRefs.current[index]?.querySelector("[data-option-label]")?.getBoundingClientRect();
+    const label = rowRefs.current[index]
+      ?.querySelector("[data-option-label]")
+      ?.getBoundingClientRect();
     const root = rootRef.current!.getBoundingClientRect();
-    const from = label ? { x: label.left - root.left, y: label.top - root.top, w: label.width, h: label.height } : { x: 0, y: 0, w: 1, h: 18 };
+    const from = label
+      ? { x: label.left - root.left, y: label.top - root.top, w: label.width, h: label.height }
+      : { x: 0, y: 0, w: 1, h: 18 };
     setText("");
     add([{ value: row.value, label: row.label, image: row.image }], { pick: from });
   };
@@ -827,7 +1026,9 @@ export function TagInput({
     setMark((m) => {
       if (!el) return m.on ? { ...m, on: false, slide: false } : m;
       const next = { y: el.offsetTop, h: el.offsetHeight, on: true, slide: m.on };
-      return m.y === next.y && m.h === next.h && m.on === next.on && m.slide === next.slide ? m : next;
+      return m.y === next.y && m.h === next.h && m.on === next.on && m.slide === next.slide
+        ? m
+        : next;
     });
   }, [activeRow, rows.length, open]);
   React.useEffect(() => {
@@ -863,7 +1064,12 @@ export function TagInput({
     } else if (e.key === "Escape" && open) {
       e.preventDefault();
       setDismissed(true);
-    } else if ((e.key === "Backspace" || e.key === "ArrowLeft") && input.selectionStart === 0 && input.selectionEnd === 0 && ids.length) {
+    } else if (
+      (e.key === "Backspace" || e.key === "ArrowLeft") &&
+      input.selectionStart === 0 &&
+      input.selectionEnd === 0 &&
+      ids.length
+    ) {
       e.preventDefault();
       focusChip(ids[ids.length - 1]);
     }
@@ -903,17 +1109,31 @@ export function TagInput({
     } else if (done.length > 1) {
       const point = caretPoint();
       setText(rest);
-      add(done.map((w) => ({ value: w })), { paste: point });
+      add(
+        done.map((w) => ({ value: w })),
+        { paste: point },
+      );
     } else setText(rest);
   };
 
   // ── Render ─────────────────────────────────────────────
   const invalid = tags.find((t) => t.error);
-  const line = notice ?? (invalid ? { text: invalid.error!, tone: "error" as const } : hint ? { text: hint, tone: "muted" as const } : null);
+  const line =
+    notice ??
+    (invalid
+      ? { text: invalid.error!, tone: "error" as const }
+      : hint
+        ? { text: hint, tone: "muted" as const }
+        : null);
   const lineId = `${uid}-line`;
   const listId = `${uid}-options`;
   const hidden = new Set(cut?.hidden ?? []);
-  const tone = line?.tone === "error" ? "text-red-600 dark:text-red-400" : line?.tone === "warn" ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground";
+  const tone =
+    line?.tone === "error"
+      ? "text-red-600 dark:text-red-400"
+      : line?.tone === "warn"
+        ? "text-amber-700 dark:text-amber-400"
+        : "text-muted-foreground";
 
   return (
     <div
@@ -931,22 +1151,35 @@ export function TagInput({
       }}
       {...props}
     >
-      <span ref={mirrorRef} aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 whitespace-pre text-[14px] [@media(pointer:coarse)]:text-[16px]" />
+      <span
+        ref={mirrorRef}
+        aria-hidden="true"
+        className="pointer-events-none invisible absolute left-0 top-0 whitespace-pre text-[14px] [@media(pointer:coarse)]:text-[16px]"
+      />
 
       <div className="relative">
         <div
           ref={fieldRef}
           onMouseDown={(e) => {
-            if (disabled || (e.target as HTMLElement).closest("[data-token], button, input")) return;
+            if (disabled || (e.target as HTMLElement).closest("[data-token], button, input"))
+              return;
             e.preventDefault();
             inputRef.current?.focus();
           }}
           className={`cursor-text rounded-[19px] border bg-background transition-[border-color,opacity] duration-200 ${disabled ? "cursor-default opacity-60" : ""}`}
-          style={{ borderColor: inputFocus ? "color-mix(in oklab, var(--ring) 55%, var(--border))" : "var(--border)" }}
+          style={{
+            borderColor: inputFocus
+              ? "color-mix(in oklab, var(--ring) 55%, var(--border))"
+              : "var(--border)",
+          }}
         >
           {/* clip, not hidden: a hidden box can still be scrolled, and focusing the input would scroll the chips away. */}
           <div ref={wrapRef} className="overflow-clip">
-            <div ref={listRef} className="relative flex flex-wrap items-center gap-x-1.5" style={{ padding: PAD, rowGap: PAD }}>
+            <div
+              ref={listRef}
+              className="relative flex flex-wrap items-center gap-x-1.5"
+              style={{ padding: PAD, rowGap: PAD }}
+            >
               <div role="list" aria-label={label} className="contents">
                 {tags.map((t, i) => {
                   const busy = resolving.has(t.id);
@@ -970,7 +1203,8 @@ export function TagInput({
                         wasSelected.current = selected === t.id;
                       }}
                       onClick={(e) => {
-                        if (wasSelected.current && !(e.target as HTMLElement).closest("button")) edit(t.id);
+                        if (wasSelected.current && !(e.target as HTMLElement).closest("button"))
+                          edit(t.id);
                       }}
                       className={`relative inline-flex h-7 max-w-full shrink-0 cursor-default select-none items-center rounded-full text-[13px] outline-none will-change-transform ${
                         t.error ? "text-red-600 dark:text-red-400" : "text-foreground"
@@ -979,7 +1213,9 @@ export function TagInput({
                         opacity: gone ? 0 : 1,
                         filter: gone ? "blur(3px)" : "none",
                         pointerEvents: gone ? "none" : undefined,
-                        transition: reduced ? "none" : `opacity 260ms ${EASE} ${gone ? 0 : Math.min(i * 18, 180)}ms, filter 260ms ${EASE}`,
+                        transition: reduced
+                          ? "none"
+                          : `opacity 260ms ${EASE} ${gone ? 0 : Math.min(i * 18, 180)}ms, filter 260ms ${EASE}`,
                       }}
                     >
                       <span
@@ -988,18 +1224,45 @@ export function TagInput({
                         className="absolute inset-y-0 left-0 w-full rounded-full transition-[background-color,box-shadow] duration-200"
                         style={shellStyle(!!t.error, selected === t.id)}
                       />
-                      <span data-token-extra="" aria-hidden="true" className="relative flex h-5 shrink-0 items-center justify-center" style={{ width: slot ? 20 : 0, marginLeft: slot ? 4 : 0 }}>
-                        <span className="absolute inset-0 flex items-center justify-center" style={swap(busy, reduced)}>
-                          <span className={`size-3 rounded-full border-[1.5px] border-current border-t-transparent text-muted-foreground motion-reduce:animate-none ${busy ? "animate-spin" : ""}`} />
+                      <span
+                        data-token-extra=""
+                        aria-hidden="true"
+                        className="relative flex h-5 shrink-0 items-center justify-center"
+                        style={{ width: slot ? 20 : 0, marginLeft: slot ? 4 : 0 }}
+                      >
+                        <span
+                          className="absolute inset-0 flex items-center justify-center"
+                          style={swap(busy, reduced)}
+                        >
+                          <span
+                            className={`size-3 rounded-full border-[1.5px] border-current border-t-transparent text-muted-foreground motion-reduce:animate-none ${busy ? "animate-spin" : ""}`}
+                          />
                         </span>
-                        <span className="absolute inset-0 flex items-center justify-center" style={swap(!busy && !!t.error, reduced)}>
+                        <span
+                          className="absolute inset-0 flex items-center justify-center"
+                          style={swap(!busy && !!t.error, reduced)}
+                        >
                           <svg viewBox="0 0 16 16" className="size-3.5" fill="none">
-                            <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-                            <path d="M8 4.75v3.75" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+                            <circle
+                              cx="8"
+                              cy="8"
+                              r="6.25"
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                            />
+                            <path
+                              d="M8 4.75v3.75"
+                              stroke="currentColor"
+                              strokeWidth="1.75"
+                              strokeLinecap="round"
+                            />
                             <circle cx="8" cy="11" r="1" fill="currentColor" />
                           </svg>
                         </span>
-                        <span className="absolute inset-0 flex items-center justify-center" style={swap(!busy && !t.error && (!!t.image || named), reduced)}>
+                        <span
+                          className="absolute inset-0 flex items-center justify-center"
+                          style={swap(!busy && !t.error && (!!t.image || named), reduced)}
+                        >
                           {(t.image || named) && <Avatar image={t.image} name={shown} size={20} />}
                         </span>
                       </span>
@@ -1021,7 +1284,12 @@ export function TagInput({
                         aria-label={`Remove ${shown}`}
                         disabled={disabled}
                         onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => remove(t.id, rootRef.current?.contains(document.activeElement) ? "input" : undefined)}
+                        onClick={() =>
+                          remove(
+                            t.id,
+                            rootRef.current?.contains(document.activeElement) ? "input" : undefined,
+                          )
+                        }
                         className="relative mr-1 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default"
                       >
                         <Cross />
@@ -1031,7 +1299,14 @@ export function TagInput({
                 })}
               </div>
 
-              <span data-token-input="" className="flex h-7 items-center pl-1.5" style={{ flex: collapsed ? "0 0 0px" : "1 1 7rem", minWidth: collapsed ? 0 : "7rem" }}>
+              <span
+                data-token-input=""
+                className="flex h-7 items-center pl-1.5"
+                style={{
+                  flex: collapsed ? "0 0 0px" : "1 1 7rem",
+                  minWidth: collapsed ? 0 : "7rem",
+                }}
+              >
                 <input
                   ref={inputRef}
                   value={text}
@@ -1053,14 +1328,19 @@ export function TagInput({
                   }}
                   onBlur={(e) => {
                     setInputFocus(false);
-                    if (!rootRef.current?.contains(e.relatedTarget as Node | null) && text.trim()) commitText();
+                    if (!rootRef.current?.contains(e.relatedTarget as Node | null) && text.trim())
+                      commitText();
                   }}
                   onChange={(e) => onType(e.target.value)}
                   onPaste={(e) => {
                     const pasted = e.clipboardData.getData("text");
                     if (!separators.test(pasted)) return;
                     e.preventDefault();
-                    pasteText(pasted, e.currentTarget.selectionStart ?? text.length, e.currentTarget.selectionEnd ?? text.length);
+                    pasteText(
+                      pasted,
+                      e.currentTarget.selectionStart ?? text.length,
+                      e.currentTarget.selectionEnd ?? text.length,
+                    );
                   }}
                   onKeyDown={onInputKey}
                   className="h-7 w-full min-w-0 bg-transparent text-[14px] outline-none placeholder:text-muted-foreground disabled:cursor-default [@media(pointer:coarse)]:text-[16px]"
@@ -1081,7 +1361,9 @@ export function TagInput({
                   opacity: cut ? 1 : 0,
                   filter: cut ? "none" : "blur(3px)",
                   pointerEvents: cut ? undefined : "none",
-                  transition: reduced ? "none" : `opacity 260ms ${EASE} ${cut ? 120 : 0}ms, filter 260ms ${EASE}`,
+                  transition: reduced
+                    ? "none"
+                    : `opacity 260ms ${EASE} ${cut ? 120 : 0}ms, filter 260ms ${EASE}`,
                 }}
               >
                 +<NumberRoll value={cut?.hidden.length ?? 0} duration={600} />
@@ -1097,7 +1379,9 @@ export function TagInput({
             clipPath: open ? "inset(0px -2px -2px -2px)" : "inset(0px -2px 100% -2px)",
             opacity: open ? 1 : 0,
             visibility: open ? "visible" : "hidden",
-            transition: reduced ? "none" : `clip-path 340ms ${EASE}, opacity 200ms ${EASE}, visibility 0s linear ${open ? "0s" : "340ms"}`,
+            transition: reduced
+              ? "none"
+              : `clip-path 340ms ${EASE}, opacity 200ms ${EASE}, visibility 0s linear ${open ? "0s" : "340ms"}`,
           }}
         >
           <div
@@ -1114,7 +1398,9 @@ export function TagInput({
                 transform: `translateY(${mark.y}px)`,
                 height: mark.h,
                 opacity: mark.on ? 1 : 0,
-                transition: reduced ? "none" : `${mark.slide ? `transform 260ms ${EASE}, height 260ms ${EASE}, ` : ""}opacity 160ms ${EASE}`,
+                transition: reduced
+                  ? "none"
+                  : `${mark.slide ? `transform 260ms ${EASE}, height 260ms ${EASE}, ` : ""}opacity 160ms ${EASE}`,
               }}
             />
             {shownRows.map((row, i) => (
@@ -1133,18 +1419,27 @@ export function TagInput({
                 {row.create ? (
                   <span className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">
                     <svg viewBox="0 0 12 12" className="size-3" fill="none" aria-hidden="true">
-                      <path d="M6 2.5v7M2.5 6h7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                      <path
+                        d="M6 2.5v7M2.5 6h7"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                      />
                     </svg>
                   </span>
                 ) : (
-                  (row.image || row.label) && <Avatar image={row.image} name={display(row)} size={24} />
+                  (row.image || row.label) && (
+                    <Avatar image={row.image} name={display(row)} size={24} />
+                  )
                 )}
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-[13.5px] leading-tight">
                     <span data-option-label="">{display(row)}</span>
                   </span>
                   {!row.create && (row.description || (row.label && row.label !== row.value)) && (
-                    <span className="truncate text-[12px] leading-tight text-muted-foreground">{row.description ?? row.value}</span>
+                    <span className="truncate text-[12px] leading-tight text-muted-foreground">
+                      {row.description ?? row.value}
+                    </span>
                   )}
                 </span>
               </div>
@@ -1154,9 +1449,15 @@ export function TagInput({
       </div>
 
       {/* Hint, error or notice: one line that morphs, and folds away when there's nothing to say. */}
-      <div className="grid transition-[grid-template-rows] duration-300" style={{ gridTemplateRows: line ? "1fr" : "0fr", transitionTimingFunction: EASE }}>
+      <div
+        className="grid transition-[grid-template-rows] duration-300"
+        style={{ gridTemplateRows: line ? "1fr" : "0fr", transitionTimingFunction: EASE }}
+      >
         <div className="min-w-0 overflow-hidden">
-          <p id={lineId} className={`pl-1 pt-2 text-[12.5px] transition-colors duration-300 ${tone}`}>
+          <p
+            id={lineId}
+            className={`pl-1 pt-2 text-[12.5px] transition-colors duration-300 ${tone}`}
+          >
             <Line text={line?.text ?? ""} reduced={reduced} />
           </p>
         </div>
@@ -1169,7 +1470,16 @@ export function TagInput({
         ))}
       </div>
 
-      {name && <input type="hidden" name={name} value={tags.filter((t) => !t.error).map((t) => t.value).join(",")} />}
+      {name && (
+        <input
+          type="hidden"
+          name={name}
+          value={tags
+            .filter((t) => !t.error)
+            .map((t) => t.value)
+            .join(",")}
+        />
+      )}
       <p id={`${uid}-keys`} className="sr-only">
         Backspace edits, Delete removes, arrow keys move between tags.
       </p>

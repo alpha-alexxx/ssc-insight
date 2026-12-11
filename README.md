@@ -1,4 +1,3 @@
-
 # 📜 SSC Insight
 
 > A warm-paper SSC CGL Tier 2 mock tracker built with modern web technologies. Opens to a public landing page; signed-in visitors go straight to their private dashboard.
@@ -8,7 +7,7 @@
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
 [![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?style=for-the-badge&logo=prisma)](https://www.prisma.io/)
 [![Neon](https://img.shields.io/badge/Neon-PostgreSQL-00E599?style=for-the-badge&logo=postgresql)](https://neon.tech/)
 
@@ -19,6 +18,7 @@
 ---
 
 ## 📑 Table of Contents
+
 - [🎨 Design Philosophy](#-design-philosophy)
 - [🗄️ Database & Authentication](#️-database--authentication)
 - [💻 Run Locally](#-run-locally)
@@ -34,15 +34,18 @@
 - [⚙️ Client Data Layer](#️-client-data-layer)
 - [🌐 API Reference](#-api-reference)
 - [🛡️ Verification & Testing](#️-verification--testing)
+- [📚 Project Documentation](#-project-documentation)
 - [🤖 Agent Tooling](#-agent-tooling)
 
 ---
 
 ## 🎨 Design Philosophy
-- **Aesthetic**: Cream paper, charcoal ink, and terracotta actions.
+
+- **Aesthetic**: Hairline-grammar surfaces on a three-level token system — six palettes (graphite default) × light/dark, chart hues fixed per subject. See `DESIGN.md`.
 - **Typography**: Poppins headings, Roboto body.
-- **Layout**: Square panels, clean borders, and mobile-first responsive previews.
-- **Documentation**: See `DESIGN.md` and `PRODUCT.md` for detailed guidelines.
+- **Layout**: Ruled panels, 8px rhythm, ~80% density via component tokens; mobile-first with a 44px touch floor.
+- **Icons**: one facade over `@animateicons/react` (ADR-005) — the app's only icon source.
+- **Documentation**: `DESIGN.md`, `PRODUCT.md`, and the `docs/` set below.
 
 > [!NOTE]
 > Mobile previews in the repository use illustrative data. The application does **not** seed mock attempts by default.
@@ -50,7 +53,8 @@
 ---
 
 ## 🗄️ Database & Authentication
-The database is **PostgreSQL on Neon**, accessed exclusively through Prisma and the Neon serverless adapter in Next.js Node route handlers. 
+
+The database is **PostgreSQL on Neon**, accessed exclusively through Prisma and the Neon serverless adapter in Next.js Node route handlers.
 
 - **Application Schema**: `ssc_insight` (contains `MockAttempt`, ordered `SubjectResult` rows, and per-user `TrackerSettings`).
 - **Auth Schema**: Managed entirely by Neon. Application migrations never touch the Auth schema.
@@ -61,6 +65,7 @@ The database is **PostgreSQL on Neon**, accessed exclusively through Prisma and 
 ---
 
 ## 💻 Run Locally
+
 Requires **Node.js 22.20+** or **Node.js 24**. Prisma Client generates automatically on installation.
 
 ```powershell
@@ -84,29 +89,30 @@ npm run dev
 ---
 
 ## 🔐 Environment Variables
+
 Copy `.env.example` or use Neon's environment pull. **Never commit real values to version control.**
 
-| Variable | Purpose |
-| :--- | :--- |
-| `DATABASE_URL` | Pooled PostgreSQL runtime connection. |
-| `DATABASE_URL_UNPOOLED` | Direct connection used *only* by Prisma migration commands. |
-| `NEON_AUTH_BASE_URL` | Managed Auth URL ending in `/auth`. |
-| `NEON_AUTH_COOKIE_SECRET` | Cryptographically random secret (≥32 characters). |
-| `AI_BASE_URL` | Optional OpenAI-compatible base URL (defaults to `https://api.openai.com/v1`). |
-| `AI_API_KEY` | Server-only provider key. Blank disables AI. |
-| `AI_MODEL` | Provider model ID. Required to enable AI. |
-| `AI_JSON_MODE` | `true` by default. Set `false` if the provider rejects `response_format`. |
-| `AI_DAILY_REQUEST_LIMIT` | AI requests per user per IST day (default: `50`). |
-| `AI_DAILY_TOKEN_LIMIT` | Charged tokens per user per IST day (default: `800000`). |
-| `AI_MAX_OUTPUT_TOKENS` | No longer read. Every AI route omits the reply cap so the provider applies its own model default; only the connection test passes a small explicit budget. |
-| `AI_TIMEOUT_MS` | Provider timeout, clamped to 5s–180s (default: `120000`). Whole-call wall clock for non-streaming completions; the inter-chunk stall limit for streams. Keep within your platform function limit or raise `maxDuration` on the AI routes. |
+| Variable                    | Purpose                                                                                                                                                                                                                                                                                      |
+| :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`              | Pooled PostgreSQL runtime connection.                                                                                                                                                                                                                                                        |
+| `DATABASE_URL_UNPOOLED`     | Direct connection used _only_ by Prisma migration commands.                                                                                                                                                                                                                                  |
+| `NEON_AUTH_BASE_URL`        | Managed Auth URL ending in `/auth`.                                                                                                                                                                                                                                                          |
+| `NEON_AUTH_COOKIE_SECRET`   | Cryptographically random secret (≥32 characters).                                                                                                                                                                                                                                            |
+| `AI_BASE_URL`               | Optional OpenAI-compatible base URL (defaults to `https://api.openai.com/v1`).                                                                                                                                                                                                               |
+| `AI_API_KEY`                | Server-only provider key. Blank disables AI.                                                                                                                                                                                                                                                 |
+| `AI_MODEL`                  | Provider model ID. Required to enable AI.                                                                                                                                                                                                                                                    |
+| `AI_JSON_MODE`              | `true` by default. Set `false` if the provider rejects `response_format`.                                                                                                                                                                                                                    |
+| `AI_DAILY_REQUEST_LIMIT`    | AI requests per user per IST day (default: `50`).                                                                                                                                                                                                                                            |
+| `AI_DAILY_TOKEN_LIMIT`      | Charged tokens per user per IST day (default: `800000`).                                                                                                                                                                                                                                     |
+| `AI_MAX_OUTPUT_TOKENS`      | No longer read. Every AI route omits the reply cap so the provider applies its own model default; only the connection test passes a small explicit budget.                                                                                                                                   |
+| `AI_TIMEOUT_MS`             | Provider timeout, clamped to 5s–180s (default: `120000`). Whole-call wall clock for non-streaming completions; the inter-chunk stall limit for streams. Keep within your platform function limit or raise `maxDuration` on the AI routes.                                                    |
 | `AI_FIRST_TOKEN_TIMEOUT_MS` | Grace before the first stream byte, clamped to 5s–300s (default: `120000`). Thinking models can stay silent far past the stall window while reasoning; this is what keeps a deep question from dying as a 504. Streams only — non-streaming completions keep the `AI_TIMEOUT_MS` wall clock. |
-| `AI_THINKING` | Default reasoning request for env-configured providers: `default` (send nothing), `off`, `low`, `medium`, `high`. Per-user choices in Settings override this. |
-| `AI_VISION` | `true` to allow image input for env-configured providers (default `false`). Users with a saved credential control their own toggle in Settings. |
-| `AI_CREDENTIAL_SECRET` | Encrypts user-entered API keys (AES-256-GCM). 64 hex chars or ≥32-char passphrase. |
-| `CRON_SECRET` | Bearer token for `/api/cron/trash-cleanup`. Generate via `openssl rand -hex 32`. |
-| `UPSTASH_REDIS_REST_URL` | Optional. Upstash Redis REST URL for cross-instance rate limiting. Blank runs the in-memory limiter only. |
-| `UPSTASH_REDIS_REST_TOKEN` | Optional. Upstash Redis REST token. Required with the URL above. |
+| `AI_THINKING`               | Default reasoning request for env-configured providers: `default` (send nothing), `off`, `low`, `medium`, `high`. Per-user choices in Settings override this.                                                                                                                                |
+| `AI_VISION`                 | `true` to allow image input for env-configured providers (default `false`). Users with a saved credential control their own toggle in Settings.                                                                                                                                              |
+| `AI_CREDENTIAL_SECRET`      | Encrypts user-entered API keys (AES-256-GCM). 64 hex chars or ≥32-char passphrase.                                                                                                                                                                                                           |
+| `CRON_SECRET`               | Bearer token for `/api/cron/trash-cleanup`. Generate via `openssl rand -hex 32`.                                                                                                                                                                                                             |
+| `UPSTASH_REDIS_REST_URL`    | Optional. Upstash Redis REST URL for cross-instance rate limiting. Blank runs the in-memory limiter only.                                                                                                                                                                                    |
+| `UPSTASH_REDIS_REST_TOKEN`  | Optional. Upstash Redis REST token. Required with the URL above.                                                                                                                                                                                                                             |
 
 > [!TIP]
 > Keep every variable server-side. None require a `NEXT_PUBLIC_` prefix. Missing Auth configuration fails closed; private records are never returned anonymously.
@@ -119,29 +125,35 @@ Copy `.env.example` or use Neon's environment pull. **Never commit real values t
 - `GET /api/health?deep=1` — includes an `env` section (names, statuses, warnings, feature availability — never values) and reports `degraded` while a required variable is missing.
 - `npm test` — keeps `.env.example` and the contract in sync and refuses any direct `process.env` read outside the env layer.
 
-Optional features (AI, cloud storage, Upstash, cron cleanup) degrade honestly when their variables are absent; a *partial* setup is always named as a warning instead of half-working.
+Optional features (AI, cloud storage, Upstash, cron cleanup) degrade honestly when their variables are absent; a _partial_ setup is always named as a warning instead of half-working.
 
 ---
 
 ## 🗜️ Migrations
+
 ```powershell
 npm run db:generate
 npm run db:migrate
 ```
-`prisma.config.ts` loads Next.js environment files and uses the unpooled connection. 
+
+`prisma.config.ts` loads Next.js environment files and uses the unpooled connection.
 
 > [!CAUTION]
+>
 > - Do **not** run `prisma migrate reset`.
 > - Do **not** target Neon's managed Auth schema.
 > - Test new SQL migrations on an expiring branch first.
-> - The Trash migration (`20261103000000_trash`) is **additive but order-sensitive**. Apply it *before* deploying the matching app revision to prevent query failures or accidental hard-deletes during rollbacks.
+> - The Trash migration (`20261103000000_trash`) is **additive but order-sensitive**. Apply it _before_ deploying the matching app revision to prevent query failures or accidental hard-deletes during rollbacks.
+> - `20261211000000_presign_intents` (revamp) adds the upload-intent ledger table — additive only, no order sensitivity; apply with `npm run db:migrate` before deploying the storage-cleanup reaper.
 
 ---
 
 ## 🔑 Google Sign-In Setup
+
 Use Neon Auth's Google provider with your own Google OAuth **Web application** credentials in production.
 
 ### OAuth Setup Checklist
+
 - [ ] Register `{NEON_AUTH_BASE_URL}/callback/google` (no trailing slash) as an **Authorized redirect URI** in Google Cloud Console.
 - [ ] Add **Authorized JavaScript origins**: App origin (`https://sscinsight-lovat.vercel.app`, `http://localhost:3000`) + Auth base URL origin.
 - [ ] Add Neon Auth **trusted domains** for every origin used as a `callbackURL`.
@@ -149,7 +161,7 @@ Use Neon Auth's Google provider with your own Google OAuth **Web application** c
   ```powershell
   .\scripts\configure-google-oauth.ps1
   ```
-- [ ] Configure Google consent screen (app name, support email, authorized domain). *Note: "Testing" status requires listed test users.*
+- [ ] Configure Google consent screen (app name, support email, authorized domain). _Note: "Testing" status requires listed test users._
 
 No build flag gates Google sign-in: until the OAuth client is configured, the button renders and the sign-in attempt fails honestly at the wire.
 
@@ -159,7 +171,7 @@ The sign-in surface is the dedicated pages `/sign-in`, `/sign-up` and `/forgot-p
 
 The landing can also offer **email + password** (register and sign-in), **email + one-time code** (passwordless), and **TOTP two-factor** with backup codes, managed in Settings → Sign-in & security. All of it is client-side: the app forwards better-auth wire calls (`/sign-up/email`, `/sign-in/email`, `/sign-in/email-otp`, `/two-factor/*`, `/list-sessions`) to the hosted Neon Auth service through the same `/api/auth/*` proxy.
 
-These flows **only succeed when the Neon Auth project has them enabled service-side** (email + password on, OTP email delivery working, two-factor plugin on — configure in the Neon console). When a method is not enabled, the service answers `404` and every surface says so honestly: *"Email sign-in isn't enabled for this project's auth provider."* Nothing in this repo sends email or stores credentials.
+These flows **only succeed when the Neon Auth project has them enabled service-side** (email + password on, OTP email delivery working, two-factor plugin on — configure in the Neon console). When a method is not enabled, the service answers `404` and every surface says so honestly: _"Email sign-in isn't enabled for this project's auth provider."_ Nothing in this repo sends email or stores credentials.
 
 - [ ] Enable email/password and email delivery for the Neon Auth project in the Neon console.
 - [ ] Enable the two-factor plugin if TOTP enrollment should work.
@@ -169,7 +181,9 @@ No build flag gates the email affordances either: the pages always render them, 
 ---
 
 ## 🚀 Vercel Deployment
-Use the existing `sscinsight` project. Configure runtime database and Auth variables in the Production environment, marking sensitive values appropriately. 
+
+Use the existing `sscinsight` project. Configure runtime database and Auth variables in the Production environment, marking sensitive values appropriately.
+
 - Migrations use the direct URL locally or in controlled release jobs.
 - Production runtime only needs the pooled URL.
 - `.gitignore` and `.vercelignore` exclude local credentials, environment files, and temporary review data.
@@ -177,22 +191,25 @@ Use the existing `sscinsight` project. Configure runtime database and Auth varia
 ---
 
 ## 📊 Tracker Behavior
+
 - **Exam Patterns**: Transcribed from official ssc.gov.in notices (CGL, CHSL, MTS, CPO, GD Constable, Stenographer, Selection Post, + custom exams). Marking is per **TIER**, not global.
 - **Scoring**: Live calculation at the tier's own marking (e.g., CGL Tier 2: +3/−1). Three time blocks sum to overall time.
-- **Dashboard Scopes**: 
-  - *Full Mocks*: Saved full mocks only.
-  - *Subject Wise*: Every subject result from full, sectional, and subject mocks.
-  - *Sectional Wise*: Explicit sectionals + Section I/II derived from full mocks.
-  - *All Mocks*: Each saved attempt exactly once (no double-counting).
+- **Dashboard Scopes**:
+  - _Full Mocks_: Saved full mocks only.
+  - _Subject Wise_: Every subject result from full, sectional, and subject mocks.
+  - _Sectional Wise_: Explicit sectionals + Section I/II derived from full mocks.
+  - _All Mocks_: Each saved attempt exactly once (no double-counting).
 - **Targets**: Configured under Settings → Targets. Includes percentile goals (reported, not computed), marks targets per tier, and structure defaults.
 - **Accuracy**: Total correct ÷ total attempted. Full averages exclude Computer.
 
 ---
 
 ## 🤖 AI Coach & Assisted Entry
+
 AI is **optional** and **read-only** for coaching/extraction. It cannot save, edit, delete, or schedule a mock without explicit user review.
 
 ### Features
+
 - **Coach Card**: Manual "Generate insight" action returning structured read of saved data. Never runs automatically.
 - **Ask AI** (`/ask`): full-page chat with a history rail and an activity ledger (what the AI did, per the usage ledger). The side AI panel renders the same conversation in three tabs (Ask / Todos / Log); the sheet and the page share one live state.
 - **Chat Streaming**: answers stream as NDJSON with a 15s keepalive ping during provider silence, a first-byte grace (`AI_FIRST_TOKEN_TIMEOUT_MS`) so thinking models are not killed mid-thought, and a real phase indicator (Connecting / Thinking / Writing). Hidden reasoning arrives as a collapsed "Thought for Ns" disclosure when the provider streams it; the wire also carries `reasoning` and `ping` events, skipped safely by older clients.
@@ -204,6 +221,7 @@ AI is **optional** and **read-only** for coaching/extraction. It cannot save, ed
 - **Connection Test**: two probes — a small completion and a tiny stream — reporting completion latency, first stream byte, and whether reasoning streamed, so the settings UI shows a per-phase checklist.
 
 ### Security & Privacy
+
 - **Endpoint Safety**: The server refuses loopback, private (RFC1918), link-local, cloud-metadata (`169.254.169.254`), CGNAT, multicast, and reserved addresses, and re-resolves the hostname immediately before every provider call. Every resolved address must be public. **Residual risk**: DNS rebinding between our check and the provider's own resolution is not fully closed without IP pinning. HTTP is refused except for explicitly opted-in local providers.
 - **Data Sent**: Aggregate analytics, subject/section profile, target progress, and latest 20 full mocks. **Mock notes, email, user ID, auth data, and per-attempt detail outside the latest 20 are NEVER sent.**
 - **Key Storage**: User-entered keys are encrypted with AES-256-GCM under `AI_CREDENTIAL_SECRET`. Plaintext is never returned to the browser, logged, or exported.
@@ -211,20 +229,22 @@ AI is **optional** and **read-only** for coaching/extraction. It cannot save, ed
 - **Per-Minute AI Limiter**: AI generations run against a dedicated 20-per-minute budget in both limiter layers (in-memory bucket + a dedicated Upstash window), separate from reads and writes. Consecutive denials escalate `Retry-After` exponentially per instance up to 120s, resetting on any allowed request.
 
 ### Supported API formats
+
 The provider layer speaks four wire protocols. Choose one per connection:
 
-| Format | Endpoint (relative to base URL) | Typical use |
-| :--- | :--- | :--- |
-| `openai-responses` | `/responses` | OpenAI's current API; native structured output |
-| `openai-chat` | `/chat/completions` | Default; widest compatibility (OpenRouter, Groq, DeepSeek, Together, Ollama) |
-| `openai-completions` | `/completions` | Legacy prompt-only models |
-| `anthropic-messages` | `/messages` | Anthropic keys (`x-api-key` + `anthropic-version`) |
+| Format               | Endpoint (relative to base URL) | Typical use                                                                  |
+| :------------------- | :------------------------------ | :--------------------------------------------------------------------------- |
+| `openai-responses`   | `/responses`                    | OpenAI's current API; native structured output                               |
+| `openai-chat`        | `/chat/completions`             | Default; widest compatibility (OpenRouter, Groq, DeepSeek, Together, Ollama) |
+| `openai-completions` | `/completions`                  | Legacy prompt-only models                                                    |
+| `anthropic-messages` | `/messages`                     | Anthropic keys (`x-api-key` + `anthropic-version`)                           |
 
 Server environment variables: `AI_PROTOCOL`, `AI_AUTH_MODE` (`bearer` \| `anthropic-key` \| `none`), `AI_GENERATION_PATH`, `AI_MODELS_PATH`. The in-app provider picker exposes the same choices per preset and previews the exact resolved request URL for custom endpoints. Custom paths must be relative — they cannot change the host, and every outbound fetch (generation, retry, repair, model discovery, connection test) re-runs the SSRF guard and refuses redirects.
 
 ---
 
 ## ✅ Personal Todos
+
 - **My Tasks**: Full personal-task workspace. Combines today's structured assignments and personal tasks.
 - **Groups & Subtasks**: Reusable across dates. Parent checkbox actions complete/reopen all subtasks together.
 - **Trash**: Soft deletion with a **15-day recovery window** (`TRASH_RETENTION_DAYS`). Restoring preserves original state/date. Trash is excluded from active counts and AI context.
@@ -237,7 +257,7 @@ Server environment variables: `AI_PROTOCOL`, `AI_AUTH_MODE` (`bearer` \| `anthro
 A remote [Model Context Protocol](https://modelcontextprotocol.io) endpoint lets your own bots — Claude Desktop, Cursor, a script — read the tracker and make **confirmed, non-destructive** changes. One URL, one personal token: no OAuth, no local bridge process.
 
 - **Endpoint**: `POST https://<your-app>/api/mcp`. MCP **Streamable HTTP**, stateless, `POST` only (`GET` answers `405`). Works on the same deployment as the app.
-- **Tokens**: Settings → **Connections** → *New token*. Pick **Read only** or **Read & write**, name it per client, and copy the secret — it is shown **once**; the server stores only its SHA-256 digest. Up to 10 live tokens, each revocable without disturbing the others.
+- **Tokens**: Settings → **Connections** → _New token_. Pick **Read only** or **Read & write**, name it per client, and copy the secret — it is shown **once**; the server stores only its SHA-256 digest. Up to 10 live tokens, each revocable without disturbing the others.
 - **Header**: `Authorization: Bearer ssc_mcp_…`
 
 ```bash
@@ -300,16 +320,18 @@ The phrase is matched **exactly, capitals included**: `I confirm`, `i confirm` a
 ---
 
 ## 💾 Backup & Account Transfer
+
 - **JSON Backup (v5)**: Portable, restorable file containing all mocks, results, settings, custom exams, and planner work. Contains **no** email, `userId`, or auth credentials.
 - **CSV**: Read-only per-subject export for spreadsheets (cannot be imported).
-- **Import Modes**: 
-  - *Merge*: Preserves existing records, skips exact duplicates.
-  - *Replace*: Deletes all current mocks and mirrors the backup (requires explicit safety-backup download and confirmation).
+- **Import Modes**:
+  - _Merge_: Preserves existing records, skips exact duplicates.
+  - _Replace_: Deletes all current mocks and mirrors the backup (requires explicit safety-backup download and confirmation).
 - **Limits**: 4 MB (≈10,000 attempts) to stay within deployment request-body limits.
 
 ---
 
 ## ⚙️ Client Data Layer
+
 - **TanStack Query**: All server state goes through a single in-memory cache per session (nothing persisted to storage). `stale-while-revalidate` headers remain for non-app consumers, but the client always fetches `no-store` at the HTTP layer.
 - **Zustand**: A small store (`src/stores/ui-store.ts`) carries only global UI state (⌘K palette, AI drawer, planner date, quick-add handoff).
 - **Architecture**: Query keys and caching policies live in `src/lib/queries/` (see `AGENTS.md`).
@@ -317,31 +339,32 @@ The phrase is matched **exactly, capitals included**: `I confirm`, `i confirm` a
 ---
 
 ## 🌐 API Reference
+
 Routes retain `{data}` / `{error: {code, message}}` response envelopes, validation, request-size limits, and strict same-origin enforcement: any request carrying a cross-origin `Origin` header is refused with 403 at the proxy or the route layer — for every method, not only writes — and every API response carries `Vary: Origin`. No CORS Allow headers are issued; nothing outside the app can call the API.
 
-| Endpoint | Methods | Purpose |
-| :--- | :---: | :--- |
-| `/api/mock-attempts` | GET, POST | Filter/list; add |
-| `/api/mock-attempts/:id` | GET, PUT, DELETE | Inspect; edit; confirmed deletion |
-| `/api/analytics` | GET | Scope projection, radar profile, target snapshots |
-| `/api/settings` | GET, PUT, PATCH | Workspace scope and target edits |
-| `/api/backup` | GET, POST | GET v5 JSON/CSV; POST merge/replace preview and commit |
-| `/api/todos` | GET, POST | Paginated/filterable personal todos; create dated todo |
-| `/api/todos/:id` | PATCH, DELETE | Version-checked edits, completion, or soft deletion |
-| `/api/ai/coach` | POST | Structured coach insight from aggregate context |
-| `/api/ai/extract` | POST | Form-shaped draft from pasted report (never writes) |
-| `/api/ai/status` | GET | Truthful AI state: `unconfigured`, `ready`, `personal-invalid`, `env-ready` |
-| `/api/ai/settings` | GET, PUT, DELETE | Per-user provider credential (write-only key) |
-| `/api/ai/models` | POST | Protocol-aware model catalog discovery |
-| `/api/ai/test` | POST | One tiny draft completion; billable, rate-limited as a write |
-| `/api/trash` | GET | Owner-scoped deleted records with search/filters |
-| `/api/trash/restore` | POST | Restore selected records (409 if past 15-day window) |
-| `/api/cron/trash-cleanup`| GET | Scheduled physical removal. Requires `Authorization: Bearer $CRON_SECRET` |
-| `/api/mcp` | POST | Remote MCP endpoint (Streamable HTTP, stateless). `Authorization: Bearer ssc_mcp_…` |
-| `/api/share` | GET, POST, DELETE | A file's public link: read, mint (rotates the token), or revoke |
-| `/api/public/share/:token` | GET | Unauthenticated share link — metadata plus a short-lived signed GET |
-| `/api/connections` | GET, POST | List MCP tokens (hint only); mint one, returning its secret once |
-| `/api/connections/:id` | DELETE | Revoke one MCP token |
+| Endpoint                   |      Methods      | Purpose                                                                             |
+| :------------------------- | :---------------: | :---------------------------------------------------------------------------------- |
+| `/api/mock-attempts`       |     GET, POST     | Filter/list; add                                                                    |
+| `/api/mock-attempts/:id`   | GET, PUT, DELETE  | Inspect; edit; confirmed deletion                                                   |
+| `/api/analytics`           |        GET        | Scope projection, radar profile, target snapshots                                   |
+| `/api/settings`            |  GET, PUT, PATCH  | Workspace scope and target edits                                                    |
+| `/api/backup`              |     GET, POST     | GET v5 JSON/CSV; POST merge/replace preview and commit                              |
+| `/api/todos`               |     GET, POST     | Paginated/filterable personal todos; create dated todo                              |
+| `/api/todos/:id`           |   PATCH, DELETE   | Version-checked edits, completion, or soft deletion                                 |
+| `/api/ai/coach`            |       POST        | Structured coach insight from aggregate context                                     |
+| `/api/ai/extract`          |       POST        | Form-shaped draft from pasted report (never writes)                                 |
+| `/api/ai/status`           |        GET        | Truthful AI state: `unconfigured`, `ready`, `personal-invalid`, `env-ready`         |
+| `/api/ai/settings`         | GET, PUT, DELETE  | Per-user provider credential (write-only key)                                       |
+| `/api/ai/models`           |       POST        | Protocol-aware model catalog discovery                                              |
+| `/api/ai/test`             |       POST        | One tiny draft completion; billable, rate-limited as a write                        |
+| `/api/trash`               |        GET        | Owner-scoped deleted records with search/filters                                    |
+| `/api/trash/restore`       |       POST        | Restore selected records (409 if past 15-day window)                                |
+| `/api/cron/trash-cleanup`  |        GET        | Scheduled physical removal. Requires `Authorization: Bearer $CRON_SECRET`           |
+| `/api/mcp`                 |       POST        | Remote MCP endpoint (Streamable HTTP, stateless). `Authorization: Bearer ssc_mcp_…` |
+| `/api/share`               | GET, POST, DELETE | A file's public link: read, mint (rotates the token), or revoke                     |
+| `/api/public/share/:token` |        GET        | Unauthenticated share link — metadata plus a short-lived signed GET                 |
+| `/api/connections`         |     GET, POST     | List MCP tokens (hint only); mint one, returning its secret once                    |
+| `/api/connections/:id`     |      DELETE       | Revoke one MCP token                                                                |
 
 > [!IMPORTANT]
 > **Trash & Retention**: Every read filters `deletedAt: null`. The 15-day window is enforced twice: `GET /api/trash` hides expired rows, and `POST /api/trash/restore` rejects them with `409`. The daily cron route only reclaims storage; a missed run costs disk space, never correctness.
@@ -349,17 +372,23 @@ Routes retain `{data}` / `{error: {code, message}}` response envelopes, validati
 ---
 
 ## 🛡️ Verification & Testing
+
 ```powershell
+npm run check:env
 npx next typegen
 npm run typecheck
 npm run lint
+npm run format:check
 npm test
 npm run build
+npm run build-storybook
+npx tsx scripts/check-ui-tokens.ts
 npm run start
 npm run verify:neon
 ```
 
 ### Verification Scripts
+
 - `verify:neon`: Creates disposable mock records, verifies CRUD, analytics, filters, and anonymous redirects. Cleans up in `finally` block.
 - `scripts/verify-ownership.mjs`: Tests isolation, forged ownership, cross-account merge, and revoked sessions (requires `TEST_SESSION_COOKIE` and `TEST_OTHER_SESSION_COOKIE`).
 - `scripts/verify-trash.mjs`: Covers delete → hide → list → restore → purge lifecycle plus cleanup idempotency (requires `TEST_CRON_SECRET`).
@@ -369,7 +398,9 @@ npm run verify:neon
 > **None of these scripts may run against a production account.** They create and destroy records. Run them exclusively on an expiring Neon QA branch.
 
 ### Browser UI Checks
+
 Driven via headless Chrome over CDP to report horizontal overflow, `prefers-reduced-motion` transitions, and keyboard focus rings.
+
 ```powershell
 npm run dev
 chrome --headless=new --remote-debugging-port=9222 --user-data-dir="$env:TEMP\dsh-cdp-profile" about:blank
@@ -379,8 +410,25 @@ node tools/ui-check.mjs --width 390 --height 844
 
 ---
 
+## 📚 Project Documentation
+
+| Doc                            | What it covers                                                           |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| `DESIGN.md`                    | The design system: token levels, palettes, chart identity, motion policy |
+| `docs/engineering-playbook.md` | Conventions, naming rules, workflow, server/client boundaries            |
+| `docs/routing.md`              | Page tree, protection model, metadata, redirects, API surface            |
+| `docs/data-and-storage.md`     | The database + B2 storage: adapters, migrations, runbooks, reaper        |
+| `docs/security.md`             | Threat model, layered controls, residual risks                           |
+| `docs/adr/`                    | Architecture decision records (Turbopack, tokens, storage, icons, …)     |
+| `CONTRIBUTING.md`              | How to contribute: setup, commits, checks                                |
+| `docs/revamp/`                 | The 2026-12 revamp audit trail: plan, matrices, deletion report          |
+
+---
+
 ## 🤖 Agent Tooling
-The user-installed `neon-postgres` Codex plugin bundles the Neon skills and OAuth MCP endpoint (`https://mcp.neon.tech/mcp`). 
+
+The user-installed `neon-postgres` Codex plugin bundles the Neon skills and OAuth MCP endpoint (`https://mcp.neon.tech/mcp`).
+
 - Do not duplicate with separate skills/MCP entries.
 - The CLI is preferred for this project's operations.
 - The linked `.neon` file is local and git-ignored; `neon.ts` declares only the requested services.

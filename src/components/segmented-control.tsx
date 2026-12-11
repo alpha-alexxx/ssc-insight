@@ -1,7 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { EASE_OUT, EASE_THROW, INTERACTION_FOCUS, useInteractionReducedMotion } from "./ui-interaction-motion";
+import {
+  EASE_OUT,
+  EASE_THROW,
+  INTERACTION_FOCUS,
+  useInteractionReducedMotion,
+} from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * SEGMENTED CONTROL: one of a few, side by side
@@ -63,7 +68,9 @@ export function SegmentedControl({
     const root = rootRef.current;
     if (!root) return;
     const measure = () => {
-      const el = current ? root.querySelector<HTMLElement>(`[data-segment="${CSS.escape(current)}"]`) : null;
+      const el = current
+        ? root.querySelector<HTMLElement>(`[data-segment="${CSS.escape(current)}"]`)
+        : null;
       if (!el) return setMark(null);
       const next = { x: el.offsetLeft, w: el.offsetWidth };
       setMark((p) => (p && p.x === next.x && p.w === next.w ? p : next));
@@ -91,7 +98,8 @@ export function SegmentedControl({
     const index = enabled.findIndex((o) => o.value === current);
     let next = -1;
     if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (index + 1) % enabled.length;
-    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (index - 1 + enabled.length) % enabled.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp")
+      next = (index - 1 + enabled.length) % enabled.length;
     else if (e.key === "Home") next = 0;
     else if (e.key === "End") next = enabled.length - 1;
     if (next < 0) return;
@@ -106,8 +114,20 @@ export function SegmentedControl({
   const isPill = radius === "full";
 
   // Concentric corner radius matching compact slider geometry
-  const rootRadius = isPill ? "rounded-full" : isLg ? "rounded-[13px]" : isSm ? "rounded-[9px]" : "rounded-[11px]";
-  const itemRadius = isPill ? "rounded-full" : isLg ? "rounded-[9px]" : isSm ? "rounded-[7px]" : "rounded-[9px]";
+  const rootRadius = isPill
+    ? "rounded-full"
+    : isLg
+      ? "rounded-[13px]"
+      : isSm
+        ? "rounded-[9px]"
+        : "rounded-[11px]";
+  const itemRadius = isPill
+    ? "rounded-full"
+    : isLg
+      ? "rounded-[9px]"
+      : isSm
+        ? "rounded-[7px]"
+        : "rounded-[9px]";
 
   // Proportional sizing: "md" is compact 34px, "lg" is 40px, "sm" is 28px
   const rootPadding = isLg ? "p-1" : "p-0.5";
@@ -116,8 +136,8 @@ export function SegmentedControl({
   const itemHeightClass = isLg
     ? "h-8 px-3 text-[13px]"
     : isSm
-    ? "h-6 px-2 text-[11.5px]"
-    : "h-[30px] px-2.5 text-[12px]";
+      ? "h-6 px-2 text-[11.5px]"
+      : "h-[30px] px-2.5 text-[12px]";
 
   return (
     <div
@@ -136,7 +156,10 @@ export function SegmentedControl({
           transform: `translate3d(${mark?.x ?? 0}px, 0, 0) scale(${pressing && !reduced ? 0.97 : 1})`,
           width: mark?.w ?? 0,
           opacity: mark ? 1 : 0,
-          transition: reduced || !ready ? "none" : `transform 440ms ${EASE_THROW}, width 400ms ${EASE_OUT}, opacity 200ms ${EASE_OUT}`,
+          transition:
+            reduced || !ready
+              ? "none"
+              : `transform 440ms ${EASE_THROW}, width 400ms ${EASE_OUT}, opacity 200ms ${EASE_OUT}`,
         }}
       />
       {options.map((option) => {

@@ -1,11 +1,7 @@
 import { z } from "zod";
 import { apiError, ok, readBody } from "@/lib/api";
 import { aiNotConfigured, AiError, aiProviderError } from "@/lib/ai/errors";
-import {
-  CONTEXT_TOKEN_ESTIMATE,
-  chargedForAiFailure,
-  reservationTokens,
-} from "@/lib/ai/quota";
+import { CONTEXT_TOKEN_ESTIMATE, chargedForAiFailure, reservationTokens } from "@/lib/ai/quota";
 import { coachMessages, findingMessages } from "@/lib/ai/prompts";
 import { createAiProvider } from "@/lib/ai/provider";
 import { resolveAiConfig } from "@/lib/ai/resolve";
@@ -26,11 +22,7 @@ import {
 } from "@/lib/ai/route-deadline";
 import { escapeJsonAngleBrackets, stripUnsafeChars } from "@/lib/ai/sanitize-core";
 import { aiLimits, loadAiBundle } from "@/lib/ai/server";
-import {
-  releaseSafely,
-  reserveAiUsage,
-  settleSafely,
-} from "@/lib/ai/usage";
+import { releaseSafely, reserveAiUsage, settleSafely } from "@/lib/ai/usage";
 import { requireUser } from "@/lib/auth/require-user";
 import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
 import { aiRateLimited } from "@/lib/ai/errors";
@@ -170,12 +162,8 @@ export async function POST(request: Request) {
           // genuinely broken answers throw and trigger the provider's
           // repair call.
           anchor
-            ? findingInsightSchema.parse(
-                coerceFindingInsight(parseModelJson(raw, z.unknown())),
-              )
-            : coachInsightSchema.parse(
-                coerceCoachInsight(parseModelJson(raw, z.unknown())),
-              ),
+            ? findingInsightSchema.parse(coerceFindingInsight(parseModelJson(raw, z.unknown())))
+            : coachInsightSchema.parse(coerceCoachInsight(parseModelJson(raw, z.unknown()))),
       });
     } catch (original) {
       const error = classifyDeadlineError(deadline, request.signal, original);
@@ -186,10 +174,7 @@ export async function POST(request: Request) {
         status: code === "AI_ABORTED" ? "aborted" : "error",
         inputTokens: 0,
         outputTokens: 0,
-        tokensCharged: chargedForAiFailure(
-          original,
-          reservation.reservedTokens,
-        ),
+        tokensCharged: chargedForAiFailure(original, reservation.reservedTokens),
         providerCalls: 2,
         errorCode: code,
         contextVersion: bundle.context.contextVersion,

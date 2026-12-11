@@ -5,11 +5,7 @@ import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { ProgressRule } from "@/components/shared/plan/plan-shared";
 import { longDate, shortDate } from "@/lib/format";
-import {
-  dayTypeLabel,
-  isoWeekdayName,
-  type PlanDayView,
-} from "@/lib/plan/view-model";
+import { dayTypeLabel, isoWeekdayName, type PlanDayView } from "@/lib/plan/view-model";
 import type { CalendarEntry, EntryCounts } from "@/lib/plan/calendar-entries";
 import { DaySections, type DayActions } from "./day-sections";
 
@@ -105,13 +101,11 @@ export function DayLedger({
           <p className="mt-1 text-[12px] text-muted-foreground">
             {day ? (
               <>
-                Day {day.day} of {planLength} · Phase {day.phase} ·{" "}
-                {dayTypeLabel(day.dayType)}
+                Day {day.day} of {planLength} · Phase {day.phase} · {dayTypeLabel(day.dayType)}
               </>
             ) : (
               <>
-                Outside the plan window · {shortDate(planStart)} –{" "}
-                {shortDate(planEnd)}
+                Outside the plan window · {shortDate(planStart)} – {shortDate(planEnd)}
               </>
             )}
           </p>
@@ -166,11 +160,7 @@ export function DayLedger({
           <PlainIcon name="plus" size={13} /> Add task
         </Button>
         {onAddPlanItem && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onAddPlanItem(date)}
-          >
+          <Button variant="outline" size="sm" onClick={() => onAddPlanItem(date)}>
             <PlainIcon name="plus" size={13} /> Add plan item
           </Button>
         )}
@@ -214,10 +204,7 @@ export function DayLedger({
 /** The one quiet load line: what the day holds, in words. */
 function LoadLine({ counts }: { counts: EntryCounts }) {
   const parts: string[] = [];
-  if (counts.plans.total)
-    parts.push(
-      `${counts.plans.done}/${counts.plans.total} in my plans`,
-    );
+  if (counts.plans.total) parts.push(`${counts.plans.done}/${counts.plans.total} in my plans`);
   if (counts.rev.total) parts.push(`${counts.rev.done}/${counts.rev.total} revised`);
   if (counts.tasks.total)
     parts.push(

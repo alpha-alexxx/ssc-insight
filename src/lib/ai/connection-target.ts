@@ -1,9 +1,4 @@
-import {
-  generationPathFor,
-  modelsPathFor,
-  type AiAuthMode,
-  type AiProtocol,
-} from "./protocols";
+import { generationPathFor, modelsPathFor, type AiAuthMode, type AiProtocol } from "./protocols";
 
 type CredentialTarget = {
   provider: string;
@@ -24,21 +19,16 @@ function canonicalTarget(value: CredentialTarget) {
     protocol,
     authMode: value.authMode ?? "bearer",
     generationPath:
-      value.generationPath?.trim().replace(/^\/+|\/+$/g, "") ||
-      generationPathFor(protocol),
+      value.generationPath?.trim().replace(/^\/+|\/+$/g, "") || generationPathFor(protocol),
     modelsPath:
       value.modelsPath === null
         ? null
-        : value.modelsPath?.trim().replace(/^\/+|\/+$/g, "") ||
-          modelsPathFor(protocol),
+        : value.modelsPath?.trim().replace(/^\/+|\/+$/g, "") || modelsPathFor(protocol),
   };
 }
 
 /** Never forward a saved key to a newly selected provider or endpoint. */
-export function sameCredentialTarget(
-  a: CredentialTarget,
-  b: CredentialTarget,
-): boolean {
+export function sameCredentialTarget(a: CredentialTarget, b: CredentialTarget): boolean {
   const left = canonicalTarget(a);
   const right = canonicalTarget(b);
   return (

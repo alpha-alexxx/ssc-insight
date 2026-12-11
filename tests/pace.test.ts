@@ -1,12 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { analyze } from "../src/lib/analytics";
-import {
-  attemptSchemaFor,
-  totals,
-  type Attempt,
-  type SubjectResult,
-} from "../src/lib/domain";
+import { attemptSchemaFor, totals, type Attempt, type SubjectResult } from "../src/lib/domain";
 import { MARKING, T2 } from "./fixtures/exam";
 
 /**
@@ -122,13 +117,9 @@ test("merit time is null when a scoring subject has no timing", () => {
 });
 
 test("merit time ignores an un-decomposable whole-sitting override", () => {
-  const overridden = attempt(
-    "override",
-    "full",
-    meritSubjects,
-    "2026-10-01T00:00:00.000Z",
-    { overallTimeSeconds: 1234 },
-  );
+  const overridden = attempt("override", "full", meritSubjects, "2026-10-01T00:00:00.000Z", {
+    overallTimeSeconds: 1234,
+  });
   const t = totals(overridden);
   assert.equal(t.timeSeconds, 1234);
   // The override describes the whole sitting, not the merit part.
@@ -176,7 +167,10 @@ test("pace is null when nothing was attempted", () => {
 });
 
 test("a subject slice's pace is its own time over its own attempts", () => {
-  const analytics = analyze([attempt("a", "full", meritSubjects, "2026-10-01T00:00:00.000Z")], "subject");
+  const analytics = analyze(
+    [attempt("a", "full", meritSubjects, "2026-10-01T00:00:00.000Z")],
+    "subject",
+  );
   const quantPoint = analytics.trend.points.find((point) => point.entityId === "quant")!;
   assert.equal(quantPoint.paceSeconds, 1800 / 25);
 });
@@ -225,7 +219,12 @@ test("no target reference means no fabricated 390 maximum", () => {
   // A different paper size is reported as itself.
   const small = analyze(
     [
-      attempt("b", "subject", [{ ...quant, questions: 10, correct: 6, incorrect: 2 }], "2026-10-01T00:00:00.000Z"),
+      attempt(
+        "b",
+        "subject",
+        [{ ...quant, questions: 10, correct: 6, incorrect: 2 }],
+        "2026-10-01T00:00:00.000Z",
+      ),
     ],
     "subject",
   );

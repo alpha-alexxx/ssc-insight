@@ -17,10 +17,7 @@ export function AuthFieldError({
 }) {
   if (!children) return null;
   return (
-    <div
-      role="alert"
-      className={`text-[12.5px] leading-snug text-destructive ${className ?? ""}`}
-    >
+    <div role="alert" className={`text-[12.5px] leading-snug text-destructive ${className ?? ""}`}>
       {children}
     </div>
   );

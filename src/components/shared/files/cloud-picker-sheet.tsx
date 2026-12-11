@@ -7,10 +7,7 @@ import { useCloudFiles } from "@/components/use-cloud-files";
 import { useUploadSurface } from "./cloud-upload-provider";
 import type { CloudFileView } from "@/lib/storage/file-view";
 import { FileStage } from "./file-stage";
-import {
-  CloudFileManager,
-  type CloudSourceFilter,
-} from "./cloud-file-manager";
+import { CloudFileManager, type CloudSourceFilter } from "./cloud-file-manager";
 
 /**
  * The composer's Cloud Storage picker.
@@ -33,12 +30,7 @@ export interface CloudPickerSheetProps {
   onAdd: (files: CloudFileView[]) => void;
 }
 
-export function CloudPickerSheet({
-  open,
-  onOpenChange,
-  seats,
-  onAdd,
-}: CloudPickerSheetProps) {
+export function CloudPickerSheet({ open, onOpenChange, seats, onAdd }: CloudPickerSheetProps) {
   // The picker is deliberately FLAT: one searchable list across every folder.
   // Breadcrumbs in a 560px sheet would cost more than they explain, and the
   // question here is "which screenshot", not "where does it live".
@@ -47,7 +39,9 @@ export function CloudPickerSheet({
   const generation = React.useRef(0);
   React.useLayoutEffect(() => {
     generation.current += 1;
-    return () => { generation.current += 1; };
+    return () => {
+      generation.current += 1;
+    };
   }, [open]);
   const [selected, setSelected] = React.useState<string[]>([]);
   const [query, setQuery] = React.useState("");
@@ -83,12 +77,7 @@ export function CloudPickerSheet({
       description={`Pick what this message needs, or upload something new. ${seats} ${seats === 1 ? "image fits" : "images fit"} in this message.`}
       footer={
         <div className="flex items-center justify-end gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-          >
+          <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button
@@ -100,9 +89,7 @@ export function CloudPickerSheet({
               onOpenChange(false);
             }}
           >
-            {selected.length === 0
-              ? "Add to message"
-              : `Add ${selected.length} to message`}
+            {selected.length === 0 ? "Add to message" : `Add ${selected.length} to message`}
           </Button>
         </div>
       }
@@ -122,10 +109,7 @@ export function CloudPickerSheet({
               "Cloud storage is not reachable right now. You can still attach files from this device."}
             {cloud.errorCode === "STORAGE_UNCONFIGURED" ||
             cloud.errorCode === "STORAGE_DISABLED" ? null : (
-              <>
-                {" "}
-                You can still attach files from this device.
-              </>
+              <> You can still attach files from this device.</>
             )}
           </p>
         ) : (
@@ -157,7 +141,9 @@ export function CloudPickerSheet({
                   // new files are seated immediately, up to the cap.
                   setSelected((current) => [
                     ...current,
-                    ...uploaded.slice(0, Math.max(0, seats - current.length)).map((file) => file.id),
+                    ...uploaded
+                      .slice(0, Math.max(0, seats - current.length))
+                      .map((file) => file.id),
                   ]);
                 })
                 .catch((error: unknown) => {
@@ -173,9 +159,7 @@ export function CloudPickerSheet({
               setSelected((current) => current.filter((id) => !ids.includes(id)));
               void cloud.remove(ids).catch((error: unknown) => {
                 setFailure(
-                  error instanceof Error
-                    ? error.message
-                    : "Those files could not be deleted.",
+                  error instanceof Error ? error.message : "Those files could not be deleted.",
                 );
               });
             }}

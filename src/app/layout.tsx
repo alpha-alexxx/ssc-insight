@@ -15,7 +15,10 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export const metadata: Metadata = {
-  title: "SSC Insight · Mock tracker",
+  title: {
+    default: "SSC Insight · Mock tracker",
+    template: "%s · SSC Insight",
+  },
   description: "A clear view of your SSC CGL Tier 2 preparation.",
 };
 
@@ -31,14 +34,16 @@ export const metadata: Metadata = {
  *   to graphite.
  * Toasts come from Hairline's toast-stack (toast() is module-level).
  */
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
         {/* Blocking inline script: resolves palette before first paint. */}
-        <Script id="ssc-theme-prefs" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: THEME_PREFS_SCRIPT }} />
+        <Script
+          id="ssc-theme-prefs"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: THEME_PREFS_SCRIPT }}
+        />
         <ThemeProvider
           attribute="class"
           storageKey="ssc.theme"
