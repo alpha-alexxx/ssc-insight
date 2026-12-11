@@ -25,3 +25,20 @@ the file index.
   credentials.
 - Small additional write per large upload (one insert) — negligible vs the object PUT.
 - The reaper is idempotent and object-first/row-second, matching the existing sweep discipline.
+
+## Implementation notes (as landed, Phase 10)
+
+- **State is derived, not a column**: `CloudFileUploadIntent.completedAt` null ⇔ pending, set ⇔
+  claimed. `abandoned` is the reaper's conclusion, not a stored state. Two states instead of three,
+  and no enum to keep consistent with the routes.
+- **Grace window: 24h past URL expiry** (`INTENT_GRACE_MS`). A slow-but-live upload is never reaped;
+  the reaper only takes what is a full day past any possible claim.
+- **Claimed-row interlock**: before deleting an object the reaper checks whether a `CloudFile` row
+  now owns the key. `complete` marks its intent best-effort _after_ inserting the file row, so a
+  completed upload with a pending intent is healed (marked completed), never deleted. This makes
+  the mint → claim → reap sequence safe without a distributed lock.
+- **Mint refuses without the ledger row**: `presign` inserts the intent _before_ returning the URL,
+  so a database too sick to write one row hands out nothing that could leak.
+- Decisions are pure and unit-tested (`intents-core.ts`, `tests/storage-intents.test.ts`); the
+  database/bucket walking (`intents.ts`) follows the same server-only, idempotent shape as the
+  file sweep (`sweep.ts`).

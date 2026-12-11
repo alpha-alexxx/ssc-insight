@@ -4,6 +4,7 @@ import { defineRoute } from "@/lib/route-handler";
 import { deleteObject, headObjectSize } from "@/lib/storage/client";
 import { storageConfig } from "@/lib/storage/config";
 import { StorageError } from "@/lib/storage/errors";
+import { completePresignIntent } from "@/lib/storage/intents";
 import { deleteAfterFor } from "@/lib/storage/lifecycle-core";
 import { completeDecision } from "@/lib/storage/presign-core";
 import { kindForMime, objectKeyPrefix, sanitiseFileName } from "@/lib/storage/keys-core";
@@ -85,6 +86,10 @@ export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => 
       folderId: body.folderId ?? null,
       limits: { quotaBytes: config.quotaBytes, quotaFiles: config.quotaFiles },
     });
+    // The upload is claimed: close its intent so the reaper never looks at it
+    // again. Best-effort — if this write fails the intent stays pending and
+    // the reaper's claimed-row check heals it on the next run.
+    await completePresignIntent(user.id, body.objectKey);
     return ok({
       file: toFileView(result.record),
       deduped: result.deduped,

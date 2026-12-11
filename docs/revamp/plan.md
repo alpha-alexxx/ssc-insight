@@ -116,11 +116,11 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 
 ### P10 — Backblaze B2 hardening (`feat(storage)`)
 
-- ☐ Orphaned-presign reaper: persist presign intent (key + expiry) so the sweep can delete objects that never completed — closes audit gap #15 without bucket listing
-- ☐ Retry with backoff (idempotent ops only: PUT/GET/HEAD/DELETE are safe) on 5xx/network errors, bounded attempts
-- ☐ Documented bucket CORS/lifecycle: operator runbook section (code-managed rules require bucket-admin credentials we deliberately do not hold)
-- ☐ Verify upload UI components against the checklist (keyboard, SR announcements, cancel/retry states) — extend stories where useful
-- ☐ Integration test strategy documented; no fabricated real-bucket results (no B2 credentials in sandbox — recorded as blocked/manual)
+- ☑ Orphaned-presign reaper (closes audit gap #15): `CloudFileUploadIntent` ledger — presign inserts the intent before returning the URL, complete marks it claimed (best-effort), the storage-cleanup cron reaps pending intents past expiry + 24h grace; claimed-row interlock heals completed-but-unmarked intents instead of deleting live bytes; migration `20261211000000_presign_intents` (hand-written, no live DB in sandbox); ADR-004 implementation notes added
+- ☑ Retry with backoff: all four idempotent S3 ops (PUT/GET/HEAD/DELETE) retry transient failures (network/5xx/429) up to 3 attempts with 250/500ms backoff, per-attempt re-signing and fresh timeout; 4xx never retries — policy pure + tested (`s3-error.ts`, `tests/storage-retry.test.ts`)
+- ☑ Operator runbook documented in `docs/data-and-storage.md`: bucket CORS JSON (PUT-only, app origin, no wildcards), lifecycle guidance (retention stays the app's job), verification steps; notes that app credentials are deliberately not bucket-admin
+- ☑ Upload UI verified against the checklist: keyboard model in the file manager (Ctrl+A/Escape, radiogroups, labeled controls), SR announcements (ariaLive polite progress / assertive failure, sr-only status), Cancel for active + Retry for failed jobs — pre-existing coverage confirmed; component-state stories already ship in Storybook for the design-system primitives
+- ☑ Integration test strategy recorded honestly: CI/sandbox has no B2/MinIO credentials or live Postgres — unit tests cover pure cores; the manual MinIO/dev-bucket procedure is documented step by step
 
 ### P11 — Security review (`fix(security)` / docs)
 

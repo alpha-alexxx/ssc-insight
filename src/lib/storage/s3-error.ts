@@ -53,6 +53,30 @@ export function providerErrorCode(body: string): string | null {
   return match ? match[1] : null;
 }
 
+/**
+ * Bounded retry policy for the four idempotent S3 calls
+ * (`client.ts` PUT/GET/HEAD/DELETE).
+ *
+ * Those verbs are safe to repeat against S3: a PUT writes the same bytes to
+ * the same key or nothing, and a DELETE that already happened 404s and
+ * succeeds. Only transient failures retry — network errors (a fetch throw,
+ * including the per-attempt timeout) and 5xx/429 responses. A 4xx is a real
+ * answer (credentials, permissions, a missing key) and returns immediately so
+ * `classifyStorageFailure` can say what it means.
+ */
+export const STORAGE_RETRY_ATTEMPTS = 3;
+const RETRY_BASE_MS = 250;
+
+/** What a retryable status looks like: throttling, or a sick upstream. */
+export function isRetryableStorageStatus(status: number): boolean {
+  return status === 429 || status >= 500;
+}
+
+/** Backoff before attempt N (2nd and 3rd): 250ms, then 500ms. */
+export function retryDelayMs(attempt: number): number {
+  return RETRY_BASE_MS * 2 ** (attempt - 2);
+}
+
 export function classifyStorageFailure(input: { status: number; body?: string }): StorageFailure {
   const providerCode = input.body ? providerErrorCode(input.body) : null;
   const status = input.status;
