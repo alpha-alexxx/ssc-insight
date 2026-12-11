@@ -19,6 +19,7 @@ const Demo = () => {
   const [value, setValue] = React.useState("week");
   return (
     <SegmentedControl
+      label="Range"
       options={[
         { value: "day", label: "Day" },
         { value: "week", label: "Week" },

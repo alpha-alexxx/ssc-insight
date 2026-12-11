@@ -15,7 +15,7 @@ const meta: Meta<typeof Input> = {
     placeholder: { control: "text" },
     hint: { control: "text" },
     error: { control: "text" },
-    sm: { control: "boolean" },
+    size: { control: "radio", options: ["sm", "md"] },
     disabled: { control: "boolean" },
   },
 };
@@ -37,7 +37,7 @@ export const ErrorState: Story = {
 export const CompactAndDisabled: Story = {
   render: () => (
     <div className="grid max-w-sm gap-4">
-      <Input sm label="Filter" placeholder="Compact (sm)" />
+      <Input size="sm" label="Filter" placeholder="Compact (sm)" />
       <Input label="Locked" placeholder="Disabled" disabled />
     </div>
   ),
