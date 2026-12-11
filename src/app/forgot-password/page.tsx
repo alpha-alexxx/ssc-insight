@@ -9,7 +9,7 @@ import { requireUser } from "@/lib/auth/require-user";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Reset password — SSC Insight",
+  title: "Reset password",
   description: "Reset your SSC Insight password with an emailed code.",
 };
 

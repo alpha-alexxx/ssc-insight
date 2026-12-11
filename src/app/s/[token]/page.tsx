@@ -64,7 +64,7 @@ export async function generateMetadata({
   const { token } = await params;
 
   return {
-    title: "Shared file · SSC Insight",
+    title: "Shared file",
     description: "A file shared from SSC Insight cloud storage.",
     robots: { index: false, follow: false },
     alternates: { canonical: `/s/${token}` },

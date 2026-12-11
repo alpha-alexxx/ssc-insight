@@ -5,7 +5,7 @@ import { Spinner } from "@/components/spinner";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Brief maintenance · SSC Insight",
+  title: "Brief maintenance",
   robots: { index: false, follow: false },
 };
 
