@@ -1878,9 +1878,9 @@
     "semantic_hash": ""
   },
   "src/components/shared/tasks/ai-composer.tsx": {
-    "mtime": 1796963840.0855024,
-    "seen": 1797007049.8624375,
-    "ast_hash": "d9c600ab6715441c1d506b77bd80371e",
+    "mtime": 1797015420.0915375,
+    "seen": 1797015906.538231,
+    "ast_hash": "0d5089b21d8bcd2f32b87cd8e767bd2f",
     "semantic_hash": ""
   },
   "src/components/shared/tasks/groups-manager.tsx": {
@@ -3582,9 +3582,9 @@
     "semantic_hash": ""
   },
   "src/app/(workspace)/my-tasks/_tasks/ai-dialog.tsx": {
-    "mtime": 1797005073.7392197,
-    "seen": 1797007049.8533323,
-    "ast_hash": "f16ba546b8a677c5e975de94a442c6d2",
+    "mtime": 1797015492.3041403,
+    "seen": 1797015906.402992,
+    "ast_hash": "55ce2c3a35e92fa608a1c8ce6b1b7095",
     "semantic_hash": ""
   },
   "src/app/(workspace)/my-tasks/_tasks/board-kanban.tsx": {

@@ -861,7 +861,7 @@ function LedgerRow({
             {dateChanged ? (
               <>
                 <span className="text-muted-foreground line-through">
-                  {weekdayDateLabel(before!.dueDate)}
+                  {before!.dueDate ? weekdayDateLabel(before!.dueDate) : "No date"}
                 </span>
                 <span className="font-medium text-foreground">
                   {weekdayDateLabel(after.dueDate)}
