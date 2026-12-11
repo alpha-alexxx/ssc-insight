@@ -98,10 +98,73 @@ keeps the index (folders, names, quota, share tokens). Full story:
   (`STORAGE_DISABLED` wins unconditionally).
 - Objects are addressed by random UUID keys, never user-supplied names.
 - Uploads PUT directly to the bucket with short-lived presigned URLs; the
-  API records intent before presigning so abandoned uploads can be reaped
-  (`/api/cron/storage-cleanup`).
+  mint records an upload intent, so abandoned uploads are reaped by
+  `/api/cron/storage-cleanup` (see below).
 - CORS on the bucket is restricted to the app origin; signed URL lifetime is
   minutes, not hours.
+- Every S3 call retries transient failures (network, 5xx, 429) up to 3
+  attempts with 250/500ms backoff; real 4xx answers are never retried.
+
+### The presign-intent reaper (ADR-004)
+
+A large upload is three steps — mint URL, PUT bytes, claim row. If the client
+dies between PUT and claim, the object would sit in the bucket forever (the
+file sweep walks DB rows only). The ledger closes the leak:
+
+| Step  | Route                           | What it does                                                                                                                |
+| ----- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Mint  | `POST /api/files/presign`       | writes a pending `CloudFileUploadIntent` (key, owner, URL expiry) **before** returning the URL — no row, no URL             |
+| Claim | `POST /api/files/complete`      | after the `CloudFile` row is written, marks the intent completed (best-effort; the reaper heals a missed mark)              |
+| Reap  | `GET /api/cron/storage-cleanup` | pending intents past expiry + 24h grace: if a file row owns the key → heal the intent; else delete the object, then the row |
+
+The 24h grace is the safety interlock: a slow-but-live upload is never reaped,
+and a completed upload whose intent-mark failed can never have its bytes
+deleted (the claimed-row check heals instead). Rules are pure and unit-tested
+(`tests/storage-intents.test.ts`); the walking is idempotent,
+object-first/row-second, same discipline as the file sweep.
+
+### Operator runbook (bucket setup)
+
+The application credentials are deliberately read/write-scoped to one bucket —
+they cannot manage bucket-level configuration. These steps run once in the
+Backblaze/MinIO console by the bucket admin:
+
+1. **CORS rule** — the browser PUTs presigned URLs straight to the bucket:
+
+   ```json
+   [
+     {
+       "allowedOrigins": ["https://<your-app-origin>"],
+       "allowedMethods": ["PUT"],
+       "allowedHeaders": ["content-type"],
+       "exposeHeaders": ["etag"],
+       "maxAgeSeconds": 3600
+     }
+   ]
+   ```
+
+   No wildcard origins; GETs never need CORS (they ride signed URLs, and
+   media tags don't enforce CORS on render).
+
+2. **Lifecycle** — optional, defense-in-depth: a bucket-level rule deleting
+   objects older than N days is NOT wanted (retention is the app's job). The
+   one worth considering is capping incomplete multipart uploads, though this
+   app's uploads are single PUTs (no multipart), so the default is fine.
+3. **Verification** — with credentials configured, `GET /api/health?deep=1`
+   reports storage status; the `/storage` page exercises the full flow.
+
+### Integration test strategy (recorded honestly)
+
+CI and this sandbox have **no B2/MinIO credentials and no live Postgres**, so
+real-bucket behavior is not covered by automated tests. What exists:
+
+- Unit tests (run in CI): presign/complete refusals, key layout, quota and
+  lifecycle rules, intent-reap decisions, retry policy, SigV4 signing, CORS
+  and config parsing — all against pure cores.
+- Manual/integration (needs a bucket): point `STORAGE_*` at a MinIO instance
+  or a B2 dev bucket, upload > 4 MiB (presign path) and < 4 MiB (proxied
+  path), abandon one mid-upload, and run the storage-cleanup cron — expect
+  the orphaned object gone within TTL + 24h + one cron cycle.
 
 ## Adding a second database (the recipe, for when it's real)
 
