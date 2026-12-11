@@ -4,7 +4,15 @@ import * as React from "react";
 import Image from "next/image";
 import { Button } from "@/components/button";
 import { ContextMenu, type MenuEntry } from "@/components/context-menu";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { Input } from "@/components/input";
 import { Dropzone, type DropzoneHandle } from "@/components/hyperblur/dropzone";
 import { Icon } from "@/components/icon";
@@ -1110,34 +1118,43 @@ export function CloudFileManager({
           onOpenChange={(open) => {
             if (!open) setRenaming(null);
           }}
-          title="Rename file"
-          showTitle
-          size="sm"
         >
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              commitRename();
-            }}
-            className="flex flex-col gap-4"
-          >
-            <Input
-              autoFocus
-              label="File name"
-              name="name"
-              value={draft}
-              onValueChange={setDraft}
-              required
-              pattern={".*\\S.*"}
-              title="Enter a file name"
-            />
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setRenaming(null)}>
-                Cancel
-              </Button>
-              <Button type="submit">Rename</Button>
-            </div>
-          </form>
+          <DialogContent size="sm">
+            <DialogHeader>
+              <DialogTitle>Rename file</DialogTitle>
+              <DialogDescription>
+                Only the name changes — the file itself stays where it is.
+              </DialogDescription>
+            </DialogHeader>
+            {/* The form owns both regions, so the footer's button still submits
+                it while the body stays the one scroll region. */}
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                commitRename();
+              }}
+              className="flex min-h-0 flex-1 flex-col"
+            >
+              <DialogBody>
+                <Input
+                  autoFocus
+                  label="File name"
+                  name="name"
+                  value={draft}
+                  onValueChange={setDraft}
+                  required
+                  pattern={".*\\S.*"}
+                  title="Enter a file name"
+                />
+              </DialogBody>
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setRenaming(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit">Rename</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
         </Dialog>
       ) : null}
 

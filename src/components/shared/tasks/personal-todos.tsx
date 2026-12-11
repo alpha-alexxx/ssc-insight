@@ -3,7 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { Checkbox } from "@/components/checkbox";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { Input } from "@/components/input";
 import { PlainIcon } from "@/components/icon";
 import { Select } from "@/components/select";
@@ -1376,10 +1384,15 @@ export function PersonalTodos({
           onOpenChange={(open) => {
             if (!open && !busy) setConfirmTrash(null);
           }}
-          title="Move to Trash?"
-          description={`${confirmTrash.title} and its subtasks can be restored later.`}
-          footer={
-            <>
+        >
+          <DialogContent size="md">
+            <DialogHeader>
+              <DialogTitle>Move to Trash?</DialogTitle>
+              <DialogDescription>
+                {confirmTrash.title} and its subtasks can be restored later.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
               <Button variant="ghost" disabled={busy} onClick={() => setConfirmTrash(null)}>
                 Cancel
               </Button>
@@ -1396,9 +1409,9 @@ export function PersonalTodos({
               >
                 Move to Trash
               </Button>
-            </>
-          }
-        />
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
       {bulkConfirm && (
         <Dialog
@@ -1406,31 +1419,34 @@ export function PersonalTodos({
           onOpenChange={(open) => {
             if (!open && !busy) setBulkConfirm(null);
           }}
-          title={
-            bulkConfirm === "selected"
-              ? `Move ${visibleSelected.length} selected ${
-                  visibleSelected.length === 1 ? "todo" : "todos"
-                } to Trash?`
-              : `Move all ${data?.total ?? 0} ${
-                  (data?.total ?? 0) === 1 ? "todo" : "todos"
-                } to Trash?`
-          }
-          description={
-            bulkConfirm === "selected"
-              ? "Selected todos and their subtasks can be restored later."
-              : "Applies to everything matching the current view, search, and filters. You can restore them from Trash."
-          }
-          footer={
-            <>
+        >
+          <DialogContent size="md">
+            <DialogHeader>
+              <DialogTitle>
+                {bulkConfirm === "selected"
+                  ? `Move ${visibleSelected.length} selected ${
+                      visibleSelected.length === 1 ? "todo" : "todos"
+                    } to Trash?`
+                  : `Move all ${data?.total ?? 0} ${
+                      (data?.total ?? 0) === 1 ? "todo" : "todos"
+                    } to Trash?`}
+              </DialogTitle>
+              <DialogDescription>
+                {bulkConfirm === "selected"
+                  ? "Selected todos and their subtasks can be restored later."
+                  : "Applies to everything matching the current view, search, and filters. You can restore them from Trash."}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
               <Button variant="ghost" disabled={busy} onClick={() => setBulkConfirm(null)}>
                 Cancel
               </Button>
               <Button variant="destructive" disabled={busy} onClick={() => void runBulkDelete()}>
                 Move to Trash
               </Button>
-            </>
-          }
-        />
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
       {rescheduling && (
         <Dialog
@@ -1438,46 +1454,56 @@ export function PersonalTodos({
           onOpenChange={(open) => {
             if (!open && !busy) setRescheduling(null);
           }}
-          title="Reschedule task"
-          description={`${rescheduling.title}. Subtasks move with this task.`}
         >
-          <form
-            className="flex flex-col gap-3"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (
-                await mutate(`/api/todos/${rescheduling.id}`, "PATCH", {
-                  version: rescheduling.version,
-                  dueDate: newDate,
-                })
-              )
-                setRescheduling(null);
-            }}
-          >
-            <Input
-              label="New date"
-              type="date"
-              required
-              value={newDate}
-              onChange={(e) => setNewDate(e.target.value)}
-            />
-            {error && (
-              <p role="alert" className="text-xs text-destructive">
-                {error}
-              </p>
-            )}
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={busy}
-                onClick={() => setRescheduling(null)}
-              >
-                Cancel
-              </Button>
-              <Button disabled={busy}>Reschedule</Button>
-            </div>
-          </form>
+          <DialogContent size="md">
+            <DialogHeader>
+              <DialogTitle>Reschedule task</DialogTitle>
+              <DialogDescription>
+                {rescheduling.title}. Subtasks move with this task.
+              </DialogDescription>
+            </DialogHeader>
+            {/* The form owns both regions, so the footer's button still submits it
+              while the body stays the one scroll region. */}
+            <form
+              className="flex min-h-0 flex-1 flex-col"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (
+                  await mutate(`/api/todos/${rescheduling.id}`, "PATCH", {
+                    version: rescheduling.version,
+                    dueDate: newDate,
+                  })
+                )
+                  setRescheduling(null);
+              }}
+            >
+              <DialogBody className="flex flex-col gap-3">
+                <Input
+                  label="New date"
+                  type="date"
+                  required
+                  value={newDate}
+                  onChange={(e) => setNewDate(e.target.value)}
+                />
+                {error && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {error}
+                  </p>
+                )}
+              </DialogBody>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => setRescheduling(null)}
+                >
+                  Cancel
+                </Button>
+                <Button disabled={busy}>Reschedule</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
         </Dialog>
       )}
       {editing && (

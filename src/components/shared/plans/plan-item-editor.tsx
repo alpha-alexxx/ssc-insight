@@ -2,7 +2,17 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/button";
 import { DatePicker } from "@/components/date-picker";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  useDialogClose,
+} from "@/components/dialog";
 import { Input } from "@/components/input";
 import { Select } from "@/components/select";
 import { toast } from "@/components/toast-stack";
@@ -148,133 +158,147 @@ export function PlanItemEditor({
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={item ? "Edit schedule row" : "Add to a schedule"}
-      description={
-        item
-          ? "A row of your own schedule — separate from the study plan and your personal tasks."
-          : "Schedule rows appear on the calendar under Custom schedules."
-      }
-      size="md"
-      dismissible={!saving}
-      footer={({ close }) => (
-        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent size="md" dismissible={!saving}>
+        <DialogHeader>
+          <DialogTitle>{item ? "Edit schedule row" : "Add to a schedule"}</DialogTitle>
+          <DialogDescription>
+            {item
+              ? "A row of your own schedule — separate from the study plan and your personal tasks."
+              : "Schedule rows appear on the calendar under Custom schedules."}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <div className="flex flex-col gap-4">
+            {!item && plans.length > 1 && (
+              <Select
+                label="Schedule"
+                options={planOptions}
+                value={destination || null}
+                onValueChange={(value) => {
+                  setTarget(value);
+                  onPlanChange?.(value);
+                }}
+              />
+            )}
+
+            <Input
+              label="Title"
+              value={draft.title}
+              maxLength={PLAN_LIMITS.itemTitle}
+              onValueChange={(value) => setDraft((d) => ({ ...d, title: value }))}
+              error={titleError || undefined}
+              placeholder="Reasoning sectional · 30 questions"
+            />
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <DatePicker
+                label="Date"
+                value={draft.date}
+                onValueChange={(value) => setDraft((d) => ({ ...d, date: value ?? d.date }))}
+              />
+              <Input
+                label="Start time"
+                type="time"
+                value={toTimeValue(draft.startMinute)}
+                onValueChange={(value) =>
+                  setDraft((d) => ({ ...d, startMinute: parseTimeValue(value) }))
+                }
+                hint="Optional — leave it blank for an all-day row"
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Select
+                label="Duration"
+                options={durationOptions}
+                value={draft.durationMinutes == null ? "none" : String(draft.durationMinutes)}
+                onValueChange={(value) =>
+                  setDraft((d) => ({
+                    ...d,
+                    durationMinutes: value === "none" ? null : Number(value),
+                  }))
+                }
+              />
+              <Select
+                label="Kind"
+                options={kindOptions}
+                value={draft.kind}
+                onValueChange={(value) => setDraft((d) => ({ ...d, kind: value as PlanKind }))}
+              />
+            </div>
+
+            <Select
+              label="Subject"
+              options={subjectOptions}
+              value={draft.subject ?? "none"}
+              onValueChange={(value) =>
+                setDraft((d) => ({
+                  ...d,
+                  subject: value === "none" ? null : (value as SubjectId),
+                }))
+              }
+            />
+
+            <Input
+              label="Link"
+              value={draft.url}
+              onValueChange={(value) => setDraft((d) => ({ ...d, url: value }))}
+              placeholder="https://…"
+              hint="Only http(s) links are kept"
+            />
+
+            <Input
+              label="Notes"
+              value={draft.notes}
+              maxLength={PLAN_LIMITS.notes}
+              onValueChange={(value) => setDraft((d) => ({ ...d, notes: value }))}
+            />
+          </div>
+        </DialogBody>
+        <DialogFooter className={item && onDelete ? "sm:justify-between" : undefined}>
           {item && onDelete ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-destructive"
-              disabled={saving}
-              onClick={async () => {
-                await onDelete(item.planId, item.id);
-                close();
-              }}
-            >
-              Delete
-            </Button>
-          ) : (
-            <span />
-          )}
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={close} disabled={saving}>
-              Cancel
-            </Button>
-            <Button size="sm" loading={saving} onClick={() => void save()}>
+            <DeleteRowButton item={item} onDelete={onDelete} disabled={saving} />
+          ) : null}
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <DialogClose asChild>
+              <Button variant="ghost" disabled={saving}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button loading={saving} onClick={() => void save()}>
               {item ? "Save row" : "Add row"}
             </Button>
           </div>
-        </div>
-      )}
-    >
-      <div className="flex flex-col gap-4 py-1">
-        {!item && plans.length > 1 && (
-          <Select
-            label="Schedule"
-            options={planOptions}
-            value={destination || null}
-            onValueChange={(value) => {
-              setTarget(value);
-              onPlanChange?.(value);
-            }}
-          />
-        )}
-
-        <Input
-          label="Title"
-          value={draft.title}
-          maxLength={PLAN_LIMITS.itemTitle}
-          onValueChange={(value) => setDraft((d) => ({ ...d, title: value }))}
-          error={titleError || undefined}
-          placeholder="Reasoning sectional · 30 questions"
-        />
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <DatePicker
-            label="Date"
-            value={draft.date}
-            onValueChange={(value) => setDraft((d) => ({ ...d, date: value ?? d.date }))}
-          />
-          <Input
-            label="Start time"
-            type="time"
-            value={toTimeValue(draft.startMinute)}
-            onValueChange={(value) =>
-              setDraft((d) => ({ ...d, startMinute: parseTimeValue(value) }))
-            }
-            hint="Optional — leave it blank for an all-day row"
-          />
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Select
-            label="Duration"
-            options={durationOptions}
-            value={draft.durationMinutes == null ? "none" : String(draft.durationMinutes)}
-            onValueChange={(value) =>
-              setDraft((d) => ({
-                ...d,
-                durationMinutes: value === "none" ? null : Number(value),
-              }))
-            }
-          />
-          <Select
-            label="Kind"
-            options={kindOptions}
-            value={draft.kind}
-            onValueChange={(value) => setDraft((d) => ({ ...d, kind: value as PlanKind }))}
-          />
-        </div>
-
-        <Select
-          label="Subject"
-          options={subjectOptions}
-          value={draft.subject ?? "none"}
-          onValueChange={(value) =>
-            setDraft((d) => ({
-              ...d,
-              subject: value === "none" ? null : (value as SubjectId),
-            }))
-          }
-        />
-
-        <Input
-          label="Link"
-          value={draft.url}
-          onValueChange={(value) => setDraft((d) => ({ ...d, url: value }))}
-          placeholder="https://…"
-          hint="Only http(s) links are kept"
-        />
-
-        <Input
-          label="Notes"
-          value={draft.notes}
-          maxLength={PLAN_LIMITS.notes}
-          onValueChange={(value) => setDraft((d) => ({ ...d, notes: value }))}
-        />
-      </div>
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
+  );
+}
+
+/** The row's destructive action: it closes the dialog once the row is gone. */
+function DeleteRowButton({
+  item,
+  onDelete,
+  disabled,
+}: {
+  item: PlanItemView;
+  onDelete: (targetPlanId: string, itemId: string) => Promise<void>;
+  disabled: boolean;
+}) {
+  const close = useDialogClose();
+  return (
+    <Button
+      variant="ghost"
+      className="text-destructive"
+      disabled={disabled}
+      onClick={async () => {
+        await onDelete(item.planId, item.id);
+        close();
+      }}
+    >
+      Delete
+    </Button>
   );
 }
 

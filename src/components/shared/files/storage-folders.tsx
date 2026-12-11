@@ -2,8 +2,17 @@
 
 import * as React from "react";
 import { Button } from "@/components/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { Icon } from "@/components/icon";
-import { MODAL_ROOT, SCRIM, useModal } from "@/components/modal";
 import { cn } from "@/lib/utils";
 import type { CloudFolderView } from "@/lib/storage/file-view";
 import { FOLDER_TINT } from "./kind-tint";
@@ -441,8 +450,6 @@ export function MoveToDialog({
   onPick: (folderId: string | null) => void;
   title?: string;
 }) {
-  const { dialog, mounted, shown } = useModal(open, () => onOpenChange(false), 180);
-
   const rows = React.useMemo(() => {
     const byParent = new Map<string | null, CloudFolderView[]>();
     for (const folder of folders) {
@@ -480,69 +487,55 @@ export function MoveToDialog({
     return out;
   }, [folders, excludeId]);
 
-  if (!mounted) return null;
-
   return (
-    <dialog
-      ref={dialog}
-      aria-label={title}
-      className={MODAL_ROOT}
-      onClick={(event) => {
-        if (event.target === dialog.current) onOpenChange(false);
-      }}
-    >
-      <div aria-hidden="true" className={SCRIM} onClick={() => onOpenChange(false)} />
-      <div
-        data-modal-panel=""
-        tabIndex={-1}
-        role="presentation"
-        className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[80dvh] w-full max-w-[440px] flex-col overflow-hidden rounded-t-2xl bg-card shadow-2xl ring-1 ring-inset ring-border outline-none sm:inset-y-0 sm:my-auto sm:h-fit sm:rounded-2xl"
-        style={{
-          opacity: shown ? 1 : 0,
-          transform: shown ? "none" : "translateY(8px)",
-          transition: "opacity 180ms ease-out, transform 200ms cubic-bezier(0.16,1,0.3,1)",
-        }}
-      >
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-[14px] font-medium text-foreground">{title}</h2>
-          <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">{movingLabel}</p>
-        </div>
-        <ul className="min-h-0 flex-1 overflow-y-auto p-1.5" role="list">
-          {rows.map((row) => (
-            <li key={row.id ?? "root"}>
-              <button
-                type="button"
-                disabled={row.blocked}
-                onClick={() => {
-                  onPick(row.id);
-                  onOpenChange(false);
-                }}
-                style={{ paddingInlineStart: `${8 + row.depth * 14}px` }}
-                className={cn(
-                  "flex w-full cursor-pointer items-center gap-2 rounded-lg py-2 pe-2 text-left text-[13px] transition-colors",
-                  row.blocked
-                    ? "cursor-not-allowed text-muted-foreground/50"
-                    : "text-foreground hover:bg-accent",
-                  FOCUS,
-                )}
-              >
-                <Icon
-                  name={row.id === null ? "cloud" : "folder"}
-                  size={14}
-                  className="shrink-0 text-muted-foreground"
-                />
-                <span className="min-w-0 flex-1 truncate">{row.name}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="flex justify-end border-t border-border px-3 py-2">
-          <Button type="button" size="sm" variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-        </div>
-      </div>
-    </dialog>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{movingLabel}</DialogDescription>
+        </DialogHeader>
+        {/* The ladder keeps its edge-to-edge hover rows, so the body takes a
+            narrow gutter instead of the dialog's usual one. */}
+        <DialogBody className="px-1.5 py-1.5">
+          <ul role="list">
+            {rows.map((row) => (
+              <li key={row.id ?? "root"}>
+                <button
+                  type="button"
+                  disabled={row.blocked}
+                  onClick={() => {
+                    onPick(row.id);
+                    onOpenChange(false);
+                  }}
+                  style={{ paddingInlineStart: `${8 + row.depth * 14}px` }}
+                  className={cn(
+                    "flex w-full cursor-pointer items-center gap-2 rounded-lg py-2 pe-2 text-left text-[13px] transition-colors",
+                    row.blocked
+                      ? "cursor-not-allowed text-muted-foreground/50"
+                      : "text-foreground hover:bg-accent",
+                    FOCUS,
+                  )}
+                >
+                  <Icon
+                    name={row.id === null ? "cloud" : "folder"}
+                    size={14}
+                    className="shrink-0 text-muted-foreground"
+                  />
+                  <span className="min-w-0 flex-1 truncate">{row.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type="button" variant="ghost">
+              Cancel
+            </Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -564,9 +557,8 @@ export function ConfirmFolderDelete({
   onCancel: () => void;
   onConfirm: (folder: CloudFolderView) => void;
 }) {
-  const open = folder !== null;
-  const { dialog, mounted, shown } = useModal(open, onCancel, 180);
-  if (!mounted || !folder) return null;
+  // Unmounting on close, as this always has: no exit frame with an empty name.
+  if (!folder) return null;
 
   const parts = [
     folder.folderCount > 0
@@ -576,42 +568,27 @@ export function ConfirmFolderDelete({
   ].filter(Boolean);
 
   return (
-    <dialog
-      ref={dialog}
-      aria-label={`Delete ${folder.name}`}
-      className={MODAL_ROOT}
-      onClick={(event) => {
-        if (event.target === dialog.current) onCancel();
-      }}
-    >
-      <div aria-hidden="true" className={SCRIM} onClick={onCancel} />
-      <div
-        data-modal-panel=""
-        tabIndex={-1}
-        role="alertdialog"
-        aria-describedby="folder-delete-body"
-        className="absolute inset-x-0 bottom-0 mx-auto flex w-full max-w-[420px] flex-col gap-3 rounded-t-2xl bg-card p-4 shadow-2xl ring-1 ring-inset ring-border outline-none sm:inset-y-0 sm:my-auto sm:h-fit sm:rounded-2xl"
-        style={{
-          opacity: shown ? 1 : 0,
-          transform: shown ? "none" : "translateY(8px)",
-          transition: "opacity 180ms ease-out, transform 200ms cubic-bezier(0.16,1,0.3,1)",
-        }}
-      >
-        <h2 className="text-[14.5px] font-medium text-foreground">Delete “{folder.name}”?</h2>
-        <p id="folder-delete-body" className="text-[12.5px] leading-relaxed text-muted-foreground">
-          {parts.length > 0
-            ? `This folder and its ${parts.join(" and ")} move to Trash for 15 days. Undo puts the folder back with its files inside.`
-            : "This empty folder moves to Trash for 15 days. Undo brings it back."}
-        </p>
-        <div className="flex justify-end gap-2">
-          <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button type="button" size="sm" variant="destructive" onClick={() => onConfirm(folder)}>
+    <Dialog open onOpenChange={(open) => !open && onCancel()}>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>Delete “{folder.name}”?</DialogTitle>
+          <DialogDescription>
+            {parts.length > 0
+              ? `This folder and its ${parts.join(" and ")} move to Trash for 15 days. Undo puts the folder back with its files inside.`
+              : "This empty folder moves to Trash for 15 days. Undo brings it back."}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type="button" variant="ghost">
+              Cancel
+            </Button>
+          </DialogClose>
+          <Button type="button" variant="destructive" onClick={() => onConfirm(folder)}>
             Delete folder
           </Button>
-        </div>
-      </div>
-    </dialog>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

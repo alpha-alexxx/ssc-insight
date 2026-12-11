@@ -5,7 +5,15 @@ import type { ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/api-client";
 import { Button } from "@/components/button";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { Textarea } from "@/components/textarea";
 import { Slider } from "@/components/slider";
 import { Icon } from "@/components/icon";
@@ -503,13 +511,50 @@ export function JournalEditor({
         onOpenChange={(open) => {
           if (!busy) setLetterOpen(open);
         }}
-        title="A letter to future you"
-        showTitle
-        description="Write now, then choose when this letter can be opened."
-        size="lg"
-        dismissible={!busy}
-        footer={
-          <>
+      >
+        <DialogContent size="lg" dismissible={!busy}>
+          <DialogHeader>
+            <DialogTitle>A letter to future you</DialogTitle>
+            <DialogDescription>
+              Write now, then choose when this letter can be opened.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <div className="flex flex-col gap-4">
+              <Textarea
+                label="Your private letter"
+                value={letter}
+                onValueChange={setLetter}
+                minRows={6}
+                maxRows={12}
+                maxLength={10_000}
+                disabled={busy}
+                placeholder="Write something you want your future self to remember…"
+              />
+              <div className={styles.capsuleDateField}>
+                <label htmlFor="capsule-date">Open on · IST</label>
+                <input
+                  id="capsule-date"
+                  type="date"
+                  min={addIsoDays(today, 1)}
+                  value={opensOn}
+                  disabled={busy}
+                  onChange={(event) => setOpensOn(event.target.value)}
+                  className={styles.dateInput}
+                />
+              </div>
+              <p className={styles.capsuleHint}>
+                Sealing is final: you can delete a letter, but cannot read or edit it before its
+                date. Your unsealed draft stays in memory while this page is open.
+              </p>
+              {message && (
+                <p role="status" className={styles.statusMessage}>
+                  {message}
+                </p>
+              )}
+            </div>
+          </DialogBody>
+          <DialogFooter>
             <Button variant="outline" disabled={busy} onClick={() => setLetterOpen(false)}>
               Keep draft & close
             </Button>
@@ -520,42 +565,8 @@ export function JournalEditor({
             >
               {busy ? "Sealing…" : "Seal letter"}
             </Button>
-          </>
-        }
-      >
-        <div className="flex flex-col gap-4">
-          <Textarea
-            label="Your private letter"
-            value={letter}
-            onValueChange={setLetter}
-            minRows={6}
-            maxRows={12}
-            maxLength={10_000}
-            disabled={busy}
-            placeholder="Write something you want your future self to remember…"
-          />
-          <div className={styles.capsuleDateField}>
-            <label htmlFor="capsule-date">Open on · IST</label>
-            <input
-              id="capsule-date"
-              type="date"
-              min={addIsoDays(today, 1)}
-              value={opensOn}
-              disabled={busy}
-              onChange={(event) => setOpensOn(event.target.value)}
-              className={styles.dateInput}
-            />
-          </div>
-          <p className={styles.capsuleHint}>
-            Sealing is final: you can delete a letter, but cannot read or edit it before its date.
-            Your unsealed draft stays in memory while this page is open.
-          </p>
-          {message && (
-            <p role="status" className={styles.statusMessage}>
-              {message}
-            </p>
-          )}
-        </div>
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
     </div>
   );

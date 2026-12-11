@@ -5,7 +5,16 @@ import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
 import { DataTable, type DataTableColumn } from "@/components/data-table";
 import { DatePicker } from "@/components/date-picker";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { Dropzone } from "@/components/hyperblur/dropzone";
 import { useCloudUploads, useUploadSurface } from "@/components/shared/files/cloud-upload-provider";
 import { Input } from "@/components/input";
@@ -320,185 +329,188 @@ export function PlanImportDialog({
   );
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Import a schedule from a document"
-      description="PDF, Word, Excel, CSV or text — read by AI, reviewed by you, saved only when you say so."
-      size="lg"
-      dismissible={!reading && !saving}
-      footer={({ close }) =>
-        step === "choose" ? (
-          <div className="flex w-full items-center justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={close} disabled={reading}>
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              loading={reading}
-              disabled={!file || !aiReady}
-              onClick={() => void read()}
-            >
-              Read the document
-            </Button>
-          </div>
-        ) : (
-          <div className="flex w-full flex-wrap items-center justify-between gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setStep("choose")} disabled={saving}>
-              Back
-            </Button>
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" onClick={close} disabled={saving}>
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                loading={saving}
-                disabled={counts.included === 0}
-                onClick={() => void commit()}
-              >
-                {counts.included === 0
-                  ? "Add 0 items"
-                  : `Add ${counts.included} item${counts.included === 1 ? "" : "s"}`}
-              </Button>
-            </div>
-          </div>
-        )
-      }
-    >
-      {step === "choose" ? (
-        <div className="flex flex-col gap-4 py-1">
-          {ai && !aiReady && (
-            <Alert
-              tone="warning"
-              title="AI isn't configured"
-              action={
-                <Link
-                  href="/settings?tab=ai"
-                  className="text-xs font-medium text-primary hover:text-primary/80"
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent size="lg" dismissible={!reading && !saving}>
+        <DialogHeader>
+          <DialogTitle>Import a schedule from a document</DialogTitle>
+          <DialogDescription>
+            PDF, Word, Excel, CSV or text — read by AI, reviewed by you, saved only when you say so.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          {step === "choose" ? (
+            <div className="flex flex-col gap-4">
+              {ai && !aiReady && (
+                <Alert
+                  tone="warning"
+                  title="AI isn't configured"
+                  action={
+                    <Link
+                      href="/settings?tab=ai"
+                      className="text-xs font-medium text-primary hover:text-primary/80"
+                    >
+                      Open settings
+                    </Link>
+                  }
                 >
-                  Open settings
-                </Link>
-              }
-            >
-              Reading a document needs a model. Add a provider and key in Settings → AI provider, or
-              type the plan in by hand.
-            </Alert>
-          )}
-          <Dropzone
-            accept={ACCEPT}
-            maxFiles={1}
-            multiple={false}
-            maxSize={MAX_BYTES}
-            title="Drop the planning document"
-            hint="PDF, DOCX, XLSX, CSV or TXT · up to 3 MB"
-            onFiles={(files: File[]) => setFile(files[0] ?? null)}
-          />
-          <DatePicker
-            label="The schedule starts on"
-            value={planStartDate}
-            onValueChange={setPlanStartDate}
-            hint="Used to turn a document's “Day 12” into a real date"
-          />
-        </div>
-      ) : (
-        <div className="flex flex-col gap-4 py-1">
-          {storedFile ? (
-            <p className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
-              Stored as {storedFile.name} ({formatBytes(storedFile.byteSize)})
-              {storedFile.hoursLeft !== null ? ` · deletes in ~${storedFile.hoursLeft}h` : ""}
-              {" · "}
-              <Link
-                href="/storage"
-                className="font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground"
-              >
-                Files
-              </Link>
-            </p>
-          ) : null}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Input
-              label="Schedule title"
-              value={title}
-              onValueChange={setTitle}
-              placeholder="November institute schedule"
-            />
-            <Select
-              label="Put the rows in"
-              options={destinationOptions}
-              value={destination}
-              onValueChange={setDestination}
-            />
-          </div>
+                  Reading a document needs a model. Add a provider and key in Settings → AI
+                  provider, or type the plan in by hand.
+                </Alert>
+              )}
+              <Dropzone
+                accept={ACCEPT}
+                maxFiles={1}
+                multiple={false}
+                maxSize={MAX_BYTES}
+                title="Drop the planning document"
+                hint="PDF, DOCX, XLSX, CSV or TXT · up to 3 MB"
+                onFiles={(files: File[]) => setFile(files[0] ?? null)}
+              />
+              <DatePicker
+                label="The schedule starts on"
+                value={planStartDate}
+                onValueChange={setPlanStartDate}
+                hint="Used to turn a document's “Day 12” into a real date"
+              />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {storedFile ? (
+                <p className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+                  Stored as {storedFile.name} ({formatBytes(storedFile.byteSize)})
+                  {storedFile.hoursLeft !== null ? ` · deletes in ~${storedFile.hoursLeft}h` : ""}
+                  {" · "}
+                  <Link
+                    href="/storage"
+                    className="font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground"
+                  >
+                    Files
+                  </Link>
+                </p>
+              ) : null}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Input
+                  label="Schedule title"
+                  value={title}
+                  onValueChange={setTitle}
+                  placeholder="November institute schedule"
+                />
+                <Select
+                  label="Put the rows in"
+                  options={destinationOptions}
+                  value={destination}
+                  onValueChange={setDestination}
+                />
+              </div>
 
-          <p role="status" className="text-[12px] text-muted-foreground">
-            <span className="font-medium text-foreground tabular-nums">{counts.included}</span> of{" "}
-            {counts.total} rows will be added
-            {counts.needsLook > 0 && <> · {counts.needsLook} need a look</>}
-            {draft?.warnings.length ? <> · {draft.warnings.length} warnings</> : null}
-          </p>
+              <p role="status" className="text-[12px] text-muted-foreground">
+                <span className="font-medium text-foreground tabular-nums">{counts.included}</span>{" "}
+                of {counts.total} rows will be added
+                {counts.needsLook > 0 && <> · {counts.needsLook} need a look</>}
+                {draft?.warnings.length ? <> · {draft.warnings.length} warnings</> : null}
+              </p>
 
-          {draft && draft.warnings.length > 0 && (
-            <Alert tone="warning" title="What the reader wasn't sure about">
-              <ul className="list-disc pl-4">
-                {draft.warnings.slice(0, 6).map((warning) => (
-                  <li key={warning}>{warning}</li>
-                ))}
-              </ul>
-            </Alert>
-          )}
-
-          <DataTable
-            columns={columns}
-            rows={rows}
-            noun={["row", "rows"]}
-            label="Imported schedule rows"
-            selectable
-            selected={selectedIds}
-            onSelectedChange={(ids) => {
-              const set = new Set(ids);
-              setRows((current) => current.map((row) => ({ ...row, include: set.has(row.id) })));
-            }}
-            pageSize={50}
-            onEdit={(row, key, value) => {
-              if (key === "date") {
-                const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : row.date;
-                patchRow(row.id, { date });
-                return;
-              }
-              if (key === "startMinute") {
-                const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
-                const minute = match ? Number(match[1]) * 60 + Number(match[2]) : null;
-                patchRow(row.id, { startMinute: minute });
-                return;
-              }
-              if (key === "title") patchRow(row.id, { title: value.slice(0, 200) });
-            }}
-            renderDetail={(row) => (
-              <div className="flex flex-col gap-1 py-2 text-[12px]">
-                {row.issues.length === 0 ? (
-                  <p className="text-muted-foreground">Nothing to check on this row.</p>
-                ) : (
-                  <ul className="flex flex-col gap-1">
-                    {row.issues.map((issue, index) => (
-                      <li
-                        key={`${issue.code}-${index}`}
-                        className={
-                          issue.severity === "blocker"
-                            ? "text-destructive"
-                            : "text-muted-foreground"
-                        }
-                      >
-                        {issue.message}
-                      </li>
+              {draft && draft.warnings.length > 0 && (
+                <Alert tone="warning" title="What the reader wasn't sure about">
+                  <ul className="list-disc pl-4">
+                    {draft.warnings.slice(0, 6).map((warning) => (
+                      <li key={warning}>{warning}</li>
                     ))}
                   </ul>
+                </Alert>
+              )}
+
+              <DataTable
+                columns={columns}
+                rows={rows}
+                noun={["row", "rows"]}
+                label="Imported schedule rows"
+                selectable
+                selected={selectedIds}
+                onSelectedChange={(ids) => {
+                  const set = new Set(ids);
+                  setRows((current) =>
+                    current.map((row) => ({ ...row, include: set.has(row.id) })),
+                  );
+                }}
+                pageSize={50}
+                onEdit={(row, key, value) => {
+                  if (key === "date") {
+                    const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : row.date;
+                    patchRow(row.id, { date });
+                    return;
+                  }
+                  if (key === "startMinute") {
+                    const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+                    const minute = match ? Number(match[1]) * 60 + Number(match[2]) : null;
+                    patchRow(row.id, { startMinute: minute });
+                    return;
+                  }
+                  if (key === "title") patchRow(row.id, { title: value.slice(0, 200) });
+                }}
+                renderDetail={(row) => (
+                  <div className="flex flex-col gap-1 py-2 text-[12px]">
+                    {row.issues.length === 0 ? (
+                      <p className="text-muted-foreground">Nothing to check on this row.</p>
+                    ) : (
+                      <ul className="flex flex-col gap-1">
+                        {row.issues.map((issue, index) => (
+                          <li
+                            key={`${issue.code}-${index}`}
+                            className={
+                              issue.severity === "blocker"
+                                ? "text-destructive"
+                                : "text-muted-foreground"
+                            }
+                          >
+                            {issue.message}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                 )}
+              />
+            </div>
+          )}
+        </DialogBody>
+        <DialogFooter className={step === "review" ? "sm:justify-between" : undefined}>
+          {step === "choose" ? (
+            <>
+              <DialogClose asChild>
+                <Button variant="ghost" disabled={reading}>
+                  Cancel
+                </Button>
+              </DialogClose>
+              <Button loading={reading} disabled={!file || !aiReady} onClick={() => void read()}>
+                Read the document
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={() => setStep("choose")} disabled={saving}>
+                Back
+              </Button>
+              <div className="grid grid-cols-2 gap-2 sm:flex">
+                <DialogClose asChild>
+                  <Button variant="ghost" disabled={saving}>
+                    Cancel
+                  </Button>
+                </DialogClose>
+                <Button
+                  loading={saving}
+                  disabled={counts.included === 0}
+                  onClick={() => void commit()}
+                >
+                  {counts.included === 0
+                    ? "Add 0 items"
+                    : `Add ${counts.included} item${counts.included === 1 ? "" : "s"}`}
+                </Button>
               </div>
-            )}
-          />
-        </div>
-      )}
+            </>
+          )}
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }

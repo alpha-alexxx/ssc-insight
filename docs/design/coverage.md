@@ -1,5 +1,20 @@
 # Design coverage
 
+## Dialogs — 11 December 2026
+
+Design source: the composed `src/components/dialog.tsx` (header, one scrolling body, footer; a bottom sheet on phones). Review surface: the running app, at the user's direction — Figma was unreachable this session. Scope was fixed in the chat plan; the three presentation decisions below were answered by the user there.
+
+| Surface or state                                                              | Design status            | Integration status                       |
+| ----------------------------------------------------------------------------- | ------------------------ | ---------------------------------------- |
+| Dialog shell: sizes, phone sheet, scroll hairlines, primary-first footer      | User-authored primitive  | Integrated; browser verification pending |
+| AI tasks, plan event, share file, new schedule, mock detail (+ trash confirm) | Plan approved 2026-12-11 | Integrated; browser verification pending |
+| Error details, import schedule                                                | Plan approved 2026-12-11 | Integrated; browser verification pending |
+| Confirm dialogs across tasks, plans, trash, settings, journal, error log      | Plan approved 2026-12-11 | Integrated; browser verification pending |
+| Form dialogs whose form owns the footer (task editor, password, two-factor)   | Plan approved 2026-12-11 | Integrated; browser verification pending |
+| Folder "Move to…" and "Delete folder", moved off the hand-rolled `<dialog>`   | Plan approved 2026-12-11 | Integrated; browser verification pending |
+
+Decisions: review directly in the app; phones stack the primary action first (`flex-col-reverse`); share-dialog's Create / Revoke / Replace live in the footer. Out of scope: `Sheet` drawers, the command palette, the `file-stage.tsx` preview, popovers. No dialog changed its props, copy, confirm flow or API calls.
+
 ## Journal redesign — 9 December 2026
 
 Design reference: the user-provided `online_viewer_net.htm`. Review surface: local browser preview using synthetic data; Figma is excluded from this task at the user's request.

@@ -13,7 +13,15 @@ import { Checkbox } from "@/components/checkbox";
 import { Input } from "@/components/input";
 import { Accordion } from "@/components/accordion";
 import { Alert } from "@/components/alert";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { toast } from "@/components/toast-stack";
 import { useExamScope } from "@/components/exam-context";
 import {
@@ -359,27 +367,25 @@ export function ExamsPanel() {
         />
       )}
 
-      <Dialog
-        open={deleting != null}
-        onOpenChange={(open) => !open && setDeleting(null)}
-        title={`Move ${deleting?.name ?? ""} to Trash?`}
-        description={
-          <>
-            It disappears from the catalog and the scope switcher, and stays recoverable in Trash
-            for 15 days. Its tiers, targets and percentile goal come back with it — they are only
-            dropped when it is deleted permanently. An exam that still has logged mocks cannot be
-            deleted.
-            {deleting && exams?.activeExamId === deleting.id ? (
-              <>
-                {" "}
-                This is your active exam: your scope moves to another enabled tier. Restoring it
-                will not switch the scope back.
-              </>
-            ) : null}
-          </>
-        }
-        footer={
-          <>
+      <Dialog open={deleting != null} onOpenChange={(open) => !open && setDeleting(null)}>
+        <DialogContent size="md">
+          <DialogHeader>
+            <DialogTitle>Move {deleting?.name ?? ""} to Trash?</DialogTitle>
+            <DialogDescription>
+              It disappears from the catalog and the scope switcher, and stays recoverable in Trash
+              for 15 days. Its tiers, targets and percentile goal come back with it — they are only
+              dropped when it is deleted permanently. An exam that still has logged mocks cannot be
+              deleted.
+              {deleting && exams?.activeExamId === deleting.id ? (
+                <>
+                  {" "}
+                  This is your active exam: your scope moves to another enabled tier. Restoring it
+                  will not switch the scope back.
+                </>
+              ) : null}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
             <Button variant="outline" disabled={busy} onClick={() => setDeleting(null)}>
               Cancel
             </Button>
@@ -392,9 +398,9 @@ export function ExamsPanel() {
             >
               Move to Trash
             </Button>
-          </>
-        }
-      />
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -650,229 +656,232 @@ function CustomExamDialog({
   };
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => !open && !busy && onClose()}
-      title={isNew ? "Create a custom exam" : `Edit ${initial.name}`}
-      size="lg"
-      description="Name the exam, then add its tiers. Each tier carries its own subjects, question counts and marking scheme."
-      footer={
-        <>
+    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
+      <DialogContent size="lg">
+        <DialogHeader>
+          <DialogTitle>{isNew ? "Create a custom exam" : `Edit ${initial.name}`}</DialogTitle>
+          <DialogDescription>
+            Name the exam, then add its tiers. Each tier carries its own subjects, question counts
+            and marking scheme.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <div className="space-y-4">
+            <Input
+              label="Exam name"
+              maxLength={80}
+              required
+              placeholder="e.g. SSC JE, My Practice Paper"
+              value={draft.name}
+              disabled={busy}
+              onValueChange={(name) => setDraft((prev) => ({ ...prev, name }))}
+            />
+
+            {draft.tiers.map((tier, index) => {
+              const meritQuestions = tier.subjects
+                .filter((s) => !s.qualifying)
+                .reduce((sum, s) => sum + s.questions, 0);
+              return (
+                <fieldset
+                  key={tier.id ?? `new-${index}`}
+                  className="rounded-[14px] border border-border p-3"
+                >
+                  <legend className="flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                    Tier {index + 1}
+                    {draft.tiers.length > 1 && (
+                      <button
+                        type="button"
+                        className="text-xs font-normal normal-case text-destructive hover:underline"
+                        disabled={busy}
+                        onClick={() =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            tiers: prev.tiers.filter((_, i) => i !== index),
+                          }))
+                        }
+                      >
+                        remove
+                      </button>
+                    )}
+                  </legend>
+                  <div className="space-y-3">
+                    <Input
+                      label="Tier label"
+                      maxLength={40}
+                      required
+                      placeholder="e.g. Prelims, Mains, Paper 1"
+                      disabled={busy}
+                      value={tier.label}
+                      onValueChange={(label) => updateTier(index, { label })}
+                    />
+                    <div className="space-y-2">
+                      {SUBJECT_CHOICES.map((id) => {
+                        const row = tier.subjects.find((s) => s.subjectId === id);
+                        return (
+                          <div key={id} className="flex flex-wrap items-center gap-3">
+                            <Checkbox
+                              checked={row != null}
+                              disabled={busy}
+                              className="min-w-36 flex-1"
+                              onCheckedChange={(checked) => {
+                                const subjects =
+                                  checked === true
+                                    ? [
+                                        ...tier.subjects,
+                                        {
+                                          subjectId: id,
+                                          questions: 25,
+                                          qualifying: false,
+                                        },
+                                      ]
+                                    : tier.subjects.filter((s) => s.subjectId !== id);
+                                updateTier(index, { subjects });
+                              }}
+                              label={SUBJECTS[id].name}
+                            />
+                            {row && (
+                              <>
+                                <Input
+                                  type="number"
+                                  inputMode="numeric"
+                                  className="max-w-24"
+                                  inputClassName="appearance-none"
+                                  label="Questions"
+                                  min={1}
+                                  max={500}
+                                  disabled={busy}
+                                  value={String(row.questions)}
+                                  onValueChange={(questions) =>
+                                    updateTier(index, {
+                                      subjects: tier.subjects.map((s) =>
+                                        s.subjectId === id
+                                          ? {
+                                              ...s,
+                                              questions: Number(questions),
+                                            }
+                                          : s,
+                                      ),
+                                    })
+                                  }
+                                />
+                                <Checkbox
+                                  checked={row.qualifying}
+                                  disabled={busy}
+                                  onCheckedChange={(checked) =>
+                                    updateTier(index, {
+                                      subjects: tier.subjects.map((s) =>
+                                        s.subjectId === id
+                                          ? {
+                                              ...s,
+                                              qualifying: checked === true,
+                                            }
+                                          : s,
+                                      ),
+                                    })
+                                  }
+                                  label="Qualifying (excluded from total)"
+                                />
+                              </>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="flex flex-wrap items-end gap-3">
+                      <Input
+                        type="number"
+                        inputMode="decimal"
+                        className="max-w-24"
+                        inputClassName="appearance-none"
+                        label="Marks per correct"
+                        min={0.25}
+                        max={100}
+                        step="0.25"
+                        disabled={busy}
+                        value={String(tier.marking.correct)}
+                        onValueChange={(correct) =>
+                          updateTier(index, {
+                            marking: {
+                              ...tier.marking,
+                              correct: Number(correct),
+                            },
+                          })
+                        }
+                      />
+                      <Input
+                        type="number"
+                        inputMode="decimal"
+                        className="max-w-24"
+                        inputClassName="appearance-none"
+                        label="Penalty per incorrect"
+                        min={0}
+                        max={100}
+                        step="0.05"
+                        disabled={busy}
+                        value={String(tier.marking.incorrect)}
+                        onValueChange={(incorrect) =>
+                          updateTier(index, {
+                            marking: {
+                              ...tier.marking,
+                              incorrect: Number(incorrect),
+                            },
+                          })
+                        }
+                      />
+                      <p className="text-[13px] text-muted-foreground">
+                        Maximum: {meritQuestions * tier.marking.correct} marks
+                      </p>
+                    </div>
+                  </div>
+                </fieldset>
+              );
+            })}
+
+            {draft.tiers.length < 4 && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                icon={<PlainIcon name="plus" size={14} />}
+                onClick={() =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    tiers: [
+                      ...prev.tiers,
+                      {
+                        label: `Tier ${prev.tiers.length + 1}`,
+                        subjects: [
+                          {
+                            subjectId: "quant",
+                            questions: 25,
+                            qualifying: false,
+                          },
+                        ],
+                        marking: { correct: 2, incorrect: 0.5 },
+                      },
+                    ],
+                  }))
+                }
+              >
+                Add tier
+              </Button>
+            )}
+            {error && (
+              <p role="alert" className="text-xs text-destructive">
+                {error}
+              </p>
+            )}
+          </div>
+        </DialogBody>
+        <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={onClose}>
             Cancel
           </Button>
           <Button disabled={busy || !valid} loading={busy} onClick={() => void save()}>
             {isNew ? "Create exam" : "Save changes"}
           </Button>
-        </>
-      }
-    >
-      <div className="space-y-4">
-        <Input
-          label="Exam name"
-          maxLength={80}
-          required
-          placeholder="e.g. SSC JE, My Practice Paper"
-          value={draft.name}
-          disabled={busy}
-          onValueChange={(name) => setDraft((prev) => ({ ...prev, name }))}
-        />
-
-        {draft.tiers.map((tier, index) => {
-          const meritQuestions = tier.subjects
-            .filter((s) => !s.qualifying)
-            .reduce((sum, s) => sum + s.questions, 0);
-          return (
-            <fieldset
-              key={tier.id ?? `new-${index}`}
-              className="rounded-[14px] border border-border p-3"
-            >
-              <legend className="flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-                Tier {index + 1}
-                {draft.tiers.length > 1 && (
-                  <button
-                    type="button"
-                    className="text-xs font-normal normal-case text-destructive hover:underline"
-                    disabled={busy}
-                    onClick={() =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        tiers: prev.tiers.filter((_, i) => i !== index),
-                      }))
-                    }
-                  >
-                    remove
-                  </button>
-                )}
-              </legend>
-              <div className="space-y-3">
-                <Input
-                  label="Tier label"
-                  maxLength={40}
-                  required
-                  placeholder="e.g. Prelims, Mains, Paper 1"
-                  disabled={busy}
-                  value={tier.label}
-                  onValueChange={(label) => updateTier(index, { label })}
-                />
-                <div className="space-y-2">
-                  {SUBJECT_CHOICES.map((id) => {
-                    const row = tier.subjects.find((s) => s.subjectId === id);
-                    return (
-                      <div key={id} className="flex flex-wrap items-center gap-3">
-                        <Checkbox
-                          checked={row != null}
-                          disabled={busy}
-                          className="min-w-36 flex-1"
-                          onCheckedChange={(checked) => {
-                            const subjects =
-                              checked === true
-                                ? [
-                                    ...tier.subjects,
-                                    {
-                                      subjectId: id,
-                                      questions: 25,
-                                      qualifying: false,
-                                    },
-                                  ]
-                                : tier.subjects.filter((s) => s.subjectId !== id);
-                            updateTier(index, { subjects });
-                          }}
-                          label={SUBJECTS[id].name}
-                        />
-                        {row && (
-                          <>
-                            <Input
-                              type="number"
-                              inputMode="numeric"
-                              className="max-w-24"
-                              inputClassName="appearance-none"
-                              label="Questions"
-                              min={1}
-                              max={500}
-                              disabled={busy}
-                              value={String(row.questions)}
-                              onValueChange={(questions) =>
-                                updateTier(index, {
-                                  subjects: tier.subjects.map((s) =>
-                                    s.subjectId === id
-                                      ? {
-                                          ...s,
-                                          questions: Number(questions),
-                                        }
-                                      : s,
-                                  ),
-                                })
-                              }
-                            />
-                            <Checkbox
-                              checked={row.qualifying}
-                              disabled={busy}
-                              onCheckedChange={(checked) =>
-                                updateTier(index, {
-                                  subjects: tier.subjects.map((s) =>
-                                    s.subjectId === id
-                                      ? {
-                                          ...s,
-                                          qualifying: checked === true,
-                                        }
-                                      : s,
-                                  ),
-                                })
-                              }
-                              label="Qualifying (excluded from total)"
-                            />
-                          </>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="flex flex-wrap items-end gap-3">
-                  <Input
-                    type="number"
-                    inputMode="decimal"
-                    className="max-w-24"
-                    inputClassName="appearance-none"
-                    label="Marks per correct"
-                    min={0.25}
-                    max={100}
-                    step="0.25"
-                    disabled={busy}
-                    value={String(tier.marking.correct)}
-                    onValueChange={(correct) =>
-                      updateTier(index, {
-                        marking: {
-                          ...tier.marking,
-                          correct: Number(correct),
-                        },
-                      })
-                    }
-                  />
-                  <Input
-                    type="number"
-                    inputMode="decimal"
-                    className="max-w-24"
-                    inputClassName="appearance-none"
-                    label="Penalty per incorrect"
-                    min={0}
-                    max={100}
-                    step="0.05"
-                    disabled={busy}
-                    value={String(tier.marking.incorrect)}
-                    onValueChange={(incorrect) =>
-                      updateTier(index, {
-                        marking: {
-                          ...tier.marking,
-                          incorrect: Number(incorrect),
-                        },
-                      })
-                    }
-                  />
-                  <p className="text-[13px] text-muted-foreground">
-                    Maximum: {meritQuestions * tier.marking.correct} marks
-                  </p>
-                </div>
-              </div>
-            </fieldset>
-          );
-        })}
-
-        {draft.tiers.length < 4 && (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            icon={<PlainIcon name="plus" size={14} />}
-            onClick={() =>
-              setDraft((prev) => ({
-                ...prev,
-                tiers: [
-                  ...prev.tiers,
-                  {
-                    label: `Tier ${prev.tiers.length + 1}`,
-                    subjects: [
-                      {
-                        subjectId: "quant",
-                        questions: 25,
-                        qualifying: false,
-                      },
-                    ],
-                    marking: { correct: 2, incorrect: 0.5 },
-                  },
-                ],
-              }))
-            }
-          >
-            Add tier
-          </Button>
-        )}
-        {error && (
-          <p role="alert" className="text-xs text-destructive">
-            {error}
-          </p>
-        )}
-      </div>
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }

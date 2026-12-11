@@ -25,7 +25,15 @@ import { Avatar } from "@/components/avatar";
 import { Badge } from "@/components/badge";
 import { Button } from "@/components/button";
 import { CodeInput } from "@/components/code-input";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { Input } from "@/components/input";
 import { PasswordInput } from "@/components/password-input";
 import { SegmentedControl } from "@/components/segmented-control";
@@ -396,11 +404,21 @@ function SessionsCard() {
             setRevokeError("");
           }
         }}
-        title="Sign out every other device?"
-        size="sm"
-        description="All sessions except this browser lose access immediately. Any device still open there must sign in again."
-        footer={
-          <>
+      >
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Sign out every other device?</DialogTitle>
+            <DialogDescription>
+              All sessions except this browser lose access immediately. Any device still open there
+              must sign in again.
+            </DialogDescription>
+          </DialogHeader>
+          {revokeError ? (
+            <DialogBody>
+              <ErrorBanner message={revokeError} />
+            </DialogBody>
+          ) : null}
+          <DialogFooter>
             <Button variant="outline" disabled={sessionsBusy} onClick={() => setRevokeOpen(false)}>
               Cancel
             </Button>
@@ -421,10 +439,8 @@ function SessionsCard() {
             >
               Sign out others
             </Button>
-          </>
-        }
-      >
-        {revokeError ? <ErrorBanner message={revokeError} /> : null}
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
     </>
   );
@@ -516,244 +532,252 @@ function ChangePasswordDialog({
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => (next ? onOpenChange(true) : close())}
-      title="Change password"
-      size="sm"
-      description={
-        method === "password"
-          ? "Confirm with your current password; the new one takes effect on the next sign-in."
-          : email
-            ? `We email a 6-digit code to ${email} to confirm the change.`
-            : "We email a 6-digit code to your account address to confirm the change."
-      }
-    >
-      <SegmentedControl
-        label="Password confirmation method"
-        value={method}
-        onValueChange={(next) => {
-          setMethod(next as "password" | "code");
-          setCodeStage("request");
-          setError("");
-        }}
-        options={[
-          { value: "password", label: "Current password" },
-          { value: "code", label: "Emailed code" },
-        ]}
-      />
+    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>Change password</DialogTitle>
+          <DialogDescription>
+            {method === "password"
+              ? "Confirm with your current password; the new one takes effect on the next sign-in."
+              : email
+                ? `We email a 6-digit code to ${email} to confirm the change.`
+                : "We email a 6-digit code to your account address to confirm the change."}
+          </DialogDescription>
+        </DialogHeader>
+        {/* One instance above both methods, so switching never remounts it. */}
+        <div className="shrink-0 px-6">
+          <SegmentedControl
+            label="Password confirmation method"
+            value={method}
+            onValueChange={(next) => {
+              setMethod(next as "password" | "code");
+              setCodeStage("request");
+              setError("");
+            }}
+            options={[
+              { value: "password", label: "Current password" },
+              { value: "code", label: "Emailed code" },
+            ]}
+          />
+        </div>
 
-      {method === "password" ? (
-        <form
-          className={cn("mt-4 flex flex-col gap-3.5")}
-          onSubmit={form.handleSubmit(async (values) => {
-            setError("");
-            const result = await submit({ ...values, revokeOtherSessions });
-            if (result.ok) {
-              toast.success("Password updated");
-              close();
-            } else {
-              setError(result.failure ?? "Could not update the password.");
-            }
-          })}
-        >
-          <PasswordInput
-            label="Current password"
-            autoComplete="current-password"
-            error={form.formState.errors.currentPassword?.message}
-            {...form.register("currentPassword")}
-          />
-          <PasswordInput
-            label="New password"
-            autoComplete="new-password"
-            error={form.formState.errors.newPassword?.message}
-            {...form.register("newPassword")}
-          />
-          <PasswordInput
-            label="Confirm new password"
-            autoComplete="new-password"
-            error={form.formState.errors.confirmPassword?.message}
-            {...form.register("confirmPassword")}
-          />
-
-          <label
-            className={cn(
-              "flex cursor-pointer items-center justify-between gap-3 rounded-xl",
-              "border border-border/70 bg-muted/30 px-3.5 py-2.5 text-xs transition-colors hover:bg-muted/50",
-            )}
+        {method === "password" ? (
+          <form
+            className="flex min-h-0 flex-1 flex-col"
+            onSubmit={form.handleSubmit(async (values) => {
+              setError("");
+              const result = await submit({ ...values, revokeOtherSessions });
+              if (result.ok) {
+                toast.success("Password updated");
+                close();
+              } else {
+                setError(result.failure ?? "Could not update the password.");
+              }
+            })}
           >
-            <span className={cn("space-y-0.5")}>
-              <span className={cn("block font-medium text-foreground")}>
-                Sign out other devices
-              </span>
-              <span className={cn("block text-xs text-muted-foreground")}>
-                Require re-login on all other browsers
-              </span>
-            </span>
-            <Switch
-              checked={revokeOtherSessions}
-              onCheckedChange={setRevokeOtherSessions}
-              aria-label="Sign out other devices after changing the password"
-            />
-          </label>
-
-          {error ? <ErrorBanner message={error} /> : null}
-
-          <div className={cn("flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end")}>
-            <Button type="button" variant="outline" onClick={close}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={form.formState.isSubmitting}>
-              Save password
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <div className={cn("mt-4 flex flex-col gap-3.5")}>
-          {codeStage === "request" ? (
-            <>
-              <div
-                className={cn(
-                  "flex items-center gap-3 rounded-xl border border-border/70 bg-muted/40 px-3.5 py-3",
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex size-8 shrink-0 items-center justify-center rounded-lg",
-                    "border border-border/60 bg-background text-primary",
-                  )}
-                >
-                  <PlainIcon name="mail" size={15} tone="primary" />
-                </span>
-                <div className={cn("min-w-0 flex-1")}>
-                  <p
-                    className={cn(
-                      "text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground",
-                    )}
-                  >
-                    Code goes to
-                  </p>
-                  <p className={cn("truncate text-sm font-medium text-foreground")}>
-                    {email || "your account address"}
-                  </p>
-                </div>
-              </div>
-
-              {error ? <ErrorBanner message={error} /> : null}
-
-              <div className={cn("flex flex-col gap-2.5")}>
-                <Button
-                  type="button"
-                  loading={codeBusy}
-                  disabled={codeBusy || !email}
-                  className={cn("w-full justify-center")}
-                  onClick={() =>
-                    void (async () => {
-                      setCodeBusy(true);
-                      setError("");
-                      try {
-                        await requestPasswordResetOtp(email);
-                        setCodeStage("verify");
-                      } catch (e) {
-                        setError(
-                          e instanceof EmailAuthError
-                            ? authFailureCopy(e.reason, e.retryAfterSeconds)
-                            : "Could not send the code.",
-                        );
-                      } finally {
-                        setCodeBusy(false);
-                      }
-                    })()
-                  }
-                >
-                  Email me a code
-                </Button>
-                <p
-                  className={cn(
-                    "rounded-xl border border-border/50 bg-muted/20 px-3 py-2 text-xs leading-relaxed text-muted-foreground",
-                  )}
-                >
-                  No password yet (Google-only account)? This same code sets your first password.
-                </p>
-              </div>
-            </>
-          ) : (
-            <form
-              className={cn("flex flex-col gap-3.5")}
-              onSubmit={resetForm.handleSubmit(async (values) => {
-                setError("");
-                try {
-                  await resetPasswordWithOtp({
-                    email: values.email,
-                    code: values.code,
-                    password: values.newPassword,
-                  });
-                  toast.success("Password updated");
-                  await checkSessionOrExit();
-                  close();
-                } catch (e) {
-                  setError(
-                    e instanceof EmailAuthError
-                      ? authFailureCopy(e.reason, e.retryAfterSeconds)
-                      : "Could not reset the password.",
-                  );
-                }
-              })}
-            >
-              <div
-                className={cn(
-                  "flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-muted/30 px-3 py-2 text-xs",
-                )}
-              >
-                <span className={cn("truncate text-muted-foreground")}>
-                  Code sent to <span className={cn("font-medium text-foreground")}>{email}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setCodeStage("request")}
-                  className={cn("shrink-0 font-medium text-primary hover:underline")}
-                >
-                  Resend
-                </button>
-              </div>
-
-              <Input
-                label="Code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                placeholder="000000"
-                inputClassName="tabular-nums text-center text-lg tracking-[0.4em]"
-                error={resetForm.formState.errors.code?.message}
-                {...resetForm.register("code")}
+            <DialogBody className="flex flex-col gap-3.5">
+              <PasswordInput
+                label="Current password"
+                autoComplete="current-password"
+                error={form.formState.errors.currentPassword?.message}
+                {...form.register("currentPassword")}
               />
               <PasswordInput
                 label="New password"
                 autoComplete="new-password"
-                error={resetForm.formState.errors.newPassword?.message}
-                {...resetForm.register("newPassword")}
+                error={form.formState.errors.newPassword?.message}
+                {...form.register("newPassword")}
               />
               <PasswordInput
                 label="Confirm new password"
                 autoComplete="new-password"
-                error={resetForm.formState.errors.confirmPassword?.message}
-                {...resetForm.register("confirmPassword")}
+                error={form.formState.errors.confirmPassword?.message}
+                {...form.register("confirmPassword")}
               />
 
-              {error ? <ErrorBanner message={error} /> : null}
+              <label
+                className={cn(
+                  "flex cursor-pointer items-center justify-between gap-3 rounded-xl",
+                  "border border-border/70 bg-muted/30 px-3.5 py-2.5 text-xs transition-colors hover:bg-muted/50",
+                )}
+              >
+                <span className={cn("space-y-0.5")}>
+                  <span className={cn("block font-medium text-foreground")}>
+                    Sign out other devices
+                  </span>
+                  <span className={cn("block text-xs text-muted-foreground")}>
+                    Require re-login on all other browsers
+                  </span>
+                </span>
+                <Switch
+                  checked={revokeOtherSessions}
+                  onCheckedChange={setRevokeOtherSessions}
+                  aria-label="Sign out other devices after changing the password"
+                />
+              </label>
 
-              <div className={cn("flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end")}>
-                <Button type="button" variant="outline" onClick={close}>
-                  Cancel
-                </Button>
-                <Button type="submit" loading={resetForm.formState.isSubmitting}>
-                  Save password
-                </Button>
-              </div>
-            </form>
-          )}
-        </div>
-      )}
+              {error ? <ErrorBanner message={error} /> : null}
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={close}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={form.formState.isSubmitting}>
+                Save password
+              </Button>
+            </DialogFooter>
+          </form>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col">
+            {codeStage === "request" ? (
+              <>
+                <DialogBody className="flex flex-col gap-3.5">
+                  <div
+                    className={cn(
+                      "flex items-center gap-3 rounded-xl border border-border/70 bg-muted/40 px-3.5 py-3",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "flex size-8 shrink-0 items-center justify-center rounded-lg",
+                        "border border-border/60 bg-background text-primary",
+                      )}
+                    >
+                      <PlainIcon name="mail" size={15} tone="primary" />
+                    </span>
+                    <div className={cn("min-w-0 flex-1")}>
+                      <p
+                        className={cn(
+                          "text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground",
+                        )}
+                      >
+                        Code goes to
+                      </p>
+                      <p className={cn("truncate text-sm font-medium text-foreground")}>
+                        {email || "your account address"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {error ? <ErrorBanner message={error} /> : null}
+
+                  <p
+                    className={cn(
+                      "rounded-xl border border-border/50 bg-muted/20 px-3 py-2 text-xs leading-relaxed text-muted-foreground",
+                    )}
+                  >
+                    No password yet (Google-only account)? This same code sets your first password.
+                  </p>
+                </DialogBody>
+                <DialogFooter>
+                  <Button
+                    type="button"
+                    loading={codeBusy}
+                    disabled={codeBusy || !email}
+                    className={cn("w-full justify-center")}
+                    onClick={() =>
+                      void (async () => {
+                        setCodeBusy(true);
+                        setError("");
+                        try {
+                          await requestPasswordResetOtp(email);
+                          setCodeStage("verify");
+                        } catch (e) {
+                          setError(
+                            e instanceof EmailAuthError
+                              ? authFailureCopy(e.reason, e.retryAfterSeconds)
+                              : "Could not send the code.",
+                          );
+                        } finally {
+                          setCodeBusy(false);
+                        }
+                      })()
+                    }
+                  >
+                    Email me a code
+                  </Button>
+                </DialogFooter>
+              </>
+            ) : (
+              <form
+                className="flex min-h-0 flex-1 flex-col"
+                onSubmit={resetForm.handleSubmit(async (values) => {
+                  setError("");
+                  try {
+                    await resetPasswordWithOtp({
+                      email: values.email,
+                      code: values.code,
+                      password: values.newPassword,
+                    });
+                    toast.success("Password updated");
+                    await checkSessionOrExit();
+                    close();
+                  } catch (e) {
+                    setError(
+                      e instanceof EmailAuthError
+                        ? authFailureCopy(e.reason, e.retryAfterSeconds)
+                        : "Could not reset the password.",
+                    );
+                  }
+                })}
+              >
+                <DialogBody className="flex flex-col gap-3.5">
+                  <div
+                    className={cn(
+                      "flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-muted/30 px-3 py-2 text-xs",
+                    )}
+                  >
+                    <span className={cn("truncate text-muted-foreground")}>
+                      Code sent to{" "}
+                      <span className={cn("font-medium text-foreground")}>{email}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCodeStage("request")}
+                      className={cn("shrink-0 font-medium text-primary hover:underline")}
+                    >
+                      Resend
+                    </button>
+                  </div>
+
+                  <Input
+                    label="Code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    placeholder="000000"
+                    inputClassName="tabular-nums text-center text-lg tracking-[0.4em]"
+                    error={resetForm.formState.errors.code?.message}
+                    {...resetForm.register("code")}
+                  />
+                  <PasswordInput
+                    label="New password"
+                    autoComplete="new-password"
+                    error={resetForm.formState.errors.newPassword?.message}
+                    {...resetForm.register("newPassword")}
+                  />
+                  <PasswordInput
+                    label="Confirm new password"
+                    autoComplete="new-password"
+                    error={resetForm.formState.errors.confirmPassword?.message}
+                    {...resetForm.register("confirmPassword")}
+                  />
+
+                  {error ? <ErrorBanner message={error} /> : null}
+                </DialogBody>
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={close}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" loading={resetForm.formState.isSubmitting}>
+                    Save password
+                  </Button>
+                </DialogFooter>
+              </form>
+            )}
+          </div>
+        )}
+      </DialogContent>
     </Dialog>
   );
 }
@@ -839,210 +863,218 @@ function EnrollDialog({
   const currentStepIdx = ENROLL_STEPS.findIndex((s) => s.id === step);
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => (next ? onOpenChange(true) : close())}
-      title={
-        step === "password"
-          ? "Turn on two-factor"
-          : step === "scan"
-            ? "Scan, or enter the key"
-            : step === "verify"
-              ? "Verify one code"
-              : "Save your backup codes"
-      }
-      size="sm"
-      description={
-        step === "password"
-          ? "Confirm your password to start enrolling an authenticator app."
-          : step === "scan"
-            ? "In your authenticator app, add an account with this QR code — or type the key below."
-            : step === "verify"
-              ? "Enter the 6-digit code your authenticator shows now — it proves the app was set up right."
-              : "Each code works once, instead of the authenticator, when the device is lost. They are shown once — copy them now."
-      }
-    >
-      {/* Stepper Indicator */}
-      <div aria-hidden="true" className={cn("mb-4 grid grid-cols-4 gap-1.5")}>
-        {ENROLL_STEPS.map((item, idx) => {
-          const done = idx < currentStepIdx;
-          const active = idx === currentStepIdx;
-          return (
-            <div key={item.id} className={cn("space-y-1")}>
-              <div
-                className={cn(
-                  "h-1 rounded-full transition-colors",
-                  done || active ? "bg-primary" : "bg-muted",
-                )}
-              />
-              <p
-                className={cn(
-                  "truncate text-xs font-medium",
-                  active ? "text-foreground" : done ? "text-primary" : "text-muted-foreground/60",
-                )}
-              >
-                {idx + 1}. {item.label}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-
-      {step === "password" ? (
-        <form
-          className={cn("flex flex-col gap-3.5")}
-          onSubmit={async (event) => {
-            event.preventDefault();
-            setBusy(true);
-            setError("");
-            try {
-              const data = await enroll(password);
-              setEnrollment(data);
-              if (data.uri) {
-                try {
-                  setQrDataUrl(await QRCode.toDataURL(data.uri, { margin: 1 }));
-                } catch {
-                  setQrDataUrl(null);
-                }
-              }
-              setStep("scan");
-            } catch (e) {
-              setError(
-                e instanceof EmailAuthError
-                  ? authFailureCopy(e.reason, e.retryAfterSeconds)
-                  : "Could not start enrollment.",
-              );
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          <PasswordInput
-            label="Password"
-            autoComplete="current-password"
-            value={password}
-            onValueChange={setPassword}
-            autoFocus
-          />
-          {error ? <ErrorBanner message={error} /> : null}
-          <div className={cn("flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end")}>
-            <Button type="button" variant="outline" onClick={close}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={busy} disabled={!password}>
-              Continue
-            </Button>
-          </div>
-        </form>
-      ) : null}
-
-      {step === "scan" ? (
-        <div className={cn("flex flex-col items-center gap-4")}>
-          {qrDataUrl ? (
-            <div className={cn("rounded-2xl border border-border/80 bg-muted/30 p-3 shadow-2xs")}>
-              {/* A QR code needs a light quiet zone to scan; bg-white is functional, not decorative. */}
-              {/* eslint-disable-next-line @next/next/no-img-element -- locally generated QR data URL */}
-              <img
-                src={qrDataUrl}
-                alt="Two-factor QR code to scan with your authenticator app"
-                className={cn("size-44 rounded-xl bg-white p-2")}
-              />
-            </div>
-          ) : null}
-
-          {enrollment?.secret ? (
-            <div className={cn("w-full space-y-1.5")}>
-              <div className={cn("flex items-center justify-between")}>
-                <p className={cn("text-xs font-medium text-foreground")}>Secret key</p>
-                <button
-                  type="button"
-                  onClick={() => void copySecret()}
+    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>
+            {step === "password"
+              ? "Turn on two-factor"
+              : step === "scan"
+                ? "Scan, or enter the key"
+                : step === "verify"
+                  ? "Verify one code"
+                  : "Save your backup codes"}
+          </DialogTitle>
+          <DialogDescription>
+            {step === "password"
+              ? "Confirm your password to start enrolling an authenticator app."
+              : step === "scan"
+                ? "In your authenticator app, add an account with this QR code — or type the key below."
+                : step === "verify"
+                  ? "Enter the 6-digit code your authenticator shows now — it proves the app was set up right."
+                  : "Each code works once, instead of the authenticator, when the device is lost. They are shown once — copy them now."}
+          </DialogDescription>
+        </DialogHeader>
+        {/* Stepper Indicator */}
+        <div aria-hidden="true" className={cn("grid shrink-0 grid-cols-4 gap-1.5 px-6")}>
+          {ENROLL_STEPS.map((item, idx) => {
+            const done = idx < currentStepIdx;
+            const active = idx === currentStepIdx;
+            return (
+              <div key={item.id} className={cn("space-y-1")}>
+                <div
                   className={cn(
-                    "inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline",
+                    "h-1 rounded-full transition-colors",
+                    done || active ? "bg-primary" : "bg-muted",
+                  )}
+                />
+                <p
+                  className={cn(
+                    "truncate text-xs font-medium",
+                    active ? "text-foreground" : done ? "text-primary" : "text-muted-foreground/60",
                   )}
                 >
-                  <PlainIcon
-                    name={secretCopied ? "check" : "copy"}
-                    size={12}
-                    tone={secretCopied ? "success" : "primary"}
-                  />
-                  <span>{secretCopied ? "Copied" : "Copy key"}</span>
-                </button>
+                  {idx + 1}. {item.label}
+                </p>
               </div>
-              <p
-                className={cn(
-                  "select-all break-all rounded-xl border border-border bg-muted/50",
-                  "px-3 py-2.5 text-center font-mono text-xs tabular-nums tracking-wider text-foreground",
-                )}
-              >
-                {enrollment.secret}
-              </p>
-            </div>
-          ) : null}
-
-          {error ? <ErrorBanner message={error} /> : null}
-
-          <div className={cn("flex w-full flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end")}>
-            <Button variant="outline" onClick={close}>
-              Cancel
-            </Button>
-            <Button onClick={() => setStep("verify")}>Next</Button>
-          </div>
+            );
+          })}
         </div>
-      ) : null}
 
-      {step === "verify" ? (
-        <form
-          className={cn("flex flex-col gap-3.5")}
-          onSubmit={async (event) => {
-            event.preventDefault();
-            setBusy(true);
-            setError("");
-            const result = await verify(code);
-            setBusy(false);
-            if (result.ok) {
-              setStep("codes");
-            } else {
-              setError(result.failure ?? "Could not verify the code.");
-            }
-          }}
-        >
-          <CodeInput label="Code" length={6} value={code} onValueChange={setCode} autoFocus />
-          {error ? <ErrorBanner message={error} /> : null}
-          <div className={cn("flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end")}>
-            <Button type="button" variant="outline" onClick={close}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={busy} disabled={code.length !== 6}>
-              Verify
-            </Button>
-          </div>
-        </form>
-      ) : null}
-
-      {step === "codes" ? (
-        <div className={cn("flex flex-col gap-3.5")}>
-          <BackupCodesGrid codes={enrollment?.backupCodes ?? []} />
-          <div className={cn("flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-between")}>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              icon={
-                copied ? (
-                  <PlainIcon name="check" size={13} tone="success" />
-                ) : (
-                  <PlainIcon name="copy" size={13} />
-                )
+        {step === "password" ? (
+          <form
+            className="flex min-h-0 flex-1 flex-col"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              setBusy(true);
+              setError("");
+              try {
+                const data = await enroll(password);
+                setEnrollment(data);
+                if (data.uri) {
+                  try {
+                    setQrDataUrl(await QRCode.toDataURL(data.uri, { margin: 1 }));
+                  } catch {
+                    setQrDataUrl(null);
+                  }
+                }
+                setStep("scan");
+              } catch (e) {
+                setError(
+                  e instanceof EmailAuthError
+                    ? authFailureCopy(e.reason, e.retryAfterSeconds)
+                    : "Could not start enrollment.",
+                );
+              } finally {
+                setBusy(false);
               }
-              onClick={() => void copyCodes()}
-            >
-              {copied ? "Copied" : "Copy all"}
-            </Button>
-            <Button onClick={close}>I saved the codes</Button>
+            }}
+          >
+            <DialogBody className="flex flex-col gap-3.5">
+              <PasswordInput
+                label="Password"
+                autoComplete="current-password"
+                value={password}
+                onValueChange={setPassword}
+                autoFocus
+              />
+              {error ? <ErrorBanner message={error} /> : null}
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={close}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={busy} disabled={!password}>
+                Continue
+              </Button>
+            </DialogFooter>
+          </form>
+        ) : null}
+
+        {step === "scan" ? (
+          <div className="flex min-h-0 flex-1 flex-col">
+            <DialogBody className="flex flex-col items-center gap-4">
+              {qrDataUrl ? (
+                <div
+                  className={cn("rounded-2xl border border-border/80 bg-muted/30 p-3 shadow-2xs")}
+                >
+                  {/* A QR code needs a light quiet zone to scan; bg-white is functional, not decorative. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element -- locally generated QR data URL */}
+                  <img
+                    src={qrDataUrl}
+                    alt="Two-factor QR code to scan with your authenticator app"
+                    className={cn("size-44 rounded-xl bg-white p-2")}
+                  />
+                </div>
+              ) : null}
+
+              {enrollment?.secret ? (
+                <div className={cn("w-full space-y-1.5")}>
+                  <div className={cn("flex items-center justify-between")}>
+                    <p className={cn("text-xs font-medium text-foreground")}>Secret key</p>
+                    <button
+                      type="button"
+                      onClick={() => void copySecret()}
+                      className={cn(
+                        "inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline",
+                      )}
+                    >
+                      <PlainIcon
+                        name={secretCopied ? "check" : "copy"}
+                        size={12}
+                        tone={secretCopied ? "success" : "primary"}
+                      />
+                      <span>{secretCopied ? "Copied" : "Copy key"}</span>
+                    </button>
+                  </div>
+                  <p
+                    className={cn(
+                      "select-all break-all rounded-xl border border-border bg-muted/50",
+                      "px-3 py-2.5 text-center font-mono text-xs tabular-nums tracking-wider text-foreground",
+                    )}
+                  >
+                    {enrollment.secret}
+                  </p>
+                </div>
+              ) : null}
+
+              {error ? <ErrorBanner message={error} /> : null}
+            </DialogBody>
+            <DialogFooter>
+              <Button variant="outline" onClick={close}>
+                Cancel
+              </Button>
+              <Button onClick={() => setStep("verify")}>Next</Button>
+            </DialogFooter>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+
+        {step === "verify" ? (
+          <form
+            className="flex min-h-0 flex-1 flex-col"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              setBusy(true);
+              setError("");
+              const result = await verify(code);
+              setBusy(false);
+              if (result.ok) {
+                setStep("codes");
+              } else {
+                setError(result.failure ?? "Could not verify the code.");
+              }
+            }}
+          >
+            <DialogBody className="flex flex-col gap-3.5">
+              <CodeInput label="Code" length={6} value={code} onValueChange={setCode} autoFocus />
+              {error ? <ErrorBanner message={error} /> : null}
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={close}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={busy} disabled={code.length !== 6}>
+                Verify
+              </Button>
+            </DialogFooter>
+          </form>
+        ) : null}
+
+        {step === "codes" ? (
+          <div className="flex min-h-0 flex-1 flex-col">
+            <DialogBody>
+              <BackupCodesGrid codes={enrollment?.backupCodes ?? []} />
+            </DialogBody>
+            <DialogFooter className="sm:justify-between">
+              <Button
+                type="button"
+                variant="outline"
+                icon={
+                  copied ? (
+                    <PlainIcon name="check" size={13} tone="success" />
+                  ) : (
+                    <PlainIcon name="copy" size={13} />
+                  )
+                }
+                onClick={() => void copyCodes()}
+              >
+                {copied ? "Copied" : "Copy all"}
+              </Button>
+              <Button onClick={close}>I saved the codes</Button>
+            </DialogFooter>
+          </div>
+        ) : null}
+      </DialogContent>
     </Dialog>
   );
 }
@@ -1067,48 +1099,55 @@ function DisableTwoFactorDialog({
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => (next ? onOpenChange(true) : close())}
-      title="Turn off two-factor?"
-      size="sm"
-      description="Password sign-ins will stop asking for the authenticator code. Your account is less protected on the email path."
-    >
-      <form
-        className={cn("flex flex-col gap-3.5")}
-        onSubmit={async (event) => {
-          event.preventDefault();
-          setBusy(true);
-          setError("");
-          const result = await submit(password);
-          setBusy(false);
-          if (result.ok) close();
-          else setError(result.failure ?? "Could not turn off two-factor.");
-        }}
-      >
-        <PasswordInput
-          label="Password"
-          autoComplete="current-password"
-          value={password}
-          onValueChange={setPassword}
-          autoFocus
-        />
-        {error ? <ErrorBanner message={error} /> : null}
-        <div className={cn("flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end")}>
-          <Button type="button" variant="outline" onClick={close}>
-            Keep it on
-          </Button>
-          <Button
-            type="submit"
-            variant="destructive"
-            loading={busy}
-            disabled={!password}
-            icon={<PlainIcon name="danger" size={14} />}
-          >
-            Turn off
-          </Button>
-        </div>
-      </form>
+    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>Turn off two-factor?</DialogTitle>
+          <DialogDescription>
+            Password sign-ins will stop asking for the authenticator code. Your account is less
+            protected on the email path.
+          </DialogDescription>
+        </DialogHeader>
+        {/* The form owns both regions, so the footer's button still submits it
+            while the body stays the one scroll region. */}
+        <form
+          className="flex min-h-0 flex-1 flex-col"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            setBusy(true);
+            setError("");
+            const result = await submit(password);
+            setBusy(false);
+            if (result.ok) close();
+            else setError(result.failure ?? "Could not turn off two-factor.");
+          }}
+        >
+          <DialogBody className="flex flex-col gap-3.5">
+            <PasswordInput
+              label="Password"
+              autoComplete="current-password"
+              value={password}
+              onValueChange={setPassword}
+              autoFocus
+            />
+            {error ? <ErrorBanner message={error} /> : null}
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={close}>
+              Keep it on
+            </Button>
+            <Button
+              type="submit"
+              variant="destructive"
+              loading={busy}
+              disabled={!password}
+              icon={<PlainIcon name="danger" size={14} />}
+            >
+              Turn off
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
     </Dialog>
   );
 }
@@ -1141,86 +1180,91 @@ function RegenerateCodesDialog({
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => (next ? onOpenChange(true) : close())}
-      title={codes == null ? "Generate new backup codes?" : "Your new backup codes"}
-      size="sm"
-      description={
-        codes == null
-          ? "The current codes stop working the moment the new set appears."
-          : "Shown once — copy them now."
-      }
-    >
-      {codes == null ? (
-        <form
-          className={cn("flex flex-col gap-3.5")}
-          onSubmit={async (event) => {
-            event.preventDefault();
-            setBusy(true);
-            setError("");
-            try {
-              const result = await submit(password);
-              setCodes(result.backupCodes);
-            } catch (e) {
-              setError(
-                e instanceof EmailAuthError
-                  ? authFailureCopy(e.reason, e.retryAfterSeconds)
-                  : "Could not generate new codes.",
-              );
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          <PasswordInput
-            label="Password"
-            autoComplete="current-password"
-            value={password}
-            onValueChange={setPassword}
-            autoFocus
-          />
-          {error ? <ErrorBanner message={error} /> : null}
-          <div className={cn("flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end")}>
-            <Button type="button" variant="outline" onClick={close}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={busy} disabled={!password}>
-              Generate
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <div className={cn("flex flex-col gap-3.5")}>
-          <BackupCodesGrid codes={codes} />
-          <div className={cn("flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-between")}>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              icon={
-                copied ? (
-                  <PlainIcon name="check" size={13} tone="success" />
-                ) : (
-                  <PlainIcon name="copy" size={13} />
-                )
+    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>
+            {codes == null ? "Generate new backup codes?" : "Your new backup codes"}
+          </DialogTitle>
+          <DialogDescription>
+            {codes == null
+              ? "The current codes stop working the moment the new set appears."
+              : "Shown once — copy them now."}
+          </DialogDescription>
+        </DialogHeader>
+        {codes == null ? (
+          <form
+            className="flex min-h-0 flex-1 flex-col"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              setBusy(true);
+              setError("");
+              try {
+                const result = await submit(password);
+                setCodes(result.backupCodes);
+              } catch (e) {
+                setError(
+                  e instanceof EmailAuthError
+                    ? authFailureCopy(e.reason, e.retryAfterSeconds)
+                    : "Could not generate new codes.",
+                );
+              } finally {
+                setBusy(false);
               }
-              onClick={() =>
-                void navigator.clipboard
-                  .writeText(codes.join("\n"))
-                  .then(() => {
-                    setCopied(true);
-                    window.setTimeout(() => setCopied(false), 1600);
-                  })
-                  .catch(() => undefined)
-              }
-            >
-              {copied ? "Copied" : "Copy all"}
-            </Button>
-            <Button onClick={close}>I saved the codes</Button>
+            }}
+          >
+            <DialogBody className="flex flex-col gap-3.5">
+              <PasswordInput
+                label="Password"
+                autoComplete="current-password"
+                value={password}
+                onValueChange={setPassword}
+                autoFocus
+              />
+              {error ? <ErrorBanner message={error} /> : null}
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={close}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={busy} disabled={!password}>
+                Generate
+              </Button>
+            </DialogFooter>
+          </form>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col">
+            <DialogBody>
+              <BackupCodesGrid codes={codes} />
+            </DialogBody>
+            <DialogFooter className="sm:justify-between">
+              <Button
+                type="button"
+                variant="outline"
+                icon={
+                  copied ? (
+                    <PlainIcon name="check" size={13} tone="success" />
+                  ) : (
+                    <PlainIcon name="copy" size={13} />
+                  )
+                }
+                onClick={() =>
+                  void navigator.clipboard
+                    .writeText(codes.join("\n"))
+                    .then(() => {
+                      setCopied(true);
+                      window.setTimeout(() => setCopied(false), 1600);
+                    })
+                    .catch(() => undefined)
+                }
+              >
+                {copied ? "Copied" : "Copy all"}
+              </Button>
+              <Button onClick={close}>I saved the codes</Button>
+            </DialogFooter>
           </div>
-        </div>
-      )}
+        )}
+      </DialogContent>
     </Dialog>
   );
 }

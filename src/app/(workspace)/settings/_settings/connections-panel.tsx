@@ -4,7 +4,15 @@ import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/badge";
 import { Button } from "@/components/button";
-import { Dialog } from "@/components/dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { Icon } from "@/components/icon";
 import { Input } from "@/components/input";
 import { toast } from "@/components/toast-stack";
@@ -280,87 +288,87 @@ function CreateTokenDialog({
   }, [name, scope, expiry, onSubmit]);
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => (o ? undefined : handleClose())}
-      title="New access token"
-      description="The secret is shown once, right after creation."
-      size="sm"
-      footer={
-        <>
+    <Dialog open={open} onOpenChange={(o) => (o ? undefined : handleClose())}>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>New access token</DialogTitle>
+          <DialogDescription>The secret is shown once, right after creation.</DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <div className="space-y-5">
+            <Input
+              label="Name"
+              placeholder="e.g. Claude Desktop"
+              value={name}
+              maxLength={80}
+              autoFocus
+              onChange={(e) => setName(e.target.value)}
+              error={error || undefined}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && name.trim()) handleSubmit();
+              }}
+            />
+
+            {/* Scope toggle */}
+            <fieldset className="space-y-1.5">
+              <legend className="text-[12px] font-medium text-foreground">Access</legend>
+              <div className="inline-flex rounded-lg border border-border/70 p-0.5">
+                {(["read", "write"] as const).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className={cn(
+                      "rounded-md px-4 py-1.5 text-[12.5px] font-medium transition-colors",
+                      scope === s
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                    onClick={() => setScope(s)}
+                  >
+                    {SCOPE_LABEL[s]}
+                  </button>
+                ))}
+              </div>
+              {scope === "write" && (
+                <p className="text-[11px] text-muted-foreground">
+                  Adds six confirmed writes. Every write still requires{" "}
+                  <code className="font-mono text-[10.5px]">{CONFIRM_PHRASE}</code>.
+                </p>
+              )}
+            </fieldset>
+
+            {/* Expiry pills */}
+            <fieldset className="space-y-1.5">
+              <legend className="text-[12px] font-medium text-foreground">Expiry</legend>
+              <div className="flex gap-1.5">
+                {EXPIRY_OPTIONS.map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    className={cn(
+                      "rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors",
+                      expiry === o.value
+                        ? "border-primary/40 bg-primary/5 text-foreground"
+                        : "border-border/60 text-muted-foreground hover:border-border hover:text-foreground",
+                    )}
+                    onClick={() => setExpiry(o.value)}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+        </DialogBody>
+        <DialogFooter>
           <Button variant="outline" onClick={handleClose} disabled={creating}>
             Cancel
           </Button>
           <Button loading={creating} disabled={creating || !name.trim()} onClick={handleSubmit}>
             Create
           </Button>
-        </>
-      }
-    >
-      <div className="space-y-5">
-        <Input
-          label="Name"
-          placeholder="e.g. Claude Desktop"
-          value={name}
-          maxLength={80}
-          autoFocus
-          onChange={(e) => setName(e.target.value)}
-          error={error || undefined}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && name.trim()) handleSubmit();
-          }}
-        />
-
-        {/* Scope toggle */}
-        <fieldset className="space-y-1.5">
-          <legend className="text-[12px] font-medium text-foreground">Access</legend>
-          <div className="inline-flex rounded-lg border border-border/70 p-0.5">
-            {(["read", "write"] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                className={cn(
-                  "rounded-md px-4 py-1.5 text-[12.5px] font-medium transition-colors",
-                  scope === s
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-                onClick={() => setScope(s)}
-              >
-                {SCOPE_LABEL[s]}
-              </button>
-            ))}
-          </div>
-          {scope === "write" && (
-            <p className="text-[11px] text-muted-foreground">
-              Adds six confirmed writes. Every write still requires{" "}
-              <code className="font-mono text-[10.5px]">{CONFIRM_PHRASE}</code>.
-            </p>
-          )}
-        </fieldset>
-
-        {/* Expiry pills */}
-        <fieldset className="space-y-1.5">
-          <legend className="text-[12px] font-medium text-foreground">Expiry</legend>
-          <div className="flex gap-1.5">
-            {EXPIRY_OPTIONS.map((o) => (
-              <button
-                key={o.value}
-                type="button"
-                className={cn(
-                  "rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors",
-                  expiry === o.value
-                    ? "border-primary/40 bg-primary/5 text-foreground"
-                    : "border-border/60 text-muted-foreground hover:border-border hover:text-foreground",
-                )}
-                onClick={() => setExpiry(o.value)}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      </div>
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }
@@ -381,42 +389,43 @@ function SecretDialog({
   onDismiss: () => void;
 }) {
   return (
-    <Dialog
-      open
-      onOpenChange={(o) => !o && onDismiss()}
-      title="Token created"
-      description="Copy it now. It will never be shown again."
-      size="sm"
-      dismissible={false}
-      footer={
-        <Button className="w-full" onClick={onDismiss}>
-          Done — I&#39;ve saved it
-        </Button>
-      }
-    >
-      <div className="space-y-4">
-        {/* Inverted token display */}
-        <div className="rounded-xl bg-foreground p-4">
-          <code className="block break-all font-mono text-[13px] leading-relaxed text-background">
-            {secret}
-          </code>
-        </div>
+    <Dialog open onOpenChange={(o) => !o && onDismiss()}>
+      <DialogContent size="sm" dismissible={false}>
+        <DialogHeader>
+          <DialogTitle>Token created</DialogTitle>
+          <DialogDescription>Copy it now. It will never be shown again.</DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <div className="space-y-4">
+            {/* Inverted token display */}
+            <div className="rounded-xl bg-foreground p-4">
+              <code className="block break-all font-mono text-[13px] leading-relaxed text-background">
+                {secret}
+              </code>
+            </div>
 
-        <Button
-          variant="outline"
-          className="w-full"
-          icon={<Icon name="copy" size={14} />}
-          onClick={() => onCopy(secret, "Token")}
-        >
-          Copy to clipboard
-        </Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              icon={<Icon name="copy" size={14} />}
+              onClick={() => onCopy(secret, "Token")}
+            >
+              Copy to clipboard
+            </Button>
 
-        <p className="text-[12px] leading-relaxed text-muted-foreground">
-          Use it as <code className="font-mono text-[11px]">Bearer ssc_mcp_…{hint}</code> in the{" "}
-          <code className="font-mono text-[11px]">Authorization</code> header. If it leaks, revoke
-          it from this panel.
-        </p>
-      </div>
+            <p className="text-[12px] leading-relaxed text-muted-foreground">
+              Use it as <code className="font-mono text-[11px]">Bearer ssc_mcp_…{hint}</code> in the{" "}
+              <code className="font-mono text-[11px]">Authorization</code> header. If it leaks,
+              revoke it from this panel.
+            </p>
+          </div>
+        </DialogBody>
+        <DialogFooter>
+          <Button className="w-full" onClick={onDismiss}>
+            Done — I&#39;ve saved it
+          </Button>
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   );
 }
@@ -437,27 +446,26 @@ function RevokeDialog({
   onCancel: () => void;
 }) {
   return (
-    <Dialog
-      open={token !== null}
-      onOpenChange={(o) => !o && onCancel()}
-      title="Revoke token"
-      description={
-        token
-          ? `"${token.name}" will stop working immediately. Clients using it will receive 401 errors.`
-          : undefined
-      }
-      size="sm"
-      footer={
-        <>
+    <Dialog open={token !== null} onOpenChange={(o) => !o && onCancel()}>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>Revoke token</DialogTitle>
+          <DialogDescription>
+            {token
+              ? `"${token.name}" will stop working immediately. Clients using it will receive 401 errors.`
+              : ""}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
           <Button variant="outline" onClick={onCancel} disabled={revoking}>
             Keep
           </Button>
           <Button variant="destructive" loading={revoking} disabled={revoking} onClick={onConfirm}>
             Revoke
           </Button>
-        </>
-      }
-    />
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

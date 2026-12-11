@@ -153,14 +153,17 @@ test("the transcript is the only scroller; the tools own none", () => {
   );
 });
 
-test("dialog visible title is opt-in and preserves the accessible title id", () => {
-  assert.match(dialog, /showTitle\?: boolean/);
-  assert.match(dialog, /showTitle = false/);
+test("dialog title is always visible and preserves the accessible title id", () => {
+  // Composed API: hosts render DialogTitle inside DialogHeader, so every
+  // dialog shows its title. The opt-in `showTitle` and its sr-only title went
+  // away with the root-prop API.
+  assert.doesNotMatch(dialog, /showTitle/);
   assert.match(dialog, /aria-labelledby=\{titleId\}/);
   assert.match(dialog, /<h2\s+id=\{titleId\}/);
-  assert.match(dialog, /showTitle \? "font-serif text-\[22px\]/);
-  assert.match(dialog, /: "sr-only"/);
-  assert.match(dialog, /\[@media\(pointer:coarse\)\]:size-11/);
+  assert.match(dialog, /font-serif text-xl font-medium/);
+  assert.doesNotMatch(dialog, /sr-only/);
+  // The floating close control keeps the phone touch floor.
+  assert.match(dialog, /pointer-coarse:size-11/);
 });
 
 test("mock extraction still only hands a reviewed draft to the real form", () => {
