@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { defineRoute } from "@/lib/route-handler";
 import { readBody, RequestError } from "@/lib/api";
 import { database } from "@/lib/db";

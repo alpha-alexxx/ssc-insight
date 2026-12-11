@@ -15,7 +15,7 @@
  */
 
 import { parseStorageConfig, storageTarget } from "../src/lib/storage/config-core";
-import { classifyStorageFailure, providerErrorCode } from "../src/lib/storage/s3-error";
+import { classifyStorageFailure } from "../src/lib/storage/s3-error";
 import { EMPTY_SHA256, sha256Hex, signHeaders } from "../src/lib/storage/sigv4-core";
 
 function loadEnv(): void {
