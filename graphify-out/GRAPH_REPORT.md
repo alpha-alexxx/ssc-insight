@@ -1,7 +1,7 @@
 # Graph Report - ssc-insight  (2026-12-12)
 
 ## Corpus Check
-- 946 files · ~799,554 words
+- 946 files · ~799,473 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 13 file(s) not represented in the graph (top: (none) 9, .example 1, .toml 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 116,500 input · 41,800 output
 
 ## Graph Freshness
-- Built from commit: `cde1a3de`
+- Built from commit: `e7692973`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -298,16 +298,16 @@
 10. `shortDate()` - 100 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Context` --references--> `PlainIcon()`  [INFERRED]
-  docs/adr/005-icon-facade.md → src/components/icon.tsx
 - `Decision` --references--> `objectKey()`  [INFERRED]
   docs/adr/004-storage-orphan-reaper.md → src/lib/storage/keys-core.ts
+- `Context` --references--> `sweepDueFiles()`  [INFERRED]
+  docs/adr/004-storage-orphan-reaper.md → src/lib/storage/sweep.ts
+- `Storage gaps (Phase 10 scope)` --references--> `sweepDueFiles()`  [INFERRED]
+  docs/revamp/audit.md → src/lib/storage/sweep.ts
 - `Architecture / consistency` --references--> `defineRoute()`  [INFERRED]
   docs/revamp/audit.md → src/lib/route-handler.ts
 - `API surface` --references--> `defineRoute()`  [INFERRED]
   docs/routing.md → src/lib/route-handler.ts
-- `Context` --references--> `sweepDueFiles()`  [INFERRED]
-  docs/adr/004-storage-orphan-reaper.md → src/lib/storage/sweep.ts
 
 ## Import Cycles
 - 2-file cycle: `src/lib/journal/backup.ts -> src/lib/journal/service.ts -> src/lib/journal/backup.ts`
@@ -1296,15 +1296,15 @@ Nodes (15): AICANVAS_TOKEN, B2_APPLICATION_KEY, B2_APPLICATION_KEY_ID, npx, aica
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `icon.tsx` to `backup.ts`, `tag-input.tsx`, `live-qr.tsx`, `next`, `Button`, `NumberRoll`, `trash-view.tsx`, `package.json`, `core.ts`, `select.tsx`, `fluted-footer.tsx`, `activity-heatmap.tsx`, `image-grains.ts`, `light-surface.tsx`, `streaming-answer.tsx`, `format.ts`, `trend-chart.tsx`, `empty-state.tsx`, `PlainIcon`, `workspace-command-palette.tsx`, `toast-stack.tsx`, `domain.ts`, `month-grid.tsx`, `Proxy`, `data-table.tsx`, `PlainIcon`, `video-player.tsx`, `api-catalog.ts`, `domain.ts`, `extraction.ts`, `Chameleon Hideengine`, `personal-todos.tsx`, `filter-bar.tsx`, `RouteError`, `button.tsx`, `ai-settings-form.tsx`, `image-arrival.tsx`, `workspace-chrome.tsx`, `Skeleton`, `AskMessage.tsx`, `calendar-view.tsx`, `require-user.ts`, `liquid-tabs.tsx`, `package.json`, `performance-view.tsx`, `ask-view.tsx`, `@tanstack/react-query`, `security-panel.tsx`, `ImageViewer`, `index.tsx`, `compare-bars.tsx`, `redesigned-sections.tsx`, `date-picker.tsx`, `forgot-form.tsx`, `TextMorph`, `clarifying-question.tsx`, `dropdown-menu.tsx`, `queries/files.ts`, `threshold-line.tsx`, `cn`, `year-heatmap.tsx`, `section-data.ts`, `queries/attempts.ts`, `prompt-composer.tsx`, `thinking-indicator.tsx`, `icon.tsx`, `noise-field.tsx`, `storage.tsx`, `donut-chart.tsx`, `mock-handoff.ts`, `reminders-panel.tsx`, `pill-select.tsx`, `ListKanbanGrouped`, `google-sign-in-button.tsx`, `dropzone.tsx`, `client-error-capture.ts`, `SegmentedControl`, `Checkmark Circle`, `sign-in-form.tsx`, `time-brush.tsx`, `command-palette.tsx`, `targets-panel.tsx`, `api`, `formatNumber`, `.storybook/preview.tsx`, `hero.tsx`, `theme-toggle.tsx`, `forgot-password/page.tsx`, `useInteractionReducedMotion`, `settings-guard.tsx`, `react`, `navigation.tsx`, `kbd.tsx`, `queries/exams.ts`, `ref_node_assert`, `entry-rows.tsx`, `storage-filter-band.tsx`, `TextMorph`, `side-summary-panel.tsx`, `message-edit.tsx`, `use-ai-workspace.tsx`, `private-workspace.tsx`, `faq-accordion.tsx`, `status-view.tsx`, `diamond-grid.tsx`, `tabs.tsx`, `sparkline.tsx`, `cn`, `usage-limits.tsx`, `masonry-grid.tsx`, `plan.tsx`, `faces.tsx`, `stepper-input.tsx`, `Handlers`, `response-versions.tsx`, `api`, `proof-tilted-wall.tsx`, `showcase-device-gallery.tsx`, `storage-route.tsx`, `afterglow-light.ts`?**
-  _High betweenness centrality (0.263) - this node is a cross-community bridge._
+  _High betweenness centrality (0.249) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `Button()` (e.g. with `motion-presets.tsx` and `button.stories.tsx`) actually correct?**
   _`Button()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `RFC-3986`, `ADR-0004`, `ADR-0004` to the rest of the system?**
   _61 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `exam-settings.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.04085180356366797 - nodes in this community are weakly interconnected._
-- **Why does `next` connect `PlainIcon` to `icon.tsx`, `icon.tsx`, `next`, `Button`, `plan/[date]/not-found.tsx`, `week/[date]/not-found.tsx`, `trash-view.tsx`, `mock-handoff.ts`, `RequestError`, `package.json`, `sign-in-form.tsx`, `workspace-command-palette.tsx`, `domain.ts`, `api`, `formatNumber`, `forgot-password/page.tsx`, `RouteError`, `ask/page.tsx`, `workspace-chrome.tsx`, `proxy.ts`, `calendar-view.tsx`, `require-user.ts`, `package.json`, `private-workspace.tsx`, `storage/config-core.ts`, `[token]/page.tsx`, `ask-view.tsx`, `@tanstack/react-query`, `index.tsx`, `publicOrigin`, `forgot-form.tsx`, `not-found-client.tsx`, `queries/files.ts`, `cn`, `queries/attempts.ts`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
+- **Why does `zod` connect `RequestError` to `exam-settings.ts`, `backup.ts`, `database`, `plans/model.ts`, `ai-settings-form.tsx`, `database`, `ai/prompts.ts`, `auth.ts`, `ref_server_only`, `provider.ts`, `calendar-entries.ts`, `tools/plan.ts`, `package.json`, `core.ts`, `lib/trash.ts`, `share/route.ts`, `domain.ts`, `storage/store.ts`, `extraction.ts`, `react`, `mcp/types.ts`, `ai-settings-form.tsx`, `search-core.ts`, `plan-facts.ts`, `require-user.ts`, `package.json`, `ai/prompts.ts`, `service.ts`, `ai/todos.ts`, `forgot-form.tsx`, `journal-backup-v8.test.ts`, `capsules/route.ts`?**
+  _High betweenness centrality (0.046) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `PlainIcon()` (e.g. with `Context` and `Candidates`) actually correct?**
   _`PlainIcon()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `backup.ts` be split into smaller, more focused modules?**

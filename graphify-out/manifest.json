@@ -1410,9 +1410,9 @@
     "semantic_hash": ""
   },
   "src/components/dialog.tsx": {
-    "mtime": 1797005503.9953747,
-    "seen": 1797007049.860732,
-    "ast_hash": "e21204829bad22575534eb6434d98b37",
+    "mtime": 1797018847.9018252,
+    "seen": 1797020375.421907,
+    "ast_hash": "6a28142f6950942b62a6468f5eecd618",
     "semantic_hash": ""
   },
   "src/components/donut-chart.tsx": {
@@ -1878,9 +1878,9 @@
     "semantic_hash": ""
   },
   "src/components/shared/tasks/ai-composer.tsx": {
-    "mtime": 1797015420.0915375,
-    "seen": 1797015906.538231,
-    "ast_hash": "0d5089b21d8bcd2f32b87cd8e767bd2f",
+    "mtime": 1797020178.7829666,
+    "seen": 1797020375.4449618,
+    "ast_hash": "089fcf0ade4cc0feb997f58551c21a49",
     "semantic_hash": ""
   },
   "src/components/shared/tasks/groups-manager.tsx": {
@@ -3582,9 +3582,9 @@
     "semantic_hash": ""
   },
   "src/app/(workspace)/my-tasks/_tasks/ai-dialog.tsx": {
-    "mtime": 1797015492.3041403,
-    "seen": 1797015906.402992,
-    "ast_hash": "55ce2c3a35e92fa608a1c8ce6b1b7095",
+    "mtime": 1797018114.3496313,
+    "seen": 1797020375.374534,
+    "ast_hash": "d4be525078da00f0fae63dcd00996c86",
     "semantic_hash": ""
   },
   "src/app/(workspace)/my-tasks/_tasks/board-kanban.tsx": {
@@ -3708,9 +3708,9 @@
     "semantic_hash": ""
   },
   "src/app/globals.css": {
-    "mtime": 1796963839.965837,
-    "seen": 1797007049.8598835,
-    "ast_hash": "47614c5ca281ce8683ee2eaca04068be",
+    "mtime": 1797017468.8247924,
+    "seen": 1797020375.40724,
+    "ast_hash": "928862cd83c644d30b9ffcf73651a7e8",
     "semantic_hash": ""
   },
   "src/components/attempt-outcome-card.module.css": {
