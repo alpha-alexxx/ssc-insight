@@ -124,9 +124,11 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 
 ### P11 — Security review (`fix(security)` / docs)
 
-- ☐ Walk the security checklist from `security-review`/`backend-patterns` skills against changed code
-- ☐ `docs/security.md`: threat-sensitive workflows, the layered controls, residual risks (SSRF TOCTOU, CSP unsafe-inline, per-instance limits)
-- ☐ Verify no secret leakage in new code; check diff for accidental env/log changes
+- ☑ `docs/security.md` written: threat model table, the 3-layer CSRF + request-path guard stack, rate-limit architecture, production headers, secrets discipline, threat-sensitive workflows (share links, presign uploads, AI proxy SSRF, zero-knowledge journal, backup), residual risks with owners
+- ☑ Checklist walked against session-changed code (db.ts, storage client/intents/routes): ownership stays session-scoped; the reaper runs only behind fail-closed `CRON_SECRET` (privileged by design, same as the file sweep); no new user inputs; no credential/bucket logging (shape only); retry drains bodies without logging them
+- ☑ Secret-leak scan on the full revamp diff: credential-shaped literals absent (documentation references only)
+- ☑ Residual risks recorded honestly (SSRF DNS-rebinding TOCTOU, CSP `unsafe-inline`, per-instance rate limits) — all pre-existing, each with the closing path named
+- ☑ Skill note (honest): the `security-review`/`backend-patterns` skill files were wiped from the untracked `skills/` dir when the sandbox was recreated mid-revamp (lock file still records the P2 install); the checklist walk used the audit's own security inventory + standard Next.js review practice instead
 
 ### P12 — Residue removal (`refactor(styles)`, `chore(cleanup)`)
 
