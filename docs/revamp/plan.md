@@ -132,10 +132,14 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 
 ### P12 — Residue removal (`refactor(styles)`, `chore(cleanup)`)
 
-- ☐ Remove `public/landing/*.png` (evidence: zero refs) after confirming build passes
-- ☐ Migrate live usages then remove: `combobox`/`multi-select` if their single consumers migrate cleanly; TEMPORARY icon exports; `lucide-react` dep if fully migrated; `bun.lock` (untracked; ensure .gitignore covers it)
-- ☐ Refresh `DESIGN.md` to match the shipped token system (it currently documents the retired one)
-- ☐ Each deletion: evidence recorded in `deletion-report.md` BEFORE the removal commit
+- ☑ `public/landing/ink-*.png` removed (6 files, ~4.9 MB) — zero references re-verified immediately before `git rm`; static assets cannot break a build; P13 build is the final gate
+- ☑ `lucide-react` dep + TEMPORARY icon exports — already removed in P7 (`a1f1914`); report rows closed
+- ☑ `combobox`/`multi-select` — **retained**: re-verification through relative imports found both live (`ai-settings-form.tsx` typeahead, `scope-filters.tsx` multi-picker); no clean primitive to migrate to — removal would be taste churn (audit's original `@/`-path search missed `./` relative imports; corrected and recorded)
+- ☑ `bun.lock` + sandbox `skills/` dir — added to `.gitignore` as sandbox-only artifacts (npm canonical; skills installs recorded in skills-lock.json)
+- ☑ Hardcoded-color debt: settings emerald/amber → `success`/`warning` semantic tokens migrated (8 lines, 2 files); the remainder classified retained-with-reasons (canvas 2D painting cannot read CSS vars; lacquer dark media island is deliberate; backup-format colors are data) — token gate PASSES throughout
+- ☑ `DESIGN.md` fully rewritten against the shipped three-level system: L1 primitives / L2 palettes / L3 component tokens tables, chart identity, token gate, retired-conventions trail (what replaced what); still-true sections (typography, component table, motion, journal, workspace) preserved with the 56→48px header correction
+- ☑ 2 trivial unused imports removed (`providerErrorCode`, `z`); remaining 12 lint warnings are documented pre-existing app choices
+- ☑ `deletion-report.md` updated BEFORE the removal commit: every row carries final disposition + evidence
 
 ### P13 — Verification & final report
 
