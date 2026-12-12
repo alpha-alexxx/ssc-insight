@@ -21,39 +21,18 @@ const planSource = studyPlanSchema.parse(planJson);
 const plan = buildLandingPlan(planSource.daily_targets, planSource.phases);
 const data = buildLandingSectionData(plan);
 
-test("the landing composes every requested registry mechanism below the unchanged hero", () => {
+test("the public landing composes the SSC fibre story and retains OAuth handling", () => {
   const page = source("src/components/landing/index.tsx");
-  const sections = source("src/components/landing/redesigned-sections.tsx");
-  assert.match(page, /<Hero /);
-  assert.match(page, /<RedesignedSections /);
-  assert.match(page, /<PrivacySection /);
-  assert.match(page, /<FaqSection /);
-  assert.match(page, /<CtaBanner\b/);
-  assert.match(page, /<LandingFooter /);
-  assert.ok(page.indexOf("<PrivacySection") < page.indexOf("<FaqSection"));
-  assert.ok(page.indexOf("<FaqSection") < page.indexOf("<CtaBanner"));
-  assert.ok(page.indexOf("<CtaBanner") < page.indexOf("<LandingFooter"));
-  assert.doesNotMatch(page, /LedgerFacts|FilmSection|Plate|Showcase/);
-  for (const component of [
-    "ShowcaseDeviceGallery",
-    "FeaturesLiveTabs",
-    "BentoLiveWidgets",
-    "FeaturesOrbit",
-    "StatsCounters",
-    "ComparisonVersus",
-    "ProofTiltedWall",
-    "DiamondGrid",
-    "NoiseField",
-  ]) {
-    assert.ok(sections.includes(`<${component}`), `missing ${component}`);
+  assert.match(page, /<FibreStory>/);
+  assert.match(page, /<FibreDashboard plan=\{LANDING_PLAN\}/);
+  assert.match(page, /<LandingError errorCode=\{errorCode\}/);
+  for (const id of ["top", "platform", "solution", "workspace"]) {
+    assert.ok(page.includes(`id="${id}"`));
   }
-  const footer = source("src/components/landing/footer.tsx");
-  assert.match(footer, /<FlutedFooter/);
-  assert.match(footer, /The paper-and-plan facts, kept as the small print/);
-  assert.equal(
-    source("src/components/landing/hero.tsx"),
-    readFileSync(new URL("../src/components/landing/hero.tsx", import.meta.url), "utf8"),
-  );
+  assert.match(page, /href="\/sign-up"/);
+  assert.match(page, /href="\/sign-in"/);
+  assert.match(source("src/app/page.tsx"), /if \(signedIn\) redirect\("\/dashboard"\)/);
+  assert.doesNotMatch(page, /<RedesignedSections|<Hero /);
 });
 
 test("the device tour is exactly phone, tablet and computer", () => {
