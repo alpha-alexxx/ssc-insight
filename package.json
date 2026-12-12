@@ -5,7 +5,6 @@
   "scripts": {
     "predev": "npm run check:env -- --warn-only",
     "dev": "next dev --hostname 0.0.0.0",
-    "preview:journal": "node scripts/journal-preview.mjs",
     "build": "prisma generate && npm run predev && next build",
     "start": "next start --hostname 0.0.0.0",
     "lint": "eslint .",
@@ -89,7 +88,6 @@
     "eslint-config-next": "^16.0.0",
     "husky": "9.1.7",
     "lint-staged": "17.7.0",
-    "playwright": "latest",
     "prettier": "3.10.2",
     "prisma": "7.10.1",
     "shadcn": "^4.23.1",
