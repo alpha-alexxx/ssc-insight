@@ -1,5 +1,35 @@
 # Design coverage
 
+## SSC fibre landing — 13 December 2026
+
+The user selected direct implementation on `page/landing`, adapted the supplied
+Ambrel Grid brief to SSC Insight, retained the current fonts and selected palette,
+and approved the four SSC copy moments. The homepage is the review surface. See
+[the implementation record](fibre-landing.md). This exception is scoped to the landing.
+
+Implemented and browser-verified locally: continuous fan/wall/brush/beam/hourglass/
+tube/iris story, reverse scroll, four text moments, synthetic dashboard, authentic
+sign-up/sign-in destinations, keyboard skip with focus transfer, pause/resume, theme
+updates, reduced motion, no JavaScript, unavailable WebGL2, and context loss/restoration.
+Auth route guards and OAuth error handling are preserved in source; live sign-in
+and private-data flows were not exercised.
+
+Observed sizes: 1440×900, 1440×810, 768×1024, 390×844 and 320×700. No document
+horizontal overflow; phone dashboard stays within the viewport and its body can
+scroll by keyboard if needed. Checked all six palettes in both color modes.
+The final axe audit found zero violations on the desktop light and phone dark
+dashboard; hero checks also found zero. Contrast involving the canvas and some
+ARIA checks were incomplete in the automated audit, so this is not a full
+accessibility certification. The WebGL renderer reported no GL errors.
+
+Local visual evidence: `output/fibre-landing/` (hero variants, story checkpoints,
+phone/tablet dashboards, reduced motion and no-JavaScript captures). These are
+review artifacts, not production assets. Typecheck, lint and production build
+passed. The full test suite reports eight unrelated failures in AI task contracts,
+the deleted MCP-check script and the Windows token-check launcher; landing and
+timing tests pass. Existing analytics-script CSP blocks and the missing favicon
+were observed outside the landing implementation. No deployment was performed.
+
 ## Task editor — 12 December 2026
 
 The user requested direct code changes instead of Figma. The selected scope keeps essential fields above Notes, Subtasks, and Resources tabs. It removes section descriptions, nested cards, and Save & add another. It adds tinted tabs, priority marks, subtask progress, and a named study resource. The dialog and calendar sheet share the form. Check create, edit, old links, errors, busy state, and the drawer form in the app. Browser verification is pending.

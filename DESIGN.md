@@ -291,19 +291,29 @@ Settings can retain its separate boxed code input; a shared wire contract does n
 Reset checks the code with the new password. Reset success offers sign-in rather than a false session.
 Afterglow resolves semantic colors before passing them to WebGL, which cannot parse CSS `var()`.
 
-The landing preserves its masthead, hero, and footer while its section composition follows current `redesigned-sections.tsx`.
-`buildLandingSectionData(LANDING_PLAN)` supplies serializable synthetic readings through real analytics and `totals()`.
-Keep the device gallery, four-scope live tabs, plan/trend/day/AI bento, orbit, counters, comparison, fictional scenarios, and real auth CTA links.
-Privacy uses Hairline Tabs; FAQ uses the installed accordion.
-The twelve scenario identities are explicitly fictional, never customer claims, ratings, or user counts.
-Product previews remain hook-free inline SVG. Never import Recharts into the public landing.
-Decorative AI Canvas backgrounds stay pointer-transparent and pause offscreen, while hidden, and under reduced motion.
-Deterministic hero beams/layers and counters retain their accessible final values and pause controls.
-The phone masthead keeps the theme and menu buttons reachable; auth links can move into its drawer.
-Do not restore the retired film or old landing auth dialog from historical product copy.
+The public landing uses the user-requested continuous WebGL2 fibre story on a
+fixed stage. `src/components/landing/index.tsx` composes the four SSC text moments
+and synthetic dashboard. See the [fibre landing record](docs/design/fibre-landing.md)
+for timing and responsive behavior. The older gallery, registry sections, hero
+and footer remain available but are no longer mounted on `/`; the inventory
+above describes those retained modules.
 
-`tests/landing-hero.test.ts`, `tests/landing-redesign.test.ts`, `tests/landing-fixtures.test.ts`, and `tests/plan-facts.test.ts` protect those contracts.
-Browser checks still need real keyboard, overflow, light/dark, and reduced-motion verification.
+Roboto/Poppins and the selected semantic palette remain authoritative. GPU
+colors resolve through computed CSS, then become linear emission. The renderer
+owns additive ribbons and two-level bloom; DOM text stays independently readable.
+Scores derive through `totals()` and analytics, the dashboard labels its data
+synthetic, and target gap is in marks. The plan uses the real built-in sample day.
+No Recharts, image/video asset, private-data request or dependency is added.
+
+One loop drives geometry and DOM motion. Inactive panels are inert; accessible
+headings stay stable while visual glyphs scramble. Pause, keyboard skip links,
+theme changes, context loss, hidden tabs and cleanup are handled. Reduced motion
+and no JavaScript use stacked content; missing WebGL keeps the text story usable.
+Auth links and the verified-session redirect stay intact.
+
+`tests/fibre-story.test.ts`, `tests/landing-redesign.test.ts`,
+`tests/landing-fixtures.test.ts`, and `tests/plan-facts.test.ts` protect timing
+and domain contracts. Record observed browser evidence in the coverage ledger.
 
 ## Retired conventions
 

@@ -3,9 +3,15 @@
 SSC Insight is a personal SSC CGL Tier 2 mock tracker. It helps an aspirant record results, understand performance over time, and decide what to practice next. The public `/` route explains the product and links to the sign-in surface: dedicated pages at /sign-in (Google, email + password, or a one-time emailed code — with the TOTP step when an account has two-factor on), /sign-up, and /forgot-password. Verified accounts redirect to `/dashboard`, greeted once by a sign-in toast.
 
 The landing uses synthetic product readings derived through real scoring and analytics.
-It contains a device gallery, analytical-scope tabs, plan/trend/day/AI tiles, counters, comparison, fictional study scenarios, privacy, and FAQ.
-Its calls to action link to the dedicated auth pages. Fictional scenarios never imply real customers, ratings, or user counts.
-See [the design system](DESIGN.md) for the current section composition and the retired film.
+The public homepage presents a fixed-stage fibre story: mocks become a connected
+workspace, then a next step, then a labelled sample dashboard. Scrolling plays
+the story in either direction; navigation and a skip link reach its text moments
+and preview directly. Reduced motion and JavaScript-free visits use stacked
+content. Missing WebGL keeps the text and dashboard usable. Sample scores and
+target gaps use the real scoring functions; no sample records enter an account.
+Its calls to action link to the dedicated auth pages. The sample workspace never
+implies real customers or guaranteed outcomes. See the [fibre landing record](docs/design/fibre-landing.md)
+for choreography and fallbacks and [the design system](DESIGN.md) for tokens.
 
 ## Audience and access
 
