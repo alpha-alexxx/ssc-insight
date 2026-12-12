@@ -10,7 +10,7 @@ update in the same commit.
 
 ```
 src/app/
-├── page.tsx                      # / — landing + sole sign-in surface
+├── page.tsx                      # / — public landing with links to auth pages
 ├── layout.tsx                    # root: fonts, theme, metadata template
 ├── not-found.tsx                 # global 404 (live search + popular links)
 ├── (workspace)/                  # auth-gated app shell (sidebar chrome)
@@ -26,7 +26,9 @@ src/app/
 └── maintenance/                  # public, paints with the DB down
 ```
 
-- 24 pages total: 18 workspace, 6 public.
+Read the current page tree and [route inventory](revamp/route-parity-matrix.md) for counts.
+Do not preserve a fixed count after adding or removing a route.
+
 - `(workspace)` is a route group — the parentheses keep it out of URLs.
 - Route-private components live in a colocated `_<segment>/` folder (e.g.
   `dashboard/_dashboard/`), never in the shared tree.
@@ -41,8 +43,10 @@ src/app/
 | `/api/cron/*`   | `CRON_SECRET` bearer, fail-closed 503 when unset                  |
 | `/api/health`   | public; `?deep=1` adds DB + storage checks                        |
 
-The sign-in surface is `/` and `/sign-in` (Neon Auth `LOGIN_URL`); both bounce
-signed-in users to `/dashboard`.
+`/` is the public landing, not an inline login form.
+`/sign-in`, `/sign-up`, and `/forgot-password` are the auth pages.
+The proxy uses `/sign-in` as `LOGIN_URL`; OAuth errors also return there.
+Signed-in visitors to the landing or auth pages redirect to `/dashboard`.
 
 ## Metadata
 
@@ -76,15 +80,17 @@ Declared in `next.config.ts` (`redirects()`), all pass query values through:
 | `/reset-password`       | `/forgot-password`  | 308                         |
 | `/home`                 | `/dashboard`        | 307                         |
 | `/plan`                 | `/plan/<today IST>` | server redirect in the page |
-| `/api/MCP` (any casing) | `/api/mcp`          | 308 via proxy rewrite       |
+| `/api/MCP` (any casing) | `/api/mcp`          | 308 via proxy redirect      |
 
 ## API surface
 
-72 handlers under `src/app/api/`, grouped by resource (attempts, tasks, plan,
-journal, trash, files/storage, AI, status, cron). Conventions:
+Handlers under `src/app/api/` cover attempts, tasks, plan,
+journal, Trash, storage, AI, status, and cron. Conventions:
 
-- `defineRoute` wraps session auth + input validation + uniform error shape;
-  only genuinely custom transports (AI streaming, the auth proxy, cron) hand-roll.
+- `defineRoute` wraps session auth, origin checks, limits, and uniform errors.
+  Raw streaming/file responses can still use the wrapper; inspect each reviewed transport exception.
+- Public session classification does not imply no authentication. MCP resolves its bearer token after the proxy.
+- Keep the authoritative [API-status catalogue](../src/lib/status/api-catalog.ts) synchronized with exported methods.
 - Public endpoints are the exception and must say so in the matrix: `health`,
   `public/share/[token]`, the auth proxy, and the 404 catch-all.
 
@@ -106,3 +112,84 @@ reminders). Rationale and constraints: [ADR-001](adr/001-turbopack-bundler.md).
 
 Adding or moving a route? Update the parity matrix in the same commit and keep
 these three invariants true.
+
+## Shared route composition
+
+Keep workspace pages as Server Components. They authenticate, prefetch, then render a route-local component.
+Do not restore a single pathname-based client orchestrator.
+Private components live beside the route under `_<segment>/`; move them to `src/components/shared/` when a second route uses them.
+`tests/colocation.test.ts` checks this import boundary.
+
+`(workspace)/layout.tsx` owns authentication and persistent providers.
+Keep query, exam-scope, toast, AI workspace, and upload providers in that lifetime, not inside individual pages.
+`WorkspaceChrome` owns shared shell, command palette, shortcuts, and global attempt details, not every route's content.
+The only AI conversation surface is `/ask`; sidebar and command actions navigate there.
+
+`prefetchInto()` in `src/lib/rsc/prefetch.ts` never throws, stores a rejection, or writes undefined.
+Use `safely()` for pre-page reads that can fail.
+Pages and client hooks use the same query factories, never parallel hand-written keys.
+Page reads call shared server services directly, not loopback HTTP requests.
+The API handler uses the same service so owner, scope, and Trash predicates cannot drift.
+
+Loading states mirror real route geometry. Error files wrap the shared `RouteError` and use this Next version's `retry` callback.
+Read the bundled Next.js page before changing a framework boundary.
+The global page 404 remains distinct from the JSON API catch-all.
+
+## URL and navigation state
+
+`src/components/shared/use-filters-state.ts` and `src/lib/filters-url.ts` mirror analytical filters with `history.replaceState`.
+Do not trigger an RSC navigation for each search keystroke.
+Compare additionally stores at most four selected IDs in its own `ids` parameter.
+Skip this generic mirror on Add, Calendar, Plan, My Tasks, and Settings so it cannot remove their parameters.
+Use each feature's own URL parser there.
+`safeWorkspaceReturnTo` validates return addresses; never accept arbitrary external destinations.
+
+Cross-route quick-add uses request/consume counters in the UI store, not user text in a query string.
+The reviewed mock handoff uses device storage with a 30-minute TTL; `/add` consumes it after the form merges it.
+Do not put draft content in navigation history or access logs.
+Date-bearing sidebar links resolve at render time so today's IST date does not freeze at module load.
+
+## Workspace shell and Settings
+
+`app-shell.tsx` owns the frame; `workspace-sidebar.tsx` composes the existing panel.
+Keep the custom composition rather than reintroduce the reverted registry Sidebar without a product decision.
+The desktop panel folds between 15rem and a 3.5rem icon rail.
+`sidebar_state` stores whether it is open; the server layout uses it for the first paint.
+Legacy collapsed/width cookie forms still parse; a toggle rewrites the current boolean form.
+Phones host the same navigation and account footer in a left Sheet.
+Use the existing mobile detection so hidden desktop controls do not add phone tab stops.
+
+- Navigation uses Next links and `NAV_GROUPS`; search stays in the header and command palette, not a duplicate sidebar row.
+- Keep the accent Log a mock action, Today badge, and subordinate Custom schedules row.
+- `LiquidNav` owns the decorative active background; a row must not add a competing active fill.
+- Settings and Trash remain in the footer with the account menu and confirmed sign-out.
+- `SidebarUserMenu` owns account identity. Do not gate it with OAuth-availability or `authEnabled` props.
+- The header has navigation, the breadcrumb, search, exam scope, and theme controls, not duplicate identity or Ask buttons.
+- Do not add edge resize, hover peek, swipe activation, or a new sidebar shortcut without a product request.
+
+The header has one breadcrumb landmark: Workspace, then the current page with `aria-current`.
+Its root link and separator hide together on phones.
+Keep `min-w-0 flex-1`, a nonwrapping list, and per-item truncation.
+Inline-size containment can otherwise collapse intrinsic sizing and stack the crumbs.
+A title attribute retains the full truncated page name. Do not add a second breadcrumb strip.
+Check header overflow at 375, 768, and 1024 px after control changes.
+
+Settings sections are defined in `_settings/sections.ts`, including Connections.
+Render only the active selection and mirror it through `?section=`.
+Draft panels register `{ isDirty, reset, save }` in state through the shared settings guard.
+The root save bar and discard dialog drive the active panel; register unload protection while dirty.
+Use react-hook-form and the shared Zod schemas rather than independent validation.
+
+- Exam enablement is a staged scope write; disabling an active tier must select a valid remaining scope.
+- Targets use server-resolved ceilings and one form with tier/default/percentile fields.
+- Batched Save and row Save preserve their distinct scopes; inherit/clear remain explicit target edits.
+- Reminders are in-app only: no push, email, service worker, or closed-tab delivery.
+- AI connection tests use the real endpoint and do not save a draft. Keys stay write-only except deliberate local reveal.
+- Security actions and dialogs are instant provider operations, not tracker-setting drafts.
+- Connections uses the session token-management routes described in [MCP](mcp.md).
+- Data/backup uses the reviewed import and Replace safeguards in [backup and recovery](backup-and-recovery.md).
+- About describes the active catalog tier and source notice, not a fixed CGL constant.
+
+`/api/exams` supplies catalog, scope, targets, resolved values, and peers through one query family.
+Do not add a separate tracker settings cache that can disagree with it.
+Auth session queries are a different provider resource, not a duplicate exam/settings payload.

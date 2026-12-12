@@ -9,3 +9,25 @@ The user explicitly requested browser-use instead of Figma because the Figma bri
 The journal implementation must reuse the existing workspace sidebar. Hairline UI is the first choice for controls; create custom Tailwind components only where no suitable Hairline component exists. Preserve current semantic theme tokens and typography.
 
 Record route/state coverage in `docs/design/coverage.md`. Keep `AGENTS.md` and `CLAUDE.md` consistent, and distinguish prototype-ready, approved, implemented, and browser-verified states.
+
+## Recorded revamp exception — 10 December 2026
+
+The user ordered the comprehensive revamp with browser verification.
+For that recorded scope, browser review replaces the unavailable Figma bridge.
+See section 9 of [the engineering playbook](engineering-playbook.md) and the [coverage ledger](design/coverage.md).
+This exception does not approve future unrelated screens or turn functional-plan approval into screen approval.
+
+## Shared constraints
+
+- Copy, spacing, colors, controls, and loading states are visible changes and follow this approval process.
+- Backend-only work and fixes that preserve the visible interface can proceed without a new screen design.
+- Use one shared component system across all six palettes and both color modes. Do not duplicate a library for each palette.
+- Use synthetic data in designs. Do not expose account content to a design tool.
+- Record the approved scope, revision, implementation reference, and comparison evidence.
+- When an affected design changes, return that scope to review.
+- Figma node mappings belong under `docs/design/figma/` when Figma is the review surface.
+- No automatic design-to-production synchronization is configured.
+- Local MCP access does not remove Figma capability or plan limits.
+- The earlier Terracotta-only fallback applied to constrained Figma exploration, not removal of the shipped theme system.
+- Reuse Hairline and shadcn controls. The app's icon facade and semantic tokens remain authoritative.
+- Verify the integrated controls in the browser with keyboard input, phone layouts, light/dark, and reduced motion.

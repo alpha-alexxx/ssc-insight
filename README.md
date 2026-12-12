@@ -64,7 +64,7 @@ The database is **PostgreSQL on Neon**, accessed exclusively through Prisma and 
 - **Auth Schema**: Managed entirely by Neon. Application migrations never touch the Auth schema.
 
 > [!WARNING]
-> The private-account migration assigns existing shared mocks to a verified admin identity. Firebase records remain untouched and are not copied automatically. Legacy JSON backups (v1–v4) remain importable; new exports use format v5.
+> The private-account migration preserves account ownership boundaries. Firebase records remain untouched and are not copied automatically. Formats 1–7 remain importable; new exports use format 8. See [backup and recovery](docs/backup-and-recovery.md).
 
 ---
 
@@ -325,20 +325,20 @@ The phrase is matched **exactly, capitals included**: `I confirm`, `i confirm` a
 
 ## 💾 Backup & Account Transfer
 
-- **JSON Backup (v5)**: Portable, restorable file containing all mocks, results, settings, custom exams, and planner work. Contains **no** email, `userId`, or auth credentials.
+- **JSON Backup (v8)**: A portable file with mocks, results, settings, custom exams, and planner work. Journal export is optional; import has a separate opt-in. Ordinary journal fields become readable JSON, while letters remain encrypted envelopes. The file excludes email, owner IDs, credentials, cloud files, AI usage, and device-local conversations. See [backup and recovery](docs/backup-and-recovery.md).
 - **CSV**: Read-only per-subject export for spreadsheets (cannot be imported).
 - **Import Modes**:
   - _Merge_: Preserves existing records, skips exact duplicates.
   - _Replace_: Deletes all current mocks and mirrors the backup (requires explicit safety-backup download and confirmation).
-- **Limits**: 4 MB (≈10,000 attempts) to stay within deployment request-body limits.
+- **Limits**: A 4 MB transport cap and a separate 10,000-attempt schema cap. Planner and journal restore merge without deleting existing work, including in tracker Replace mode.
 
 ---
 
 ## ⚙️ Client Data Layer
 
 - **TanStack Query**: All server state goes through a single in-memory cache per session (nothing persisted to storage). `stale-while-revalidate` headers remain for non-app consumers, but the client always fetches `no-store` at the HTTP layer.
-- **Zustand**: A small store (`src/stores/ui-store.ts`) carries only global UI state (⌘K palette, AI drawer, planner date, quick-add handoff).
-- **Architecture**: Query keys and caching policies live in `src/lib/queries/` (see `AGENTS.md`).
+- **Zustand**: `src/stores/ui-store.ts` carries command visibility, planner date, quick-add counters, and the open attempt ID. Ask has no global drawer state.
+- **Architecture**: Query keys and cache options live in `src/lib/queries/`. See [the engineering playbook](docs/engineering-playbook.md). The reviewed mock draft uses device-local handoff storage, not Zustand or a URL.
 
 ---
 
@@ -352,7 +352,7 @@ Routes retain `{data}` / `{error: {code, message}}` response envelopes, validati
 | `/api/mock-attempts/:id`   | GET, PUT, DELETE  | Inspect; edit; confirmed deletion                                                   |
 | `/api/analytics`           |        GET        | Scope projection, radar profile, target snapshots                                   |
 | `/api/settings`            |  GET, PUT, PATCH  | Workspace scope and target edits                                                    |
-| `/api/backup`              |     GET, POST     | GET v5 JSON/CSV; POST merge/replace preview and commit                              |
+| `/api/backup`              |     GET, POST     | GET v8 JSON/CSV; POST merge/replace preview and commit                              |
 | `/api/todos`               |     GET, POST     | Paginated/filterable personal todos; create dated todo                              |
 | `/api/todos/:id`           |   PATCH, DELETE   | Version-checked edits, completion, or soft deletion                                 |
 | `/api/ai/coach`            |       POST        | Structured coach insight from aggregate context                                     |
@@ -415,16 +415,23 @@ node tools/ui-check.mjs --width 390 --height 844
 
 ## 📚 Project Documentation
 
-| Doc                            | What it covers                                                           |
-| ------------------------------ | ------------------------------------------------------------------------ |
-| `DESIGN.md`                    | The design system: token levels, palettes, chart identity, motion policy |
-| `docs/engineering-playbook.md` | Conventions, naming rules, workflow, server/client boundaries            |
-| `docs/routing.md`              | Page tree, protection model, metadata, redirects, API surface            |
-| `docs/data-and-storage.md`     | The database + B2 storage: adapters, migrations, runbooks, reaper        |
-| `docs/security.md`             | Threat model, layered controls, residual risks                           |
-| `docs/adr/`                    | Architecture decision records (Turbopack, tokens, storage, icons, …)     |
-| `CONTRIBUTING.md`              | How to contribute: setup, commits, checks                                |
-| `docs/revamp/`                 | The 2026-12 revamp audit trail: plan, matrices, deletion report          |
+| Doc                                                    | What it covers                                                           |
+| ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `DESIGN.md`                                            | The design system: token levels, palettes, chart identity, motion policy |
+| `docs/engineering-playbook.md`                         | Conventions, naming rules, workflow, server/client boundaries            |
+| `docs/routing.md`                                      | Page tree, protection model, metadata, redirects, API surface            |
+| `docs/data-and-storage.md`                             | The database + B2 storage: adapters, migrations, runbooks, reaper        |
+| `docs/security.md`                                     | Threat model, layered controls, residual risks                           |
+| `docs/adr/`                                            | Architecture decision records (Turbopack, tokens, storage, icons, …)     |
+| [Tracker and analytics](docs/tracker-and-analytics.md) | Exam patterns, targets, scoring, projections, and dates                  |
+| [Study planner](docs/study-planner.md)                 | Built-in plan, personal tasks, schedules, and calendar                   |
+| [AI](docs/ai.md)                                       | Provider protocols, privacy, quotas, streaming, and Ask                  |
+| [Journal](docs/journal.md)                             | Collections, encryption, check-ins, questions, and letters               |
+| [MCP](docs/mcp.md)                                     | Token scopes, tools, payload-bound confirmation, and smoke checks        |
+| [Backup and recovery](docs/backup-and-recovery.md)     | Formats, opt-ins, transfer, Trash, and cleanup                           |
+| [Diagnostics](docs/diagnostics.md)                     | Error capture, API catalogue, safe probes, and history                   |
+| `CONTRIBUTING.md`                                      | How to contribute: setup, commits, checks                                |
+| `docs/revamp/`                                         | The 2026-12 revamp audit trail: plan, matrices, deletion report          |
 
 ---
 

@@ -7,15 +7,15 @@ risks remain open on purpose or by platform constraint. Companion pages:
 
 ## Model
 
-| Attacker                   | What stops them                                                                                                 |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Another user (IDOR)        | Ownership always from the session, never client ids; every query scoped by `userId` at the repository layer     |
-| A malicious website (CSRF) | 3 layers: proxy origin gate → `defineRoute` same-origin check → `readBody` re-check                             |
-| The public internet        | Workspace pages 401 → `/sign-in`; API handlers session-gated (exceptions listed in the route matrix)            |
-| Anyone with a bucket URL   | Private bucket; only short-lived signed URLs, minutes not hours; random UUID keys, no names in keys             |
-| Anyone with a share link   | Unguessable random token, optional expiry; read-only bytes, never write; revoked by row delete                  |
-| Bucket/DB credential theft | App keys are bucket-scoped, not account-wide; secrets never logged (log shape, never values)                    |
-| The AI provider / app host | AI credentials AES-256-GCM encrypted at rest; the journal is zero-knowledge (HKDF + AAD), excluded from exports |
+| Attacker                   | What stops them                                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Another user (IDOR)        | Ownership always from the session, never client ids; every query scoped by `userId` at the repository layer               |
+| A malicious website (CSRF) | 3 layers: proxy origin gate → `defineRoute` same-origin check → `readBody` re-check                                       |
+| The public internet        | Workspace pages 401 → `/sign-in`; API handlers session-gated (exceptions listed in the route matrix)                      |
+| Anyone with a bucket URL   | Private bucket; only short-lived signed URLs, minutes not hours; random UUID keys, no names in keys                       |
+| Anyone with a share link   | Unguessable random token, optional expiry; read-only bytes, never write; revoked by row delete                            |
+| Bucket/DB credential theft | App keys are bucket-scoped, not account-wide; secrets never logged (log shape, never values)                              |
+| Database-only disclosure   | AI credentials and journal content use AES-256-GCM. The application holds the keys; journal exports are explicit opt-ins. |
 
 ## The request path (layered controls)
 
@@ -27,7 +27,7 @@ client
        ├─ CSRF layer 1: /api/* with a cross-origin Origin → 403
        └─ Neon Auth middleware for private pages
   └─ defineRoute() (~60 API handlers)
-       ├─ CSRF layer 2: same-origin check on every mutation
+       ├─ CSRF layer 2: same-origin check on every method
        ├─ session resolve (401 / 503 fail-closed on auth outage)
        ├─ rate limit (layer below) + x-request-id + Server-Timing
        └─ normalized error envelope (Zod→400, P2025→404, P2002/P2003→409, else 503)
@@ -35,8 +35,9 @@ client
        └─ CSRF layer 3: readBody re-checks Origin before parsing a body
 ```
 
-- 5 streaming AI routes hand-roll the same pattern (streaming cannot use the
-  JSON envelope); they are the reviewed exception, not a bypass.
+- The wrapper lives in `src/lib/route-handler.ts`; `src/lib/api.ts` supplies response/body/error helpers.
+- Streaming and custom transports preserve the same auth and origin boundaries. A stream can return a raw `Response` from the wrapper.
+- Read the current route and catalogue before declaring an exception; do not copy an old exception count.
 - `/api/cron/*` authenticates with `CRON_SECRET` (constant-time compare) and
   **fails closed** (503) when the secret is unset.
 - `/api/health` is public; `?deep=1` adds DB + storage probes and an env
@@ -47,10 +48,17 @@ client
 Two layers with a breaker and a daily budget
 (`src/lib/rate-limit*.ts`, tested in `tests/rate-limit-*.test.ts`):
 
-1. **Upstash Redis** (distributed) when `UPSTASH_*` is configured.
-2. **In-memory per-instance** fallback, with a breaker that opens when Redis
-   is configured but unreachable, and a per-instance daily budget so a
-   hot-restart loop cannot mint fresh budgets.
+1. L1 is an in-memory token bucket per instance.
+2. L2 is an Upstash sliding window with cross-instance authority when configured.
+
+Reads use L1 only. Writes cost five against the shared 300/minute L2 window.
+The AI class has a separate budget: a deployment key gets ten generations/minute; personal keys bypass both AI layers.
+A drained L1 bucket can consult L2, because one instance's denial does not prove cross-instance abuse.
+When L2 is absent, over budget, or in an open circuit, keep the L1 verdict. Degraded mode never means unconditional allow.
+Consecutive denials increase `Retry-After` exponentially to 120 seconds; an allow resets the escalation.
+`rate-limit-budget.ts` caps instance-local consulted commands per IST day at soft 8,000 / hard 9,500.
+`rate-limit-breaker.ts` opens after three failures for 60 seconds. A Redis error must not throw into the request.
+Do not add a second limiter. Preserve the 429 body and `X-RateLimit-*` / `Retry-After` headers.
 
 Known limitation (below): without Upstash the limits are per-instance, which
 under-counts on multi-instance deploys.
@@ -83,8 +91,7 @@ does not. Known limitation (below): production keeps `'unsafe-inline'` in
   code, never headers, keys or signed URLs; AI errors are fingerprinted.
 - The client bundle never sees server env: `server-only` guards the db
   client, storage client, AI credential store.
-- No secret has ever been committed — verified by scanning the revamp diff
-  for credential-shaped literals (documentation references only).
+- Review each changed and staged file for secrets. A past diff scan is not proof about the repository's full history.
 
 ## Threat-sensitive workflows
 
@@ -104,14 +111,17 @@ URL is minted, not after the bytes land.
 **AI proxy**: user-supplied provider endpoints pass SSRF guards
 (`src/lib/ai/ssrf*.ts` — protocol/host allowlists, IP-range denials for
 private networks, tests in `tests/ai-ssrf.test.ts`); stored provider API keys
-are AES-256-GCM encrypted per account; prompts are checked
-(`tests/ai-prompt-security.test.ts`) and the model catalog is fixed.
+use AES-256-GCM encryption. Protocol and endpoint selection are explicit.
+Model discovery and manual model IDs follow the selected provider contract.
+See [AI](ai.md) for prompt boundaries, context limits, and the DNS-rebinding residual risk.
 
-**Journal**: zero-knowledge — content encrypted with a per-account key
-derived via HKDF, AAD-bound, never present in backups/exports.
+**Journal**: AES-256-GCM account encryption with HKDF purpose separation and authenticated identity/date bindings.
+The application holds the keys; database-only disclosure is the protection boundary.
+Do not expose content to search, MCP, coach context, or diagnostics. See [journal](journal.md).
 
-**Backup/export**: session-authenticated; JSON preview before import; journal
-excluded by design.
+**Backup/export**: session authentication and a preview precede import.
+Journal export and import have separate opt-ins. Ordinary entries become readable JSON; letters remain encrypted.
+See [backup and recovery](backup-and-recovery.md).
 
 ## Residual risks (accepted, with reasons)
 
@@ -133,3 +143,52 @@ npm test                   # includes ai-ssrf, ai-credential-safety, ai-prompt-s
                            # rate-limit-*, session-guard, storage-intents, ownership tests
 curl localhost:3000/api/health?deep=1   # live DB + storage + env verdict
 ```
+
+## Session and account invariants
+
+Ownership comes from `requireUser()`, never a body, query, tool argument, or backup field.
+Missing and foreign IDs return the same 404.
+Never write the managed `neon_auth` schema, store passwords in app tables, or add owner reassignment.
+Each account has its own workspace. Transfer uses a reviewed backup, not a server-side identity change.
+
+`src/components/private-workspace.tsx` rechecks on focus, visibility, page show, and every 60 seconds.
+A recheck stays silent while the existing workspace remains visible.
+Only failed verification removes private UI; a transient network failure does not prove sign-out.
+The authoritative server check remains separate from client `useSession()`.
+
+Route handlers authenticate independently from page middleware.
+Personalized responses default to `private, no-store`; do not introduce shared caching for account data.
+`isSameOrigin` in `origin-core.ts` denies a cross-origin Origin on every method.
+Missing Origin permits non-browser clients that satisfy the route's other guards.
+Every API response carries `Vary: Origin`; no CORS Allow header grants a third-party browser access.
+This does not prohibit token-authenticated non-browser MCP clients.
+
+## Auth pages and provider wire
+
+`/sign-in`, `/sign-up`, and `/forgot-password` are public auth pages.
+`/` contains links to them, not the retired auth dialog.
+Signed-in visitors redirect to the dashboard. Session failures use `/sign-in?error=…`.
+`OAUTH_ERROR_PATH` in `src/lib/auth/sign-in.ts` is `/sign-in`.
+Keep OAuth start in `startGoogleSignIn()` and error-code toast/query removal in the shared announcer.
+Success uses `/dashboard?welcome=1`, with the one-time workspace toast and query cleanup.
+
+`src/lib/auth/email-client.ts` owns the better-auth wire contract through `/api/auth/*`.
+It covers password auth, emailed OTP, TOTP second factor, and sessions.
+The Neon SDK includes email OTP but not the two-factor client; the latter uses reviewed same-origin fetches.
+`signInEmail` returns signed-in or two-factor-required state, not an exception for normal control flow.
+The current form waits for success/Afterglow, then uses its router redirect; do not reintroduce a conflicting older redirect recipe.
+
+Password resets use `/email-otp/request-password-reset` and `/email-otp/reset-password`.
+This also creates a first password for a Google-only account through the provider's reset contract.
+Session revocation after reset is provider-managed; Settings rechecks and redirects if the session ends.
+Never simulate an enabled method: map provider 404/NOT_FOUND to the honest unavailable-method error.
+Do not add build flags that hide methods or gate sign-out for an already-authenticated account.
+The hosted provider controls method availability.
+
+## Diagnostic and secret boundaries
+
+`src/lib/env-core.ts` is the env contract and `src/lib/env.ts` is the sanctioned runtime reader for new code.
+Keep `.env.example` and env tests synchronized; the health verdict exposes names, never values.
+Some legacy modules still pass `process.env` to parsers; their presence does not authorize new direct reads.
+Do not repair unrelated source in a documentation change.
+See [AI](ai.md) for write-only keys and [diagnostics](diagnostics.md) for best-effort error capture.
