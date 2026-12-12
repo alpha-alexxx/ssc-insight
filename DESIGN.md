@@ -202,10 +202,10 @@ Filled in per layer as migration proceeds. Format: `component | source
 | Dashboard performance preview  | Hairline + Hyperblur chart grammar | `src/components/performance-preview.tsx`                                                                                             | One trend, one caption, and a ruled readings row (average / accuracy / target gap) instead of a second KPI band; values come from `headlineMetrics`/`sparklinePoints`                                                                                            |
 | Performance evidence charts    | Hyperblur grammar                  | `src/app/(workspace)/performance/_performance/{trend,radar,distribution,attempt-breakdown,subject-deep-dive}-panel.tsx`, `panel.tsx` | Plain muted glyphs in panel heads; the trend names its measure and carries the latest and target readings beside the dashed target line; all derivations stay in `lib/performance-metrics`                                                                       |
 | Storage masthead               | Custom                             | `src/app/(workspace)/storage/_storage/storage-masthead.tsx`                                                                          | The page's one `h1`, a meta line carrying the live connection pill and library counts, and the Overview / All files / Recent switch; no eyebrow above the heading                                                                                                |
-| Storage ledger                 | Custom + `NumberRoll`/`Badge`      | `src/app/(workspace)/storage/_storage/storage-ledger.tsx`                                                                            | Percentage ring (`role="meter"`, readable value), used/quota, the file cap as a small second meter, Trash, and a stacked split by category drawn **against the quota** so it agrees with the ring; thresholds use `--primary` → `--warning` → `--destructive`    |
+| Storage usage popover          | Custom + NumberRoll/Badge          | `src/app/(workspace)/storage/_storage/storage-meter-card.tsx`                                                                        | The header owns the real quota ring, category split, file cap, and Empty Trash action; no second overview ledger.                                                                                                                                                |
 | Storage category tiles         | Custom (chart-hue washes)          | `src/app/(workspace)/storage/_storage/storage-categories.tsx`                                                                        | Five filter buttons with `aria-pressed`; each wash is `color-mix(--chart-N 14%, --card)` via `kind-tint.ts`, so all six palettes and dark mode re-hue without a fixed pastel                                                                                     |
-| Storage recent strip           | Custom + `FileCard`                | `src/app/(workspace)/storage/_storage/storage-recent.tsx`                                                                            | Six newest library-wide, read-only tiles; opens the file, never selects it                                                                                                                                                                                       |
-| Storage file card / kind glyph | Custom + `GrainReveal`             | `src/components/shared/files/file-card.tsx`                                                                                          | Shared by `/storage` and the picker: real thumbnail for images, a bucket-hued glyph + extension for everything else; checkbox and share/rename appear on hover/focus, and stay visible on touch                                                                  |
+| Storage recent files           | Shared CloudFileManager + FileCard | `src/app/(workspace)/storage/_storage/storage-recent.tsx`                                                                            | Six newest files, with the same selection, menus, bulk actions, and Undo as the listing.                                                                                                                                                                         |
+| Storage file card / kind glyph | Custom + next/image                | `src/components/shared/files/file-card.tsx`                                                                                          | Quality-40 thumbnails; the original signed image remains the full preview. Selection stays visible on touch.                                                                                                                                                     |
 | Storage folder section         | Custom                             | `src/components/shared/files/folder-section.tsx`                                                                                     | One folder grid + New-folder tile + rename/delete/move dialogs for both the overview and the manager; drag/nest/drop preserved, actions always visible on touch, breadcrumb root "Library"                                                                       |
 
 Icons: **one facade** (`src/components/icon.tsx`) over `@animateicons/react`
@@ -246,6 +246,64 @@ All dialogs share the composed `dialog.tsx` shell: a bottom sheet with a grab ha
 Settings Data & backup separates Export and Import. Import has one drop zone/file chooser, followed by the reviewed changes and existing Replace safeguards; planner-only and opted-in journal-only imports remain actionable. Loading states mirror each route's actual content geometry, including initial client fetches. Skeleton defaults can be overridden by sizing utilities. Auth and plan-day fallbacks share their respective geometry; the public landing fallback is scoped inside its page with Suspense.
 
 ---
+
+## Feature-specific interaction contracts
+
+Read the relevant page before a visible feature change:
+
+- [Tracker and analytics](docs/tracker-and-analytics.md): score meaning, axes, targets, outcome cards, and dates.
+- [Study planner](docs/study-planner.md): work tree, calendar layers, date drawers, and task/schedule editors.
+- [AI](docs/ai.md): one composer, run state, transcript, context panel, and device-local history.
+- [Data and storage](docs/data-and-storage.md): shared file manager, selection, thumbnails, upload queue, and meter.
+- [Journal](docs/journal.md): document lifetime, check-ins, letters, and save conflicts.
+- [Routing](docs/routing.md): shell, breadcrumb, Settings guard, and persistent providers.
+
+### Current system and retired root rules
+
+The current source and this document supersede the old root instructions about square-only panels, serif fonts, `data-style`, and brand-colored `--accent`.
+Use the six `data-theme` palettes, Roboto/Poppins, semantic `--primary`, neutral hover `--accent`, and component radius tokens.
+The `font-serif` utility is a legacy name for the heading face; it does not authorize a new serif font.
+Do not restore an old global theme crossfade or `data-palette`/style axis because a historical note mentions it.
+
+- Keep subject colors fixed across palettes, with light/dark tuning only.
+- Keep geometry in component tokens, not duplicate per-palette component libraries.
+- Keep phone touch overrides after the base density definitions. New overrides must not reduce the 44 px target floor.
+- Keep 16 px form text on phones, including portaled controls, to prevent iOS focus zoom.
+- Preserve `.tap-target` and `.action-row` behavior where used; check the actual stylesheet before reuse.
+- Old `.metric-strip`/680 px container rules are historical. Check current source before using a removed utility.
+- Measure responsive content within the available width beside the sidebar, not the viewport alone.
+- Do not animate charts on data changes. Entrance draw-ins respect reduced motion.
+- `Swap` uses a 4 px entrance without exit or height animation so a tall panel does not collapse the scroll position.
+- Use `src/lib/motion.ts` for shared easing/duration presets. Do not add an unrelated global animation utility.
+- Sheets/tooltips use installed primitive styles and local state rules; do not assume `tw-animate-css` exists.
+- Legends, measured labels, and accessible data tables must remain visible or reachable.
+
+### Auth and landing compositions
+
+Dedicated auth pages use the adapted split brand/task stage and shared auth primitives.
+Keep the brand plates derived from synthetic landing analytics, not invented user readings.
+The rotating brand content pauses on hover/focus and stays silent to assistive technology.
+Mouse tilt, spotlight, frame, and success effects freeze or become immediate under reduced motion.
+The password toggle keeps its accessible pressed state.
+The OTP rail uses one native input for paste/autofill and parent-owned status/error state.
+Do not claim verification before the wire answers or add a Text/Call switch for an email/authenticator provider.
+Settings can retain its separate boxed code input; a shared wire contract does not force identical controls.
+Reset checks the code with the new password. Reset success offers sign-in rather than a false session.
+Afterglow resolves semantic colors before passing them to WebGL, which cannot parse CSS `var()`.
+
+The landing preserves its masthead, hero, and footer while its section composition follows current `redesigned-sections.tsx`.
+`buildLandingSectionData(LANDING_PLAN)` supplies serializable synthetic readings through real analytics and `totals()`.
+Keep the device gallery, four-scope live tabs, plan/trend/day/AI bento, orbit, counters, comparison, fictional scenarios, and real auth CTA links.
+Privacy uses Hairline Tabs; FAQ uses the installed accordion.
+The twelve scenario identities are explicitly fictional, never customer claims, ratings, or user counts.
+Product previews remain hook-free inline SVG. Never import Recharts into the public landing.
+Decorative AI Canvas backgrounds stay pointer-transparent and pause offscreen, while hidden, and under reduced motion.
+Deterministic hero beams/layers and counters retain their accessible final values and pause controls.
+The phone masthead keeps the theme and menu buttons reachable; auth links can move into its drawer.
+Do not restore the retired film or old landing auth dialog from historical product copy.
+
+`tests/landing-hero.test.ts`, `tests/landing-redesign.test.ts`, `tests/landing-fixtures.test.ts`, and `tests/plan-facts.test.ts` protect those contracts.
+Browser checks still need real keyboard, overflow, light/dark, and reduced-motion verification.
 
 ## Retired conventions
 

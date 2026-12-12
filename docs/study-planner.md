@@ -1,0 +1,146 @@
+# Study planner and personal tasks
+
+The built-in plan, personal tasks, custom schedules, and tracker attempts are separate record kinds.
+They can share a calendar or control without sharing a store.
+See [tracker and analytics](tracker-and-analytics.md) for attempt dates and scoring.
+
+## Built-in plan
+
+`src/data/study-plan.json` is static source data, validated by `src/lib/plan/schema.ts`.
+Its header declares 273 tests, but the actual rows contain 262. Derive counts from rows, never the header.
+Completions must not rewrite this schedule or create duplicate schedule rows.
+
+- `src/lib/plan/plan.ts` is the server-only reader.
+- `src/lib/plan/view-model.ts` is the client-safe view and date layer.
+- Reuse `planProgressStats`, `nextRecommendedAction`, `upcomingMocks`, `nextMockDay`, `monthGridDays`, and `revisionQueue`.
+- `src/lib/plan/progress.ts` merges source rows with progress and owns mutations.
+- `PlanTaskProgress` uses deterministic `d{day}:{taskIndex}` keys. `PlanDayProgress` uses the plan day number.
+- `GET /api/plan` returns the merged view. `POST /api/plan/progress` validates task, checklist, revision, or notes writes.
+- Plan scores, wrong counts, and skipped counts remain distinct from tracker `MockAttempt` results.
+- Revision completion is manual. A logged attempt never completes or moves scheduled work.
+
+`usePlanData` reads the merged plan; todo queries use the TanStack cache, not a separate Map cache.
+The dashboard keeps today's assignments separate from the selected personal-task date and the calendar selection.
+Its overdue preview excludes the selected personal date.
+The day workspace and dashboard do not include custom schedule rows.
+
+## Day and week workspaces
+
+- `/plan` redirects to today's IST `/plan/<date>`.
+- `/plan/[date]` renders route-private code under `_plan/`.
+- `/plan/week/[date]` renders the seven-day schedule under `_plan-week/`.
+- Next.js already decodes the pathname. A second `decodeURIComponent` can throw on a stray percent sign.
+
+The day view composes its masthead, work tree, habits/revision, notes, logged attempts, and context cards.
+`day/work-blocks.tsx` builds nodes; `day/work-tree.tsx` renders the Hyperblur branched-menu adaptation.
+Keep connector motion reduced-motion aware, roving `tabIndex`, `aria-checked`, and the role's `aria-selected` state.
+Plan assignments expose completion and revision passes; personal tasks expose status and subtasks.
+
+Reuse `dayWorkItems`, `subtaskCounts`, and `subtaskWrite` in the view model.
+A subtask write must include the parent's `status`.
+Without it, `completionState()` can reduce an in-progress task to `todo`.
+The shared masonry grid serves context cards and variable-height attempt cards.
+
+## Unified calendar
+
+`src/lib/plan/calendar-entries.ts` is the single derived calendar index.
+`CALENDAR_LAYERS` is `plan`, `plans`, `tasks`, and `mocks`.
+
+| Layer   | Source                                | Distinction                   |
+| ------- | ------------------------------------- | ----------------------------- |
+| `plan`  | Built-in tasks and day-level revision | Tinted rows and a solid rule. |
+| `plans` | User-owned schedule rows              | Dashed rule and time gutter.  |
+| `tasks` | Dated personal tasks                  | Outline and status dot.       |
+| `mocks` | Attempts by IST `completedAt`         | Neutral result row and score. |
+
+- `buildCalendarIndex` creates date-keyed, sorted entries once. Surfaces must not scan all attempts for each day.
+- Revisions use each day's `revisionTasks`, never the today-relative `revisionQueue`.
+- Undated personal tasks stay outside the date index. Any calendar date remains addressable; there is no plan-window clamp.
+- `dayUnits` includes subtask-weighted personal units, built-in tasks, revisions, and one unit per custom schedule row.
+- `heatmapValues` combines completed units and logged mocks. Every surface reads these shared derivations.
+- Custom rows sort after built-in tasks and before revisions, with timed rows first.
+- Layer selection mirrors to the URL. Four toggles can fold to two columns below 420 px of toolbar width.
+
+Month and week are the supported calendar modes. Retired day/agenda URL values parse as absent.
+The plain DOM order is summary, year heatmap, toolbar, then calendar; do not use CSS order to change it.
+The week view uses read-only blocks and an IST now marker, not drag, resize, or implicit creation.
+
+Every day selection opens the same day ledger in `day-drawer.tsx`.
+The desktop sheet opens on the right; phones use a bottom sheet.
+The ledger supplies the header and full-width body rather than a nested card.
+Close the day drawer before opening another editor. Do not nest overlays.
+The task editor uses the shared composed dialog and keeps actions outside its body scroller.
+
+## Personal tasks
+
+`/my-tasks` renders the full personal workspace; `PersonalTodos` is the dashboard composition.
+Its calendar is todo-only. The built-in plan payload stays on the plan and unified calendar surfaces.
+
+- Preserve groups, subtasks, legacy undated tasks, and the separate Trash route.
+- `GET /api/todos/calendar` counts an inclusive maximum of 42 days, excludes Trash, and scopes the verified owner.
+- Pagination of the task list must not reduce calendar counts.
+- Existing task status writes send `status`, not a boolean derived from it.
+- Completing a parent completes its subtasks; reopening a parent clears their ticks.
+- Completing all subtasks completes the parent; reopening one reopens the parent.
+- `effectiveStatus()` derives overdue. Completed tasks never become overdue.
+- Use shared status metadata and semantic tokens rather than a second status-color map.
+- The list API rejects a Trash view. Recover deleted tasks from `/trash` only.
+
+Reuse `safeHttpUrlCore` in `view-model.ts` and the server schema wrappers for strict HTTP(S) links.
+Empty links normalize to null. External links use `target="_blank"` and `rel="noopener noreferrer nofollow"`.
+Show the destination host; never open a resource automatically.
+A task can carry a resource name of up to 120 characters. Older backups without it remain valid.
+
+The task editor keeps title, date, priority, and group above Notes, Subtasks, and Resources.
+Existing tasks also expose status. Keep Cancel and Save; there is no Save & add another action.
+Use the same editor from My Tasks and the calendar.
+
+## Custom schedules
+
+User-facing copy says custom schedule and row, not plan, which denotes the built-in study plan.
+Routes, models, and cache keys retain their `plans` names.
+The navigation row is a compact child of Study calendar when expanded and an icon when folded.
+
+`StudyPlan` and `PlanItem` store user-authored or imported schedules.
+A row has a date, optional minutes after IST midnight, duration, kind, subject, URL, notes, and completion.
+Kinds are `mock`, `sectional`, `topic`, `revision`, `practice`, `class`, and `other`.
+`source` is `manual` or `import`; keep the original `sourceLabel`.
+
+- `src/lib/plans/model.ts` owns `comparePlanItems`, `planSummary`, `planRangeFromItems`, `resolveDraftDate`, `partitionNewItems`, and `PLAN_LIMITS`.
+- `schema.ts` owns write validation and reuses the shared safe URL policy.
+- `store.ts` scopes owner and `deletedAt: null`, enforces 10 plans / 500 rows, and returns uniform missing/foreign 404s.
+- Start and end dates derive from rows in the same write transaction. Users do not enter a second date range.
+- `documents-core.ts` owns pure sniffing, HTML rows, text normalization, and base64 helpers.
+- `documents.ts` uses `unpdf`, `mammoth`, and `read-excel-file` for PDF, DOCX, and XLSX; CSV/TXT use UTF-8.
+- Keep those parser packages in `serverExternalPackages`. Scanned PDFs and legacy DOC/XLS fail with an actionable message.
+
+`/plans` manages schedules with the house data table and confirmed deletion.
+Shared row/import editors live under `src/components/shared/plans/` because the calendar also uses them.
+Key each dialog by its parent identity; do not reset form state from an effect.
+`usePlansData` and both server pages use the same `plans` query factory.
+
+## Reviewed imports and AI proposals
+
+`POST /api/ai/plan-import` reads a document and returns a normalized `PlanDraft`.
+It uses the shared AI configuration, rate class, usage ledger, and 110-second route deadline inside a 120-second route.
+Generation never creates the schedule.
+
+- Explicit dates win. Otherwise `resolveDraftDate` maps a printed day number from the user's chosen start date.
+- Do not ask the model to calculate calendar dates.
+- Unreadable dates, times, and links become null plus issues, not guesses.
+- A blocked row cannot be added until the user fixes or excludes it.
+- Explicit Add calls `/api/plans`; append calls `/api/plans/[id]/items` and skips existing `(date, title)` rows.
+- Unconfigured AI displays the true state. Do not simulate a successful parse.
+
+Todo assistance can propose creation and changes to personal tasks only.
+The user reviews before/after values and explicitly applies selected changes.
+Ownership, versions, and idempotency protect apply and retry.
+Mock extraction hands a reviewed draft to the normal mock form; it never saves an attempt itself.
+See [AI](ai.md) for the composer, proposal, and privacy contracts.
+
+## Verification
+
+Use `tests/study-plan.test.ts` for deterministic plan identities, day derivations, and status preservation.
+Use `tests/calendar-entries.test.ts` for the shared four-layer index and activity math.
+Use [backup and recovery](backup-and-recovery.md) for schedule/task merge rules.
+For visible changes, check keyboard actions, date changes, all four layers, phone drawers, and both color modes in the app.

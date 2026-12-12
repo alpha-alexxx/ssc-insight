@@ -18,7 +18,7 @@ adding one is at the bottom and deliberately boring.
 | ORM        | Prisma 7 (`prisma-client` generator → `src/generated/prisma`, not in git)                                                                                           |
 | Schema     | Single pg schema `ssc_insight` — every model is `@@schema("ssc_insight")`                                                                                           |
 | Client     | `src/lib/db.ts` → `primaryDb()` — lazy singleton on `globalThis`, `import "server-only"`                                                                            |
-| Migrations | `prisma/migrations/` (25 dirs, provider `postgresql`) — **history is append-only; never delete or edit an applied migration**                                       |
+| Migrations | `prisma/migrations/` is the append-only PostgreSQL history. Never delete or edit an applied migration.                                                              |
 
 ### Runtime adapters
 
@@ -61,6 +61,12 @@ npx prisma migrate status  # what's applied, what's pending
 npx prisma studio          # browse data (never against production)
 ```
 
+- Applied migrations are immutable. Never run `prisma migrate reset`, target `neon_auth`, or apply migrations automatically during a build.
+- Migrations use the unpooled URL; deployed runtime reads use the pooled URL.
+- `src/generated/prisma` is generated. Change schemas and regenerate; do not edit the client by hand.
+- Every env variable belongs in `src/lib/env-core.ts`, `.env.example`, and the env tests. New runtime readers use `src/lib/env.ts`.
+- `.neon` is local and ignored. `neon.ts` declares services; `neon deploy` reconciles them and pulls configuration.
+- Backups are manual. Do not add scheduled backups or out-of-app reminders.
 - **Creating a migration:** edit `prisma/schema.prisma`, run
   `npx prisma migrate dev --name <snake_case_name>`, commit the generated dir.
 - **Rolling back:** there is no `migrate down`. Rollback = forward-fix
@@ -70,10 +76,11 @@ npx prisma studio          # browse data (never against production)
   `DATABASE_URL=postgresql://user:pass@localhost:5432/db DATABASE_DRIVER=pg npm run dev`.
   The `pg` branch is compiled and typechecked like the neon branch (same
   module, both adapters always imported).
-- **Backup:** `/api/backup` (session-authenticated) exports JSON v5 + CSV with
-  an import preview before writing. Journal content is **excluded by design**
-  (zero-knowledge: it is AES-encrypted with a key the export never sees).
-  Neon-side PITR/branch backups are the infrastructure layer's job.
+- **Backup:** `/api/backup` exports JSON format 8 or read-only CSV after session authentication.
+  Imports need a preview before a write. Journal export and import have separate opt-ins.
+  Ordinary opted-in entries are readable JSON; letters remain encrypted envelopes.
+  The application holds journal keys. This is account encryption, not zero-knowledge encryption.
+  See [backup and recovery](backup-and-recovery.md). Infrastructure backups remain separate.
 - **Health:** `GET /api/health` is public; `?deep=1` adds a
   `SELECT 1` ping through the real Prisma client plus an env verdict.
 
@@ -86,6 +93,31 @@ boundary. What that proves: contracts, types, shape. What it cannot prove:
 real SQL behavior on Neon — adapter-specific issues only surface against a
 live database (`npm run verify:neon` exists for that when credentials are
 available).
+
+## Migration references
+
+Use `prisma/migrations/` as the authoritative history, not a copied total count.
+These migrations explain contracts retained from the old root guides:
+
+| Migration                                     | Contract                                                          |
+| --------------------------------------------- | ----------------------------------------------------------------- |
+| `20261025000000_ai_usage`                     | AI usage ledger.                                                  |
+| `20261027000000_study_planner`                | Built-in planner progress.                                        |
+| `20261029000000_personal_todos`               | Personal tasks and groups.                                        |
+| `20261102000000_targets_and_preferences`      | Versioned targets, preferences, and frozen legacy target mapping. |
+| `20261103000000_trash`                        | Live/trashed record boundary.                                     |
+| `20261119000000_ai_protocols`                 | Explicit protocol/auth/path fields and test usage.                |
+| `20261120000000_ai_preferences`               | Thinking, history, and vision preferences.                        |
+| `20261129000000_group_order_index`            | Persisted task-group order.                                       |
+| `20261130000000_user_plans`                   | Custom schedules and rows.                                        |
+| `20261130000000_error_log`                    | Grouped account diagnostics.                                      |
+| `20261205000000_api_status`                   | Daily status aggregates.                                          |
+| `20261207000000_mcp_tokens`                   | Hashed MCP credentials.                                           |
+| `20261208000000_private_journal`              | Original encrypted journal model.                                 |
+| `20261210000000_journal_collections_checkins` | Collections, shared check-ins, and independent letters.           |
+
+The legacy `maxOutputTokens` column can remain for rollback compatibility although generation no longer reads or writes it.
+Any removal needs a separate reviewed migration; do not bundle it into a documentation change.
 
 ## File storage (Backblaze B2, optional)
 
@@ -143,8 +175,9 @@ Backblaze/MinIO console by the bucket admin:
    ]
    ```
 
-   No wildcard origins; GETs never need CORS (they ride signed URLs, and
-   media tags don't enforce CORS on render).
+   The browser needs CORS for direct PUT and for fetch-based GET/HEAD media inspection.
+   Ordinary media tags and fetch-based inspection have different CORS behavior.
+   Keep allowed origins restricted to the app. Add GET and HEAD when those inspection features are enabled.
 
 2. **Lifecycle** — optional, defense-in-depth: a bucket-level rule deleting
    objects older than N days is NOT wanted (retention is the app's job). The
@@ -165,6 +198,154 @@ real-bucket behavior is not covered by automated tests. What exists:
   or a B2 dev bucket, upload > 4 MiB (presign path) and < 4 MiB (proxied
   path), abandon one mid-upload, and run the storage-cleanup cron — expect
   the orphaned object gone within TTL + 24h + one cron cycle.
+
+## Storage contracts and shared UI
+
+`src/lib/storage/` owns configuration, SigV4 signing, object keys, folders, listings, and retention.
+There is no S3 SDK. `sigv4-core.ts` is checked against the published AWS signing-key vector.
+The five variables are endpoint, region, bucket, key ID, and application key.
+Absent configuration hides storage; partial configuration reports incomplete; `STORAGE_DISABLED=true` overrides both.
+The endpoint parser accepts a bare host from the B2 console.
+
+### Index, sources, and folders
+
+`CloudFile` is the owner-scoped index, quota ledger, and retention clock.
+Object keys use `v1/<owner hash>/<uuid>`, never plaintext owner IDs, email, or filenames.
+Dedupe uses owner plus SHA-256. Files and bytes remain outside backups and ordinary AI context.
+
+Preserve three upload sources:
+
+- `chat`: images accepted by vision;
+- `schedule`: documents accepted by the schedule parsers;
+- `library`: all supported image, PDF, document, sheet, text, video, audio, and archive kinds.
+
+`sniffMime` reads magic bytes. Extension distinguishes a ZIP archive from DOCX/XLSX ZIP containers.
+Do not collapse library into chat or accept a filename as proof of its content.
+
+Folders are virtual database rows, not object-key prefixes.
+A move changes pointers without copying or re-signing objects.
+Two partial unique indexes enforce names at root and non-root levels; NULL parents cannot rely on a normal compound unique index.
+`folders-core.ts` supplies `resolvePath`, `descendantIds`, `heightOf`, `canMoveFolder`, `sanitiseFolderName`, and `freeFolderName`.
+Keep the 80-character name, ten-level depth, and 500-folder limits through the shared constants.
+Refuse moves into the same folder, its descendants, or excessive depth.
+Chat attachments and staged schedule documents start at the unfiled root.
+
+Folder deletion trashes its subtree and files in one transaction.
+`restoreFolderTree` matches subtree and deletion timestamp so it does not restore a separately deleted file.
+Bulk file moves use one `/api/files/move` write for at most 200 IDs, not one call per file.
+Folder and file mutations use the same owner and missing/foreign 404 boundaries as other records.
+
+### Upload and retention
+
+Files at most 4 MiB can use the server proxy at `POST /api/files`, with server-side sniffing.
+Larger files use presign, browser PUT, then complete.
+Presign refuses invalid kind, size, quota, or destination before issuing a server-owned key.
+Complete verifies object existence, size, and key prefix before the quota transaction; refusal removes the object.
+The shared limits are 1 GB and 500 files. Ask images are downscaled and use the proxy path.
+
+- Chat images persist until deleted.
+- Schedule documents receive `deleteAfter = upload + 24h` once; do not move the clock forward on later reads.
+- Pending extraction protects its source for one hour.
+- Restore of a staged file clears its expiry as an explicit keep action.
+- Trash uses the shared 15-day policy.
+- Storage cleanup removes both bytes and rows. Row-only cleanup strands objects.
+- Preserve the upload-intent reaper and its claimed-row safety check described above.
+
+### One listing contract
+
+`loadFileList` in `listing.ts` builds the response for both API and Server Component prefetch.
+It returns files, usage, next cursor, folders, folder ID, breadcrumb path, summary, recent, and trash usage.
+`summary` always contains library-wide kind totals, including filtered listings.
+Only the root overview populates its six cross-folder recent files and Trash totals; other views return empty/zero values.
+Keep these fields present rather than change the type by view.
+
+`kind-buckets.ts` expands canonical bucket/kind tokens. The map must be exhaustive and disjoint.
+`list-query.ts` normalizes search to collapsed text of at most 120 characters, include/exclude kind and source filters, and order.
+Sorts are newest, oldest, name, reverse name, largest, and smallest.
+`resolveStorageUrl`, query keys, and requests share this normalizer.
+Repeated CSV fragments join; scalar values take the first value.
+A search spans the library; `everywhere=1` is the flat picker path.
+A folder is a location and wins over view; any filter implies a listing rather than overview.
+
+Apply filters and ordering on the server, with exclusion after inclusion.
+A cursor contains the chosen sort value plus row ID so the next page cannot repeat or skip equal-sort rows.
+`useCloudFiles` tracks a cursor trail and deduplicates by ID.
+Load more is explicit, not infinite scroll; preserve separate loading-more and page-error states.
+When a filter band is supplied, hide the manager's duplicate controls. The compact picker keeps its own controls.
+
+### Manager, selection, and previews
+
+`CloudFileManager` is shared by listing, interactive Recent, and flat picker presentations.
+Folders are optional props. Preserve real selection, bulk verbs, keyboard controls, context menus, and Trash Undo across presentations.
+`file-selection.ts` owns `toggleId`, `applyContextSelection`, `toggleAll`, `isAllSelected`, `isSomeSelected`, and `pruneSelection`.
+Right-click inside a selection keeps it; outside replaces it before the menu opens.
+
+- Checkboxes and Space select. Enter/double-click opens; an image's single click belongs to ImageViewer.
+- Ctrl/Command+A selects all, Escape clears, and Delete/Backspace deletes only outside text-entry fields.
+- Escape can still clear selection through the input guard.
+- Selection controls stay visible on coarse-pointer devices and whenever selection is active.
+- Invisible toolbars must not intercept pointer events.
+- `onBeforeOpen` sets the menu target before mount. Each verb derives targets from that file, not stale state.
+- Omit impossible actions. Rename/Share are single-file actions, not multi-selection verbs.
+- Return focus to the tile after menu close; retain dialog focus when a dialog opens.
+- Use labelled role-based table rows when each row is the context-menu hit area.
+
+Thumbnails use `next/image` at quality 40 with real sizes.
+`data-zoom`/`data-full` keep original signed URLs for full-size preview.
+`storageImageHost()` derives the host for virtual-hosted or path-style storage.
+The configured image qualities are 40 and 75; local-IP permission is only for a provably local development host.
+Do not use per-thumbnail canvas pixel reads for an entrance effect.
+Non-image `FileCard`/`KindGlyph` colors use `kind-tint.ts` with chart tokens and the live card surface.
+Keep image/video/audio/PDF previews and original-file access distinct from thumbnail optimization.
+
+### Upload lifetime and controls
+
+`CloudUploadProvider` lives under the workspace query provider.
+`upload-queue.ts` captures source and folder per job, runs jobs sequentially, and survives route changes.
+`queries/files.ts` reports real XMLHttpRequest progress, phases, and abort signals.
+A successful file invalidates the file/folder families so usage, Recent, library, and picker agree.
+Session-end/unavailable events reset the queue.
+
+`UploadNotifications` can dismiss a progress toast without cancelling the upload.
+Cancel is a separate action. Updating progress must not recreate a dismissed toast.
+The route upload dock observes the same jobs; Retry queues a new run, while close cancels active work or clears settled rows.
+
+Every file-entry surface uses the adapted Hyperblur `dropzone`: storage, picker, composer, import, and JSON backup.
+Keep it token-based and controlled, with real done/error/cancelled states and no simulated progress.
+`validateDropzoneFiles` owns type, size, count, and duplicate checks.
+`pickerOnly` is transient for a toolbar invocation, not a permanent invisible drop target.
+
+### Storage meter and view controls
+
+The header's Storage Usage popover owns the meter. Do not add a second meter deck to the overview or listing.
+The overview contains categories, folders, and interactive Recent.
+The meter uses the real quota ratio, named thresholds at 75/90 percent, and an accessible state label.
+The split bar uses quota as denominator; its free remainder agrees with the ring.
+The category legend reports bytes and each category's share of used storage, not quota share.
+The file count uses the real file cap. There is no Upgrade action for a deployment-owned quota.
+Empty Trash appears only for nonempty Trash and stays mounted through its action state.
+
+Refresh awaits `cloud.refresh()` and disables while active.
+The breadcrumb root is Library. The move dialog names the unfiled library root explicitly.
+`useCloudFiles.errorCode` and server sentences distinguish configuration, missing folder, and network failures.
+Do not replace them with one generic unreachable message.
+
+### Build-time origins
+
+`next.config.ts` derives storage image and CSP origins from the shared configuration parser.
+Only configured storage adds image, media, frame, and connection sources.
+Unconfigured storage must not loosen the default policy.
+The host is the actual signed URL host, including the bucket for virtual-hosted addressing.
+Storage variables must be present at build time because the header manifest is baked into the build.
+Bucket CORS must cover the browser's actual PUT/GET/HEAD operations and media inspection from the app origin.
+
+### Tests
+
+- `tests/storage-buckets.test.ts`: exhaustive kind buckets.
+- `tests/storage-image-host.test.ts`: host and local-IP rules.
+- `tests/storage-intents.test.ts`: safe orphan cleanup.
+- Storage and file-selection tests: source allowlists, sniffing, quota, cursor order, move/restore, and selection.
+- Live tests need a disposable bucket/database. Test both proxy and presigned sizes, abort, refusal, and cleanup without production data.
 
 ## Adding a second database (the recipe, for when it's real)
 
