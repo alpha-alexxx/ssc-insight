@@ -193,7 +193,7 @@ function AiTaskDialogInner({
 
         {/* DialogBody is a non-scrolling flex column: the composer owns
             scrolling so its action rows can pin. */}
-        <DialogBody className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <DialogBody scrollable={false} className="flex min-h-0 flex-1 flex-col">
           <TodoAiComposer
             key={draftKey}
             variant="page"

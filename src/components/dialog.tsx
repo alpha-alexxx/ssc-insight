@@ -319,18 +319,22 @@ export function DialogDescription({
 export function DialogBody({
   className = "",
   children,
+  scrollable = true,
   ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+}: React.HTMLAttributes<HTMLDivElement> & {
+  /** Disable when a child owns the scroll region and pinned actions. */
+  scrollable?: boolean;
+}) {
   const { setEdges } = useDialogContent("DialogBody");
   const ref = React.useRef<HTMLDivElement>(null);
 
   const measure = React.useCallback(() => {
     const el = ref.current;
     if (!el) return;
-    const top = el.scrollTop > 1;
-    const bottom = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+    const top = scrollable && el.scrollTop > 1;
+    const bottom = scrollable && el.scrollTop + el.clientHeight < el.scrollHeight - 1;
     setEdges((p) => (p.top === top && p.bottom === bottom ? p : { top, bottom }));
-  }, [setEdges]);
+  }, [scrollable, setEdges]);
 
   React.useEffect(() => {
     measure();
@@ -349,7 +353,8 @@ export function DialogBody({
       ref={ref}
       onScroll={measure}
       className={[
-        "min-h-0 overflow-y-auto overscroll-contain px-6 py-4 text-[13.5px] leading-relaxed text-foreground",
+        "min-h-0 px-6 py-4 text-[13.5px] leading-relaxed text-foreground",
+        scrollable ? "overflow-y-auto overscroll-contain" : "overflow-hidden",
         className,
       ].join(" ")}
       {...props}

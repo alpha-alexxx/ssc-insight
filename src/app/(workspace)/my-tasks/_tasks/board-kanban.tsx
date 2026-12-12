@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/checkbox";
 import { DropdownMenu } from "@/components/dropdown-menu";
 import { PlainIcon } from "@/components/icon";
 import { ProgressRule, statusOf } from "@/components/shared/plan/plan-shared";
-import { addIsoDays, linkHost } from "@/lib/plan/view-model";
+import { addIsoDays, linkHost, safeHttpUrlCore } from "@/lib/plan/view-model";
 import { shortDate } from "@/lib/format";
 import { groupColor } from "@/components/shared/tasks/group-color";
 import { toast } from "@/components/toast-stack";
@@ -91,7 +91,7 @@ export function BoardKanban({
         const done = display === "completed";
         const name = task.groupId ? groupNames.get(task.groupId) : undefined;
         const color = name ? groupColor(name) : undefined;
-        const host = task.url ? linkHost(task.url) : null;
+        const host = task.url && safeHttpUrlCore(task.url) ? linkHost(task.url) : null;
         const subtasksDone = task.subtasks.filter((s) => s.completed).length;
         const dueLabel = !task.dueDate
           ? null
@@ -154,7 +154,7 @@ export function BoardKanban({
                   >
                     {host.replace(/^www\./, "").charAt(0)}
                   </span>
-                  <span className="truncate">{host}</span>
+                  <span className="truncate">{task.resourceLabel || "Open resource"}</span>
                 </a>
               )}
               {section === "undated" && (

@@ -147,6 +147,13 @@ export const safeTodoUrl = z
     }
   }, "Use a full link starting with https:// or http://");
 
+export const resourceLabelSchema = z
+  .string()
+  .trim()
+  .max(120)
+  .nullable()
+  .transform((value) => value || null);
+
 export const subtaskSchema = z.object({
   id: z.string().min(1).max(80),
   title: z.string().trim().min(1).max(200),
@@ -158,6 +165,7 @@ export const todoCreateSchema = z.object({
   dueDate: z.iso.date(),
   notes: z.string().max(2000).nullable().optional(),
   url: safeTodoUrl.nullable().optional(),
+  resourceLabel: resourceLabelSchema.optional(),
   priority: z.enum(["high", "normal", "low"]).default("normal"),
   groupId: z.string().nullable().optional(),
   completed: z.boolean().optional(),
@@ -179,6 +187,7 @@ export const todoPatchSchema = z.object({
   dueDate: z.iso.date().optional(),
   notes: z.string().max(2000).nullable().optional(),
   url: safeTodoUrl.nullable().optional(),
+  resourceLabel: resourceLabelSchema.optional(),
   priority: z.enum(["high", "normal", "low"]).optional(),
   groupId: z.string().nullable().optional(),
   subtasks: z

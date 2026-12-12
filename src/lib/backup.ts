@@ -80,6 +80,7 @@ export type BackupPersonalTask = {
   notes: string | null;
   dueDate: string | null;
   url: string | null;
+  resourceLabel?: string | null;
   category: string;
   priority: string;
   status: string;
@@ -349,6 +350,7 @@ const personalTaskSchema = z.object({
   notes: z.string().max(2000).nullable().default(null),
   dueDate: z.iso.date().nullable().default(null),
   url: z.string().max(2048).nullable().default(null),
+  resourceLabel: z.string().trim().max(120).nullable().optional(),
   category: z.string().max(40).default("other"),
   priority: z.string().max(20).default("normal"),
   status: z.string().max(20).default("todo"),

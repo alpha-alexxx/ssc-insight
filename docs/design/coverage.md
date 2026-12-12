@@ -1,5 +1,9 @@
 # Design coverage
 
+## Task editor — 12 December 2026
+
+The user requested direct code changes instead of Figma. The selected scope keeps essential fields above Notes, Subtasks, and Resources tabs. It removes section descriptions, nested cards, and Save & add another. It adds tinted tabs, priority marks, subtask progress, and a named study resource. The dialog and calendar sheet share the form. Check create, edit, old links, errors, busy state, and the drawer form in the app. Browser verification is pending.
+
 ## Dialogs — 11 December 2026
 
 Design source: the composed `src/components/dialog.tsx` (header, one scrolling body, footer; a bottom sheet on phones). Review surface: the running app, at the user's direction — Figma was unreachable this session. Scope was fixed in the chat plan; the three presentation decisions below were answered by the user there.

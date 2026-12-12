@@ -17,6 +17,10 @@
 
 ---
 
+## Task resource migration
+
+Before you deploy the task editor with named resources, apply `20261212000000_task_resource_label` through `npm run db:migrate`. The migration adds one nullable column. Older tasks and backups need no resource name. The migration is not applied automatically by the build.
+
 ## 📑 Table of Contents
 
 - [🎨 Design Philosophy](#-design-philosophy)
@@ -381,7 +385,6 @@ npm run lint
 npm run format:check
 npm test
 npm run build
-npm run build-storybook
 npx tsx scripts/check-ui-tokens.ts
 npm run start
 npm run verify:neon

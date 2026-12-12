@@ -157,7 +157,8 @@ const Digit = React.memo(function Digit({
   };
 
   return (
-    <span className="relative inline-block [clip-path:inset(0)]">
+    // Clip scroll overflow as well as paint: the fifty-line strip must not enlarge an ancestor's scroll range.
+    <span className="relative inline-block overflow-clip [clip-path:inset(0)]">
       <span className="invisible">{digit}</span>
       <span
         ref={stripRef}

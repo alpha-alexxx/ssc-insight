@@ -17,7 +17,7 @@ import { PlainIcon } from "@/components/icon";
 import { Select } from "@/components/select";
 import { Sheet } from "@/components/sheet";
 import { Skeleton } from "@/components/skeleton";
-import { istTodayIso, linkHost, safeHttpUrlCore } from "@/lib/plan/view-model";
+import { istTodayIso, safeHttpUrlCore } from "@/lib/plan/view-model";
 import { cn } from "@/lib/utils";
 import { shortDate as dateLabel, longDate } from "@/lib/format";
 import { PersonalCalendar } from "./personal-calendar";
@@ -39,6 +39,7 @@ type Todo = {
   version: number;
   deletedAt: string | null;
   url?: string | null;
+  resourceLabel?: string | null;
   /** Personal-task category (todos backend always stores a value). */
   category?: string;
 };
@@ -1138,7 +1139,7 @@ export function PersonalTodos({
                                     rel="noopener noreferrer nofollow"
                                     className="mt-1 block break-all text-xs text-primary underline underline-offset-4"
                                   >
-                                    {linkHost(todo.url)}
+                                    {todo.resourceLabel || "Open resource"}
                                   </a>
                                 )}
                                 {todo.notes && (

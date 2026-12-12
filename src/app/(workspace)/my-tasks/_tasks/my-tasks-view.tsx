@@ -344,6 +344,7 @@ export function MyTasksView() {
       dueDate: task.dueDate ?? today,
       notes: task.notes ?? "",
       url: task.url ?? "",
+      resourceLabel: task.resourceLabel ?? null,
       priority: task.priority,
       groupId: task.groupId,
       subtasks: task.subtasks.map((sub) => ({

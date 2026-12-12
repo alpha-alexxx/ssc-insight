@@ -12,7 +12,7 @@ import {
   type PersonalTaskDisplayStatus,
 } from "@/components/shared/plan/plan-shared";
 import { addIsoDays } from "@/lib/plan/view-model";
-import { linkHost } from "@/lib/plan/view-model";
+import { linkHost, safeHttpUrlCore } from "@/lib/plan/view-model";
 import { shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Task } from "./types";
@@ -61,7 +61,7 @@ export function TaskRow({
   const display = statusOf(task, today) as PersonalTaskDisplayStatus;
   const meta = STATUS_META[display];
   const done = display === "completed";
-  const host = task.url ? linkHost(task.url) : null;
+  const host = task.url && safeHttpUrlCore(task.url) ? linkHost(task.url) : null;
   const subtasksDone = task.subtasks.filter((sub) => sub.completed).length;
 
   const dueLabel = (() => {
@@ -197,7 +197,7 @@ export function TaskRow({
               >
                 {host.replace(/^www\./, "").charAt(0)}
               </span>
-              <span className="max-w-32 truncate">{host}</span>
+              <span className="max-w-32 truncate">{task.resourceLabel || "Open resource"}</span>
             </a>
           )}
         </div>

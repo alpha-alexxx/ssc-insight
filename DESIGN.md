@@ -210,8 +210,7 @@ Filled in per layer as migration proceeds. Format: `component | source
 
 Icons: **one facade** (`src/components/icon.tsx`) over `@animateicons/react`
 — the only icon source in the app (`lucide-react` was removed; ADR-005).
-Storybook documents the core primitives (Button, Badge, Input, Loading,
-SegmentedControl, Tabs) with variant/state/a11y stories.
+Check shared controls in the app with keyboard input, phone widths, and light and dark themes.
 
 ---
 
