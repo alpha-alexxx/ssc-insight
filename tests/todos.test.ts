@@ -15,6 +15,25 @@ import {
   boardStatsFromDays,
 } from "../src/lib/todos-core";
 
+test("resource labels are bounded, nullable, and optional on partial updates", () => {
+  const base = { title: "Algebra", dueDate: "2026-12-12" };
+  assert.equal(
+    todoCreateSchema.parse({ ...base, resourceLabel: "  Practice set  " }).resourceLabel,
+    "Practice set",
+  );
+  assert.equal(todoCreateSchema.parse({ ...base, resourceLabel: "   " }).resourceLabel, null);
+  assert.equal(todoCreateSchema.parse({ ...base, resourceLabel: null }).resourceLabel, null);
+  assert.equal(
+    todoCreateSchema.safeParse({ ...base, resourceLabel: "x".repeat(121) }).success,
+    false,
+  );
+  assert.equal(
+    Object.hasOwn(todoPatchSchema.parse({ version: 1, title: "Updated" }), "resourceLabel"),
+    false,
+  );
+  assert.equal(todoPatchSchema.parse({ version: 1, resourceLabel: "" }).resourceLabel, null);
+});
+
 test("calendar ranges are real dates, inclusive, and bounded to six weeks", () => {
   assert.ok(todoCalendarRange.safeParse({ from: "2026-12-28", to: "2027-02-07" }).success);
   assert.ok(todoCalendarRange.safeParse({ from: "2028-02-29", to: "2028-02-29" }).success);

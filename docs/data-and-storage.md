@@ -79,7 +79,7 @@ npx prisma studio          # browse data (never against production)
 
 ### What CI proves vs. what it doesn't
 
-CI runs `typecheck + lint + format:check + test + build-storybook + build`
+CI runs `typecheck + lint + format:check + test + build`
 with **no live database**. The 1000+ unit tests exercise pure cores
 (planning, trash rules, storage keys, AI prompts) against the mocked client
 boundary. What that proves: contracts, types, shape. What it cannot prove:

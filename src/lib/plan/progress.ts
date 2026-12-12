@@ -1,5 +1,5 @@
 import { mutateTodo } from "../todos";
-import { normalizeSubtasks, safeTodoUrl } from "../todos-core";
+import { normalizeSubtasks, resourceLabelSchema, safeTodoUrl } from "../todos-core";
 import "server-only";
 import { z } from "zod";
 import { database } from "@/lib/db";
@@ -208,6 +208,7 @@ export const personalTaskCreate = z.object({
   notes: z.string().trim().max(2000).optional(),
   dueDate: z.iso.date().nullable().optional(),
   url: safeHttpUrl.nullable().optional(),
+  resourceLabel: resourceLabelSchema.optional(),
   category: z.enum(personalTaskCategories).default("other"),
   priority: z.enum(personalTaskPriorities).default("normal"),
   status: z.enum(personalTaskStatuses).default("todo"),
@@ -223,6 +224,7 @@ function toView(row: {
   notes: string | null;
   dueDate: string | null;
   url: string | null;
+  resourceLabel?: string | null;
   category: string;
   priority: string;
   status: string;
@@ -237,6 +239,7 @@ function toView(row: {
     notes: row.notes ?? "",
     dueDate: row.dueDate,
     url: row.url ?? "",
+    resourceLabel: row.resourceLabel ?? null,
     category: row.category,
     priority: (row.priority as PersonalTaskView["priority"]) ?? "normal",
     status: (row.status as PlanTaskStatus) ?? "todo",
@@ -264,6 +267,7 @@ export async function createPersonalTask(userId: string, input: PersonalTaskCrea
       notes: input.notes ?? null,
       dueDate: input.dueDate ?? null,
       url: input.url ? input.url : null,
+      resourceLabel: input.resourceLabel || null,
       category: input.category,
       priority: input.priority,
       status: input.status,

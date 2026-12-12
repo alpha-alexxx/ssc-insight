@@ -8,17 +8,17 @@
 
 ## 1. Stack contract (do not drift these)
 
-| Layer           | Choice                                                                                       | Notes                                                      |
-| --------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Framework       | Next.js **16.4.x**, App Router, `src/` dir                                                   | `src/proxy.ts` is the middleware file (Next 16 naming)     |
-| Bundler         | **Turbopack** (default; `--webpack` deliberately removed in `4e1ca57`)                       | AGENTS.md mirrors saying "intentionally webpack" are stale |
-| Language        | TypeScript 5.9, `strict`                                                                     | `moduleResolution: bundler`, path alias `@/* → ./src/*`    |
-| Styling         | Tailwind CSS **v4**, CSS-first (`src/app/globals.css` only; no `tailwind.config.*`)          | Token rules in `docs/design-system.md`                     |
-| Data            | Prisma 7 + PostgreSQL (Neon); driver adapters                                                | See `docs/data-and-storage.md`                             |
-| Auth            | Neon Auth (better-auth wire) + `requireUser()` per route                                     | Never trust the client alone; proxy is not the only layer  |
-| Package manager | **npm** (`package-lock.json`); Node 22.20+ / 24                                              | Never introduce a second lockfile                          |
-| Tests           | Node test runner via `tsx --test tests/*.test.ts`                                            | Colocated `*.test.ts` also allowed next to pure modules    |
-| CI              | `.github/workflows/ci.yml` — install → typegen → typecheck → lint → test → build → storybook | All must pass before merge                                 |
+| Layer           | Choice                                                                              | Notes                                                      |
+| --------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Framework       | Next.js **16.4.x**, App Router, `src/` dir                                          | `src/proxy.ts` is the middleware file (Next 16 naming)     |
+| Bundler         | **Turbopack** (default; `--webpack` deliberately removed in `4e1ca57`)              | AGENTS.md mirrors saying "intentionally webpack" are stale |
+| Language        | TypeScript 5.9, `strict`                                                            | `moduleResolution: bundler`, path alias `@/* → ./src/*`    |
+| Styling         | Tailwind CSS **v4**, CSS-first (`src/app/globals.css` only; no `tailwind.config.*`) | Token rules in `docs/design-system.md`                     |
+| Data            | Prisma 7 + PostgreSQL (Neon); driver adapters                                       | See `docs/data-and-storage.md`                             |
+| Auth            | Neon Auth (better-auth wire) + `requireUser()` per route                            | Never trust the client alone; proxy is not the only layer  |
+| Package manager | **npm** (`package-lock.json`); Node 22.20+ / 24                                     | Never introduce a second lockfile                          |
+| Tests           | Node test runner via `tsx --test tests/*.test.ts`                                   | Colocated `*.test.ts` also allowed next to pure modules    |
+| CI              | `.github/workflows/ci.yml` — install → typegen → typecheck → lint → test → build    | All must pass before merge                                 |
 
 ## 2. Naming conventions (mechanically checked where possible)
 
@@ -91,7 +91,7 @@ Rules:
 ## 7. Review standards (pull-request checklist)
 
 1. `npm run typecheck && npm run lint && npm test` clean (warnings must not grow).
-2. New UI: story added or updated where a covered primitive changes; states (empty/loading/error/disabled) considered.
+2. New UI: check the changed controls in the app; cover empty, busy, error, and disabled states.
 3. Ownership/security: any new route or query re-verified against §4/§5.
 4. Env changes: `env-core.ts` + `.env.example` + `tests/env.test.ts` updated together.
 5. Docs updated in the same PR when behavior/contracts change (AGENTS.md + CLAUDE.md mirrors together).

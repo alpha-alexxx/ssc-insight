@@ -10,6 +10,8 @@ SSC aspirants sign in with Google and work in isolated private accounts. Each us
 
 ## Core workflows
 
+- The task editor keeps the title, date, priority, and group above Notes, Subtasks, and Resources tabs. Existing tasks also show status. The editor has Cancel and Save actions, without a Save & add another action. Each task can store one study URL and an optional resource name of up to 120 characters. My Tasks uses the name for the resource action, or Open resource when the name is absent. JSON backups preserve the name; older backups remain valid.
+
 - Log, edit, inspect, and delete mock attempts with platform, date, subject breakdown, optional timing, rank, percentile, and notes. Deleting moves the attempt to Trash rather than destroying it.
 - Track full mocks, single-subject mocks, and sectional mocks against the exam tier you actually sat. Each tier's pattern (subjects, question counts, maximum marks, marking scheme, duration and any sectional split) comes from the official SSC notice and is recorded on the attempt when you save it, so a later catalog correction never changes a past result. SSC CGL and CHSL, MTS, CPO, GD Constable, Stenographer and Selection Post are built in; you can also define a custom exam with its own tiers. On CGL Tier 2, Computer Knowledge is a qualifying subject scored separately whose time still counts towards the overall time, and Section III is a qualifying section rather than merit.
 - Log a date without a time, choose a platform preset or enter a custom platform, and enter durations using three hour/minute/second blocks. Scores update live from question counts; overall time is calculated automatically. Empty time blocks become zero.

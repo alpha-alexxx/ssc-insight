@@ -63,6 +63,7 @@ export type PersonalTaskView = {
   dueDate: string | null;
   /** Validated http(s) link, or "" when the task has none. */
   url: string;
+  resourceLabel?: string | null;
   category: string;
   priority: "low" | "normal" | "high";
   status: PlanTaskStatus;

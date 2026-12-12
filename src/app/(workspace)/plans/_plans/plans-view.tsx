@@ -277,7 +277,7 @@ export function PlansView({
       )}
 
       <PlanCreateDialog
-        key={createSeq}
+        key={`create:${createSeq}`}
         open={createOpen}
         onOpenChange={setCreateOpen}
         date={todayIso()}
@@ -289,7 +289,7 @@ export function PlansView({
       />
 
       <PlanImportDialog
-        key={importSeq}
+        key={`import:${importSeq}`}
         open={importOpen}
         onOpenChange={setImportOpen}
         plans={plans}

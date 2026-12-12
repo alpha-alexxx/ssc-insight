@@ -25,6 +25,7 @@ export type Task = {
   version: number;
   deletedAt: string | null;
   url?: string | null;
+  resourceLabel?: string | null;
   /** Todos API always stores "other"; only the AI review flow can differ. */
   category?: string;
 };
@@ -53,6 +54,7 @@ export type TaskDraft = {
   dueDate?: string;
   notes?: string;
   url?: string;
+  resourceLabel?: string | null;
   priority?: string;
   groupId?: string | null;
   subtasks?: Subtask[];

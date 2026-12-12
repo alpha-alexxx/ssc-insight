@@ -563,6 +563,21 @@ const v5 = buildBackup(
   PLANNER,
 );
 
+test("task resource labels survive backups and old tasks remain readable", () => {
+  const planner: BackupPlanner = {
+    ...PLANNER,
+    personalTasks: PLANNER.personalTasks.map((task) => ({
+      ...task,
+      resourceLabel: "Formula sheet",
+    })),
+  };
+  const file = buildBackup([], SETTINGS, [], new Date("2026-12-12T00:00:00Z"), planner);
+  const restored = parseBackup(file);
+  assert.equal(restored.planner?.personalTasks[0].resourceLabel, "Formula sheet");
+  const legacy = parseBackup(v5);
+  assert.equal(legacy.planner?.personalTasks[0].resourceLabel, undefined);
+});
+
 test("format 6 carries planner work, plans and target settings through a round trip", () => {
   assert.equal(v5.formatVersion, 8);
   assert.deepEqual(v5.summary, {
