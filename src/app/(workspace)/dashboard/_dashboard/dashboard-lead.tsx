@@ -66,7 +66,7 @@ export function DashboardLead({
   const canStepForward = plan ? date < plan.endDate : false;
 
   return (
-    <header className="overflow-hidden rounded-2xl bg-card text-card-foreground shadow-[inset_0_0_0_1px_var(--border)]">
+    <header className="tonal-summary overflow-hidden rounded-2xl bg-card text-card-foreground shadow-[inset_0_0_0_1px_var(--border)]">
       <div className="px-4 pt-4 sm:px-5 sm:pt-5">
         {/* Position row: the dateline is the only live region here. */}
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -301,7 +301,7 @@ function Reading({
           aria-hidden={pct == null ? true : undefined}
         >
           <span
-            className="block h-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
+            className="block h-full bg-primary tonal-track transition-[width] duration-300 motion-reduce:transition-none"
             style={{ width: `${Math.round((pct ?? 0) * 100)}%` }}
           />
         </span>

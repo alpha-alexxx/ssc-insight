@@ -1,5 +1,15 @@
 # Design coverage
 
+## Workspace appearance and Blue landing — 14 December 2026
+
+The user selected all three workspace options from the synthetic browser comparison (A Current, B Subtle, C Expressive) and specified a fixed Blue gradient for the public landing. The implementation uses Flat as the workspace default and Subtle for the landing. See [Workspace appearance](../../DESIGN.md#workspace-appearance).
+
+The user approved the 14 December Settings revision with three selectable miniatures in the separate browser review. In the integrated AppearancePanel, each AppearancePreview uses the same gradient tokens as the workspace. Browser checks compared all six swatches and all three previews against the selected palette and surface in both modes. They also covered the focus outline, arrow keys, live system mode changes and the stacked layout at phone widths.
+
+Chromium exercised the integrated Appearance panel, dashboard header, LiquidNav, buttons, progress bars and providers in a synthetic workspace at 320, 375, 768 and 1280 CSS pixels. Checks covered all 36 resolved combinations, reduced motion, collapsed navigation, keyboard selection, reload and inaccessible storage. The lowest measured normal or hover contrast across the two primary gradients was 4.66 to 1. The signed-in routes were not tested with a live account.
+
+On the local production build, the landing stayed Blue with Rose and Expressive saved. Checks covered the light/dark toggle, mobile menu, demo navigation, reduced motion, WebGL and SVG fallback.
+
 ## SSC fibre landing — 13 December 2026
 
 The running homepage is the review surface for the [nine chapters](fibre-landing.md).

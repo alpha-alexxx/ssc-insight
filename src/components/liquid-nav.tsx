@@ -112,11 +112,12 @@ export function LiquidNav({
   children,
   className,
   contentClassName,
-  color = "var(--primary)",
+  color,
 }: LiquidNavProps) {
   const reduced = useInteractionReducedMotion();
   const [measured, setMeasured] = React.useState(false);
 
+  const gradientId = React.useId();
   const rootRef = React.useRef<HTMLDivElement>(null);
   const pathRef = React.useRef<SVGPathElement>(null);
   const springs = React.useRef<{
@@ -292,7 +293,18 @@ export function LiquidNav({
         className="pointer-events-none absolute inset-0 z-0 size-full overflow-visible [contain:layout]"
         style={{ opacity: measured ? 1 : 0 }}
       >
-        <path ref={pathRef} fill={color} />
+        <defs>
+          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="20%">
+            <stop stopColor="var(--tone-start, var(--primary))" />
+            <stop offset="1" stopColor="var(--tone-end, var(--primary))" />
+          </linearGradient>
+        </defs>
+        <path
+          ref={pathRef}
+          fill={color ?? "var(--primary)"}
+          className={color ? undefined : "tonal-nav"}
+          style={{ "--nav-gradient": "url(#" + gradientId + ")" } as React.CSSProperties}
+        />
       </svg>
       <div className={cn("relative z-10", contentClassName)}>{children}</div>
     </div>

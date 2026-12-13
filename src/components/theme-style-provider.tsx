@@ -1,6 +1,9 @@
 "use client";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import {
+  APPEARANCE_STORAGE_KEY,
+  normalizeAppearance,
+  type AppearanceMode,
   DEFAULT_THEME,
   PALETTE_STORAGE_KEY,
   normalizeTheme,
@@ -14,11 +17,11 @@ export { PALETTE_STORAGE_KEY, THEMES, THEME_PREFS_SCRIPT } from "@/lib/theme-sty
 export type { ThemeId } from "@/lib/theme-style";
 
 /**
- * Client state and persistence for the palette preference (`data-theme` on
- * <html>), orthogonal to next-themes' light/dark setting.
+ * Client state and persistence for workspace palette and appearance.
+ * next-themes handles light, dark and system mode.
  *
  * The pure contract and before-paint migration live in `lib/theme-style`.
- * This provider normalizes the prepaint attribute into React state and keeps
+ * This provider normalizes the prepaint attributes into React state and keeps
  * state, <html>, and localStorage aligned after user changes.
  */
 
@@ -31,6 +34,8 @@ function persist(key: string, value: string) {
 }
 
 type ThemePrefs = {
+  appearance: AppearanceMode;
+  setAppearance: (appearance: AppearanceMode) => void;
   theme: ThemeId;
   setTheme: (theme: ThemeId) => void;
 };
@@ -47,13 +52,27 @@ function initialTheme(): ThemeId {
 export function ThemeStyleProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeId>(initialTheme);
 
+  const [appearance, setAppearanceState] = useState<AppearanceMode>(() =>
+    normalizeAppearance(
+      typeof document === "undefined" ? null : document.documentElement.dataset.appearance,
+    ),
+  );
+  const setAppearance = useCallback((next: AppearanceMode) => {
+    setAppearanceState(next);
+    document.documentElement.dataset.appearance = next;
+    persist(APPEARANCE_STORAGE_KEY, next);
+  }, []);
+
   const setTheme = useCallback((next: ThemeId) => {
     setThemeState(next);
     document.documentElement.dataset.theme = next;
     persist(PALETTE_STORAGE_KEY, next);
   }, []);
 
-  const value = useMemo(() => ({ theme, setTheme }), [theme, setTheme]);
+  const value = useMemo(
+    () => ({ theme, setTheme, appearance, setAppearance }),
+    [theme, setTheme, appearance, setAppearance],
+  );
 
   return <ThemePrefsContext.Provider value={value}>{children}</ThemePrefsContext.Provider>;
 }

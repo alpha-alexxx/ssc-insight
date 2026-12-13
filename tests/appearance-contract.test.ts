@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { THEMES } from "../src/lib/theme-style";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AppearancePanel } from "../src/components/appearance-panel";
+import { ThemeStyleProvider } from "../src/components/theme-style-provider";
+import { APPEARANCES, THEMES } from "../src/lib/theme-style";
 
 const appearanceSource = readFileSync(
   new URL("../src/components/appearance-panel.tsx", import.meta.url),
@@ -23,30 +27,68 @@ function matchCount(source: string, pattern: RegExp) {
   return Array.from(source.matchAll(pattern)).length;
 }
 
-test("Appearance consumes canonical metadata and types without widening the provider API", () => {
-  assert.deepEqual(importNames("@/lib/theme-style"), ["THEMES", "ThemeId"]);
+test("Appearance consumes canonical palette and surface options", () => {
+  assert.deepEqual(importNames("@/lib/theme-style"), ["APPEARANCES", "THEMES"]);
   assert.deepEqual(importNames("@/components/theme-style-provider"), ["useThemePrefs"]);
 
   assert.equal(THEMES.length, 6);
+  assert.deepEqual(
+    APPEARANCES.map((a) => a.value),
+    ["flat", "subtle", "expressive"],
+  );
   assert.equal(matchCount(appearanceSource, /THEMES\.map\(/g), 1);
 });
 
-test("the style axis is gone: palette only, no data-style surface", () => {
+test("appearance does not revive the obsolete style axis", () => {
   assert.doesNotMatch(appearanceSource, /data-style|mira|sera|StyleId|setStyle/);
   assert.doesNotMatch(appearanceSource, /toggle-group|ToggleGroup/i);
 });
 
-test("palette choices route through the provider (never localStorage direct)", () => {
-  assert.match(appearanceSource, /\{\s*theme,\s*setTheme\s*\}\s*=\s*useThemePrefs\(\)/);
+test("palette and appearance choices route through the provider (never localStorage direct)", () => {
+  assert.match(
+    appearanceSource,
+    /\{\s*theme,\s*setTheme,\s*appearance,\s*setAppearance\s*\}\s*=\s*useThemePrefs\(\)/,
+  );
   assert.doesNotMatch(appearanceSource, /localStorage\.setItem/);
 });
 
-test("the panel renders a radiogroup with one radio per palette", () => {
-  assert.match(appearanceSource, /role="radiogroup"/);
-  assert.equal(matchCount(appearanceSource, /role="radio"/g), 1);
+const markup = renderToStaticMarkup(
+  createElement(ThemeStyleProvider, null, createElement(AppearancePanel)),
+);
+
+test("the two native radio groups expose the six palette swatches and three workspace samples", () => {
+  const groups = [...markup.matchAll(/<fieldset[^>]*>(.*?)<\/fieldset>/gs)].map(
+    (match) => match[1],
+  );
+  assert.equal(groups.length, 2);
+  const [palettes, surfaces] = groups;
+  assert.equal(matchCount(palettes, /type="radio"/g), THEMES.length);
+  assert.equal(matchCount(surfaces, /type="radio"/g), APPEARANCES.length);
+  for (const { id } of THEMES) assert.ok(palettes.includes('data-theme="' + id + '"'));
+  for (const { value, label, description } of APPEARANCES) {
+    assert.ok(surfaces.includes('data-appearance="' + value + '"'));
+    assert.ok(surfaces.includes('aria-label="' + label + '"'));
+    assert.ok(surfaces.includes(description));
+  }
+  for (const role of ["background", "sidebar", "primary", "highlight", "progress"]) {
+    assert.ok(surfaces.includes("var(--gradient-" + role + ")"));
+  }
 });
 
-test("dark mode is next-themes driven through the Hairline toggle", () => {
-  assert.match(appearanceSource, /from "next-themes"/);
-  assert.match(appearanceSource, /<ThemeToggle/);
+test("the Hairline color mode control retains Light, System and Dark", () => {
+  assert.equal(matchCount(markup, /role="radiogroup"/g), 1);
+  for (const mode of ["light", "system", "dark"])
+    assert.ok(markup.includes('data-segment="' + mode + '"'));
+  assert.match(appearanceSource, /onValueChange=\{setMode\}/);
+  assert.match(appearanceSource, /setAppearance\(value\)/);
+});
+
+test("the public landing scopes Blue and Subtle locally and retains its mode toggle", () => {
+  const story = readFileSync(
+    new URL("../src/components/landing/fibre-story.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(story, /data-theme="blue" data-appearance="subtle"/);
+  assert.match(story, /<ThemeToggle/);
+  assert.doesNotMatch(story, /useThemePrefs|setAppearance|localStorage/);
 });

@@ -64,19 +64,18 @@ transform/zoom or global font cuts; body text sizes in markup are unchanged.
 
 ## 2. Six palettes
 
-Six palette identities switched via `data-theme` on `<html>`
-(`graphite` is the default in `:root`, no attribute). Each palette redeclares
-the full semantic set for light (`[data-theme="x"]`) and dark
-(`.dark[data-theme="x"]`) — 13 OKLCH blocks in `globals.css`.
+The workspace sets `data-theme` on `<html>`. Graphite also supplies the default
+values on `:root`. Each palette supports both light and dark modes on the root
+and on nested samples, so a palette swatch can show its own colors.
 
 | Palette      | Identity | Primary family (light)                  |
 | ------------ | -------- | --------------------------------------- |
 | `graphite`   | default  | neutral graphite (oklch 0.42 0.012 260) |
 | `terracotta` | warm     | terracotta (hue 40)                     |
 | `blue`       | cool     | blue (hue 255)                          |
-| `lime`       | green    | lime (hue 140)                          |
-| `violet`     | violet   | violet (hue 300)                        |
-| `rose`       | rose     | rose (hue 15)                           |
+| `lime`       | green    | lime (hue 125)                          |
+| `violet`     | violet   | violet (hue 295)                        |
+| `rose`       | rose     | rose (hue 10)                           |
 
 Status colors (`--success`, `--warning`, `--destructive`) are re-tuned per
 palette block (light and dark) rather than shared globally — each block is a
@@ -91,9 +90,17 @@ in `src/lib/theme-style.ts`, injected by `src/app/layout.tsx`) reads
 try/catch). `next-themes` (`attribute="class"`, `storageKey="ssc.theme"`,
 `system` default, `disableTransitionOnChange`) owns `.dark`;
 `@custom-variant dark (&:is(.dark *))` makes Tailwind `dark:` follow.
-`ThemeStyleProvider` mirrors the DOM attribute into React state (lazy init
-from the already-correct DOM, no hydration surface). `AppearancePanel`
-exposes the palette picker; `ThemeToggle` handles light/dark.
+`ThemeStyleProvider` mirrors the resolved palette and surface appearance into React state.
+
+### Workspace appearance
+
+Settings → Appearance offers six palettes, Flat / Subtle / Expressive and Light / System / Dark. The same inline script restores `ssc.appearance.v1` into `data-appearance` on `<html>`. Missing, invalid or inaccessible values resolve to `flat` independently of the palette. Changes are immediate and local to the device.
+
+The palette swatches use local theme tokens in the selected appearance. Each surface radio contains an independent miniature workspace with the same header, navigation, action and progress fills as the full workspace. Flat clears inherited gradient images. The three previews stack when the panel has less than 510 pixels of available width. Keep their labels and descriptions accessible and the miniature artwork decorative.
+
+Subtle and Expressive derive static OKLCH stops from `--primary` with separate light and dark adjustments. The shared tokens in `src/app/globals.css` supply diagonal primary actions and hover, horizontal progress bars, the workspace and sidebar washes, and the dashboard summary. Each LiquidNav instance uses the same stops in its own SVG gradient. Keep solid color tokens for text, borders, regular cards, charts and status states.
+
+The [public landing](docs/design/fibre-landing.md) scopes Blue and Subtle to its own container in both modes. Its header offers only the light/dark toggle.
 
 ---
 

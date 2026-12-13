@@ -2,7 +2,9 @@
 
 The user approved the extended landing on 13 December 2026 for development on
 `page/landing`. The running homepage is the review surface. Keep Roboto/Poppins,
-six semantic palettes, light/dark modes and the theme control.
+light/dark modes and the theme control. As of 14 December 2026, the public story
+and demo use the Blue palette and Subtle gradient in both modes. The local
+attributes on FibreStory leave the saved workspace palette and appearance intact.
 
 ## Story and layout
 
@@ -12,7 +14,8 @@ subject breakdown and a possible review session. The workspace preview leads
 into feature examples, optional tools, grouped questions and a closing invitation.
 The running page remains available for visual review.
 
-The opening uses indigo, sky and violet strands derived from theme tokens. A
+The opening uses light, medium and deep Blue strands. SVG and WebGL share
+the same three colors derived from the local primary token. A
 1.5 second introduction leaves the headline and links immediately available.
 The WebGL2 canvas is masked at the reading area. SVG strands align with the
 six dated scores in the interactive chart. Subject bars use their established
