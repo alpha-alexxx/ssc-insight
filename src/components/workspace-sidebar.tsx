@@ -573,6 +573,10 @@ export function SidebarUserMenu({
 /* ------------------------------------------------------------------ */
 
 export interface WorkspaceSidebarProps {
+  storageSlots?: {
+    links: (node: HTMLDivElement | null) => void;
+    meter: (node: HTMLDivElement | null) => void;
+  };
   view: AppView;
   userName: string;
   userEmail: string;
@@ -691,6 +695,9 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                         variant={variant}
                         onNavigate={onNavigate}
                       />
+                      {view === "storage" && item.view === "storage" && expanded && (
+                        <div ref={props.storageSlots?.links} />
+                      )}
                     </li>
                   ))}
 
@@ -853,6 +860,9 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
 
         <div className="h-px w-full bg-sidebar-border/60" aria-hidden="true" />
 
+        {view === "storage" && (
+          <div ref={props.storageSlots?.meter} className={expanded ? "w-full" : "w-8"} />
+        )}
         <ActiveExamLine expanded={expanded} />
 
         <SidebarUserMenu

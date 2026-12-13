@@ -66,3 +66,11 @@ Approval status: **R1 explicitly approved by the user on 10 December 2026** ("i 
 Integration: `journal/page.tsx` now renders `JournalRouteV2`, parses date/collection/view links using the shared location parser, and prefetches the selected day, collections, letters, and both summary ranges using client query keys. `workspace-chrome.tsx` enables the existing immersive `AppFrame` for Journal and removes its ordinary width wrapper. Journal is exempt from exam selection gating. Its route loading boundary follows the new canvas geometry. Preview fixture data is never mounted in the authenticated route.
 
 Remaining verification includes all six palettes, full keyboard/reduced-motion coverage, collection CRUD, complete letter lifecycle, and authenticated service/migration checks on a disposable QA branch. The configured Neon database was unreachable during integration verification (`prisma migrate status`: P1001), so no migration or data change was applied. Local browser requests without a session redirected to sign-in. These environment limits do not imply live data verification or deployment.
+
+## Storage file manager — 14 December 2026
+
+The user approved `mockup-ideas/storage-ui/image.png` and the Hairline implementation plan. Review the integrated screen in [desktop](storage/desktop.png), [mobile](storage/mobile.png) and [dark mode](storage/dark.png).
+
+Chromium rendered the workspace shell and Storage client route in an isolated Next.js app with synthetic study files and API responses. Widths of 320, 390, 768, 1024, 1280, 1440 and 1920px showed no horizontal overflow in the main pane, table or sidebars. Checks included keyboard navigation, touch controls, reduced motion, all six palettes in dark mode, nested folders, local panel filters, grid and list views, preview, dragging a file, picker selection and 128 distinct files across three pages.
+
+Mock requests verified upload progress and the different destinations for the open folder and the library root. Empty, unavailable, full-quota and failed-request states were exercised. This review did not exercise live authentication, database reads or bucket writes.

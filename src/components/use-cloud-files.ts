@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCloudUploads } from "./shared/files/cloud-upload-provider";
 import { isUploadActive } from "@/lib/storage/upload-queue";
 import {
@@ -19,8 +19,8 @@ import {
   renameCloudFolder,
   type FilesQuery,
 } from "@/lib/queries/files";
+import { mergeFilePages } from "@/lib/storage/file-view";
 import type {
-  CloudFileList,
   CloudFileView,
   CloudFolderView,
   CloudKindSummary,
@@ -62,11 +62,7 @@ export type CloudFilesState = {
   path: FolderCrumb[];
   /** Every live folder, flat — the "Move to…" ladder picks a target from it. */
   allFolders: CloudFolderView[];
-  /**
-   * True once the folder tree has answered. The masthead hides its folder
-   * count until then: showing "0 folders" while the tree is still loading is
-   * a wrong number flashing beside a section that already lists four.
-   */
+  /** The tree has answered, even when the library has no folders. */
   foldersKnown: boolean;
   /** The folder this listing is scoped to; null is the root. */
   folderId: string | null;
@@ -143,11 +139,7 @@ export function useCloudFiles({
   q?: string;
   /** Search only the open folder's own files (`folders`). */
   scope?: "folders";
-  /**
-   * Load the whole flat tree. Needed for breadcrumbs, the "Move to…" ladder
-   * and the masthead's folder count; the picker (flat and folder-less) skips
-   * it by default, while a library-wide page view asks for it explicitly.
-   */
+  /** Storage receives its tree from the library summary. Flat pickers can skip it. */
   withTree?: boolean;
 } = {}): CloudFilesState {
   const client = useQueryClient();
@@ -174,15 +166,7 @@ export function useCloudFiles({
   const { upload: runUpload, jobs: uploadJobs } = useCloudUploads();
   const uploading = uploadJobs.filter(isUploadActive).length;
 
-  /**
-   * The loaded pages, as cursors in order.
-   *
-   * The first page comes from the main query; each "Load more" appends the
-   * cursor it asked for. `pageQuery` below reads only the last one, so one
-   * request is in flight at a time and the list grows strictly downwards.
-   * The key carries the listing, so a filter or order change starts over with
-   * an empty array rather than appending strangers to the old list.
-   */
+  // Observe every loaded cursor until the listing changes.
   const listingKey = JSON.stringify(listing);
   const [paging, setPaging] = React.useState<{ key: string; cursors: string[] }>({
     key: listingKey,
@@ -193,55 +177,32 @@ export function useCloudFiles({
     // page trail belongs to the previous one and is dropped immediately.
     setPaging({ key: listingKey, cursors: [] });
   }
-  const wantedCursor =
-    paging.key === listingKey && paging.cursors.length
-      ? paging.cursors[paging.cursors.length - 1]
-      : null;
-
-  const pageQuery = useQuery({
-    ...filesPageQuery(listing, wantedCursor ?? ""),
-    enabled: enabled && wantedCursor !== null,
-    retry: false,
+  const cursors = paging.key === listingKey ? paging.cursors : [];
+  const pages = useQueries({
+    queries: cursors.map((cursor) => ({
+      ...filesPageQuery(listing, cursor),
+      enabled,
+      retry: false,
+    })),
   });
-
-  const nextCursor = pageQuery.data?.nextCursor ?? query.data?.nextCursor ?? null;
-  const loadingMore = wantedCursor !== null && pageQuery.isFetching;
-
+  const failed = pages.find((page) => page.isError);
+  const last = pages.at(-1);
+  const nextCursor = last ? (last.data?.nextCursor ?? null) : (query.data?.nextCursor ?? null);
+  const loadingMore = pages.some((page) => page.isFetching);
+  const files = mergeFilePages([query.data, ...pages.map((page) => page.data)]);
   const loadMore = () => {
-    if (!nextCursor || loadingMore) return;
-    // The updater re-checks the listing it is appending to, so a click that
-    // lands after a filter change starts the new listing instead of extending
-    // the old one.
+    if (loadingMore) return;
+    if (failed) {
+      void failed.refetch();
+      return;
+    }
+    if (!nextCursor) return;
     setPaging((current) =>
-      current.key !== listingKey
-        ? { key: listingKey, cursors: [nextCursor] }
+      current.key !== listingKey || current.cursors.includes(nextCursor)
+        ? current
         : { key: listingKey, cursors: [...current.cursors, nextCursor] },
     );
   };
-
-  /** Every loaded page, in order, without a row appearing twice. */
-  const loadedPages = React.useMemo<CloudFileList[]>(() => {
-    const pages: CloudFileList[] = [];
-    if (query.data) pages.push(query.data);
-    // Only the pages whose cursor was actually consumed are walked. An emptied
-    // page still counts (it is what records "the listing ends here").
-    if (paging.key === listingKey && pageQuery.data && wantedCursor !== null)
-      pages.push(pageQuery.data);
-    return pages;
-  }, [listingKey, pageQuery.data, paging.key, query.data, wantedCursor]);
-
-  const files = React.useMemo(() => {
-    const seen = new Set<string>();
-    const rows: CloudFileView[] = [];
-    for (const page of loadedPages) {
-      for (const file of page.files) {
-        if (seen.has(file.id)) continue;
-        seen.add(file.id);
-        rows.push(file);
-      }
-    }
-    return rows;
-  }, [loadedPages]);
 
   const invalidate = React.useCallback(async () => {
     await Promise.all([
@@ -321,7 +282,7 @@ export function useCloudFiles({
     trash: query.data?.trash ?? { files: 0, bytes: 0 },
     nextCursor,
     loadingMore,
-    pageError: pageQuery.error instanceof Error ? pageQuery.error.message : null,
+    pageError: failed?.error instanceof Error ? failed.error.message : null,
     loadMore,
     isLoading: query.isLoading,
     isRefreshing: query.isFetching && query.data !== undefined,
@@ -349,7 +310,7 @@ export function useCloudFiles({
     },
     deleteFolder: async (id) => (await deleteFolderMutation.mutateAsync(id)).deleted,
     refresh: async () => {
-      await query.refetch();
+      await invalidate();
     },
   };
 }

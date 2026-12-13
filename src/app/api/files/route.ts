@@ -6,7 +6,8 @@ import { deleteObject, putObject } from "@/lib/storage/client";
 import { storageConfig } from "@/lib/storage/config";
 import { StorageError } from "@/lib/storage/errors";
 import { contentHash, objectKey } from "@/lib/storage/keys-core";
-import { loadFileList } from "@/lib/storage/listing";
+import { searchEverywhere, STORAGE_SOURCES } from "@/lib/storage/list-query";
+import { loadLibrarySummary, loadFileList } from "@/lib/storage/listing";
 import { deleteAfterFor, quotaDecision } from "@/lib/storage/lifecycle-core";
 import {
   findFileByHash,
@@ -31,6 +32,12 @@ export const maxDuration = 60;
  * answers one small JSON document.
  */
 
+const sourceFilter = z
+  .string()
+  .max(100)
+  .transform((value) => value.split(","))
+  .pipe(z.array(z.enum(STORAGE_SOURCES)))
+  .optional();
 const listQuery = z.object({
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(60),
@@ -42,8 +49,8 @@ const listQuery = z.object({
    */
   kind: z.string().max(200).optional(),
   kindNot: z.string().max(200).optional(),
-  source: z.enum(["chat", "schedule", "library"]).optional(),
-  sourceNot: z.enum(["chat", "schedule", "library"]).optional(),
+  source: sourceFilter,
+  sourceNot: sourceFilter,
   /** Which folder to list. Absent = the root, never "every folder". */
   folder: z.uuid().optional(),
   /** Opt in to a library-wide listing — the picker and a search need it. */
@@ -82,6 +89,7 @@ function requireStorage() {
 export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => {
   const config = requireStorage();
   const params = request.nextUrl.searchParams;
+  if (params.get("summary") === "1") return ok(await loadLibrarySummary(user.id, config));
   const parsed = listQuery.parse({
     cursor: params.get("cursor") ?? undefined,
     limit: params.get("limit") ?? undefined,
@@ -105,7 +113,11 @@ export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => {
    * the place being searched, so "find this inside this folder" means exactly
    * that. `everywhere` still wins: the picker always spans every folder.
    */
-  const searchEverywhere = everywhere || parsed.scope !== "folders" || folderId === null;
+  const spanLibrary = searchEverywhere(
+    everywhere,
+    parsed.q ?? "",
+    folderId ? parsed.scope : undefined,
+  );
 
   // One builder assembles the document for this route AND for the page's
   // prefetch, so the two can never disagree about a field.
@@ -121,7 +133,7 @@ export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => {
         source: parsed.source ?? null,
         sourceNot: parsed.sourceNot ?? null,
         folderId,
-        everywhere: searchEverywhere,
+        everywhere: spanLibrary,
         sort: parsed.sort ?? null,
       },
       config,

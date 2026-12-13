@@ -1,6 +1,10 @@
 "use client";
 
 import * as React from "react";
+import { Checkbox } from "@/components/checkbox";
+import { DropdownMenu } from "@/components/dropdown-menu";
+import { resolvePath } from "@/lib/storage/folders-core";
+import { longDate, istTimeLabel } from "@/lib/format";
 import Image from "next/image";
 import { Button } from "@/components/button";
 import { ContextMenu, type MenuEntry } from "@/components/context-menu";
@@ -180,7 +184,7 @@ function SelectAll({
 
 export interface CloudFileManagerProps {
   /** Recent keeps the file interactions and hides the browser controls. */
-  presentation?: "browser" | "recent";
+  presentation?: "browser" | "recent" | "panel" | "storage";
   files: CloudFileView[];
   usage: CloudUsageView | null;
   loading?: boolean;
@@ -344,7 +348,7 @@ export function CloudFileManager({
   const breadcrumbVisible = (showBreadcrumb ?? foldersEnabled) && foldersEnabled;
 
   // One depth-counted drop surface, shared with the overview.
-  const { dragging, dropHandlers } = useFileDrop(onUpload);
+  const { dragging, dropHandlers } = useFileDrop(onUpload, { enabled: presentation === "browser" });
 
   /**
    * Ordering is the SERVER's, always. All files spans the whole library and
@@ -516,11 +520,47 @@ export function CloudFileManager({
   const pct = usage && usage.quotaBytes > 0 ? Math.min(1, usage.usedBytes / usage.quotaBytes) : 0;
 
   const filtered = query.trim().length > 0 || source !== "all" || kind !== "all";
-  const isRecent = presentation === "recent";
+  const fileDrag = (file: CloudFileView) => ({
+    draggable: presentation !== "browser" && !!onMoveFiles,
+    onDragStart: (event: React.DragEvent) => {
+      if (presentation === "browser" || !onMoveFiles) return;
+      event.dataTransfer.setData("application/x-cloud-files", file.id);
+      event.dataTransfer.effectAllowed = "move";
+      onSelectedChange(applyContextSelection(selected, file.id));
+    },
+  });
+  const panel = presentation === "panel";
+  const storage = presentation === "storage";
+  const isRecent = presentation === "recent" || panel;
   const isGrid = isRecent || view === "grid";
-  const gridClassName = cn(
-    "grid grid-cols-2 gap-3 sm:grid-cols-3",
-    isRecent ? "lg:grid-cols-6" : "lg:grid-cols-4",
+  const gridClassName = panel
+    ? "grid grid-cols-1 gap-4"
+    : isRecent
+      ? "grid grid-cols-1 gap-2 @min-[300px]:grid-cols-2 @min-[680px]:grid-cols-4"
+      : storage
+        ? "grid grid-cols-2 gap-3 @min-[520px]:grid-cols-3 @min-[740px]:grid-cols-4"
+        : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4";
+  const rowGrid = storage
+    ? "grid grid-cols-[auto_minmax(0,1fr)_auto] @min-[540px]:grid-cols-[auto_minmax(0,1.9fr)_0.65fr_0.6fr_minmax(0,1fr)_auto] items-center gap-1 px-1.5"
+    : ROW_GRID;
+  const actions = (file: CloudFileView) => (
+    <DropdownMenu
+      label="File actions"
+      align="end"
+      items={menuItemsFor(file)}
+      trigger={
+        <button
+          type="button"
+          aria-label={"More actions for " + file.name}
+          className={cn(
+            "grid size-8 cursor-pointer place-items-center rounded-lg hover:bg-muted",
+            FOCUS,
+          )}
+        >
+          <Icon name="more" size={15} />
+        </button>
+      }
+    />
   );
 
   return (
@@ -545,7 +585,7 @@ export function CloudFileManager({
       ) : null}
 
       {/* ── toolbar ─────────────────────────────────────── */}
-      {!isRecent ? (
+      {presentation === "browser" ? (
         <div className="flex flex-wrap items-center gap-2">
           <label
             className={cn(
@@ -734,29 +774,42 @@ export function CloudFileManager({
       ) : null}
 
       {/* ── the level's head: name, count, select all ─────── */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border/60 pb-1.5">
-        <h2 className="min-w-0 text-[15px] font-semibold text-foreground">
-          {filesLabel}
-          <span className="ml-2 text-[12px] font-normal tabular-nums text-muted-foreground">
-            {visibleFiles.length} {visibleFiles.length === 1 ? "item" : "items"}
-            {selected.length > 0 ? ` · ${selected.length} selected` : ""}
-          </span>
-        </h2>
-        <div className="flex items-center gap-4">
-          {visibleFiles.length > 0 ? (
-            <SelectAll
-              checked={allSelected}
-              indeterminate={someSelected}
-              onChange={selectAll}
-              label="Select all"
-            />
-          ) : null}
-          {headingActions}
+      {(!storage || isGrid) && (
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5",
+            !isRecent && "border-b border-border/60 pb-1.5",
+          )}
+        >
+          <h2 className="min-w-0 text-sm font-medium text-foreground">
+            {filesLabel}
+            <span
+              className={
+                isRecent
+                  ? "sr-only"
+                  : "ml-2 text-[12px] font-normal tabular-nums text-muted-foreground"
+              }
+            >
+              {visibleFiles.length} {visibleFiles.length === 1 ? "item" : "items"}
+              {selected.length > 0 ? ` · ${selected.length} selected` : ""}
+            </span>
+          </h2>
+          <div className="flex items-center gap-4">
+            {visibleFiles.length > 0 && (!isRecent || selected.length > 0) ? (
+              <SelectAll
+                checked={allSelected}
+                indeterminate={someSelected}
+                onChange={selectAll}
+                label="Select all"
+              />
+            ) : null}
+            {headingActions}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ── the library ─────────────────────────────────── */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className={presentation === "browser" ? "min-h-0 flex-1 overflow-y-auto" : "min-w-0"}>
         {/* Folders first: a level is folders, then files — the order every
             file manager uses, and the one that makes "go deeper" obvious. */}
         {foldersVisible ? (
@@ -783,7 +836,7 @@ export function CloudFileManager({
               <Skeleton key={index} shape="block" height={160} />
             ))}
           </div>
-        ) : files.length === 0 && folders.length > 0 ? (
+        ) : files.length === 0 && !filtered && folders.length > 0 ? (
           <p className="rounded-xl bg-muted/40 px-4 py-6 text-[12.5px] text-muted-foreground">
             This folder holds no files yet.
           </p>
@@ -819,24 +872,86 @@ export function CloudFileManager({
                 onKeyDown={(event) => itemKeys(event, file)}
                 className="min-w-0 rounded-xl"
               >
-                <FileCard
-                  file={file}
-                  selected={selectedSet.has(file.id)}
-                  full={seatsLeft <= 0 && !selectedSet.has(file.id)}
-                  selecting={selected.length > 0}
-                  fresh={freshSet.has(file.id)}
-                  onToggle={() => toggle(file.id)}
-                  onOpen={() => onOpen?.(file)}
-                  onShare={onShare ? () => onShare(file) : undefined}
-                  onRename={
-                    onRename
-                      ? () => {
-                          setRenaming(file.id);
-                          setDraft(file.name);
+                {isRecent ? (
+                  <div
+                    {...fileDrag(file)}
+                    data-file-id={file.id}
+                    className={cn(
+                      "relative flex min-w-0 items-center gap-1 rounded-xl",
+                      !panel && "border border-border/80 bg-card p-2 shadow-2xs",
+                      selectedSet.has(file.id) && "ring-1 ring-inset ring-ring",
+                    )}
+                  >
+                    <button
+                      type="button"
+                      title={file.name}
+                      onClick={() => (selected.length ? toggle(file.id) : onOpen?.(file))}
+                      className={cn(
+                        "flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg text-left",
+                        FOCUS,
+                      )}
+                    >
+                      <KindGlyph
+                        file={file}
+                        glyphSize={panel ? 20 : 16}
+                        showExtension={panel}
+                        className={
+                          panel
+                            ? "size-12 shrink-0 content-center rounded-lg"
+                            : "size-9 shrink-0 rounded-lg"
                         }
-                      : undefined
-                  }
-                />
+                      />
+                      <span className="min-w-0 flex-1 space-y-0.5">
+                        <span className="block truncate text-[12.5px] font-medium">
+                          {file.name}
+                        </span>
+                        {panel && (
+                          <span className="block text-xs text-muted-foreground">
+                            {formatBytes(file.byteSize)}
+                          </span>
+                        )}
+                        <span className="block truncate text-[11.5px] text-muted-foreground">
+                          {longDate(file.createdAt)}
+                          {panel && " · " + istTimeLabel(file.createdAt)}
+                        </span>
+                        {file.hoursLeft !== null && (
+                          <span className="block text-[11px] text-warning">
+                            Deletes in {file.hoursLeft}h
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                    {selected.length > 0 ? (
+                      <Checkbox
+                        aria-label={"Select " + file.name}
+                        checked={selectedSet.has(file.id)}
+                        onCheckedChange={() => toggle(file.id)}
+                      />
+                    ) : (
+                      actions(file)
+                    )}
+                  </div>
+                ) : (
+                  <FileCard
+                    {...fileDrag(file)}
+                    file={file}
+                    selected={selectedSet.has(file.id)}
+                    full={seatsLeft <= 0 && !selectedSet.has(file.id)}
+                    selecting={selected.length > 0}
+                    fresh={freshSet.has(file.id)}
+                    onToggle={() => toggle(file.id)}
+                    onOpen={() => onOpen?.(file)}
+                    onShare={onShare ? () => onShare(file) : undefined}
+                    onRename={
+                      onRename
+                        ? () => {
+                            setRenaming(file.id);
+                            setDraft(file.name);
+                          }
+                        : undefined
+                    }
+                  />
+                )}
               </ContextMenu>
             ))}
           </div>
@@ -844,38 +959,78 @@ export function CloudFileManager({
           /* A role-based table rather than <table>: each row is the menu's own
              hit area, which a <tr> cannot be without a second, parallel
              selection model. The columns keep their ARIA association. */
-          <div role="table" aria-label={filesLabel} className="min-w-0">
+          <div
+            role="table"
+            aria-label={filesLabel}
+            className={
+              storage
+                ? "min-w-0 rounded-xl border border-border/80 bg-card p-2 shadow-2xs"
+                : "min-w-0"
+            }
+          >
             <div role="rowgroup">
               <div
                 role="row"
                 className={cn(
-                  ROW_GRID,
-                  "sticky top-0 z-[1] border-b border-border/60 bg-background py-1.5 text-left text-[11px] font-medium text-muted-foreground",
+                  rowGrid,
+                  storage
+                    ? "rounded-lg border border-border/70 bg-foreground/[0.025] py-2 text-left text-xs text-muted-foreground"
+                    : "sticky top-0 z-[1] border-b border-border/60 bg-background py-1.5 text-left text-[11px] font-medium text-muted-foreground",
                 )}
               >
                 <span role="columnheader" className="px-1">
-                  <SelectAll
-                    checked={allSelected}
-                    indeterminate={someSelected}
-                    onChange={selectAll}
-                    label="Select all files"
-                    showText={false}
-                  />
+                  {storage ? (
+                    <Checkbox
+                      aria-label="Select all files"
+                      checked={someSelected && !allSelected ? "mixed" : allSelected}
+                      onCheckedChange={selectAll}
+                    />
+                  ) : (
+                    <SelectAll
+                      checked={allSelected}
+                      indeterminate={someSelected}
+                      onChange={selectAll}
+                      label="Select all files"
+                      showText={false}
+                    />
+                  )}
                 </span>
                 <span role="columnheader" className="px-1">
-                  Name
+                  {storage ? "Filename" : "Name"}
                 </span>
-                <span role="columnheader" className="hidden px-1 sm:block">
-                  Added
+                <span
+                  role="columnheader"
+                  className={storage ? "hidden px-1 @min-[540px]:block" : "hidden px-1 sm:block"}
+                >
+                  {storage ? "Source" : "Added"}
                 </span>
-                <span role="columnheader" className="px-1 text-right">
+                <span
+                  role="columnheader"
+                  className={storage ? "hidden px-1 @min-[540px]:block" : "px-1 text-right"}
+                >
                   Size
+                </span>
+                {storage && (
+                  <span role="columnheader" className="hidden px-1 @min-[540px]:block">
+                    Location
+                  </span>
+                )}
+                <span role="columnheader" className={storage ? "w-8 text-center" : "hidden"}>
+                  {storage && <Icon name="more" size={14} />}
                 </span>
               </div>
             </div>
             <div role="rowgroup">
               {visibleFiles.map((file) => {
                 const isRenaming = renaming === file.id;
+                const path =
+                  "/" +
+                  resolvePath(allFolders ?? [], file.folderId)
+                    .map((node) => node.name)
+                    .join("/");
+                const sourceName = { chat: "Ask", schedule: "Schedule", library: "Library" }[
+                  file.source
+                ];
                 return (
                   <ContextMenu
                     key={file.id}
@@ -887,20 +1042,33 @@ export function CloudFileManager({
                     onBeforeOpen={() => onSelectedChange(applyContextSelection(selected, file.id))}
                     onKeyDown={(event) => itemKeys(event, file)}
                     className={cn(
-                      ROW_GRID,
+                      rowGrid,
                       "border-b border-border/40 py-1.5 text-[13px] hover:bg-foreground/[0.03] aria-[selected=true]:bg-primary/5",
                     )}
                   >
                     <span role="cell" className="px-1">
-                      <input
-                        type="checkbox"
-                        checked={selectedSet.has(file.id)}
-                        onChange={() => toggle(file.id)}
-                        aria-label={`Select ${file.name}`}
-                        className="size-3.5 cursor-pointer accent-[var(--primary)]"
-                      />
+                      {storage ? (
+                        <Checkbox
+                          checked={selectedSet.has(file.id)}
+                          onCheckedChange={() => toggle(file.id)}
+                          aria-label={"Select " + file.name}
+                        />
+                      ) : (
+                        <input
+                          type="checkbox"
+                          checked={selectedSet.has(file.id)}
+                          onChange={() => toggle(file.id)}
+                          aria-label={`Select ${file.name}`}
+                          className="size-3.5 cursor-pointer accent-[var(--primary)]"
+                        />
+                      )}
                     </span>
-                    <span role="cell" className="min-w-0 px-1">
+                    <span
+                      role="cell"
+                      className="min-w-0 px-1"
+                      {...fileDrag(file)}
+                      data-file-id={file.id}
+                    >
                       <span className="flex min-w-0 items-center gap-2">
                         {file.kind === "image" && file.url ? (
                           <span
@@ -949,7 +1117,6 @@ export function CloudFileManager({
                             <button
                               type="button"
                               onClick={() => onOpen?.(file)}
-                              onDoubleClick={() => onOpen?.(file)}
                               title={file.name}
                               className={cn(
                                 "block max-w-full cursor-pointer truncate text-left hover:underline",
@@ -959,11 +1126,26 @@ export function CloudFileManager({
                               {file.name}
                             </button>
                           )}
-                          <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground sm:hidden">
-                            <span className="tabular-nums">{formatBytes(file.byteSize)}</span>
-                            <span aria-hidden="true">·</span>
-                            <span className="tabular-nums">{shortDay(file.createdAt)}</span>
-                          </span>
+                          {storage ? (
+                            <span className="flex min-w-0 gap-1 text-[11px] text-muted-foreground @min-[540px]:hidden">
+                              <span className="shrink-0">
+                                {sourceName} · {formatBytes(file.byteSize)} ·
+                              </span>
+                              <button
+                                className="truncate underline"
+                                title={path}
+                                onClick={() => onOpenFolder?.(file.folderId)}
+                              >
+                                {path}
+                              </button>
+                            </span>
+                          ) : (
+                            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground sm:hidden">
+                              <span className="tabular-nums">{formatBytes(file.byteSize)}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="tabular-nums">{shortDay(file.createdAt)}</span>
+                            </span>
+                          )}
                         </span>
                         {file.hoursLeft !== null ? (
                           <span className="shrink-0 rounded-full bg-warning/12 px-1.5 py-0.5 text-[10.5px] text-warning">
@@ -974,16 +1156,40 @@ export function CloudFileManager({
                     </span>
                     <span
                       role="cell"
-                      className="hidden px-1 text-[12px] tabular-nums text-muted-foreground sm:block"
+                      className={
+                        storage
+                          ? "hidden px-1 text-xs text-muted-foreground @min-[540px]:block"
+                          : "hidden px-1 text-[12px] tabular-nums text-muted-foreground sm:block"
+                      }
                     >
-                      {shortDay(file.createdAt)}
+                      {storage ? sourceName : shortDay(file.createdAt)}
                     </span>
                     <span
                       role="cell"
-                      className="px-1 text-right tabular-nums text-muted-foreground"
+                      className={
+                        storage
+                          ? "hidden px-1 text-xs text-muted-foreground tabular-nums @min-[540px]:block"
+                          : "px-1 text-right tabular-nums text-muted-foreground"
+                      }
                     >
                       {formatBytes(file.byteSize)}
                     </span>
+                    {storage && (
+                      <>
+                        <span role="cell" className="hidden min-w-0 px-1 @min-[540px]:block">
+                          <button
+                            type="button"
+                            disabled={!!file.folderId && !path.slice(1)}
+                            onClick={() => onOpenFolder?.(file.folderId)}
+                            title={path}
+                            className="block max-w-full cursor-pointer truncate text-xs underline underline-offset-2"
+                          >
+                            {file.folderId && !path.slice(1) ? "…" : path}
+                          </button>
+                        </span>
+                        <span role="cell">{actions(file)}</span>
+                      </>
+                    )}
                   </ContextMenu>
                 );
               })}
@@ -997,7 +1203,7 @@ export function CloudFileManager({
             scroll into a request storm, and it is hidden when the server
             said there is nothing left. */}
         {onLoadMore && (hasMore || pageError) ? (
-          <div className="flex flex-col items-center gap-2 pb-16 pt-4">
+          <div className="flex flex-col items-center gap-2 pb-4 pt-4">
             {pageError ? (
               <p
                 role="alert"

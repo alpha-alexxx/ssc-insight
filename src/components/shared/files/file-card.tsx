@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { shortDate } from "@/lib/format";
 import Image from "next/image";
 import { Icon, type IconName } from "@/components/icon";
 import { cn } from "@/lib/utils";
@@ -60,7 +61,7 @@ export function fileExtension(name: string): string | null {
 export function shortDay(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return shortDate(iso);
 }
 
 /**
@@ -80,19 +81,26 @@ export function KindGlyph({
   showExtension?: boolean;
   className?: string;
 }) {
-  const tint = kindTint(file.kind);
+  const ink =
+    (
+      {
+        pdf: "var(--destructive)",
+        sheet: "var(--success)",
+        text: "var(--muted-foreground)",
+      } as Partial<Record<CloudFileView["kind"], string>>
+    )[file.kind] ?? kindTint(file.kind).ink;
   const extension = showExtension ? fileExtension(file.name) : null;
   return (
     <span
       className={cn("grid place-items-center gap-0.5", className)}
-      style={{ backgroundColor: tint.wash }}
+      style={{ backgroundColor: "color-mix(in oklab, " + ink + " 10%, var(--card))" }}
       aria-hidden="true"
     >
-      <Icon name={KIND_ICON[file.kind]} size={glyphSize} style={{ color: tint.ink }} />
+      <Icon name={KIND_ICON[file.kind]} size={glyphSize} style={{ color: ink }} />
       {extension ? (
         <span
           className="text-[10px] font-semibold uppercase leading-none tracking-[0.08em]"
-          style={{ color: tint.ink }}
+          style={{ color: ink }}
         >
           {extension}
         </span>
@@ -102,6 +110,8 @@ export function KindGlyph({
 }
 
 export interface FileCardProps {
+  draggable?: boolean;
+  onDragStart?: React.DragEventHandler<HTMLDivElement>;
   file: CloudFileView;
   selected?: boolean;
   /** A seat is unavailable: the card dims and its checkbox is disabled. */
@@ -126,6 +136,8 @@ export interface FileCardProps {
 }
 
 export function FileCard({
+  draggable,
+  onDragStart,
   file,
   selected = false,
   full = false,
@@ -157,6 +169,8 @@ export function FileCard({
 
   return (
     <div
+      draggable={draggable}
+      onDragStart={onDragStart}
       data-file-id={file.id}
       data-selected={selected}
       data-new={fresh || undefined}

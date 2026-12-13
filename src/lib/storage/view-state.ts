@@ -7,27 +7,8 @@ import {
   type StorageViewQuery,
 } from "./list-query";
 
-/**
- * What `/storage` is showing, derived once from the URL.
- *
- * The page is two machines in one route: a library overview (the ledger, the
- * category tiles, folders and recent files) and a listing (all files, recent,
- * or one folder). Letting each surface read `searchParams` for itself is how a
- * breadcrumb, a tab and a deep link start disagreeing; this module is the one
- * reader, used by the Server Component and by the client shell, and the tests
- * pin the precedence.
- *
- * Precedence, in order:
- *  1. a folder is a location — it wins over any view, and filtering inside it
- *     is still a listing;
- *  2. any narrowing (a type, a source, a search) implies a listing, because the
- *     overview's ledger and tiles describe the whole unfiltered library;
- *  3. otherwise a recognised view wins, and anything else is the overview.
- *
- * The order and the filters themselves live in `list-query.ts`; this module
- * only decides *place* vs *listing*.
- */
-
+/** Legacy overview and all URLs share the root workspace. A folder wins over
+ * view, and narrowing a flat listing uses the canonical all URL. */
 export const STORAGE_VIEW_PARAM = "view";
 
 /** The three flat (folder-less) presentations of the library. */

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { FilterBar, type Filter, type FilterField } from "@/components/filter-bar";
 import { Select } from "@/components/select";
-import { BUCKET_META, CLOUD_BUCKETS, bucketForKind, isBucket } from "@/lib/storage/kind-buckets";
+import { BUCKET_META, CLOUD_BUCKETS } from "@/lib/storage/kind-buckets";
 import { CLOUD_KIND_LABELS } from "@/lib/storage/file-view";
 import {
   SORT_LABELS,
@@ -33,7 +33,7 @@ import {
 
 const SOURCE_LABELS: Record<StorageSource, string> = {
   library: "Library",
-  chat: "Chat",
+  chat: "Ask",
   schedule: "Schedule",
 };
 
@@ -194,7 +194,7 @@ export function StorageFilterBand({
     view.sourceNot.length > 0;
   const clearAll = () => {
     onClearSearch();
-    onChange({ ...view, kind: [], kindNot: [], source: [], sourceNot: [] });
+    onChange({ ...view, q: "", kind: [], kindNot: [], source: [], sourceNot: [] });
   };
 
   return (
@@ -252,15 +252,4 @@ export function StorageFilterBand({
       </div>
     </div>
   );
-}
-
-/**
- * The tile hand-off.
- *
- * A category tile in the overview filters by one token; the chip band reads the
- * same token, so a tile and a chip always describe the same set. Kept here so a
- * future tile change cannot invent a second vocabulary.
- */
-export function tileTokenFor(kind: string): string {
-  return isBucket(kind) ? kind : (bucketForKind(kind) ?? "other");
 }

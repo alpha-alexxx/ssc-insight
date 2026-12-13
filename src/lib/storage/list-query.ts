@@ -85,28 +85,15 @@ export const DEFAULT_VIEW_QUERY: StorageViewQuery = {
   sort: "newest",
 };
 
-/**
- * Reading a listing from its place in the library.
- *
- * - **overview** (the root dashboard) and **recent** draw their own blocks and
- *   have no filter UI, so they carry only the (empty) defaults.
- * - **all** spans every folder.
- * - **folder** lists that folder's direct files.
- * The overview's type tiles still hand off to `all` with a token, which is why
- * a filtered location is never the overview (see `view-state.ts`).
- */
-export function listingScope(location: StorageLocation): {
-  /** The folder whose direct files are listed; null spans the library. */
-  folder: string | null;
-  /** What the server should count as the listing's scope. */
-  everywhere: boolean;
-} {
-  if (location.view === "folder") return { folder: location.folder, everywhere: false };
-  if (location.view === "all" || location.view === "recent")
-    return { folder: null, everywhere: true };
-  // The overview reads the root listing (which is what carries the summary),
-  // but it never renders the rows themselves.
-  return { folder: null, everywhere: false };
+/** The unified root includes files in every folder. */
+export function listingScope(location: StorageLocation) {
+  return location.view === "folder"
+    ? { folder: location.folder, everywhere: false }
+    : { folder: null, everywhere: true };
+}
+
+export function searchEverywhere(everywhere: boolean, q: string, scope?: "folders") {
+  return everywhere || (Boolean(q) && scope !== "folders");
 }
 
 function bounded(text: string, max = SEARCH_MAX_LENGTH): string {
@@ -185,13 +172,15 @@ export function viewQueryParams(view: StorageViewQuery): Record<string, string> 
   return params;
 }
 
-/**
- * Whether a view narrows anything.
- *
- * The overview only exists unfiltered: its ledger and tiles describe the whole
- * library. Any narrowing therefore implies a listing, which is the rule the
- * location reader applies.
- */
+/** Keep both predicates on the same database field, including overlapping sets. */
+export function listingFilter<T>(include: readonly T[] | null, exclude?: readonly T[] | null) {
+  if (!include?.length && !exclude?.length) return undefined;
+  return {
+    ...(include?.length ? { in: [...include] } : {}),
+    ...(exclude?.length ? { notIn: [...exclude] } : {}),
+  };
+}
+
 export function isNarrowed(view: StorageViewQuery): boolean {
   return (
     view.q.length > 0 ||

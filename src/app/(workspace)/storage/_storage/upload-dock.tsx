@@ -10,10 +10,12 @@ import { cn } from "@/lib/utils";
 
 export interface UploadQueue {
   browse: () => void;
+  browseRoot: () => void;
   add: (files: File[]) => void;
 }
 export interface UploadDockProps {
   remaining: { bytes: number; files: number } | null;
+  onRootUpload: (files: File[]) => void;
   onUpload: (files: File[]) => void;
   onReady?: (queue: UploadQueue) => void;
   disabled?: boolean;
@@ -25,6 +27,7 @@ const ACCEPT =
 /** The Hyperblur surface observes workspace-owned transfers; hiding it never aborts. */
 export function UploadDock({
   remaining,
+  onRootUpload,
   onUpload,
   onReady,
   disabled = false,
@@ -35,6 +38,7 @@ export function UploadDock({
   // Returning to the page mid-upload re-opens the queue rather than hiding a
   // transfer that is still running in the workspace.
   const [expanded, setExpanded] = React.useState(() => rows.some(isUploadActive));
+  const rootHandle = React.useRef<DropzoneHandle>(null);
   const handle = React.useRef<DropzoneHandle>(null);
   const active = rows.filter(isUploadActive);
   const failed = rows.some((job) => job.status === "error");
@@ -42,6 +46,7 @@ export function UploadDock({
 
   React.useEffect(() => {
     onReady?.({
+      browseRoot: () => rootHandle.current?.browse(),
       browse: () => {
         setExpanded(true);
         handle.current?.browse();
@@ -90,6 +95,19 @@ export function UploadDock({
           </button>
         </header>
       ) : null}
+      <Dropzone
+        ref={rootHandle}
+        pickerOnly
+        multiple
+        accept={ACCEPT}
+        disabled={disabled}
+        maxFiles={remaining?.files ?? 500}
+        maxSize={Math.min(100 * 1024 * 1024, remaining?.bytes ?? Infinity)}
+        onFiles={(files) => {
+          setExpanded(true);
+          onRootUpload(files);
+        }}
+      />
       <Dropzone
         ref={handle}
         pickerOnly={!expanded}
