@@ -12,7 +12,7 @@ import { Breadcrumb, type Crumb } from "@/components/breadcrumb";
 import { VIEW_HREF, type AppView } from "@/lib/routes";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { WorkspacePresentationContext } from "./workspace-presentation";
+import { StorageSlots, WorkspacePresentationContext } from "./workspace-presentation";
 
 export { PATH_VIEW, VIEW_HREF, VIEW_PATH, viewForPathname } from "@/lib/routes";
 export type { AppView } from "@/lib/routes";
@@ -65,6 +65,8 @@ export function AppFrame({
   /** Full available canvas for document workspaces; ordinary routes keep their frame. */
   immersive?: boolean;
 }) {
+  const [links, setLinks] = useState<HTMLDivElement | null>(null);
+  const [meter, setMeter] = useState<HTMLDivElement | null>(null);
   const [expanded, setExpanded] = useState(defaultSidebarOpen);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [focusOwner, setFocusOwner] = useState<AppView | null>(null);
@@ -122,6 +124,7 @@ export function AppFrame({
           )}
         >
           <WorkspaceSidebarBody
+            storageSlots={mobileOpen ? undefined : { links: setLinks, meter: setMeter }}
             view={view}
             userName={userName}
             userEmail={userEmail}
@@ -147,6 +150,7 @@ export function AppFrame({
         >
           <div className="h-full">
             <WorkspaceSidebarBody
+              storageSlots={mobileOpen ? { links: setLinks, meter: setMeter } : undefined}
               view={view}
               userName={userName}
               userEmail={userEmail}
@@ -189,7 +193,9 @@ export function AppFrame({
                 : "mx-auto max-w-[1560px] px-3 py-4 sm:px-5 md:py-5",
             )}
           >
-            {children}
+            <StorageSlots value={{ links, meter, close: () => setMobileOpen(false) }}>
+              {children}
+            </StorageSlots>
           </main>
         </div>
       </div>

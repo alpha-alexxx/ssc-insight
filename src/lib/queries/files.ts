@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api-client";
 import type {
   CloudFileList,
+  LibrarySummary,
   CloudFileUploadResult,
   CloudFolderView,
 } from "@/lib/storage/file-view";
@@ -22,6 +23,14 @@ import type {
 
 export const FILES_KEY = ["files"] as const;
 export const FOLDERS_KEY = ["folders"] as const;
+
+export const librarySummaryQuery = () =>
+  queryOptions({
+    queryKey: [...FILES_KEY, "summary"] as const,
+    queryFn: () => api<LibrarySummary>("/api/files?summary=1"),
+    staleTime: 60_000,
+    retry: false,
+  });
 
 export type FilesQuery = {
   q?: string;

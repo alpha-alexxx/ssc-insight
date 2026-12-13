@@ -2,12 +2,13 @@ import "server-only";
 import type { CloudFileSource } from "./keys-core";
 import type { StorageConfig } from "./config-core";
 import { storageConfig } from "./config";
-import type { CloudFileList } from "./file-view";
-import { resolvePath, type FolderNode } from "./folders-core";
+import type { CloudFileList, LibrarySummary } from "./file-view";
+import { folderTotals, resolvePath, type FolderNode } from "./folders-core";
 import { kindsForTokens } from "./kind-buckets";
 import { isFileSort, type FileSort } from "./store";
 import {
   kindTotalsFor,
+  liveFolderGroups,
   listFiles,
   listFolderChildren,
   listFolders,
@@ -35,14 +36,14 @@ import { toFileView, toUsageView } from "./view";
 export type FileListingInput = {
   limit: number;
   cursor: string | null;
-  /** The search text. A search always spans the library. */
+  /** The search text within the resolved scope. */
   q: string;
   /** Include tokens (a bucket id or one kind each), CSV-expanded already. */
   kind: string | null;
   /** Exclude tokens, applied after `kind`. */
   kindNot?: string | null;
-  source: CloudFileSource | null;
-  sourceNot?: CloudFileSource | null;
+  source: readonly CloudFileSource[] | null;
+  sourceNot?: readonly CloudFileSource[] | null;
   folderId: string | null;
   everywhere: boolean;
   /** The listing's order; an unknown value means newest first. */
@@ -91,8 +92,6 @@ export async function loadFileList(
           source: input.source,
           sourceNot: input.sourceNot ?? null,
           folderId: input.folderId,
-          // The picker wants everything; the manager wants this level. A search
-          // always spans the library (see `listFiles`).
           everywhere: input.everywhere,
         },
         sort,
@@ -124,6 +123,29 @@ export async function loadFileList(
     path: resolvePath(tree as FolderNode[], input.folderId),
     summary,
     recent: recent.map((record) => toFileView(record, now)),
+    trash,
+  };
+}
+
+/** Independent of search, sort, pagination and the current folder. */
+export async function loadLibrarySummary(
+  userId: string,
+  config: StorageConfig,
+): Promise<LibrarySummary> {
+  const [tree, groups, usage, summary, recent, trash] = await Promise.all([
+    listFolders(userId),
+    liveFolderGroups(userId),
+    usageFor(userId),
+    kindTotalsFor(userId),
+    recentFilesFor(userId, 8),
+    trashUsageFor(userId),
+  ]);
+  const now = new Date();
+  return {
+    folders: folderTotals(tree, groups),
+    usage: toUsageView(usage, config),
+    summary,
+    recent: recent.map((row) => toFileView(row, now)),
     trash,
   };
 }

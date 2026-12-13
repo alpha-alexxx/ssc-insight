@@ -1,4 +1,5 @@
 import "server-only";
+import { listingFilter } from "./list-query";
 import { Prisma } from "@/generated/prisma/client";
 import type { CloudFileExtraction, CloudFileSource } from "@/generated/prisma/enums";
 import { database } from "@/lib/db";
@@ -264,16 +265,10 @@ export type FileQuery = {
   kinds: readonly CloudFileKind[] | null;
   /** Kinds to exclude, applied after `kinds` — an exclusion always wins. */
   kindsNot?: readonly CloudFileKind[] | null;
-  source: CloudFileSource | null;
+  source: readonly CloudFileSource[] | null;
   /** Sources to exclude, applied after `source`. */
-  sourceNot?: CloudFileSource | null;
-  /**
-   * Which level to list. `null` is the root — NOT "all folders".
-   *
-   * A search (`query`) deliberately ignores this: a search box that only saw
-   * the open folder would hide the very file the user is looking for.
-   * `everywhere` spans every folder explicitly (the picker, All files).
-   */
+  sourceNot?: readonly CloudFileSource[] | null;
+  /** The open level when everywhere is false. */
   folderId: string | null;
   /** True when the listing should span every folder (search / picker). */
   everywhere: boolean;
@@ -405,17 +400,13 @@ export async function listFiles(
   sort: FileSort = "newest",
 ): Promise<{ records: CloudFileRecord[]; nextCursor: string | null }> {
   const cursor = decodeCursor(query.cursor, sort);
-  // Search spans the whole library, so a hit is never hidden by the folder the
-  // user happens to be standing in. Everything else is one level.
-  const scopedToOneLevel = !query.query && !query.everywhere;
+  const scopedToOneLevel = !query.everywhere;
   const where: Prisma.CloudFileWhereInput = {
     userId,
     deletedAt: null,
     ...(scopedToOneLevel ? { folderId: query.folderId } : {}),
-    ...(query.source ? { source: query.source } : {}),
-    ...(query.sourceNot ? { source: { not: query.sourceNot } } : {}),
-    ...(query.kinds?.length ? { kind: { in: [...query.kinds] } } : {}),
-    ...(query.kindsNot?.length ? { kind: { notIn: [...query.kindsNot] } } : {}),
+    source: listingFilter(query.source, query.sourceNot),
+    kind: listingFilter(query.kinds, query.kindsNot),
     ...(query.query ? { name: { contains: query.query, mode: "insensitive" } } : {}),
     // Keyset pagination on the same values the ordering uses, so a file added
     // between two pages can never shift an unwatched row out of the page.
@@ -554,6 +545,20 @@ export async function listFolders(userId: string): Promise<FolderRecord[]> {
     select: FOLDER_SELECT,
     orderBy: [{ name: "asc" }],
   });
+}
+
+export async function liveFolderGroups(userId: string) {
+  const groups = await database().cloudFile.groupBy({
+    by: ["folderId"],
+    where: { userId, deletedAt: null, folderId: { not: null } },
+    _count: { _all: true },
+    _sum: { byteSize: true },
+  });
+  return groups.map((row) => ({
+    folderId: row.folderId,
+    files: row._count._all,
+    bytes: row._sum.byteSize ?? 0,
+  }));
 }
 
 /** The children of one level, with how many live files each one holds. */

@@ -14,7 +14,8 @@ import {
 } from "@/components/dialog";
 import { Icon } from "@/components/icon";
 import { cn } from "@/lib/utils";
-import type { CloudFolderView } from "@/lib/storage/file-view";
+import { DropdownMenu } from "@/components/dropdown-menu";
+import { formatBytes, type CloudFolderView } from "@/lib/storage/file-view";
 import { FOLDER_TINT } from "./kind-tint";
 
 /**
@@ -130,7 +131,7 @@ function CrumbButton({
         onDragOver
           ? (event) => {
               // Only a file drag is a move target; text drags keep working.
-              if (!event.dataTransfer.types.includes("Files")) return;
+              if (!event.dataTransfer.types.includes("application/x-cloud-files")) return;
               event.preventDefault();
               onDragOver();
             }
@@ -141,6 +142,8 @@ function CrumbButton({
         onDrop
           ? (event) => {
               event.preventDefault();
+              onDragLeave?.();
+              if (!event.dataTransfer.types.includes("application/x-cloud-files")) return;
               event.stopPropagation();
               onDrop();
             }
@@ -175,6 +178,7 @@ export function FolderCard({
   onDropFiles,
   onDragStartFolder,
   onDropFolder,
+  compact = false,
   canDrag = true,
 }: {
   folder: CloudFolderView;
@@ -187,6 +191,7 @@ export function FolderCard({
   onDropFiles?: () => void;
   onDragStartFolder?: () => void;
   onDropFolder?: () => void;
+  compact?: boolean;
   canDrag?: boolean;
 }) {
   const [over, setOver] = React.useState(false);
@@ -195,7 +200,7 @@ export function FolderCard({
     // Files always mean "move these here"; a folder drag means "nest this one
     // inside", which the server refuses if it would make a cycle.
     if (
-      event.dataTransfer.types.includes("Files") ||
+      event.dataTransfer.types.includes("application/x-cloud-files") ||
       event.dataTransfer.types.includes("application/x-cloud-folder")
     ) {
       event.preventDefault();
@@ -205,8 +210,13 @@ export function FolderCard({
 
   const handleDrop = (event: React.DragEvent) => {
     event.preventDefault();
-    event.stopPropagation();
     setOver(false);
+    if (
+      !event.dataTransfer.types.includes("application/x-cloud-files") &&
+      !event.dataTransfer.types.includes("application/x-cloud-folder")
+    )
+      return;
+    event.stopPropagation();
     if (event.dataTransfer.types.includes("application/x-cloud-folder")) {
       onDropFolder?.();
       return;
@@ -214,21 +224,14 @@ export function FolderCard({
     onDropFiles?.();
   };
 
-  const count = folder.fileCount + folder.folderCount;
-  const subtitle =
-    count === 0
-      ? "Empty"
-      : [
-          folder.folderCount > 0
-            ? `${folder.folderCount} folder${folder.folderCount === 1 ? "" : "s"}`
-            : null,
-          folder.fileCount > 0
-            ? `${folder.fileCount} file${folder.fileCount === 1 ? "" : "s"}`
-            : null,
-        ]
-          .filter(Boolean)
-          .join(" · ");
-
+  const count = folder.totalFiles ?? folder.fileCount;
+  const subtitle = [
+    count + (count === 1 ? " file" : " files"),
+    !compact && folder.totalBytes !== undefined ? formatBytes(folder.totalBytes) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const gradient = React.useId();
   return (
     <div
       data-folder-id={folder.id}
@@ -247,83 +250,93 @@ export function FolderCard({
       onDragLeave={() => setOver(false)}
       onDrop={handleDrop}
       className={cn(
-        "group/folder relative flex min-w-0 items-center gap-3 rounded-xl bg-card px-3 py-3",
-        "ring-1 ring-inset ring-border/70 transition-[box-shadow,transform,background-color] duration-200 ease-out motion-reduce:transition-none",
-        "hover:-translate-y-px hover:ring-border",
-        selected && "bg-primary/5 ring-primary/60",
-        over && "bg-primary/10 ring-2 ring-primary/60",
+        "relative h-full rounded-xl transition-colors",
+        compact
+          ? "bg-foreground/[0.035] hover:bg-foreground/[0.065]"
+          : "border border-border/80 bg-card shadow-2xs hover:border-foreground/25",
+        (selected || over) && "ring-2 ring-ring",
       )}
     >
-      <span
-        aria-hidden="true"
-        className="grid size-10 shrink-0 place-items-center rounded-lg"
-        style={{ backgroundColor: FOLDER_TINT.wash }}
-      >
-        <Icon name="folder" size={18} style={{ color: FOLDER_TINT.ink }} />
-      </span>
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`Open ${folder.name}`}
+        aria-label={"Open " + folder.name}
         className={cn(
-          "flex min-w-0 flex-1 cursor-pointer flex-col items-start rounded-lg text-left",
+          "flex w-full cursor-pointer flex-col rounded-xl text-left",
+          compact ? "p-3" : "p-3.5",
           FOCUS,
         )}
       >
-        <span className="min-w-0 w-full">
-          <span
-            className="block truncate text-[13px] font-medium text-foreground"
-            title={folder.name}
-          >
-            {folder.name}
-          </span>
-          <span className="block truncate text-[11.5px] text-muted-foreground">{subtitle}</span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 56 46"
+          className={
+            compact
+              ? "mb-3 w-6 text-foreground/50"
+              : "mb-4 w-14 text-foreground/20 dark:text-foreground/45"
+          }
+        >
+          <defs>
+            <linearGradient id={gradient} x2="0" y2="1">
+              <stop stopColor="currentColor" stopOpacity=".45" />
+              <stop offset="1" stopColor="currentColor" stopOpacity=".95" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M1 39V7Q1 1 7 1H19Q21 1 23 3L26 5H49Q55 5 55 11V39Q55 45 49 45H7Q1 45 1 39Z"
+            fill={"url(#" + gradient + ")"}
+          />
+          <path
+            d="M1 16Q1 11 7 11H49Q55 11 55 16V35Q55 39 49 39H7Q1 39 1 35Z"
+            fill="var(--card)"
+            opacity=".33"
+          />
+          <path
+            d="M1 34Q1 39 7 39H49Q55 39 55 34"
+            stroke="currentColor"
+            opacity=".55"
+            fill="none"
+          />
+          <path
+            d="M23 30V19Q23 17 25 17H31Q33 17 33 19V30L28 27Z"
+            fill="currentColor"
+            opacity=".5"
+          />
+        </svg>
+        <span className="block w-full truncate text-[13.5px] font-medium" title={folder.name}>
+          {folder.name}
+        </span>
+        <span className="mt-1 block w-full truncate text-xs text-muted-foreground" title={subtitle}>
+          {subtitle}
         </span>
       </button>
-      {onRename || onDelete || onMove ? (
-        <span className="flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity focus-within:opacity-100 sm:opacity-0 sm:group-hover/folder:opacity-100">
-          {onMove ? (
+      <div className="absolute right-2 top-2">
+        <DropdownMenu
+          label="Folder actions"
+          align="end"
+          trigger={
             <button
               type="button"
-              onClick={onMove}
-              aria-label={`Move ${folder.name}`}
-              title="Move to…"
               className={cn(
-                "grid size-7 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground",
+                "grid size-8 cursor-pointer place-items-center rounded-full hover:bg-muted",
+                !compact && "border border-border/80",
                 FOCUS,
               )}
+              aria-label={"Actions for " + folder.name}
             >
-              <Icon name="arrowRight" size={13} />
+              <Icon name="more" size={14} />
             </button>
-          ) : null}
-          {onRename ? (
-            <button
-              type="button"
-              onClick={onRename}
-              aria-label={`Rename ${folder.name}`}
-              className={cn(
-                "grid size-7 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground",
-                FOCUS,
-              )}
-            >
-              <Icon name="edit" size={13} />
-            </button>
-          ) : null}
-          {onDelete ? (
-            <button
-              type="button"
-              onClick={onDelete}
-              aria-label={`Delete ${folder.name}`}
-              className={cn(
-                "grid size-7 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-destructive",
-                FOCUS,
-              )}
-            >
-              <Icon name="trash" size={13} />
-            </button>
-          ) : null}
-        </span>
-      ) : null}
+          }
+          items={[
+            { id: "open", label: "Open", onSelect: onOpen },
+            ...(onRename ? [{ id: "rename", label: "Rename", onSelect: onRename }] : []),
+            ...(onMove ? [{ id: "move", label: "Move to…", onSelect: onMove }] : []),
+            ...(onDelete
+              ? [{ id: "delete", label: "Delete", destructive: true, onSelect: onDelete }]
+              : []),
+          ]}
+        />
+      </div>
     </div>
   );
 }

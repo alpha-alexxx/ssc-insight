@@ -17,6 +17,7 @@ export type FileDropHandlers = {
   onDragEnter: (event: React.DragEvent) => void;
   onDragOver: (event: React.DragEvent) => void;
   onDragLeave: () => void;
+  onDropCapture: () => void;
   onDrop: (event: React.DragEvent) => void;
 };
 
@@ -54,12 +55,16 @@ export function useFileDrop(
     if (depth.current === 0) setDragging(false);
   }, [enabled]);
 
+  // A nested dropzone can consume the drop before it bubbles.
+  const onDropCapture = React.useCallback(() => {
+    depth.current = 0;
+    setDragging(false);
+  }, []);
+
   const onDrop = React.useCallback(
     (event: React.DragEvent) => {
-      if (!enabled) return;
+      if (!enabled || !isFileDrag(event)) return;
       event.preventDefault();
-      depth.current = 0;
-      setDragging(false);
       const dropped = Array.from(event.dataTransfer.files);
       if (dropped.length) onFiles(dropped);
     },
@@ -68,6 +73,6 @@ export function useFileDrop(
 
   return {
     dragging,
-    dropHandlers: { onDragEnter, onDragOver, onDragLeave, onDrop },
+    dropHandlers: { onDragEnter, onDragOver, onDragLeave, onDropCapture, onDrop },
   };
 }

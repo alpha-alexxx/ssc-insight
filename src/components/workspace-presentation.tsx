@@ -18,3 +18,10 @@ export const WorkspacePresentationContext = createContext<WorkspacePresentation>
 export function useWorkspacePresentation() {
   return useContext(WorkspacePresentationContext);
 }
+
+/** Mount Storage controls inside the active navigation surface, including the phone drawer. */
+export const StorageSlots = createContext<{
+  links: HTMLDivElement | null;
+  meter: HTMLDivElement | null;
+  close: () => void;
+}>({ links: null, meter: null, close: () => undefined });

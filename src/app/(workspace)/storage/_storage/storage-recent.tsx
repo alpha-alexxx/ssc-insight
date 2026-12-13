@@ -24,15 +24,16 @@ type StorageRecentProps = Pick<
   | "className"
 > & {
   /** The library-wide, newest-first listing. */
+  panel?: boolean;
   onViewAll: () => void;
 };
 
 /** The overview's newest files, with the manager's one selection/action model. */
-export function StorageRecent({ onViewAll, ...props }: StorageRecentProps) {
+export function StorageRecent({ onViewAll, panel, ...props }: StorageRecentProps) {
   return (
     <CloudFileManager
       {...props}
-      presentation="recent"
+      presentation={panel ? "panel" : "recent"}
       usage={null}
       query=""
       onQueryChange={() => undefined}
@@ -40,9 +41,9 @@ export function StorageRecent({ onViewAll, ...props }: StorageRecentProps) {
       onSourceChange={() => undefined}
       view="grid"
       onViewChange={() => undefined}
-      filesLabel="Recently added"
+      filesLabel="Recent files"
       headingActions={
-        props.files.length > 0 ? (
+        !panel && props.files.length > 0 ? (
           <button
             type="button"
             onClick={onViewAll}

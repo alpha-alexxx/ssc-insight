@@ -179,3 +179,34 @@ export const MOVE_REFUSAL_TEXT: Record<MoveRefusal, string> = {
   TOO_DEEP: `Folders can nest ${FOLDER_DEPTH_MAX} levels deep.`,
   SAME_PLACE: "That folder is already in there.",
 };
+
+/** Add each live group to its ancestors once. Direct counts describe one level. */
+export function folderTotals(
+  tree: readonly FolderNode[],
+  groups: readonly { folderId: string | null; files: number; bytes: number }[],
+) {
+  const totals = tree.map((node) => ({
+    ...node,
+    fileCount: 0,
+    folderCount: 0,
+    totalFiles: 0,
+    totalBytes: 0,
+  }));
+  const byId = new Map(totals.map((node) => [node.id, node]));
+  for (const node of totals) {
+    const parent = node.parentId && byId.get(node.parentId);
+    if (parent) parent.folderCount++;
+  }
+  for (const { folderId, files, bytes } of groups) {
+    let node = folderId ? byId.get(folderId) : undefined;
+    if (node) node.fileCount += files;
+    const seen = new Set<string>();
+    while (node && !seen.has(node.id)) {
+      seen.add(node.id);
+      node.totalFiles += files;
+      node.totalBytes += bytes;
+      node = node.parentId ? byId.get(node.parentId) : undefined;
+    }
+  }
+  return totals;
+}

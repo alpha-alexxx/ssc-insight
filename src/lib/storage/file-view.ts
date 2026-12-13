@@ -36,6 +36,8 @@ export type CloudFolderView = {
   parentId: string | null;
   fileCount: number;
   folderCount: number;
+  totalFiles?: number;
+  totalBytes?: number;
 };
 
 export type CloudUsageView = {
@@ -90,6 +92,11 @@ export type CloudFileList = {
   /** Reclaimable bytes, for the ledger's "Free up space" affordance. */
   trash: CloudTrashView;
 };
+
+export type LibrarySummary = Pick<
+  CloudFileList,
+  "folders" | "recent" | "usage" | "summary" | "trash"
+>;
 
 export type CloudFileUploadResult = {
   file: CloudFileView;
@@ -174,3 +181,12 @@ export const CLOUD_KIND_LABELS: Record<CloudFileKind, string> = {
   archive: "Archive",
   other: "File",
 };
+
+export function mergeFilePages<T extends { id: string }>(
+  pages: readonly ({ files: T[] } | undefined)[],
+): T[] {
+  const rows = new Map<string, T>();
+  for (const page of pages)
+    for (const file of page?.files ?? []) if (!rows.has(file.id)) rows.set(file.id, file);
+  return [...rows.values()];
+}

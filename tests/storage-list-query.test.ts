@@ -6,6 +6,7 @@ import {
   filterTokens,
   isNarrowed,
   listingScope,
+  searchEverywhere,
   normaliseSort,
   resolveViewQuery,
   sameViewQuery,
@@ -161,10 +162,10 @@ test("listing scope: All spans the library, a folder lists its own level", () =>
     folder: "f1",
     everywhere: false,
   });
-  // The overview reads the root listing, which is the one carrying the summary.
+  // The unified root shows every file.
   assert.deepEqual(listingScope({ view: "overview", folder: null, kind: "all" }), {
     folder: null,
-    everywhere: false,
+    everywhere: true,
   });
 });
 
@@ -173,4 +174,11 @@ test("sameViewQuery compares canonical forms only", () => {
   const b = resolveViewQuery({ kind: "documents,pdf" });
   assert.ok(sameViewQuery(a, b));
   assert.equal(sameViewQuery(a, resolveViewQuery({ kind: "documents" })), false);
+});
+
+test("folder searches stay scoped and flat searches still span the library", () => {
+  assert.equal(searchEverywhere(false, "notes", "folders"), false);
+  assert.equal(searchEverywhere(false, "notes"), true);
+  assert.equal(searchEverywhere(false, ""), false);
+  assert.equal(searchEverywhere(true, "notes", "folders"), true);
 });

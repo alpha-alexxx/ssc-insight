@@ -1,4 +1,6 @@
 "use client";
+import { useQuery } from "@tanstack/react-query";
+import { librarySummaryQuery } from "@/lib/queries/files";
 import * as React from "react";
 import { useCloudFiles } from "@/components/use-cloud-files";
 import { listingScope } from "@/lib/storage/list-query";
@@ -10,18 +12,6 @@ function newestRecent(location: StorageUrlState): StorageUrlState {
   return { ...location, query: { ...location.query, sort: "newest" } };
 }
 
-/**
- * Client shell for `/storage`.
- *
- * One data owner (`useCloudFiles`) feeds the ledger, the listing, the preview
- * stage and the picker sheet — the same cache entry everywhere, so a delete
- * here is already gone from the picker and the meter agrees with itself.
- *
- * The shell also owns the page's gutters: the same horizontal padding at every
- * breakpoint, so the content's left and right margins always mirror each
- * other. (If the app layout already supplies page padding, drop the `px-*`
- * classes below — gutters should be declared once.)
- */
 export function StorageRoute({
   initialLocation,
   storageEnabled,
@@ -51,28 +41,26 @@ export function StorageRoute({
   const scope = listingScope(location);
   const cloud = useCloudFiles({
     enabled: storageEnabled,
-    // The folder presentation lists one level; the flat presentations span
-    // every folder. The overview reads the root listing, whose response also
-    // carries the library-wide summary, recent rows and Trash figures.
     folder: scope.folder,
     everywhere: scope.everywhere,
     kind: location.query.kind.join(","),
     kindNot: location.query.kindNot.join(","),
-    source: location.query.source[0] ?? "",
-    sourceNot: location.query.sourceNot[0] ?? "",
+    source: location.query.source.join(","),
+    sourceNot: location.query.sourceNot.join(","),
     sort: location.query.sort,
     q: location.query.q,
     // Searching inside an open folder means that folder's own files.
     scope: scope.folder ? "folders" : undefined,
-    // The page always shows folder counts and can move files; the flat
-    // listing must not lose its tree just because it spans every folder.
-    withTree: true,
+    withTree: false,
   });
 
+  const library = useQuery({ ...librarySummaryQuery(), enabled: storageEnabled });
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8">
+    <div className="min-h-0 flex-1 overflow-y-auto">
       <StorageView
-        cloud={cloud}
+        library={library.data}
+        summaryError={library.isError}
+        cloud={{ ...cloud, allFolders: library.data?.folders ?? [], foldersKnown: !!library.data }}
         location={location}
         onNavigate={navigate}
         storageEnabled={storageEnabled}

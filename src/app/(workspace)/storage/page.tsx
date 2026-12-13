@@ -4,10 +4,10 @@ import { prefetchInto } from "@/lib/rsc/prefetch";
 import { requireUser } from "@/lib/auth/require-user";
 import { isStorageEnabled, storageConfig } from "@/lib/storage/config";
 import { getOwnedFolder } from "@/lib/storage/store";
-import { loadFileList } from "@/lib/storage/listing";
+import { loadLibrarySummary, loadFileList } from "@/lib/storage/listing";
 import { listingScope } from "@/lib/storage/list-query";
 import { resolveStorageUrl } from "@/lib/storage/view-state";
-import { filesListQuery } from "@/lib/queries/files";
+import { librarySummaryQuery, filesListQuery } from "@/lib/queries/files";
 import { StorageRoute } from "./_storage/storage-route";
 
 export const dynamic = "force-dynamic";
@@ -18,19 +18,6 @@ export const metadata = { title: "Storage" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * `/storage` — the cloud library: the ledger that says how full it is, the
- * categories and folders that say what is in it, then a listing.
- *
- * The page is one route with four presentations (`overview`, `all`, `recent`,
- * `folder`), resolved from the URL by `resolveStorageUrl` — the same pure
- * reader the client shell uses, so a deep link, a breadcrumb, a chip and a view
- * switch can never disagree about where the user is or what is filtered.
- *
- * The page seeds exactly the query key the client hook reads, through the same
- * `loadFileList` builder the API uses, so an upload here is already in the
- * picker and a delete in either surface is gone from both. `prefetchInto`
- * keeps a bucket outage a degraded page rather than a 500.
- *
  * The open folder is resolved HERE rather than in an effect: the first client
  * render then already knows its level (no flash of the root), and the same
  * resolved id keys the prefetch. A folder that is not this account's — or that
@@ -75,21 +62,22 @@ export default async function StoragePage({
       q: location.query.q,
       kind: location.query.kind.join(","),
       kindNot: location.query.kindNot.join(","),
-      source: location.query.source[0] ?? null,
-      sourceNot: location.query.sourceNot[0] ?? null,
+      source: location.query.source.length ? location.query.source : null,
+      sourceNot: location.query.sourceNot.length ? location.query.sourceNot : null,
       sort: location.query.sort,
       folderId: scope.folder,
       everywhere: scope.everywhere,
     };
     await prefetchInto(queryClient, [
+      { key: librarySummaryQuery().queryKey, load: () => loadLibrarySummary(userId, config) },
       {
         key: filesListQuery({
           folder: scope.folder,
           everywhere: scope.everywhere,
           kind: listing.kind,
           kindNot: listing.kindNot,
-          source: listing.source ?? undefined,
-          sourceNot: listing.sourceNot ?? undefined,
+          source: listing.source?.join(","),
+          sourceNot: listing.sourceNot?.join(","),
           sort: listing.sort,
           q: listing.q,
           scope: searchScope,

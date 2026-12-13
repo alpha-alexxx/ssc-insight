@@ -256,20 +256,22 @@ The shared limits are 1 GB and 500 files. Ask images are downscaled and use the 
 `loadFileList` in `listing.ts` builds the response for both API and Server Component prefetch.
 It returns files, usage, next cursor, folders, folder ID, breadcrumb path, summary, recent, and trash usage.
 `summary` always contains library-wide kind totals, including filtered listings.
-Only the root overview populates its six cross-folder recent files and Trash totals; other views return empty/zero values.
-Keep these fields present rather than change the type by view.
+The unfiltered root API response retains its six recent files and Trash totals for compatibility. Other listings leave those fields empty.
+
+The workspace prefetches `loadLibrarySummary` under the query key for `GET /api/files?summary=1`. This owner-scoped response carries the live folder tree, eight newest uploads, usage, kind totals and Trash totals. Both sidebars derive alphabetical root shortcuts from it. The Files panel searches shortcuts and recent files locally. Its type and date filters apply to recent files only.
+
+`liveFolderGroups` groups live files by folder for that owner. `folderTotals` walks their live ancestors to compute `totalFiles` and `totalBytes`. Keep `fileCount` and `folderCount` for direct children. Unfiled files still contribute to library usage.
 
 `kind-buckets.ts` expands canonical bucket/kind tokens. The map must be exhaustive and disjoint.
 `list-query.ts` normalizes search to collapsed text of at most 120 characters, include/exclude kind and source filters, and order.
 Sorts are newest, oldest, name, reverse name, largest, and smallest.
 `resolveStorageUrl`, query keys, and requests share this normalizer.
 Repeated CSV fragments join; scalar values take the first value.
-A search spans the library; `everywhere=1` is the flat picker path.
-A folder is a location and wins over view; any filter implies a listing rather than overview.
+Overview and All files bookmarks both open the unified library. Its listing and the flat picker use `everywhere=1`. An open folder takes precedence over view and restricts the listing and search to that folder. Keep `source` and `sourceNot` as independent CSV lists.
 
 Apply filters and ordering on the server, with exclusion after inclusion.
 A cursor contains the chosen sort value plus row ID so the next page cannot repeat or skip equal-sort rows.
-`useCloudFiles` tracks a cursor trail and deduplicates by ID.
+`useCloudFiles` observes the whole cursor trail and deduplicates by ID.
 Load more is explicit, not infinite scroll; preserve separate loading-more and page-error states.
 When a filter band is supplied, hide the manager's duplicate controls. The compact picker keeps its own controls.
 
@@ -295,7 +297,7 @@ Thumbnails use `next/image` at quality 40 with real sizes.
 `storageImageHost()` derives the host for virtual-hosted or path-style storage.
 The configured image qualities are 40 and 75; local-IP permission is only for a provably local development host.
 Do not use per-thumbnail canvas pixel reads for an entrance effect.
-Non-image `FileCard`/`KindGlyph` colors use `kind-tint.ts` with chart tokens and the live card surface.
+File glyphs use semantic status colors and `kind-tint.ts` chart tokens on the live card surface.
 Keep image/video/audio/PDF previews and original-file access distinct from thumbnail optimization.
 
 ### Upload lifetime and controls
@@ -317,8 +319,8 @@ Keep it token-based and controlled, with real done/error/cancelled states and no
 
 ### Storage meter and view controls
 
-The header's Storage Usage popover owns the meter. Do not add a second meter deck to the overview or listing.
-The overview contains categories, folders, and interactive Recent.
+The expanded Storage sidebar shows a compact usage meter. Manage storage opens the usage dialog with Trash controls.
+The center shows four folders, eight recently added files and the searchable list. Inside a folder it shows child folders and direct files. The Upload split button targets the open location. Both sidebars create folders at the library root, and the Files panel always uploads there.
 The meter uses the real quota ratio, named thresholds at 75/90 percent, and an accessible state label.
 The split bar uses quota as denominator; its free remainder agrees with the ring.
 The category legend reports bytes and each category's share of used storage, not quota share.

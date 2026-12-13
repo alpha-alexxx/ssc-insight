@@ -22,6 +22,7 @@ import { ConfirmFolderDelete, FolderCard, MoveToDialog, NewFolderTile } from "./
  * button, and those buttons are always visible on a touch layout.
  */
 export function FolderSection({
+  compact = false,
   folders,
   allFolders,
   view,
@@ -36,6 +37,7 @@ export function FolderSection({
   onMoveFiles,
   className,
 }: {
+  compact?: boolean;
   folders: CloudFolderView[];
   /** Every live folder, flat — the "Move to…" ladder reads it. */
   allFolders?: CloudFolderView[];
@@ -53,6 +55,8 @@ export function FolderSection({
   onMoveFiles?: (ids: string[], folderId: string | null) => void;
   className?: string;
 }) {
+  const [expanded, setExpanded] = React.useState(false);
+  const limit = compact ? 6 : 4;
   const [renaming, setRenaming] = React.useState<string | null>(null);
   const [draft, setDraft] = React.useState("");
   const [deleting, setDeleting] = React.useState<CloudFolderView | null>(null);
@@ -73,11 +77,15 @@ export function FolderSection({
 
   return (
     <section aria-label="Folders" className={className}>
-      <h2 className="mb-2 text-[15px] font-semibold text-foreground">Folders</h2>
+      <h2 className="sr-only">Folders</h2>
       <ul
         className={cn(
           "grid gap-2",
-          view === "grid" ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" : "grid-cols-1",
+          compact
+            ? "grid-cols-2 gap-2.5"
+            : view === "grid"
+              ? "grid-cols-2 @min-[620px]:grid-cols-4 gap-3"
+              : "grid-cols-1",
         )}
       >
         {creating && onCreate ? (
@@ -86,7 +94,7 @@ export function FolderSection({
           </li>
         ) : null}
 
-        {folders.map((folder) => (
+        {folders.slice(0, expanded ? undefined : limit).map((folder) => (
           <li key={folder.id} data-drop-folder={folder.id}>
             {renaming === folder.id ? (
               <div className="flex min-h-[64px] items-center gap-2 rounded-xl bg-card px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--primary)]">
@@ -106,6 +114,7 @@ export function FolderSection({
               </div>
             ) : (
               <FolderCard
+                compact={compact}
                 folder={folder}
                 selected={dropping === folder.id}
                 onOpen={() => onOpen(folder.id)}
@@ -158,6 +167,16 @@ export function FolderSection({
         ) : null}
       </ul>
 
+      {folders.length > limit && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+          className="mt-2 cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground"
+        >
+          {expanded ? "Show less" : "Show all folders (" + folders.length + ")"}
+        </button>
+      )}
       <MoveToDialog
         open={moving !== null}
         onOpenChange={(next) => {
