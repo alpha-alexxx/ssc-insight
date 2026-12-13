@@ -21,11 +21,10 @@ src/generated/prisma/
 .vercel
 .env*
 
-# graphify: local toolchain and rebuild caches (graphify-out/ itself is committed)
+# graphify: local toolchain and rebuild caches (sent to graphify server)
 .graphify-venv/
 .uv-cache/
-graphify-out/cache/
-graphify-out/.graphify_*
+graphify-out/
 
 videos/*
 # agent scratch (worktrees are local checkouts) — the packed skill library IS committed
