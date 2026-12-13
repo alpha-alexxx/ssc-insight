@@ -17,6 +17,15 @@ For that recorded scope, browser review replaces the unavailable Figma bridge.
 See section 9 of [the engineering playbook](engineering-playbook.md) and the [coverage ledger](design/coverage.md).
 This exception does not approve future unrelated screens or turn functional-plan approval into screen approval.
 
+## SSC fibre landing exception — 13 December 2026
+
+The user requested direct implementation on `page/landing`. The supplied Ambrel Grid
+fibre brief is adapted to SSC Insight, with the existing Roboto/Poppins fonts,
+selected semantic palette and approved SSC copy. The extension covers the nine
+chapters, assembled workspace, interactive sample and supporting sections. The
+running homepage is the review surface for this scope. See the
+[coverage ledger](design/coverage.md) for observed browser checks.
+
 ## Shared constraints
 
 - Copy, spacing, colors, controls, and loading states are visible changes and follow this approval process.

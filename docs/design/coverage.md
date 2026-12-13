@@ -1,5 +1,17 @@
 # Design coverage
 
+## SSC fibre landing — 13 December 2026
+
+The running homepage is the review surface for the [nine chapters](fibre-landing.md).
+Production Chromium checks covered ten layouts from 320 to 1920 CSS pixels,
+six palettes in both modes, keyboard entry, inline breakdowns, direct demo views,
+reset, the compact menu and FAQ. A separate run covered unavailable WebGL2,
+context recovery, reduced motion, idle rendering and script-free reading.
+
+The [verification record](<../../Development Docs/landing-verification.md>) includes
+local performance observations, the baseline test comparison and limits. These
+checks leave final visual approval with the user.
+
 ## Task editor — 12 December 2026
 
 The user requested direct code changes instead of Figma. The selected scope keeps essential fields above Notes, Subtasks, and Resources tabs. It removes section descriptions, nested cards, and Save & add another. It adds tinted tabs, priority marks, subtask progress, and a named study resource. The dialog and calendar sheet share the form. Check create, edit, old links, errors, busy state, and the drawer form in the app. Browser verification is pending.

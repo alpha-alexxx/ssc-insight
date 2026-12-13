@@ -1,0 +1,245 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 745 485" width="100%" height="100%">
+  <defs>
+    <!-- Outer Ring Gradient (counter-rotates so lighting stays fixed as the ring spins) -->
+    <linearGradient id="outerRingGrad" gradientUnits="userSpaceOnUse" x1="215" y1="415" x2="505" y2="165">
+      <stop offset="0%" stop-color="#14183b" />
+      <stop offset="35%" stop-color="#1b2259" />
+      <stop offset="70%" stop-color="#2858b5" />
+      <stop offset="100%" stop-color="#3296e4" />
+      <animateTransform
+        attributeName="gradientTransform"
+        type="rotate"
+        from="0 364.5 287.5"
+        to="-360 364.5 287.5"
+        dur="18s"
+        repeatCount="indefinite" />
+    </linearGradient>
+
+    <!-- Inner Sphere Gradient (subtle drifting highlight) -->
+    <radialGradient id="innerSphereGrad" gradientUnits="userSpaceOnUse" cx="450" cy="240" r="195" fx="450" fy="240">
+      <stop offset="0%" stop-color="#76f0d3" />
+      <stop offset="24%" stop-color="#4bc0e4" />
+      <stop offset="55%" stop-color="#3e5bd6" />
+      <stop offset="82%" stop-color="#2c2678" />
+      <stop offset="100%" stop-color="#1d1849" />
+      <animate
+        attributeName="fx"
+        values="450;434;458;450"
+        keyTimes="0;0.35;0.7;1"
+        calcMode="spline"
+        keySplines="0.45 0 0.55 1; 0.45 0 0.55 1; 0.45 0 0.55 1"
+        dur="7s"
+        repeatCount="indefinite" />
+      <animate
+        attributeName="fy"
+        values="240;254;232;240"
+        keyTimes="0;0.35;0.7;1"
+        calcMode="spline"
+        keySplines="0.45 0 0.55 1; 0.45 0 0.55 1; 0.45 0 0.55 1"
+        dur="7s"
+        repeatCount="indefinite" />
+    </radialGradient>
+
+    <!-- Orbital Swoosh Gradient -->
+    <linearGradient id="swooshGrad" gradientUnits="userSpaceOnUse" x1="155" y1="385" x2="585" y2="195">
+      <stop offset="0%" stop-color="#2994c9" />
+      <stop offset="22%" stop-color="#2787c6" />
+      <stop offset="55%" stop-color="#36b2be" />
+      <stop offset="82%" stop-color="#4dd6b2" />
+      <stop offset="100%" stop-color="#6cf0b2" />
+    </linearGradient>
+
+    <!-- Energy Sheen Gradient sweeping along the swoosh -->
+    <linearGradient id="sheenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+      <stop offset="42%" stop-color="#a8ffea" stop-opacity="0.45" />
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Top-Right Rear Arc Gradient -->
+    <linearGradient id="rearArcGrad" gradientUnits="userSpaceOnUse" x1="470" y1="145" x2="545" y2="145">
+      <stop offset="0%" stop-color="#2fa7c4" />
+      <stop offset="100%" stop-color="#46cfb5" />
+    </linearGradient>
+
+    <!-- Satellite Sphere Gradient -->
+    <linearGradient id="satelliteGrad" gradientUnits="userSpaceOnUse" x1="545" y1="186" x2="585" y2="154">
+      <stop offset="0%" stop-color="#277ec0" />
+      <stop offset="48%" stop-color="#3cbfb8" />
+      <stop offset="100%" stop-color="#6ef2b0" />
+    </linearGradient>
+
+    <!-- Clip Path for the Swoosh Energy Sheen -->
+    <clipPath id="swooshClip">
+      <path d="M 186,296
+               C 155,326 141,352 145,372
+               C 149,394 176,408 225,408
+               C 288,408 365,387 435,356
+               C 518,319 595,248 592.5,191.5
+               A 34.5,34.5 0 0,1 563,204.4
+               C 553,254 496,299 425,336
+               C 362,368 292,382 236,382
+               C 192,382 167,368 167,348
+               C 167,331 174,313 186,296 Z" />
+    </clipPath>
+
+    <!-- Synchronized Knockout Mask (rocks in exact lockstep with the orbital system) -->
+    <mask id="planetKnockout">
+      <rect width="745" height="485" fill="#ffffff" />
+      <path d="M 186,296
+               C 155,326 141,352 145,372
+               C 149,394 176,408 225,408
+               C 288,408 365,387 435,356
+               C 518,319 595,248 592.5,191.5
+               A 34.5,34.5 0 0,1 563,204.4
+               C 553,254 496,299 425,336
+               C 362,368 292,382 236,382
+               C 192,382 167,368 167,348
+               C 167,331 174,313 186,296 Z"
+            fill="#000000" stroke="#000000" stroke-width="17" stroke-linejoin="round">
+        <animateTransform
+          attributeName="transform"
+          type="rotate"
+          values="-1.6 374 298.5; 1.6 374 298.5; -1.6 374 298.5"
+          keyTimes="0;0.5;1"
+          calcMode="spline"
+          keySplines="0.45 0 0.55 1; 0.45 0 0.55 1"
+          dur="6s"
+          repeatCount="indefinite" />
+      </path>
+    </mask>
+  </defs>
+
+  <!-- Background -->
+  <rect width="745" height="485" fill="#ffffff" />
+
+  <!-- Planet & Outer Ring (with synchronized orbital knockout mask) -->
+  <g mask="url(#planetKnockout)">
+    <!-- Outer Asymmetric Ring (smooth 360° crescent rotation) -->
+    <path fill="url(#outerRingGrad)" fill-rule="evenodd"
+          d="M 364.5,119
+             A 168.5,168.5 0 1,0 364.5,456
+             A 168.5,168.5 0 1,0 364.5,119 Z
+             M 372.5,152.8
+             A 135.2,135.2 0 1,0 372.5,423.2
+             A 135.2,135.2 0 1,0 372.5,152.8 Z">
+      <animateTransform
+        attributeName="transform"
+        type="rotate"
+        from="0 364.5 287.5"
+        to="360 364.5 287.5"
+        dur="18s"
+        repeatCount="indefinite" />
+    </path>
+
+    <!-- Inner Sphere (gentle levitation & breathing pulse) -->
+    <circle cx="374" cy="298.5" r="95.5" fill="url(#innerSphereGrad)">
+      <animate
+        attributeName="r"
+        values="95.5;98.5;95.5"
+        keyTimes="0;0.5;1"
+        calcMode="spline"
+        keySplines="0.45 0 0.55 1; 0.45 0 0.55 1"
+        dur="5s"
+        repeatCount="indefinite" />
+      <animate
+        attributeName="cy"
+        values="298.5;295;298.5"
+        keyTimes="0;0.5;1"
+        calcMode="spline"
+        keySplines="0.45 0 0.55 1; 0.45 0 0.55 1"
+        dur="5s"
+        repeatCount="indefinite" />
+    </circle>
+  </g>
+
+  <!-- Orbital System (subtle synchronized rocking motion) -->
+  <g id="orbitSystem">
+    <animateTransform
+      attributeName="transform"
+      type="rotate"
+      values="-1.6 374 298.5; 1.6 374 298.5; -1.6 374 298.5"
+      keyTimes="0;0.5;1"
+      calcMode="spline"
+      keySplines="0.45 0 0.55 1; 0.45 0 0.55 1"
+      dur="6s"
+      repeatCount="indefinite" />
+
+    <!-- Small Rear Orbital Arc -->
+    <path fill="url(#rearArcGrad)"
+          d="M 470,144
+             C 494,139 522,139 544,143
+             A 34.5,34.5 0 0,0 534.5,155
+             C 516,147 493,145 470,144 Z" />
+
+    <!-- Main Foreground Orbital Swoosh -->
+    <path fill="url(#swooshGrad)"
+          d="M 186,296
+             C 155,326 141,352 145,372
+             C 149,394 176,408 225,408
+             C 288,408 365,387 435,356
+             C 518,319 595,248 592.5,191.5
+             A 34.5,34.5 0 0,1 563,204.4
+             C 553,254 496,299 425,336
+             C 362,368 292,382 236,382
+             C 192,382 167,368 167,348
+             C 167,331 174,313 186,296 Z" />
+
+    <!-- Animated Energy Sheen Traveling Up the Swoosh -->
+    <g clip-path="url(#swooshClip)">
+      <g>
+        <rect x="-220" y="140" width="180" height="340" fill="url(#sheenGrad)" transform="rotate(22 -130 310)" />
+        <animateTransform
+          attributeName="transform"
+          type="translate"
+          values="0,0; 920,0; 920,0"
+          keyTimes="0;0.58;1"
+          calcMode="spline"
+          keySplines="0.38 0 0.22 1; 0 0 1 1"
+          dur="4s"
+          repeatCount="indefinite" />
+      </g>
+    </g>
+
+    <!-- Expanding Signal Pulse Ring on the Satellite -->
+    <circle cx="565.5" cy="170" r="25" fill="none" stroke="url(#satelliteGrad)" stroke-width="3" opacity="0">
+      <animate
+        attributeName="r"
+        values="25;25;44;44"
+        keyTimes="0;0.42;0.88;1"
+        calcMode="spline"
+        keySplines="0 0 1 1; 0.15 0.65 0.35 1; 0 0 1 1"
+        dur="4s"
+        repeatCount="indefinite" />
+      <animate
+        attributeName="opacity"
+        values="0;0;0.65;0;0"
+        keyTimes="0;0.42;0.52;0.88;1"
+        calcMode="spline"
+        keySplines="0 0 1 1; 0.3 0 0.7 1; 0.2 0 0.6 1; 0 0 1 1"
+        dur="4s"
+        repeatCount="indefinite" />
+      <animate
+        attributeName="stroke-width"
+        values="3;3;0.5;0.5"
+        keyTimes="0;0.42;0.88;1"
+        calcMode="spline"
+        keySplines="0 0 1 1; 0.2 0.6 0.4 1; 0 0 1 1"
+        dur="4s"
+        repeatCount="indefinite" />
+    </circle>
+
+    <!-- Satellite Sphere (pulses as the energy sheen arrives) -->
+    <circle cx="565.5" cy="170" r="25" fill="url(#satelliteGrad)">
+      <animate
+        attributeName="r"
+        values="25;25;27.6;25;25"
+        keyTimes="0;0.40;0.54;0.78;1"
+        calcMode="spline"
+        keySplines="0 0 1 1; 0.35 0 0.3 1; 0.4 0 0.6 1; 0 0 1 1"
+        dur="4s"
+        repeatCount="indefinite" />
+    </circle>
+  </g>
+</svg>
