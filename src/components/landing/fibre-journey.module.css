@@ -1,8 +1,8 @@
 .landing {
-  --iris: oklch(from var(--chart-2) 0.52 0.22 calc(h + 23));
-  --sky: oklch(from var(--chart-2) 0.72 0.16 calc(h - 26));
-  --orchid: oklch(from var(--chart-2) 0.64 0.21 calc(h + 54));
-  --key: color-mix(in oklab, var(--iris) 85%, var(--primary));
+  --iris: var(--primary);
+  --sky: oklch(from var(--primary) calc(l + 0.24) calc(c * 0.7) h);
+  --orchid: oklch(from var(--primary) calc(l - 0.12) c h);
+  --key: var(--primary);
   --sub: color-mix(in oklab, var(--foreground) 66%, var(--background));
   --line: color-mix(in oklab, var(--border) 72%, var(--background));
   --pad: clamp(20px, 6vw, 96px);
@@ -12,15 +12,21 @@
     0 4px 16px -8px color-mix(in oklab, var(--foreground) 12%, transparent);
   overflow-x: clip;
   position: relative;
-  background: var(--background);
+  background:
+    var(--gradient-background),
+    linear-gradient(
+      0deg,
+      color-mix(in oklab, var(--primary) var(--gradient-tint), transparent),
+      transparent 85vh
+    ),
+    var(--background);
   color: var(--foreground);
   font: 400 16px/1.55 var(--font-body);
   isolation: isolate;
 }
 :global(.dark) .landing {
-  --iris: oklch(from var(--chart-2) 0.76 0.14 calc(h + 23));
-  --orchid: oklch(from var(--chart-2) 0.78 0.16 calc(h + 54));
-  --sky: oklch(from var(--chart-2) 0.82 0.14 calc(h - 26));
+  --sky: oklch(from var(--primary) min(0.97, l + 0.16) calc(c * 0.52) h);
+  --orchid: oklch(from var(--primary) calc(l - 0.22) c h);
   --sub: color-mix(in oklab, var(--foreground) 74%, var(--background));
 }
 .content {
@@ -52,7 +58,7 @@
 .progress span {
   display: block;
   height: 3px;
-  background: var(--key);
+  background: var(--gradient-progress);
   transform-origin: left;
   transform: scaleX(0);
 }
@@ -185,14 +191,20 @@
   font-size: 16px;
 }
 .navCta {
-  background: var(--foreground);
-  color: var(--background);
   padding: 0 19px;
   font-size: 14px;
 }
+.navCta,
+.primary,
+.workspaceNav [aria-current],
+.workspaceNav > a:first-child {
+  background: var(--gradient-primary) var(--primary);
+  color: var(--primary-foreground);
+}
+:is(.primary, .navCta, .workspaceNav [aria-current], .workspaceNav > a:first-child):hover {
+  background-image: var(--gradient-primary-hover);
+}
 .primary {
-  background: var(--key);
-  color: var(--card);
   box-shadow: 0 6px 18px -8px var(--key);
 }
 .secondary {
@@ -570,8 +582,11 @@
 .session progress::-webkit-progress-bar {
   background: var(--muted);
 }
+.session progress::-moz-progress-bar {
+  background: var(--gradient-progress);
+}
 .session progress::-webkit-progress-value {
-  background: var(--key);
+  background: var(--gradient-progress);
   transition: width 0.2s;
 }
 .workspace,
@@ -626,14 +641,14 @@
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr);
   text-align: left;
-  background: var(--background);
+  background: var(--gradient-background) var(--background);
   border: 1px solid var(--border);
   border-radius: 20px;
   box-shadow: 0 30px 100px -60px color-mix(in oklab, var(--foreground) 35%, transparent);
 }
 .workspaceSidebar {
   border-right: 1px solid var(--border);
-  background: var(--sidebar-background, var(--card));
+  background: var(--gradient-sidebar) var(--sidebar);
   border-radius: 20px 0 0 20px;
   padding: 30px 15px;
   display: flex;
@@ -668,14 +683,13 @@
   border-radius: 8px;
 }
 .workspaceNav [aria-current],
-.workspaceNav > span:first-child {
-  background: var(--muted);
+.workspaceNav > a:first-child {
   font-weight: 600;
 }
 .workspaceNav button {
   cursor: pointer;
 }
-.workspaceNav button:hover {
+.workspaceNav button:not([aria-current]):hover {
   background: var(--accent);
 }
 .workspaceSidebar > small {
@@ -996,7 +1010,7 @@
   color: var(--muted-foreground);
   font-size: 13px;
 }
-.workspaceNav a:hover,
+.workspaceNav a:not(:first-child):hover,
 .attemptRows button[aria-expanded="true"] {
   background: var(--accent);
 }
@@ -1720,4 +1734,8 @@
   .session label:nth-of-type(4) {
     --offset: 48px;
   }
+}
+
+.landing :is(.snapshot, .paper, .metrics, .tools article, .history, .workspaceHeader) {
+  background-image: var(--gradient-highlight);
 }

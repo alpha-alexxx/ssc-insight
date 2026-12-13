@@ -1,50 +1,119 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useId, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { Icon, PlainIcon } from "@/components/icon";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { THEMES, type ThemeId } from "@/lib/theme-style";
+import { SegmentedControl } from "@/components/segmented-control";
+import { AppearancePreview } from "@/components/appearance-preview";
+import { APPEARANCES, THEMES } from "@/lib/theme-style";
 import { useThemePrefs } from "@/components/theme-style-provider";
-import { cn } from "@/lib/utils";
 
-/**
- * Appearance — the palette selection experience (Settings).
- * Hairline rebuild: one axis (the six color palettes; the style axis is gone
- * — Hairline's own geometry is the only look) plus next-themes dark mode.
- * Choices apply instantly (the tokens re-skin the whole app, which IS the
- * live preview) and persist via the ThemeStyleProvider. Selected state
- * renders only after mount: the before-paint script owns the <html>
- * attribute, so reading it during SSR would cause a hydration mismatch.
- */
+const modes = [
+  { value: "light", label: "Light", icon: <PlainIcon name="sun" size={14} /> },
+  { value: "system", label: "System", icon: <PlainIcon name="computer" size={14} /> },
+  { value: "dark", label: "Dark", icon: <PlainIcon name="moon" size={14} /> },
+];
+const subscribe = () => () => {};
 
-/** Swatch preview: background field, card half with an accent bar, accent half. */
-function PaletteChip({ swatch }: { swatch: string }) {
+/** Wait for hydration before drawing the selection restored from device storage. */
+function AppearanceControls() {
+  const { theme, setTheme, appearance, setAppearance } = useThemePrefs();
+  const { theme: mode, setTheme: setMode } = useTheme();
+  const mounted = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+  const paletteGroup = useId();
+  const surfaceGroup = useId();
+  const size = "[&_button]:min-w-0 [&_button]:px-1 max-sm:h-12 max-sm:[&_button]:h-11";
   return (
-    <span
-      aria-hidden="true"
-      className="flex h-9 w-full overflow-hidden rounded-full border border-border"
-      style={{ background: "var(--background)" }}
-    >
-      <span className="flex w-1/2" style={{ background: "var(--card)" }}>
-        <span className="m-1.5 h-2.5 flex-1 self-end rounded-full" style={{ background: swatch }} />
-      </span>
-      <span className="w-1/2" style={{ background: swatch, opacity: 0.85 }} />
-    </span>
+    <div className="@container grid min-w-0 gap-5 text-[13px] text-foreground">
+      <fieldset>
+        <legend className="mb-2 font-medium">Color palette</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 @min-[620px]:grid-cols-6">
+          {THEMES.map((t) => (
+            <label
+              key={t.id}
+              title={t.description}
+              className="flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border border-border bg-background p-2 has-checked:border-primary has-checked:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-ring"
+            >
+              <input
+                className="sr-only"
+                type="radio"
+                name={paletteGroup}
+                value={t.id}
+                checked={mounted && theme === t.id}
+                onChange={() => setTheme(t.id)}
+              />
+              <span
+                aria-hidden
+                className="block h-6 w-full rounded-full bg-primary bg-[image:var(--gradient-primary)]"
+                data-theme={t.id}
+                data-appearance={mounted ? appearance : "flat"}
+              />
+              <span className="flex items-center gap-1 text-xs">
+                {mounted && theme === t.id && <PlainIcon name="check" size={12} />}
+                {t.label}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="min-w-0">
+        <legend className="mb-2 font-medium">Surface appearance</legend>
+        <div className="grid gap-3 @min-[510px]:grid-cols-3">
+          {APPEARANCES.map(({ value, label, description }) => (
+            <label
+              key={value}
+              className="cursor-pointer overflow-hidden rounded-xl border border-border bg-card has-[input:not(:checked)]:hover:border-foreground/40 has-checked:border-primary has-checked:ring-1 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring"
+            >
+              <input
+                type="radio"
+                className="sr-only"
+                name={surfaceGroup}
+                value={value}
+                checked={mounted && appearance === value}
+                onChange={() => setAppearance(value)}
+                aria-label={label}
+                aria-describedby={surfaceGroup + value}
+              />
+              <AppearancePreview appearance={value} />
+              <span className="flex items-center justify-between gap-1 border-t border-border p-3">
+                <span>
+                  <span className="block font-medium">{label}</span>
+                  <span id={surfaceGroup + value} className="block text-xs text-muted-foreground">
+                    {description}
+                  </span>
+                </span>
+                {mounted && appearance === value && (
+                  <span
+                    aria-hidden="true"
+                    className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
+                  >
+                    <PlainIcon name="check" size={13} />
+                  </span>
+                )}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div>
+        <p className="mb-2 font-medium">Color mode</p>
+        <SegmentedControl
+          block
+          className={size}
+          label="Color mode"
+          options={modes}
+          value={mounted ? (mode ?? "system") : "system"}
+          onValueChange={setMode}
+        />
+      </div>
+    </div>
   );
 }
 
 export function AppearancePanel() {
-  const { theme, setTheme } = useThemePrefs();
-  // Selected states depend on <html> attributes set before paint; wait for
-  // mount so the server-rendered markup (all unselected) matches hydration.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    // Mounted gate: one-shot hydration-safety flag (React's documented
-    // pattern for reading client-only state in render output).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-  }, []);
-
   return (
     <section
       aria-labelledby="appearance-heading"
@@ -59,72 +128,14 @@ export function AppearancePanel() {
             Appearance
           </h2>
           <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
-            Pick a color palette — the change applies everywhere instantly.
+            Changes apply instantly to your workspace on this device.
           </p>
         </div>
       </div>
 
       <div className="p-4 pt-3 sm:p-6 sm:pt-3">
-        <fieldset className="border-0 p-0">
-          <legend className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-            Color palette
-          </legend>
-          <div
-            role="radiogroup"
-            aria-label="Color palette"
-            className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
-          >
-            {THEMES.map((t) => {
-              const selected = mounted && theme === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  aria-label={`${t.label} palette`}
-                  title={t.description}
-                  onClick={() => setTheme(t.id as ThemeId)}
-                  className={cn(
-                    "flex flex-col gap-2 rounded-2xl p-2 text-left transition-colors",
-                    selected
-                      ? "bg-accent text-accent-foreground shadow-[inset_0_0_0_1px_var(--primary)]"
-                      : "bg-secondary text-secondary-foreground hover:bg-accent",
-                  )}
-                >
-                  <PaletteChip swatch={t.swatch} />
-                  <span className="flex items-center gap-1 text-[12px] font-medium">
-                    {selected && <PlainIcon name="check" size={12} tone="primary" />}
-                    {t.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-
-        <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
-          <div>
-            <p className="text-[13px] font-medium text-foreground">Dark mode</p>
-            <p className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">
-              Follows your system by default; palettes adapt to both modes.
-            </p>
-          </div>
-          <ThemeToggleNextBridge />
-        </div>
+        <AppearanceControls />
       </div>
     </section>
-  );
-}
-
-/** Hairline ThemeToggle driven by next-themes (the app's source of truth). */
-function ThemeToggleNextBridge() {
-  const { resolvedTheme, setTheme } = useTheme();
-  return (
-    <ThemeToggle
-      value={resolvedTheme === "dark" ? "dark" : "light"}
-      onValueChange={(next) => setTheme(next)}
-      className="shrink-0"
-    />
   );
 }

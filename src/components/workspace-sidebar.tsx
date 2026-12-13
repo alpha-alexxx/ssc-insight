@@ -611,7 +611,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
   const isAddActive = view === "add";
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground select-none">
+    <div className="tonal-sidebar flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground select-none">
       {/* ── Brand Header ── */}
       <div
         className={cn(

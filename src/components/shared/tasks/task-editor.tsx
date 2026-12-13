@@ -189,7 +189,7 @@ export function TaskEditorForm({
           className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
         >
           <div
-            className="h-full rounded-full bg-primary"
+            className="h-full rounded-full bg-primary tonal-track"
             style={{ width: `${subtasks.length ? (done / subtasks.length) * 100 : 0}%` }}
           />
         </div>
