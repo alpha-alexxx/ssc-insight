@@ -48,7 +48,7 @@ export function layout(view, t) {
   let s = rect(0, 0, w, h, bg);
   if (mobile) {
     s +=
-      placed("horizontal", 24, 34, 137, t) +
+      placed("horizontal", 24, 27, 142, t) +
       dot(342, 47, 19, accent) +
       label(342, 52, "AR", 13, 500, ink, "middle") +
       label(24, 128, "Today", 31, 600) +
@@ -72,7 +72,7 @@ export function layout(view, t) {
         .join("");
   } else if (view === "landing") {
     s +=
-      placed("horizontal", 53, 40, 164, null, null, ink) +
+      placed("horizontal", 48, 32, 164, t) +
       label(658, 61, "Features", 15) +
       label(772, 61, "About", 15) +
       button(893, 37, 110, "Sign in") +
@@ -88,7 +88,7 @@ export function layout(view, t) {
   } else if (view === "sign-in") {
     s +=
       rect(0, 0, 512, h, sidebar) +
-      placed("horizontal", 48, 46, 164, t) +
+      placed("horizontal", 48, 36, 164, t) +
       sketch(61, 160, 389, ink) +
       label(63, 497, "One sketch a week.", 30, 600) +
       label(63, 533, "A city sketchbook in twelve weeks.", 18, 400, muted) +
@@ -99,7 +99,7 @@ export function layout(view, t) {
   } else {
     s +=
       rect(0, 0, 210, h, sidebar) +
-      placed("horizontal", 24, 35, 150, t) +
+      placed("horizontal", 20, 28, 158, t) +
       line(210, 0, 210, h, b) +
       ["Today", "Goals", "Tasks", "Habits", "Progress", "Journal", "Insights"]
         .map((k, i) => {

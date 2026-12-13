@@ -10,7 +10,7 @@ Set ellipses at −25°. Offset each by 14–15 units and place one dot on the l
 
 ### Illustration
 
-Use open outlines and small details from the goal itself. Keep the same line weight across a scene. Pair a violet orbit with a single ink drawing.
+Use open outlines and small details from the goal itself. Keep the same line weight across a scene. Use the palette’s primary colour for the orbits and foreground for the drawing.
 
 ### Photography
 

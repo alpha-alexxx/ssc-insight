@@ -1,6 +1,6 @@
 # Voice and terminology
 
-Spell Orbit Zone in title case in prose. Reserve lowercase for the drawn wordmark. Use the full tagline on covers and launch graphics.
+Spell Orbit Zone in title case in prose. Keep the capital O and Z in the drawn wordmark. Use the full tagline on covers and launch graphics.
 
 Use plain verbs and sentence case. State what happened, then offer a next step. Keep celebrations brief. Avoid guilt, urgency and claims about what someone should feel.
 

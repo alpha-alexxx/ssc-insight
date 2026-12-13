@@ -1,1 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="510" height="82" viewBox="0 0 510 82" role="img" aria-label="Orbit Zone"><title>Orbit Zone</title><g color="#181931" fill="#181931"><g fill-rule="evenodd" transform="translate(-102 -536)"><path d="M102 588C102 570 116 559 137 559S171 570 171 588 158 617 137 617 102 606 102 588ZM118 588C118 598 125 605 137 605S156 598 156 588 148 572 137 572 118 578 118 588Z"/><path d="M177 613V584Q177 560 202 560H210Q213 560 213 563V570Q213 573 210 573H204Q192 573 192 585V613Q192 616 189 616H180Q177 616 177 613Z"/><path d="M221 540Q221 536 225 536H232Q236 536 236 540V563Q243 559 254 559C275 559 289 570 289 588S275 617 254 617C234 617 221 606 221 588ZM236 588C236 598 243 605 254 605S273 598 273 588 265 572 254 572 236 578 236 588Z"/><circle cx="304" cy="545.5" r="8.5"/><rect x="296.5" y="559" width="15" height="57" rx="3"/><path d="M321 548Q321 544 325 544H332Q336 544 336 548V560H355Q358 560 358 563V570Q358 573 355 573H336V592Q336 603 346 603H355Q358 603 358 606V613Q358 616 355 616H344Q321 616 321 593Z"/><g fill="none" stroke="currentColor" stroke-width="6.8" stroke-linejoin="round"><path d="M387 567.5H428L389 612H432"/><rect x="440" y="567" width="48" height="46" rx="22"/><path d="M502 615V568H503V578C512 560 546 563 546 584V615M561 589H606C606 559 560 559 560 590C560 613 588 621 602 604"/></g></g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="200" viewBox="0 0 750 200" role="img" aria-label="Orbit Zone"><title>Orbit Zone</title><defs>
+    <linearGradient id="oz-text-o" gradientUnits="userSpaceOnUse" x1="48" y1="315" x2="128" y2="235">
+      <stop offset="0" stop-color="#1b1e24"/>
+      <stop offset="0.35" stop-color="#292e36"/>
+      <stop offset="0.7" stop-color="#494d54"/>
+      <stop offset="1" stop-color="#565b63"/>
+    </linearGradient>
+    <linearGradient id="oz-text-word" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="712" y2="0">
+      <stop offset="0" stop-color="#565b63"/>
+      <stop offset="0.25" stop-color="#494d54"/>
+      <stop offset="0.55" stop-color="#494d54"/>
+      <stop offset="0.82" stop-color="#494d54"/>
+      <stop offset="1" stop-color="#252930"/>
+    </linearGradient>
+    <linearGradient id="oz-text-dot" gradientUnits="userSpaceOnUse" x1="286" y1="247" x2="298" y2="237">
+      <stop offset="0" stop-color="#565b63"/>
+      <stop offset="0.5" stop-color="#494d54"/>
+      <stop offset="1" stop-color="#252930"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(2 -183.75)">
+    <circle cx="88" cy="275" r="48" fill="none" stroke="url(#oz-text-o)" stroke-width="12"/>
+    <g fill="none" stroke="url(#oz-text-word)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M158 323 V293 Q158 263 188 263"/>
+      <path d="M210 227 V323"/>
+      <circle cx="240" cy="293" r="30"/>
+      <path d="M292 263 V323"/>
+      <path d="M322 240 V311 Q322 323 334 323 H356"/>
+      <path d="M310 263 H354"/>
+      <path d="M404 227 H464 L404 323 H466"/>
+      <circle cx="518" cy="293" r="30"/>
+      <path d="M570 323 V292 Q570 263 596 263 Q622 263 622 292 V323"/>
+      <path d="M644 293 H704 A30 30 0 1 0 695.2 314.2"/>
+    </g>
+    <circle cx="292" cy="242" r="7" fill="url(#oz-text-dot)"/>
+    <path fill="url(#oz-text-word)"
+          d="M40,341 C80,340.5 120,341.5 160,342 C200,341.2 250,341.8 300,342.5 C340,341.8 390,341.4 440,341.5 C480,340.5 530,339 580,338 C620,336.5 670,334 712,332 C690,334.5 660,338 640,340 C600,341.3 560,343 520,344 C460,345.2 400,346.3 340,346.5 C240,345.3 140,342.7 40,341 Z"/>
+  </g></svg>
