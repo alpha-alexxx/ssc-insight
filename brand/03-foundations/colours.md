@@ -2,18 +2,22 @@
 
 The source is src/app/globals.css. OKLCH is authoritative. RGB and HEX are rounded to displayable sRGB. Use primary for actions, accent for selection, muted for quiet surfaces and destructive for destructive actions. Use foreground on a secondary surface for information. Keep chart colours in series order across themes.
 
-## Signature inks
+## Graphite master
 
-- Orbit Navy #181931 · RGB 24, 25, 49
-- Deep Indigo #272561 · RGB 39, 37, 97
-- Electric Blue #4651D1 · RGB 70, 81, 209
-- Orbit Purple #705CF2 · RGB 112, 92, 242
-- Soft Violet #8561EB · RGB 133, 97, 235
-- Mint #7EE5CB · RGB 126, 229, 203
+- Foreground #1b1e24 · RGB 27, 30, 36
+- Primary #494d54 · RGB 73, 77, 84
+- Muted ink #565b63 · RGB 86, 91, 99
+- Border #dee0e3 · RGB 222, 224, 227
+- Accent #eaedf1 · RGB 234, 237, 241
+- Background #f9fafb · RGB 249, 250, 251
 
 ## Graphite light
 
-Gradient stops #21242a → #494d54 → #5e6268 → #8a8c90
+- Ring · #1b1e24 → #292e36 → #494d54 → #565b63
+- Sphere · #eaedf1 → #494d54 → #565b63 → #292e36 → #1b1e24
+- Sweep · #565b63 → #494d54 → #494d54 → #494d54 → #252930
+- Arc · #565b63 → #494d54
+- Satellite · #565b63 → #494d54 → #252930
 
 | Role                       | OKLCH                  | HEX     | RGB           |
 | -------------------------- | ---------------------- | ------- | ------------- |
@@ -61,7 +65,11 @@ Gradient stops #21242a → #494d54 → #5e6268 → #8a8c90
 
 ## Graphite dark
 
-Gradient stops #9fa2a7 → #d4d8dd → #edf0f5 → #f2f3f6
+- Ring · #e5e8ec → #dcdee2 → #d4d8dd → #95989f
+- Sphere · #2b2e33 → #d4d8dd → #95989f → #dcdee2 → #e5e8ec
+- Sweep · #95989f → #d4d8dd → #d4d8dd → #d4d8dd → #e5e8ec
+- Arc · #95989f → #d4d8dd
+- Satellite · #95989f → #d4d8dd → #e5e8ec
 
 | Role                       | OKLCH                  | HEX     | RGB           |
 | -------------------------- | ---------------------- | ------- | ------------- |
@@ -109,7 +117,11 @@ Gradient stops #9fa2a7 → #d4d8dd → #edf0f5 → #f2f3f6
 
 ## Terracotta light
 
-Gradient stops #7b0000 → #b13e06 → #c55a33 → #da9881
+- Ring · #271b17 → #3f271e → #b13e06 → #685650
+- Sphere · #fae9e3 → #b13e06 → #685650 → #3f271e → #271b17
+- Sweep · #685650 → #b13e06 → #b13e06 → #b13e06 → #3a221a
+- Arc · #685650 → #b13e06
+- Satellite · #685650 → #b13e06 → #3a221a
 
 | Role                       | OKLCH                 | HEX     | RGB           |
 | -------------------------- | --------------------- | ------- | ------------- |
@@ -157,7 +169,11 @@ Gradient stops #7b0000 → #b13e06 → #c55a33 → #da9881
 
 ## Terracotta dark
 
-Gradient stops #b74b21 → #f28058 → #ff9c76 → #ffdac3
+- Ring · #ede6e4 → #e3dcda → #f28058 → #a19591
+- Sphere · #372b26 → #f28058 → #a19591 → #e3dcda → #ede6e4
+- Sweep · #a19591 → #f28058 → #f28058 → #f28058 → #ede6e4
+- Arc · #a19591 → #f28058
+- Satellite · #a19591 → #f28058 → #ede6e4
 
 | Role                       | OKLCH                 | HEX     | RGB           |
 | -------------------------- | --------------------- | ------- | ------------- |
@@ -205,7 +221,11 @@ Gradient stops #b74b21 → #f28058 → #ff9c76 → #ffdac3
 
 ## Blue light
 
-Gradient stops #00348a → #0f64bf → #377cd1 → #83aade
+- Ring · #181f28 → #202f42 → #0f64bf → #525c69
+- Sphere · #e4eefa → #0f64bf → #525c69 → #202f42 → #181f28
+- Sweep · #525c69 → #0f64bf → #0f64bf → #0f64bf → #1b2a3c
+- Arc · #525c69 → #0f64bf
+- Satellite · #525c69 → #0f64bf → #1b2a3c
 
 | Role                       | OKLCH                  | HEX     | RGB           |
 | -------------------------- | ---------------------- | ------- | ------------- |
@@ -253,7 +273,11 @@ Gradient stops #00348a → #0f64bf → #377cd1 → #83aade
 
 ## Blue dark
 
-Gradient stops #2971c6 → #5fa7ff → #7dbfff → #c7efff
+- Ring · #e4e8ed → #dadee3 → #5fa7ff → #9299a2
+- Sphere · #272e38 → #5fa7ff → #9299a2 → #dadee3 → #e4e8ed
+- Sweep · #9299a2 → #5fa7ff → #5fa7ff → #5fa7ff → #e4e8ed
+- Arc · #9299a2 → #5fa7ff
+- Satellite · #9299a2 → #5fa7ff → #e4e8ed
 
 | Role                       | OKLCH                  | HEX     | RGB           |
 | -------------------------- | ---------------------- | ------- | ------------- |
@@ -301,7 +325,11 @@ Gradient stops #2971c6 → #5fa7ff → #7dbfff → #c7efff
 
 ## Lime light
 
-Gradient stops #274200 → #507000 → #668613 → #99ae76
+- Ring · #1c2015 → #29311b → #507000 → #575d4e
+- Sphere · #eaefe1 → #507000 → #575d4e → #29311b → #1c2015
+- Sweep · #575d4e → #507000 → #507000 → #507000 → #242c16
+- Arc · #575d4e → #507000
+- Satellite · #575d4e → #507000 → #242c16
 
 | Role                       | OKLCH                  | HEX     | RGB           |
 | -------------------------- | ---------------------- | ------- | ------------- |
@@ -349,7 +377,11 @@ Gradient stops #274200 → #507000 → #668613 → #99ae76
 
 ## Lime dark
 
-Gradient stops #658900 → #97bf3e → #b0d665 → #e6febf
+- Ring · #e6e9e3 → #dddfd9 → #97bf3e → #969a90
+- Sphere · #2b3025 → #97bf3e → #969a90 → #dddfd9 → #e6e9e3
+- Sweep · #969a90 → #97bf3e → #97bf3e → #97bf3e → #e6e9e3
+- Arc · #969a90 → #97bf3e
+- Satellite · #969a90 → #97bf3e → #e6e9e3
 
 | Role                       | OKLCH                  | HEX     | RGB           |
 | -------------------------- | ---------------------- | ------- | ------------- |
@@ -397,7 +429,11 @@ Gradient stops #658900 → #97bf3e → #b0d665 → #e6febf
 
 ## Violet light
 
-Gradient stops #471e86 → #7250ba → #8669cc → #aea0dc
+- Ring · #1f1c27 → #2f2a40 → #7250ba → #5b5868
+- Sphere · #edeaf9 → #7250ba → #5b5868 → #2f2a40 → #1f1c27
+- Sweep · #5b5868 → #7250ba → #7250ba → #7250ba → #2a253b
+- Arc · #5b5868 → #7250ba
+- Satellite · #5b5868 → #7250ba → #2a253b
 
 | Role                       | OKLCH                  | HEX     | RGB           |
 | -------------------------- | ---------------------- | ------- | ------------- |
@@ -445,7 +481,11 @@ Gradient stops #471e86 → #7250ba → #8669cc → #aea0dc
 
 ## Violet dark
 
-Gradient stops #795bbf → #ac8ff8 → #c3a9ff → #eee1ff
+- Ring · #e8e7ed → #dedde3 → #ac8ff8 → #9997a1
+- Sphere · #2e2c37 → #ac8ff8 → #9997a1 → #dedde3 → #e8e7ed
+- Sweep · #9997a1 → #ac8ff8 → #ac8ff8 → #ac8ff8 → #e8e7ed
+- Arc · #9997a1 → #ac8ff8
+- Satellite · #9997a1 → #ac8ff8 → #e8e7ed
 
 | Role                       | OKLCH                  | HEX     | RGB           |
 | -------------------------- | ---------------------- | ------- | ------------- |
@@ -493,7 +533,11 @@ Gradient stops #795bbf → #ac8ff8 → #c3a9ff → #eee1ff
 
 ## Rose light
 
-Gradient stops #7a0029 → #b13554 → #c5536a → #db949e
+- Ring · #271a1c → #3f2529 → #b13554 → #685557
+- Sphere · #fae8ea → #b13554 → #685557 → #3f2529 → #271a1c
+- Sweep · #685557 → #b13554 → #b13554 → #b13554 → #3a2024
+- Arc · #685557 → #b13554
+- Satellite · #685557 → #b13554 → #3a2024
 
 | Role                       | OKLCH                 | HEX     | RGB           |
 | -------------------------- | --------------------- | ------- | ------------- |
@@ -541,7 +585,11 @@ Gradient stops #7a0029 → #b13554 → #c5536a → #db949e
 
 ## Rose dark
 
-Gradient stops #b7445d → #f2798f → #ff95a8 → #ffd5df
+- Ring · #ede6e6 → #e3dcdd → #f2798f → #a19596
+- Sphere · #372a2b → #f2798f → #a19596 → #e3dcdd → #ede6e6
+- Sweep · #a19596 → #f2798f → #f2798f → #f2798f → #ede6e6
+- Arc · #a19596 → #f2798f
+- Satellite · #a19596 → #f2798f → #ede6e6
 
 | Role                       | OKLCH                 | HEX     | RGB           |
 | -------------------------- | --------------------- | ------- | ------------- |

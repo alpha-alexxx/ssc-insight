@@ -1,11 +1,11 @@
 {
   "signature": {
-    "Orbit Navy": "#181931",
-    "Deep Indigo": "#272561",
-    "Electric Blue": "#4651D1",
-    "Orbit Purple": "#705CF2",
-    "Soft Violet": "#8561EB",
-    "Mint": "#7EE5CB"
+    "Foreground": "#1b1e24",
+    "Primary": "#494d54",
+    "Muted ink": "#565b63",
+    "Border": "#dee0e3",
+    "Accent": "#eaedf1",
+    "Background": "#f9fafb"
   },
   "themes": {
     "graphite-light": {
@@ -218,7 +218,13 @@
           "rgb": "249, 250, 251"
         }
       },
-      "gradient": ["#21242a", "#494d54", "#5e6268", "#8a8c90"]
+      "gradient": {
+        "ring": ["#1b1e24", "#292e36", "#494d54", "#565b63"],
+        "sphere": ["#eaedf1", "#494d54", "#565b63", "#292e36", "#1b1e24"],
+        "sweep": ["#565b63", "#494d54", "#494d54", "#494d54", "#252930"],
+        "arc": ["#565b63", "#494d54"],
+        "satellite": ["#565b63", "#494d54", "#252930"]
+      }
     },
     "graphite-dark": {
       "name": "graphite",
@@ -430,7 +436,13 @@
           "rgb": "13, 14, 17"
         }
       },
-      "gradient": ["#9fa2a7", "#d4d8dd", "#edf0f5", "#f2f3f6"]
+      "gradient": {
+        "ring": ["#e5e8ec", "#dcdee2", "#d4d8dd", "#95989f"],
+        "sphere": ["#2b2e33", "#d4d8dd", "#95989f", "#dcdee2", "#e5e8ec"],
+        "sweep": ["#95989f", "#d4d8dd", "#d4d8dd", "#d4d8dd", "#e5e8ec"],
+        "arc": ["#95989f", "#d4d8dd"],
+        "satellite": ["#95989f", "#d4d8dd", "#e5e8ec"]
+      }
     },
     "terracotta-light": {
       "name": "terracotta",
@@ -642,7 +654,13 @@
           "rgb": "253, 248, 246"
         }
       },
-      "gradient": ["#7b0000", "#b13e06", "#c55a33", "#da9881"]
+      "gradient": {
+        "ring": ["#271b17", "#3f271e", "#b13e06", "#685650"],
+        "sphere": ["#fae9e3", "#b13e06", "#685650", "#3f271e", "#271b17"],
+        "sweep": ["#685650", "#b13e06", "#b13e06", "#b13e06", "#3a221a"],
+        "arc": ["#685650", "#b13e06"],
+        "satellite": ["#685650", "#b13e06", "#3a221a"]
+      }
     },
     "terracotta-dark": {
       "name": "terracotta",
@@ -854,7 +872,13 @@
           "rgb": "18, 13, 11"
         }
       },
-      "gradient": ["#b74b21", "#f28058", "#ff9c76", "#ffdac3"]
+      "gradient": {
+        "ring": ["#ede6e4", "#e3dcda", "#f28058", "#a19591"],
+        "sphere": ["#372b26", "#f28058", "#a19591", "#e3dcda", "#ede6e4"],
+        "sweep": ["#a19591", "#f28058", "#f28058", "#f28058", "#ede6e4"],
+        "arc": ["#a19591", "#f28058"],
+        "satellite": ["#a19591", "#f28058", "#ede6e4"]
+      }
     },
     "blue-light": {
       "name": "blue",
@@ -1066,7 +1090,13 @@
           "rgb": "246, 249, 253"
         }
       },
-      "gradient": ["#00348a", "#0f64bf", "#377cd1", "#83aade"]
+      "gradient": {
+        "ring": ["#181f28", "#202f42", "#0f64bf", "#525c69"],
+        "sphere": ["#e4eefa", "#0f64bf", "#525c69", "#202f42", "#181f28"],
+        "sweep": ["#525c69", "#0f64bf", "#0f64bf", "#0f64bf", "#1b2a3c"],
+        "arc": ["#525c69", "#0f64bf"],
+        "satellite": ["#525c69", "#0f64bf", "#1b2a3c"]
+      }
     },
     "blue-dark": {
       "name": "blue",
@@ -1278,7 +1308,13 @@
           "rgb": "11, 15, 19"
         }
       },
-      "gradient": ["#2971c6", "#5fa7ff", "#7dbfff", "#c7efff"]
+      "gradient": {
+        "ring": ["#e4e8ed", "#dadee3", "#5fa7ff", "#9299a2"],
+        "sphere": ["#272e38", "#5fa7ff", "#9299a2", "#dadee3", "#e4e8ed"],
+        "sweep": ["#9299a2", "#5fa7ff", "#5fa7ff", "#5fa7ff", "#e4e8ed"],
+        "arc": ["#9299a2", "#5fa7ff"],
+        "satellite": ["#9299a2", "#5fa7ff", "#e4e8ed"]
+      }
     },
     "lime-light": {
       "name": "lime",
@@ -1490,7 +1526,13 @@
           "rgb": "248, 250, 245"
         }
       },
-      "gradient": ["#274200", "#507000", "#668613", "#99ae76"]
+      "gradient": {
+        "ring": ["#1c2015", "#29311b", "#507000", "#575d4e"],
+        "sphere": ["#eaefe1", "#507000", "#575d4e", "#29311b", "#1c2015"],
+        "sweep": ["#575d4e", "#507000", "#507000", "#507000", "#242c16"],
+        "arc": ["#575d4e", "#507000"],
+        "satellite": ["#575d4e", "#507000", "#242c16"]
+      }
     },
     "lime-dark": {
       "name": "lime",
@@ -1702,7 +1744,13 @@
           "rgb": "13, 15, 10"
         }
       },
-      "gradient": ["#658900", "#97bf3e", "#b0d665", "#e6febf"]
+      "gradient": {
+        "ring": ["#e6e9e3", "#dddfd9", "#97bf3e", "#969a90"],
+        "sphere": ["#2b3025", "#97bf3e", "#969a90", "#dddfd9", "#e6e9e3"],
+        "sweep": ["#969a90", "#97bf3e", "#97bf3e", "#97bf3e", "#e6e9e3"],
+        "arc": ["#969a90", "#97bf3e"],
+        "satellite": ["#969a90", "#97bf3e", "#e6e9e3"]
+      }
     },
     "violet-light": {
       "name": "violet",
@@ -1914,7 +1962,13 @@
           "rgb": "249, 248, 253"
         }
       },
-      "gradient": ["#471e86", "#7250ba", "#8669cc", "#aea0dc"]
+      "gradient": {
+        "ring": ["#1f1c27", "#2f2a40", "#7250ba", "#5b5868"],
+        "sphere": ["#edeaf9", "#7250ba", "#5b5868", "#2f2a40", "#1f1c27"],
+        "sweep": ["#5b5868", "#7250ba", "#7250ba", "#7250ba", "#2a253b"],
+        "arc": ["#5b5868", "#7250ba"],
+        "satellite": ["#5b5868", "#7250ba", "#2a253b"]
+      }
     },
     "violet-dark": {
       "name": "violet",
@@ -2126,7 +2180,13 @@
           "rgb": "15, 14, 18"
         }
       },
-      "gradient": ["#795bbf", "#ac8ff8", "#c3a9ff", "#eee1ff"]
+      "gradient": {
+        "ring": ["#e8e7ed", "#dedde3", "#ac8ff8", "#9997a1"],
+        "sphere": ["#2e2c37", "#ac8ff8", "#9997a1", "#dedde3", "#e8e7ed"],
+        "sweep": ["#9997a1", "#ac8ff8", "#ac8ff8", "#ac8ff8", "#e8e7ed"],
+        "arc": ["#9997a1", "#ac8ff8"],
+        "satellite": ["#9997a1", "#ac8ff8", "#e8e7ed"]
+      }
     },
     "rose-light": {
       "name": "rose",
@@ -2338,7 +2398,13 @@
           "rgb": "253, 247, 248"
         }
       },
-      "gradient": ["#7a0029", "#b13554", "#c5536a", "#db949e"]
+      "gradient": {
+        "ring": ["#271a1c", "#3f2529", "#b13554", "#685557"],
+        "sphere": ["#fae8ea", "#b13554", "#685557", "#3f2529", "#271a1c"],
+        "sweep": ["#685557", "#b13554", "#b13554", "#b13554", "#3a2024"],
+        "arc": ["#685557", "#b13554"],
+        "satellite": ["#685557", "#b13554", "#3a2024"]
+      }
     },
     "rose-dark": {
       "name": "rose",
@@ -2550,7 +2616,13 @@
           "rgb": "18, 13, 13"
         }
       },
-      "gradient": ["#b7445d", "#f2798f", "#ff95a8", "#ffd5df"]
+      "gradient": {
+        "ring": ["#ede6e6", "#e3dcdd", "#f2798f", "#a19596"],
+        "sphere": ["#372a2b", "#f2798f", "#a19596", "#e3dcdd", "#ede6e6"],
+        "sweep": ["#a19596", "#f2798f", "#f2798f", "#f2798f", "#ede6e6"],
+        "arc": ["#a19596", "#f2798f"],
+        "satellite": ["#a19596", "#f2798f", "#ede6e6"]
+      }
     }
   },
   "rules": {

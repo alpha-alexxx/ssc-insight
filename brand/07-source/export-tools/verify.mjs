@@ -1,9 +1,62 @@
+import { createHash } from "node:crypto";
+import { clips } from "./motion.mjs";
+import { sources } from "./identity.mjs";
 import { launch } from "./art.mjs";
 import { themes, read, root, vars, uri } from "./identity.mjs";
 import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import sharp from "sharp";
+const checksums = read("07-source/reference/v2.sha256").toString().trim().split("\n");
+assert.equal(checksums.length, 11);
+for (const row of checksums) {
+  const [hash, file] = row.split("  ");
+  assert.equal(createHash("sha256").update(read(file)).digest("hex"), hash, file);
+}
+const geometry = (s) =>
+  s
+    .match(/viewBox="[^"]+"|<(?:path|circle|g|mask)\b[^>]*>/g)
+    .map((tag) => tag.replace(/ (?:fill|stroke)="[^"]*"/g, ""));
+assert.equal(Object.keys(themes).length, 12);
+for (const [kind, name] of Object.entries(sources)) {
+  const original = geometry(read("07-source/reference/v2/" + name).toString());
+  const variants = Object.entries(themes).map(([id, t]) => ["themed/" + id + "/" + kind, t]);
+  variants.push([kind + "/orbit-zone", themes["graphite-light"]]);
+  if (kind === "stacked")
+    variants.push(
+      ["master/orbit-zone", themes["graphite-light"]],
+      ["master/reversed", themes["graphite-dark"]],
+    );
+  for (const [file, t] of variants) {
+    const base = "02-logos/" + file;
+    const vector = read(base + ".svg").toString();
+    assert.deepEqual(geometry(vector), original, base);
+    const v = vars(t);
+    const allowed = new Set(
+      [
+        "primary",
+        "foreground",
+        "secondary-foreground",
+        "accent-foreground",
+        "accent",
+        "muted-foreground",
+      ].map((k) => v[k]),
+    );
+    const stops = [...vector.matchAll(/stop-color="([^"]+)"/g)].map((m) => m[1]);
+    assert(stops.includes(v.primary) && stops.every((c) => allowed.has(c)), file);
+    assert(!vector.includes("var("), file);
+    const { data } = await sharp(read(base + ".png"))
+      .resize(144)
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    assert.equal(data[3], 0, file);
+    assert(
+      data.some((value, i) => i % 4 === 3 && value === 255 && data[i - 1] > 0),
+      file,
+    );
+  }
+}
 const b = await launch();
 try {
   const p = await b.newPage({ offline: true, reducedMotion: "reduce" });
@@ -58,6 +111,48 @@ try {
     );
     assert.equal(await sw.getAttribute("aria-pressed"), "true");
   }
+  const clipButtons = p.locator("[data-clip]");
+  assert.equal(await clipButtons.count(), 7);
+  const play = p.locator("#play");
+  const preview = p.locator("#stage svg");
+  for (const [i, [name, file]] of clips.entries()) {
+    const button = clipButtons.nth(i);
+    await button.press("Enter");
+    assert.equal(await button.getAttribute("aria-pressed"), "true");
+    assert.equal(await p.locator("#clip-title").innerText(), name);
+    assert.equal(
+      await p.locator(".clip a").nth(i).getAttribute("href"),
+      uri(read("02-logos/motion/" + file)),
+    );
+    assert.equal(await preview.count(), 0);
+    assert.equal(await p.locator("#stage img").count(), 1);
+    await play.press("Space");
+    await p.waitForTimeout(120);
+    await play.press("Enter");
+    assert(
+      await preview.evaluate(
+        (s) =>
+          s.animationsPaused() &&
+          s.getCurrentTime() > 0 &&
+          s.getAnimations({ subtree: true }).every((a) => a.playState === "paused"),
+      ),
+    );
+    await play.press("Enter");
+    assert(await preview.evaluate((s) => !s.animationsPaused()));
+    await p.locator("#restart").press("Space");
+    assert.equal(await play.innerText(), "Pause");
+    if (name === "Icon and text sketch") {
+      await preview.evaluate((s) => s.setCurrentTime(6.7));
+      await p.getByRole("button", { name: "Replay", exact: true }).waitFor({ timeout: 2000 });
+      await play.press("Enter");
+      assert(await preview.evaluate((s) => s.getCurrentTime() < 1));
+    }
+  }
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.locator("#stage img").waitFor({ timeout: 3000 });
+  await play.press("Space");
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.locator("#stage img").waitFor({ timeout: 3000 });
   for (let link of await p.locator("a[download]").all()) {
     await new Promise((resolve) => setTimeout(resolve, 180));
     const [download] = await Promise.all([
@@ -107,9 +202,15 @@ try {
     ),
     [],
   );
+  assert.equal(
+    read("Orbit-Zone-Brand-Guidelines.pdf")
+      .toString("latin1")
+      .match(/\/Type \/Page\b/g).length,
+    19,
+  );
   assert.deepEqual(errors, []);
   console.log(
-    "Verified offline rendering, 8 viewport sizes, 12 themes, keyboard, downloads, SVG parsing, PNG dimensions and print layout.",
+    "Verified upload checksums, geometry, gradient tokens, transparency, 7 players, 19 pages, offline rendering, 8 viewport sizes, 12 themes, keyboard, downloads, SVG parsing, PNG dimensions and print layout.",
   );
 } finally {
   await b.close();

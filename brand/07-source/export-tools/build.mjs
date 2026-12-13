@@ -1,8 +1,11 @@
+import { gallery, player, mount } from "./motion.mjs";
 import { format, resolveConfig } from "prettier";
 import { pathToFileURL } from "node:url";
 import { fileURLToPath } from "node:url";
 import {
   buildIdentity,
+  light,
+  dark,
   logoSvg,
   read,
   save,
@@ -45,6 +48,7 @@ const names = {
   voice: "Voice",
   product: "Product",
   applications: "In use",
+  motion: "Motion",
 };
 const tile = uri(svg(512, 512, icon()));
 const grain = uri(
@@ -68,7 +72,7 @@ const assets = [
   ["Horizontal logo", "02-logos/horizontal/orbit-zone.svg"],
   ["Wordmark", "02-logos/wordmark/orbit-zone.svg"],
   ["Symbol", "02-logos/symbol/orbit-zone.svg"],
-  ["White symbol", "02-logos/monochrome/symbol-white.svg"],
+  ["Light symbol", "02-logos/monochrome/symbol-white.svg"],
   ["App icon", "06-applications/app-icons/orbit-zone-1024.png"],
   ["Favicon", "02-logos/favicon/favicon.ico"],
   ["Colour variables", "03-foundations/brand-tokens.css"],
@@ -184,12 +188,12 @@ export async function makeBook(page) {
     pic[key] = await preview("06-applications/social-media/" + key, 900);
   const app = img(tile, "App icon", "tile");
   const scene = `<div class="scene">${img(uri(svg(262, 362, '<g transform="translate(1 1)">' + mini + "</g>")), "Today, three of four tasks", "card")}${img(uri(svg(665, 845, '<g transform="translate(110 84)">' + book + "</g>")), "Orbit Zone journal", "journal")}${app}</div>`;
-  let html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbit Zone · Brand guidelines</title><link rel="icon" href="${tile}"><style>${fonts}${css()}body{--grain:url(${grain})}</style></head><body><header><a aria-label="Orbit Zone home" href="#cover">${logo("horizontal")}</a><nav>${links}</nav><select aria-label="Chapters" id="jump"><option value="cover">Chapters</option>${dropdown}<option value="downloads">Assets</option></select><a class="pill" href="#downloads">Assets ${down}</a></header><main>`;
+  let html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbit Zone · Brand guidelines</title><link rel="icon" href="${tile}"><style>${fonts}${css()}body{--ink:${light.foreground};--paper:${light.background};--card:${light.card};--secondary:${light.secondary};--rule:${light.border};--primary:${light.primary};--sub:${light["muted-foreground"]};--grain:url(${grain})}</style></head><body><header><a aria-label="Orbit Zone home" href="#cover">${logo("horizontal")}</a><nav>${links}</nav><select aria-label="Chapters" id="jump"><option value="cover">Chapters</option>${dropdown}<option value="downloads">Assets</option></select><a class="pill" href="#downloads">Assets ${down}</a></header><main>`;
   html += section(
     "cover",
     "",
     "",
-    `<div class="flex"><h1 class="ed">Brand guidelines</h1><span class="small">First edition &nbsp; / &nbsp; 2026</span></div><div class="grid"><div class="lock">${logo("stacked")}<p>${desc}</p></div>${scene}</div><div class="foot"><span>A personal productivity workspace</span><a href="#strategy">Explore the guide &nbsp; ↓</a></div>`,
+    `<div class="flex"><h1 class="ed">Brand guidelines</h1><span class="small">Second edition &nbsp; / &nbsp; 2026</span></div><div class="grid"><div class="lock">${logo("stacked")}<p>${desc}</p></div>${scene}</div><div class="foot"><span>A personal productivity workspace</span><a href="#strategy">Explore the guide &nbsp; ↓</a></div>`,
     "cover",
   );
   html += section(
@@ -228,9 +232,9 @@ export async function makeBook(page) {
     "From cover to favicon",
     "Logo",
     grid(
-      `<div class="panel dark">${logo("horizontal", null, "#fff")}</div><div class="panel">${logo("horizontal", null, "#181931")}</div>`,
+      `<div class="panel dark">${logo("horizontal", undefined, dark.foreground)}</div><div class="panel">${logo("horizontal", undefined, light.foreground)}</div>`,
       dl(logoRules.slice(4)) +
-        `<div class="samples note">${[16, 32, 64, 112].map((n) => `<figure><img width="${n}" src="${uri(read("06-applications/app-icons/orbit-zone-" + (n === 112 ? 128 : n) + ".svg"))}" alt="Orbit Zone"><figcaption>${n} px</figcaption></figure>`).join("")}</div><p class="note">At 16 and 32 px the sweep is wider and the symbol fills more of its tile. Use the supplied small artwork.</p>`,
+        `<div class="samples note">${[16, 32, 64, 112].map((n) => `<figure><img width="${n}" src="${uri(read("06-applications/app-icons/orbit-zone-" + (n === 112 ? 128 : n) + ".svg"))}" alt="Orbit Zone"><figcaption>${n} px</figcaption></figure>`).join("")}</div><p class="note">At 16, 32 and 48 px the symbol fills more of its tile. Use the supplied small artwork.</p>`,
     ),
   );
   html += section(
@@ -244,7 +248,7 @@ export async function makeBook(page) {
       )
       .join(
         "",
-      )}</div><p class="note">Navy anchors the wordmark. Indigo gives the sweep depth. Blue and violet carry the ring into mint. Purple picks out the satellite.</p>`,
+      )}</div><p class="note">Graphite is the master palette. The ring moves from foreground to muted ink through the primary colour. A radial highlight gives the sphere its depth.</p>`,
   );
   html += section(
     "themes",
@@ -253,7 +257,7 @@ export async function makeBook(page) {
     `<div class="tools">${palettes.map((k) => `<button data-palette="${k}"><i style="background:${data[k + "-light"].colors.primary}"></i>${caps(k)}</button>`).join("")}<button id="mode">Dark mode</button></div>` +
       grid(
         `<div id="live" class="live"><img alt="Adaptive logo" id="live-logo" src="${data["graphite-light"].logo}"><aside><h3>Sketch 12 places in my city</h3><div class="meter"></div>8 of 12 sketches complete<br><span class="action">Add sketch</span></aside></div><div class="flex note"><strong id="caption" aria-live="polite"></strong><a class="web" id="get-theme" download>Save SVG ↓</a></div>`,
-        '<div id="values"></div><p class="note">Each ring and sweep follows the primary hue. The satellite stays purple and the lettering uses foreground. Accent is reserved for selected surfaces.</p>',
+        '<div id="values"></div><p class="note">The logo draws its gradient stops from the selected primary and neutral colours. The chart and status colours stay separate.</p>',
       ),
   );
   html += section(
@@ -292,7 +296,7 @@ export async function makeBook(page) {
     "A useful next step",
     "Voice",
     grid(
-      `<p class="big">“Choose another day for this task.”</p><p>After a missed day, offer a way back. Skip the lecture about a broken streak. Keep praise brief and give the person control over what happens next.</p><p>Use sentence case, plain verbs and the name Orbit Zone in prose. Reserve lowercase lettering for the wordmark.</p>`,
+      `<p class="big">“Choose another day for this task.”</p><p>After a missed day, offer a way back. Skip the lecture about a broken streak. Keep praise brief and give the person control over what happens next.</p><p>Use sentence case, plain verbs and the name Orbit Zone in prose. Keep the capital O and Z in the drawn wordmark.</p>`,
       dl(voice, "compact"),
     ),
   );
@@ -357,7 +361,7 @@ export async function makeBook(page) {
         ],
         [
           "App icon",
-          "Use the dark tile and brighter indigo sweep for recognisable contrast. The export set spans 16 to 1024 px.",
+          "Pair the Graphite dark symbol with its dark tile. The export set spans 16 to 1024 px.",
         ],
         [
           "Artwork",
@@ -370,6 +374,7 @@ export async function makeBook(page) {
       ]),
     ),
   );
+  html += section("motion", "Orbit in motion", "Motion", await gallery(page));
   html += section(
     "downloads",
     "Asset library",
@@ -377,11 +382,20 @@ export async function makeBook(page) {
     `<p>Save a file below or use the theme preview to export a coloured logo. The full folder includes the print edition and editable sources.</p><div class="downloads note">${files()}</div><div class="foot note"><a href="#cover">Back to top ↑</a><span>Orbit Zone &nbsp; / &nbsp; 2026</span></div>`,
   );
   html +=
-    "</main><script>(" + wire.toString() + ")(" + JSON.stringify(data) + ")</script></body></html>";
+    "</main><script>(" +
+    wire.toString() +
+    ")(" +
+    JSON.stringify(data) +
+    ");(" +
+    player.toString() +
+    ")(" +
+    mount.toString() +
+    ")</script></body></html>";
   save(
     "index.html",
     await format(html, { ...(await resolveConfig(root + "index.html")), parser: "html" }),
   );
+  await page.setViewportSize({ width: 1123, height: 794 });
   await page.goto(pathToFileURL(root + "index.html").href);
   await page.emulateMedia({ media: "print" });
   await page.evaluate(() => document.fonts.ready);

@@ -53,7 +53,7 @@ export const imagery = [
   ],
   [
     "Illustration",
-    "Use open outlines and small details from the goal itself. Keep the same line weight across a scene. Pair a violet orbit with a single ink drawing.",
+    "Use open outlines and small details from the goal itself. Keep the same line weight across a scene. Use the palette’s primary colour for the orbits and foreground for the drawing.",
   ],
   [
     "Photography",
@@ -113,15 +113,15 @@ export const system = [
 export const logoRules = [
   [
     "Construction",
-    "The open O signals continuity. The rising sweep carries momentum, and the purple satellite marks a point of focus. Keep the negative space between the three paths.",
+    "A sphere sits inside an offset ring. A rising sweep crosses both forms and ends below the satellite. Preserve the clear gap along both edges of the sweep.",
   ],
   [
     "Clear space",
-    "Use the satellite diameter as one unit. Leave at least one unit around every edge. For the wordmark alone, allow half its lowercase height.",
+    "Leave one satellite diameter around the visible mark. On the 512 px symbol this is 50 px. For lettering alone, leave half the height of the capital O.",
   ],
   [
     "Alignment",
-    "Centre the stacked artwork by the lettering. Align the horizontal version to the middle of a navigation row. Preserve the gap between orbit and zone.",
+    "Centre the stacked artwork as a unit. Align the horizontal mark to the centre of the row. Keep the capital O and Z, spacing and curved underline together.",
   ],
   [
     "Minimum width",
@@ -129,7 +129,7 @@ export const logoRules = [
   ],
   [
     "Colour",
-    "Use the master on pale paper. Choose the white mark for single-ink dark applications. Keep each colour version’s satellite purple.",
+    "Use Graphite light on pale surfaces and the reversed master on dark ones. Use a single ink for stamps and embossing.",
   ],
   [
     "Misuse",
@@ -150,7 +150,7 @@ export const writeDocs = () => {
     "Use Orbit Zone as the parent name. Describe new tools by the work they enable, such as Projects or Habits. Use the same action, measure and reflection sequence for a savings goal, a reading list or a personal project.",
   ]);
   doc("01-strategy/verbal-identity", "Voice and terminology", [
-    "Spell Orbit Zone in title case in prose. Reserve lowercase for the drawn wordmark. Use the full tagline on covers and launch graphics.",
+    "Spell Orbit Zone in title case in prose. Keep the capital O and Z in the drawn wordmark. Use the full tagline on covers and launch graphics.",
     "Use plain verbs and sentence case. State what happened, then offer a next step. Keep celebrations brief. Avoid guilt, urgency and claims about what someone should feel.",
     "## In context",
     list(voice),
@@ -162,7 +162,9 @@ export const writeDocs = () => {
   doc("02-logos/usage", "The Orbit Zone mark", [
     list(logoRules),
     "## Theme versions",
-    "Use the original gradient on the public brand. In product UI, use the named palette and mode together. The four stops follow the primary OKLCH hue, with a darker start and two lighter tints. Use the foreground colour for lettering. The satellite keeps its indigo-to-violet blend. The small icon has a wider sweep and a brighter indigo for the dark tile.",
+    "Select a palette and mode together. The ring, sphere, sweep, satellite and letters use the primary and neutral tokens of that theme. The dark tile has an enlarged symbol at 16, 32 and 48 px. Use the supplied favicon for browser tabs.",
+    "## Motion originals",
+    "The [seven original animations](motion/) retain their supplied colours and lettering. Use the static artwork for fixed placements. The offline guide offers still previews and playback on request.",
   ]);
   doc("03-foundations/typography", "Type and hierarchy", [
     "Poppins sets headings, dates and figures. Roboto Variable carries reading and control text. The name is custom vector lettering. Use system monospace for technical values.",
