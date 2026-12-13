@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Landing } from "@/components/landing";
-import LandingLoading from "@/components/landing/landing-loading";
 import { requireUser } from "@/lib/auth/require-user";
 
 export const dynamic = "force-dynamic";
@@ -29,11 +27,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * Public landing page — the only sign-in surface. The proxy leaves "/"
- * ungated; this page sends signed-in visitors straight to the workspace, so
- * the landing is never shown again after sign-in. Anonymous visitors (and
- * sessions that can't be verified right now) get the public landing with the
- * Google sign-in affordance.
+ * Resolve the session before sending the public page. A streamed Suspense
+ * fallback would need JavaScript to reveal the story and FAQ answers.
  *
  * `?error=` carries a failed OAuth round trip (`oauth`, or a provider code
  * such as `access_denied`), an auth outage (`unavailable`), or an ended
@@ -41,19 +36,7 @@ export const metadata: Metadata = {
  * param. Next hands a repeated key back as an array — better-auth appends its
  * own `error=` — so collapse it to the first value here.
  */
-export default function LandingPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string | string[] }>;
-}) {
-  return (
-    <Suspense fallback={<LandingLoading />}>
-      <LandingContent searchParams={searchParams} />
-    </Suspense>
-  );
-}
-
-async function LandingContent({
+export default async function LandingPage({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string | string[] }>;

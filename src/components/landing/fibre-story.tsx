@@ -1,264 +1,127 @@
 "use client";
-
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useTheme } from "next-themes";
-import { Button } from "@/components/button";
-import { Icon } from "@/components/icon";
 import { ThemeToggle, type Theme } from "@/components/theme-toggle";
-import {
-  clamp,
-  followScroll,
-  SCROLL_UNIT,
-  scrollForTime,
-  STORY,
-  storyTime,
-  track,
-} from "./fibre-story-core";
+import { clamp, followScroll } from "./fibre-story-core";
+import { FIBRE_CHAPTERS, chapterTime, assemblyProgress, locateChapter } from "./fibre-chapters";
 import type { FibreRenderer } from "./fibre-renderer";
-import styles from "./fibre-landing.module.css";
+import { DemoProvider } from "./fibre-demo";
+import styles from "./fibre-journey.module.css";
 
-const platformIn = track([
-  [4.7, 0],
-  [5.1, 1],
-]);
-const platformOut = track([
-  [7, 0],
-  [7.9, 1],
-]);
-const solutionIn = track([
-  [14, 0],
-  [14.5, 1],
-]);
-const solutionOut = track([
-  [15.75, 0],
-  [16.45, 1],
-]);
-const letters = "AEFMNPRSTVWXY";
+export function LandingTheme() {
+  const { resolvedTheme, setTheme } = useTheme();
+  return (
+    <ThemeToggle
+      value={(resolvedTheme ?? "system") as Theme}
+      onValueChange={setTheme}
+      reveal={false}
+    />
+  );
+}
 
-/** One animation loop owns scroll, glyphs, DOM transforms and GPU rendering. */
+/** Event-driven loop. Native scrolling owns position; layout owns centering. */
 export function FibreStory({ children }: { children: ReactNode }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const pausedRef = useRef(false);
-  const [paused, setPaused] = useState(false);
-  const { resolvedTheme, setTheme } = useTheme();
 
   useEffect(() => {
     const root = rootRef.current!;
     const canvas = canvasRef.current!;
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const panels = ["hero", "platform", "solution", "workspace"].map((id) =>
-      root.querySelector<HTMLElement>(`[data-panel="${id}"]`)!,
-    );
-    const glyphs = Array.from(root.querySelectorAll<HTMLElement>("[data-scramble]")).map(
-      (node) => ({
-        node,
-        text: node.textContent ?? "",
-        panel: node.closest<HTMLElement>("[data-panel]")!.dataset.panel,
-        delay: Number(node.dataset.delay ?? 0),
-        last: "",
-      }),
-    );
-    const nav = root.querySelector<HTMLElement>("[data-nav]")!;
-    const progress = root.querySelector<HTMLElement>("[data-progress]")!;
-    const chapter = root.querySelector<HTMLElement>("[data-chapter]")!;
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const sections = FIBRE_CHAPTERS.map((c) => root.querySelector<HTMLElement>("#" + c.id)!);
     let renderer: FibreRenderer | null = null;
     let disposed = false,
       frame = 0,
       last = 0,
-      intro = window.scrollY > 8 ? 3.1 : 0,
-      ambient = 0;
-    let smooth = window.scrollY / (window.innerHeight * SCROLL_UNIT),
-      dirty = true,
-      themeDirty = false,
-      sizeDirty = false;
-    let pendingFocus: HTMLElement | null = null,
-      pendingTime = 0;
-    let platformClock = 0,
-      solutionClock = 0;
-    const originalRestoration = history.scrollRestoration;
-    history.scrollRestoration = "manual";
-    const documentStyle = document.documentElement.style;
-    const originalScrollbar = documentStyle.scrollbarWidth;
-    const setPanel = (node: HTMLElement, opacity: number, y: number, rotate = 0) => {
-      const visible = opacity > 0.015;
-      node.style.opacity = String(opacity);
-      node.style.transform = `translate3d(0,${y}px,0) rotateX(${rotate}deg)`;
-      node.style.visibility = visible ? "visible" : "hidden";
-      node.inert = !visible;
-      node.setAttribute("aria-hidden", String(!visible));
+      intro = window.scrollY > 8 ? 3.1 : 0;
+    let smooth = 3.2,
+      sizeDirty = true,
+      themeDirty = false;
+    const header = root.querySelector<HTMLElement>("[data-header]")!;
+    const menu = header.querySelector("details")!;
+    const inset = () =>
+      getComputedStyle(header).position === "sticky"
+        ? header.getBoundingClientRect().bottom + 12
+        : 0;
+    const started = performance.now();
+    const dismiss = (event: Event) => {
+      if (!menu.contains(event.target as Node)) menu.open = false;
     };
-    const restore = () => {
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && menu.open) {
+        menu.open = false;
+        menu.querySelector("summary")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("keydown", escape);
+    const reset = () => {
       root.dataset.mode = "static";
-      panels.forEach((node) => {
-        node.removeAttribute("style");
-        node.inert = false;
-        node.removeAttribute("aria-hidden");
+      root.dataset.animating = "false";
+      root.style.removeProperty("--assembly");
+      sections.forEach((section) => {
+        section.style.removeProperty("--reveal");
       });
-      glyphs.forEach(({ node, text }) => {
-        node.textContent = text;
-        node.style.opacity = "1";
-      });
-      nav.style.opacity = "1";
-      documentStyle.scrollbarWidth = originalScrollbar;
     };
     const tick = (now: number) => {
       frame = 0;
       if (disposed || document.hidden) return;
       const dt = last ? Math.min(64, now - last) : 16.67;
       last = now;
-      const target = clamp(window.scrollY / (window.innerHeight * SCROLL_UNIT), 0, 18);
-      if (!pausedRef.current) {
-        intro += dt / 1000;
-        ambient += dt / 1000;
+      intro = Math.max(intro, Math.min(3.1, ((now - started) * 3.1) / 1500));
+      const h = window.innerHeight;
+      const boxes = sections.map((section) => section.getBoundingClientRect());
+      const start = inset();
+      const end = window.scrollY + h >= document.documentElement.scrollHeight - 2;
+      const { index, progress } = locateChapter(boxes, start, end);
+      root.dataset.chapter = String(index + 1);
+      root.querySelector<HTMLElement>("[data-progress]")!.style.transform =
+        "scaleX(" + (index + progress) / sections.length + ")";
+      if (media.matches) return;
+      for (const i of [1, 2, 3, 8])
+        sections[i].style.setProperty("--reveal", String(clamp((h - boxes[i].top) / (h * 0.68))));
+      // The workspace has its own background. Keep the GPU idle during demo interactions.
+      if (FIBRE_CHAPTERS[index].id === "workspace") {
+        smooth = chapterTime(index, progress);
+        root.style.setProperty("--assembly", "1");
+        root.dataset.animating = "false";
+        last = 0;
+        return;
       }
-      smooth = pausedRef.current ? target : followScroll(smooth, target, dt);
-      if (Math.abs(smooth - target) < 0.0001) smooth = target;
-      const tau = storyTime(smooth);
-      if (sizeDirty) {
-        try {
+      const target = chapterTime(index, progress);
+      // Section links can cross many chapters in one frame. Avoid replaying the entire journey.
+      smooth = Math.abs(target - smooth) > 8 ? target : followScroll(smooth, target, dt);
+      if (Math.abs(smooth - target) < 0.001) smooth = target;
+      try {
+        if (sizeDirty) {
           renderer?.resize();
-        } catch {
-          renderer?.dispose();
-          renderer = null;
-          root.dataset.webgl = "unavailable";
+          sizeDirty = false;
         }
-        sizeDirty = false;
-      }
-      if (themeDirty) {
-        renderer?.theme();
-        themeDirty = false;
-      }
-      if (!pausedRef.current || dirty) {
-        const h = window.innerHeight,
-          heroExit = STORY.heroExit(tau),
-          pIn = platformIn(tau),
-          pOut = platformOut(tau),
-          cIn = solutionIn(tau),
-          cOut = solutionOut(tau),
-          dash = STORY.dashboard(tau);
-        setPanel(panels[0], 1 - heroExit, -heroExit * h * 0.75);
-        setPanel(panels[1], pIn * (1 - pOut), -pOut * h * 0.4);
-        setPanel(panels[2], cIn * (1 - cOut), -cOut * h * 0.45);
-        setPanel(panels[3], clamp(dash * 2.5), (1 - dash) * h * 0.62, (1 - dash) * 48);
-        nav.style.opacity = String(clamp((intro - 0.067) / 0.063));
-        root.style.setProperty("--intro-copy", String(clamp((intro - 0.97) / 0.33)));
-        root.style.setProperty(
-          "--intro-primary",
-          `${(1 - clamp((intro - 0.83) / 0.3)) ** 3 * 100}%`,
-        );
-        root.style.setProperty("--intro-secondary", String(clamp((intro - 1.17) / 0.13)));
-        progress.style.transform = `scaleX(${smooth / 18})`;
-        const index = tau < 4.7 ? 1 : tau < 9 ? 2 : tau < 18.55 ? 3 : 4;
-        chapter.textContent = `0${index} / 04`;
-        root.dataset.chapter = String(index);
-        root.dataset.tau = tau.toFixed(3);
-        if (tau >= 4.7 && tau < 7.9) platformClock += dt / 1000;
-        else platformClock = 0;
-        if (tau >= 14 && tau < 16.45) solutionClock += dt / 1000;
-        else solutionClock = 0;
-        for (const glyph of glyphs) {
-          const clock =
-            glyph.panel === "hero"
-              ? intro - 0.13
-              : glyph.panel === "platform"
-                ? platformClock
-                : solutionClock;
-          const elapsed = pausedRef.current ? 100 : clock - glyph.delay;
-          const text = Array.from(glyph.text)
-            .map((letter, i) =>
-              letter === " " || elapsed >= i * 0.028 + 0.07
-                ? letter
-                : elapsed < i * 0.028
-                  ? " "
-                  : letters[(i * 7 + Math.floor(now / 44)) % letters.length],
-            )
-            .join("");
-          if (text !== glyph.last) {
-            glyph.node.textContent = text;
-            glyph.last = text;
-          }
-          glyph.node.style.opacity =
-            elapsed < 0 ? "0" : elapsed < glyph.text.length * 0.028 ? ".65" : "1";
+        if (themeDirty) {
+          renderer?.theme();
+          themeDirty = false;
         }
-        renderer?.render(tau, pausedRef.current ? 3.1 : intro, ambient);
-        if (pendingFocus && Math.abs(tau - pendingTime) < 0.06) {
-          pendingFocus.focus({ preventScroll: true });
-          pendingFocus = null;
-        }
-        dirty = false;
-      }
-      if (!pausedRef.current || Math.abs(smooth - target) > 0.0001)
-        frame = requestAnimationFrame(tick);
-    };
-    const schedule = () => {
-      dirty = true;
-      if (!frame && !media.matches && !document.hidden) frame = requestAnimationFrame(tick);
-    };
-    const onResize = () => {
-      sizeDirty = true;
-      schedule();
-    };
-    const onVisibility = () => {
-      last = 0;
-      if (document.hidden) {
-        cancelAnimationFrame(frame);
-        frame = 0;
-      } else schedule();
-    };
-    const onPause = () => {
-      intro = Math.max(3.1, intro);
-      schedule();
-    };
-    const onMotion = () => {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      last = 0;
-      if (media.matches) {
+        renderer?.render(smooth, intro, smooth * 0.55);
+      } catch {
         renderer?.dispose();
         renderer = null;
-        restore();
-      } else {
-        root.dataset.mode = "story";
-        documentStyle.scrollbarWidth = "none";
-        intro = 3.1;
-        schedule();
-        loadRenderer();
+        root.dataset.webgl = "unavailable";
       }
+      root.style.setProperty(
+        "--assembly",
+        String(assemblyProgress(chapterTime(3, (h - boxes[4].top) / (h * 0.8)))),
+      );
+      root.dataset.tau = smooth.toFixed(3);
+      const moving = intro < 3.1 || smooth !== target;
+      root.dataset.animating = String(moving);
+      if (moving) frame = requestAnimationFrame(tick);
+      else last = 0;
     };
-    const onClick = (event: MouseEvent) => {
-      const anchor = (event.target as Element).closest<HTMLAnchorElement>("a[data-story-jump]");
-      if (
-        !anchor ||
-        media.matches ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      event.preventDefault();
-      pendingTime = Number(anchor.dataset.storyJump);
-      pendingFocus =
-        root.querySelector<HTMLElement>(`${anchor.hash} [data-focus]`) ??
-        root.querySelector<HTMLElement>(anchor.hash);
-      history.replaceState(null, "", anchor.hash);
-      window.scrollTo({
-        top: scrollForTime(pendingTime) * window.innerHeight * SCROLL_UNIT,
-        behavior: "instant",
-      });
-      schedule();
+    const schedule = () => {
+      if (!frame && !disposed && !document.hidden) frame = requestAnimationFrame(tick);
     };
-    const onLost = (event: Event) => {
-      event.preventDefault();
-      renderer?.dispose();
-      renderer = null;
-      root.dataset.webgl = "unavailable";
-    };
-    const onRestored = () => {
-      loadRenderer();
-    };
-    async function loadRenderer() {
+    const loadRenderer = async () => {
       try {
         const { createFibreRenderer } = await import("./fibre-renderer");
         if (disposed || media.matches) return;
@@ -269,30 +132,58 @@ export function FibreStory({ children }: { children: ReactNode }) {
       } catch {
         root.dataset.webgl = "unavailable";
       }
-    }
-    if (media.matches) restore();
-    else {
-      root.dataset.mode = "story";
-      documentStyle.scrollbarWidth = "none";
-      const initialJump = Array.from(
-        root.querySelectorAll<HTMLAnchorElement>("a[data-story-jump]"),
-      ).find((a) => a.hash === location.hash);
-      if (initialJump && location.hash) {
-        smooth = scrollForTime(Number(initialJump.dataset.storyJump));
-        window.scrollTo(0, smooth * window.innerHeight * SCROLL_UNIT);
+    };
+    const motion = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      last = 0;
+      renderer?.dispose();
+      renderer = null;
+      if (media.matches) {
+        reset();
+        schedule();
+      } else {
+        root.dataset.mode = "story";
         intro = 3.1;
+        schedule();
+        void loadRenderer();
       }
+    };
+    const resize = () => {
+      sizeDirty = true;
       schedule();
-      loadRenderer();
-    }
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", onResize, { passive: true });
-    document.addEventListener("visibilitychange", onVisibility);
-    media.addEventListener("change", onMotion);
-    root.addEventListener("click", onClick);
-    root.addEventListener("story-pause", onPause);
-    canvas.addEventListener("webglcontextlost", onLost);
-    canvas.addEventListener("webglcontextrestored", onRestored);
+    };
+    const visibility = () => {
+      last = 0;
+      if (document.hidden) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      } else schedule();
+    };
+    const click = (event: MouseEvent) => {
+      const anchor = (event.target as Element).closest<HTMLAnchorElement>("a[data-story-jump]");
+      if (!anchor || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const section = sections.find((s) => "#" + s.id === anchor.hash);
+      if (!section) return;
+      event.preventDefault();
+      menu.open = false;
+      history.replaceState(null, "", anchor.hash);
+      window.scrollTo({
+        top: window.scrollY + section.getBoundingClientRect().top - inset(),
+        behavior: "instant",
+      });
+      section.querySelector<HTMLElement>("[data-focus]")?.focus({ preventScroll: true });
+      schedule();
+    };
+    const lost = (event: Event) => {
+      event.preventDefault();
+      renderer?.dispose();
+      renderer = null;
+      root.dataset.webgl = "unavailable";
+    };
+    const restored = () => {
+      void loadRenderer();
+    };
     const observer = new MutationObserver(() => {
       themeDirty = true;
       schedule();
@@ -301,58 +192,54 @@ export function FibreStory({ children }: { children: ReactNode }) {
       attributes: true,
       attributeFilter: ["class", "data-theme"],
     });
+    const sizes = new ResizeObserver(resize);
+    sections.forEach((section) => sizes.observe(section));
+    if (media.matches) {
+      reset();
+      schedule();
+    } else {
+      root.dataset.mode = "story";
+      schedule();
+      void loadRenderer();
+    }
+    const initialSection = sections.find((section) => "#" + section.id === location.hash);
+    if (initialSection) {
+      window.scrollTo(0, window.scrollY + initialSection.getBoundingClientRect().top - inset());
+      intro = 3.1;
+      schedule();
+    }
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", resize, { passive: true });
+    document.addEventListener("visibilitychange", visibility);
+    media.addEventListener("change", motion);
+    root.addEventListener("click", click);
+    canvas.addEventListener("webglcontextlost", lost);
+    canvas.addEventListener("webglcontextrestored", restored);
     return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      document.removeEventListener("keydown", escape);
       disposed = true;
       cancelAnimationFrame(frame);
       renderer?.dispose();
       observer.disconnect();
-      restore();
-      history.scrollRestoration = originalRestoration;
-      documentStyle.scrollbarWidth = originalScrollbar;
+      sizes.disconnect();
+      reset();
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", onResize);
-      document.removeEventListener("visibilitychange", onVisibility);
-      media.removeEventListener("change", onMotion);
-      root.removeEventListener("click", onClick);
-      root.removeEventListener("story-pause", onPause);
-      canvas.removeEventListener("webglcontextlost", onLost);
-      canvas.removeEventListener("webglcontextrestored", onRestored);
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", visibility);
+      media.removeEventListener("change", motion);
+      root.removeEventListener("click", click);
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", restored);
     };
   }, []);
-
   return (
     <div className={styles.landing} ref={rootRef}>
-      <div className={styles.track} aria-hidden="true" />
-      <div className={styles.stage}>
-        <canvas className={styles.canvas} ref={canvasRef} aria-hidden="true" />
-        <div className={styles.shade} aria-hidden="true" />
-        {children}
-      </div>
-      <div className={styles.controls}>
-        <span className={styles.chapter} data-chapter>
-          01 / 04
-        </span>
-        <span className={styles.controlRule} />
-        <Button
-          className={styles.pause}
-          variant="ghost"
-          size="sm"
-          aria-pressed={paused}
-          onClick={() => {
-            pausedRef.current = !paused;
-            setPaused(!paused);
-            rootRef.current?.dispatchEvent(new Event("story-pause"));
-          }}
-          icon={<Icon name={paused ? "play" : "pause"} size={13} animated={false} />}
-        >
-          {paused ? "Resume motion" : "Pause motion"}
-        </Button>
-        <ThemeToggle
-          value={(resolvedTheme ?? "system") as Theme}
-          onValueChange={setTheme}
-          reveal={false}
-        />
-      </div>
+      <canvas className={styles.canvas} ref={canvasRef} aria-hidden="true" />
+      <DemoProvider>
+        <div className={styles.content}>{children}</div>
+      </DemoProvider>
       <div className={styles.progress} aria-hidden="true">
         <span data-progress />
       </div>

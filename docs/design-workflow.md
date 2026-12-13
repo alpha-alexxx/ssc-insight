@@ -21,9 +21,10 @@ This exception does not approve future unrelated screens or turn functional-plan
 
 The user requested direct implementation on `page/landing`. The supplied Ambrel Grid
 fibre brief is adapted to SSC Insight, with the existing Roboto/Poppins fonts,
-selected semantic palette, approved SSC copy, and a synthetic study dashboard.
-The running homepage is the review surface; no separate Figma approval is required
-for this scope. Record implementation and observed browser coverage in the ledger.
+selected semantic palette and approved SSC copy. The extension covers the nine
+chapters, assembled workspace, interactive sample and supporting sections. The
+running homepage is the review surface for this scope. See the
+[coverage ledger](design/coverage.md) for observed browser checks.
 
 ## Shared constraints
 

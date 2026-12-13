@@ -162,11 +162,11 @@ export function createFibreRenderer(
     };
     try {
       palette = {
-        uGold: read("var(--primary)"),
-        uHot: read("color-mix(in srgb, var(--primary) 35%, var(--foreground))"),
-        uDeep: read("color-mix(in srgb, var(--primary) 60%, var(--background))"),
+        uGold: read("var(--iris)"),
+        uHot: read("var(--sky)"),
+        uDeep: read("var(--orchid)"),
         uBackground: read("var(--background)"),
-        uInk: read("var(--primary)"),
+        uInk: read("var(--iris)"),
       };
       palette.uLight = document.documentElement.classList.contains("dark") ? 0 : 1;
     } finally {
@@ -176,7 +176,7 @@ export function createFibreRenderer(
   function resize() {
     width = window.innerWidth;
     height = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 1.6);
+    dpr = Math.min(window.devicePixelRatio || 1, width < 820 ? 1.15 : 1.6);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     halfY = 6 * Math.tan(Math.PI / 12);
@@ -271,11 +271,17 @@ export function createFibreRenderer(
       uOuter: 0,
       uDensity: 1,
       uBeads: 0,
+      uJourney: 0,
     };
     const draw = (count: number, values: Uniforms, beads = 0) => {
       uniform(fibre, { ...defaults, ...values, uBeads: beads });
       gl!.bindVertexArray(beads ? sprite : ribbon);
-      gl!.drawArraysInstanced(gl!.TRIANGLE_STRIP, 0, beads ? 4 : 194, count);
+      gl!.drawArraysInstanced(
+        gl!.TRIANGLE_STRIP,
+        0,
+        beads ? 4 : 194,
+        portrait ? Math.ceil(count * 0.55) : count,
+      );
     };
     const dolly = S.dolly(tau),
       thin = S.heroThin(tau);
@@ -367,7 +373,7 @@ export function createFibreRenderer(
         uAlpha: S.tubeAlpha(tau) * mix(0.25, 0.32, S.tube(tau)),
       });
     }
-    if (tau > 18.55)
+    if (tau > 18.55 && tau < 24)
       draw(720, {
         uMode: 2,
         uInner: S.irisInner(tau) * (portrait ? 0.7 : 1),
@@ -376,6 +382,16 @@ export function createFibreRenderer(
         uWidth: 1.2,
         uWave: 0,
       });
+    if (tau >= 22.6) {
+      draw(portrait ? 180 : 320, {
+        uMode: 3,
+        uJourney: tau - 24,
+        uAlpha: clamp((tau - 22.6) / 1.4) * (tau > 35 && tau < 38 ? 0.09 : 0.22),
+        uReveal: 1,
+        uWidth: 1.15,
+        uWave: 0,
+      });
+    }
     gl!.disable(gl!.BLEND);
     gl!.bindVertexArray(screen);
     gl!.useProgram(blur);
