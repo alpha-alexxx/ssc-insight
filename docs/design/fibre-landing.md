@@ -1,47 +1,74 @@
 # SSC Insight fibre landing
 
-The user approved direct implementation on `page/landing` on 13 December 2026,
-adapting the supplied Energy Fibres brief to SSC Insight. The memorable element
-is the continuous procedural fibre choreography. Typography and controls stay
-quiet: Poppins headings, Roboto text, existing semantic colors and Hairline
-controls. Palette and light/dark choices come from the application's providers.
+The user approved the extended landing on 13 December 2026 for development on
+`page/landing`. The running homepage is the review surface. Keep Roboto/Poppins,
+six semantic palettes, light/dark modes and the theme control.
 
-The four content moments are “Your mocks are data. Make them mean something.”,
-“One workspace. A clearer path to your target.”, “Turn every result into your
-next move.” and “Your preparation. With perspective.” The final workspace is
-explicitly synthetic. Metrics derive from the existing validated attempt fixtures
-and shared analytics. Target gap is marks; average and accuracy are percentages.
-Today's plan uses the built-in plan's sample day, never a visitor's private data.
+## Story and layout
 
-`index.tsx` and `fibre-dashboard.tsx` render content on the server. `fibre-story.tsx`
-owns one animation loop for exponential scroll following, text scrambling, DOM
-transforms and the lazy-loaded native WebGL2 renderer. `fibre-story-core.ts`
-contains deterministic tracks with limited cubic tangents and the reversible
-piecewise scroll map. No animation framework or image/video asset is added.
+The nine chapters follow native scrolling. A centered hero shows the latest
+mock and a direct demo link. Three alternating panels explain the score,
+subject breakdown and a possible review session. The workspace preview leads
+into feature examples, optional tools, grouped questions and a closing invitation.
+The running page remains available for visual review.
 
-The renderer draws instanced ribbons with 96 segments. Fans flow while idle and
-reveal arc length. The sequence moves through the hero curtain, node brush,
-second particle wall, beam, ruled hourglass, collapsed tube, camera pass, radial
-iris and dashboard. The tube follows an original fixed 16-point Catmull–Rom loop
-because no reference image was provided. Emission colors are sampled from the
-active theme and squared to linear space. Additive emission uses half-float
-targets when supported, otherwise RGBA8, followed by quarter/eighth-resolution
-separable 9-tap bloom and exposure mapping. DPR is capped at 1.6.
+The opening uses indigo, sky and violet strands derived from theme tokens. A
+1.5 second introduction leaves the headline and links immediately available.
+The WebGL2 canvas is masked at the reading area. SVG strands align with the
+six dated scores in the interactive chart. Subject bars use their established
+chart colors and the review tasks lead into the assembled workspace. The
+closing curves meet at the three-stroke mark. SVGs, HTML scores and headings
+remain available without GPU rendering.
 
-Enhancement activates the fixed stage only after hydration. Without JavaScript,
-the same server content is stacked. Reduced motion also uses the stacked layout
-and skips WebGL, intro, scrambling and camera flight. With no WebGL2, the normal
-text choreography and dashboard remain. The pause control stops ambient flow
-and the intro; scrolling still reaches each moment. Hidden panels are inert,
-headings retain stable screen-reader text, skip links transfer focus, and the
-loop sleeps in hidden tabs. Resize, theme observation, context loss/restoration
-and unmount all have explicit cleanup.
+The controller reads section bounds relative to the sticky header, or the top
+edge in short landscape layouts. The thin top indicator follows chapter position.
+Wide anchor jumps skip intermediate animations. The renderer sleeps at rest,
+while the workspace is active and in hidden tabs. Portrait layouts draw fewer
+strands. The header keeps the theme switch visible beside the compact menu.
 
-Desktop uses the 1440×900 scaling grid. Portrait text anchors near the bottom;
-canvas geometry stays above it. Phones hide the sample sidebar and use two
-columns of metrics plus stacked trend/plan panels. Tablets retain four metrics
-and two chart panels. The dashboard stays inside the fixed viewport.
+## Product preview and demo
 
-Auth route behavior and OAuth toast handling are preserved: calls to action
-link to `/sign-up` and `/sign-in`; verified users still redirect to `/dashboard`.
-There is no account-data fetch, schema change, or deployment in this scope.
+`fibre-workspace-preview.tsx` supplies the server-rendered assembly and initial
+workspace preview. It shares the workspace Panel and Sparkline controls and uses
+validated attempt fixtures, `totals()`, and the built-in plan's sample day.
+The three-view composition intentionally previews a subset of the workspace.
+It does not mount authenticated routes or their providers.
+
+A shared landing provider opens the requested view and lazy-loads `fibre-demo-interactive.tsx`. Mock results filter by
+type and platform and open subject breakdowns immediately below the selected row. Performance uses
+the shared TrendChart, dated percentage axes, keyboard point reading, accessible
+data tables, and Full/Subject/Sectional/All projections from `analyze()`. Only full
+mocks receive the sample 320/390 target. Smaller projected papers have no shared
+full-paper target line. Date filters use `completedAt` via shared `filterAttempts()`.
+
+Study plan assignments and habits toggle separately, with completion derived by
+`dayAssignmentStats()`. They never create mock attempts. State stays in memory
+across demo view switches and returns to the overview. The two standalone practice checklists are independent examples. Reset demo clears edits and filters in place. Reload starts
+a fresh sample. No account API, browser storage, live AI or file operation is
+used. Synthetic data is labelled at the preview and demo.
+
+Features also explain optional AI, server-encrypted journal, storage and manual
+backups with illustrative previews. Use cases sit inside the three interactive examples. Eleven questions are grouped by topic. No
+people, endorsements, ratings or outcome guarantees are invented. FAQ answers
+follow current product contracts. Footer destinations are existing routes and
+page anchors.
+
+## Fallbacks and navigation
+
+The route waits for session verification before rendering the public homepage.
+A streamed page-level loading fallback would require JavaScript to reveal the
+story. Without scripting, the chapters stack, the demo and accordion controls
+stay hidden and the FAQ answers appear in a `noscript` definition list.
+Reduced motion also uses stacked content and omits GPU animation. Missing WebGL
+keeps the story text, assembly preview and demo usable. Context loss disposes GPU
+resources and restoration recreates them.
+Normal-flow sections retain native focus behavior. Skip/navigation links move to
+chapter sections and focus their heading. Hash visits are resolved after layout
+enhancement. Reverse scrolling retains demo state.
+
+Portrait layouts simplify the assembly and place full product interaction in
+normal flow. Short landscape viewports release sticky positioning. Auth links,
+OAuth handling and verified-session redirects remain unchanged. There are no
+schema changes, account writes or deployment in this work.
+
+See the [verification record](<../../Development Docs/landing-verification.md>) for observed checks and limitations.

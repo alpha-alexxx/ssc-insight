@@ -859,16 +859,6 @@
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
 }
-.controlRule {
-  width: 24px;
-  height: 1px;
-  background: var(--border);
-}
-.controls .pause {
-  min-height: 36px;
-  font-size: 10px;
-  padding: 0 8px;
-}
 .controls > div:last-child {
   transform: scale(0.82);
 }
@@ -969,9 +959,6 @@
   }
   .panel {
     padding: 65px 22px;
-  }
-  .controls .pause {
-    min-height: 44px;
   }
   .controls > div:last-child {
     transform: none;
@@ -1336,10 +1323,8 @@
   .landing .canvas,
   .landing .shade,
   .landing .track,
-  .landing .pause,
   .landing .progress,
-  .landing .chapter,
-  .landing .controlRule {
+  .landing .chapter {
     display: none !important;
   }
   .landing .controls {
@@ -1348,4 +1333,73 @@
     bottom: 10px;
     left: 22px;
   }
+}
+
+/* Extended journey: bounded sticky chapters, normal-flow demo, one persistent canvas. */
+.landing {
+  --u: 1px;
+  overflow-x: clip;
+}
+.content {
+  position: relative;
+  z-index: 1;
+}
+.landing[data-mode="story"] > .canvas {
+  display: block;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+.landing[data-mode="story"] > .controls,
+.landing[data-mode="static"] > .controls {
+  display: flex;
+  position: fixed;
+  left: auto;
+  right: 22px;
+  bottom: 18px;
+  gap: 18px;
+  z-index: var(--z-header);
+  align-items: center;
+  padding: 6px 10px 6px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--background);
+}
+.landing:not([data-mode]) > .controls {
+  display: none;
+}
+.landing .chapter {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+.landing[data-mode="story"] > .progress {
+  display: block;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  z-index: var(--z-header);
+}
+.landing > .progress > span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--primary);
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing > .controls .chapter {
+    display: none;
+  }
+}
+.landing[data-mode="story"] .content .primaryCta {
+  clip-path: none;
+}
+.landing[data-mode="story"] .content .secondaryCta {
+  opacity: 1;
 }
