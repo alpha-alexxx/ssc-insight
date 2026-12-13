@@ -2,10 +2,21 @@
 
 SSC Insight is a personal SSC CGL Tier 2 mock tracker. It helps an aspirant record results, understand performance over time, and decide what to practice next. The public `/` route explains the product and links to the sign-in surface: dedicated pages at /sign-in (Google, email + password, or a one-time emailed code — with the TOTP step when an account has two-factor on), /sign-up, and /forgot-password. Verified accounts redirect to `/dashboard`, greeted once by a sign-in toast.
 
-The landing uses synthetic product readings derived through real scoring and analytics.
-It contains a device gallery, analytical-scope tabs, plan/trend/day/AI tiles, counters, comparison, fictional study scenarios, privacy, and FAQ.
-Its calls to action link to the dedicated auth pages. Fictional scenarios never imply real customers, ratings, or user counts.
-See [the design system](DESIGN.md) for the current section composition and the retired film.
+The homepage connects mock results, performance and daily planning in a scrollable
+fibre story. After a short opening, the animation follows scrolling in either
+direction and stops at rest. The opening shows a labelled SSC CGL Tier 2 example.
+Demo links open the matching view in one action. The sample uses the tracker’s
+scoring and analytics. Visitors can filter mock
+results, inspect a breakdown, switch analytical scopes and complete assignments
+and habits. Demo changes stay in memory until reset or reload. They never enter
+an account. The overview preserves changes across views. Interactive examples,
+optional tools and grouped questions follow the demo.
+
+Reduced motion and JavaScript-free visits show the chapters in document order.
+Without JavaScript, visitors can read the workspace preview and FAQ answers.
+The interactive demo works with JavaScript even when WebGL2 is unavailable.
+See the [fibre landing record](docs/design/fibre-landing.md) and the
+[design system](DESIGN.md).
 
 ## Audience and access
 
@@ -88,7 +99,7 @@ This is a result tracker, not an exam-taking platform, coaching marketplace, mar
 
 ## Private accounts
 
-Google sign-in is required; the landing additionally offers email + password (register and sign-in) and passwordless email + one-time code, and email + password accounts can protect sign-ins with a TOTP authenticator code plus one-time backup codes. A different account — Google or email — is always a separate workspace; moving data between accounts happens only through a backup file. Settings → Sign-in & security lets a reader set or change a password — confirmed either by the current password or by a 6-digit code emailed to the account address — turn two-factor on (scan a QR, verify one code, save backup codes) or off, and sign out every other device. The emailed code is also the way a forgotten password is reset (a Forgot password? path on the landing sign-in dialog) and the way a Google-only account sets a first password, because the reset endpoint creates one when none exists; whether a reset signs out other devices is the auth provider's own configuration. Every flow talks to the managed auth provider, so a method the provider has not enabled degrades to a plain "not enabled — enable it in the auth console" message rather than a fake error. Each user owns their mocks, analytics, comparisons, backups, and target setting. All data APIs verify the session and scope database queries by its user ID. There are no guest records, shared settings, or administrator views. Session failure hides private content, and account changes remount the workspace.
+The sign-in page offers Google, email + password (register and sign-in) and passwordless email + one-time code, and email + password accounts can protect sign-ins with a TOTP authenticator code plus one-time backup codes. A different account — Google or email — is always a separate workspace; moving data between accounts happens only through a backup file. Settings → Sign-in & security lets a reader set or change a password — confirmed either by the current password or by a 6-digit code emailed to the account address — turn two-factor on (scan a QR, verify one code, save backup codes) or off, and sign out every other device. The emailed code is also the way a forgotten password is reset (a Forgot password? path on the sign-in page) and the way a Google-only account sets a first password, because the reset endpoint creates one when none exists; whether a reset signs out other devices is the auth provider's own configuration. Every flow talks to the managed auth provider, so a method the provider has not enabled degrades to a plain "not enabled — enable it in the auth console" message rather than a fake error. Each user owns their mocks, analytics, comparisons, backups, and target setting. All data APIs verify the session and scope database queries by its user ID. There are no guest records, shared settings, or administrator views. Session failure hides private content, and account changes remount the workspace.
 
 ## Private journal
 

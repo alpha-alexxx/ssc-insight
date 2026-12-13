@@ -1,0 +1,557 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 745 485" width="100%" height="100%" role="img" aria-label="Animated sketch-to-logo brand identity">
+  <style>
+    /* ---------- Graphite (default palette, light) ---------- */
+    :root {
+      color-scheme: light;
+      --font-body: "Roboto Variable", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-heading: "Poppins", "Roboto Variable", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+      --background: oklch(0.985 0.002 260);
+      --foreground: oklch(0.235 0.012 260);
+      --card: oklch(0.998 0.001 260);
+      --card-foreground: oklch(0.235 0.012 260);
+      --popover: oklch(0.998 0.001 260);
+      --popover-foreground: oklch(0.235 0.012 260);
+      --primary: oklch(0.42 0.012 260);
+      --primary-foreground: oklch(0.985 0.002 260);
+      --secondary: oklch(0.955 0.004 260);
+      --secondary-foreground: oklch(0.3 0.015 260);
+      --muted: oklch(0.955 0.003 260);
+      --muted-foreground: oklch(0.47 0.015 260);
+      --accent: oklch(0.945 0.006 260);
+      --accent-foreground: oklch(0.28 0.015 260);
+      --destructive: oklch(0.5 0.2 27);
+      --destructive-foreground: oklch(0.985 0.002 260);
+      --success: oklch(0.52 0.12 150);
+      --success-foreground: oklch(0.985 0.002 260);
+      --warning: oklch(0.63 0.12 85);
+      --progress: oklch(0.58 0.14 45);
+      --warning-foreground: oklch(0.24 0.03 85);
+      --border: oklch(0.905 0.005 260);
+      --input: oklch(0.905 0.005 260);
+      --ring: var(--primary);
+
+      --chart-1: oklch(0.55 0.16 40);
+      --chart-2: oklch(0.55 0.16 255);
+      --chart-3: oklch(0.6 0.14 150);
+      --chart-4: oklch(0.62 0.14 85);
+      --chart-5: oklch(0.55 0.02 260);
+
+      /* Identity gradient stops derived from Graphite + Chart tokens */
+      --ring-stop-1: var(--foreground);
+      --ring-stop-2: oklch(0.31 0.04 260);
+      --ring-stop-3: var(--primary);
+      --ring-stop-4: var(--chart-2);
+
+      --sphere-stop-1: oklch(0.76 0.13 155);
+      --sphere-stop-2: var(--chart-3);
+      --sphere-stop-3: var(--chart-2);
+      --sphere-stop-4: oklch(0.32 0.06 260);
+      --sphere-stop-5: var(--foreground);
+
+      --swoosh-stop-1: var(--chart-2);
+      --swoosh-stop-2: oklch(0.57 0.13 215);
+      --swoosh-stop-3: var(--success);
+      --swoosh-stop-4: var(--chart-3);
+      --swoosh-stop-5: oklch(0.74 0.14 150);
+    }
+
+    /* ---------- Graphite (default palette, dark) ---------- */
+    .dark {
+      color-scheme: dark;
+      --background: oklch(0.165 0.005 260);
+      --foreground: oklch(0.93 0.006 260);
+      --card: oklch(0.2 0.007 260);
+      --card-foreground: oklch(0.93 0.006 260);
+      --popover: oklch(0.21 0.007 260);
+      --popover-foreground: oklch(0.93 0.006 260);
+      --primary: oklch(0.88 0.008 260);
+      --primary-foreground: oklch(0.2 0.012 260);
+      --secondary: oklch(0.27 0.008 260);
+      --secondary-foreground: oklch(0.9 0.006 260);
+      --muted: oklch(0.25 0.007 260);
+      --muted-foreground: oklch(0.68 0.01 260);
+      --accent: oklch(0.3 0.01 260);
+      --accent-foreground: oklch(0.93 0.006 260);
+      --destructive: oklch(0.55 0.19 27);
+      --destructive-foreground: oklch(0.985 0.002 260);
+      --success: oklch(0.7 0.13 150);
+      --success-foreground: oklch(0.2 0.03 150);
+      --warning: oklch(0.78 0.13 85);
+      --progress: oklch(0.72 0.14 45);
+      --warning-foreground: oklch(0.24 0.03 85);
+      --border: oklch(0.31 0.008 260);
+      --input: oklch(0.31 0.008 260);
+      --ring: var(--primary);
+
+      --chart-1: oklch(0.7 0.15 40);
+      --chart-2: oklch(0.7 0.15 255);
+      --chart-3: oklch(0.72 0.14 150);
+      --chart-4: oklch(0.78 0.14 85);
+      --chart-5: oklch(0.72 0.02 260);
+
+      --ring-stop-1: oklch(0.24 0.015 260);
+      --ring-stop-2: oklch(0.35 0.04 260);
+      --ring-stop-3: oklch(0.52 0.11 255);
+      --ring-stop-4: var(--chart-2);
+
+      --sphere-stop-1: oklch(0.84 0.12 152);
+      --sphere-stop-2: var(--chart-3);
+      --sphere-stop-3: var(--chart-2);
+      --sphere-stop-4: oklch(0.34 0.06 260);
+      --sphere-stop-5: oklch(0.22 0.02 260);
+
+      --swoosh-stop-1: var(--chart-2);
+      --swoosh-stop-2: oklch(0.71 0.13 210);
+      --swoosh-stop-3: var(--success);
+      --swoosh-stop-4: var(--chart-3);
+      --swoosh-stop-5: oklch(0.83 0.13 150);
+    }
+
+    svg {
+      background-color: var(--background);
+      font-family: var(--font-body);
+    }
+
+    /* ---------- 1. Blueprint / CAD Construction Layer ---------- */
+    .cad-layer {
+      animation: cadVisibility 9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    .cad-grid {
+      stroke: var(--border);
+      stroke-width: 1;
+      fill: none;
+    }
+
+    .cad-axis {
+      stroke: var(--muted-foreground);
+      stroke-width: 1;
+      stroke-dasharray: 4 4;
+      fill: none;
+      opacity: 0.55;
+    }
+
+    .cad-guide {
+      fill: none;
+      stroke: var(--chart-5);
+      stroke-width: 1.15;
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      animation: drawGuide 9s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+    }
+
+    .cad-guide-accent {
+      fill: none;
+      stroke: var(--chart-1);
+      stroke-width: 1.15;
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      animation: drawGuide 9s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+      animation-delay: 0.18s;
+    }
+
+    .cad-label {
+      font-family: var(--font-heading);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      fill: var(--muted-foreground);
+      opacity: 0;
+      animation: labelFade 9s ease infinite;
+    }
+
+    .cad-node {
+      fill: var(--background);
+      stroke: var(--chart-1);
+      stroke-width: 1.5;
+      opacity: 0;
+      animation: labelFade 9s ease infinite;
+    }
+
+    /* ---------- 2. Graphite Sketch Wireframe Layer ---------- */
+    .sketch-layer {
+      animation: sketchVisibility 9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    .sketch-stroke {
+      fill: none;
+      stroke: var(--foreground);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+    }
+
+    .sketch-ring {
+      animation: drawSketchRing 9s cubic-bezier(0.42, 0, 0.2, 1) infinite;
+    }
+
+    .sketch-sphere {
+      stroke: var(--chart-2);
+      animation: drawSketchSphere 9s cubic-bezier(0.42, 0, 0.2, 1) infinite;
+    }
+
+    .sketch-swoosh {
+      stroke: var(--chart-3);
+      stroke-width: 2.2;
+      animation: drawSketchSwoosh 9s cubic-bezier(0.42, 0, 0.2, 1) infinite;
+    }
+
+    .sketch-satellite {
+      stroke: var(--progress);
+      animation: drawSketchSatellite 9s cubic-bezier(0.42, 0, 0.2, 1) infinite;
+    }
+
+    /* Pencil over-sketch lines for authentic hand-drafted feel */
+    .sketch-overshoot {
+      fill: none;
+      stroke: var(--primary);
+      stroke-width: 1;
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      opacity: 0.55;
+      animation: drawSketchSwoosh 9s cubic-bezier(0.42, 0, 0.2, 1) infinite;
+    }
+
+    /* ---------- 3. Final Resolved Logo Identity Layer ---------- */
+    .identity-layer {
+      opacity: 0;
+      transform-origin: 374px 298.5px;
+      animation: identityReveal 9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    .sheen-sweep {
+      animation: sheenTravel 9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    .satellite-pulse {
+      transform-origin: 565.5px 170px;
+      animation: satPulse 9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    .satellite-ring-ping {
+      transform-origin: 565.5px 170px;
+      fill: none;
+      stroke: var(--chart-3);
+      stroke-width: 2.5;
+      opacity: 0;
+      animation: satPing 9s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    /* ---------- Keyframe Choreography (9s Cycle) ---------- */
+    @keyframes drawGuide {
+      0%, 3% { stroke-dashoffset: 1; opacity: 0; }
+      6% { opacity: 0.75; }
+      20%, 38% { stroke-dashoffset: 0; opacity: 0.75; }
+      48%, 100% { stroke-dashoffset: 0; opacity: 0; }
+    }
+
+    @keyframes labelFade {
+      0%, 8% { opacity: 0; transform: translateY(3px); }
+      15%, 35% { opacity: 0.85; transform: translateY(0); }
+      44%, 100% { opacity: 0; transform: translateY(-2px); }
+    }
+
+    @keyframes cadVisibility {
+      0%, 40% { opacity: 1; }
+      48%, 92% { opacity: 0; }
+      100% { opacity: 0; }
+    }
+
+    @keyframes drawSketchRing {
+      0%, 12% { stroke-dashoffset: 1; }
+      30%, 88% { stroke-dashoffset: 0; }
+      97%, 100% { stroke-dashoffset: 1; }
+    }
+
+    @keyframes drawSketchSphere {
+      0%, 16% { stroke-dashoffset: 1; }
+      33%, 88% { stroke-dashoffset: 0; }
+      97%, 100% { stroke-dashoffset: 1; }
+    }
+
+    @keyframes drawSketchSwoosh {
+      0%, 20% { stroke-dashoffset: 1; }
+      37%, 88% { stroke-dashoffset: 0; }
+      97%, 100% { stroke-dashoffset: 1; }
+    }
+
+    @keyframes drawSketchSatellite {
+      0%, 25% { stroke-dashoffset: 1; }
+      39%, 88% { stroke-dashoffset: 0; }
+      97%, 100% { stroke-dashoffset: 1; }
+    }
+
+    @keyframes sketchVisibility {
+      0%, 10% { opacity: 0; }
+      14%, 38% { opacity: 1; }
+      47%, 82% { opacity: 0; }
+      88%, 93% { opacity: 0.85; }
+      98%, 100% { opacity: 0; }
+    }
+
+    @keyframes identityReveal {
+      0%, 36% { opacity: 0; transform: scale(0.985); }
+      46%, 84% { opacity: 1; transform: scale(1); }
+      92%, 100% { opacity: 0; transform: scale(0.99); }
+    }
+
+    @keyframes sheenTravel {
+      0%, 48% { transform: translateX(0px); opacity: 0; }
+      52% { opacity: 1; }
+      68% { transform: translateX(920px); opacity: 1; }
+      70%, 100% { transform: translateX(920px); opacity: 0; }
+    }
+
+    @keyframes satPulse {
+      0%, 58% { transform: scale(1); }
+      64% { transform: scale(1.1); }
+      72%, 100% { transform: scale(1); }
+    }
+
+    @keyframes satPing {
+      0%, 59% { transform: scale(1); opacity: 0; }
+      62% { opacity: 0.75; }
+      76% { transform: scale(1.85); opacity: 0; }
+      100% { transform: scale(1.85); opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cad-layer, .sketch-layer, .sheen-sweep, .satellite-ring-ping {
+        display: none !important;
+      }
+      .identity-layer {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+  </style>
+
+  <defs>
+    <!-- Subtle Drafting Grid Pattern -->
+    <pattern id="draftGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" class="cad-grid" opacity="0.45" />
+    </pattern>
+
+    <!-- Outer Ring Gradient (Graphite -> Primary -> Chart-2 Cobalt) -->
+    <linearGradient id="outerRingGrad" gradientUnits="userSpaceOnUse" x1="215" y1="415" x2="505" y2="165">
+      <stop offset="0%" style="stop-color: var(--ring-stop-1)" />
+      <stop offset="35%" style="stop-color: var(--ring-stop-2)" />
+      <stop offset="70%" style="stop-color: var(--ring-stop-3)" />
+      <stop offset="100%" style="stop-color: var(--ring-stop-4)" />
+    </linearGradient>
+
+    <!-- Inner Sphere Gradient (Chart-3 Mint -> Chart-2 Blue -> Graphite Core) -->
+    <radialGradient id="innerSphereGrad" gradientUnits="userSpaceOnUse" cx="450" cy="240" r="195" fx="450" fy="240">
+      <stop offset="0%" style="stop-color: var(--sphere-stop-1)" />
+      <stop offset="24%" style="stop-color: var(--sphere-stop-2)" />
+      <stop offset="55%" style="stop-color: var(--sphere-stop-3)" />
+      <stop offset="82%" style="stop-color: var(--sphere-stop-4)" />
+      <stop offset="100%" style="stop-color: var(--sphere-stop-5)" />
+    </radialGradient>
+
+    <!-- Orbital Swoosh Gradient (Chart-2 -> Success -> Chart-3) -->
+    <linearGradient id="swooshGrad" gradientUnits="userSpaceOnUse" x1="155" y1="385" x2="585" y2="195">
+      <stop offset="0%" style="stop-color: var(--swoosh-stop-1)" />
+      <stop offset="25%" style="stop-color: var(--swoosh-stop-2)" />
+      <stop offset="55%" style="stop-color: var(--swoosh-stop-3)" />
+      <stop offset="82%" style="stop-color: var(--swoosh-stop-4)" />
+      <stop offset="100%" style="stop-color: var(--swoosh-stop-5)" />
+    </linearGradient>
+
+    <!-- Top-Right Rear Arc Gradient -->
+    <linearGradient id="rearArcGrad" gradientUnits="userSpaceOnUse" x1="470" y1="145" x2="545" y2="145">
+      <stop offset="0%" style="stop-color: var(--swoosh-stop-2)" />
+      <stop offset="100%" style="stop-color: var(--swoosh-stop-4)" />
+    </linearGradient>
+
+    <!-- Satellite Sphere Gradient -->
+    <linearGradient id="satelliteGrad" gradientUnits="userSpaceOnUse" x1="545" y1="186" x2="585" y2="154">
+      <stop offset="0%" style="stop-color: var(--chart-2)" />
+      <stop offset="50%" style="stop-color: var(--chart-3)" />
+      <stop offset="100%" style="stop-color: var(--swoosh-stop-5)" />
+    </linearGradient>
+
+    <!-- Energy Sheen Gradient -->
+    <linearGradient id="sheenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color: var(--background); stop-opacity: 0" />
+      <stop offset="50%" style="stop-color: var(--background); stop-opacity: 0.55" />
+      <stop offset="100%" style="stop-color: var(--background); stop-opacity: 0" />
+    </linearGradient>
+
+    <!-- Clip Path for Swoosh Sheen -->
+    <clipPath id="swooshClip">
+      <path d="M 186,296
+               C 155,326 141,352 145,372
+               C 149,394 176,408 225,408
+               C 288,408 365,387 435,356
+               C 518,319 595,248 592.5,191.5
+               A 34.5,34.5 0 0,1 563,204.4
+               C 553,254 496,299 425,336
+               C 362,368 292,382 236,382
+               C 192,382 167,368 167,348
+               C 167,331 174,313 186,296 Z" />
+    </clipPath>
+
+    <!-- Knockout Mask where the orbital swoosh crosses the planet & outer ring -->
+    <mask id="planetKnockout">
+      <rect width="745" height="485" fill="#ffffff" />
+      <path d="M 186,296
+               C 155,326 141,352 145,372
+               C 149,394 176,408 225,408
+               C 288,408 365,387 435,356
+               C 518,319 595,248 592.5,191.5
+               A 34.5,34.5 0 0,1 563,204.4
+               C 553,254 496,299 425,336
+               C 362,368 292,382 236,382
+               C 192,382 167,368 167,348
+               C 167,331 174,313 186,296 Z"
+            fill="#000000" stroke="#000000" stroke-width="17" stroke-linejoin="round" />
+    </mask>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="745" height="485" fill="var(--background)" />
+
+  <!-- ================================================================= -->
+  <!-- STAGE 1: CAD / GEOMETRIC CONSTRUCTION BLUEPRINT                   -->
+  <!-- ================================================================= -->
+  <g class="cad-layer">
+    <!-- Subtle Blueprint Grid -->
+    <rect x="65" y="42" width="615" height="400" fill="url(#draftGrid)" rx="8" />
+
+    <!-- Primary Orthogonal & Orbital Axes -->
+    <line x1="95" y1="287.5" x2="645" y2="287.5" class="cad-axis" />
+    <line x1="364.5" y1="65" x2="364.5" y2="465" class="cad-axis" />
+    <line x1="374" y1="85" x2="374" y2="445" class="cad-axis" opacity="0.35" />
+    <!-- Orbital inclination axis (-25.5 deg) -->
+    <line x1="120" y1="382" x2="635" y2="136" class="cad-axis" />
+
+    <!-- Geometric Construction Circles (pathLength="1" for uniform draw) -->
+    <!-- Outer Ring R=168.5 -->
+    <circle cx="364.5" cy="287.5" r="168.5" pathLength="1" class="cad-guide" />
+    <!-- Inner Cutout R=135.2 -->
+    <circle cx="372.5" cy="288" r="135.2" pathLength="1" class="cad-guide" />
+    <!-- Core Sphere R=95.5 -->
+    <circle cx="374" cy="298.5" r="95.5" pathLength="1" class="cad-guide-accent" />
+    <!-- Satellite & Knockout Construction R=34.5 / R=25 -->
+    <circle cx="565.5" cy="170" r="34.5" pathLength="1" class="cad-guide-accent" />
+    <!-- Full Elliptical Orbit Construction Guide -->
+    <ellipse cx="370" cy="272" rx="238" ry="88" transform="rotate(-24.5 370 272)" pathLength="1" class="cad-guide" />
+
+    <!-- Tangency & Anchor Nodes -->
+    <circle cx="364.5" cy="287.5" r="3.5" class="cad-node" />
+    <circle cx="374" cy="298.5" r="3.5" class="cad-node" />
+    <circle cx="565.5" cy="170" r="3.5" class="cad-node" />
+    <circle cx="186" cy="296" r="3" class="cad-node" />
+    <circle cx="592.5" cy="191.5" r="3" class="cad-node" />
+
+    <!-- Poppins Technical Annotations -->
+    <text x="372" y="111" class="cad-label">Ø 337.0 [R 168.5]</text>
+    <text x="382" y="147" class="cad-label">R 135.2 OFFSET +8.0</text>
+    <text x="382" y="302" class="cad-label">CORE R 95.5</text>
+    <text x="582" y="138" class="cad-label">SAT R 25.0</text>
+    <text x="122" y="366" class="cad-label">θ = -24.5°</text>
+  </g>
+
+  <!-- ================================================================= -->
+  <!-- STAGE 2: GRAPHITE WIREFRAME SKETCH                                -->
+  <!-- ================================================================= -->
+  <g class="sketch-layer">
+    <!-- Sketch: Outer Asymmetric Ring -->
+    <path pathLength="1" class="sketch-stroke sketch-ring"
+          d="M 364.5,119
+             A 168.5,168.5 0 1,0 364.5,456
+             A 168.5,168.5 0 1,0 364.5,119 Z" />
+    <path pathLength="1" class="sketch-stroke sketch-ring"
+          d="M 372.5,152.8
+             A 135.2,135.2 0 1,0 372.5,423.2
+             A 135.2,135.2 0 1,0 372.5,152.8 Z" />
+
+    <!-- Sketch: Inner Sphere -->
+    <circle cx="374" cy="298.5" r="95.5" pathLength="1" class="sketch-stroke sketch-sphere" />
+
+    <!-- Sketch: Rear Orbital Arc -->
+    <path pathLength="1" class="sketch-stroke sketch-swoosh"
+          d="M 470,144
+             C 494,139 522,139 544,143
+             A 34.5,34.5 0 0,0 534.5,155
+             C 516,147 493,145 470,144 Z" />
+
+    <!-- Sketch: Main Foreground Orbital Swoosh -->
+    <path pathLength="1" class="sketch-stroke sketch-swoosh"
+          d="M 186,296
+             C 155,326 141,352 145,372
+             C 149,394 176,408 225,408
+             C 288,408 365,387 435,356
+             C 518,319 595,248 592.5,191.5
+             A 34.5,34.5 0 0,1 563,204.4
+             C 553,254 496,299 425,336
+             C 362,368 292,382 236,382
+             C 192,382 167,368 167,348
+             C 167,331 174,313 186,296 Z" />
+
+    <!-- Sketch: Hand-drafted overshoot spline along swoosh spine -->
+    <path pathLength="1" class="sketch-overshoot"
+          d="M 150,368 C 215,412 435,368 588,196" />
+
+    <!-- Sketch: Satellite Sphere -->
+    <circle cx="565.5" cy="170" r="25" pathLength="1" class="sketch-stroke sketch-satellite" />
+  </g>
+
+  <!-- ================================================================= -->
+  <!-- STAGE 3: FINAL RESOLVED BRAND IDENTITY                            -->
+  <!-- ================================================================= -->
+  <g class="identity-layer">
+    <!-- Planet & Outer Ring (with orbital knockout mask) -->
+    <g mask="url(#planetKnockout)">
+      <!-- Outer Asymmetric Ring -->
+      <path fill="url(#outerRingGrad)" fill-rule="evenodd"
+            d="M 364.5,119
+               A 168.5,168.5 0 1,0 364.5,456
+               A 168.5,168.5 0 1,0 364.5,119 Z
+               M 372.5,152.8
+               A 135.2,135.2 0 1,0 372.5,423.2
+               A 135.2,135.2 0 1,0 372.5,152.8 Z" />
+
+      <!-- Inner Sphere -->
+      <circle cx="374" cy="298.5" r="95.5" fill="url(#innerSphereGrad)" />
+    </g>
+
+    <!-- Small Rear Orbital Arc -->
+    <path fill="url(#rearArcGrad)"
+          d="M 470,144
+             C 494,139 522,139 544,143
+             A 34.5,34.5 0 0,0 534.5,155
+             C 516,147 493,145 470,144 Z" />
+
+    <!-- Main Foreground Orbital Swoosh -->
+    <path fill="url(#swooshGrad)"
+          d="M 186,296
+             C 155,326 141,352 145,372
+             C 149,394 176,408 225,408
+             C 288,408 365,387 435,356
+             C 518,319 595,248 592.5,191.5
+             A 34.5,34.5 0 0,1 563,204.4
+             C 553,254 496,299 425,336
+             C 362,368 292,382 236,382
+             C 192,382 167,368 167,348
+             C 167,331 174,313 186,296 Z" />
+
+    <!-- Luminous Identity Sheen Sweeping Up the Swoosh -->
+    <g clip-path="url(#swooshClip)">
+      <g class="sheen-sweep">
+        <rect x="-220" y="140" width="170" height="340" fill="url(#sheenGrad)" transform="rotate(22 -135 310)" />
+      </g>
+    </g>
+
+    <!-- Satellite Expanding Signal Ping -->
+    <circle cx="565.5" cy="170" r="25" class="satellite-ring-ping" />
+
+    <!-- Satellite Sphere -->
+    <circle cx="565.5" cy="170" r="25" fill="url(#satelliteGrad)" class="satellite-pulse" />
+  </g>
+</svg>
