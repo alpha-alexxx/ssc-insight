@@ -183,18 +183,10 @@ Filled in per layer as migration proceeds. Format: `component | source
 
 | Component                      | Source                             | Path                                                                                                                                 | Notes                                                                                                                                                                                                                                                            |
 | ------------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Landing device gallery         | Hyperblur                          | `src/components/hyperblur/showcase-device-gallery.tsx`                                                                               | Phone/tablet/computer morph; real mockups through `screens`; dynamic picker count and pause control                                                                                                                                                              |
-| Landing analytical scopes      | Hyperblur + custom previews        | `src/components/hyperblur/features-live-tabs.tsx`, `src/components/landing/previews/scope-scenes.tsx`                                | Four real projection scenes; serializable `scene` keys and `renderScene`; no Recharts                                                                                                                                                                            |
-| Landing plan bento             | Hyperblur + custom previews        | `src/components/hyperblur/bento-live-widgets.tsx`, `src/components/landing/previews/plan-bento.tsx`                                  | Product-owned tiles; real plan rows and optional read-only AI; no fake live operations                                                                                                                                                                           |
-| Landing capabilities           | Hyperblur                          | `src/components/hyperblur/features-orbit.tsx`                                                                                        | Two counter-rotating rings, real capabilities, explicit pause                                                                                                                                                                                                    |
-| Landing counters               | Hyperblur                          | `src/components/hyperblur/stats-counters.tsx`                                                                                        | Derived constants and trends; one-shot IO count-up with sr-only final values                                                                                                                                                                                     |
-| Landing comparison             | Hyperblur                          | `src/components/hyperblur/comparison-versus.tsx`                                                                                     | Last two sample full mocks through `totals()`; no improvement causality claim                                                                                                                                                                                    |
-| Landing scenarios              | Hyperblur                          | `src/components/hyperblur/proof-tilted-wall.tsx`                                                                                     | Tilted wall with fictional workflow disclosure, no customer identities or ratings                                                                                                                                                                                |
-| Landing backgrounds            | AI Canvas                          | `src/components/aicanvas/diamond-grid.tsx`, `noise-field.tsx`                                                                        | Computed theme tokens, deterministic motion, offscreen/hidden/reduced-motion pause                                                                                                                                                                               |
-| Landing privacy                | Hairline + custom                  | `src/components/landing/privacy-section.tsx`                                                                                         | Hairline Tabs over exact ownership and backup guarantees                                                                                                                                                                                                         |
-| Landing FAQ                    | Hairline                           | `src/components/landing/faq-section.tsx`, `faq.tsx`                                                                                  | Existing truthful questions and FaqAccordion in a two-column composition                                                                                                                                                                                         |
-| Landing final CTA              | Hyperblur                          | `src/components/hyperblur/cta-banner.tsx`                                                                                            | Real auth links and disabled unavailable state                                                                                                                                                                                                                   |
-| Landing footer                 | Hairline                           | `src/components/landing/footer.tsx`                                                                                                  | Existing FlutedFooter and small-print composition retained                                                                                                                                                                                                       |
+| Landing story                  | Custom WebGL2                      | `src/components/landing/fibre-story.tsx`, `fibre-chapters.ts`                                                                        | Native scrolling, responsive demonstrations and static SVG fallbacks                                                                                                                                                                                             |
+| Landing workspace              | Shared panels and charts           | `src/components/landing/fibre-workspace-preview.tsx`, `fibre-demo.tsx`, `fibre-demo-interactive.tsx`                                 | Assemble the preview and load the synthetic demo on demand                                                                                                                                                                                                       |
+| Landing FAQ                    | Hairline                           | `src/components/landing/faq.tsx`, `faq-data.ts`                                                                                      | Shared answers for the accordion and the script-free definition list                                                                                                                                                                                             |
+| Landing sections and footer    | Custom                             | `src/components/landing/index.tsx`                                                                                                   | Feature examples, optional tools, anchors and auth links                                                                                                                                                                                                         |
 | Dashboard lead block           | Hairline grammar + custom          | `src/app/(workspace)/dashboard/_dashboard/dashboard-lead.tsx`                                                                        | The page's one `h1`, the plan dateline, the single next action moved from the retired "What's the Plan!" head, and two divided readings (assignments, checklist); the day stepper keeps its exact stepping behaviour and the dateline stays the only live region |
 | Dashboard current-view strip   | Hairline                           | `src/components/dashboard-overview.tsx`                                                                                              | Three divided cells (plan completed, personal overdue, latest result in the shown scope) — today's figures live in the lead block, so nothing is stated twice; the last cell spans the full row on a two-column phone grid                                       |
 | Dashboard week band            | Hyperblur status-mark grammar      | `src/app/(workspace)/dashboard/_dashboard/week-strip.tsx`                                                                            | Seven ruled cells around today, accent top rule on today, legend as a caption row; still a rolling window, not a calendar week                                                                                                                                   |
@@ -243,7 +235,7 @@ Ask uses the viewport below the 48px app header (`--app-header-h`, reduced from 
 
 All dialogs share the composed `dialog.tsx` shell: a bottom sheet with a grab handle on phones and a centered panel from `sm`, a serif title that is always visible, one body scroller whose hairlines appear only when content is clipped, and a footer for the actions that stacks the primary action first on phones. Task dialogs expose their title and pin their actions in that footer, outside the body scroller. Textarea measurement copies are clipped independently so hidden long text cannot extend a dialog's scroll range. Error log groups search and filters above its responsive ledger. Status separates current checks from recorded history and keeps technical explanations in a disclosure.
 
-Settings Data & backup separates Export and Import. Import has one drop zone/file chooser, followed by the reviewed changes and existing Replace safeguards; planner-only and opted-in journal-only imports remain actionable. Loading states mirror each route's actual content geometry, including initial client fetches. Skeleton defaults can be overridden by sizing utilities. Auth and plan-day fallbacks share their respective geometry; the public landing fallback is scoped inside its page with Suspense.
+Settings Data & backup separates Export and Import. Import has one drop zone/file chooser, followed by the reviewed changes and existing Replace safeguards; planner-only and opted-in journal-only imports remain actionable. Loading states mirror each route's actual content geometry, including initial client fetches. Skeleton defaults can be overridden by sizing utilities. Auth and plan-day fallbacks share their respective geometry. The public homepage resolves the session before rendering so the story is visible without JavaScript.
 
 ---
 
@@ -291,29 +283,25 @@ Settings can retain its separate boxed code input; a shared wire contract does n
 Reset checks the code with the new password. Reset success offers sign-in rather than a false session.
 Afterglow resolves semantic colors before passing them to WebGL, which cannot parse CSS `var()`.
 
-The public landing uses the user-requested continuous WebGL2 fibre story on a
-fixed stage. `src/components/landing/index.tsx` composes the four SSC text moments
-and synthetic dashboard. See the [fibre landing record](docs/design/fibre-landing.md)
-for timing and responsive behavior. The older gallery, registry sections, hero
-and footer remain available but are no longer mounted on `/`; the inventory
-above describes those retained modules.
+The public landing uses nine sections in document flow. The centered opening
+pairs a two-line desktop headline with an immediate sample result. Alternating
+panels connect a score trend to a subject breakdown and a practice checklist.
+Fibre artwork uses semantic accents, with the existing subject colors reserved
+for the corresponding charts. The preview assembles on approach. Direct links
+open the selected demo view. See the
+[fibre landing record](docs/design/fibre-landing.md) for ownership and behavior.
 
-Roboto/Poppins and the selected semantic palette remain authoritative. GPU
-colors resolve through computed CSS, then become linear emission. The renderer
-owns additive ribbons and two-level bloom; DOM text stays independently readable.
-Scores derive through `totals()` and analytics, the dashboard labels its data
-synthetic, and target gap is in marks. The plan uses the real built-in sample day.
-No Recharts, image/video asset, private-data request or dependency is added.
+Roboto/Poppins and semantic palettes remain authoritative. The motion button is
+removed. After the short intro, rendering follows scroll and sleeps at rest.
+System reduced motion uses stacked content. Server content and FAQ answers remain
+available without JavaScript. Keep keyboard focus, context restoration and cleanup.
 
-One loop drives geometry and DOM motion. Inactive panels are inert; accessible
-headings stay stable while visual glyphs scramble. Pause, keyboard skip links,
-theme changes, context loss, hidden tabs and cleanup are handled. Reduced motion
-and no JavaScript use stacked content; missing WebGL keeps the text story usable.
-Auth links and the verified-session redirect stay intact.
-
-`tests/fibre-story.test.ts`, `tests/landing-redesign.test.ts`,
-`tests/landing-fixtures.test.ts`, and `tests/plan-facts.test.ts` protect timing
-and domain contracts. Record observed browser evidence in the coverage ledger.
+Preview scores derive from totals() and analytics. Demo filters, scope/date
+selection, task completion and reset are memory-only, use synthetic fixtures and
+never access account APIs. Only comparable full-mock data gets a full-paper target.
+Supporting AI, journal, storage and backup previews perform no live operations.
+Use cases replace customer testimonials. Auth destinations and redirects remain.
+Record browser evidence in the coverage ledger and keep historical checks distinct.
 
 ## Retired conventions
 

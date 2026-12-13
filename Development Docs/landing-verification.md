@@ -1,66 +1,72 @@
 # Landing verification record
 
-Recorded on 13 December 2026 for `page/landing`. These are observed local results
-from implementation verification; they do not imply deployment or live account
-verification.
+Checked on 13 December 2026 using the `page/landing` working tree based on
+`5fcea1d`, Node 22.23.3 and Next.js 16.4.6. The [design record](../docs/design/fibre-landing.md)
+describes the nine chapters covered by this revision.
 
-## Automated checks
+## Final local checks
 
-| Check                                                                                                                                                        | Observed result                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `npm run build`                                                                                                                                              | Production build passed                                                                                           |
-| `npm run typecheck`                                                                                                                                          | Passed                                                                                                            |
-| `npm run lint`                                                                                                                                               | Zero errors; 15 existing warnings outside the landing work                                                        |
-| Focused landing lint                                                                                                                                         | Passed                                                                                                            |
-| `npx tsx --test tests/fibre-story.test.ts tests/landing-hero.test.ts tests/landing-redesign.test.ts tests/landing-fixtures.test.ts tests/plan-facts.test.ts` | 31 tests passed                                                                                                   |
-| Full `npm test`                                                                                                                                              | Eight unrelated failures in AI task contracts, the deleted MCP-check script, and the Windows token-check launcher |
-| UI token check                                                                                                                                               | All CSS variables resolved when run from an ignored copy of the deleted HEAD script                               |
-| Changed implementation formatting                                                                                                                            | Passed                                                                                                            |
-| Global formatting                                                                                                                                            | Existing `.playwright-mcp/page-2026-12-12T13-50-30-454Z.yml` failed formatting                                    |
+| Check                                                                 | Result                                                                                                                                                                                                                           |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`                                                       | Passed. Prisma generation and the environment check succeeded. Next generated 57 of 57 static pages. The homepage remains dynamic. Node reported circular dependency warnings for `BrowserType`, `server` and `BrowserLauncher`. |
+| `npm run typecheck`                                                   | Passed after the production build.                                                                                                                                                                                               |
+| `npm run lint`                                                        | No errors. All 15 warnings were outside the landing changes.                                                                                                                                                                     |
+| `npm run format:check`                                                | Passed.                                                                                                                                                                                                                          |
+| Focused tests                                                         | 37 passed across the six files below.                                                                                                                                                                                            |
+| Full suite via `npx tsx --test --test-reporter=junit tests/*.test.ts` | 1,040 passed and 6 failed out of 1,046.                                                                                                                                                                                          |
 
-Timing tests cover authored story anchors, exact reverse mapping, interpolation
-without overshoot, frame-rate-independent following, intro growth, and seeded
-determinism. Dashboard tests use the existing scoring and plan contracts.
+Reproduce the focused check with the following command.
 
-## Browser coverage
+```sh
+npx tsx --test tests/fibre-story.test.ts tests/fibre-demo.test.ts tests/landing-hero.test.ts tests/landing-redesign.test.ts tests/landing-fixtures.test.ts tests/plan-facts.test.ts
+```
 
-- Desktop: 1440×900 and 1440×810.
-- Tablet: 768×1024.
-- Phone: 390×844 and 320×700.
-- No document horizontal overflow at the exercised sizes.
-- All six application palettes checked in light and dark modes.
-- Story checkpoints, reverse scroll, navigation jumps, focus transfer,
-  pause/resume, and the compact dashboard exercised.
-- Reduced motion, no JavaScript, unavailable WebGL2, and WebGL context
-  loss/restoration exercised.
-- Renderer reported no WebGL errors.
-- Final axe audits found zero violations on the desktop light and phone dark
-  dashboard. Hero audits also found zero violations. Canvas contrast and some
-  ARIA checks were incomplete; these audits do not establish full accessibility
-  compliance.
+The focused tests cover chapter boundaries and reverse mapping, assembly progress,
+fixture validation, combined filters, analytical projections and target eligibility,
+assignment and habit progress, and demo isolation. Some tests also cover retained
+preview components outside the current homepage.
 
-## Local review evidence
+The pre-edit working tree had 1,039 passing tests and six failures. The final
+run has the same six failing names. The affected tests in ask-composer-modes,
+ask-mobile-composer, ask-tool-flows and responsive-ui-contract cover AI task
+date selection, draft reset, scrolling and footer layout. The additional passing
+test covers sticky offsets, landscape navigation and the last chapter.
 
-Screenshots and logs are retained locally under `output/fibre-landing/`, which is
-ignored by Git. They are review evidence rather than production image assets.
-Examples include:
+## Production browser check
 
-- `hero-terracotta-dark.png` and `hero-blue-light.png`.
-- `hero-mobile.png`, `dashboard-320.png`, and `dashboard-390.png`.
-- `hourglass-dark.png`, `no-js-mobile.png`, and `no-webgl.png`.
-- `build.log`, `tests.log`, `landing-tests.log`, and `format.log`.
+The local production server on port 3138 served the signed-out homepage to
+Chromium. The viewport matrix was 320×700, 360×800, 390×844, 430×932, 768×1024,
+1024×768, 1280×633, 1440×900, 1920×1080 and 844×390. With reduced motion,
+geometry checks covered all six palettes in light and dark modes at each size.
+The latest score began within 1.52 screen heights, and the workspace began
+between 3.28 and 4.98 screen heights. Checks found no horizontal page overflow
+or out-of-bounds headings, chart images, links or controls. Wide tables scroll
+inside the result panel.
 
-The final attempted screenshot refresh found a page without a canvas and did not
-produce replacement evidence. Earlier viewport and story coverage remains the
-recorded evidence; that refresh alone does not establish a rendering defect.
+Each layout passed keyboard demo entry, combined filters, inline breakdown,
+feature links to all three views, empty analytics, task persistence through
+overview, reset, FAQ expansion and closing demo entry. The compact menu also
+closed on Escape. No page errors or account API calls appeared in this run.
 
-## Remaining limits
+At 320×700 without scripts, all nine chapters and eleven answers were visible.
+With WebGL2 unavailable, the direct workspace hash, demo activation and keyboard
+scope switches worked. At 390×844 and 1280×800 with software WebGL2, the renderer
+settled after navigation, recovered from context loss and stopped when reduced
+motion was requested. The header switched to dark mode.
 
-Live sign-in, private-data flows, hosted services, and deployment were not
-exercised. Existing analytics CSP blocks and a favicon 404 were observed outside
-the landing implementation. No database schema or account records were changed.
+## Local performance observations
 
-Playwright was removed after browser verification at the user's request.
-Stagehand V4 setup has not been performed and is not part of these results.
-The unrelated full-suite failures remain visible rather than being represented
-as passing checks.
+One unthrottled Chromium run on localhost used PerformanceObserver from navigation
+through opening the demo and expanding a result. The largest contentful paint was
+348 ms on the phone viewport and 556 ms on desktop. Layout shifts excluding recent
+input summed to 0.0078 and 0.0061 respectively. The longest recorded interaction
+was 48 ms and 72 ms respectively after suspending GPU work in the workspace.
+An earlier desktop run reached 248 ms. These are spot checks using SwiftShader.
+Field INP, real-device performance and visitor percentiles remain unmeasured.
+
+## Limits
+
+The viewport and palette checks do not establish contrast or full accessibility
+compliance. Earlier accessibility audits covered the original four-part page.
+Live sign-in, private accounts, hosted services and deployment were outside this
+local verification.

@@ -24,7 +24,7 @@ const data = buildLandingSectionData(plan);
 test("the public landing composes the SSC fibre story and retains OAuth handling", () => {
   const page = source("src/components/landing/index.tsx");
   assert.match(page, /<FibreStory>/);
-  assert.match(page, /<FibreDashboard plan=\{LANDING_PLAN\}/);
+  assert.match(page, /<FibreWorkspacePreview plan=\{LANDING_PLAN\}/);
   assert.match(page, /<LandingError errorCode=\{errorCode\}/);
   for (const id of ["top", "platform", "solution", "workspace"]) {
     assert.ok(page.includes(`id="${id}"`));

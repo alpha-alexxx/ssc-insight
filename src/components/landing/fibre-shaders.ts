@@ -8,7 +8,7 @@ uniform vec2 uResolution,uHalf,uOrigin;
 uniform float uTime,uMode,uReveal,uSpread,uLength,uDroop,uWave,uCurl;
 uniform float uDolly,uYaw,uWidth,uDpr,uFocus,uDof,uAlpha,uWall,uCut,uGlow;
 uniform float uRoll,uRadius,uTwist,uHourglass,uTube,uScale,uPush,uPortrait;
-uniform float uInner,uOuter,uDensity,uBeads;
+uniform float uInner,uOuter,uDensity,uBeads,uJourney;
 uniform vec3 uPath[16];
 out float vAcross,vAlong,vLight,vAlpha,vKind;
 const float PI=3.14159265359;
@@ -36,6 +36,20 @@ vec3 spline(float t){
  return .5*((2.*b)+(-a+c)*v+(2.*a-5.*b+4.*c-d)*v*v+(-a+3.*b-3.*c+d)*v*v*v);
 }
 vec3 curve(float t){
+ if(uMode>2.5){
+  float strand=(aSeed.x-.5), phase=uJourney;
+  float x=(t-.5)*2.6*uHalf.x;
+  float branch=sin(t*PI)*sign(strand)*(.72+abs(strand)*.6)*uHalf.y;
+  float y=branch+sin(t*PI*3.+phase*.6+aSeed.y)*.08*uHalf.y;
+  float weave=sin(t*PI*2.+aSeed.x*PI*2.+phase)*.2*uHalf.y;
+  y=mix(y,weave,smoothstep(7.,9.,phase));
+  float perimeter=sign(strand)*(.75+abs(strand)*.4)*uHalf.y;
+  y=mix(y,perimeter,smoothstep(10.,12.,phase));
+  float closing=smoothstep(14.,18.,phase);
+  float markX=(t-.5)*.7*uHalf.x+sin(t*PI*2.)*.12*uHalf.x;
+  float markY=(t-.5)*1.6*uHalf.y+strand*.11*uHalf.y;
+  return vec3(mix(x,markX,closing),mix(y,markY,closing),0.);
+ }
  if(uMode<-.5)return origin()+vec3(-t*uLength,sin(t*3.+uTime)*.006,0.);
  if(uMode<.5)return fan(t);
  float ph=mix(aSeed.x*2.*PI,floor(aSeed.x*72.)/72.*2.*PI,uHourglass);
@@ -133,7 +147,9 @@ precision highp float;in vec2 vUv;
 uniform sampler2D uSharp,uQuarter,uEighth;uniform vec3 uBackground,uInk;uniform float uLight;out vec4 frag;
 void main(){
  vec3 c=texture(uSharp,vUv).rgb+texture(uQuarter,vUv).rgb*.26+texture(uEighth,vUv).rgb*.34;
+ float center=1.-smoothstep(.15,.53,length((vUv-.5)*vec2(1.,1.25)));
+ c*=mix(1.,.12,center);
  vec3 tone=1.-exp(-c*.95);vec3 dark=sqrt(uBackground+(1.-uBackground)*tone);
  float amount=clamp(max(tone.r,max(tone.g,tone.b)),0.,.88);
- vec3 light=mix(sqrt(uBackground),sqrt(uInk),amount);frag=vec4(mix(dark,light,uLight),1.);
+ vec3 light=mix(sqrt(uBackground),mix(sqrt(uInk),sqrt(tone/max(.01,max(tone.r,max(tone.g,tone.b)))),.65),amount);frag=vec4(mix(dark,light,uLight),1.);
 }`;
