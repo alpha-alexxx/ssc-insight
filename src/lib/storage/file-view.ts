@@ -93,6 +93,8 @@ export type CloudFileList = {
   trash: CloudTrashView;
 };
 
+export const RECENT_FILE_LIMIT = 5;
+
 export type LibrarySummary = Pick<
   CloudFileList,
   "folders" | "recent" | "usage" | "summary" | "trash"

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { MODAL_ROOT, SCRIM, useModal } from "@/components/modal";
 import { Button } from "@/components/button";
-import { Icon, type IconName } from "@/components/icon";
+import { Icon } from "@/components/icon";
 import { CLOUD_KIND_LABELS, formatBytes, type CloudFileView } from "@/lib/storage/file-view";
 import { FilePreview } from "./file-preview";
 
@@ -80,7 +80,7 @@ export function FileStage({ file, onClose, onRename, onDelete }: FileStageProps)
           transition: `opacity 200ms ease-out, transform 260ms cubic-bezier(0.16,1,0.3,1)`,
         }}
       >
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-card shadow-2xl ring-1 ring-inset ring-border">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-2xl ring-1 ring-inset ring-border">
           {/* ── header: name, meta, close ─────────────── */}
           <div className="flex items-start gap-3 border-b border-border px-4 py-3">
             <div className="min-w-0 flex-1">
@@ -119,7 +119,7 @@ export function FileStage({ file, onClose, onRename, onDelete }: FileStageProps)
           </div>
 
           {/* ── the preview itself ────────────────────── */}
-          <div className="min-h-0 flex-1 overflow-auto bg-muted/30">
+          <div className="min-h-0 flex-1 overflow-auto bg-muted">
             <FilePreview file={file} />
           </div>
 
@@ -129,7 +129,7 @@ export function FileStage({ file, onClose, onRename, onDelete }: FileStageProps)
               <a
                 href={file.downloadUrl}
                 download={file.name}
-                className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium text-foreground hover:bg-accent ${FOCUS}`}
+                className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium tonal-action bg-primary text-primary-foreground hover:bg-primary/90 ${FOCUS}`}
               >
                 <Icon name="download" size={13} />
                 Download
@@ -178,20 +178,4 @@ export function FileStage({ file, onClose, onRename, onDelete }: FileStageProps)
       </div>
     </dialog>
   );
-}
-
-/** Small kind marker reused by lists that show a file with no preview. */
-export function KindGlyph({ kind }: { kind: CloudFileView["kind"] }) {
-  const ICON: Record<CloudFileView["kind"], IconName> = {
-    image: "image",
-    pdf: "fileText",
-    doc: "file",
-    sheet: "report",
-    text: "clipboard",
-    video: "play",
-    audio: "mic",
-    archive: "folder",
-    other: "file",
-  };
-  return <Icon name={ICON[kind]} size={20} className="text-muted-foreground" />;
 }

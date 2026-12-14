@@ -177,7 +177,7 @@ export function FileCard({
       className={cn(
         "group/file relative flex h-full flex-col overflow-hidden rounded-xl bg-card ring-1 ring-inset ring-border/70",
         "transition-[box-shadow,transform,opacity] duration-200 ease-out motion-reduce:transition-none",
-        "data-[selected=true]:ring-primary/60 data-[selected=true]:shadow-sm",
+        "data-[selected=true]:bg-primary/10 data-[selected=true]:ring-primary/60 data-[selected=true]:shadow-sm",
         "data-[new=true]:ring-2 data-[new=true]:ring-primary/50",
         full
           ? "opacity-60"
@@ -304,7 +304,7 @@ export function FileCard({
           <span className="shrink-0 tabular-nums">{shortDay(file.createdAt)}</span>
         </span>
         {file.hoursLeft !== null ? (
-          <span className="w-fit rounded-full bg-warning/12 px-1.5 py-0.5 text-[10px] font-medium text-warning">
+          <span className="w-fit rounded-full bg-warning px-1.5 py-0.5 text-[10px] font-medium text-warning-foreground">
             deletes in {file.hoursLeft}h
           </span>
         ) : null}

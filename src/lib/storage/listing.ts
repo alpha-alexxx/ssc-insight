@@ -2,7 +2,7 @@ import "server-only";
 import type { CloudFileSource } from "./keys-core";
 import type { StorageConfig } from "./config-core";
 import { storageConfig } from "./config";
-import type { CloudFileList, LibrarySummary } from "./file-view";
+import { RECENT_FILE_LIMIT, type CloudFileList, type LibrarySummary } from "./file-view";
 import { folderTotals, resolvePath, type FolderNode } from "./folders-core";
 import { kindsForTokens } from "./kind-buckets";
 import { isFileSort, type FileSort } from "./store";
@@ -137,7 +137,7 @@ export async function loadLibrarySummary(
     liveFolderGroups(userId),
     usageFor(userId),
     kindTotalsFor(userId),
-    recentFilesFor(userId, 8),
+    recentFilesFor(userId, RECENT_FILE_LIMIT),
     trashUsageFor(userId),
   ]);
   const now = new Date();
