@@ -9,7 +9,11 @@ import { Icon } from "@/components/icon";
 import { toast } from "@/components/toast-stack";
 import { sandAway, undoAway } from "@/components/sand-away";
 import { api } from "@/lib/api-client";
-import type { CloudFileView } from "@/lib/storage/file-view";
+import {
+  RECENT_FILE_LIMIT,
+  type CloudFileView,
+  type LibrarySummary,
+} from "@/lib/storage/file-view";
 import type { StorageUrlState } from "@/lib/storage/view-state";
 import { CloudFileManager } from "@/components/shared/files/cloud-file-manager";
 import { FolderSection } from "@/components/shared/files/folder-section";
@@ -28,7 +32,6 @@ import { DropdownMenu } from "@/components/dropdown-menu";
 import { Collapsible } from "@/components/collapsible";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from "@/components/dialog";
-import type { LibrarySummary } from "@/lib/storage/file-view";
 import { DEFAULT_VIEW_QUERY, isNarrowed } from "@/lib/storage/list-query";
 import { StorageFilterBand } from "./storage-filter-band";
 import { StorageRecent } from "./storage-recent";
@@ -340,7 +343,7 @@ export function StorageView({
           role="note"
           className="mt-6 flex flex-col items-center gap-3 rounded-2xl bg-card px-6 py-12 text-center shadow-[inset_0_0_0_1px_var(--border)]"
         >
-          <Icon name="cloud" size={24} className="text-muted-foreground/70" />
+          <Icon name="cloud" size={24} className="text-primary" />
           <p className="text-[15px] font-medium text-foreground">{reason.title}</p>
           <p className="max-w-[52ch] text-[13px] leading-relaxed text-muted-foreground">
             {reason.body}
@@ -355,6 +358,7 @@ export function StorageView({
     ? cloud.allFolders.filter((node) => node.parentId === folder)
     : roots;
   const folderProps = {
+    currentFolderId: folder,
     folders: roots,
     allFolders: cloud.allFolders,
     view: "grid" as const,
@@ -392,7 +396,7 @@ export function StorageView({
   const recentProps = {
     ...commonActions,
     ...selection("recent"),
-    files: library?.recent ?? [],
+    files: library?.recent.slice(0, RECENT_FILE_LIMIT) ?? [],
     onViewAll: () => {
       setSearchDraft("");
       go({ view: "recent", folder: null, kind: "all", query: DEFAULT_VIEW_QUERY });
@@ -441,7 +445,7 @@ export function StorageView({
     />
   );
   return (
-    <div className="flex h-full min-w-0 bg-card" ref={rootRef}>
+    <div className="flex h-full min-w-0 bg-background" ref={rootRef}>
       {library && (
         <StorageSidebar
           library={library}
@@ -453,7 +457,7 @@ export function StorageView({
       )}
       <div
         ref={main}
-        className="min-w-0 flex-1 overflow-y-auto bg-foreground/[0.035] px-3 pb-10 pt-4 sm:px-5 lg:px-6 lg:pt-5"
+        className="min-w-0 flex-1 overflow-y-auto tonal-page bg-background px-3 pb-10 pt-4 sm:px-5 lg:px-6 lg:pt-5"
         {...dropHandlers}
       >
         <div className="@container mx-auto max-w-[1320px]">
@@ -472,10 +476,10 @@ export function StorageView({
               >
                 <Icon name="folder" size={15} />
               </Button>
-              <div className="flex items-center overflow-hidden rounded-[10px] bg-foreground text-background shadow-sm">
+              <div className="flex items-center overflow-hidden rounded-[10px] tonal-action bg-primary text-primary-foreground shadow-sm">
                 <Button
                   variant="ghost"
-                  className="rounded-none! text-background! hover:bg-background/10!"
+                  className="rounded-none! text-primary-foreground! hover:bg-primary-foreground/10!"
                   onClick={browse}
                   icon={<Icon name="upload" size={14} />}
                 >
@@ -489,7 +493,7 @@ export function StorageView({
                       variant="ghost"
                       aria-label="More storage actions"
                       size="icon"
-                      className="rounded-none! border-l border-background/20 text-background! hover:bg-background/10!"
+                      className="rounded-none! border-l border-primary-foreground/20 text-primary-foreground! hover:bg-primary-foreground/10!"
                     >
                       <Icon name="chevronDown" size={14} />
                     </Button>
@@ -536,7 +540,7 @@ export function StorageView({
             }}
           />
           {summaryError && (
-            <p role="alert" className="mb-3 text-sm">
+            <p role="alert" className="mb-3 text-sm text-destructive">
               Couldn’t refresh shortcuts and usage.{" "}
               <button onClick={cloud.refresh} className="underline">
                 Retry
@@ -556,7 +560,10 @@ export function StorageView({
                 />
               )}
               {recentView && (
-                <button className="self-start text-sm underline" onClick={() => goFolder(null)}>
+                <button
+                  className="self-start text-sm text-primary underline"
+                  onClick={() => goFolder(null)}
+                >
                   Back to library
                 </button>
               )}
@@ -625,7 +632,7 @@ export function StorageView({
             </div>
           </ImageViewer>
           {cloud.error && (
-            <p role="alert" className="mt-4 text-sm">
+            <p role="alert" className="mt-4 text-sm text-destructive">
               {cloud.error.message}{" "}
               <button onClick={cloud.refresh} className="underline">
                 Retry
@@ -636,11 +643,17 @@ export function StorageView({
       </div>
       <aside
         aria-label="Library shortcuts"
-        className="hidden w-[clamp(300px,23vw,340px)] shrink-0 overflow-y-auto border-l border-border bg-card p-4 xl:block"
+        className="hidden w-[clamp(300px,23vw,340px)] shrink-0 overflow-y-auto border-l border-sidebar-border tonal-sidebar bg-sidebar text-sidebar-foreground p-4 xl:block"
       >
         {panelContent}
       </aside>
-      <Sheet title="Files" width={350} open={panel} onOpenChange={setPanel}>
+      <Sheet
+        className="tonal-sidebar bg-sidebar! text-sidebar-foreground"
+        title="Files"
+        width={350}
+        open={panel}
+        onOpenChange={setPanel}
+      >
         {panelContent}
       </Sheet>
       {library && (

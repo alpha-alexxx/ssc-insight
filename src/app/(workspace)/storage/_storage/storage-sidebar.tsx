@@ -27,7 +27,7 @@ export function StorageSidebar({
   const { usedBytes, quotaBytes } = library.usage;
   const percent = quotaBytes ? Math.min(100, (usedBytes / quotaBytes) * 100) : 0;
   const link =
-    "w-full cursor-pointer truncate rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent hover:text-foreground";
+    "w-full cursor-pointer truncate rounded-md px-2 py-1.5 text-left text-xs hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-sidebar-ring";
   return (
     <>
       {links &&
@@ -38,7 +38,10 @@ export function StorageSidebar({
                 key={node.id}
                 title={node.name}
                 aria-current={folder === node.id ? "location" : undefined}
-                className={link + " aria-[current]:font-semibold aria-[current]:text-foreground"}
+                className={
+                  link +
+                  " aria-[current]:font-semibold aria-[current]:bg-sidebar-primary/12 aria-[current]:text-sidebar-foreground"
+                }
                 onClick={() => {
                   close();
                   onOpen(node.id);
@@ -57,7 +60,7 @@ export function StorageSidebar({
               </button>
             )}
             <button
-              className={link + " flex items-center gap-1 text-foreground"}
+              className={link + " flex items-center gap-1 text-sidebar-primary"}
               onClick={() => {
                 close();
                 onCreate();
@@ -72,7 +75,7 @@ export function StorageSidebar({
       {meter &&
         createPortal(
           <div className="@container w-full">
-            <div className="hidden rounded-xl border border-border bg-card p-3 @min-[130px]:block">
+            <div className="hidden rounded-xl border border-sidebar-border bg-card text-card-foreground p-3 @min-[130px]:block">
               <div className="flex items-center justify-between gap-1 text-xs font-medium">
                 Storage usage
                 <span className="text-muted-foreground">
@@ -82,14 +85,9 @@ export function StorageSidebar({
               <p className="my-2 text-[11px] tabular-nums text-muted-foreground">
                 {formatBytes(usedBytes)} of {formatBytes(quotaBytes)} used
               </p>
-              <Progress
-                value={percent}
-                showValue={false}
-                error={percent >= 90}
-                className="[&_.bg-primary]:bg-foreground"
-              />
+              <Progress value={percent} showValue={false} error={percent >= 90} />
               <Button
-                className="mt-3 w-full bg-foreground! text-background!"
+                className="mt-3 w-full"
                 size="sm"
                 onClick={() => {
                   close();

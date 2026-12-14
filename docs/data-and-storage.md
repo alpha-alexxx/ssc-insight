@@ -258,7 +258,7 @@ It returns files, usage, next cursor, folders, folder ID, breadcrumb path, summa
 `summary` always contains library-wide kind totals, including filtered listings.
 The unfiltered root API response retains its six recent files and Trash totals for compatibility. Other listings leave those fields empty.
 
-The workspace prefetches `loadLibrarySummary` under the query key for `GET /api/files?summary=1`. This owner-scoped response carries the live folder tree, eight newest uploads, usage, kind totals and Trash totals. Both sidebars derive alphabetical root shortcuts from it. The Files panel searches shortcuts and recent files locally. Its type and date filters apply to recent files only.
+The workspace prefetches `loadLibrarySummary` under the query key for `GET /api/files?summary=1`. This owner-scoped response carries the live folder tree, five newest uploads, usage, kind totals and Trash totals. Both sidebars derive alphabetical root shortcuts from it. The Files panel searches shortcuts and recent files locally. Its type and date filters apply to recent files only.
 
 `liveFolderGroups` groups live files by folder for that owner. `folderTotals` walks their live ancestors to compute `totalFiles` and `totalBytes`. Keep `fileCount` and `folderCount` for direct children. Unfiled files still contribute to library usage.
 
@@ -320,7 +320,7 @@ Keep it token-based and controlled, with real done/error/cancelled states and no
 ### Storage meter and view controls
 
 The expanded Storage sidebar shows a compact usage meter. Manage storage opens the usage dialog with Trash controls.
-The center shows four folders, eight recently added files and the searchable list. Inside a folder it shows child folders and direct files. The Upload split button targets the open location. Both sidebars create folders at the library root, and the Files panel always uploads there.
+The center shows four folders, up to five recently added files and the searchable list. Inside a folder it shows child folders and direct files. The Upload split button targets the open location. Both sidebars create folders at the library root, and the Files panel always uploads there.
 The meter uses the real quota ratio, named thresholds at 75/90 percent, and an accessible state label.
 The split bar uses quota as denominator; its free remainder agrees with the ring.
 The category legend reports bytes and each category's share of used storage, not quota share.

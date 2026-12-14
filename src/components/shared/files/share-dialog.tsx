@@ -274,14 +274,14 @@ const STATUS_BADGE: Record<
   },
   live: {
     label: "Link is live",
-    tone: "bg-emerald-500/10 text-emerald-700 ring-emerald-500/20 dark:text-emerald-400",
-    dot: "bg-emerald-500",
+    tone: "bg-success/10 text-foreground ring-success/20",
+    dot: "bg-success",
     live: true,
   },
   expired: {
     label: "Link expired",
-    tone: "bg-amber-500/10 text-amber-700 ring-amber-500/20 dark:text-amber-400",
-    dot: "bg-amber-500",
+    tone: "bg-warning/10 text-foreground ring-warning/20",
+    dot: "bg-warning",
   },
   none: {
     label: "Not shared",
@@ -303,7 +303,7 @@ function StatusBadge({ status }: { status: ShareStatus }) {
         {badge.live ? (
           <span
             aria-hidden="true"
-            className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:hidden"
+            className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60 motion-reduce:hidden"
           />
         ) : null}
         <span className={cn("relative inline-flex size-1.5 rounded-full", badge.dot)} />
@@ -448,8 +448,8 @@ function CreateShareState({
                 Link duration
               </legend>
               {expired ? (
-                <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-400">
-                  <Icon name="clock" size={11} />
+                <span className="inline-flex items-center gap-1 text-[11px] text-foreground">
+                  <Icon name="clock" size={11} className="text-warning" />
                   Previous link expired
                 </span>
               ) : null}
@@ -466,7 +466,7 @@ function CreateShareState({
                       "flex h-8 cursor-pointer select-none items-center justify-center gap-1.5 rounded-md px-2 text-[12px] font-medium transition-colors",
                       "focus-within:ring-2 focus-within:ring-ring/40",
                       selected
-                        ? "bg-background text-foreground shadow-sm ring-1 ring-border/60"
+                        ? "bg-primary/10 text-foreground shadow-sm ring-1 ring-primary/40"
                         : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
                     )}
                   >
@@ -508,7 +508,7 @@ function CreateShareState({
         <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] leading-4 text-muted-foreground">
           {["View only", "No account needed", "Revoke anytime"].map((item) => (
             <li key={item} className="inline-flex items-center gap-1.5">
-              <span className="grid size-3.5 place-items-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <span className="grid size-3.5 place-items-center rounded-full bg-success/10 text-success">
                 <Icon name="check" size={9} />
               </span>
               {item}

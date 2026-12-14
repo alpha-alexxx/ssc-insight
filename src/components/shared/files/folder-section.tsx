@@ -22,6 +22,7 @@ import { ConfirmFolderDelete, FolderCard, MoveToDialog, NewFolderTile } from "./
  * button, and those buttons are always visible on a touch layout.
  */
 export function FolderSection({
+  currentFolderId,
   compact = false,
   folders,
   allFolders,
@@ -37,6 +38,7 @@ export function FolderSection({
   onMoveFiles,
   className,
 }: {
+  currentFolderId?: string | null;
   compact?: boolean;
   folders: CloudFolderView[];
   /** Every live folder, flat — the "Move to…" ladder reads it. */
@@ -98,7 +100,7 @@ export function FolderSection({
           <li key={folder.id} data-drop-folder={folder.id}>
             {renaming === folder.id ? (
               <div className="flex min-h-[64px] items-center gap-2 rounded-xl bg-card px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--primary)]">
-                <Icon name="folder" size={18} className="shrink-0 text-muted-foreground" />
+                <Icon name="folder" size={18} className="shrink-0 text-primary" />
                 <input
                   autoFocus
                   value={draft}
@@ -115,6 +117,7 @@ export function FolderSection({
             ) : (
               <FolderCard
                 compact={compact}
+                current={folder.id === currentFolderId}
                 folder={folder}
                 selected={dropping === folder.id}
                 onOpen={() => onOpen(folder.id)}
@@ -172,7 +175,7 @@ export function FolderSection({
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
-          className="mt-2 cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground"
+          className="mt-2 cursor-pointer text-xs font-medium text-primary hover:text-foreground"
         >
           {expanded ? "Show less" : "Show all folders (" + folders.length + ")"}
         </button>

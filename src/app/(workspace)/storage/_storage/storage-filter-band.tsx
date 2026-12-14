@@ -220,7 +220,7 @@ export function StorageFilterBand({
         />
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0">
           {view.q ? (
-            <span className="flex h-7 max-w-full items-center gap-1.5 rounded-full bg-muted px-3 text-[12px] text-foreground">
+            <span className="flex h-7 max-w-full items-center gap-1.5 rounded-full bg-primary/10 px-3 text-[12px] text-foreground">
               <span className="min-w-0 truncate">“{view.q}”</span>
               <button
                 type="button"

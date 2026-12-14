@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
+import { findFloatingPortal } from "./floating";
 import { EASE, fly, play, snapshot, textRect, type Snapshot } from "./combobox-motion";
 import { NumberRoll } from "./number-roll";
 import { StatusButton } from "./status-button";
@@ -550,6 +551,7 @@ export function Combobox(props: ComboboxProps) {
   const flight = React.useRef<Flight | null>(null);
   const timer = React.useRef(0);
 
+  const [portal, setPortal] = React.useState<Element | null>(null);
   const mounted = phase !== "closed";
   const expanded = phase === "open";
   const async = Boolean(search);
@@ -642,6 +644,7 @@ export function Combobox(props: ComboboxProps) {
   const open = (seed = "") => {
     if (disabled || phase === "open" || phase === "opening") return;
     window.clearTimeout(timer.current);
+    setPortal(findFloatingPortal(anchorRef.current));
     place();
     setQuery(seed);
     const hit = async ? cache.current.get(seed.trim()) : undefined;
@@ -1479,7 +1482,7 @@ export function Combobox(props: ComboboxProps) {
             </div>
           )}
         </div>,
-        document.body,
+        portal ?? document.body,
       )
     : null;
 

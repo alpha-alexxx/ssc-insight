@@ -153,7 +153,7 @@ function CrumbButton({
       className={cn(
         "max-w-[16ch] cursor-pointer truncate rounded-md px-1.5 py-1 transition-colors",
         current
-          ? "font-medium text-foreground"
+          ? "font-medium text-primary"
           : "text-muted-foreground hover:bg-accent hover:text-foreground",
         over && "bg-primary/15 text-foreground ring-1 ring-primary/40",
         FOCUS,
@@ -178,6 +178,7 @@ export function FolderCard({
   onDropFiles,
   onDragStartFolder,
   onDropFolder,
+  current = false,
   compact = false,
   canDrag = true,
 }: {
@@ -191,6 +192,7 @@ export function FolderCard({
   onDropFiles?: () => void;
   onDragStartFolder?: () => void;
   onDropFolder?: () => void;
+  current?: boolean;
   compact?: boolean;
   canDrag?: boolean;
 }) {
@@ -252,15 +254,17 @@ export function FolderCard({
       className={cn(
         "relative h-full rounded-xl transition-colors",
         compact
-          ? "bg-foreground/[0.035] hover:bg-foreground/[0.065]"
-          : "border border-border/80 bg-card shadow-2xs hover:border-foreground/25",
-        (selected || over) && "ring-2 ring-ring",
+          ? "bg-[color-mix(in_oklab,var(--primary)_10%,var(--card))] hover:bg-[color-mix(in_oklab,var(--primary)_16%,var(--card))]"
+          : "border border-primary/15 bg-[color-mix(in_oklab,var(--primary)_7%,var(--card))] shadow-2xs hover:border-primary/40",
+        current && "bg-primary/15 ring-1 ring-primary/50",
+        (selected || over) && "bg-primary/15 ring-2 ring-ring",
       )}
     >
       <button
         type="button"
         onClick={onOpen}
         aria-label={"Open " + folder.name}
+        aria-current={current ? "location" : undefined}
         className={cn(
           "flex w-full cursor-pointer flex-col rounded-xl text-left",
           compact ? "p-3" : "p-3.5",
@@ -270,11 +274,7 @@ export function FolderCard({
         <svg
           aria-hidden="true"
           viewBox="0 0 56 46"
-          className={
-            compact
-              ? "mb-3 w-6 text-foreground/50"
-              : "mb-4 w-14 text-foreground/20 dark:text-foreground/45"
-          }
+          className={compact ? "mb-3 w-6 text-primary" : "mb-4 w-14 text-primary/85"}
         >
           <defs>
             <linearGradient id={gradient} x2="0" y2="1">
@@ -532,7 +532,7 @@ export function MoveToDialog({
                   <Icon
                     name={row.id === null ? "cloud" : "folder"}
                     size={14}
-                    className="shrink-0 text-muted-foreground"
+                    className={row.blocked ? "shrink-0" : "shrink-0 text-primary"}
                   />
                   <span className="min-w-0 flex-1 truncate">{row.name}</span>
                 </button>
