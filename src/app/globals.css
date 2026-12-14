@@ -13,7 +13,8 @@
                                  palette (ThemeStyleProvider; default
                                  graphite = :root, no attribute)
    Level 3 · COMPONENT   — decisions: control heights, cell padding,
-                          sidebar rows, radius per usage, focus ring.
+                          sidebar rows, radius per usage, focus ring,
+                          optional fills via data-appearance.
                           Anchored to Level 1 scales and Level 2
                           semantics; never re-declared per palette.
 
@@ -81,6 +82,7 @@
 }
 
 /* ---------- Graphite (default palette, light) ---------- */
+[data-theme="graphite"],
 :root {
   color-scheme: light;
   /* Roboto runs the interface; Poppins sets headings, figures and dates.
@@ -323,6 +325,7 @@
 }
 
 /* ---------- Graphite (default palette, dark) ---------- */
+.dark [data-theme="graphite"],
 .dark {
   color-scheme: dark;
   --background: oklch(0.165 0.005 260);
@@ -367,7 +370,8 @@
 }
 
 /* ---------- Terracotta (dark) ---------- */
-.dark[data-theme="terracotta"] {
+.dark[data-theme="terracotta"],
+.dark [data-theme="terracotta"] {
   color-scheme: dark;
   --background: oklch(0.165 0.01 40);
   --foreground: oklch(0.93 0.008 40);
@@ -405,7 +409,8 @@
 }
 
 /* ---------- Blue (dark) ---------- */
-.dark[data-theme="blue"] {
+.dark[data-theme="blue"],
+.dark [data-theme="blue"] {
   color-scheme: dark;
   --background: oklch(0.165 0.01 255);
   --foreground: oklch(0.93 0.008 255);
@@ -443,7 +448,8 @@
 }
 
 /* ---------- Lime (dark) ---------- */
-.dark[data-theme="lime"] {
+.dark[data-theme="lime"],
+.dark [data-theme="lime"] {
   color-scheme: dark;
   --background: oklch(0.165 0.01 125);
   --foreground: oklch(0.93 0.008 125);
@@ -481,7 +487,8 @@
 }
 
 /* ---------- Violet (dark) ---------- */
-.dark[data-theme="violet"] {
+.dark[data-theme="violet"],
+.dark [data-theme="violet"] {
   color-scheme: dark;
   --background: oklch(0.165 0.01 295);
   --foreground: oklch(0.93 0.008 295);
@@ -519,7 +526,8 @@
 }
 
 /* ---------- Rose (dark) ---------- */
-.dark[data-theme="rose"] {
+.dark[data-theme="rose"],
+.dark [data-theme="rose"] {
   color-scheme: dark;
   --background: oklch(0.165 0.01 10);
   --foreground: oklch(0.93 0.008 10);
@@ -618,6 +626,89 @@
   --landing-lift:
     0 1px 2px color-mix(in oklab, var(--foreground) 6%, transparent),
     0 16px 40px -12px color-mix(in oklab, var(--foreground) 25%, transparent);
+}
+
+/* Flat samples inside a gradient workspace must clear inherited images. */
+[data-appearance="flat"] {
+  --gradient-background: none;
+  --gradient-primary: none;
+  --gradient-primary-hover: none;
+  --gradient-sidebar: none;
+  --gradient-progress: none;
+  --gradient-highlight: none;
+}
+
+/* Optional tonal fills. Keep primary and its foreground usable as colors. */
+:is([data-appearance="subtle"], [data-appearance="expressive"]) {
+  --tone-start: oklch(from var(--primary) calc(l + 0.028) c h);
+  --tone-end: oklch(from var(--primary) calc(l - 0.085) c h);
+  --gradient-wash: 4%;
+  --gradient-rail: 7%;
+  --gradient-tint: 9%;
+  --gradient-primary: linear-gradient(115deg, var(--tone-start), var(--tone-end));
+  --gradient-primary-hover: linear-gradient(115deg, var(--primary), var(--tone-end) 82%);
+  --gradient-progress: linear-gradient(90deg, var(--tone-end), var(--tone-start));
+  --gradient-background: linear-gradient(
+    155deg,
+    color-mix(in oklab, var(--primary) var(--gradient-wash), transparent),
+    transparent min(680px, 85vh)
+  );
+  --gradient-sidebar: linear-gradient(
+    170deg,
+    color-mix(in oklab, var(--primary) var(--gradient-rail), transparent),
+    transparent 77%
+  );
+  --gradient-highlight: linear-gradient(
+    108deg,
+    color-mix(in oklab, var(--primary) var(--gradient-tint), transparent),
+    transparent 76%
+  );
+}
+:is(.dark, .dark *):is([data-appearance="subtle"], [data-appearance="expressive"]) {
+  --tone-start: oklch(from var(--primary) calc(l + 0.065) c h);
+  --tone-end: oklch(from var(--primary) calc(l - 0.045) c h);
+  --gradient-primary-hover: linear-gradient(115deg, var(--tone-start) 15%, var(--primary));
+  --gradient-wash: 3%;
+  --gradient-rail: 5%;
+  --gradient-tint: 7%;
+}
+[data-appearance="expressive"] {
+  --tone-start: oklch(from var(--primary) calc(l + 0.04) c h);
+  --tone-end: oklch(from var(--primary) calc(l - 0.16) calc(c * 0.86) h);
+  --gradient-wash: 8%;
+  --gradient-rail: 13%;
+  --gradient-tint: 17%;
+}
+:is(.dark, .dark *)[data-appearance="expressive"] {
+  --tone-start: oklch(from var(--primary) min(0.97, l + 0.14) calc(c * 0.8) h);
+  --tone-end: oklch(from var(--primary) calc(l - 0.09) c h);
+  --gradient-wash: 6%;
+  --gradient-rail: 10%;
+  --gradient-tint: 12%;
+}
+
+:is([data-appearance="subtle"], [data-appearance="expressive"]) {
+  .tonal-action {
+    background-image: var(--gradient-primary);
+  }
+  .tonal-action:not([aria-disabled="true"]):hover {
+    background-image: var(--gradient-primary-hover);
+  }
+  .tonal-track {
+    background-image: var(--gradient-progress);
+  }
+  .tonal-page {
+    background-image: var(--gradient-background);
+  }
+  .tonal-sidebar {
+    background-image: var(--gradient-sidebar);
+  }
+  .tonal-summary {
+    background-image: var(--gradient-highlight);
+  }
+  .tonal-nav {
+    fill: var(--nav-gradient);
+  }
 }
 
 /* Phone breakpoint: controls rise to the touch floor (a11y), and the

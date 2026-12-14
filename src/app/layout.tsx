@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import "@fontsource-variable/roboto/index.css";
 import "@fontsource/poppins/400.css";
 import "@fontsource/poppins/500.css";
@@ -29,21 +28,16 @@ export const metadata: Metadata = {
  *   before-paint script, and re-evaluates "system" when the OS theme
  *   changes. suppressHydrationWarning is required because the server
  *   renders <html> without the class next-themes' script adds.
- * - ThemeStyleProvider owns the palette (data-theme) state. The pure
- *   theme-style contract resolves the attribute before paint and defaults
- *   to graphite.
+ * - ThemeStyleProvider owns data-theme and data-appearance. The inline script
+ *   restores both before content paints, defaulting to flat graphite.
  * Toasts come from Hairline's toast-stack (toast() is module-level).
  */
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
-        {/* Blocking inline script: resolves palette before first paint. */}
-        <Script
-          id="ssc-theme-prefs"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{ __html: THEME_PREFS_SCRIPT }}
-        />
+        {/* Resolve preferences before content, even while the Next runtime loads. */}
+        <script id="ssc-theme-prefs" dangerouslySetInnerHTML={{ __html: THEME_PREFS_SCRIPT }} />
         <ThemeProvider
           attribute="class"
           storageKey="ssc.theme"

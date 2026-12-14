@@ -1,43 +1,49 @@
 export const PALETTE_STORAGE_KEY = "ssc.palette.v2";
+export const APPEARANCE_STORAGE_KEY = "ssc.appearance.v1";
+export const APPEARANCES = [
+  { value: "flat", label: "Flat", description: "Solid colors" },
+  { value: "subtle", label: "Subtle", description: "Gentle depth" },
+  { value: "expressive", label: "Expressive", description: "Rich gradients" },
+] as const;
+export type AppearanceMode = (typeof APPEARANCES)[number]["value"];
+
+export function normalizeAppearance(value: unknown): AppearanceMode {
+  return APPEARANCES.find((option) => option.value === value)?.value ?? "flat";
+}
+
 const LEGACY_STORAGE_KEY = "ssc.palette";
 export const DEFAULT_THEME = "graphite" as const;
 
 export const THEMES = [
   {
-    id: "terracotta",
-    label: "Terracotta",
-    description: "Warm editorial brick, the study-desk classic.",
-    swatch: "oklch(0.52 0.16 40)",
+    id: "graphite",
+    label: "Graphite",
+    description: "Quiet monochrome silver and ink.",
   },
   {
     id: "blue",
     label: "Blue",
     description: "Cool, precise, data-first.",
-    swatch: "oklch(0.51 0.16 255)",
+  },
+  {
+    id: "terracotta",
+    label: "Terracotta",
+    description: "Warm editorial brick, the study-desk classic.",
   },
   {
     id: "lime",
     label: "Lime",
     description: "Fresh, analytical, grounded.",
-    swatch: "oklch(0.50 0.15 125)",
   },
   {
     id: "violet",
     label: "Violet",
     description: "Sophisticated and modern.",
-    swatch: "oklch(0.52 0.16 295)",
   },
   {
     id: "rose",
     label: "Rose",
     description: "Elegant, warm, editorial.",
-    swatch: "oklch(0.52 0.16 10)",
-  },
-  {
-    id: "graphite",
-    label: "Graphite",
-    description: "Quiet monochrome silver and ink.",
-    swatch: "oklch(0.42 0.012 260)",
   },
 ] as const;
 
@@ -54,8 +60,20 @@ export function normalizeTheme(value: unknown): ThemeId {
 const THEME_IDS_FOR_SCRIPT = JSON.stringify(THEMES.map(({ id }) => id));
 
 /**
- * Runs before paint to set the palette attribute on <html>.
+ * Runs before paint to set palette and appearance on <html>.
  * Reads v2 storage, falling back to the legacy key (orange -> terracotta).
  */
-export const THEME_PREFS_SCRIPT: string = `(function(){var d=document.documentElement;var p="${DEFAULT_THEME}";try{var ps=${THEME_IDS_FOR_SCRIPT};var pv=localStorage.getItem("${PALETTE_STORAGE_KEY}");if(pv===null){pv=localStorage.getItem("${LEGACY_STORAGE_KEY}");if(pv==="orange"){pv="terracotta"}}if(ps.indexOf(pv)!==-1)p=pv}catch(e){}d.dataset.theme=p})();
-`;
+export const THEME_PREFS_SCRIPT = `(function(){
+  var d=document.documentElement,p="${DEFAULT_THEME}",a="flat";
+  try {
+    var ps=${THEME_IDS_FOR_SCRIPT},pv=localStorage.getItem("${PALETTE_STORAGE_KEY}");
+    if(pv===null){pv=localStorage.getItem("${LEGACY_STORAGE_KEY}");if(pv==="orange")pv="terracotta"}
+    if(ps.indexOf(pv)!==-1)p=pv;
+  } catch(e){}
+  try {
+    var av=localStorage.getItem("${APPEARANCE_STORAGE_KEY}");
+    if(${JSON.stringify(APPEARANCES.map(({ value }) => value))}.indexOf(av)!==-1)a=av;
+  } catch(e){}
+  d.dataset.theme=p;
+  d.dataset.appearance=a;
+})();`;

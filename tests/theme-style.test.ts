@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 import {
+  APPEARANCE_STORAGE_KEY,
+  normalizeAppearance,
   DEFAULT_THEME,
   PALETTE_STORAGE_KEY,
   THEMES,
@@ -50,11 +52,11 @@ test("the six palettes carry unique ids", () => {
   }
 });
 
-test("every palette declares label, description and an oklch swatch", () => {
+test("palette metadata leaves swatch colors to the CSS theme", () => {
   for (const t of THEMES) {
     assert.equal(typeof t.label, "string");
     assert.equal(typeof t.description, "string");
-    assert.match(t.swatch, /^oklch\(/);
+    assert.equal("swatch" in t, false);
   }
 });
 
@@ -66,29 +68,32 @@ test("normalizeTheme accepts valid ids and falls back to graphite", () => {
 });
 
 test("prepaint sets data-theme=graphite by default", () => {
-  assert.deepEqual(runPrepaint(), { theme: "graphite" });
+  assert.deepEqual(runPrepaint(), { appearance: "flat", theme: "graphite" });
 });
 
 test("prepaint restores a saved palette", () => {
   assert.deepEqual(runPrepaint({ storage: { [PALETTE_STORAGE_KEY]: "terracotta" } }), {
+    appearance: "flat",
     theme: "terracotta",
   });
 });
 
 test("prepaint migrates the legacy orange palette to terracotta", () => {
   assert.deepEqual(runPrepaint({ storage: { "ssc.palette": "orange" } }), {
+    appearance: "flat",
     theme: "terracotta",
   });
 });
 
 test("prepaint ignores unknown values", () => {
   assert.deepEqual(runPrepaint({ storage: { [PALETTE_STORAGE_KEY]: "rainbow" } }), {
+    appearance: "flat",
     theme: "graphite",
   });
 });
 
 test("prepaint survives a throwing localStorage", () => {
-  assert.deepEqual(runPrepaint({ getItemThrows: true }), { theme: "graphite" });
+  assert.deepEqual(runPrepaint({ getItemThrows: true }), { appearance: "flat", theme: "graphite" });
 });
 
 test("globals.css defines all six palettes in both modes", () => {
@@ -97,8 +102,24 @@ test("globals.css defines all six palettes in both modes", () => {
   assert.ok(/:root\s*{[^}]*--background:\s*oklch\(/.test(css), "graphite light block (:root)");
   assert.ok(/\.dark\s*{[^}]*--background:\s*oklch\(/.test(css), "graphite dark block (.dark)");
   for (const t of THEMES) {
+    assert.ok(css.includes(`.dark [data-theme="${t.id}"]`), `${t.id} nested dark swatch`);
     if (t.id === "graphite") continue;
     assert.ok(css.includes(`[data-theme="${t.id}"]`), `${t.id} light block`);
     assert.ok(css.includes(`.dark[data-theme="${t.id}"]`), `${t.id} dark block`);
   }
+});
+
+test("appearance restores independently of palette, including legacy choices", () => {
+  for (const palette of THEMES) {
+    for (const appearance of ["flat", "subtle", "expressive", "unexpected", ""]) {
+      const storage = { [PALETTE_STORAGE_KEY]: palette.id, [APPEARANCE_STORAGE_KEY]: appearance };
+      const expected = appearance === "subtle" || appearance === "expressive" ? appearance : "flat";
+      assert.equal(normalizeAppearance(appearance), expected);
+      assert.deepEqual(runPrepaint({ storage }), { theme: palette.id, appearance: expected });
+    }
+  }
+  assert.deepEqual(
+    runPrepaint({ storage: { "ssc.palette": "orange", [APPEARANCE_STORAGE_KEY]: "expressive" } }),
+    { theme: "terracotta", appearance: "expressive" },
+  );
 });

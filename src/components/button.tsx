@@ -30,8 +30,8 @@ const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const variantStyles: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-primary-foreground hover:bg-primary/90",
-  brand: "bg-primary text-primary-foreground hover:bg-primary/90",
+  primary: "tonal-action bg-primary text-primary-foreground hover:bg-primary/90",
+  brand: "tonal-action bg-primary text-primary-foreground hover:bg-primary/90",
   secondary: "bg-card text-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent",
   outline: "bg-transparent text-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent",
   ghost: "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
