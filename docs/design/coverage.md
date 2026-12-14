@@ -1,5 +1,26 @@
 # Design coverage
 
+## Orbit Zone landing review · Gravity R2 — 14 December 2026
+
+**Ready for browser review.** Open `output/orbit-landing/index.html` to compare A · Eclipse, B · Gravity R2 and C · Trajectory. Each also opens independently as `eclipse.html`, `gravity.html` or `trajectory.html`. The comparison starts in dark mode on Gravity R2. Its bottom bar switches variants, replays the entrance and collapses for review. The notch switches themes. Production integration awaits explicit screen approval. The homepage, authentication flows and workspace are unchanged.
+
+Gravity uses local [Solar System Scope maps](../../tools/orbit-landing/maps/README.md) under CC BY 4.0. WebGL2 renders a rotating Earth, cloud cover, city lights and ring. A static map serves as the fallback. Hover or focus a moon to pause all five tools while Earth keeps turning. Click or tap to pin a description, switch tools or dismiss it. Escape and outside clicks also dismiss. The separate pause control stops both the Earth and the moons.
+
+Planner, Mock tracker, Journal, AI coach and Cloud files share names, icons and colors across the orbit and feature grid. Scrolling draws the illustrations in either direction. Hover or focus replays each drawing within its fixed card. The first three cards select the corresponding recording. Privacy and data covers manual backups.
+
+These self-contained pages embed the original Orbit Zone vectors, licensed fonts and three silent recordings. The study demo and journal recordings use synthetic data. Interactive changes stay in memory. Account actions open a preview dialog. The supplied inspiration clip stays outside the bundle.
+
+To rebuild from the repository root after `npm ci`, run these commands in order. Set `CHROMIUM_PATH` if Chromium is outside `/usr/bin/chromium` and `FFMPEG` if the FFmpeg executable with libx264 is outside the command path.
+
+1. `node tools/orbit-landing/record.mjs` captures the phone study plan, tablet journal check-in and computer performance chart in `output/orbit-landing/media/` with matching PNGs.
+2. `node tools/orbit-landing/build.mjs` creates the four offline pages. Repeat this step after preview-only edits.
+3. `node tools/orbit-landing/verify.mjs` exercises the pages and saves desktop and phone screenshots in `output/orbit-landing/screenshots/`.
+4. `node tools/orbit-landing/motion.mjs` records the orbital interactions, mobile droplet menu and bento scroll and replay in `output/orbit-landing/motion/`.
+
+R2 checks cover individual 44px targets at 1,441 positions around a complete orbit at each width, pointer and touch selection, keyboard pinning, Earth movement during hover, the global pause control, offscreen suspension, comparison toolbar clearance, rapid menu toggles, the 16px menu gap, independent laser replay, stationary card borders and reduced motion. Browser captures include the pinned explanations, open menu, laser trails and WebGL fallback.
+
+Chromium covered all three layouts at 320, 390, 430, 768, 1024, 1440 and 1920 CSS pixels. At 390 and 1440 the checks captured both hero themes, the player, feature cards, interactive sample, closing action and footer. Primary signup text cleared 4.5 to 1 in both themes. A touch simulation at 390 × 844 checked menu navigation and control spacing with 47px top and 34px bottom safe areas. Checks also exercised keyboard navigation, menu dismissal, the account dialog, scroll reversal, device selection across resize, pause and replay, offscreen pausing, invalid media recovery, sample tasks and results, FAQ, reduced motion, SVG fallback and a sandboxed iframe. Physical phones and Safari remain unverified.
+
 ## Orbit Zone authentication — 14 December 2026
 
 The user reviewed browser prototype R1 and explicitly selected **Desktop** for wide screens and **A · Compact** for phones. Both are integrated in `src/app/(auth)/layout.tsx` with the shared [auth components](../../src/components/auth/). The landing and workspace keep their existing branding. Vertical B and Minimal C remain comparison options in the prototype only.

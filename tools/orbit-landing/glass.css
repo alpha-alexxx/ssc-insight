@@ -1,0 +1,151 @@
+.gravity .notch {
+  background: none;
+  box-shadow: none;
+  --pane: color-mix(in oklab, var(--card) 80%, transparent);
+}
+.gravity .notch .join {
+  min-height: 44px;
+}
+.gravity .notch::before,
+.gravity .notch::after {
+  display: none;
+}
+.glass-film {
+  position: absolute;
+  inset: 0 calc(-1 * var(--shoulder));
+  z-index: -1;
+  pointer-events: none;
+  color: color-mix(in oklab, var(--foreground) 20%, transparent);
+  backdrop-filter: blur(24px) saturate(165%);
+  background:
+    linear-gradient(
+      118deg,
+      color-mix(in oklab, white 12%, transparent),
+      transparent 28% 65%,
+      var(--aura)
+    ),
+    linear-gradient(180deg, transparent 68%, color-mix(in oklab, var(--primary) 7%, transparent)),
+    var(--pane);
+}
+.glass-film::after {
+  content: "";
+  position: absolute;
+  inset: 0 var(--shoulder);
+  border-radius: inherit;
+  border-bottom-left-radius: 32px;
+  border-bottom-right-radius: 32px;
+  box-shadow: inset 0 -2px 4px color-mix(in oklab, white 7%, transparent);
+  background: linear-gradient(
+      95deg,
+      transparent 10%,
+      color-mix(in oklab, white 44%, transparent),
+      transparent 60%
+    )
+    bottom center / 100% 1px no-repeat;
+  mask-image: linear-gradient(black 0%, transparent 24%, black 46%);
+}
+.gravity nav.desktop {
+  position: relative;
+  isolation: isolate;
+}
+.gravity nav.desktop::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: calc(var(--spot, 0px) - 12px);
+  width: calc(var(--spot-width, 0px) + 24px);
+  height: 36px;
+  border-radius: var(--radius-pill);
+  opacity: 0;
+  background:
+    linear-gradient(120deg, var(--aura), transparent),
+    color-mix(in oklab, var(--primary) 8%, transparent);
+  border: 1px solid color-mix(in oklab, var(--primary) 20%, transparent);
+  box-shadow: inset 0 1px 1px color-mix(in oklab, white 25%, transparent);
+  transition:
+    opacity 0.18s,
+    left 0.38s var(--ease-spring),
+    width 0.28s var(--ease-out-soft);
+}
+.gravity nav.desktop:has([aria-current])::before {
+  opacity: 1;
+}
+.gravity nav.desktop [aria-current] {
+  color: var(--text);
+}
+.drip {
+  position: absolute;
+  top: calc(100% - 2px);
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0;
+  display: none;
+}
+@media (max-width: 940px) {
+  .glass-film::after {
+    border-radius: 0 0 25px 25px;
+  }
+  .drip {
+    display: block;
+  }
+  .gravity .notch #menu {
+    top: calc(100% + 16px);
+    padding: 14px;
+    visibility: hidden;
+    isolation: isolate;
+    max-height: calc(100dvh - 105px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    background:
+      linear-gradient(114deg, var(--aura), transparent 55%),
+      color-mix(in oklab, var(--card) 86%, transparent);
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    box-shadow:
+      inset 0 1px 3px color-mix(in oklab, white 19%, transparent),
+      var(--elev-pop);
+    backdrop-filter: blur(32px) saturate(170%);
+  }
+  .gravity #menu a {
+    --step: 0;
+    --reveal: clamp(0, (var(--unfold, 0) - 0.44 - var(--step) * 0.065) * 5, 1);
+    opacity: var(--reveal);
+    transform: translateY(calc(10px * (1 - var(--reveal))));
+    border-radius: 16px;
+    min-height: 48px;
+  }
+  .gravity #menu a:focus-visible {
+    opacity: 1;
+    transform: none;
+  }
+  .gravity #menu a:not(.join):hover {
+    background: var(--aura);
+  }
+  .gravity #menu a:nth-child(2) {
+    --step: 1;
+  }
+  .gravity #menu a:nth-child(3) {
+    --step: 2;
+  }
+  .gravity #menu a:nth-child(4) {
+    --step: 3;
+  }
+  .gravity #menu a:nth-child(5) {
+    --step: 4;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    margin-top: 8px;
+    padding: 8px 0;
+    min-height: 62px;
+  }
+  .gravity #menu a:nth-child(6) {
+    --step: 5;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-radius: var(--radius-pill);
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .gravity .glass-film,
+  .gravity .notch #menu {
+    background: var(--chrome);
+  }
+}
