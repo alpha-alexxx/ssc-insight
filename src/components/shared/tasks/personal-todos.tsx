@@ -560,7 +560,7 @@ export function PersonalTodos({
                           </span>
                           <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
                             <span
-                              className="block h-full rounded-full bg-primary transition-[width] duration-200"
+                              className="block h-full rounded-full bg-primary tonal-track transition-[width] duration-200"
                               style={{
                                 width: `${
                                   data?.total
@@ -1340,7 +1340,7 @@ export function PersonalTodos({
               aria-valuenow={dashboardProgress}
             >
               <span
-                className="block h-full rounded-full bg-primary transition-[width] duration-200 motion-reduce:transition-none"
+                className="block h-full rounded-full bg-primary tonal-track transition-[width] duration-200 motion-reduce:transition-none"
                 style={{ width: `${dashboardProgress}%` }}
               />
             </div>

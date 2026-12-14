@@ -65,7 +65,7 @@ export function Progress({
   const known = value !== undefined && value !== null;
   const v = known ? Math.max(0, Math.min(100, value)) : 0;
   const done = known && v >= 100 && !error;
-  const tone = error ? "bg-destructive" : done ? "bg-success" : "bg-primary";
+  const tone = error ? "bg-destructive" : done ? "bg-success" : "bg-primary tonal-track";
   const text = error ? "text-destructive" : done ? "text-success" : "text-foreground";
   const aria = {
     role: "progressbar" as const,

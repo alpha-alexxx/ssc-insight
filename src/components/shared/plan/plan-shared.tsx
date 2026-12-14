@@ -152,7 +152,10 @@ export function ProgressRule({
       aria-valuemax={100}
       aria-label={`${label} progress`}
     >
-      <span className="block h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+      <span
+        className="block h-full rounded-full bg-primary tonal-track"
+        style={{ width: `${pct}%` }}
+      />
     </div>
   );
 }

@@ -190,7 +190,7 @@ export function FibreStory({ children }: { children: ReactNode }) {
     });
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["class", "data-theme"],
+      attributeFilter: ["class"],
     });
     const sizes = new ResizeObserver(resize);
     sections.forEach((section) => sizes.observe(section));
@@ -234,8 +234,9 @@ export function FibreStory({ children }: { children: ReactNode }) {
       canvas.removeEventListener("webglcontextrestored", restored);
     };
   }, []);
+  // Keep the public identity local so visiting / never changes workspace preferences.
   return (
-    <div className={styles.landing} ref={rootRef}>
+    <div className={styles.landing} ref={rootRef} data-theme="blue" data-appearance="subtle">
       <canvas className={styles.canvas} ref={canvasRef} aria-hidden="true" />
       <DemoProvider>
         <div className={styles.content}>{children}</div>

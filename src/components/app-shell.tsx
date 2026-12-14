@@ -114,7 +114,7 @@ export function AppFrame({
     // the URL bar is shown (the /ask composer floated above it). vh and dvh
     // are identical on desktop, so nothing else moves.
     <WorkspacePresentationContext value={presentation}>
-      <div className={cn("min-h-dvh", immersive && "h-dvh overflow-hidden")}>
+      <div className={cn("min-h-dvh tonal-page", immersive && "h-dvh overflow-hidden")}>
         {/* Desktop sidebar */}
         <aside
           className={cn(
