@@ -1,0 +1,402 @@
+.gravity [data-tool="planner"] {
+  --tone: oklch(from var(--primary) l 0.142 215);
+}
+.gravity [data-tool="tracker"] {
+  --tone: var(--chart-4);
+}
+.gravity [data-tool="journal"] {
+  --tone: oklch(from var(--primary) l 0.159 300);
+}
+.gravity [data-tool="coach"] {
+  --tone: oklch(from var(--chart-3) l 0.155 163);
+}
+.gravity [data-tool="files"] {
+  --tone: oklch(from var(--chart-1) l 0.176 24);
+}
+.gravity .opening {
+  display: flex;
+  text-align: center;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 100svh;
+  padding: calc(max(108px, 12.3svh) + env(safe-area-inset-top)) 0 0;
+  background: radial-gradient(ellipse 62% 49% at 50% 82%, var(--aura), transparent), var(--space);
+  mask-image: linear-gradient(black 92%, transparent);
+}
+.dark .gravity .opening {
+  background:
+    radial-gradient(
+      ellipse 70% 54% at 50% 90%,
+      color-mix(in oklab, var(--primary) 44%, black),
+      transparent 97%
+    ),
+    radial-gradient(
+      ellipse 55% 46% at 50% 35%,
+      color-mix(in oklab, var(--primary) 10%, black),
+      transparent
+    ),
+    color-mix(in oklab, var(--space), black 32%);
+}
+.gravity .stars {
+  opacity: 0.56;
+  mask-image: radial-gradient(ellipse 31% 36% at 50% 29%, transparent 44%, black);
+}
+.gravity .lead .display {
+  font-size: clamp(74px, min(9.4vw, 11.9svh), 150px);
+  line-height: 1.025;
+  letter-spacing: -0.014em;
+}
+.gravity h1 > span:last-child > span {
+  background: linear-gradient(
+    175deg,
+    color-mix(in oklab, var(--primary), var(--text) 36%) 21%,
+    var(--highlight) 80%
+  );
+  background-clip: text;
+  color: transparent;
+}
+.gravity .lead p {
+  max-width: 24em;
+  margin: clamp(14px, 2.1svh, 24px) auto clamp(18px, 2.7svh, 30px);
+  font-size: clamp(16px, 1.28vw, 20px);
+  line-height: 1.48;
+  text-wrap: balance;
+}
+.gravity .actions .join {
+  box-shadow:
+    inset 0 1px 1px color-mix(in oklab, white 36%, transparent),
+    0 7px 30px var(--aura);
+}
+.gravity .actions .join:hover {
+  box-shadow:
+    0 0 0 5px var(--aura),
+    0 10px 32px var(--aura);
+}
+.universe {
+  width: 100%;
+  flex: 1;
+  min-height: calc(clamp(300px, 35svh, 390px) + env(safe-area-inset-bottom));
+  position: relative;
+}
+.world,
+.rail,
+.world canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.world {
+  transform: translateY(calc((1 - var(--intro)) * 42% - var(--leaving) * 8%));
+}
+.still-earth {
+  position: absolute;
+  top: var(--crest);
+  left: 50%;
+  translate: -50%;
+  width: calc(2 * var(--radius));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-position: 69% 67%;
+  background-size: 312% auto;
+  box-shadow:
+    0 0 14px var(--primary),
+    0 0 88px var(--primary),
+    inset 0 3px 6px white,
+    inset 0 20px 56px var(--primary);
+}
+.still-earth::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    transparent 16%,
+    color-mix(in oklab, black 94%, transparent) 60%
+  );
+  border-radius: 50%;
+}
+.world canvas[data-ready] + .still-earth {
+  display: none;
+}
+.rail {
+  color: color-mix(in oklab, var(--primary) 36%, var(--text));
+  opacity: calc(0.32 * var(--intro));
+  mask-image: linear-gradient(black, transparent 84%);
+}
+.moon-anchor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.moon-anchor:has([data-active="true"]) {
+  z-index: var(--z-raised);
+}
+.moon-anchor:has([data-active="true"]) .moon {
+  opacity: 1;
+}
+.moon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  position: absolute;
+  left: calc(50% + var(--across) - 22px);
+  top: calc(var(--down) - 22px);
+  pointer-events: auto;
+  border-radius: 50%;
+  opacity: clamp(0, 3 * var(--intro) - 2, 1);
+}
+.lunar {
+  --body: color-mix(in oklab, var(--tone) 86%, white);
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: clamp(34px, 4.2vw, 60px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: white;
+  background:
+    radial-gradient(
+      ellipse at 69% 78%,
+      color-mix(in oklab, black 93%, transparent) 5%,
+      color-mix(in oklab, black 28%, transparent) 53%,
+      transparent 76%
+    ),
+    radial-gradient(circle at 28% 14%, white, var(--body) 29%, var(--tone) 70%),
+    var(--craters) 30% 44% / 250% auto;
+  background-blend-mode: normal, hard-light, normal;
+  box-shadow:
+    inset 1px 1px 2px color-mix(in oklab, white 85%, transparent),
+    inset -1px -1px 2px var(--tone),
+    0 1px 15px color-mix(in oklab, var(--tone) 34%, transparent),
+    0 0 38px color-mix(in oklab, var(--tone) 17%, transparent);
+  transition:
+    scale var(--dur-enter),
+    box-shadow var(--dur-enter);
+}
+.lunar svg {
+  width: clamp(16px, 1.65vw, 24px);
+  height: auto;
+  filter: drop-shadow(0 1px 2px black);
+  opacity: 0.94;
+}
+.moon[data-active="true"] .lunar {
+  scale: 1.12;
+  box-shadow:
+    inset 1px 1px 3px white,
+    0 0 0 3px var(--space),
+    0 0 0 4px var(--tone),
+    0 0 32px var(--tone);
+}
+.moon-tip {
+  z-index: var(--z-tooltip);
+  background: color-mix(in oklab, var(--card) 91%, transparent);
+  border: 1px solid color-mix(in oklab, var(--tone) 48%, transparent);
+  border-radius: 18px;
+  color: var(--text);
+  box-shadow: var(--elev-pop);
+  backdrop-filter: blur(22px);
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.48;
+  pointer-events: none;
+  --gutter: calc(5% + 50px);
+  --width: min(305px, 100% - 2 * var(--gutter));
+  position: absolute;
+  width: var(--width);
+  left: clamp(
+    var(--gutter),
+    50% + var(--across) - var(--width) / 2,
+    100% - var(--width) - var(--gutter)
+  );
+  top: calc(var(--lowest) + clamp(32px, 2.6vw, 39px));
+  padding: 10px 14px;
+}
+.moon-tip strong {
+  display: block;
+  font: 600 15px var(--font-heading);
+  color: color-mix(in oklab, var(--tone) 66%, var(--text));
+  margin-bottom: 3px;
+}
+@media (max-width: 420px) {
+  .moon-tip {
+    font-size: 13px;
+    line-height: 1.35;
+    padding: 9px 10px;
+  }
+}
+.gravity .opening :is(.scroll, .orbit-toggle) {
+  display: flex;
+  position: absolute;
+  bottom: calc(8svh + env(safe-area-inset-bottom));
+  color: white;
+  border: 1px solid color-mix(in oklab, white 26%, transparent);
+  background: color-mix(in oklab, black 52%, transparent);
+  backdrop-filter: blur(14px);
+}
+.orbit-toggle {
+  left: 5%;
+}
+.gravity .opening .scroll {
+  right: 5%;
+}
+@media (max-width: 860px) {
+  .gravity .opening {
+    padding-top: calc(max(98px, 12svh) + env(safe-area-inset-top));
+  }
+  .gravity .lead .display {
+    font-size: min(17vw, 11svh);
+  }
+  .gravity .lead p {
+    font-size: clamp(15px, 3.8vw, 18px);
+  }
+  .lunar {
+    width: clamp(34px, 9vw, 45px);
+  }
+  .universe {
+    min-height: calc(max(285px, var(--lowest) + 135px) + env(safe-area-inset-bottom));
+  }
+  .gravity .opening :is(.scroll, .orbit-toggle) {
+    bottom: calc(max(10svh, 76px) + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 861px) and (max-height: 875px) {
+  .gravity .opening {
+    padding-top: calc(94px + env(safe-area-inset-top));
+  }
+  .gravity .lead .display {
+    font-size: clamp(68px, calc(30svh - 160px), 10.9svh);
+  }
+  .gravity .lead p {
+    font-size: 16px;
+    margin-block: 12px 14px;
+  }
+}
+@media (max-height: 730px) {
+  .story.gravity .opening {
+    padding-top: calc(85px + env(safe-area-inset-top));
+  }
+  .story.gravity .lead .display {
+    font-size: min(16.3vw, 10svh);
+  }
+  .story.gravity .lead p {
+    margin-block: 13px 16px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gravity .world {
+    transform: none;
+  }
+}
+.gravity main > .wrap {
+  scroll-margin-top: 26px;
+}
+.gravity .studio {
+  --light: color-mix(in oklab, var(--tone) 22%, transparent);
+}
+.gravity .tracks {
+  rotate: -9deg;
+  mask-image: linear-gradient(95deg, transparent 3%, black 33% 70%, transparent 97%);
+}
+.gravity .tracks span {
+  border-color: var(--light);
+}
+.gravity .tracks span:nth-child(2) {
+  rotate: 8deg;
+}
+.gravity .aside > :first-child {
+  color: var(--tone);
+}
+.gravity .frame {
+  background: linear-gradient(
+    132deg,
+    color-mix(in oklab, var(--tone) 35%, white),
+    var(--space) 17%,
+    var(--background) 70%,
+    var(--muted-foreground)
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--muted-foreground),
+    0 32px 95px -45px var(--light);
+}
+.gravity .transport {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--card) 78%, transparent);
+  backdrop-filter: blur(18px);
+  padding: 2px 18px 2px 3px;
+}
+.gravity .transport small {
+  padding-left: 9px;
+  border-left: 1px solid var(--line);
+}
+.gravity .transport button:hover {
+  color: var(--tone);
+}
+.gravity .questions {
+  max-width: 1160px;
+  gap: clamp(32px, 4vw, 68px);
+}
+.gravity .grouped > h3 {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  margin-bottom: 21px;
+}
+.gravity .grouped button {
+  padding: 20px 0;
+  line-height: 1.45;
+  font-size: clamp(15px, 1.2vw, 18px);
+  transition-duration: 180ms;
+}
+.gravity .grouped [role="region"] p {
+  font-size: 16px;
+  line-height: 1.6;
+}
+.gravity .closing .symbol {
+  margin-bottom: 54px;
+}
+.gravity .wordmark {
+  margin-top: 2vw;
+  translate: 0 calc(var(--shift) * 52%);
+}
+.gravity .live .split-title {
+  gap: 18px;
+  margin-bottom: 32px;
+}
+.gravity .sample {
+  box-shadow:
+    0 10px 65px -20px var(--aura),
+    0 0 0 5px color-mix(in oklab, var(--primary) 6%, transparent);
+  scrollbar-width: thin;
+}
+@media (max-width: 640px) {
+  .gravity .live {
+    width: 94%;
+  }
+  .gravity .live .split-title {
+    padding-inline: 4%;
+  }
+  .gravity .live .sample {
+    border-radius: 15px;
+  }
+  .gravity .grouped button {
+    padding-block: 16px;
+  }
+  .gravity .foot-links {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .gravity .foot-links nav {
+    gap: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gravity :is(.lunar, .grouped button),
+  .gravity nav.desktop::before {
+    transition: none;
+  }
+}
