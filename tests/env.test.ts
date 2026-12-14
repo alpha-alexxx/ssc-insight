@@ -71,8 +71,8 @@ test("no auth availability flag remains anywhere user-facing", () => {
   const files = [
     ".env.example",
     "src/app/page.tsx",
-    "src/app/sign-in/page.tsx",
-    "src/app/sign-up/page.tsx",
+    "src/app/(auth)/sign-in/page.tsx",
+    "src/app/(auth)/sign-up/page.tsx",
     "src/components/auth/sign-in-form.tsx",
     "src/components/auth/sign-up-form.tsx",
     "src/components/google-sign-in-button.tsx",

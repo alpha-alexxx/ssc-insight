@@ -2,17 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-/**
- * Source contracts for the auth surfaces.
- *
- * The three auth pages are a deliberate adaptation of three Hyperblur auth
- * parts and one Hairline component: the registry originals are vendored as a
- * reference and never rendered, and the adapted files must keep the house
- * rules the design rests on — token-only colour, reduced-motion parity, one
- * real field under the code rail, honest state, and a bounded success beat.
- * None of that is visible to `tsc`, so it is pinned here.
- */
-
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 /** Source with comments removed — these checks are about code, not prose. */
@@ -21,8 +10,10 @@ function code(text: string) {
 }
 
 const shell = source("src/components/auth/auth-shell.tsx");
-const brandPanel = source("src/components/auth/brand-panel.tsx");
-const authCard = source("src/components/auth/auth-card.tsx");
+const layout = source("src/app/(auth)/layout.tsx");
+const stage = source("src/components/auth/stage.tsx");
+const artwork = source("src/components/auth/orbit-art.tsx");
+const styles = source("src/components/auth/stage.css");
 const rail = source("src/components/auth/otp-rail.tsx");
 const successPanel = source("src/components/auth/success-panel.tsx");
 const light = source("src/components/auth/afterglow-light.ts");
@@ -31,32 +22,51 @@ const signIn = source("src/components/auth/sign-in-form.tsx");
 const signUp = source("src/components/auth/sign-up-form.tsx");
 const forgot = source("src/components/auth/forgot-form.tsx");
 const pages = [
-  "src/app/sign-in/page.tsx",
-  "src/app/sign-up/page.tsx",
-  "src/app/forgot-password/page.tsx",
+  "src/app/(auth)/sign-in/page.tsx",
+  "src/app/(auth)/sign-up/page.tsx",
+  "src/app/(auth)/forgot-password/page.tsx",
 ].map((path) => ({ path, text: source(path) }));
 
-test("the pages render the adapted parts, never the vendored originals", () => {
+test("one persistent layout hosts the public auth pages and leaves session checks on the server", () => {
   for (const { path, text } of pages) {
     assert.doesNotMatch(
       text,
       /@\/components\/hyperblur\//,
       `${path} must not render a Hyperblur original`,
     );
-    assert.match(text, /AuthShell/, `${path} must compose the auth shell`);
+    assert.match(text, /await requireUser\(\)/);
+    assert.match(text, /redirect\("\/dashboard"\)/);
+    assert.doesNotMatch(text, /<AuthShell/);
   }
-  for (const adapted of ["auth-card", "brand-panel"]) {
-    assert.match(shell, new RegExp(`@/components/auth/${adapted}`));
+  assert.match(layout, /<AuthShell>\{children\}<\/AuthShell>/);
+  assert.match(shell, /<Stage/);
+  assert.match(stage, /<ThemeToggle/);
+  assert.match(stage, /<OrbitArt/);
+  assert.match(successPanel, /<OrbitLogo symbol/);
+  for (const text of [shell, stage, artwork, signIn, signUp, forgot]) {
+    assert.doesNotMatch(text, /tools\/orbit-auth|SampleForm|brand-panel|auth-card/);
   }
   // The rail is the forms' control, not the shell's chrome.
   assert.match(signIn, /@\/components\/auth\/otp-rail/);
   assert.match(forgot, /@\/components\/auth\/otp-rail/);
 });
 
+test("route failures retain the shared composition and offer a public exit", () => {
+  for (const { path } of pages) {
+    const boundary = source(path.replace("page.tsx", "error.tsx"));
+    assert.match(boundary, /<AuthRouteError/);
+    assert.match(boundary, /retry=\{retry\}/);
+    assert.match(source(path.replace("page.tsx", "loading.tsx")), /<AuthLoading task=/);
+  }
+  const failure = source("src/components/auth/auth-route-error.tsx");
+  assert.match(failure, /role="alert"/);
+  assert.match(failure, /onClick=\{retry\}/);
+  assert.match(failure, /href="\/"/);
+});
+
 test("every auth surface is token-coloured and reduced-motion aware", () => {
   for (const [name, text] of [
-    ["brand-panel", brandPanel],
-    ["auth-card", authCard],
+    ["stage", styles],
     ["otp-rail", rail],
   ] as const) {
     assert.match(text, /prefers-reduced-motion/, `${name} needs a reduced-motion block`);
@@ -70,28 +80,17 @@ test("every auth surface is token-coloured and reduced-motion aware", () => {
   assert.doesNotMatch(code(shell), /#[0-9a-fA-F]{6}\b/, "the shell must not hard-code a colour");
 });
 
-test("the brand panel rotates real readings and stops for the reader", () => {
-  // Pauses on hover and focus, and never announces while rotating.
-  assert.match(brandPanel, /onPointerEnter=\{\(\) => setPaused\(true\)\}/);
-  assert.match(brandPanel, /onFocus=\{\(\) => setPaused\(true\)\}/);
-  assert.match(brandPanel, /aria-live=\{paused \? "polite" : "off"\}/);
-  assert.match(brandPanel, /aria-roledescription="carousel"/);
-  // Real controls, not decorative dots.
-  assert.match(brandPanel, /<button[\s\S]{0,400}aria-label=\{`Show reading/);
-  // The slides come from the shell as server-rendered plate art.
-  assert.match(shell, /<SignInPlateArt \/>/);
-  assert.match(shell, /<SignUpPlateArt \/>/);
-  assert.match(shell, /<ForgotPlateArt \/>/);
-});
-
-test("the task card tilts for a mouse only, and never under reduced motion", () => {
-  assert.match(authCard, /useReducedMotion/);
-  assert.match(authCard, /event\.pointerType !== "mouse"/);
-  assert.match(authCard, /return;/);
-  assert.match(authCard, /--lh-auth-rx/);
-  assert.match(authCard, /--lh-auth-glow/);
-  // The tilt is shallow on purpose: this is a form, not a showcase.
-  assert.match(authCard, /TILT_DEGREES = 3/);
+test("the account sweep respects reduced motion and history and exposes only the current form", () => {
+  assert.match(shell, /useInteractionReducedMotion/);
+  assert.match(shell, /reduced \? null : navigate/);
+  assert.match(shell, /addEventListener\("popstate", cancel\)/);
+  assert.match(shell, /task === route \? children : <AuthLoading/);
+  assert.match(stage, /className="oz-task" inert=\{busy\}/);
+  assert.match(signIn, /<AccountLink href="\/sign-up"/);
+  assert.match(signUp, /<AccountLink href="\/sign-in"/);
+  assert.match(signIn, /autoComplete="current-password"/);
+  assert.match(signUp, /autoComplete="new-password"/);
+  assert.match(forgot, /autoComplete="new-password"/);
 });
 
 test("the code rail is one real field, status-driven, with no invented channels", () => {
@@ -144,8 +143,7 @@ test("the reset flow captures the code and never claims it was verified", () => 
 });
 
 test("the auth copy stays honest about what the provider does", () => {
-  // No fabricated figures: the plates derive theirs from the fixtures.
-  for (const text of [brandPanel, authCard, rail, signIn, signUp, forgot]) {
+  for (const text of [stage, artwork, rail, signIn, signUp, forgot]) {
     assert.doesNotMatch(
       code(text),
       /\b\d{1,3}%\s+(uptime|less|faster|fewer)\b/i,

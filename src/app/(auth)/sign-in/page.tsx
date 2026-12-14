@@ -1,15 +1,14 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AuthErrorAnnouncer } from "@/components/auth/auth-error-announcer";
-import { AuthShell } from "@/components/auth/auth-shell";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { requireUser } from "@/lib/auth/require-user";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Sign in",
-  description: "Sign in to your private SSC CGL Tier 2 mock tracker.",
+  title: { absolute: "Sign in · Orbit Zone" },
+  description: "Sign in to your Orbit Zone workspace.",
 };
 
 /**
@@ -35,9 +34,9 @@ export default async function SignInPage({
   if (signedIn) redirect("/dashboard");
 
   return (
-    <AuthShell task="sign-in">
+    <>
       <AuthErrorAnnouncer errorCode={error} />
       <SignInForm />
-    </AuthShell>
+    </>
   );
 }

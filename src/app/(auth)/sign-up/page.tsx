@@ -1,15 +1,14 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AuthErrorAnnouncer } from "@/components/auth/auth-error-announcer";
-import { AuthShell } from "@/components/auth/auth-shell";
 import { SignUpForm } from "@/components/auth/sign-up-form";
 import { requireUser } from "@/lib/auth/require-user";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Create account",
-  description: "Create your private SSC CGL Tier 2 mock tracker account.",
+  title: { absolute: "Create account · Orbit Zone" },
+  description: "Create your Orbit Zone workspace.",
 };
 
 /**
@@ -27,9 +26,9 @@ export default async function SignUpPage() {
   if (signedIn) redirect("/dashboard");
 
   return (
-    <AuthShell task="sign-up">
+    <>
       <AuthErrorAnnouncer />
       <SignUpForm />
-    </AuthShell>
+    </>
   );
 }

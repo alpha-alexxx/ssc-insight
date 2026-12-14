@@ -30,6 +30,10 @@ running homepage is the review surface for this scope. See the
 
 The user approved `mockup-ideas/storage-ui/image.png` as the direction for `/storage` and requested integrated browser review while the Figma bridge was unavailable. This covers the file manager and its Storage-only workspace navigation. See the [review record](design/coverage.md#storage-file-manager--14-december-2026).
 
+## Orbit Zone authentication — 14 December 2026
+
+The user selected Desktop and Compact A from the standalone R1 browser review. Approval covers the three public authentication pages. See the [review and browser evidence](design/coverage.md#orbit-zone-authentication--14-december-2026).
+
 ## Shared constraints
 
 - Copy, spacing, colors, controls, and loading states are visible changes and follow this approval process.

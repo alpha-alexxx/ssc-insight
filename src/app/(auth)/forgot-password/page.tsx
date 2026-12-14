@@ -1,16 +1,16 @@
+import { AuthLoading } from "@/components/auth/auth-loading";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AuthErrorAnnouncer } from "@/components/auth/auth-error-announcer";
-import { AuthShell } from "@/components/auth/auth-shell";
 import { ForgotForm } from "@/components/auth/forgot-form";
 import { requireUser } from "@/lib/auth/require-user";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Reset password",
-  description: "Reset your SSC Insight password with an emailed code.",
+  title: { absolute: "Reset password · Orbit Zone" },
+  description: "Reset your Orbit Zone password with an emailed code.",
 };
 
 /**
@@ -29,13 +29,13 @@ export default async function ForgotPasswordPage() {
   if (signedIn) redirect("/dashboard");
 
   return (
-    <AuthShell task="forgot">
+    <>
       <AuthErrorAnnouncer />
       {/* ForgotForm reads ?email= from the sign-in hand-off; Suspense is the
           useSearchParams boundary. */}
-      <Suspense fallback={null}>
+      <Suspense fallback={<AuthLoading task="reset" />}>
         <ForgotForm />
       </Suspense>
-    </AuthShell>
+    </>
   );
 }

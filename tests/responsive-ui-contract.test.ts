@@ -162,7 +162,9 @@ test("auth CTAs inherit Button height while preserving width, states, and labels
   ] as const) {
     assert.doesNotMatch(component, /\bh-11\b/, `${name} retains h-11`);
     assert.equal(
-      component.match(/className="w-full justify-center"/g)?.length,
+      component.match(
+        /className="oz-action(?: oz-return)?"|<GoogleSignInButton [^>]*className="w-full"/g,
+      )?.length,
       expectedButtons,
       `${name} full-width CTA count`,
     );
@@ -193,7 +195,7 @@ test("auth CTAs inherit Button height while preserving width, states, and labels
     "Saving…",
     "Email me a reset code",
     "Set new password",
-    '<Link href="/sign-in" className="w-full justify-center">',
+    '<Link href="/sign-in" className="oz-action oz-return">',
     "Go to sign in",
     "onClick={onBack}",
   ]) {
@@ -201,28 +203,16 @@ test("auth CTAs inherit Button height while preserving width, states, and labels
   }
 });
 
-test("decorative plates and OTP/password compound control exceptions stay intact", () => {
-  const authShell = source("src/components/auth/auth-shell.tsx");
-  const brandPanel = source("src/components/auth/brand-panel.tsx");
-  const authCard = source("src/components/auth/auth-card.tsx");
+test("compact auth preserves the OTP and password controls beneath the decorative header", () => {
+  const stage = source("src/components/auth/stage.tsx");
+  const styles = source("src/components/auth/stage.css");
   const otp = source("src/components/code-input.tsx");
   const rails = source("src/components/auth/otp-rail.tsx");
   const password = source("src/components/password-input.tsx");
-  const forgotPlate = source("src/components/auth/plates/forgot-plate.tsx");
-  const signInPlate = source("src/components/auth/plates/sign-in-plate.tsx");
-
-  // The brand plate keeps its tone-inverted eyebrow, and the split stage keeps
-  // all three readings in the rotation (the task's own leads).
-  assert.match(
-    brandPanel,
-    /aria-hidden="true"[\s\S]*?uppercase tracking-\[0\.14em\] text-primary-foreground\/70/,
-  );
-  for (const plate of ["SignInPlateArt", "SignUpPlateArt", "ForgotPlateArt"]) {
-    assert.ok(authShell.includes(`<${plate} />`), `auth shell lost ${plate}`);
-  }
-  // The tilt surface stays decorative-only: its layers are hidden, the form is not.
-  assert.match(authCard, /aria-hidden="true"/);
-  assert.doesNotMatch(authCard, /aria-hidden="true"[^>]*>\s*\{children\}/);
+  assert.match(stage, /aria-hidden="true" className="oz-scenery"/);
+  assert.match(styles, /@container \(width < 700px\)/);
+  assert.match(styles, /clip-path: var\(--phone-clip\)/);
+  assert.match(styles, /\.oz-fields input \{\s*font-size: 16px/);
   // The auth rail is one native input under a rail — never six fields.
   assert.equal(rails.match(/<input/g)?.length, 1);
   assert.match(rails, /autoComplete="one-time-code"/);
@@ -230,10 +220,6 @@ test("decorative plates and OTP/password compound control exceptions stay intact
   assert.ok(otp.includes("@min-[22rem]:h-11"));
   assert.ok(password.includes("size-7"));
   assert.ok(password.includes("aria-pressed"));
-  assert.ok(forgotPlate.includes("tracking-[0.14em] text-primary-foreground/70"));
-  assert.ok(forgotPlate.includes("font-serif text-2xl"));
-  assert.ok(signInPlate.includes("text-[0.6875rem]"));
-  assert.ok(signInPlate.includes("tracking-[0.14em] text-primary-foreground/70"));
 });
 
 test("Task 5B consumers use readable typography tokens", () => {
