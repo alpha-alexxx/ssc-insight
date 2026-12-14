@@ -22,14 +22,16 @@ src/app/
 │   ├── history/  compare/  performance/  add/  ask/
 │   ├── storage/  error-log/  status/  trash/  settings/
 ├── s/[token]/                    # public share viewer (token-gated, noindex)
-├── sign-in/  sign-up/  forgot-password/   # public auth pages
+├── (auth)/                       # public authentication pages
+│   ├── layout.tsx                # persistent Orbit Zone shell
+│   ├── sign-in/  sign-up/  forgot-password/
 └── maintenance/                  # public, paints with the DB down
 ```
 
 Read the current page tree and [route inventory](revamp/route-parity-matrix.md) for counts.
 Do not preserve a fixed count after adding or removing a route.
 
-- `(workspace)` is a route group — the parentheses keep it out of URLs.
+- The `(workspace)` and `(auth)` route groups stay out of public URLs.
 - Route-private components live in a colocated `_<segment>/` folder (e.g.
   `dashboard/_dashboard/`), never in the shared tree.
 
@@ -48,12 +50,20 @@ Do not preserve a fixed count after adding or removing a route.
 The proxy uses `/sign-in` as `LOGIN_URL`; OAuth errors also return there.
 Signed-in visitors to the landing or auth pages redirect to `/dashboard`.
 
+Each public authentication page checks the session on the server. The shared
+`(auth)/layout.tsx` keeps `AuthShell` mounted between pages. The sign-in and
+registration links switch sides at the midpoint of the animation. Until the
+destination is ready, the shell shows its field skeleton. Browser history
+interrupts the animation and reduced motion uses ordinary link navigation.
+Each page supplies a loading boundary and an `AuthRouteError` with retry and a
+public home link. Password recovery keeps the `?email=` hand-off.
+
 ## Metadata
 
 - Root `layout.tsx` owns the template: `{ default: "SSC Insight · Mock tracker", template: "%s · SSC Insight" }`.
-- Every page exports static `metadata = { title: "…" }` that composes with the
-  template ("Dashboard · SSC Insight"). One `h1` per page, rendered by the page
-  itself — never by the chrome.
+- Workspace titles compose with the root template ("Dashboard · SSC Insight").
+  The three authentication pages use absolute Orbit Zone titles. The active
+  page or form step owns its single `h1`.
 - `/s/[token]` is the only dynamic-title page (`generateMetadata`, resolves the
   shared file's name) and the only page that sets `robots: { index: false, follow: false }`.
   `/maintenance` is also `noindex`.

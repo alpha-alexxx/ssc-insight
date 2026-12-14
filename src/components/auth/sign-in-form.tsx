@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { AccountLink } from "./auth-shell";
+import { useInteractionReducedMotion } from "@/components/ui-interaction-motion";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   authFailureCopy,
   EmailAuthError,
@@ -30,7 +31,8 @@ import { SuccessPanel } from "@/components/auth/success-panel";
 import { Afterglow, type AfterglowHandle } from "@/components/afterglow";
 import { useAfterglowColors } from "@/components/auth/afterglow-light";
 import { withAuthTimeout } from "@/components/auth/with-auth-timeout";
-import { EASE, DUR } from "@/lib/motion";
+import { StepHeading } from "./step-heading";
+import { PlainIcon } from "@/components/icon";
 
 /**
  * How long the success panel holds before the dashboard loads.
@@ -47,50 +49,11 @@ type SignInStep =
   | { step: "otp"; stage: "request" | "verify"; email: string }
   | { step: "totp"; email: string };
 
-/** A one-shot rise used by every step swap — the house 4px/enter fade. */
-function StepPanel({ children }: { children: React.ReactNode }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 4 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: DUR.enter, ease: EASE }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-/** The divider between the provider and the email path, composed from tokens. */
-function OrWithEmailSeparator() {
-  return (
-    <div className="flex items-center gap-3">
-      <span className="h-px flex-1 bg-border" />
-      <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-        or with email
-      </span>
-      <span className="h-px flex-1 bg-border" />
-    </div>
-  );
-}
-
-/** The task heading — one h1 per step, since only one step is ever mounted. */
-function StepHeading({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <header className="flex flex-col gap-2">
-      <h1 className="font-serif text-[1.75rem] font-medium leading-tight tracking-[-0.02em] text-foreground">
-        {title}
-      </h1>
-      <p className="text-sm leading-relaxed text-muted-foreground">{children}</p>
-    </header>
-  );
-}
-
 /**
  * The sign-in card's working part.
  *
  * Google, email + password, the emailed one-time code and the TOTP second step
- * all live on the adapted `auth-tilt-spotlight` surface; the two code steps use
+ * share this form. The two code steps use
  * the adapted `auth-flow-otp-verify` rail, which checks itself the moment the
  * sixth digit lands. Success plays Hairline's Afterglow over the card and then
  * replaces history with `/dashboard?welcome=1` — the workspace toasts once off
@@ -102,7 +65,7 @@ function StepHeading({ title, children }: { title: string; children: React.React
  */
 export function SignInForm() {
   const router = useRouter();
-  const reduced = useReducedMotion();
+  const reduced = useInteractionReducedMotion();
   // The Afterglow handle is state, not a ref: the submit handlers are
   // closures React compiles, and reading a ref inside one is exactly what
   // the refs rule forbids. A callback ref keeps the handle in render state.
@@ -142,6 +105,13 @@ export function SignInForm() {
     setCodeHint(undefined);
   }
 
+  const [returnFocus, setReturnFocus] = useState(false);
+  function backToCredentials() {
+    leaveCodeStep();
+    setReturnFocus(true);
+    setStep({ step: "credentials" });
+  }
+
   const stepKey = done
     ? "done"
     : step.step === "credentials"
@@ -151,101 +121,77 @@ export function SignInForm() {
         : `otp-${step.stage}`;
 
   return (
-    <Afterglow ref={setGlow} colors={colors} className="flex w-full flex-1 flex-col">
-      <div className="flex w-full flex-1 flex-col justify-center gap-6 rounded-[16px] p-5 sm:p-9">
+    <Afterglow ref={setGlow} colors={colors} className="w-full">
+      <div className="oz-content">
         {done ? (
           <SuccessPanel
             title="You're in"
             description={<>Signed in as {done.email}. Opening your dashboard…</>}
-            footnote="Keep this tab open — a slow connection at sign-in is not a failure."
           />
         ) : (
-          <AnimatePresence mode="wait" initial={false}>
-            <StepPanel key={stepKey}>
-              {step.step === "credentials" ? (
-                <div className="flex flex-col gap-6">
-                  <StepHeading title="Welcome back">
-                    Sign in to your private mock tracker.
-                  </StepHeading>
+          <div className="oz-step" key={stepKey}>
+            {step.step === "credentials" ? (
+              <div className="oz-form">
+                <StepHeading title="Sign in">Sign in to open your workspace.</StepHeading>
 
-                  <div className="flex flex-col gap-5">
-                    <GoogleSignInButton
-                      label="Sign in with Google"
-                      className="w-full justify-center"
-                    />
+                <SignInCredentialsForm
+                  returnFocus={returnFocus}
+                  onDone={succeed}
+                  onTwoFactor={(email) => {
+                    leaveCodeStep();
+                    setStep({ step: "totp", email });
+                  }}
+                  onOtp={(email) => {
+                    leaveCodeStep();
+                    setStep({ step: "otp", stage: "request", email });
+                  }}
+                />
 
-                    <OrWithEmailSeparator />
-                    <SignInCredentialsForm
-                      onDone={succeed}
-                      onTwoFactor={(email) => {
-                        leaveCodeStep();
-                        setStep({ step: "totp", email });
-                      }}
-                      onOtp={(email) => {
-                        leaveCodeStep();
-                        setStep({ step: "otp", stage: "request", email });
-                      }}
-                    />
-
-                    <p className="text-center text-[13px] leading-relaxed text-muted-foreground">
-                      New here?{" "}
-                      <Link
-                        href="/sign-up"
-                        className="font-medium text-primary underline underline-offset-4 hover:text-primary/80"
-                      >
-                        Create an account
-                      </Link>
-                    </p>
-                  </div>
+                <div className="oz-switch">
+                  New to Orbit Zone? <AccountLink href="/sign-up">Create an account</AccountLink>
                 </div>
-              ) : null}
+              </div>
+            ) : null}
 
-              {step.step === "otp" ? (
-                <OtpStep
-                  mode={step}
-                  code={code}
-                  setCode={setCode}
-                  status={codeStatus}
-                  error={codeError}
-                  hint={codeHint}
-                  onStatus={setCodeStatus}
-                  onError={(message) => setCodeError(message)}
-                  onHint={setCodeHint}
-                  onDone={succeed}
-                  onRequested={(email) => setStep({ step: "otp", stage: "verify", email })}
-                  onRestart={() => {
-                    leaveCodeStep();
-                    setStep({
-                      step: "otp",
-                      stage: "request",
-                      email: step.email,
-                    });
-                  }}
-                  onBackToCredentials={() => {
-                    leaveCodeStep();
-                    setStep({ step: "credentials" });
-                  }}
-                />
-              ) : null}
+            {step.step === "otp" ? (
+              <OtpStep
+                mode={step}
+                code={code}
+                setCode={setCode}
+                status={codeStatus}
+                error={codeError}
+                hint={codeHint}
+                onStatus={setCodeStatus}
+                onError={(message) => setCodeError(message)}
+                onHint={setCodeHint}
+                onDone={succeed}
+                onRequested={(email) => setStep({ step: "otp", stage: "verify", email })}
+                onRestart={() => {
+                  leaveCodeStep();
+                  setStep({
+                    step: "otp",
+                    stage: "request",
+                    email: step.email,
+                  });
+                }}
+                onBackToCredentials={backToCredentials}
+              />
+            ) : null}
 
-              {step.step === "totp" ? (
-                <TotpStep
-                  email={step.email}
-                  code={code}
-                  setCode={setCode}
-                  status={codeStatus}
-                  error={codeError}
-                  onStatus={setCodeStatus}
-                  onError={(message) => setCodeError(message)}
-                  onDone={succeed}
-                  onBackToCredentials={() => {
-                    leaveCodeStep();
-                    setStep({ step: "credentials" });
-                  }}
-                />
-              ) : null}
-            </StepPanel>
-          </AnimatePresence>
+            {step.step === "totp" ? (
+              <TotpStep
+                email={step.email}
+                code={code}
+                setCode={setCode}
+                status={codeStatus}
+                error={codeError}
+                onStatus={setCodeStatus}
+                onError={(message) => setCodeError(message)}
+                onDone={succeed}
+                onBackToCredentials={backToCredentials}
+              />
+            ) : null}
+          </div>
         )}
       </div>
     </Afterglow>
@@ -255,10 +201,12 @@ export function SignInForm() {
 /* ------------------------------------------------------- credentials form */
 
 function SignInCredentialsForm({
+  returnFocus,
   onDone,
   onTwoFactor,
   onOtp,
 }: {
+  returnFocus: boolean;
   onDone: (email: string) => void;
   onTwoFactor: (email: string) => void;
   onOtp: (email: string) => void;
@@ -269,15 +217,19 @@ function SignInCredentialsForm({
     defaultValues: { email: "", password: "" },
   });
 
+  const email = useWatch({ control: form.control, name: "email" });
   return (
     <form
-      className="flex flex-col gap-4"
+      className="oz-fields"
       onSubmit={form.handleSubmit(async (values) => {
         setFormError("");
         try {
           const outcome = await withAuthTimeout(signInEmail(values));
           if (outcome.status === "two-factor-required") onTwoFactor(values.email);
-          else onDone(values.email);
+          else {
+            form.resetField("password");
+            onDone(values.email);
+          }
         } catch (error) {
           setFormError(
             error instanceof EmailAuthError
@@ -287,31 +239,24 @@ function SignInCredentialsForm({
         }
       })}
     >
+      <GoogleSignInButton label="Continue with Google" className="w-full" />
+      <div className="oz-divider">or with email</div>
       <Input
         id="signin-email"
+        autoFocus={returnFocus}
         type="email"
         autoComplete="email"
         placeholder="you@example.com"
-        label="Email"
+        label="Email address"
+        leading={<PlainIcon name="mail" />}
         error={form.formState.errors.email?.message}
         {...form.register("email")}
       />
-      {/* The password label row carries the emailed-code affordance on its
-          right end (the Input has no aside slot, so the row is composed). */}
-      <div className="flex items-baseline justify-between gap-3 px-3 pb-1.5">
-        <label htmlFor="signin-password" className="text-[13px] font-medium text-foreground">
-          Password
-        </label>
-        <button
-          type="button"
-          className="cursor-pointer text-[12px] font-medium text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
-          onClick={() => onOtp(form.getValues("email"))}
-        >
-          Email a code instead
-        </button>
-      </div>
       <PasswordInput
+        leading={<PlainIcon name="lock" />}
         id="signin-password"
+        label="Password"
+        placeholder="Enter your password"
         autoComplete="current-password"
         error={form.formState.errors.password?.message}
         {...form.register("password")}
@@ -323,16 +268,18 @@ function SignInCredentialsForm({
         disabled={form.formState.isSubmitting}
         loading={form.formState.isSubmitting}
         statusLabels={{ pending: "Signing in…" }}
-        className="w-full justify-center"
+        className="oz-action"
       >
         Sign in
       </Button>
-      <Link
-        href={forgotHref(form.getValues("email"))}
-        className="text-left text-xs font-medium text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
-      >
-        Forgot password?
-      </Link>
+      <div className="oz-secondary">
+        <button type="button" className="oz-link" onClick={() => onOtp(form.getValues("email"))}>
+          <PlainIcon name="mail" size={14} /> Email a code instead
+        </button>
+        <Link href={forgotHref(email)} prefetch={false} className="oz-link">
+          Forgot password?
+        </Link>
+      </div>
     </form>
   );
 }
@@ -381,12 +328,12 @@ function OtpStep({
   });
   if (mode.stage === "request") {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="oz-form">
         <StepHeading title="Sign in with a code">
-          We email a 6-digit code — no password needed.
+          We’ll email you a six-digit sign-in code.
         </StepHeading>
         <form
-          className="flex flex-col gap-4"
+          className="oz-fields"
           onSubmit={requestForm.handleSubmit(async (values) => {
             onError("");
             onStatus("idle");
@@ -407,7 +354,8 @@ function OtpStep({
             type="email"
             autoComplete="email"
             placeholder="you@example.com"
-            label="Email"
+            label="Email address"
+            leading={<PlainIcon name="mail" />}
             autoFocus
             error={requestForm.formState.errors.email?.message}
             {...requestForm.register("email")}
@@ -419,15 +367,11 @@ function OtpStep({
             disabled={requestForm.formState.isSubmitting}
             loading={requestForm.formState.isSubmitting}
             statusLabels={{ pending: "Sending…" }}
-            className="w-full justify-center"
+            className="oz-action"
           >
             Email me the code
           </Button>
-          <button
-            type="button"
-            onClick={onBackToCredentials}
-            className="text-left text-xs font-medium text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
-          >
+          <button type="button" onClick={onBackToCredentials} className="oz-link text-sm">
             Back to sign in
           </button>
         </form>
@@ -460,52 +404,50 @@ function OtpStep({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="oz-form">
       <StepHeading title="Check your email">
         A 6-digit code is on its way to{" "}
         <span className="break-words font-medium text-foreground">{mode.email}</span>.
       </StepHeading>
 
-      <OtpRail
-        channel="email"
-        value={code}
-        onValueChange={(next) => {
-          setCode(next);
-          if (status === "error") onStatus("idle");
-        }}
-        onComplete={verify}
-        status={status}
-        error={error}
-        hint={hint}
-        resend={{ seconds: 30, onResend: resend }}
-        onBack={onRestart}
-        backLabel="Use a different email"
-        autoFocus
-      />
+      <div className="oz-fields">
+        <OtpRail
+          channel="email"
+          value={code}
+          onValueChange={(next) => {
+            setCode(next);
+            if (status === "error") onStatus("idle");
+          }}
+          onComplete={verify}
+          status={status}
+          error={error}
+          hint={hint}
+          resend={{ seconds: 30, onResend: resend }}
+          onBack={onRestart}
+          backLabel="Use a different email"
+          autoFocus
+        />
 
-      <Button
-        type="button"
-        size="lg"
-        disabled={code.length !== 6 || status === "verifying"}
-        loading={status === "verifying"}
-        statusLabels={{ pending: "Verifying…" }}
-        onClick={() => void verify(code)}
-        className="w-full justify-center"
-      >
-        Verify and sign in
-      </Button>
-      {/* Kept as an explicit control for keyboard users; the rail also
+        <Button
+          type="button"
+          size="lg"
+          disabled={code.length !== 6 || status === "verifying"}
+          loading={status === "verifying"}
+          statusLabels={{ pending: "Verifying…" }}
+          onClick={() => void verify(code)}
+          className="oz-action"
+        >
+          Verify and sign in
+        </Button>
+        {/* Kept as an explicit control for keyboard users; the rail also
           checks itself the moment the sixth digit lands. */}
-      <span className="sr-only" aria-live="polite">
-        {status === "verifying" ? "Verifying the code" : ""}
-      </span>
-      <button
-        type="button"
-        onClick={onBackToCredentials}
-        className="text-left text-xs font-medium text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
-      >
-        Back to sign in
-      </button>
+        <span className="sr-only" aria-live="polite">
+          {status === "verifying" ? "Verifying the code" : ""}
+        </span>
+        <button type="button" onClick={onBackToCredentials} className="oz-link text-sm">
+          Back to sign in
+        </button>
+      </div>
     </div>
   );
 }
@@ -552,7 +494,7 @@ function TotpStep({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="oz-form">
       <StepHeading title="Two-factor check">
         Enter the 6-digit code from your authenticator app
         {email ? (
@@ -564,40 +506,38 @@ function TotpStep({
         .
       </StepHeading>
 
-      <OtpRail
-        channel="authenticator"
-        value={code}
-        onValueChange={(next) => {
-          setCode(next);
-          if (status === "error") onStatus("idle");
-        }}
-        onComplete={verify}
-        status={status}
-        error={error}
-        resend={null}
-        onBack={onBackToCredentials}
-        backLabel="Use password instead"
-        autoFocus
-      />
+      <div className="oz-fields">
+        <OtpRail
+          channel="authenticator"
+          value={code}
+          onValueChange={(next) => {
+            setCode(next);
+            if (status === "error") onStatus("idle");
+          }}
+          onComplete={verify}
+          status={status}
+          error={error}
+          resend={null}
+          onBack={onBackToCredentials}
+          backLabel="Use password instead"
+          autoFocus
+        />
 
-      <Button
-        type="button"
-        size="lg"
-        disabled={code.length !== 6 || status === "verifying"}
-        loading={status === "verifying"}
-        statusLabels={{ pending: "Verifying…" }}
-        onClick={() => void verify(code)}
-        className="w-full justify-center"
-      >
-        Verify and sign in
-      </Button>
-      <button
-        type="button"
-        onClick={onBackToCredentials}
-        className="text-left text-xs font-medium text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
-      >
-        Back to sign in
-      </button>
+        <Button
+          type="button"
+          size="lg"
+          disabled={code.length !== 6 || status === "verifying"}
+          loading={status === "verifying"}
+          statusLabels={{ pending: "Verifying…" }}
+          onClick={() => void verify(code)}
+          className="oz-action"
+        >
+          Verify and sign in
+        </Button>
+        <button type="button" onClick={onBackToCredentials} className="oz-link text-sm">
+          Back to sign in
+        </button>
+      </div>
     </div>
   );
 }

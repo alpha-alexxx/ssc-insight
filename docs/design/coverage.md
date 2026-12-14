@@ -1,5 +1,15 @@
 # Design coverage
 
+## Orbit Zone authentication — 14 December 2026
+
+The user reviewed browser prototype R1 and explicitly selected **Desktop** for wide screens and **A · Compact** for phones. Both are integrated in `src/app/(auth)/layout.tsx` with the shared [auth components](../../src/components/auth/). The landing and workspace keep their existing branding. Vertical B and Minimal C remain comparison options in the prototype only.
+
+Run `node tools/orbit-auth/build.mjs` to regenerate the standalone review at `output/orbit-auth/index.html`. The review uses synthetic data, blocks network requests and imports no live authentication client. It shares the artwork, controls, curves and motion timing with the integrated pages. The supplied Orbis clip informed the curved expansion, full cover and mirrored reveal. Compact A keeps that movement inside the header.
+
+Local production Chromium checks covered `/sign-in`, `/sign-up` and `/forgot-password` at 13 widths from 320 to 1536 CSS pixels, with no horizontal overflow. Checks at 375 and 1280 covered all six palettes in light and dark modes. The lowest sampled contrast for primary action text was 6.17 to 1. The review files include `desktop.png`, `create-account.png` and `compact.png` in the same output folder.
+
+Browser checks covered keyboard order, focus restoration, password visibility, OTP paste, reduced motion, interrupted transitions, resize, Back and Forward, and a delayed route response. Simulated responses exercised Google failure, password and email code sign-in, authenticator verification, registration, reset errors, success and dashboard navigation. Live OAuth, email delivery and account changes remain unverified.
+
 ## Workspace appearance and Blue landing — 14 December 2026
 
 The user selected all three workspace options from the synthetic browser comparison (A Current, B Subtle, C Expressive) and specified a fixed Blue gradient for the public landing. The implementation uses Flat as the workspace default and Subtle for the landing. See [Workspace appearance](../../DESIGN.md#workspace-appearance).
