@@ -1,4 +1,6 @@
 import { useId, type CSSProperties, type ReactNode } from "react";
+import { Button } from "@/components/button";
+import { PlainIcon } from "@/components/icon";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { OrbitArt, OrbitLogo, Sky } from "./orbit-art";
 import { curve, type Layout, type Task } from "./transition";
@@ -15,6 +17,7 @@ export function Stage({
   logo = <OrbitLogo />,
   children,
   dark,
+  onBack,
   toggleTheme,
   reduced,
   busy,
@@ -24,6 +27,7 @@ export function Stage({
   logo?: ReactNode;
   children: ReactNode;
   dark: boolean;
+  onBack: () => void;
   toggleTheme: (theme: "light" | "dark" | "system") => void;
   reduced: boolean;
   busy: boolean;
@@ -71,6 +75,17 @@ export function Stage({
           </div>
         </>
       )}
+      <Button
+        className="oz-back"
+        size="icon"
+        variant="secondary"
+        type="button"
+        aria-label="Back"
+        disabled={busy}
+        onClick={onBack}
+      >
+        <PlainIcon name="arrowLeft" size={18} />
+      </Button>
       <div className="oz-brand" inert={busy}>
         {logo}
 

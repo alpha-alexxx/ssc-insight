@@ -62,6 +62,10 @@ tool-results/
 # harness-synced assistant content — installs are recorded in skills-lock.json
 bun.lock
 /skills
+/output
+/mockup-ideas
+/Development Docs
+/tools
 
 # husky internals (hook files themselves are committed)
 .husky/_/

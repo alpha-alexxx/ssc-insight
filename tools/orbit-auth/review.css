@@ -99,6 +99,7 @@
   outline-offset: 2px;
 }
 .review-canvas {
+  --page-inset: 72px;
   flex: 1;
   display: flex;
   align-items: center;
@@ -119,6 +120,12 @@
   font-size: 13px;
   color: var(--muted-foreground);
   padding: 0 18px 19px;
+}
+.review[data-clean="true"] .review-note {
+  position: fixed;
+  bottom: 4px;
+  right: 4px;
+  padding: 0;
 }
 @media (max-width: 1100px) {
   .review-bar {

@@ -88,6 +88,19 @@ export function AuthShell({ children }: { children: ReactNode }) {
     return () => observer.disconnect();
   }, [busy, route]);
 
+  function goBack() {
+    // history.length includes forward entries. Navigation only sees same-origin pages.
+    const { navigation } = window as Window & {
+      navigation?: { canGoBack: boolean; entries(): unknown[] };
+    };
+    const hasPrevious =
+      navigation && navigation.entries().length === window.history.length
+        ? navigation.canGoBack
+        : window.history.length > 1;
+    if (hasPrevious) router.back();
+    else router.replace("/");
+  }
+
   function navigate(href: Destination) {
     if (active.current) return;
     const card = frame.current?.querySelector<HTMLElement>(".oz-card");
@@ -115,6 +128,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <div ref={frame} className="oz-frame">
         <Stage
           task={task}
+          onBack={goBack}
           busy={busy}
           reduced={reduced}
           dark={resolvedTheme === "dark"}

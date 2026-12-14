@@ -55,6 +55,11 @@ Each public authentication page checks the session on the server. The shared
 registration links switch sides at the midpoint of the animation. Until the
 destination is ready, the shell shows its field skeleton. Browser history
 interrupts the animation and reduced motion uses ordinary link navigation.
+The top-left Back button uses `router.back()` for page navigation. With no
+previous entry it uses `router.replace("/")` to return home. The shell checks
+the Navigation API when it can see the full history. Otherwise it falls back
+to the tab's history length. Verification and recovery keep their own
+controls for returning to an earlier form step.
 Each page supplies a loading boundary and an `AuthRouteError` with retry and a
 public home link. Password recovery keeps the `?email=` hand-off.
 
