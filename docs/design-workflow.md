@@ -34,6 +34,8 @@ The user approved `mockup-ideas/storage-ui/image.png` as the direction for `/sto
 
 The user selected Desktop and Compact A from the standalone R1 browser review. Approval covers the three public authentication pages. See the [review and browser evidence](design/coverage.md#orbit-zone-authentication--14-december-2026).
 
+On 15 December 2026 the user approved the [R2 desktop and phone screens](design/coverage.md#orbit-zone-authentication--15-december-2026) for integration, including window fit and the two corner controls.
+
 ## Shared constraints
 
 - Copy, spacing, colors, controls, and loading states are visible changes and follow this approval process.

@@ -12,7 +12,7 @@ import { useInteractionReducedMotion } from "@/components/ui-interaction-motion"
 import { SampleForm, screens, type Navigate } from "./sample-forms";
 import { Stage } from "@/components/auth/stage";
 import { switchesSides, taskOf, type Screen } from "./screens";
-import type { Layout } from "@/components/auth/transition";
+import type { Layout, Task } from "@/components/auth/transition";
 
 const layouts = [
   { value: "desktop", label: "Desktop" },
@@ -33,6 +33,7 @@ function Review() {
   const reduced = quiet || system;
   const [clean, setClean] = useState(false);
   const [screen, setScreen] = useState<Screen>("sign-in");
+  const previousPages = useRef<Task[]>([]);
   const [email, setEmail] = useState("");
   const [resetCode, setResetCode] = useState("123456");
   const [busy, setBusy] = useState(false);
@@ -79,8 +80,15 @@ function Review() {
       target.scrollIntoView({ block: "center" });
   }
 
-  function change(to: Screen, address?: string, code?: string, fromForm = false) {
+  function change(
+    to: Screen,
+    address?: string,
+    code?: string,
+    source: "controls" | "form" | "back" = "controls",
+  ) {
     if (active.current) return;
+    // Keep page navigation inside the offline preview, separate from local form steps.
+    if (source !== "back" && taskOf(to) !== task) previousPages.current.push(task);
     if (successScreens.includes(screen)) setGlowKey((previous) => previous + 1);
     const card = frame.current!.querySelector<HTMLElement>(".oz-card")!;
     const swap = () => {
@@ -92,7 +100,7 @@ function Review() {
       setResetCode(code ?? "123456");
     };
     const focus = () => {
-      if (fromForm) requestAnimationFrame(focusStep);
+      if (source !== "controls") requestAnimationFrame(focusStep);
     };
     if (reduced || to === screen) {
       swap();
@@ -119,7 +127,13 @@ function Review() {
       focus();
     });
   }
-  const go: Navigate = (to, address, code) => change(to, address, code, true);
+  const go: Navigate = (to, address, code) => change(to, address, code, "form");
+  function back() {
+    const previous = previousPages.current.pop();
+    if (previous) change(previous, undefined, undefined, "back");
+    else if (clean) setClean(false);
+    else document.querySelector<HTMLSelectElement>(".screen-select select")?.focus();
+  }
   const toggle = () => change(screen === "sign-in" ? "sign-up" : "sign-in");
   return (
     <MotionConfig reducedMotion={reduced ? "always" : "never"}>
@@ -199,13 +213,18 @@ function Review() {
             </div>
           </section>
         )}
-        <div className="review-canvas">
-          <div className="review-frame" data-preview={layout} ref={frame}>
+        <div className={clean ? "oz-page" : "review-canvas"}>
+          <div
+            className={clean && layout === "desktop" ? "oz-frame" : "review-frame"}
+            data-preview={layout}
+            ref={frame}
+          >
             <Stage
               layout={layout}
               task={task}
               busy={busy}
               dark={dark}
+              onBack={back}
               toggleTheme={() => setDark(!dark)}
               reduced={reduced}
             >
@@ -226,13 +245,13 @@ function Review() {
         <footer className="review-note">
           {clean ? (
             <Button
-              size="sm"
+              size="icon"
               variant="secondary"
+              aria-label="Show preview controls"
+              title="Show preview controls"
               icon={<PlainIcon name="minimize" size={14} />}
               onClick={() => setClean(false)}
-            >
-              Show preview controls
-            </Button>
+            />
           ) : (
             <>
               Interactive preview · Use sample details only. No email is sent and no account is

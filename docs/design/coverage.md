@@ -21,6 +21,16 @@ R2 checks cover individual 44px targets at 1,441 positions around a complete orb
 
 Chromium covered all three layouts at 320, 390, 430, 768, 1024, 1440 and 1920 CSS pixels. At 390 and 1440 the checks captured both hero themes, the player, feature cards, interactive sample, closing action and footer. Primary signup text cleared 4.5 to 1 in both themes. A touch simulation at 390 × 844 checked menu navigation and control spacing with 47px top and 34px bottom safe areas. Checks also exercised keyboard navigation, menu dismissal, the account dialog, scroll reversal, device selection across resize, pause and replay, offscreen pausing, invalid media recovery, sample tasks and results, FAQ, reduced motion, SVG fallback and a sandboxed iframe. Physical phones and Safari remain unverified.
 
+## Orbit Zone authentication — 15 December 2026
+
+The user approved the R2 desktop and Compact A phone screens in the offline review before integration. The approved captures are `preview-registration.png` and `preview-phone.png` under `output/orbit-auth/fit/`. Hide preview controls to compare the full window with the app. [AuthShell](../../src/components/auth/auth-shell.tsx) handles page navigation and [Stage](../../src/components/auth/stage.tsx) keeps Back and the theme toggle in opposite corners across all three routes.
+
+In a local production build, Chromium measured zero extra scroll on each standard form at 1024×600, 1280×660, 1366×768 and 1440×900. The 78 layout checks covered widths from 320 to 1920px. Keyboard and theme checks covered visible focus, light and dark modes, reduced motion, short windows and expanded field errors. Both compact corner targets measured 44px. Integrated examples in the same folder include `sign-in.png`, `create-account.png`, `reset-dark.png` and `compact.png`.
+
+Back returned to the landing page and between auth routes. Direct entry returned home, including after navigating back to the first entry with a page still in Forward history. Local verification and reset controls were checked separately with simulated responses. No live sign-in, email or account changes were required.
+
+To repeat the layout and navigation checks, start a local signed-out build and run `node scripts/verify-auth-layout.mjs 3000 /usr/bin/chromium` with the server port and Chromium executable for your machine.
+
 ## Orbit Zone authentication — 14 December 2026
 
 The user reviewed browser prototype R1 and explicitly selected **Desktop** for wide screens and **A · Compact** for phones. Both are integrated in `src/app/(auth)/layout.tsx` with the shared [auth components](../../src/components/auth/). The landing and workspace keep their existing branding. Vertical B and Minimal C remain comparison options in the prototype only.

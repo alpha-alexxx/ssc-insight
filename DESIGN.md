@@ -279,8 +279,10 @@ Do not restore an old global theme crossfade or `data-palette`/style axis becaus
 
 ### Auth and landing compositions
 
-The three public authentication pages share the [Orbit Zone R1 composition](docs/design/coverage.md#orbit-zone-authentication--14-december-2026).
+The three public authentication pages share the [Orbit Zone R2 composition](docs/design/coverage.md#orbit-zone-authentication--15-december-2026).
 At a container width of 700px or more, the curved brand panel sits on the left for sign-in and recovery and on the right for registration. Narrower cards use Compact A, a 112px header above the form.
+Back stays in the top-left corner and the theme toggle stays in the top-right, even when the panels swap sides. Compact A centers the wordmark between two 44px touch targets.
+Desktop spacing, heading size and artwork adapt to the available height. Standard forms fit at 600px and above. Shorter windows, zoom and validation messages can extend the page so every field remains reachable.
 The original vector wordmark stays still. The decorative planet, rings and satellite use the active palette. Poppins sets headings and Roboto sets controls and body copy.
 The two account links run a 700ms sweep. Content fades out by 140ms, the panel expands from 100 to 350ms, and the form changes sides under full cover. The curve settles by 600ms and the new content appears from 520 to 700ms. On phones the curve stays inside the header.
 Direct entry lasts 320ms. Verification and recovery steps use a local 160ms entrance. Reduced motion skips the animations and the success delay. Hairline Afterglow reveals the Orbit Zone symbol on success.

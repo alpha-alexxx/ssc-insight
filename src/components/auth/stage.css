@@ -1,4 +1,5 @@
 .oz-page {
+  --page-inset: clamp(10px, 8svh - 38px, 18px);
   background: linear-gradient(
     157deg,
     color-mix(in oklab, var(--primary) 8%, var(--background)),
@@ -8,7 +9,7 @@
   min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: 18px clamp(18px, 3vw, 56px);
+  padding: var(--page-inset) clamp(18px, 3vw, 56px);
 }
 .oz-frame {
   container-type: inline-size;
@@ -37,6 +38,9 @@
   margin-left: auto;
 }
 .oz-card {
+  --corner-top: clamp(14px, 8svh - 34px, 22px);
+  --corner-side: clamp(16px, 2cqw, 24px);
+  --corner-size: 36px;
   --control-height: 44px;
   --control-height-lg: 46px;
   --pearl: var(--background);
@@ -79,7 +83,6 @@
 .oz-scenery,
 .oz-sky,
 .oz-space,
-.oz-mode,
 .oz-brand {
   position: absolute;
 }
@@ -174,15 +177,27 @@
   color: var(--primary);
   margin: 0 auto 16px;
 }
+.oz-card .oz-back,
 .oz-mode {
-  top: 22px;
-  right: 24px;
-  z-index: 2;
+  position: absolute;
+  top: var(--corner-top);
+  z-index: var(--z-raised);
   opacity: var(--title-in);
 }
+.oz-card .oz-back {
+  left: var(--corner-side);
+}
+.oz-mode {
+  right: var(--corner-side);
+}
+.oz-card .oz-back,
 .oz-mode button {
+  width: var(--corner-size);
+  height: var(--corner-size);
+  border-radius: var(--radius-full);
   background: var(--card);
 }
+.oz-card .oz-back:hover,
 .oz-mode button:hover {
   background: var(--accent);
 }
@@ -192,28 +207,30 @@
 }
 @container (width >= 700px) {
   .oz-card {
-    min-height: clamp(672px, 61cqw, 714px);
+    --brand-inset: calc(var(--corner-side) + var(--corner-size) + 16px);
+    /* Leave room for the illustration, but let long forms grow the page. */
+    min-height: clamp(520px, 100svh - 2 * var(--page-inset), max(672px, 61cqw));
     grid-template-columns: 1fr 1fr;
   }
+  .oz-space {
+    width: min(57%, max(470px, 90svh));
+  }
   .oz-card .oz-brand {
-    top: 6.8%;
-    left: 5.7%;
-    width: 39%;
+    /* Align the 46px wordmark with the 36px corner controls. */
+    top: calc(var(--corner-top) - 5px);
+    left: var(--brand-inset);
+    width: calc(46% - var(--brand-inset));
   }
   .oz-card[data-side="right"] .oz-brand {
     left: auto;
-    right: 5.7%;
+    right: var(--brand-inset);
     text-align: right;
   }
   .oz-card[data-side="right"] .oz-logo {
     margin-left: auto;
   }
-  .oz-card[data-side="right"] .oz-mode {
-    right: auto;
-    left: 24px;
-  }
   .oz-greeting {
-    margin-top: clamp(53px, 6.8cqw, 82px);
+    margin-top: clamp(44px, 25svh - 110px, 8.4cqw);
   }
   .oz-greeting p {
     font: 600 clamp(28px, 3.83cqw, 46px)/1.15 var(--font-heading);
@@ -234,11 +251,23 @@
   }
   .oz-card .oz-task {
     width: min(77%, 370px);
-    margin: 50px auto;
+    margin: 22px auto;
     grid-column: 2;
   }
   .oz-card[data-side="right"] .oz-task {
     grid-column: 1;
+  }
+  .oz-card .oz-content {
+    display: flex;
+    min-height: 490px;
+    flex-direction: column;
+    justify-content: center;
+  }
+}
+@container (700px <= width <= 1000px) {
+  /* When the column reaches a corner button, start beneath its focus ring. */
+  .oz-card .oz-task {
+    margin-block: calc(var(--corner-top) + var(--corner-size) + 8px) 12px;
   }
 }
 .oz-heading {
@@ -373,14 +402,36 @@
 .oz-card[data-task="sign-up"] .oz-switch {
   margin-top: 14px;
 }
+@media (height < 680px) {
+  @container (width >= 700px) {
+    .oz-heading h1 {
+      font-size: clamp(27px, 3cqw, 30px);
+    }
+    .oz-heading p {
+      margin-top: 6px;
+    }
+    .oz-card[data-task="sign-up"] .oz-heading {
+      margin-bottom: 12px;
+    }
+    .oz-card[data-task="sign-up"] .oz-fields {
+      gap: 8px;
+    }
+    .oz-card[data-task="sign-up"] .oz-switch {
+      margin-top: 8px;
+    }
+  }
+}
 @container (width < 700px) {
   .oz-greeting {
     display: none;
   }
   .oz-card {
+    --corner-top: 16px;
+    --corner-side: 14px;
+    --corner-size: var(--tap-min);
     --top: 112px;
     grid-template-rows: var(--top) 1fr;
-    min-height: calc(var(--top) + 568px);
+    min-height: min(calc(var(--top) + 568px), 100svh - 24px);
     border-radius: 22px;
   }
   .oz-card .oz-task {
@@ -388,20 +439,14 @@
     width: 100%;
     padding: 18px clamp(16px, 6.5cqw, 28px) 24px;
   }
-  .oz-card .oz-mode {
-    top: 16px;
-    right: 14px;
-  }
-  .oz-card .oz-mode button {
-    width: 44px;
-    height: 44px;
-  }
   .oz-card .oz-brand {
-    top: 19px;
-    left: 19px;
+    top: 16px;
+    left: 50%;
+    translate: -50% 0;
   }
   .oz-card .oz-logo {
-    width: 134px;
+    width: min(134px, 100cqw - 140px);
+    height: var(--tap-min);
   }
   .oz-card .oz-sky {
     width: 100%;
@@ -423,7 +468,7 @@
     margin-top: 2px;
   }
   .oz-card[data-task="sign-up"] .oz-task {
-    padding-block: 16px;
+    padding-block: clamp(12px, 10svh - 56px, 16px);
   }
   .oz-card[data-task="sign-up"] .oz-fields > p {
     font-size: 12px;
@@ -462,11 +507,11 @@
     height: var(--top);
   }
   .oz-card .oz-space {
-    width: 149px;
+    width: 128px;
     left: auto;
-    right: 13%;
+    right: 8%;
     bottom: auto;
-    top: 33px;
+    top: 52px;
     scale: 1;
   }
   .oz-card .oz-space > circle:first-of-type {
@@ -485,25 +530,11 @@
   }
   .oz-card .oz-space {
     width: 116px;
-    top: 42px;
-    right: 11%;
+    top: 54px;
   }
 }
 .oz-content {
   display: flow-root;
-}
-@container (width >= 700px) {
-  .oz-card .oz-content {
-    display: flex;
-    min-height: 490px;
-    flex-direction: column;
-    justify-content: center;
-  }
-}
-@container (700px <= width <= 860px) {
-  .oz-card[data-task="sign-up"] .oz-task {
-    margin-block: 60px 40px;
-  }
 }
 .oz-return {
   display: inline-flex;
