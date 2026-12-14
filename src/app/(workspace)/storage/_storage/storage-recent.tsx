@@ -47,7 +47,7 @@ export function StorageRecent({ onViewAll, panel, ...props }: StorageRecentProps
           <button
             type="button"
             onClick={onViewAll}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-[12px] font-medium text-primary transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
           >
             View all
             <Icon name="arrowRight" size={11} />

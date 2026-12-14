@@ -4,7 +4,7 @@ import * as React from "react";
 import { Checkbox } from "@/components/checkbox";
 import { DropdownMenu } from "@/components/dropdown-menu";
 import { resolvePath } from "@/lib/storage/folders-core";
-import { longDate, istTimeLabel } from "@/lib/format";
+import { longDate, shortDate } from "@/lib/format";
 import Image from "next/image";
 import { Button } from "@/components/button";
 import { ContextMenu, type MenuEntry } from "@/components/context-menu";
@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { BUCKET_META, CLOUD_BUCKETS } from "@/lib/storage/kind-buckets";
 import {
   CLOUD_KIND_LABELS,
+  RECENT_FILE_LIMIT,
   formatBytes,
   type CloudFileView,
   type CloudFolderView,
@@ -534,9 +535,9 @@ export function CloudFileManager({
   const isRecent = presentation === "recent" || panel;
   const isGrid = isRecent || view === "grid";
   const gridClassName = panel
-    ? "grid grid-cols-1 gap-4"
+    ? "grid grid-cols-2 gap-2"
     : isRecent
-      ? "grid grid-cols-1 gap-2 @min-[300px]:grid-cols-2 @min-[680px]:grid-cols-4"
+      ? "grid grid-cols-[repeat(2,minmax(0,132px))] gap-2 @min-[352px]:grid-cols-[repeat(3,minmax(0,132px))] @min-[592px]:grid-cols-[repeat(5,minmax(0,132px))]"
       : storage
         ? "grid grid-cols-2 gap-3 @min-[520px]:grid-cols-3 @min-[740px]:grid-cols-4"
         : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4";
@@ -589,7 +590,7 @@ export function CloudFileManager({
         <div className="flex flex-wrap items-center gap-2">
           <label
             className={cn(
-              "flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-muted/60 px-2.5 text-muted-foreground ring-1 ring-inset ring-transparent focus-within:ring-ring/40",
+              "flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg bg-muted/60 px-2.5 text-muted-foreground ring-1 ring-inset ring-input focus-within:ring-ring",
               FOCUS,
             )}
           >
@@ -629,7 +630,7 @@ export function CloudFileManager({
                   className={cn(
                     "h-8 cursor-pointer rounded-md px-2.5 text-[12px] font-medium transition-colors",
                     source === option.id
-                      ? "bg-background text-foreground shadow-sm"
+                      ? "bg-primary text-primary-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground",
                     FOCUS,
                   )}
@@ -705,7 +706,7 @@ export function CloudFileManager({
                 className={cn(
                   "grid size-8 cursor-pointer place-items-center rounded-md transition-colors",
                   view === option
-                    ? "bg-background text-foreground shadow-sm"
+                    ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
                   FOCUS,
                 )}
@@ -748,7 +749,7 @@ export function CloudFileManager({
       {!isRecent && showUsage && usage ? (
         <div className="flex items-center gap-3 text-[11.5px] text-muted-foreground">
           <div
-            className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-foreground/10"
+            className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-border"
             role="meter"
             aria-valuemin={0}
             aria-valuemax={100}
@@ -758,14 +759,14 @@ export function CloudFileManager({
             <div
               className={cn(
                 "h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none",
-                pct > 0.9 ? "bg-destructive" : "bg-primary",
+                pct > 0.9 ? "bg-destructive" : "tonal-track bg-primary",
               )}
               style={{ width: `${Math.max(pct * 100, usage.usedBytes ? 1.5 : 0)}%` }}
             />
           </div>
           <span className="shrink-0 tabular-nums">
             {formatBytes(usage.usedBytes)} of {formatBytes(usage.quotaBytes)}
-            <span className="text-muted-foreground/70">
+            <span className="text-muted-foreground">
               {" · "}
               {usage.usedFiles}/{usage.quotaFiles} files
             </span>
@@ -781,7 +782,12 @@ export function CloudFileManager({
             !isRecent && "border-b border-border/60 pb-1.5",
           )}
         >
-          <h2 className="min-w-0 text-sm font-medium text-foreground">
+          <h2
+            className={cn(
+              "min-w-0 text-sm font-medium text-foreground",
+              presentation === "recent" && "max-md:sr-only",
+            )}
+          >
             {filesLabel}
             <span
               className={
@@ -832,7 +838,7 @@ export function CloudFileManager({
 
         {loading ? (
           <div className={gridClassName}>
-            {Array.from({ length: isRecent ? 6 : 8 }, (_, index) => (
+            {Array.from({ length: isRecent ? RECENT_FILE_LIMIT : 8 }, (_, index) => (
               <Skeleton key={index} shape="block" height={160} />
             ))}
           </div>
@@ -842,7 +848,7 @@ export function CloudFileManager({
           </p>
         ) : files.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-xl bg-muted/40 px-6 py-10 text-center">
-            <Icon name="cloud" size={22} className="text-muted-foreground/70" />
+            <Icon name="cloud" size={22} className="text-primary" />
             <p className="text-[13.5px] font-medium text-foreground">
               {filtered ? "No files match that" : "Nothing stored yet"}
             </p>
@@ -877,59 +883,59 @@ export function CloudFileManager({
                     {...fileDrag(file)}
                     data-file-id={file.id}
                     className={cn(
-                      "relative flex min-w-0 items-center gap-1 rounded-xl",
-                      !panel && "border border-border/80 bg-card p-2 shadow-2xs",
-                      selectedSet.has(file.id) && "ring-1 ring-inset ring-ring",
+                      "relative aspect-square min-w-0 rounded-xl border border-border/80 bg-card text-card-foreground shadow-2xs transition-colors hover:border-primary/35 hover:bg-accent",
+                      selectedSet.has(file.id) &&
+                        "bg-primary/10 ring-1 ring-inset ring-ring hover:bg-primary/15",
                     )}
                   >
                     <button
                       type="button"
-                      title={file.name}
+                      title={
+                        file.name +
+                        " · " +
+                        longDate(file.createdAt) +
+                        " · " +
+                        formatBytes(file.byteSize)
+                      }
                       onClick={() => (selected.length ? toggle(file.id) : onOpen?.(file))}
                       className={cn(
-                        "flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg text-left",
+                        "flex size-full min-w-0 cursor-pointer flex-col items-start justify-between rounded-xl p-2.5 text-left",
                         FOCUS,
                       )}
                     >
                       <KindGlyph
                         file={file}
-                        glyphSize={panel ? 20 : 16}
-                        showExtension={panel}
-                        className={
-                          panel
-                            ? "size-12 shrink-0 content-center rounded-lg"
-                            : "size-9 shrink-0 rounded-lg"
-                        }
+                        glyphSize={18}
+                        showExtension={false}
+                        className="size-9 shrink-0 rounded-lg"
                       />
-                      <span className="min-w-0 flex-1 space-y-0.5">
-                        <span className="block truncate text-[12.5px] font-medium">
+                      <span className="w-full min-w-0">
+                        <span className="line-clamp-2 text-xs leading-4 font-medium [overflow-wrap:anywhere]">
                           {file.name}
                         </span>
-                        {panel && (
-                          <span className="block text-xs text-muted-foreground">
-                            {formatBytes(file.byteSize)}
-                          </span>
-                        )}
-                        <span className="block truncate text-[11.5px] text-muted-foreground">
-                          {longDate(file.createdAt)}
-                          {panel && " · " + istTimeLabel(file.createdAt)}
-                        </span>
-                        {file.hoursLeft !== null && (
-                          <span className="block text-[11px] text-warning">
+                        {file.hoursLeft !== null ? (
+                          <span className="block text-[11px] leading-4 text-[color-mix(in_oklab,var(--warning)_50%,var(--foreground))]">
                             Deletes in {file.hoursLeft}h
+                          </span>
+                        ) : (
+                          <span className="block truncate text-[11px] leading-4 text-muted-foreground">
+                            {shortDate(file.createdAt)}
+                            {panel && " · " + formatBytes(file.byteSize)}
                           </span>
                         )}
                       </span>
                     </button>
-                    {selected.length > 0 ? (
-                      <Checkbox
-                        aria-label={"Select " + file.name}
-                        checked={selectedSet.has(file.id)}
-                        onCheckedChange={() => toggle(file.id)}
-                      />
-                    ) : (
-                      actions(file)
-                    )}
+                    <div className="absolute top-1 right-1 grid size-8 place-items-center">
+                      {selected.length > 0 ? (
+                        <Checkbox
+                          aria-label={"Select " + file.name}
+                          checked={selectedSet.has(file.id)}
+                          onCheckedChange={() => toggle(file.id)}
+                        />
+                      ) : (
+                        actions(file)
+                      )}
+                    </div>
                   </div>
                 ) : (
                   <FileCard
@@ -964,7 +970,7 @@ export function CloudFileManager({
             aria-label={filesLabel}
             className={
               storage
-                ? "min-w-0 rounded-xl border border-border/80 bg-card p-2 shadow-2xs"
+                ? "min-w-0 rounded-xl border border-border/80 bg-card text-card-foreground p-2 shadow-2xs"
                 : "min-w-0"
             }
           >
@@ -974,7 +980,7 @@ export function CloudFileManager({
                 className={cn(
                   rowGrid,
                   storage
-                    ? "rounded-lg border border-border/70 bg-foreground/[0.025] py-2 text-left text-xs text-muted-foreground"
+                    ? "rounded-lg border border-border/70 bg-muted py-2 text-left text-xs text-muted-foreground"
                     : "sticky top-0 z-[1] border-b border-border/60 bg-background py-1.5 text-left text-[11px] font-medium text-muted-foreground",
                 )}
               >
@@ -1043,7 +1049,7 @@ export function CloudFileManager({
                     onKeyDown={(event) => itemKeys(event, file)}
                     className={cn(
                       rowGrid,
-                      "border-b border-border/40 py-1.5 text-[13px] hover:bg-foreground/[0.03] aria-[selected=true]:bg-primary/5",
+                      "border-b border-border/40 py-1.5 text-[13px] hover:bg-accent aria-selected:bg-primary/10 aria-selected:hover:bg-primary/15",
                     )}
                   >
                     <span role="cell" className="px-1">
@@ -1148,7 +1154,7 @@ export function CloudFileManager({
                           )}
                         </span>
                         {file.hoursLeft !== null ? (
-                          <span className="shrink-0 rounded-full bg-warning/12 px-1.5 py-0.5 text-[10.5px] text-warning">
+                          <span className="shrink-0 rounded-full bg-warning px-1.5 py-0.5 text-[10.5px] text-warning-foreground">
                             deletes in {file.hoursLeft}h
                           </span>
                         ) : null}
@@ -1182,7 +1188,7 @@ export function CloudFileManager({
                             disabled={!!file.folderId && !path.slice(1)}
                             onClick={() => onOpenFolder?.(file.folderId)}
                             title={path}
-                            className="block max-w-full cursor-pointer truncate text-xs underline underline-offset-2"
+                            className="block max-w-full cursor-pointer truncate text-xs text-primary underline underline-offset-2"
                           >
                             {file.folderId && !path.slice(1) ? "…" : path}
                           </button>
@@ -1235,7 +1241,7 @@ export function CloudFileManager({
         <div
           role="toolbar"
           aria-label="Actions for the selected files"
-          className="sticky bottom-2 z-10 mt-auto flex flex-wrap items-center gap-2 rounded-xl bg-foreground/92 px-2.5 py-2 text-background shadow-lg backdrop-blur"
+          className="sticky bottom-2 z-10 mt-auto flex flex-wrap items-center gap-2 rounded-xl bg-popover px-2.5 py-2 text-popover-foreground ring-1 ring-primary/30 shadow-lg backdrop-blur"
         >
           <span aria-live="polite" className="px-1 text-[12.5px] font-medium">
             {selected.length} selected
@@ -1247,7 +1253,7 @@ export function CloudFileManager({
               type="button"
               onClick={() => onShare(shareTarget)}
               className={cn(
-                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium hover:bg-background/15",
+                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium hover:bg-accent",
                 FOCUS,
               )}
             >
@@ -1259,7 +1265,7 @@ export function CloudFileManager({
               href={shareTarget.downloadUrl}
               download={shareTarget.name}
               className={cn(
-                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium hover:bg-background/15",
+                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium hover:bg-accent",
                 FOCUS,
               )}
             >
@@ -1271,7 +1277,7 @@ export function CloudFileManager({
               type="button"
               onClick={() => setMovingFiles(true)}
               className={cn(
-                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium hover:bg-background/15",
+                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium hover:bg-accent",
                 FOCUS,
               )}
             >
@@ -1282,7 +1288,7 @@ export function CloudFileManager({
             type="button"
             onClick={() => onDelete(selected)}
             className={cn(
-              "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium text-destructive-foreground/90 hover:bg-background/15",
+              "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium text-destructive hover:bg-destructive/10",
               FOCUS,
             )}
           >
@@ -1292,7 +1298,7 @@ export function CloudFileManager({
             type="button"
             onClick={() => onSelectedChange([])}
             className={cn(
-              "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] hover:bg-background/15",
+              "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] hover:bg-accent",
               FOCUS,
             )}
           >

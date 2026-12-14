@@ -4,7 +4,7 @@ import { Icon } from "@/components/icon";
 import { TrackPlayer } from "@/components/track-player";
 import { VideoPlayer } from "@/components/video-player";
 import type { CloudFileView } from "@/lib/storage/file-view";
-import { KindGlyph } from "./file-stage";
+import { KindGlyph } from "./file-card";
 
 /**
  * The per-kind preview body, rendered inside the stage.
@@ -89,7 +89,7 @@ export function FilePreview({ file }: { file: CloudFileView }) {
             href={file.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground"
+            className="font-medium text-primary underline decoration-border underline-offset-2 hover:decoration-primary"
           >
             Open in a new tab
           </a>{" "}
@@ -110,9 +110,7 @@ export function FilePreview({ file }: { file: CloudFileView }) {
 export function UnpreviewableFile({ file }: { file: CloudFileView }) {
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-3 px-6 py-16 text-center">
-      <span className="grid size-14 place-items-center rounded-2xl bg-muted text-muted-foreground">
-        <KindGlyph kind={file.kind} />
-      </span>
+      <KindGlyph file={file} glyphSize={20} showExtension={false} className="size-14 rounded-2xl" />
       <p className="text-[14px] font-medium text-foreground">This file can&apos;t be opened here</p>
       <p className="max-w-[36ch] text-[12.5px] leading-snug text-muted-foreground">
         {file.kind === "archive"
@@ -124,7 +122,7 @@ export function UnpreviewableFile({ file }: { file: CloudFileView }) {
         <a
           href={file.downloadUrl}
           download={file.name}
-          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full tonal-action bg-primary px-4 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         >
           <Icon name="download" size={13} />
           Download {file.name}
