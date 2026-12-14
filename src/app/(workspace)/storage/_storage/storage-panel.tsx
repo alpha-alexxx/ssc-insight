@@ -3,7 +3,7 @@ import { useState, type ComponentProps } from "react";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { SearchInput } from "@/components/search-input";
-import { Select } from "@/components/select";
+import { Combobox } from "@/components/combobox";
 import { DatePicker } from "@/components/date-picker";
 import { DropdownMenu } from "@/components/dropdown-menu";
 import { istDateKey } from "@/lib/format";
@@ -65,20 +65,21 @@ export function StoragePanel({
           ]}
         />
       </div>
-      <div className="flex items-center gap-1.5">
-        <div className="mr-auto min-w-0">
-          <Select
-            size="sm"
-            block={false}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <div className="mr-auto min-w-0 max-xl:basis-full">
+          <Combobox
+            variant="pill"
+            className={kind === "all" ? "bg-card rounded-full" : "bg-primary/15 rounded-full"}
             label="Recent file type"
-            hideLabel
+            searchPlaceholder="Search file types"
+            width={224}
             options={types}
-            value={kind}
-            onValueChange={setKind}
+            value={types.find((option) => option.value === kind)}
+            onValueChange={(option) => setKind(option?.value ?? "all")}
           />
         </div>
         <Button
-          variant="outline"
+          variant={calendar || date ? "primary" : "outline"}
           size="icon"
           aria-label="Filter recent files by date"
           title="Filter recent files by date"
@@ -91,7 +92,7 @@ export function StoragePanel({
           <Icon name="calendar" size={15} />
         </Button>
         <Button
-          variant="outline"
+          variant={search ? "primary" : "outline"}
           size="icon"
           aria-label="Search shortcuts and recent files"
           title="Search shortcuts and recent files"
@@ -114,7 +115,6 @@ export function StoragePanel({
         </Button>
         <Button
           size="icon"
-          className="bg-foreground! text-background!"
           aria-label="Upload to library root"
           title="Upload to library root"
           onClick={onUpload}

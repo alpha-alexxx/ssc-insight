@@ -4,6 +4,11 @@ import { SearchInput } from "@/components/search-input";
 import { SegmentedControl } from "@/components/segmented-control";
 import { Icon } from "@/components/icon";
 import type { StorageViewQuery } from "@/lib/storage/list-query";
+
+// Color the Hairline indicator and checked label only inside Storage.
+const activeSegment =
+  "[&>span[aria-hidden]]:bg-primary [&_[aria-checked=true]]:text-primary-foreground";
+
 const types = [
   { value: "all", label: "View all" },
   { value: "documents", label: "Documents" },
@@ -39,9 +44,10 @@ export function StorageToolbar({
     query.sort !== "newest";
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <div className="order-2 max-w-full overflow-x-auto md:order-first">
+      <div className="order-2 flex max-w-full overflow-x-auto overflow-y-hidden [scrollbar-width:none] md:order-first [&::-webkit-scrollbar]:hidden">
         <SegmentedControl
           label="File type"
+          className={"shrink-0 " + activeSegment}
           radius="rounded"
           options={
             types.some((t) => t.value === active)
@@ -66,7 +72,7 @@ export function StorageToolbar({
           />
         </div>
         <Button
-          variant={expanded || advanced ? "secondary" : "outline"}
+          variant={expanded || advanced ? "primary" : "outline"}
           size="icon"
           aria-label="Filters and sorting"
           title="Filters and sorting"
@@ -77,6 +83,7 @@ export function StorageToolbar({
         </Button>
         <SegmentedControl
           label="File layout"
+          className={activeSegment}
           radius="rounded"
           options={[
             { value: "grid", label: <Icon name="dashboard" size={14} />, ariaLabel: "Grid view" },

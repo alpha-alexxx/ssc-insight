@@ -72,6 +72,7 @@ export function CloudPickerSheet({ open, onOpenChange, seats, onAdd }: CloudPick
       open={open}
       onOpenChange={onOpenChange}
       side="right"
+      className="tonal-sidebar bg-sidebar! text-sidebar-foreground"
       width={560}
       title="Cloud storage"
       description={`Pick what this message needs, or upload something new. ${seats} ${seats === 1 ? "image fits" : "images fit"} in this message.`}
