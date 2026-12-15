@@ -844,10 +844,11 @@
   .search-strip {
     position: sticky;
     top: 0;
-    background: var(--background);
     z-index: 2;
-    padding: 10px 0;
-    border-bottom: var(--line);
+    margin-inline: -10px;
+    padding: 10px;
+    border-radius: var(--radius-2xl);
+    backdrop-filter: blur(16px);
   }
   .search-line,
   .filters {
@@ -1120,6 +1121,7 @@
     }
     .open-filters {
       display: inline-flex;
+      border-radius: var(--radius-pill);
     }
     .studio-shelf {
       grid-template-columns: repeat(2, minmax(0, 1fr));

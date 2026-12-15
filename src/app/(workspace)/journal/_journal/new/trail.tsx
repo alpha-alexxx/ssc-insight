@@ -144,7 +144,7 @@ export function Timeline() {
           <Input
             leading={<Icon name="search" />}
             aria-label="Search entries"
-            placeholder="Search your memories…"
+            placeholder="Search entries"
             maxLength={200}
             value={filters.text}
             onChange={(event) => setFilters({ ...filters, text: event.target.value })}

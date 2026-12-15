@@ -1,5 +1,11 @@
 # Design coverage
 
+## Mobile menu and Timeline follow-up — 15 December 2026
+
+The screenshot review covered the [mobile Sign in link](../../src/components/landing/orbit/landing.tsx) and [Timeline filters](<../../src/app/(workspace)/journal/_journal/new/trail.tsx>). Sign in uses the landing ghost button. Timeline keeps the search field and rounded Filters button on a transparent sticky strip. The shorter “Search entries” placeholder fits at 320px.
+
+Chromium checked 320px and 390px in both themes with reduced motion. The local production homepage reached the sign-in form by touch and showed rounded hover and keyboard focus states. The synthetic Journal preview covered sticky scrolling, applying and removing a mood, empty results and keyboard reset. Screenshots are in `output/mobile-polish/`.
+
 ## Orbit Zone homepage — 15 December 2026
 
 The user selected Gravity R2 for the public `/` route and approved integration on desktop and mobile. [GravityHome](../../src/components/landing/orbit/home.tsx) supplies the production assets and theme toggle to the [shared landing](../../src/components/landing/orbit/landing.tsx). Sign in and Get started free open the existing account pages. The offline comparison alone displays review controls and simulates those links.

@@ -109,14 +109,16 @@
     --reveal: clamp(0, (var(--unfold, 0) - 0.44 - var(--step) * 0.065) * 5, 1);
     opacity: var(--reveal);
     transform: translateY(calc(10px * (1 - var(--reveal))));
-    border-radius: 16px;
     min-height: 48px;
   }
   :where(.orbit-zone) .gravity #menu a:focus-visible {
     opacity: 1;
     transform: none;
   }
-  :where(.orbit-zone) .gravity #menu a:not(.join):hover {
+  :where(.orbit-zone) .gravity #menu a[href^="#"] {
+    border-radius: var(--radius-2xl);
+  }
+  :where(.orbit-zone) .gravity #menu a[href^="#"]:hover {
     background: var(--aura);
   }
   :where(.orbit-zone) .gravity #menu a:nth-child(2) {
@@ -128,19 +130,14 @@
   :where(.orbit-zone) .gravity #menu a:nth-child(4) {
     --step: 3;
   }
-  :where(.orbit-zone) .gravity #menu a:nth-child(5) {
+  :where(.orbit-zone) .gravity #menu a[href="/sign-in"] {
     --step: 4;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-    margin-top: 8px;
-    padding: 8px 0;
-    min-height: 62px;
+    margin-block: 8px;
   }
-  :where(.orbit-zone) .gravity #menu a:nth-child(6) {
+  :where(.orbit-zone) .gravity #menu .join {
     --step: 5;
     background: var(--primary);
     color: var(--primary-foreground);
-    border-radius: var(--radius-pill);
   }
 }
 @supports not (backdrop-filter: blur(1px)) {

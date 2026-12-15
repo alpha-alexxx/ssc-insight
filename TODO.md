@@ -1,11 +1,36 @@
 # TODO
 
+## Mobile controls
+
+- [x] Blend Timeline search and filters into the page background.
+- [x] Use a rounded ghost button for Sign in in the landing menu.
+- [x] Check both controls on phones and run project checks.
+
+## Publish Notebook Studio R2
+
+- [x] Check the live release and review the Journal changes.
+- [x] Commit and push Notebook Studio R2.
+- [x] Confirm the production deployment and Journal route.
+
+## Notebook Studio R2
+
+- [x] Build the Notebook Studio screens and Journal menu
+- [x] Review the offline workspace on desktop and phone
+- [x] Connect view-specific reads, navigation and save handling
+- [x] Verify behavior, measure service work and package the review
+
+## The Journal design canvas
+
+- [x] Create a wireframe group for the daily page and entry index layouts.
+- [x] Build offline, interactive artboards with comment targets and synthetic entries.
+- [x] Check both layouts, keyboard navigation and local-only behavior.
+
 ## Journal design review
 
-- [/] Connect the offline sample workspace to shared Journal rules and saves.
-- [ ] Build Morning Desk, Notebook Studio, Quiet Page, Calendar Archive and Split Desk.
-- [ ] Verify the five workspaces and produce desktop and phone comparison sheets.
-- [ ] Document backend measurements and integration steps, run project checks and update the graph.
+- [x] Connect the offline sample workspace to shared Journal rules and saves.
+- [x] Build Morning Desk, Notebook Studio, Quiet Page, Calendar Archive and Split Desk.
+- [x] Verify the five workspaces and produce desktop and phone comparison sheets.
+- [x] Document backend measurements and integration steps, run project checks and update the graph.
 
 ## Orbit Zone landing review
 
@@ -31,3 +56,14 @@
 - [x] Verify screen fit, navigation and accessibility in the integrated app.
 - [x] Run the project checks, document the results and update the graph.
 - [x] Commit the responsive authentication changes and verify the commit scope.
+
+## Main branch
+
+- [x] Merge the three landing and authentication commits into main, push and verify the remote.
+
+## Gravity R2 homepage
+
+- [x] Separate the interactive Gravity screen and assets from the preview toolbar.
+- [x] Connect the public homepage, sign-in, registration, theme and interactive sample.
+- [x] Verify the integrated route in the browser and run project checks.
+- [x] Update coverage and the project graph and verify delivery.
