@@ -1,6 +1,6 @@
-import { isIsoDate } from "@/lib/format";
+import { isIsoDate } from "../format";
 
-export type JournalView = "today" | "timeline" | "insights" | "letters";
+export type JournalView = "overview" | "today" | "timeline" | "insights" | "letters";
 export type JournalLocation = {
   date: string;
   collectionId: string;
@@ -8,7 +8,9 @@ export type JournalLocation = {
 };
 
 export function parseJournalView(value: string | null | undefined): JournalView {
-  return value === "timeline" || value === "insights" || value === "letters" ? value : "today";
+  return value === "overview" || value === "timeline" || value === "insights" || value === "letters"
+    ? value
+    : "today";
 }
 
 export function readJournalLocation(search: string, today: string): JournalLocation {
@@ -18,7 +20,10 @@ export function readJournalLocation(search: string, today: string): JournalLocat
   return {
     date: isIsoDate(date) && date <= today ? date : today,
     collectionId: /^[a-zA-Z0-9_-]{1,80}$/.test(collectionId) ? collectionId : "personal",
-    view: parseJournalView(params.get("view")),
+    view:
+      !params.has("date") && !params.has("view")
+        ? "overview"
+        : parseJournalView(params.get("view")),
   };
 }
 
@@ -30,4 +35,13 @@ export function journalLocationHref(href: string, selection: JournalLocation): s
   if (selection.view === "today") url.searchParams.delete("view");
   else url.searchParams.set("view", selection.view);
   return url.pathname + url.search + url.hash;
+}
+
+export function journalSectionHref(view: JournalView, current?: JournalLocation, today?: string) {
+  if (!current || !today) return view === "overview" ? "/journal" : "/journal?view=" + view;
+  return journalLocationHref("https://workspace.invalid/journal", {
+    ...current,
+    view,
+    date: view === "today" ? today : current.date,
+  });
 }

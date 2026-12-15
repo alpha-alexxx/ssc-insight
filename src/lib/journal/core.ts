@@ -255,7 +255,9 @@ export function checkinHasContent(v: JournalCheckinContent) {
     !!v.factors.length
   );
 }
-export function factorComparisons(days: (JournalCheckinContent & { date: string })[]) {
+export function factorComparisons<Day extends Pick<JournalCheckinContent, "factors" | "rating">>(
+  days: Day[],
+) {
   return FACTORS.flatMap((factor) => {
     const tagged = days.filter((d) => d.rating !== null && d.factors.includes(factor)),
       rest = days.filter((d) => d.rating !== null && !d.factors.includes(factor));
@@ -274,3 +276,51 @@ export function factorComparisons(days: (JournalCheckinContent & { date: string 
 }
 export { journalBackupSchema } from "./backup-core";
 export type { JournalBackup } from "./backup-core";
+
+export type JournalListItem = Pick<JournalEntry, "id" | "date" | "updatedAt"> & {
+  title: string;
+  collectionId: string;
+  mood: JournalContent["mood"];
+};
+export type JournalList = Omit<JournalTimeline, "entries"> & { entries: JournalListItem[] };
+export type JournalOverview = {
+  totals: Record<string, number>;
+  recent: JournalListItem[];
+  selected: JournalListItem | null;
+  checkin: JournalCheckin | null;
+};
+export type JournalActivity = { date: string; entries: number }[];
+export type JournalFilters = { text: string; tag: string; mood: string; collectionId: string };
+export const emptyJournalFilters: JournalFilters = {
+  text: "",
+  tag: "",
+  mood: "",
+  collectionId: "",
+};
+export type JournalTrends = Pick<JournalSummary, "moodCounts" | "average" | "ratedDays"> & {
+  through: string;
+  days: (Pick<JournalCheckinContent, "rating" | "mood" | "factors"> & { date: string })[];
+  activity: NonNullable<JournalSummary["activity"]>;
+  wordCount: number;
+  factorComparisons: ReturnType<typeof factorComparisons>;
+};
+
+export function journalTrends(
+  through: string,
+  range: number,
+  summary: Pick<JournalTrends, "days" | "activity">,
+): JournalTrends {
+  const start = new Date(Date.parse(through) - (range - 1) * 86400000).toISOString().slice(0, 10);
+  const days = summary.days
+    .filter((day) => day.date >= start && day.date <= through)
+    .map(({ date, mood, rating, factors }) => ({ date, mood, rating, factors }));
+  const activity = summary.activity.filter((day) => day.date >= start && day.date <= through);
+  return {
+    through,
+    days,
+    activity,
+    wordCount: activity.reduce((total, day) => total + day.words, 0),
+    factorComparisons: factorComparisons(days),
+    ...summarizeJournal(days),
+  };
+}

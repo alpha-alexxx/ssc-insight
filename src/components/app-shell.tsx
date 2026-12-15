@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { guardedPush } from "@/lib/navigation-guard";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/button";
@@ -12,7 +13,12 @@ import { Breadcrumb, type Crumb } from "@/components/breadcrumb";
 import { VIEW_HREF, type AppView } from "@/lib/routes";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { StorageSlots, WorkspacePresentationContext } from "./workspace-presentation";
+import {
+  JournalNavigationContext,
+  type JournalNavigation,
+  StorageSlots,
+  WorkspacePresentationContext,
+} from "./workspace-presentation";
 
 export { PATH_VIEW, VIEW_HREF, VIEW_PATH, viewForPathname } from "@/lib/routes";
 export type { AppView } from "@/lib/routes";
@@ -46,6 +52,7 @@ export function AppFrame({
   searchSlot,
   children,
   defaultSidebarOpen = true,
+  rememberSidebar = true,
   immersive = false,
 }: {
   view: AppView;
@@ -62,6 +69,7 @@ export function AppFrame({
   searchSlot?: ReactNode;
   children: ReactNode;
   defaultSidebarOpen?: boolean;
+  rememberSidebar?: boolean;
   /** Full available canvas for document workspaces; ordinary routes keep their frame. */
   immersive?: boolean;
 }) {
@@ -69,6 +77,7 @@ export function AppFrame({
   const [meter, setMeter] = useState<HTMLDivElement | null>(null);
   const [expanded, setExpanded] = useState(defaultSidebarOpen);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [journal, setJournal] = useState<JournalNavigation | null>(null);
   const [focusOwner, setFocusOwner] = useState<AppView | null>(null);
   const focused = immersive && focusOwner === view;
   const setFocused = useCallback((next: boolean) => setFocusOwner(next ? view : null), [view]);
@@ -80,14 +89,16 @@ export function AppFrame({
   const toggleExpanded = useCallback(() => {
     setExpanded((prev) => {
       const next = !prev;
-      document.cookie = `${SIDEBAR_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+      if (rememberSidebar)
+        document.cookie = `${SIDEBAR_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
       return next;
     });
-  }, []);
+  }, [rememberSidebar]);
 
   // Keep the cookie in sync with the first mount so server paints match.
   useEffect(() => {
-    document.cookie = `${SIDEBAR_COOKIE}=${expanded}; path=/; max-age=31536000; samesite=lax`;
+    if (rememberSidebar)
+      document.cookie = `${SIDEBAR_COOKIE}=${expanded}; path=/; max-age=31536000; samesite=lax`;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cookie mirrors state on mount only
   }, []);
 
@@ -104,7 +115,7 @@ export function AppFrame({
     [view],
   );
   const go = (next: "settings") => {
-    router.push(VIEW_HREF[next]);
+    guardedPush(router, VIEW_HREF[next]);
     setMobileOpen(false);
   };
 
@@ -124,6 +135,7 @@ export function AppFrame({
           )}
         >
           <WorkspaceSidebarBody
+            journalNavigation={view === "journal" ? journal : null}
             storageSlots={mobileOpen ? undefined : { links: setLinks, meter: setMeter }}
             view={view}
             userName={userName}
@@ -150,6 +162,7 @@ export function AppFrame({
         >
           <div className="h-full">
             <WorkspaceSidebarBody
+              journalNavigation={view === "journal" ? journal : null}
               storageSlots={mobileOpen ? { links: setLinks, meter: setMeter } : undefined}
               view={view}
               userName={userName}
@@ -194,7 +207,7 @@ export function AppFrame({
             )}
           >
             <StorageSlots value={{ links, meter, close: () => setMobileOpen(false) }}>
-              {children}
+              <JournalNavigationContext value={setJournal}>{children}</JournalNavigationContext>
             </StorageSlots>
           </main>
         </div>

@@ -26,6 +26,10 @@ import {
   summarizeJournal,
   factorComparisons,
   timelineFilterSchema,
+  journalTrends,
+  type JournalList,
+  type JournalOverview,
+  type JournalListItem,
   type JournalDay,
   type JournalSummary,
   type JournalContent,
@@ -33,6 +37,7 @@ import {
   type JournalCheckin,
   type JournalTimeline,
 } from "./core";
+import { week, shiftDay, shiftMonth } from "./dates";
 import { decryptJournal, encryptJournal, parseJournalKeyRing } from "./crypto-core";
 
 export function journalKeys() {
@@ -228,7 +233,9 @@ function checkinView(row: CheckinRow): JournalCheckin {
     updatedAt: row.updatedAt.toISOString(),
   };
 }
-export function capsuleSummary(row: JournalCapsule) {
+export function capsuleSummary(
+  row: Pick<JournalCapsule, "id" | "userId" | "date" | "opensOn" | "titleCiphertext" | "openedAt">,
+) {
   const title = row.titleCiphertext
     ? protect(() =>
         decryptJournal(
@@ -267,18 +274,22 @@ export async function loadJournalDay(
   userId: string,
   date: string,
   collectionId = "personal",
+  projection: "full" | "writer" = "full",
 ): Promise<JournalDay> {
   safeDate(date);
-  await requireCollection(userId, collectionId);
+  if (projection === "full") await requireCollection(userId, collectionId);
+  else await ensureNotebook(userId, collectionId);
   const [row, question, capsules, checkin] = await Promise.all([
     database().journalEntry.findUnique({
       where: { userId_collectionId_date: { userId, collectionId, date } },
     }),
     database().journalQuestion.findUnique({ where: { userId_date: { userId, date } } }),
-    database().journalCapsule.findMany({
-      where: { userId, date, deletedAt: null },
-      orderBy: { createdAt: "desc" },
-    }),
+    projection === "writer"
+      ? []
+      : database().journalCapsule.findMany({
+          where: { userId, date, deletedAt: null },
+          orderBy: { createdAt: "desc" },
+        }),
     loadCheckin(userId, date),
   ]);
   const summaries = capsules.map(capsuleSummary),
@@ -481,6 +492,14 @@ export async function listCapsules(userId: string) {
   journalKeys();
   const rows = await database().journalCapsule.findMany({
     where: { userId, deletedAt: null },
+    select: {
+      id: true,
+      userId: true,
+      date: true,
+      opensOn: true,
+      titleCiphertext: true,
+      openedAt: true,
+    },
     orderBy: [{ opensOn: "asc" }, { id: "asc" }],
   });
   return rows.map(capsuleSummary);
@@ -518,6 +537,7 @@ export async function loadJournalSummary(
   range: number,
   today = istDateKey(new Date()),
   collectionId?: string,
+  extras = true,
 ): Promise<JournalSummary> {
   journalKeys();
   if (collectionId) await requireCollection(userId, collectionId);
@@ -530,20 +550,24 @@ export async function loadJournalSummary(
       orderBy: { date: "asc" },
     }),
     database().journalCheckin.findMany({ where: { userId, date }, orderBy: { date: "asc" } }),
-    database().journalEntry.findMany({
-      where: {
-        userId,
-        deletedAt: null,
-        date: { lt: today.slice(0, 4) + "-01-01", endsWith: today.slice(4) },
-      },
-      select: { date: true, collectionId: true },
-      orderBy: [{ date: "desc" }, { collectionId: "asc" }],
-      take: 100,
-    }),
-    database().journalCapsule.findMany({
-      where: { userId, deletedAt: null },
-      orderBy: { opensOn: "asc" },
-    }),
+    !extras
+      ? []
+      : database().journalEntry.findMany({
+          where: {
+            userId,
+            deletedAt: null,
+            date: { lt: today.slice(0, 4) + "-01-01", endsWith: today.slice(4) },
+          },
+          select: { date: true, collectionId: true },
+          orderBy: [{ date: "desc" }, { collectionId: "asc" }],
+          take: 100,
+        }),
+    !extras
+      ? []
+      : database().journalCapsule.findMany({
+          where: { userId, deletedAt: null },
+          orderBy: { opensOn: "asc" },
+        }),
     collectionId && collectionId !== "personal"
       ? database().journalEntry.findMany({
           where: { userId, collectionId: "personal", deletedAt: null, date },
@@ -578,11 +602,7 @@ export async function loadJournalSummary(
     activity: [...activityMap.values()],
     ...summarizeJournal(days),
     entryCount: rows.length,
-    wordCount: contents.reduce(
-      (n, { content: c }) =>
-        n + [c.thoughts, c.answer].join(" ").trim().split(/\s+/).filter(Boolean).length,
-      0,
-    ),
+    wordCount: [...activityMap.values()].reduce((total, day) => total + day.words, 0),
     factorComparisons: factorComparisons(days),
     memories: [...new Set(memoryRows.map((r) => r.date))].slice(0, 20),
     memoryEntries: memoryRows.map((r) => ({ date: r.date, collectionId: r.collectionId })),
@@ -595,10 +615,10 @@ export async function loadJournalTimeline(
 ): Promise<JournalTimeline> {
   journalKeys();
   const input = timelineFilterSchema.parse(raw);
-  if (input.collectionId) await requireCollection(userId, input.collectionId);
-  const activeCollections = (await loadCollections(userId))
-    .filter((c) => !c.archived)
-    .map((c) => c.id);
+  if (input.collectionId) await ensureNotebook(userId, input.collectionId);
+  const activeCollections = input.collectionId
+    ? []
+    : (await loadCollections(userId)).filter((item) => !item.archived).map((item) => item.id);
   let cursor: { date: string; id: string } | null = null;
   if (input.cursor)
     try {
@@ -621,32 +641,46 @@ export async function loadJournalTimeline(
         : {}),
     },
     orderBy: [{ date: "desc" }, { id: "desc" }],
-    take: 201,
+    take: input.text || input.tag || input.mood ? 201 : input.limit + 1,
   });
-  const scannedRows = rows.slice(0, 200),
+  const scannedRows = rows.slice(0, input.text || input.tag || input.mood ? 200 : input.limit),
     dates = [...new Set(scannedRows.map((r) => r.date))];
-  const [checkins, legacy] = await Promise.all([
-    database().journalCheckin.findMany({ where: { userId, date: { in: dates } } }),
-    database().journalEntry.findMany({
-      where: { userId, collectionId: "personal", deletedAt: null, date: { in: dates } },
-    }),
-  ]);
+  const checkins = dates.length
+    ? await database().journalCheckin.findMany({ where: { userId, date: { in: dates } } })
+    : [];
   const byDate = new Map<string, JournalCheckinContent>();
-  for (const row of legacy) {
-    const c = readEntry(row);
-    if (c.mood !== null || c.rating !== null)
-      byDate.set(row.date, { ...EMPTY_CHECKIN, mood: c.mood, rating: c.rating });
-  }
   for (const row of checkins) byDate.set(row.date, readCheckin(row));
+  const personal = new Map(
+    scannedRows.filter((row) => row.collectionId === "personal").map((row) => [row.date, row]),
+  );
+  const missing = dates.filter((date) => !byDate.has(date) && !personal.has(date));
+  if (missing.length) {
+    const legacy = await database().journalEntry.findMany({
+      where: { userId, collectionId: "personal", deletedAt: null, date: { in: missing } },
+    });
+    for (const row of legacy) personal.set(row.date, row);
+  }
+  const decoded = new Map<string, ReturnType<typeof entryView>>();
+  function decode(row: EntryRow) {
+    const entry = decoded.get(row.id) ?? entryView(row);
+    decoded.set(row.id, entry);
+    return entry;
+  }
   const entries: JournalTimeline["entries"] = [];
   let scanned = 0,
     last: EntryRow | undefined;
   for (const row of scannedRows) {
     scanned++;
     last = row;
-    const entry = entryView(row),
-      checkin = byDate.get(row.date) ?? null;
+    const fallback = personal.get(row.date);
+    if (!byDate.has(row.date) && fallback) {
+      const { mood, rating } = decode(fallback);
+      if (mood !== null || rating !== null)
+        byDate.set(row.date, { ...EMPTY_CHECKIN, mood, rating });
+    }
+    const checkin = byDate.get(row.date) ?? null;
     if (input.mood && checkin?.mood !== input.mood) continue;
+    const entry = decode(row);
     if (input.tag && !entry.tags?.some((t) => t.toLowerCase() === input.tag!.toLowerCase()))
       continue;
     if (
@@ -670,6 +704,105 @@ export async function loadJournalTimeline(
         ? Buffer.from(JSON.stringify({ date: last.date, id: last.id })).toString("base64url")
         : null,
   };
+}
+async function ensureNotebook(userId: string, id: string) {
+  collectionIdSchema.parse(id);
+  if (DEFAULT_COLLECTIONS.some((book) => book.id === id)) return;
+  const book = await database().journalCollection.findUnique({
+    where: { userId_id: { userId, id } },
+    select: { id: true },
+  });
+  if (!book) throw new RequestError("Collection not found.", 404);
+}
+function listItem(entry: JournalTimeline["entries"][number]): JournalListItem {
+  const { id, date, updatedAt, title, collectionId, checkin } = entry;
+  return {
+    id,
+    date,
+    updatedAt,
+    title: title ?? "",
+    collectionId: collectionId ?? "personal",
+    mood: checkin?.mood ?? null,
+  };
+}
+export async function loadJournalList(
+  userId: string,
+  filters: z.input<typeof timelineFilterSchema> = {},
+): Promise<JournalList> {
+  const page = await loadJournalTimeline(userId, filters);
+  return { ...page, entries: page.entries.map(listItem) };
+}
+export async function loadJournalExcerpt(userId: string, id: string) {
+  const row = await database().journalEntry.findFirst({ where: { userId, id, deletedAt: null } });
+  if (!row) throw new RequestError("Entry not found.", 404);
+  const { thoughts, answer } = readEntry(row);
+  return {
+    excerpt: Array.from(thoughts.trim() || answer.trim())
+      .slice(0, 160)
+      .join(""),
+  };
+}
+export async function loadJournalOverview(
+  userId: string,
+  date: string,
+  collectionId: string,
+): Promise<JournalOverview> {
+  safeDate(date);
+  const [counts, page, checkin] = await Promise.all([
+    database().journalEntry.groupBy({
+      by: ["collectionId"],
+      where: { userId, deletedAt: null },
+      _count: { _all: true },
+    }),
+    loadJournalList(userId, { collectionId, limit: 3 }),
+    loadCheckin(userId, date),
+  ]);
+  let selected = page.entries.find((item) => item.date === date) ?? null;
+  if (!selected && page.entries.length === 3 && date < page.entries[2].date) {
+    const row = await database().journalEntry.findFirst({
+      where: { userId, collectionId, date, deletedAt: null },
+    });
+    if (row) selected = listItem({ ...entryView(row), checkin });
+  }
+  return {
+    totals: Object.fromEntries(counts.map((row) => [row.collectionId, row._count._all])),
+    selected,
+    recent: page.entries,
+    checkin,
+  };
+}
+export async function loadJournalActivity(userId: string, month: string, date: string) {
+  safeDate(date);
+  safeDate(month);
+  journalKeys();
+  const first = shiftMonth(month, 0),
+    last = shiftDay(shiftMonth(first, 1), -1);
+  const rows = await database().journalEntry.groupBy({
+    by: ["date"],
+    where: {
+      userId,
+      deletedAt: null,
+      OR: [{ date: { gte: first, lte: last } }, { date: { in: week(date) } }],
+    },
+    _count: { _all: true },
+  });
+  return rows.map((row) => ({ date: row.date, entries: row._count._all }));
+}
+export async function loadJournalTrends(
+  userId: string,
+  range: number,
+  today = istDateKey(new Date()),
+) {
+  const summary = await loadJournalSummary(userId, range, today, undefined, false);
+  return journalTrends(today, range, {
+    activity: summary.activity ?? [],
+    days: summary.days.map(({ date, rating, mood, factors }) => ({
+      date,
+      rating,
+      mood,
+      factors: factors ?? [],
+    })),
+  });
 }
 export {
   exportJournal,

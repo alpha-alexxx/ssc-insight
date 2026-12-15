@@ -26,7 +26,7 @@ import {
   type TimelineControl,
 } from "./model";
 import { JournalTimeline, JournalInsights, JournalLetters } from "./views";
-import { journalLocationHref, readJournalLocation } from "./location";
+import { journalLocationHref, readJournalLocation } from "@/lib/journal/location";
 type View = "today" | "timeline" | "insights" | "letters";
 type Inspector = "checkin" | "prompt" | "calendar";
 const MoodIcons: IconName[] = ["smile", "wind", "sprout", "annoyed", "moon", "cloud", "sad", "sun"];
@@ -160,7 +160,7 @@ export function JournalWorkspace({
       const target = readJournalLocation(location.search, today);
       setDate(target.date);
       setCollectionId(target.collectionId);
-      setView(target.view);
+      setView(target.view === "overview" ? "today" : target.view);
     };
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
@@ -176,7 +176,7 @@ export function JournalWorkspace({
     const target = readJournalLocation(location.search, today);
     setDate(target.date);
     setCollectionId(target.collectionId);
-    setView(target.view);
+    setView(target.view === "overview" ? "today" : target.view);
   }, [syncLocation, today]);
   const selectView = (next: View) => {
     setView(next);

@@ -465,13 +465,11 @@ The journal editor uses the npm dependency `overtype` (bundled locally, no CDN).
 
 ### Journal collections and check-ins (browser review)
 
-The approved journal replacement now renders at `/journal`. Its components use Tailwind CSS and Hairline UI, and its immersive shell reuses the workspace sidebar. The standalone synthetic browser preview remains available for reviewing states without account data.
+Notebook Studio R2 renders at `/journal`. Run `npm run preview:studio` and open `output/notebook-studio/index.html` for an offline workspace with synthetic data. Preview settings lets you try different palettes, slow saves, errors, conflicts and empty states. Writes stay in memory and reset on reload. The preview needs no session, database or encryption key.
 
-Run `npm run preview:journal` and open `http://127.0.0.1:4174`. The preview uses the existing `AppFrame` and sidebar, self-hosted fonts, and the app stylesheet. Journal writes live only in memory and reset on reload; account navigation and network data requests are disabled. It needs no session, database, or encryption key. Set `JOURNAL_PREVIEW_PORT` to choose another loopback port. Restart the command after source edits to rebuild.
+Run `npm run verify:studio` with Chromium installed at `/usr/bin/chromium` to exercise the screens and produce desktop and phone screenshots. See the [review report](docs/design/journal-review.md) for the measured workloads. The original five-option comparison remains available through `npm run preview:journal` at `output/journal-review/index.html`.
 
-Review scenarios use `?scenario=filled`, `empty`, `letter-due`, `loading`, `error`, `save-error`, or `conflict`. For save errors and conflicts, edit the title or text and press Save. Use Today, Timeline, Insights, Letters, reflection tools, and the header theme toggle to inspect each surface. These fixtures demonstrate UI behavior; they do not verify hosted authentication, PostgreSQL, or encryption.
-
-Before deploying the new journal services, apply `20261210000000_journal_collections_checkins` after the original private-journal migration. It adds collections and shared daily check-ins, changes entry uniqueness to owner/collection/date, and permits independent letters. It preserves existing ciphertext and other accounts. Run migrations against a disposable QA branch first; the agent has not applied these migrations to a database.
+Before deploying the new journal services, apply `20261210000000_journal_collections_checkins` after the original private-journal migration. It adds collections and shared daily check-ins, changes entry uniqueness to owner/collection/date, and permits independent letters. It preserves existing ciphertext and other accounts. Test migrations against a disposable QA branch first. R2 requires no additional migration.
 
 Backup format 8 carries collections, entries, check-ins, and opaque letter envelopes. Journal export and import remain separate opt-ins; imports preserve existing journal records even when the tracker uses Replace. Formats 1–7 remain readable. Keep the original journal encryption keys for old records and letter backups.
 

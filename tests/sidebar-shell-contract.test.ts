@@ -172,7 +172,17 @@ test("the active nav row defers its fill to the liquid drop", () => {
     "the sidebar must render the liquid nav",
   );
   assert.match(sidebar, /<LiquidNav\b/, "the nav must be wrapped in LiquidNav");
-  assert.match(sidebar, /<LiquidNav\s+active=\{view\}/, "the drop follows the view");
+  assert.match(sidebar, /<LiquidNav\s+active=\{activeRow\}/, "the drop follows the active row");
+  assert.match(
+    sidebar,
+    /const activeRow\s*=\s*inJournal && journalOpen\s*\?\s*"journal-" \+ \(props.journalNavigation\?\.selection\.view \?\? "overview"\)\s*:\s*view;/,
+    "only expanded Journal links override the active view",
+  );
+  assert.match(
+    source("src/components/journal-navigation.tsx"),
+    /data-liquid-nav=\{expanded \? "journal-" \+ view : undefined\}/,
+    "the child row uses the same key as the indicator",
+  );
   assert.match(
     navItem,
     /data-liquid-nav=\{item\.view\}/,
