@@ -29,4 +29,5 @@
 - [x] Review the desktop and compact layouts in the standalone authentication preview.
 - [x] Connect the shared Back button to Next.js on all three authentication pages.
 - [x] Verify screen fit, navigation and accessibility in the integrated app.
-- [/] Run the project checks, document the results and update the graph.
+- [x] Run the project checks, document the results and update the graph.
+- [x] Commit the responsive authentication changes and verify the commit scope.
