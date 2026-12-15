@@ -21,18 +21,24 @@ const planSource = studyPlanSchema.parse(planJson);
 const plan = buildLandingPlan(planSource.daily_targets, planSource.phases);
 const data = buildLandingSectionData(plan);
 
-test("the public landing composes the SSC fibre story and retains OAuth handling", () => {
+test("the public landing mounts Gravity with real account links and preserves session handling", () => {
+  const route = source("src/app/page.tsx");
   const page = source("src/components/landing/index.tsx");
-  assert.match(page, /<FibreStory>/);
-  assert.match(page, /<FibreWorkspacePreview plan=\{LANDING_PLAN\}/);
+  const home = source("src/components/landing/orbit/home.tsx");
+  const story = source("src/components/landing/orbit/landing.tsx");
+  assert.match(route, /if \(signedIn\) redirect\("\/dashboard"\)/);
+  assert.match(route, /<Landing errorCode=\{error\}/);
   assert.match(page, /<LandingError errorCode=\{errorCode\}/);
-  for (const id of ["top", "platform", "solution", "workspace"]) {
-    assert.ok(page.includes(`id="${id}"`));
+  assert.match(page, /<GravityHome plan=\{LANDING_PLAN\}/);
+  assert.match(home, /<OrbitLanding/);
+  assert.match(home, /<Sample plan=\{plan\}/);
+  assert.match(story, /alternative\?\.variant \?\? "gravity"/);
+  for (const part of ["Gravity", "Showcase", "Bento", "Workspace", "Questions"]) {
+    assert.ok(story.includes("<" + part));
   }
-  assert.match(page, /href="\/sign-up"/);
-  assert.match(page, /href="\/sign-in"/);
-  assert.match(source("src/app/page.tsx"), /if \(signedIn\) redirect\("\/dashboard"\)/);
-  assert.doesNotMatch(page, /<RedesignedSections|<Hero /);
+  assert.match(story, /href="\/sign-up"/);
+  assert.match(story, /href="\/sign-in"/);
+  assert.doesNotMatch(home + story, /tools\/orbit-landing|showModal|Compare variants/);
 });
 
 test("the device tour is exactly phone, tablet and computer", () => {

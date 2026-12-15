@@ -45,7 +45,8 @@ Do not preserve a fixed count after adding or removing a route.
 | `/api/cron/*`   | `CRON_SECRET` bearer, fail-closed 503 when unset                  |
 | `/api/health`   | public; `?deep=1` adds DB + storage checks                        |
 
-`/` is the public landing, not an inline login form.
+The server resolves the session before rendering the Orbit Zone Gravity R2 homepage at `/`. A failed session lookup still shows the public page. The first `error` parameter triggers a safe notification and is removed from the URL.
+The proxy excludes the public `phone.mp4`, `tablet.mp4` and `computer.mp4` recordings under `/orbit-zone/landing/` so the browser can request byte ranges anonymously. Other video paths keep their existing access rules.
 `/sign-in`, `/sign-up`, and `/forgot-password` are the auth pages.
 The proxy uses `/sign-in` as `LOGIN_URL`; OAuth errors also return there.
 Signed-in visitors to the landing or auth pages redirect to `/dashboard`.

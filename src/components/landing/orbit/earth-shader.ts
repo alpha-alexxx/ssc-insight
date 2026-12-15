@@ -1,4 +1,4 @@
-#version 300 es
+export const earthShader = `#version 300 es
 precision highp float;
 uniform vec2 viewport;
 uniform float radius;
@@ -65,4 +65,4 @@ void main(){
   scene.a=max(scene.a,ring);
   scene.a*=smoothstep(0.,.14,1.-gl_FragCoord.y/viewport.y);
   pixel=scene;
-}
+}`;

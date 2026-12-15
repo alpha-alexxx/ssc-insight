@@ -36,6 +36,10 @@ The user selected Desktop and Compact A from the standalone R1 browser review. A
 
 On 15 December 2026 the user approved the [R2 desktop and phone screens](design/coverage.md#orbit-zone-authentication--15-december-2026) for integration, including window fit and the two corner controls.
 
+## Orbit Zone homepage — 15 December 2026
+
+The user approved the interactive Gravity R2 browser preview for the public homepage. The [implementation and browser checks](design/coverage.md#orbit-zone-homepage--15-december-2026) cover desktop and mobile. Eclipse and Trajectory remain offline variants.
+
 ## Shared constraints
 
 - Copy, spacing, colors, controls, and loading states are visible changes and follow this approval process.

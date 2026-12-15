@@ -1,0 +1,21 @@
+.orbit-zone .story {
+  --horizontal: url("../../../../brand/02-logos/themed/blue-light/horizontal.svg");
+  --symbol: url("../../../../brand/02-logos/themed/blue-light/symbol.svg");
+  --wordmark: url("../../../../brand/02-logos/themed/blue-light/wordmark.svg");
+}
+
+.orbit-zone.dark .story {
+  --horizontal: url("../../../../brand/02-logos/themed/blue-dark/horizontal.svg");
+  --symbol: url("../../../../brand/02-logos/themed/blue-dark/symbol.svg");
+  --wordmark: url("../../../../brand/02-logos/themed/blue-dark/wordmark.svg");
+}
+
+.orbit-zone .study-demo {
+  min-height: min(520px, 72svh);
+}
+
+.orbit-zone .study-demo > :is([role="status"], noscript) {
+  display: block;
+  text-align: center;
+  padding-block: 5rem;
+}

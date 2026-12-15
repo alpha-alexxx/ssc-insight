@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PlainIcon } from "@/components/icon";
 import { SegmentedControl } from "@/components/segmented-control";
 import { deviceAt, devices, type Device } from "./timing";
@@ -30,6 +30,15 @@ const info = {
 export type Media = Record<Device, { poster: string; clip: string }>;
 const options = devices.map((value) => ({ value, label: info[value].label }));
 
+function subscribeViewport(notify: () => void) {
+  window.addEventListener("resize", notify);
+  document.addEventListener("visibilitychange", notify);
+  return () => {
+    window.removeEventListener("resize", notify);
+    document.removeEventListener("visibilitychange", notify);
+  };
+}
+
 export function Showcase({
   media,
   quiet,
@@ -41,8 +50,12 @@ export function Showcase({
   selection: Device | null;
   choose: (device: Device) => void;
 }) {
-  const [automatic, setAutomatic] = useState(() => deviceAt(window.innerWidth));
-  const device = selection ?? automatic;
+  const automatic = useSyncExternalStore(
+    subscribeViewport,
+    () => deviceAt(window.innerWidth),
+    () => null,
+  );
+  const device = selection ?? automatic ?? "computer";
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [paused, setPaused] = useState<boolean | null>(null);
@@ -53,12 +66,14 @@ export function Showcase({
   }
   const [failed, setFailed] = useState(false);
   const [visible, setVisible] = useState(false);
-  const [awake, setAwake] = useState(!document.hidden);
+  const awake = useSyncExternalStore(
+    subscribeViewport,
+    () => !document.hidden,
+    () => false,
+  );
   const [blocked, setBlocked] = useState(false);
   const details = info[device];
   useEffect(() => {
-    const resize = () => setAutomatic(deviceAt(window.innerWidth));
-    const visibility = () => setAwake(!document.hidden);
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[entries.length - 1];
@@ -67,19 +82,14 @@ export function Showcase({
       { threshold: [0, 0.3] },
     );
     observer.observe(video.current!);
-    window.addEventListener("resize", resize);
-    document.addEventListener("visibilitychange", visibility);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", resize);
-      document.removeEventListener("visibilitychange", visibility);
-    };
+    return () => observer.disconnect();
   }, []);
   useEffect(() => {
     const player = video.current!;
+    if (!automatic || player.getAttribute("src") === media[device].clip) return;
     player.src = media[device].clip;
     player.load();
-  }, [device, media]);
+  }, [automatic, device, media]);
   useEffect(() => {
     const player = video.current!;
     if (!visible || !awake || (paused ?? quiet) || blocked || failed) {
@@ -143,7 +153,7 @@ export function Showcase({
                 muted
                 loop
                 preload="none"
-                poster={media[device].poster}
+                poster={automatic ? media[device].poster : undefined}
                 aria-label={details.title + " sample recording"}
                 aria-describedby="clip-description"
                 onPlaying={() => setPlaying(true)}
