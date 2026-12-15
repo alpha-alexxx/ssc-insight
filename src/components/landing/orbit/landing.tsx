@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { PlainIcon } from "@/components/icon";
 import { useInteractionReducedMotion } from "@/components/ui-interaction-motion";
+import { LINK_BUTTON } from "../atoms";
 import { Sky } from "./sky";
 import { Gravity } from "./gravity";
 import { moons } from "./orbit";
@@ -43,12 +44,14 @@ function Navigation() {
     </a>
   ));
 }
-function Accounts({ free = false }: { free?: boolean }) {
+function Accounts({ inGlassMenu = false }: { inGlassMenu?: boolean }) {
   return (
     <>
-      <a href="/sign-in">Sign in</a>
+      <a href="/sign-in" className={inGlassMenu ? LINK_BUTTON.ghost : undefined}>
+        Sign in
+      </a>
       <a href="/sign-up" className="join">
-        {free ? "Get started free" : "Get started"}
+        {inGlassMenu ? "Get started free" : "Get started"}
       </a>
     </>
   );
@@ -119,7 +122,7 @@ function Header({ theme, glass }: { theme: ReactNode; glass: boolean }) {
         aria-hidden={!menu}
       >
         <Navigation />
-        <Accounts free={glass} />
+        <Accounts inGlassMenu={glass} />
       </nav>
     </header>
   );
