@@ -11,7 +11,7 @@ for (const device of ["phone", "tablet", "computer"]) {
 }
 const maps = {};
 for (const name of ["day", "clouds", "ocean", "night", "moon"]) {
-  maps[name] = await data("tools/orbit-landing/maps/" + name + ".webp", "image/webp");
+  maps[name] = await data("public/orbit-zone/landing/" + name + ".webp", "image/webp");
 }
 for (const variant of [null, "eclipse", "gravity", "trajectory"]) {
   const title = variant ? variant[0].toUpperCase() + variant.slice(1) : "Compare designs";

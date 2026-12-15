@@ -2,21 +2,18 @@
 
 SSC Insight is a personal SSC CGL Tier 2 mock tracker. It helps an aspirant record results, understand performance over time, and decide what to practice next. The public `/` route explains the product and links to the sign-in surface: dedicated pages at /sign-in (Google, email + password, or a one-time emailed code — with the TOTP step when an account has two-factor on), /sign-up, and /forgot-password. Verified accounts redirect to `/dashboard`, greeted once by a sign-in toast.
 
-The homepage connects mock results, performance and daily planning in a scrollable
-fibre story. After a short opening, the animation follows scrolling in either
-direction and stops at rest. The opening shows a labelled SSC CGL Tier 2 example.
-Demo links open the matching view in one action. The sample uses the tracker’s
-scoring and analytics. Visitors can filter mock
-results, inspect a breakdown, switch analytical scopes and complete assignments
-and habits. Demo changes stay in memory until reset or reload. They never enter
-an account. The overview preserves changes across views. Interactive examples,
-optional tools and grouped questions follow the demo.
+The public Orbit Zone homepage introduces the planner, mock tracker, journal,
+AI coach and cloud files through five interactive moons. Visitors can pin a
+moon’s explanation, watch three sample recordings or try the study demo.
+The demo uses synthetic results, the tracker’s scoring rules and a sample day
+from the built-in plan. Visitors can filter results, inspect a breakdown,
+switch analytical scopes, and complete assignments and habits. Demo changes
+stay in memory across views until reset or reload.
 
-Reduced motion and JavaScript-free visits show the chapters in document order.
-Without JavaScript, visitors can read the workspace preview and FAQ answers.
-The interactive demo works with JavaScript even when WebGL2 is unavailable.
-See the [fibre landing record](docs/design/fibre-landing.md) and the
-[design system](DESIGN.md).
+The animation can be paused. Reduced motion keeps the illustrations still
+and leaves video playback under visitor control. A static Earth supports
+browsers without WebGL2. The headline, account links and FAQ answers remain
+available without JavaScript. See the [homepage record](docs/design/coverage.md#orbit-zone-homepage--15-december-2026).
 
 ## Audience and access
 

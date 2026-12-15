@@ -1,0 +1,377 @@
+:where(.orbit-zone) .features .display {
+  margin-bottom: clamp(32px, 5vw, 84px);
+}
+:where(.orbit-zone) .gravity .features {
+  text-align: center;
+}
+:where(.orbit-zone) .gravity .features .display {
+  margin-bottom: clamp(30px, 3.5vw, 60px);
+}
+:where(.orbit-zone) .split-title p {
+  max-width: 24em;
+}
+:where(.orbit-zone) .live .split-title {
+  margin-bottom: 44px;
+}
+:where(.orbit-zone) .sample {
+  border-radius: 20px;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 80px -18px var(--aura);
+  background: var(--background);
+}
+:where(.orbit-zone) .sample[data-expanded="false"] {
+  max-height: clamp(520px, 76svh, 940px);
+}
+:where(.orbit-zone) .sample [data-demo] {
+  border: 0;
+  box-shadow: none;
+}
+:where(.orbit-zone) .toggle-demo {
+  margin: 20px auto;
+  min-height: 44px;
+  font-weight: 500;
+  gap: 10px;
+  color: var(--primary);
+}
+:where(.orbit-zone) .questions {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr;
+  align-items: start;
+  gap: 7vw;
+}
+:where(.orbit-zone) .questions h2 {
+  font-size: clamp(48px, 5.6vw, 94px);
+}
+:where(.orbit-zone) .grouped + .grouped {
+  margin-top: 40px;
+}
+:where(.orbit-zone) .grouped > h3 {
+  font-size: 18px;
+  color: var(--primary);
+  margin-bottom: 13px;
+}
+:where(.orbit-zone) .grouped button {
+  min-height: 54px;
+}
+:where(.orbit-zone) .gravity .questions {
+  grid-template-columns: 1fr;
+  gap: 58px;
+}
+:where(.orbit-zone) .gravity .questions h2 {
+  text-align: center;
+}
+:where(.orbit-zone) .gravity .questions > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 64px;
+}
+:where(.orbit-zone) .gravity .grouped + .grouped {
+  margin: 0;
+}
+:where(.orbit-zone) .closing {
+  min-height: min(82svh, 970px);
+  padding: 96px 0;
+  text-align: center;
+  background: radial-gradient(ellipse 55% 80% at 50% 70%, var(--aura), transparent);
+  mask-image: linear-gradient(transparent, black 9%, black 97%, transparent);
+}
+:where(.orbit-zone) .closing-copy {
+  position: relative;
+}
+:where(.orbit-zone) .symbol {
+  width: 70px;
+  aspect-ratio: 1;
+  background: var(--symbol) center / contain no-repeat;
+  margin: 0 auto 32px;
+}
+:where(.orbit-zone) .closing .display {
+  font-size: clamp(68px, 10vw, 184px);
+  margin: 0 0 48px;
+  clip-path: inset(0 0 calc((1 - var(--seen)) * 100%));
+}
+:where(.orbit-zone) .gravity .closing .symbol {
+  position: relative;
+  translate: none;
+  opacity: 1;
+  background-size: calc(var(--seen) * 100%);
+}
+:where(.orbit-zone) .gravity .closing .symbol i {
+  position: absolute;
+  inset: 43%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 24%, white, var(--tone) 42%, var(--space) 110%);
+  box-shadow: 0 0 16px var(--tone);
+  transform: rotate(calc(var(--angle) + var(--shift) * -120deg))
+    translateX(calc(86% + 44px + (1 - var(--seen)) * min(36vw, 320px))) scale(calc(2 - var(--seen)));
+}
+:where(.orbit-zone) .wordmark {
+  background: var(--wordmark) center / contain no-repeat;
+  aspect-ratio: 750/200;
+  margin-top: 6vw;
+  translate: 0 calc(var(--shift) * 100px);
+}
+:where(.orbit-zone) footer.wrap {
+  width: 94%;
+  max-width: 1990px;
+  padding-bottom: calc(42px + env(safe-area-inset-bottom));
+}
+:where(.orbit-zone) .foot-links {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  margin-top: 38px;
+  padding: 24px 0;
+  font-size: 14px;
+}
+:where(.orbit-zone) .foot-links small {
+  font-size: inherit;
+  color: var(--secondary-text);
+}
+:where(.orbit-zone) .gravity .foot-links {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 5vw;
+  margin-top: 20px;
+}
+:where(.orbit-zone) .credits {
+  display: block;
+  font-size: 13px;
+  text-align: center;
+  color: var(--secondary-text);
+  text-wrap: balance;
+}
+:where(.orbit-zone) .credits a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 1120px) {
+  :where(.orbit-zone) .notch {
+    font-size: 13px;
+    padding-inline: 22px;
+  }
+  :where(.orbit-zone) .notch .desktop {
+    gap: 15px;
+  }
+  :where(.orbit-zone) .lead .display {
+    font-size: 9.2vw;
+  }
+  :where(.orbit-zone) .opening {
+    min-height: max(680px, 100svh);
+  }
+  :where(.orbit-zone) .lead p {
+    max-width: 23em;
+  }
+  :where(.orbit-zone) .actions a {
+    font-size: 15px;
+    padding-inline: 20px;
+  }
+  :where(.orbit-zone) .studio {
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    align-items: start;
+  }
+  :where(.orbit-zone) .viewer {
+    grid-area: 1/1/2/-1;
+  }
+  :where(.orbit-zone) .screen-box {
+    width: 86%;
+  }
+  :where(.orbit-zone) .aside,
+  :where(.orbit-zone) .aside.last,
+  :where(.orbit-zone) .gravity .aside {
+    margin: 12px 0 0;
+    max-width: 300px;
+    align-self: start;
+  }
+}
+@media (max-width: 940px) {
+  :where(.orbit-zone) .notch .desktop {
+    display: none;
+  }
+  :where(.orbit-zone) .notch {
+    --shoulder: 16px;
+    border-radius: 0 0 25px 25px;
+    min-height: calc(59px + env(safe-area-inset-top));
+    padding-inline: 20px 12px;
+  }
+  :where(.orbit-zone) .notch button.mobile {
+    display: flex;
+  }
+  :where(.orbit-zone) .notch nav.mobile:not([hidden]) {
+    display: flex;
+    position: absolute;
+    top: calc(100% - 1px);
+    inset-inline: 0;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px 20px 22px;
+    max-height: calc(100dvh - 78px - env(safe-area-inset-top));
+    overflow: auto;
+    background: var(--chrome);
+    border-radius: 20px;
+    box-shadow: var(--elev-pop);
+  }
+  :where(.orbit-zone) #menu a {
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+  }
+  :where(.orbit-zone) .account {
+    gap: 0;
+  }
+  :where(.orbit-zone) .lead p {
+    max-width: 20em;
+  }
+  :where(.orbit-zone) .split-title {
+    flex-direction: column;
+    align-items: start;
+  }
+  :where(.orbit-zone) .questions {
+    grid-template-columns: 1fr;
+    gap: 34px;
+  }
+  :where(.orbit-zone) .foot-links {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  :where(.orbit-zone) .foot-links nav {
+    width: 100%;
+    order: -1;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 699px), (max-width: 860px) and (orientation: portrait) {
+  :where(.orbit-zone) .wrap {
+    width: 88%;
+  }
+  :where(.orbit-zone) .opening {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 100svh;
+    padding: calc(90px + env(safe-area-inset-top)) 0
+      calc(max(80px, 10svh) + env(safe-area-inset-bottom));
+    mask-image: linear-gradient(black 94%, transparent);
+  }
+  :where(.orbit-zone) .lead .display {
+    font-size: min(16.4vw, 104px);
+  }
+  :where(.orbit-zone) .lead p {
+    font-size: clamp(15px, 3.65vw, 19px);
+    max-width: 25em;
+    margin-block: 18px 24px;
+  }
+  :where(.orbit-zone) .actions {
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+  :where(.orbit-zone) .actions a {
+    min-height: 48px;
+    font-size: clamp(13px, 3.5vw, 16px);
+    padding-inline: clamp(13px, 3.9vw, 20px);
+    gap: 8px;
+  }
+  :where(.orbit-zone) .scroll {
+    display: none;
+  }
+  :where(.orbit-zone) .show-title {
+    flex-direction: column;
+    align-items: start;
+    gap: 22px;
+  }
+  :where(.orbit-zone) .display {
+    font-size: clamp(48px, 11vw, 76px);
+  }
+  :where(.orbit-zone) .studio {
+    column-gap: 18px;
+  }
+  :where(.orbit-zone) .screen-box {
+    width: 96%;
+  }
+  :where(.orbit-zone) [data-device="computer"] .screen-box {
+    width: 89%;
+  }
+  :where(.orbit-zone) .aside p {
+    font-size: 14px;
+  }
+  :where(.orbit-zone) .aside h3 {
+    font-size: 16px;
+    margin-top: 10px;
+  }
+  :where(.orbit-zone) .gravity .questions > div {
+    grid-template-columns: 1fr;
+  }
+  :where(.orbit-zone) .gravity .features .display {
+    margin-bottom: 38px;
+  }
+  :where(.orbit-zone) .gravity .grouped + .grouped {
+    margin-top: 20px;
+  }
+  :where(.orbit-zone) .gravity .questions {
+    gap: 36px;
+  }
+  :where(.orbit-zone) .closing {
+    min-height: 560px;
+  }
+  :where(.orbit-zone) .closing .display {
+    font-size: 13vw;
+    margin-bottom: 24px;
+  }
+  :where(.orbit-zone) .closing .symbol {
+    width: 56px;
+    margin-bottom: 26px;
+  }
+  :where(.orbit-zone) footer.wrap {
+    width: 88%;
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+  :where(.orbit-zone) .foot-links {
+    font-size: 13px;
+  }
+  :where(.orbit-zone) .foot-links small {
+    width: 100%;
+  }
+  :where(.orbit-zone) .sample[data-expanded="false"] {
+    max-height: 72svh;
+  }
+}
+@media (max-width: 420px) {
+  :where(.orbit-zone) .notch {
+    padding-inline: 14px 7px;
+  }
+  :where(.orbit-zone) .brand {
+    width: 120px;
+  }
+  :where(.orbit-zone) .notch {
+    --shoulder: 13px;
+  }
+  :where(.orbit-zone) .actions a {
+    padding-inline: 12px;
+    font-size: 13px;
+    gap: 7px;
+  }
+  :where(.orbit-zone) .actions {
+    gap: 8px;
+  }
+  :where(.orbit-zone) .studio {
+    gap: 22px 14px;
+  }
+  :where(.orbit-zone) .viewer [role="radiogroup"] {
+    width: 100%;
+  }
+  :where(.orbit-zone) .viewer [role="radio"] {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 430px) and (max-height: 790px) {
+  :where(.orbit-zone) .story .lead .display {
+    font-size: min(15.8vw, 7.3svh);
+  }
+  :where(.orbit-zone) .lead p {
+    margin-block: 14px 18px;
+  }
+}

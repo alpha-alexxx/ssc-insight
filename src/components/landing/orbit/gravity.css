@@ -1,19 +1,19 @@
-.gravity [data-tool="planner"] {
+:where(.orbit-zone) .gravity [data-tool="planner"] {
   --tone: oklch(from var(--primary) l 0.142 215);
 }
-.gravity [data-tool="tracker"] {
+:where(.orbit-zone) .gravity [data-tool="tracker"] {
   --tone: var(--chart-4);
 }
-.gravity [data-tool="journal"] {
+:where(.orbit-zone) .gravity [data-tool="journal"] {
   --tone: oklch(from var(--primary) l 0.159 300);
 }
-.gravity [data-tool="coach"] {
+:where(.orbit-zone) .gravity [data-tool="coach"] {
   --tone: oklch(from var(--chart-3) l 0.155 163);
 }
-.gravity [data-tool="files"] {
+:where(.orbit-zone) .gravity [data-tool="files"] {
   --tone: oklch(from var(--chart-1) l 0.176 24);
 }
-.gravity .opening {
+:where(.orbit-zone) .gravity .opening {
   display: flex;
   text-align: center;
   flex-direction: column;
@@ -24,7 +24,7 @@
   background: radial-gradient(ellipse 62% 49% at 50% 82%, var(--aura), transparent), var(--space);
   mask-image: linear-gradient(black 92%, transparent);
 }
-.dark .gravity .opening {
+:where(.orbit-zone):is(.dark, .dark *) .gravity .opening {
   background:
     radial-gradient(
       ellipse 70% 54% at 50% 90%,
@@ -38,16 +38,16 @@
     ),
     color-mix(in oklab, var(--space), black 32%);
 }
-.gravity .stars {
+:where(.orbit-zone) .gravity .stars {
   opacity: 0.56;
   mask-image: radial-gradient(ellipse 31% 36% at 50% 29%, transparent 44%, black);
 }
-.gravity .lead .display {
+:where(.orbit-zone) .gravity .lead .display {
   font-size: clamp(74px, min(9.4vw, 11.9svh), 150px);
   line-height: 1.025;
   letter-spacing: -0.014em;
 }
-.gravity h1 > span:last-child > span {
+:where(.orbit-zone) .gravity h1 > span:last-child > span {
   background: linear-gradient(
     175deg,
     color-mix(in oklab, var(--primary), var(--text) 36%) 21%,
@@ -56,42 +56,45 @@
   background-clip: text;
   color: transparent;
 }
-.gravity .lead p {
+:where(.orbit-zone) .gravity .lead p {
   max-width: 24em;
   margin: clamp(14px, 2.1svh, 24px) auto clamp(18px, 2.7svh, 30px);
   font-size: clamp(16px, 1.28vw, 20px);
   line-height: 1.48;
   text-wrap: balance;
 }
-.gravity .actions .join {
+:where(.orbit-zone) .gravity .actions .join {
   box-shadow:
     inset 0 1px 1px color-mix(in oklab, white 36%, transparent),
     0 7px 30px var(--aura);
 }
-.gravity .actions .join:hover {
+:where(.orbit-zone) .gravity .actions .join:hover {
   box-shadow:
     0 0 0 5px var(--aura),
     0 10px 32px var(--aura);
 }
-.universe {
+:where(.orbit-zone) .universe {
+  --radius: max(74vw, 346px);
+  --crest: clamp(166px, 23svh, 220px);
+  --lowest: 210px;
   width: 100%;
   flex: 1;
   min-height: calc(clamp(300px, 35svh, 390px) + env(safe-area-inset-bottom));
   position: relative;
 }
-.world,
-.rail,
-.world canvas {
+:where(.orbit-zone) .world,
+:where(.orbit-zone) .rail,
+:where(.orbit-zone) .world canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
 }
-.world {
+:where(.orbit-zone) .world {
   transform: translateY(calc((1 - var(--intro)) * 42% - var(--leaving) * 8%));
 }
-.still-earth {
+:where(.orbit-zone) .still-earth {
   position: absolute;
   top: var(--crest);
   left: 50%;
@@ -107,7 +110,7 @@
     inset 0 3px 6px white,
     inset 0 20px 56px var(--primary);
 }
-.still-earth::after {
+:where(.orbit-zone) .still-earth::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -118,26 +121,29 @@
   );
   border-radius: 50%;
 }
-.world canvas[data-ready] + .still-earth {
+:where(.orbit-zone) .world canvas[data-ready] + .still-earth {
   display: none;
 }
-.rail {
+:where(.orbit-zone) .rail {
   color: color-mix(in oklab, var(--primary) 36%, var(--text));
   opacity: calc(0.32 * var(--intro));
   mask-image: linear-gradient(black, transparent 84%);
 }
-.moon-anchor {
+:where(.orbit-zone) .moon-anchor:not([style]) {
+  visibility: hidden;
+}
+:where(.orbit-zone) .moon-anchor {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.moon-anchor:has([data-active="true"]) {
+:where(.orbit-zone) .moon-anchor:has([data-active="true"]) {
   z-index: var(--z-raised);
 }
-.moon-anchor:has([data-active="true"]) .moon {
+:where(.orbit-zone) .moon-anchor:has([data-active="true"]) .moon {
   opacity: 1;
 }
-.moon {
+:where(.orbit-zone) .moon {
   display: grid;
   place-items: center;
   width: 44px;
@@ -149,7 +155,7 @@
   border-radius: 50%;
   opacity: clamp(0, 3 * var(--intro) - 2, 1);
 }
-.lunar {
+:where(.orbit-zone) .lunar {
   --body: color-mix(in oklab, var(--tone) 86%, white);
   position: absolute;
   display: grid;
@@ -177,13 +183,13 @@
     scale var(--dur-enter),
     box-shadow var(--dur-enter);
 }
-.lunar svg {
+:where(.orbit-zone) .lunar svg {
   width: clamp(16px, 1.65vw, 24px);
   height: auto;
   filter: drop-shadow(0 1px 2px black);
   opacity: 0.94;
 }
-.moon[data-active="true"] .lunar {
+:where(.orbit-zone) .moon[data-active="true"] .lunar {
   scale: 1.12;
   box-shadow:
     inset 1px 1px 3px white,
@@ -191,7 +197,7 @@
     0 0 0 4px var(--tone),
     0 0 32px var(--tone);
 }
-.moon-tip {
+:where(.orbit-zone) .moon-tip {
   z-index: var(--z-tooltip);
   background: color-mix(in oklab, var(--card) 91%, transparent);
   border: 1px solid color-mix(in oklab, var(--tone) 48%, transparent);
@@ -215,20 +221,20 @@
   top: calc(var(--lowest) + clamp(32px, 2.6vw, 39px));
   padding: 10px 14px;
 }
-.moon-tip strong {
+:where(.orbit-zone) .moon-tip strong {
   display: block;
   font: 600 15px var(--font-heading);
   color: color-mix(in oklab, var(--tone) 66%, var(--text));
   margin-bottom: 3px;
 }
 @media (max-width: 420px) {
-  .moon-tip {
+  :where(.orbit-zone) .moon-tip {
     font-size: 13px;
     line-height: 1.35;
     padding: 9px 10px;
   }
 }
-.gravity .opening :is(.scroll, .orbit-toggle) {
+:where(.orbit-zone) .gravity .opening :is(.scroll, .orbit-toggle) {
   display: flex;
   position: absolute;
   bottom: calc(8svh + env(safe-area-inset-bottom));
@@ -237,81 +243,81 @@
   background: color-mix(in oklab, black 52%, transparent);
   backdrop-filter: blur(14px);
 }
-.orbit-toggle {
+:where(.orbit-zone) .orbit-toggle {
   left: 5%;
 }
-.gravity .opening .scroll {
+:where(.orbit-zone) .gravity .opening .scroll {
   right: 5%;
 }
 @media (max-width: 860px) {
-  .gravity .opening {
+  :where(.orbit-zone) .gravity .opening {
     padding-top: calc(max(98px, 12svh) + env(safe-area-inset-top));
   }
-  .gravity .lead .display {
+  :where(.orbit-zone) .gravity .lead .display {
     font-size: min(17vw, 11svh);
   }
-  .gravity .lead p {
+  :where(.orbit-zone) .gravity .lead p {
     font-size: clamp(15px, 3.8vw, 18px);
   }
-  .lunar {
+  :where(.orbit-zone) .lunar {
     width: clamp(34px, 9vw, 45px);
   }
-  .universe {
+  :where(.orbit-zone) .universe {
     min-height: calc(max(285px, var(--lowest) + 135px) + env(safe-area-inset-bottom));
   }
-  .gravity .opening :is(.scroll, .orbit-toggle) {
+  :where(.orbit-zone) .gravity .opening :is(.scroll, .orbit-toggle) {
     bottom: calc(max(10svh, 76px) + env(safe-area-inset-bottom));
   }
 }
 @media (min-width: 861px) and (max-height: 875px) {
-  .gravity .opening {
+  :where(.orbit-zone) .gravity .opening {
     padding-top: calc(94px + env(safe-area-inset-top));
   }
-  .gravity .lead .display {
+  :where(.orbit-zone) .gravity .lead .display {
     font-size: clamp(68px, calc(30svh - 160px), 10.9svh);
   }
-  .gravity .lead p {
+  :where(.orbit-zone) .gravity .lead p {
     font-size: 16px;
     margin-block: 12px 14px;
   }
 }
 @media (max-height: 730px) {
-  .story.gravity .opening {
+  :where(.orbit-zone) .story.gravity .opening {
     padding-top: calc(85px + env(safe-area-inset-top));
   }
-  .story.gravity .lead .display {
+  :where(.orbit-zone) .story.gravity .lead .display {
     font-size: min(16.3vw, 10svh);
   }
-  .story.gravity .lead p {
+  :where(.orbit-zone) .story.gravity .lead p {
     margin-block: 13px 16px;
     font-size: 14px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gravity .world {
+  :where(.orbit-zone) .gravity .world {
     transform: none;
   }
 }
-.gravity main > .wrap {
+:where(.orbit-zone) .gravity main > .wrap {
   scroll-margin-top: 26px;
 }
-.gravity .studio {
+:where(.orbit-zone) .gravity .studio {
   --light: color-mix(in oklab, var(--tone) 22%, transparent);
 }
-.gravity .tracks {
+:where(.orbit-zone) .gravity .tracks {
   rotate: -9deg;
   mask-image: linear-gradient(95deg, transparent 3%, black 33% 70%, transparent 97%);
 }
-.gravity .tracks span {
+:where(.orbit-zone) .gravity .tracks span {
   border-color: var(--light);
 }
-.gravity .tracks span:nth-child(2) {
+:where(.orbit-zone) .gravity .tracks span:nth-child(2) {
   rotate: 8deg;
 }
-.gravity .aside > :first-child {
+:where(.orbit-zone) .gravity .aside > :first-child {
   color: var(--tone);
 }
-.gravity .frame {
+:where(.orbit-zone) .gravity .frame {
   background: linear-gradient(
     132deg,
     color-mix(in oklab, var(--tone) 35%, white),
@@ -323,80 +329,80 @@
     inset 0 0 0 1px var(--muted-foreground),
     0 32px 95px -45px var(--light);
 }
-.gravity .transport {
+:where(.orbit-zone) .gravity .transport {
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: color-mix(in oklab, var(--card) 78%, transparent);
   backdrop-filter: blur(18px);
   padding: 2px 18px 2px 3px;
 }
-.gravity .transport small {
+:where(.orbit-zone) .gravity .transport small {
   padding-left: 9px;
   border-left: 1px solid var(--line);
 }
-.gravity .transport button:hover {
+:where(.orbit-zone) .gravity .transport button:hover {
   color: var(--tone);
 }
-.gravity .questions {
+:where(.orbit-zone) .gravity .questions {
   max-width: 1160px;
   gap: clamp(32px, 4vw, 68px);
 }
-.gravity .grouped > h3 {
+:where(.orbit-zone) .gravity .grouped > h3 {
   font-size: 20px;
   letter-spacing: -0.03em;
   margin-bottom: 21px;
 }
-.gravity .grouped button {
+:where(.orbit-zone) .gravity .grouped button {
   padding: 20px 0;
   line-height: 1.45;
   font-size: clamp(15px, 1.2vw, 18px);
   transition-duration: 180ms;
 }
-.gravity .grouped [role="region"] p {
+:where(.orbit-zone) .gravity .grouped [role="region"] p {
   font-size: 16px;
   line-height: 1.6;
 }
-.gravity .closing .symbol {
+:where(.orbit-zone) .gravity .closing .symbol {
   margin-bottom: 54px;
 }
-.gravity .wordmark {
+:where(.orbit-zone) .gravity .wordmark {
   margin-top: 2vw;
   translate: 0 calc(var(--shift) * 52%);
 }
-.gravity .live .split-title {
+:where(.orbit-zone) .gravity .live .split-title {
   gap: 18px;
   margin-bottom: 32px;
 }
-.gravity .sample {
+:where(.orbit-zone) .gravity .sample {
   box-shadow:
     0 10px 65px -20px var(--aura),
     0 0 0 5px color-mix(in oklab, var(--primary) 6%, transparent);
   scrollbar-width: thin;
 }
 @media (max-width: 640px) {
-  .gravity .live {
+  :where(.orbit-zone) .gravity .live {
     width: 94%;
   }
-  .gravity .live .split-title {
+  :where(.orbit-zone) .gravity .live .split-title {
     padding-inline: 4%;
   }
-  .gravity .live .sample {
+  :where(.orbit-zone) .gravity .live .sample {
     border-radius: 15px;
   }
-  .gravity .grouped button {
+  :where(.orbit-zone) .gravity .grouped button {
     padding-block: 16px;
   }
-  .gravity .foot-links {
+  :where(.orbit-zone) .gravity .foot-links {
     flex-direction: column;
     gap: 4px;
   }
-  .gravity .foot-links nav {
+  :where(.orbit-zone) .gravity .foot-links nav {
     gap: 15px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gravity :is(.lunar, .grouped button),
-  .gravity nav.desktop::before {
+  :where(.orbit-zone) .gravity :is(.lunar, .grouped button),
+  :where(.orbit-zone) .gravity nav.desktop::before {
     transition: none;
   }
 }

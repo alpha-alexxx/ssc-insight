@@ -1,5 +1,7 @@
 # SSC Insight fibre landing
 
+> Historical record. [Orbit Zone Gravity R2](coverage.md#orbit-zone-homepage--15-december-2026) replaced this homepage on 15 December 2026.
+
 The user approved the extended landing on 13 December 2026 for development on
 `page/landing`. The running homepage is the review surface. Keep Roboto/Poppins,
 light/dark modes and the theme control. As of 14 December 2026, the public story

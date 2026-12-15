@@ -1,16 +1,16 @@
-.gravity .notch {
+:where(.orbit-zone) .gravity .notch {
   background: none;
   box-shadow: none;
   --pane: color-mix(in oklab, var(--card) 80%, transparent);
 }
-.gravity .notch .join {
+:where(.orbit-zone) .gravity .notch .join {
   min-height: 44px;
 }
-.gravity .notch::before,
-.gravity .notch::after {
+:where(.orbit-zone) .gravity .notch::before,
+:where(.orbit-zone) .gravity .notch::after {
   display: none;
 }
-.glass-film {
+:where(.orbit-zone) .glass-film {
   position: absolute;
   inset: 0 calc(-1 * var(--shoulder));
   z-index: -1;
@@ -27,7 +27,7 @@
     linear-gradient(180deg, transparent 68%, color-mix(in oklab, var(--primary) 7%, transparent)),
     var(--pane);
 }
-.glass-film::after {
+:where(.orbit-zone) .glass-film::after {
   content: "";
   position: absolute;
   inset: 0 var(--shoulder);
@@ -44,11 +44,11 @@
     bottom center / 100% 1px no-repeat;
   mask-image: linear-gradient(black 0%, transparent 24%, black 46%);
 }
-.gravity nav.desktop {
+:where(.orbit-zone) .gravity nav.desktop {
   position: relative;
   isolation: isolate;
 }
-.gravity nav.desktop::before {
+:where(.orbit-zone) .gravity nav.desktop::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -67,13 +67,13 @@
     left 0.38s var(--ease-spring),
     width 0.28s var(--ease-out-soft);
 }
-.gravity nav.desktop:has([aria-current])::before {
+:where(.orbit-zone) .gravity nav.desktop:has([aria-current])::before {
   opacity: 1;
 }
-.gravity nav.desktop [aria-current] {
+:where(.orbit-zone) .gravity nav.desktop [aria-current] {
   color: var(--text);
 }
-.drip {
+:where(.orbit-zone) .drip {
   position: absolute;
   top: calc(100% - 2px);
   transform: translateX(-50%);
@@ -82,13 +82,13 @@
   display: none;
 }
 @media (max-width: 940px) {
-  .glass-film::after {
+  :where(.orbit-zone) .glass-film::after {
     border-radius: 0 0 25px 25px;
   }
-  .drip {
+  :where(.orbit-zone) .drip {
     display: block;
   }
-  .gravity .notch #menu {
+  :where(.orbit-zone) .gravity .notch #menu {
     top: calc(100% + 16px);
     padding: 14px;
     visibility: hidden;
@@ -104,7 +104,7 @@
       var(--elev-pop);
     backdrop-filter: blur(32px) saturate(170%);
   }
-  .gravity #menu a {
+  :where(.orbit-zone) .gravity #menu a {
     --step: 0;
     --reveal: clamp(0, (var(--unfold, 0) - 0.44 - var(--step) * 0.065) * 5, 1);
     opacity: var(--reveal);
@@ -112,23 +112,23 @@
     border-radius: 16px;
     min-height: 48px;
   }
-  .gravity #menu a:focus-visible {
+  :where(.orbit-zone) .gravity #menu a:focus-visible {
     opacity: 1;
     transform: none;
   }
-  .gravity #menu a:not(.join):hover {
+  :where(.orbit-zone) .gravity #menu a:not(.join):hover {
     background: var(--aura);
   }
-  .gravity #menu a:nth-child(2) {
+  :where(.orbit-zone) .gravity #menu a:nth-child(2) {
     --step: 1;
   }
-  .gravity #menu a:nth-child(3) {
+  :where(.orbit-zone) .gravity #menu a:nth-child(3) {
     --step: 2;
   }
-  .gravity #menu a:nth-child(4) {
+  :where(.orbit-zone) .gravity #menu a:nth-child(4) {
     --step: 3;
   }
-  .gravity #menu a:nth-child(5) {
+  :where(.orbit-zone) .gravity #menu a:nth-child(5) {
     --step: 4;
     border-top: 1px solid var(--line);
     border-radius: 0;
@@ -136,7 +136,7 @@
     padding: 8px 0;
     min-height: 62px;
   }
-  .gravity #menu a:nth-child(6) {
+  :where(.orbit-zone) .gravity #menu a:nth-child(6) {
     --step: 5;
     background: var(--primary);
     color: var(--primary-foreground);
@@ -144,8 +144,8 @@
   }
 }
 @supports not (backdrop-filter: blur(1px)) {
-  .gravity .glass-film,
-  .gravity .notch #menu {
+  :where(.orbit-zone) .gravity .glass-film,
+  :where(.orbit-zone) .gravity .notch #menu {
     background: var(--chrome);
   }
 }

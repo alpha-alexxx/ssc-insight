@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { redirect } from "next/navigation";
 import { Landing } from "@/components/landing";
 import { requireUser } from "@/lib/auth/require-user";
@@ -14,17 +14,17 @@ export const dynamic = "force-dynamic";
  * already awaits `requireUser()`, and a metadata function would either
  * duplicate that round trip or block the document head behind it.
  */
+const title = "Orbit Zone — Your life, in focus";
+const description =
+  "Plan your day, track mock scores and keep a private journal in one workspace. Explore Orbit Zone with a free interactive demo.";
+
 export const metadata: Metadata = {
-  title: "SSC Insight — SSC CGL Tier 2 mock tracker",
-  description:
-    "Log full, sectional and subject mocks. See the trend across 390 marks, the gap to your target, and the next test on a 50-day plan.",
-  openGraph: {
-    title: "SSC Insight — SSC CGL Tier 2 mock tracker",
-    description:
-      "A private mock tracker for SSC CGL Tier 2: four analytical scopes over one saved attempt, a 50-day study plan, and a portable JSON backup.",
-    type: "website",
-  },
+  title: { absolute: title },
+  description,
+  openGraph: { title, description, type: "website" },
 };
+
+export const viewport: Viewport = { viewportFit: "cover" };
 
 /**
  * Resolve the session before sending the public page. A streamed Suspense

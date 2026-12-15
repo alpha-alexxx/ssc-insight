@@ -1,5 +1,5 @@
-import source from "./earth.frag";
-import { prepareScene } from "./renderer";
+import { earthShader } from "./earth-shader";
+import { prepareScene } from "./webgl";
 
 const layers = ["day", "clouds", "night", "ocean"] as const;
 export type Maps = Record<(typeof layers)[number] | "moon", string>;
@@ -14,7 +14,7 @@ export async function createEarth(canvas: HTMLCanvasElement, maps: Maps, signal:
     }),
   );
   if (signal.aborted) return;
-  const scene = prepareScene(canvas, source);
+  const scene = prepareScene(canvas, earthShader);
   if (!scene) return;
   const { context, program } = scene;
   const location = (name: string) => context.getUniformLocation(program, name);

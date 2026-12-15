@@ -1,8 +1,16 @@
 # Design coverage
 
+## Orbit Zone homepage — 15 December 2026
+
+The user selected Gravity R2 for the public `/` route and approved integration on desktop and mobile. [GravityHome](../../src/components/landing/orbit/home.tsx) supplies the production assets and theme toggle to the [shared landing](../../src/components/landing/orbit/landing.tsx). Sign in and Get started free open the existing account pages. The offline comparison alone displays review controls and simulates those links.
+
+Chromium checked the local production build in both themes at 320, 390, 430, 768, 1024, 1440 and 1920px. Checks covered all five moon targets and pins, the running Earth clock, pause and resume, the 16px mobile menu gap, keyboard navigation, scroll reversal, laser replay, signup contrast, responsive video playback, the sample task and mock views, reset, and FAQ expansion. The browser reached the sign-in and registration forms and verified error toast cleanup. Separate checks covered reduced motion, missing WebGL2 and script-free FAQ and signup links. Live account operations and physical devices were outside this run.
+
+Local captures in `output/gravity-home/` include `desktop.png`, `mobile.png`, `light.png`, `gravity-mobile-menu.png`, `gravity-desktop-lasers.png`, `showcase.png`, `workspace.png` and `footer.png`.
+
 ## Orbit Zone landing review · Gravity R2 — 14 December 2026
 
-**Ready for browser review.** Open `output/orbit-landing/index.html` to compare A · Eclipse, B · Gravity R2 and C · Trajectory. Each also opens independently as `eclipse.html`, `gravity.html` or `trajectory.html`. The comparison starts in dark mode on Gravity R2. Its bottom bar switches variants, replays the entrance and collapses for review. The notch switches themes. Production integration awaits explicit screen approval. The homepage, authentication flows and workspace are unchanged.
+**Offline comparison.** Open `output/orbit-landing/index.html` to compare A · Eclipse, B · Gravity R2 and C · Trajectory. Each also opens independently as `eclipse.html`, `gravity.html` or `trajectory.html`. The comparison starts in dark mode on Gravity R2. Its bottom bar switches variants, replays the entrance and collapses for review. The notch switches themes.
 
 Gravity uses local [Solar System Scope maps](../../tools/orbit-landing/maps/README.md) under CC BY 4.0. WebGL2 renders a rotating Earth, cloud cover, city lights and ring. A static map serves as the fallback. Hover or focus a moon to pause all five tools while Earth keeps turning. Click or tap to pin a description, switch tools or dismiss it. Escape and outside clicks also dismiss. The separate pause control stops both the Earth and the moons.
 
@@ -53,7 +61,7 @@ On the local production build, the landing stayed Blue with Rose and Expressive 
 
 ## SSC fibre landing — 13 December 2026
 
-The running homepage is the review surface for the [nine chapters](fibre-landing.md).
+Gravity R2 supersedes the [nine chapters](fibre-landing.md). These checks describe the earlier release.
 Production Chromium checks covered ten layouts from 320 to 1920 CSS pixels,
 six palettes in both modes, keyboard entry, inline breakdowns, direct demo views,
 reset, the compact menu and FAQ. A separate run covered unavailable WebGL2,

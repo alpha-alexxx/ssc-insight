@@ -85,10 +85,14 @@ test("the Hairline color mode control retains Light, System and Dark", () => {
 
 test("the public landing scopes Blue and Subtle locally and retains its mode toggle", () => {
   const story = readFileSync(
-    new URL("../src/components/landing/fibre-story.tsx", import.meta.url),
+    new URL("../src/components/landing/orbit/landing.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(story, /data-theme="blue" data-appearance="subtle"/);
-  assert.match(story, /<ThemeToggle/);
-  assert.doesNotMatch(story, /useThemePrefs|setAppearance|localStorage/);
+  const home = readFileSync(
+    new URL("../src/components/landing/orbit/home.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(story, /data-theme="blue"\s+data-appearance="subtle"/);
+  assert.match(home, /<ThemeToggle/);
+  assert.doesNotMatch(story + home, /useThemePrefs|setAppearance|localStorage/);
 });

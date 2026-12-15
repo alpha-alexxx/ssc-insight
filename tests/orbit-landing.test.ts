@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deviceAt, visibility } from "../tools/orbit-landing/timing";
-import { moonPoint, moons, orbitBounds } from "../tools/orbit-landing/orbit";
+import { deviceAt, visibility } from "../src/components/landing/orbit/timing";
+import { moonPoint, moons, orbitBounds } from "../src/components/landing/orbit/orbit";
 
 test("five independent moon targets stay on screen through a full orbit", () => {
   assert.equal(new Set(moons.map((moon) => moon.id)).size, 5);
