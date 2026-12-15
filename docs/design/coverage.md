@@ -8,6 +8,18 @@ Chromium checked the local production build in both themes at 320, 390, 430, 768
 
 Local captures in `output/gravity-home/` include `desktop.png`, `mobile.png`, `light.png`, `gravity-mobile-menu.png`, `gravity-desktop-lasers.png`, `showcase.png`, `workspace.png` and `footer.png`.
 
+## Journal · Notebook Studio R2 — 15 December 2026
+
+The user selected **B · Notebook Studio** and requested the R2 sidebar, spiral diary, Timeline and Letters revisions. The offline browser review used the shared workspace sidebar and synthetic data before integration. The authenticated Journal route now renders `NotebookStudio` alone. The Journal link opens Overview, its chevron toggles the section links and the collapsed rail opens a submenu. The page header keeps notebook selection and privacy available.
+
+Run `npm run verify:studio` for the [browser review and performance checks](journal-review.md). The 50 Chromium layouts covered five views in both modes at 320, 390, 768, 1280 and 1440 pixels. The 20 desktop and phone captures are in `output/notebook-studio/`. Mobile touch, keyboard navigation, six palettes, reduced motion, multiline rule spacing, draft recovery and letter access were exercised separately. Local integration checks used a disposable PostgreSQL database. Hosted authentication and network timings remain unverified.
+
+## Journal workspace comparison — 15 December 2026
+
+**Original comparison.** Run `npm run preview:journal` to build `output/journal-review/index.html`. The five options share synthetic data, the workspace sidebar, Hairline controls, the active Markdown editor and the versioned save queue. The standalone page keeps its changes in memory. The user selected Notebook Studio from these five designs.
+
+`npm run verify:journal` generates desktop and phone comparison sheets and individual light and dark screenshots. Chromium passed 126 checks across five widths, including touch, palette switching and reduced-motion cases. See the [review guide, benchmark and integration specification](journal-review.md) for measurements, scenarios and outstanding live QA.
+
 ## Orbit Zone landing review · Gravity R2 — 14 December 2026
 
 **Offline comparison.** Open `output/orbit-landing/index.html` to compare A · Eclipse, B · Gravity R2 and C · Trajectory. Each also opens independently as `eclipse.html`, `gravity.html` or `trajectory.html`. The comparison starts in dark mode on Gravity R2. Its bottom bar switches variants, replays the entrance and collapses for review. The notch switches themes.
@@ -108,7 +120,7 @@ Functional decisions were approved in the chat plan. The R1 browser preview was 
 
 ## Browser review revision R1 — 10 December 2026
 
-Review surface: `npm run preview:journal` → `http://127.0.0.1:4174`. The standalone entry at `scripts/journal-preview/app.tsx` mounts the real `AppFrame`, sidebar, theme providers, fonts and stylesheet around `JournalPreview`. Network data access is refused; writes use synthetic in-memory fixtures. Reload resets changes. No production route or database was switched to the replacement.
+The historical R1 review used a local server on port 4174 with `AppFrame` around `JournalPreview` and synthetic in-memory fixtures. The current `npm run preview:journal` command generates the offline comparison described in the 15 December entry.
 
 Available scenarios: default, `filled`, `empty`, `letter-due`, `loading`, `error`, `save-error`, `conflict` via the `scenario` query parameter. Save-error and conflict scenarios activate on editing and saving.
 
@@ -122,7 +134,7 @@ Observed verification:
 
 Approval status: **R1 explicitly approved by the user on 10 December 2026** ("i approve", following the request to integrate R1 into `/journal`). Scope: the existing R1 journal screens and workspace presentation.
 
-Integration: `journal/page.tsx` now renders `JournalRouteV2`, parses date/collection/view links using the shared location parser, and prefetches the selected day, collections, letters, and both summary ranges using client query keys. `workspace-chrome.tsx` enables the existing immersive `AppFrame` for Journal and removes its ordinary width wrapper. Journal is exempt from exam selection gating. Its route loading boundary follows the new canvas geometry. Preview fixture data is never mounted in the authenticated route.
+The earlier R1 route rendered `JournalRouteV2` and prefetched the selected day, collections, letters and both summary ranges. Notebook Studio R2 supersedes that integration. `workspace-chrome.tsx` enables the existing immersive `AppFrame` for Journal and removes its ordinary width wrapper. Journal is exempt from exam selection gating. Its route loading boundary follows the new canvas geometry. Preview fixture data is never mounted in the authenticated route.
 
 Remaining verification includes all six palettes, full keyboard/reduced-motion coverage, collection CRUD, complete letter lifecycle, and authenticated service/migration checks on a disposable QA branch. The configured Neon database was unreachable during integration verification (`prisma migrate status`: P1001), so no migration or data change was applied. Local browser requests without a session redirected to sign-in. These environment limits do not imply live data verification or deployment.
 

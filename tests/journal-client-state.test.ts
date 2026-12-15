@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  journalLocationHref,
-  readJournalLocation,
-} from "../src/app/(workspace)/journal/_journal/new/location";
+import { journalLocationHref, readJournalLocation } from "../src/lib/journal/location";
 
 test("journal links round-trip view, date and collection through browser history", () => {
   const today = "2026-12-09";
@@ -38,4 +35,14 @@ test("invalid journal links resolve to a safe current day and default view", () 
       },
     );
   }
+});
+
+test("undated journal opens overview while dated links open the diary", () => {
+  const today = "2026-12-15";
+  assert.equal(readJournalLocation("", today).view, "overview");
+  assert.deepEqual(readJournalLocation("?date=2026-12-09&collection=work", today), {
+    date: "2026-12-09",
+    collectionId: "work",
+    view: "today",
+  });
 });

@@ -1,6 +1,17 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import type { JournalLocation, JournalView } from "@/lib/journal/location";
+
+export type JournalNavigation = {
+  selection: JournalLocation;
+  today: string;
+  navigate: (view: JournalView) => boolean;
+};
+
+export const JournalNavigationContext = createContext<
+  (navigation: JournalNavigation | null) => void
+>(() => undefined);
 
 export type WorkspacePresentation = {
   immersive: boolean;

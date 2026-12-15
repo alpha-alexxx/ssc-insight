@@ -18,6 +18,7 @@ import {
   summarizeJournal,
 } from "../src/lib/journal/core";
 import { legacyJournalBackupSchema } from "../src/lib/journal/backup-core";
+import * as dates from "../src/lib/journal/dates";
 import * as core from "../src/lib/journal/core";
 import * as crypto from "../src/lib/journal/crypto-core";
 import { JOURNAL_PROMPTS } from "../src/lib/journal/prompts";
@@ -173,7 +174,7 @@ test("failed saves retain drafts; conflicts pause automatic overwrite", async ()
 });
 
 type Row = Record<string, unknown>;
-function fakeDatabase() {
+function fakeDatabase(metrics = { reads: 0 }) {
   const tables: {
     entries: Row[];
     capsules: Row[];
@@ -201,11 +202,23 @@ function fakeDatabase() {
       return row[key] === value;
     });
   const table = (rows: Row[], kind: string) => ({
+    groupBy: async ({ by, where }: { by: string[]; where: Row }) => {
+      metrics.reads++;
+      const key = by[0];
+      const results = new Map<string, number>();
+      for (const row of rows.filter((item) => matches(item, where))) {
+        const value = String(row[key]);
+        results.set(value, (results.get(value) ?? 0) + 1);
+      }
+      return Array.from(results, ([value, count]) => ({ [key]: value, _count: { _all: count } }));
+    },
     findUnique: async ({ where }: { where: Row }) => {
+      metrics.reads++;
       const row = rows.find((r) => matches(r, where));
       return row ? { ...row } : null;
     },
     findFirst: async ({ where }: { where: Row }) => {
+      metrics.reads++;
       const row = rows.find((r) => matches(r, where));
       return row ? { ...row } : null;
     },
@@ -218,6 +231,7 @@ function fakeDatabase() {
       orderBy?: Row | Row[];
       take?: number;
     }) => {
+      metrics.reads++;
       let result = rows.filter((r) => matches(r, where)).map((r) => ({ ...r }));
       for (const o of [
         ...(Array.isArray(orderBy) ? orderBy : orderBy ? [orderBy] : []),
@@ -341,8 +355,8 @@ class RequestError extends Error {
     super(message);
   }
 }
-function serviceHarness() {
-  const { tables, db } = fakeDatabase();
+function serviceHarness(metrics = { reads: 0, decryptions: 0 }) {
+  const { tables, db } = fakeDatabase(metrics);
   const code = ts.transpileModule(readFileSync("src/lib/journal/service.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
@@ -357,8 +371,15 @@ function serviceHarness() {
     "../api": { RequestError },
     "../format": format,
     "../trash-core": trash,
+    "./dates": dates,
     "./core": core,
-    "./crypto-core": crypto,
+    "./crypto-core": {
+      ...crypto,
+      decryptJournal(...args: Parameters<typeof crypto.decryptJournal>) {
+        metrics.decryptions++;
+        return crypto.decryptJournal(...args);
+      },
+    },
     "./service": compiled.exports,
     "./backup": backupModule.exports,
   };
@@ -385,6 +406,66 @@ function serviceHarness() {
   // Source is compiled in memory; no production provider, credentials, or DB is used.
   return { tables, db, service: compiled.exports as typeof import("../src/lib/journal/service") };
 }
+test("writing-only prefetch preserves the day and collections on a 90-day fixture", async (context) => {
+  const metrics = { reads: 0, decryptions: 0 };
+  const { service } = serviceHarness(metrics);
+  const today = "2000-12-15";
+  const user = "synthetic";
+  for (let offset = 0; offset < 90; offset++) {
+    const date = istDateKey(new Date(Date.parse(today) - offset * 86400000));
+    await service.saveJournalEntry(user, {
+      ...EMPTY_JOURNAL,
+      date,
+      version: 0,
+      thoughts: "Practice and review. ".repeat(18),
+    });
+    await service.saveJournalCheckin(user, {
+      ...core.EMPTY_CHECKIN,
+      date,
+      version: 0,
+      rating: offset % 11,
+      mood: "calm",
+    });
+  }
+  const writing = () => [
+    service.loadJournalDay(user, today, "personal", "writer"),
+    service.loadCollections(user),
+  ];
+  const overview = () => [
+    service.loadCollections(user),
+    service.loadJournalOverview(user, today, "personal"),
+    service.loadJournalActivity(user, "2000-12-01", today),
+  ];
+  const full = () => [
+    service.loadJournalDay(user, today),
+    service.loadCollections(user),
+    service.listCapsules(user),
+    service.loadJournalSummary(user, 30, today),
+    service.loadJournalSummary(user, 90, today),
+  ];
+  assert.deepEqual((await Promise.all(full())).slice(0, 2), await Promise.all(writing()));
+  const samples = new Map([full, writing, overview].map((run) => [run, [] as number[]]));
+  for (let index = 0; index < 110; index++) {
+    for (const run of index % 2 ? [writing, full, overview] : [overview, full, writing]) {
+      metrics.reads = metrics.decryptions = 0;
+      const start = performance.now();
+      await Promise.all(run());
+      const elapsed = performance.now() - start;
+      const times = samples.get(run)!;
+      if (index >= 10) times.push(elapsed);
+      if (index === 109) {
+        times.sort((first, second) => first - second);
+        context.diagnostic(
+          `${run.name} · ${metrics.reads} reads · ${metrics.decryptions} decryptions · p50 ${times[49].toFixed(3)} ms · p95 ${times[94].toFixed(3)} ms`,
+        );
+        if (run === writing) {
+          assert.ok(metrics.reads <= 6);
+          assert.ok(metrics.decryptions <= 2);
+        }
+      }
+    }
+  }
+});
 test("real journal service encrypts fields, scopes owners, and rejects stale concurrent writes", async () => {
   const { service: s, tables } = serviceHarness();
   const written = await s.saveJournalEntry("alice", {
@@ -1233,4 +1314,60 @@ test("export derives legacy shared fields only from Personal and ignores pending
   assert.equal(exported.checkins.length, 0);
   assert.equal(exported.entries.find((e) => e.date === pendingDate)?.prompt, null);
   assert.equal(core.journalBackupSchema.safeParse(exported).success, true);
+});
+
+test("studio lists keep content private until an owner requests an excerpt", async () => {
+  const { service } = serviceHarness();
+  const date = "2000-12-15",
+    owner = "author";
+  const saved = await service.saveJournalEntry(owner, {
+    ...EMPTY_JOURNAL,
+    date,
+    version: 0,
+    title: "Page",
+    thoughts: "x".repeat(200),
+    tags: ["tag-only"],
+  });
+  await service.saveJournalEntry("other", { ...EMPTY_JOURNAL, date, version: 0, title: "Hidden" });
+  await service.saveJournalCheckin(owner, {
+    ...core.EMPTY_CHECKIN,
+    date,
+    version: 0,
+    rating: 0,
+    mood: "happy",
+    gratitude: "private",
+  });
+  const page = await service.loadJournalList(owner, {
+    text: "tag-only",
+    mood: "happy",
+    tag: "tag-only",
+    collectionId: "personal",
+  });
+  assert.equal(page.entries.length, 1);
+  assert.deepEqual(Object.keys(page.entries[0]).sort(), [
+    "collectionId",
+    "date",
+    "id",
+    "mood",
+    "title",
+    "updatedAt",
+  ]);
+  assert.equal((await service.loadJournalExcerpt(owner, saved!.id)).excerpt, "x".repeat(160));
+  await assert.rejects(service.loadJournalExcerpt("other", saved!.id), { status: 404 });
+  const overview = await service.loadJournalOverview(owner, date, "personal");
+  assert.deepEqual(overview.totals, { personal: 1 });
+  assert.deepEqual(overview.selected, page.entries[0]);
+  assert.deepEqual(await service.loadJournalActivity(owner, "2000-12-01", date), [
+    { date, entries: 1 },
+  ]);
+  const trends = await service.loadJournalTrends(owner, 90, date);
+  assert.equal(trends.average, 0);
+  assert.equal(trends.ratedDays, 1);
+  assert.equal("gratitude" in trends.days[0], false);
+  assert.deepEqual(
+    core.journalTrends(date, 30, trends),
+    await service.loadJournalTrends(owner, 30, date),
+  );
+  await service.deleteJournalEntry(owner, date, saved!.version);
+  await assert.rejects(service.loadJournalExcerpt(owner, saved!.id), { status: 404 });
 });

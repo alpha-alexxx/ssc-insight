@@ -9,7 +9,7 @@ See [backup and recovery](backup-and-recovery.md) for explicit export/import cho
 
 - `/journal` is a Server Component workspace route with safe prefetch. Private UI lives in `journal/_journal/`.
 - `src/lib/journal/service.ts` is the owner-scoped service layer.
-- `src/lib/journal/core.ts` owns client-safe schemas, dates, check-ins, and view types.
+- `src/lib/journal/core.ts` owns client-safe schemas, check-ins and trend calculations. `dates.ts` and `location.ts` handle calendar arithmetic and view links.
 - `src/lib/queries/journal.ts` owns query keys and options. Content stays in memory, with immediate unused-cache collection.
 - `JournalEntry` is unique on owner, collection, and IST date, not owner/date alone.
 - Collections group entries. A daily check-in is shared across collections for that date.
@@ -79,7 +79,7 @@ The server compares release to today's IST date; the browser clock is not author
 A due letter still needs explicit Open letter.
 Entries and letters can be deleted and restored independently.
 
-Normal pre-release reads and Trash show generic metadata, never a text preview.
+The postbox shows titles, written dates and release dates, including for sealed letters. `listCapsules` excludes letter bodies. Trash uses generic metadata.
 Backup envelopes authenticate release metadata inside a deployment-purpose envelope.
 Restore authenticates the source and re-encrypts for the verified destination owner.
 Do not expose a future letter because a backup field or client flag claims it is due.
@@ -97,25 +97,34 @@ Command navigation also emits the synchronous `ssc:before-navigation` cancellati
 Date and collection changes must pass the same guard.
 Do not silently discard a draft after a conflict or a cancelled navigation.
 
+## Routing and reads
+
+The plain `/journal` route opens Overview. The shared `readJournalLocation` parser accepts `view`, `date` and `collection`. Dated links without a view open the diary. The sidebar Today action uses the current IST date in the selected notebook. Back and Forward restore the selected day, notebook and view. Timeline holds its filters, loaded pages and scroll position within the mounted workspace.
+
+The page prefetches collections plus the active view using the same query keys as the client. Successful queries stay fresh for 30 seconds, with immediate collection when unused. HTTP responses remain private and uncached. The entry and check-in queues update matching in-memory records and mark affected derived queries stale without triggering immediate background reads.
+
+- Overview uses `loadJournalOverview` for counts, the selected entry summary, up to three recent titles and a check-in. `loadJournalActivity` groups writing dates in the visible month and selected week. The displayed library prompt is available on first render.
+- Today uses `/api/journal?projection=writer` with a date and collection. It skips letter queries. The calendar and prompt browser load on demand.
+- Timeline uses `/api/journal/timeline?projection=list`. `loadJournalList` returns ID, collection, title, date, update time, mood and pagination metadata. The service combines text, tag, mood and collection filters. Scans stop at 200 rows per request. The eye action calls `projection=excerpt&id=<uuid>`. `loadJournalExcerpt` checks ownership and Trash and returns at most 160 Unicode code points from thoughts or the answer. Requests without projections retain the existing API contracts.
+- Insights uses `loadJournalTrends` for 30 or 90 days. A fresh 90-day result ending on the same date can supply the shorter range. Recompute observations from the filtered days.
+- Letters loads summaries only. The explicit open action calls `openCapsule` and the server checks release eligibility.
+
 ## UI lifetime
 
-The approved browser preview replaces the earlier Write/Insights-only layout with Today, Timeline, Insights, Letters, and collections.
-It reuses the existing workspace sidebar, Tailwind CSS, Hairline controls, semantic tokens, and fonts.
-The old editorial workbench description is historical, not a reason to revert the current route.
-Approval scope and remaining live-data checks are recorded in [design coverage](design/coverage.md).
+Notebook Studio uses the workspace sidebar, Hairline controls, semantic tokens and fonts. [Design coverage](design/coverage.md) records the review scope.
 
 - Keep the document editor mounted across tab changes. Do not duplicate or unmount it for an animation.
-- The route-local `writing-editor.tsx` dynamically imports OverType and owns one editor instance for the active document identity.
+- The route-local `_journal/new/writing.tsx` dynamically imports OverType and owns one editor instance for the active document identity.
 - Destroy that instance when its document changes or the adapter unmounts.
 - Persist only Markdown source through the save queue, not rendered HTML.
 - Disable uploads, remote media, editor persistence, and custom processors.
 - Match native textarea, rendered text, and placeholder metrics. Use proportional-font mode to prevent cursor drift.
 - When initialization fails, retain a labelled native textarea with the same content and save path.
 - The toolbar supports bold, italic, headings, lists, quotes, and explicit source mode.
-- Keep future-letter drafts in the mounted journal editor when a dialog closes.
+- Keep unsealed letter drafts in the mounted workspace when the dialog closes or the selected day changes.
 - Native mood choices use one radio group and an explicit clear action.
 - Insights uses real saved data, a fixed 0–10 rating scale, gaps for missing values, and categorical mood counts.
-- Wide document/support layouts preserve the approved container-dependent geometry. Phone controls remain usable below the document.
+- The spiral binding and page rules remain decorative. The paper uses the editor line height and compact binding on phones.
 
 The synthetic preview uses memory-only writes and disables account navigation/network reads.
 It proves UI states, not hosted auth, PostgreSQL locking, or deployment encryption.

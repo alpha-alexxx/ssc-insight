@@ -36,6 +36,8 @@ import {
 } from "@/lib/queries/exams";
 import { VIEW_HREF, type AppView } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { JournalNavigationRow } from "./journal-navigation";
+import type { JournalNavigation } from "./workspace-presentation";
 
 /**
  * Workspace sidebar — the panel itself.
@@ -573,6 +575,7 @@ export function SidebarUserMenu({
 /* ------------------------------------------------------------------ */
 
 export interface WorkspaceSidebarProps {
+  journalNavigation?: JournalNavigation | null;
   storageSlots?: {
     links: (node: HTMLDivElement | null) => void;
     meter: (node: HTMLDivElement | null) => void;
@@ -609,6 +612,14 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
   usePathname();
 
   const isAddActive = view === "add";
+  const inJournal = view === "journal";
+  const [disclosure, setDisclosure] = useState({ inJournal, open: inJournal });
+  if (disclosure.inJournal !== inJournal) setDisclosure({ inJournal, open: inJournal });
+  const journalOpen = props.journalNavigation !== undefined && expanded && disclosure.open;
+  const activeRow =
+    inJournal && journalOpen
+      ? "journal-" + (props.journalNavigation?.selection.view ?? "overview")
+      : view;
 
   return (
     <div className="tonal-sidebar flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground select-none">
@@ -651,7 +662,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
       <ScrollArea className="min-h-0 flex-1">
         <nav aria-label="Workspace" className="pb-2 pt-2">
           <LiquidNav
-            active={view}
+            active={activeRow}
             className={expanded ? "px-2" : "px-1"}
             contentClassName={expanded ? "space-y-3" : "space-y-2"}
           >
@@ -688,13 +699,25 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                 <ul className="space-y-0.5">
                   {group.items.map((item) => (
                     <li key={item.view}>
-                      <NavItem
-                        item={{ ...item, href: resolveHref(item.href) }}
-                        active={view === item.view}
-                        expanded={expanded}
-                        variant={variant}
-                        onNavigate={onNavigate}
-                      />
+                      {item.view === "journal" && props.journalNavigation !== undefined ? (
+                        <JournalNavigationRow
+                          navigation={props.journalNavigation}
+                          active={inJournal}
+                          expanded={expanded}
+                          open={journalOpen}
+                          toggle={() => setDisclosure({ inJournal, open: !disclosure.open })}
+                          mobile={variant === "mobile"}
+                          onNavigate={onNavigate}
+                        />
+                      ) : (
+                        <NavItem
+                          item={{ ...item, href: resolveHref(item.href) }}
+                          active={view === item.view}
+                          expanded={expanded}
+                          variant={variant}
+                          onNavigate={onNavigate}
+                        />
+                      )}
                       {view === "storage" && item.view === "storage" && expanded && (
                         <div ref={props.storageSlots?.links} />
                       )}
