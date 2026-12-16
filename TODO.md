@@ -77,3 +77,10 @@
 - [x] Make the authentication layout full-window and remove the rounded bordered card.
 - [x] Replace per-frame SVG sweep path rewrites with a composited cover and smooth frame pacing.
 - [x] Verify desktop, phone, light/dark, reduced motion, frame timing and project checks.
+
+## Em-based button scale
+
+- [x] Define em-based button geometry and motion dimensions.
+- [x] Review the component sheet on desktop and phone.
+- [x] Update the shared button and design contract.
+- [x] Verify computed sizes, motion, accessibility, and project checks.

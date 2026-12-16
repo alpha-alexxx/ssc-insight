@@ -4,6 +4,7 @@ import * as React from "react";
 import { useIconDrive } from "./icon-drive";
 import { TextMorph } from "./text-morph";
 import { EASE_OUT, INTERACTION_PRESS, interactionIcon } from "./ui-interaction-motion";
+import styles from "./button.module.css";
 
 export type ButtonVariant =
   "primary" | "brand" | "secondary" | "outline" | "ghost" | "destructive" | "link";
@@ -37,53 +38,7 @@ const variantStyles: Record<ButtonVariant, string> = {
   ghost: "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
   destructive:
     "bg-destructive/10 text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_30%,transparent)] hover:bg-destructive/15",
-  link: "bg-transparent text-primary underline-offset-4 hover:underline p-0 h-auto font-normal",
-};
-
-interface SizeConfig {
-  height: string;
-  padding: string;
-  fontSize: string;
-  iconSize: number;
-  iconGap: number;
-}
-
-const sizeConfigs: Record<ButtonSize, SizeConfig> = {
-  xs: {
-    height: "h-6",
-    padding: "px-2.5",
-    fontSize: "text-[12px]",
-    iconSize: 12,
-    iconGap: 5,
-  },
-  sm: {
-    height: "h-[var(--control-height-sm)]",
-    padding: "px-3",
-    fontSize: "text-[12px]",
-    iconSize: 13,
-    iconGap: 6,
-  },
-  md: {
-    height: "h-[var(--control-height)]",
-    padding: "px-4",
-    fontSize: "text-[13px]",
-    iconSize: 14,
-    iconGap: 7,
-  },
-  lg: {
-    height: "h-[var(--control-height-lg)]",
-    padding: "px-5",
-    fontSize: "text-[14px]",
-    iconSize: 16,
-    iconGap: 8,
-  },
-  icon: {
-    height: "size-[var(--control-height)] p-0 justify-center items-center shrink-0",
-    padding: "p-0",
-    fontSize: "text-[13px]",
-    iconSize: 15,
-    iconGap: 0,
-  },
+  link: "bg-transparent text-primary underline-offset-4 hover:underline font-normal",
 };
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
@@ -99,17 +54,9 @@ const useReducedMotion = () =>
     () => false,
   );
 
-function SelfDrawingCheck({
-  drawn,
-  reduced,
-  size,
-}: {
-  drawn: boolean;
-  reduced: boolean;
-  size: number;
-}) {
+function SelfDrawingCheck({ drawn, reduced }: { drawn: boolean; reduced: boolean }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" className="shrink-0">
+    <svg viewBox="0 0 16 16" fill="none" className={`${styles.glyph} shrink-0`}>
       <path
         d="M3.5 8.5 6.5 11.5 12.5 4.5"
         stroke="currentColor"
@@ -127,9 +74,9 @@ function SelfDrawingCheck({
   );
 }
 
-function StatusAlert({ size }: { size: number }) {
+function StatusAlert() {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" className="shrink-0">
+    <svg viewBox="0 0 16 16" fill="none" className={`${styles.glyph} shrink-0`}>
       <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.5" />
       <path d="M8 4.75v3.75" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
       <circle cx="8" cy="11" r="1" fill="currentColor" />
@@ -198,16 +145,15 @@ export function Button({
     innerRef.current?.animate(
       [
         { transform: "none" },
-        { transform: "translateX(-4px)" },
-        { transform: "translateX(4px)" },
-        { transform: "translateX(-2px)" },
+        { transform: "translateX(-0.3em)" },
+        { transform: "translateX(0.3em)" },
+        { transform: "translateX(-0.15em)" },
         { transform: "none" },
       ],
       { duration: 380, easing: "ease-out" },
     );
   }, [currentStatus, reduced]);
 
-  const cfg = sizeConfigs[size];
   const isBusy = currentStatus === "pending";
   const isInert = disabled || isBusy;
 
@@ -224,24 +170,19 @@ export function Button({
     idle: icon,
     pending: (
       <span
-        style={{ width: cfg.iconSize, height: cfg.iconSize }}
-        className={`rounded-xl border-[1.5px] border-current border-t-transparent motion-reduce:animate-none opacity-85 ${
+        className={`${styles.glyph} rounded-xl border-[0.125em] border-current border-t-transparent motion-reduce:animate-none opacity-85 ${
           currentStatus === "pending" ? "animate-spin" : ""
         }`}
       />
     ),
     success: (
       <span className={variant === "primary" ? "text-primary-foreground" : "text-success"}>
-        <SelfDrawingCheck
-          drawn={currentStatus === "success"}
-          reduced={reduced}
-          size={cfg.iconSize}
-        />
+        <SelfDrawingCheck drawn={currentStatus === "success"} reduced={reduced} />
       </span>
     ),
     error: (
       <span className="text-destructive">
-        <StatusAlert size={cfg.iconSize} />
+        <StatusAlert />
       </span>
     ),
   };
@@ -281,23 +222,25 @@ export function Button({
           aria-disabled={isInert ? true : undefined}
           aria-busy={isBusy ? true : undefined}
           onClick={onButtonClick}
-          className={`relative inline-flex items-center justify-center font-medium select-none whitespace-nowrap cursor-pointer rounded-xl disabled:cursor-default disabled:opacity-45 ${variant === "link" ? "transition-colors" : INTERACTION_PRESS} ${FOCUS} ${
-            toneClass
-          } ${cfg.height} ${cfg.padding} ${cfg.fontSize} ${className}`}
+          data-size={size}
+          data-variant={variant}
+          className={`relative inline-flex items-center justify-center font-medium select-none whitespace-nowrap cursor-pointer rounded-xl disabled:cursor-default disabled:opacity-45 ${styles.geometry} ${
+            size === "icon" ? styles.iconOnly : ""
+          } ${variant === "link" ? styles.link : ""} ${variant === "link" ? "transition-colors" : INTERACTION_PRESS} ${FOCUS} ${toneClass} ${className}`}
           {...props}
         >
-          {/* Leading Icon / Status Slot with explicit width, height, and marginRight */}
+          {/* Leading Icon / Status Slot with em-based width, height, and spacing */}
           {size !== "icon" && (
             <span
               aria-hidden="true"
               className="relative flex shrink-0 items-center justify-center overflow-hidden"
               style={{
-                width: showLeadingSlot ? cfg.iconSize : 0,
-                height: cfg.iconSize,
-                marginRight: showLeadingSlot ? cfg.iconGap : 0,
+                inlineSize: showLeadingSlot ? "var(--button-icon-size)" : 0,
+                blockSize: "var(--button-icon-size)",
+                marginInlineEnd: showLeadingSlot ? "var(--button-icon-gap)" : 0,
                 transition: reduced
                   ? "none"
-                  : `width 360ms ${EASE_OUT}, margin-right 360ms ${EASE_OUT}`,
+                  : `inline-size 360ms ${EASE_OUT}, margin-inline-end 360ms ${EASE_OUT}`,
               }}
             >
               {(Object.keys(icons) as ActionStatus[]).map((st) => (
@@ -314,11 +257,7 @@ export function Button({
 
           {/* Icon-only mode: the same stacked layers, so the icon never hard-swaps. */}
           {size === "icon" && (
-            <span
-              aria-hidden="true"
-              className="relative shrink-0"
-              style={{ width: cfg.iconSize, height: cfg.iconSize }}
-            >
+            <span aria-hidden="true" className={`${styles.glyph} relative shrink-0`}>
               {(Object.keys(icons) as ActionStatus[]).map((st) => (
                 <span
                   key={st}
@@ -347,7 +286,7 @@ export function Button({
             <span
               aria-hidden="true"
               className="inline-flex shrink-0 items-center justify-center"
-              style={{ marginLeft: cfg.iconGap }}
+              style={{ marginInlineStart: "var(--button-icon-gap)" }}
             >
               {trailingIcon}
             </span>

@@ -60,6 +60,14 @@ and the iOS zoom guard pins `input/select/textarea` to 16px so focus never
 zooms. Density is delivered through these tokens only — never via
 transform/zoom or global font cuts; body text sizes in markup are unchanged.
 
+**Shared button scale:** the action button owns a local scale rather than
+using the global control-height tokens. Font-size roles use `rem`; height,
+inline padding, icon boxes, icon gaps, spinner strokes and status movement use
+`em` from the button's own type. `xs`, `sm`, `md`, `lg` and `icon` keep their
+API names. Link buttons retain automatic height, and phone-width height ratios
+raise the other sizes to the shared touch floor without enlarging their
+glyphs or padding. Inputs, menus and other controls keep the global tokens.
+
 ---
 
 ## 2. Six palettes

@@ -1,0 +1,81 @@
+/*
+ * Type establishes the unit. Every other button dimension is expressed in em,
+ * so labels, icons, spacing, and status motion scale together.
+ */
+.geometry {
+  --button-icon-size: 1em;
+
+  block-size: var(--button-height);
+  padding-inline: var(--button-pad-x);
+  font-size: var(--button-font-size);
+}
+
+.geometry[data-size="xs"] {
+  --button-font-size: 0.75rem;
+  --button-height: 2em;
+  --button-pad-x: 0.666667em;
+  --button-icon-gap: 0.333333em;
+}
+
+.geometry[data-size="sm"] {
+  --button-font-size: 0.75rem;
+  --button-height: 2.666666666666667em;
+  --button-pad-x: 1em;
+  --button-icon-gap: 0.5em;
+}
+
+.geometry[data-size="md"] {
+  --button-font-size: 0.875rem;
+  --button-height: 2.5714285714285716em;
+  --button-pad-x: 1.1428571428571428em;
+  --button-icon-gap: 0.5714285714285714em;
+}
+
+.geometry[data-size="lg"] {
+  --button-font-size: 0.875rem;
+  --button-height: 2.857142857142857em;
+  --button-pad-x: 1.7142857142857144em;
+  --button-icon-gap: 0.5714285714285714em;
+}
+
+.geometry[data-size="icon"] {
+  --button-font-size: 0.875rem;
+  --button-height: 2.5714285714285716em;
+  --button-pad-x: 0;
+  --button-icon-gap: 0;
+}
+
+.geometry.iconOnly {
+  inline-size: var(--button-height);
+  padding: 0;
+}
+
+.geometry.link {
+  block-size: auto;
+  padding: 0;
+}
+
+.glyph {
+  block-size: var(--button-icon-size);
+  inline-size: var(--button-icon-size);
+}
+
+/*
+ * The em ratios preserve the same touch floor as --tap-min at phone widths.
+ * Growing the outer height keeps icons and spacing tied to the type scale.
+ */
+@media (max-width: 39.9375rem) {
+  .geometry[data-size="xs"],
+  .geometry[data-size="sm"] {
+    --button-height: 3.6666666666666665em;
+  }
+
+  .geometry[data-size="md"],
+  .geometry[data-size="icon"] {
+    --button-height: 3.142857142857143em;
+  }
+
+  .geometry[data-size="lg"] {
+    --button-height: 3.4285714285714284em;
+  }
+}
