@@ -884,7 +884,7 @@ export function AskView({
               <Button
                 type="button"
                 variant="ghost"
-                iconOnly
+                size="icon"
                 aria-label="New chat"
                 onClick={() => {
                   setAppliedPlan(null);
@@ -900,7 +900,7 @@ export function AskView({
               <Button
                 type="button"
                 variant="ghost"
-                iconOnly
+                size="icon"
                 aria-label="Conversation history"
                 aria-haspopup="dialog"
                 aria-expanded={historySheet}

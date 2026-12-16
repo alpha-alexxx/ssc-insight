@@ -227,7 +227,7 @@ export function TaskEditorForm({
             />
             <Button
               type="button"
-              iconOnly
+              size="icon"
               variant="ghost"
               aria-label={`Remove subtask ${index + 1}`}
               onClick={() => setSubtasks((current) => current.filter((sub) => sub.id !== item.id))}

@@ -159,8 +159,10 @@ test("the compact sidebar keeps touch targets usable on mobile", () => {
   assert.match(shell, /expanded \? "w-48" : "w-11"/);
   assert.match(shell, /expanded \? "md:pl-48" : "md:pl-11"/);
   assert.match(shell, /width=\{240\}/);
-  assert.match(navItem, /controlSize\.sm[\s\S]{0,240}?expanded[\s\S]{0,160}?controlSize\.row/);
-  assert.match(sidebar, /import controlSize from "\.\/control-size\.module\.css"/);
+  assert.match(
+    navItem,
+    /variant === "mobile"\s*\?\s*"h-11 w-full[^"]*"\s*:\s*expanded[\s\S]{0,160}?\?\s*"h-8 w-full/,
+  );
 });
 
 test("the active nav row defers its fill to the liquid drop", () => {
@@ -206,9 +208,10 @@ test("the active nav row defers its fill to the liquid drop", () => {
   );
 });
 
-test("Custom schedules is a demoted child row at the shared compact size", () => {
-  // The child keeps its indentation under Study calendar and uses the same
-  // compact row scale as the other sidebar destinations.
+test("Custom schedules is a demoted child row of Study calendar", () => {
+  // The two planner surfaces must not read as siblings: "Custom schedules"
+  // (the user's own imported/written plans) renders beneath "Study calendar"
+  // as a compact, indented text row, never as another full-height icon row.
   assert.match(
     sidebar,
     /view: "plans",\s*\n\s*label: "Custom schedules",\s*\n\s*href: VIEW_HREF\.plans,\s*\n\s*subtle: true,/,
@@ -216,8 +219,8 @@ test("Custom schedules is a demoted child row at the shared compact size", () =>
   );
   assert.match(
     sidebar,
-    /controlSize\.row,\s*"w-full justify-start",\s*isSubtleRow && controlSize\.indent/,
-    "the subtle row is indented and keeps the shared row scale",
+    /isSubtleRow[\s\S]{0,400}pl-\[32px\][\s\S]{0,200}text-\[11px\]/,
+    "the subtle row is indented under the parent label and one step smaller",
   );
   assert.match(
     sidebar,

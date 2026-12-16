@@ -203,7 +203,7 @@ export function BoardKanban({
               trigger={
                 <Button
                   type="button"
-                  iconOnly
+                  size="icon"
                   variant="ghost"
                   className="size-7"
                   aria-label={`More actions for ${task.title}`}

@@ -63,17 +63,10 @@ transform/zoom or global font cuts; body text sizes in markup are unchanged.
 **Shared button scale:** the action button owns a local scale rather than
 using the global control-height tokens. Font-size roles use `rem`; height,
 inline padding, icon boxes, icon gaps, spinner strokes and status movement use
-`em` from the button's own type. `xs`, `sm`, `md` and `lg` name density.
-`iconOnly` independently selects square geometry and is never a size. The
-workspace boundary supplies `sm` to controls that do not name a size; public
-screens inherit `md` unless they choose otherwise. The compact height, type,
-padding, glyph and gap are shared with workspace navigation rows through
-`control-size.module.css`. Link buttons retain automatic height, and
-phone-width height ratios raise the compact scale and the other button sizes
-to the shared touch floor without enlarging their glyphs or padding. Inputs,
-menus and other controls keep the global tokens. The current source-based
-[workspace control inventory](docs/design/control-size-inventory.md) lists each
-reachable action and navigation destination.
+`em` from the button's own type. `xs`, `sm`, `md`, `lg` and `icon` keep their
+API names. Link buttons retain automatic height, and phone-width height ratios
+raise the other sizes to the shared touch floor without enlarging their
+glyphs or padding. Inputs, menus and other controls keep the global tokens.
 
 ---
 

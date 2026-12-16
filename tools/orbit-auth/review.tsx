@@ -202,7 +202,7 @@ function Review() {
                 {system ? "Reduced by system" : "Reduce motion"}
               </label>
               <Button
-                iconOnly
+                size="icon"
                 variant="ghost"
                 aria-label="Hide preview controls"
                 title="Hide preview controls"
@@ -245,7 +245,7 @@ function Review() {
         <footer className="review-note">
           {clean ? (
             <Button
-              iconOnly
+              size="icon"
               variant="secondary"
               aria-label="Show preview controls"
               title="Show preview controls"

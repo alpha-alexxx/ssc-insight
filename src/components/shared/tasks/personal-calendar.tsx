@@ -43,7 +43,7 @@ export function PersonalCalendar({
           <Button
             type="button"
             variant="ghost"
-            iconOnly
+            size="icon"
             aria-label="Previous personal-task month"
             onClick={() => shift(-1)}
           >
@@ -63,7 +63,7 @@ export function PersonalCalendar({
           <Button
             type="button"
             variant="ghost"
-            iconOnly
+            size="icon"
             aria-label="Next personal-task month"
             onClick={() => shift(1)}
           >
