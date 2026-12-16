@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { useIconDrive } from "./icon-drive";
+import { resolveButtonSize, useButtonSize, type RequestedButtonSize } from "./button-size-provider";
+import controlSize from "./control-size.module.css";
 import { TextMorph } from "./text-morph";
 import { EASE_OUT, INTERACTION_PRESS, interactionIcon } from "./ui-interaction-motion";
 import styles from "./button.module.css";
@@ -9,13 +11,15 @@ import styles from "./button.module.css";
 export type ButtonVariant =
   "primary" | "brand" | "secondary" | "outline" | "ghost" | "destructive" | "link";
 
-export type ButtonSize = "xs" | "sm" | "md" | "lg" | "icon";
+export type ButtonSize = RequestedButtonSize;
 export type ActionStatus = "idle" | "pending" | "success" | "error";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   ref?: React.Ref<HTMLButtonElement>;
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /** Square, textless geometry. Size still controls its height and icon scale. */
+  iconOnly?: boolean;
   loading?: boolean;
   status?: ActionStatus;
   /** Custom labels for each state when using status/async flows. */
@@ -99,7 +103,8 @@ const DEFAULT_LABELS: Record<ActionStatus, string> = {
 export function Button({
   ref,
   variant = "primary",
-  size = "md",
+  size = "auto",
+  iconOnly = false,
   loading = false,
   status,
   statusLabels,
@@ -115,6 +120,8 @@ export function Button({
 }: ButtonProps) {
   const innerRef = React.useRef<HTMLButtonElement | null>(null);
   const reduced = useReducedMotion();
+  const inheritedSize = useButtonSize();
+  const resolvedSize = resolveButtonSize(size, inheritedSize);
 
   React.useImperativeHandle(ref, () => innerRef.current as HTMLButtonElement);
 
@@ -163,8 +170,7 @@ export function Button({
   const { triggers, Scope } = useIconDrive();
 
   // Icon slot state: open if an icon was provided, or if in async status
-  const showLeadingSlot =
-    size !== "icon" && (Boolean(icon) || (isAsyncFlow && currentStatus !== "idle"));
+  const showLeadingSlot = !iconOnly && (Boolean(icon) || (isAsyncFlow && currentStatus !== "idle"));
 
   const icons: Record<ActionStatus, React.ReactNode> = {
     idle: icon,
@@ -222,15 +228,15 @@ export function Button({
           aria-disabled={isInert ? true : undefined}
           aria-busy={isBusy ? true : undefined}
           onClick={onButtonClick}
-          data-size={size}
+          data-size={resolvedSize}
           data-variant={variant}
-          className={`relative inline-flex items-center justify-center font-medium select-none whitespace-nowrap cursor-pointer rounded-xl disabled:cursor-default disabled:opacity-45 ${styles.geometry} ${
-            size === "icon" ? styles.iconOnly : ""
+          className={`relative inline-flex items-center justify-center font-medium select-none whitespace-nowrap cursor-pointer rounded-xl disabled:cursor-default disabled:opacity-45 ${controlSize.sm} ${styles.geometry} ${
+            iconOnly ? styles.iconOnly : ""
           } ${variant === "link" ? styles.link : ""} ${variant === "link" ? "transition-colors" : INTERACTION_PRESS} ${FOCUS} ${toneClass} ${className}`}
           {...props}
         >
           {/* Leading Icon / Status Slot with em-based width, height, and spacing */}
-          {size !== "icon" && (
+          {!iconOnly && (
             <span
               aria-hidden="true"
               className="relative flex shrink-0 items-center justify-center overflow-hidden"
@@ -256,7 +262,7 @@ export function Button({
           )}
 
           {/* Icon-only mode: the same stacked layers, so the icon never hard-swaps. */}
-          {size === "icon" && (
+          {iconOnly && (
             <span aria-hidden="true" className={`${styles.glyph} relative shrink-0`}>
               {(Object.keys(icons) as ActionStatus[]).map((st) => (
                 <span
@@ -271,7 +277,7 @@ export function Button({
           )}
 
           {/* Text Label: uses TextMorph for silky label transitions */}
-          {size !== "icon" && (
+          {!iconOnly && (
             <span className="inline-flex items-center">
               {typeof children === "string" || isAsyncFlow ? (
                 <TextMorph>{activeLabel}</TextMorph>
@@ -282,7 +288,7 @@ export function Button({
           )}
 
           {/* Trailing Icon with guaranteed calibrated spacing */}
-          {trailingIcon && size !== "icon" && (
+          {trailingIcon && !iconOnly && (
             <span
               aria-hidden="true"
               className="inline-flex shrink-0 items-center justify-center"

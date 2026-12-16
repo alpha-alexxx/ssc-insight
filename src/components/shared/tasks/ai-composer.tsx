@@ -1069,7 +1069,7 @@ function EditFields({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            iconOnly
             disabled={busy}
             aria-label={`Remove proposed subtask ${i + 1}`}
             onClick={() =>
@@ -1593,7 +1593,6 @@ function TodoAiComposerInner({
 
   // ── Step 1: Compose step ──
   // The dialog's actions are the large pair; the compact card keeps the small ones.
-  const actionSize = page ? "lg" : "sm";
   const answer = (chosen: { ids: string[] }) => {
     const picked = dateRangeForChoice(chosen.ids[0]);
     if (picked) selectDateRange(picked);
@@ -1820,7 +1819,6 @@ function TodoAiComposerInner({
                 <Button
                   type="button"
                   variant="outline"
-                  size={actionSize}
                   disabled={busy}
                   onClick={() => setReviewing(true)}
                 >
@@ -1829,7 +1827,6 @@ function TodoAiComposerInner({
               )}
               <Button
                 type="submit"
-                size={actionSize}
                 disabled={busy || !prompt.trim()}
                 icon={<PlainIcon name="sparkles" size={page ? 16 : 14} />}
                 trailingIcon={page ? <PlainIcon name="arrowRight" size={16} /> : undefined}

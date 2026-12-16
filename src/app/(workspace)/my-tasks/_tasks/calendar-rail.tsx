@@ -111,7 +111,7 @@ export function CalendarRail({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            iconOnly
             aria-label="Previous month"
             onClick={() => shift(-1)}
           >
@@ -123,7 +123,7 @@ export function CalendarRail({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            iconOnly
             aria-label="Next month"
             onClick={() => shift(1)}
           >

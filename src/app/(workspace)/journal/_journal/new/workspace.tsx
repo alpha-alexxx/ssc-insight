@@ -528,7 +528,7 @@ export function JournalWorkspace({
             <>
               <Button
                 variant="ghost"
-                size="icon"
+                iconOnly
                 aria-label="Choose template"
                 onClick={() => setTemplates(true)}
               >
@@ -536,7 +536,7 @@ export function JournalWorkspace({
               </Button>
               <Button
                 variant="ghost"
-                size={focus ? "sm" : "icon"}
+                iconOnly
                 aria-label={focus ? "Exit focus mode" : "Focus mode"}
                 aria-pressed={focus}
                 onClick={() => setFocused(!focus)}
@@ -550,7 +550,7 @@ export function JournalWorkspace({
               </Button>
               <Button
                 variant="ghost"
-                size="icon"
+                iconOnly
                 aria-label="Open reflection tools"
                 aria-expanded={tools}
                 onClick={() => setTools(!tools)}
@@ -582,7 +582,7 @@ export function JournalWorkspace({
               </div>
               <div className="flex items-center gap-1">
                 <Button
-                  size="icon"
+                  iconOnly
                   variant="ghost"
                   aria-label="Previous day"
                   onClick={() => navigate(stepDate(date, -1))}
@@ -598,7 +598,7 @@ export function JournalWorkspace({
                   Today
                 </Button>
                 <Button
-                  size="icon"
+                  iconOnly
                   variant="ghost"
                   aria-label="Next day"
                   disabled={date >= today}
@@ -625,7 +625,7 @@ export function JournalWorkspace({
                   ))}
               </select>
               <Button
-                size="icon"
+                iconOnly
                 variant="ghost"
                 aria-label="Manage collections"
                 onClick={() => setManage(true)}
@@ -1040,12 +1040,12 @@ function JournalCalendar({
   return (
     <>
       <div className="flex items-center justify-between">
-        <Button size="icon" variant="ghost" aria-label="Previous month" onClick={() => move(-1)}>
+        <Button iconOnly variant="ghost" aria-label="Previous month" onClick={() => move(-1)}>
           <PlainIcon name="chevronLeft" size={14} />
         </Button>
         <h2 className="text-sm font-medium">{longDate(month + "-01").replace(/^\d+\s/, "")}</h2>
         <Button
-          size="icon"
+          iconOnly
           variant="ghost"
           aria-label="Next month"
           disabled={month >= today.slice(0, 7)}

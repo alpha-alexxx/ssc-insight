@@ -393,13 +393,13 @@ function SelectionTray({
         </p>
         <div className="flex items-center gap-1.5">
           {selectedCount > 0 && (
-            <Button variant="ghost" size="xs" onClick={onClear}>
+            <Button variant="ghost" size="sm" onClick={onClear}>
               Clear all
             </Button>
           )}
           <Button
             variant="primary"
-            size="xs"
+            size="sm"
             disabled={!ready}
             onClick={onJump}
             icon={<PlainIcon name="arrowRight" size={12} className="rotate-90" />}

@@ -180,3 +180,15 @@ The user approved `mockup-ideas/storage-ui/image.png` and the Hairline implement
 Chromium rendered the workspace shell and Storage client route in an isolated Next.js app with synthetic study files and API responses. Widths of 320, 390, 768, 1024, 1280, 1440 and 1920px showed no horizontal overflow in the main pane, table or sidebars. Checks included keyboard navigation, touch controls, reduced motion, all six palettes in dark mode, nested folders, local panel filters, grid and list views, preview, dragging a file, picker selection and 128 distinct files across three pages.
 
 Mock requests verified upload progress and the different destinations for the open folder and the library root. Empty, unavailable, full-quota and failed-request states were exercised. This review did not exercise live authentication, database reads or bucket writes.
+
+## Compact workspace controls — 16 December 2026
+
+The user approved the compact workspace plan. The shared button now resolves `sm` from the workspace provider, while `iconOnly` controls square shape independently. Sidebar navigation uses the same `control-size.module.css` values. The [source inventory](control-size-inventory.md) records every reachable shared action and the navigation destinations.
+
+Browser verification used the separate development workspace and no personal data:
+
+- At 1440px, every visible shared action resolved to `sm` at 32px with 12px type. Expanded sidebar rows measured 32px high, 12px type, 12px inline padding and a 6px gap; their icons measured 12px. The collapsed rail kept a 32px square target.
+- At 390px and 320px, the navigation drawer kept 44px targets and 12px labels and icons. No document or drawer horizontal overflow appeared. Opening the log-out confirmation kept its actions compact, with no dialog overflow.
+- Dark mode and reduced motion retained the same dimensions. The unauthenticated production sign-in screen retained its existing `md` and `lg` buttons at 36px and approximately 40px.
+
+These checks cover layout and interaction geometry, not a full authenticated account, live data, or accessibility audit. Typecheck, lint, tests and the production build remain the required repository checks for the change.

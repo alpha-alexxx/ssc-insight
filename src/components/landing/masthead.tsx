@@ -25,7 +25,7 @@ export const NAV: { href: string; label: string }[] = [
 const MOBILE_NAV_TRIGGER = (
   <Button
     variant="ghost"
-    size="icon"
+    iconOnly
     type="button"
     aria-label="Open navigation"
     className="size-11 md:hidden"

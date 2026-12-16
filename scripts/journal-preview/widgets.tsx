@@ -22,7 +22,7 @@ export function Tool({
 }) {
   return (
     <Button
-      size={children ? "sm" : "icon"}
+      iconOnly={!children}
       variant="ghost"
       aria-label={label}
       title={label}

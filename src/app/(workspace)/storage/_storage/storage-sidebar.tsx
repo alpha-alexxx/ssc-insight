@@ -7,6 +7,7 @@ import { Icon } from "@/components/icon";
 import { Progress } from "@/components/progress";
 import { NumberRoll } from "@/components/number-roll";
 import { formatBytes, type LibrarySummary } from "@/lib/storage/file-view";
+import controlSize from "@/components/control-size.module.css";
 
 export function StorageSidebar({
   library,
@@ -27,7 +28,7 @@ export function StorageSidebar({
   const { usedBytes, quotaBytes } = library.usage;
   const percent = quotaBytes ? Math.min(100, (usedBytes / quotaBytes) * 100) : 0;
   const link =
-    "w-full cursor-pointer truncate rounded-md px-2 py-1.5 text-left text-xs hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-sidebar-ring";
+    "w-full cursor-pointer truncate rounded-md text-left hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-sidebar-ring";
   return (
     <>
       {links &&
@@ -40,6 +41,10 @@ export function StorageSidebar({
                 aria-current={folder === node.id ? "location" : undefined}
                 className={
                   link +
+                  " " +
+                  controlSize.sm +
+                  " " +
+                  controlSize.row +
                   " aria-[current]:font-semibold aria-[current]:bg-sidebar-primary/12 aria-[current]:text-sidebar-foreground"
                 }
                 onClick={() => {
@@ -52,7 +57,7 @@ export function StorageSidebar({
             ))}
             {roots.length > 4 && (
               <button
-                className={link}
+                className={link + " " + controlSize.sm + " " + controlSize.row}
                 aria-expanded={expanded}
                 onClick={() => setExpanded(!expanded)}
               >
@@ -60,13 +65,24 @@ export function StorageSidebar({
               </button>
             )}
             <button
-              className={link + " flex items-center gap-1 text-sidebar-primary"}
+              className={
+                link +
+                " " +
+                controlSize.sm +
+                " " +
+                controlSize.row +
+                " " +
+                controlSize.gap +
+                " flex items-center text-sidebar-primary"
+              }
               onClick={() => {
                 close();
                 onCreate();
               }}
             >
-              <Icon name="plus" size={12} />
+              <span className={controlSize.icon}>
+                <Icon name="plus" size={12} />
+              </span>
               New folder
             </button>
           </div>,
@@ -101,9 +117,16 @@ export function StorageSidebar({
               aria-label="Manage storage"
               title="Manage storage"
               onClick={onManage}
-              className="grid size-8 cursor-pointer place-items-center @min-[130px]:hidden"
+              className={
+                "grid cursor-pointer place-items-center @min-[130px]:hidden " +
+                controlSize.sm +
+                " " +
+                controlSize.square
+              }
             >
-              <Icon name="cloud" size={16} />
+              <span className={controlSize.icon}>
+                <Icon name="cloud" size={16} />
+              </span>
             </button>
           </div>,
           meter,
