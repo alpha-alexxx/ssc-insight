@@ -118,7 +118,7 @@ function Leaving({ item, onDone }: { item: Outgoing; onDone: (key: string) => vo
     <div
       ref={ref}
       aria-hidden="true"
-      className="pointer-events-none absolute right-0 top-0 whitespace-pre-wrap px-4 py-2.5 text-[14px] leading-relaxed text-foreground bg-surface"
+      className="pointer-events-none absolute right-0 top-0 whitespace-pre-wrap bg-muted px-4 py-3 text-[15px] leading-[1.65] text-foreground"
       style={{ width: item.width }}
     >
       {item.content}
@@ -279,10 +279,10 @@ export function MessageEdit({
     >
       <div
         ref={surfaceRef}
-        className={`overflow-hidden rounded-[20px] transition-[background-color,box-shadow] duration-300 ${
+        className={`overflow-hidden rounded-2xl transition-[background-color,box-shadow] duration-300 ${
           editing
             ? "w-full bg-background shadow-[0_0_0_1px_var(--border)]"
-            : "w-fit max-w-[85%] bg-muted shadow-[0_0_0_1px_transparent]"
+            : "w-fit max-w-[85%] bg-muted shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--border)_65%,transparent)]"
         }`}
       >
         {editing ? (
@@ -310,7 +310,7 @@ export function MessageEdit({
                   send();
                 }
               }}
-              className="block max-h-60 w-full resize-none bg-transparent px-1 text-[14px] leading-relaxed text-foreground outline-none"
+              className="block max-h-60 w-full resize-none bg-transparent px-1 text-[15px] leading-[1.65] text-foreground outline-none"
             />
             <div className="mt-2 flex items-center justify-end gap-1">
               <button
@@ -341,7 +341,7 @@ export function MessageEdit({
             <div
               key={text}
               ref={contentRef}
-              className="whitespace-pre-wrap px-4 py-2.5 text-[14px] leading-relaxed text-foreground bg-surface"
+              className="whitespace-pre-wrap px-4 py-3 text-[15px] leading-[1.65] text-foreground"
             >
               {content}
             </div>

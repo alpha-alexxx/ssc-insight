@@ -1,5 +1,46 @@
 # Design coverage
 
+## Ask study workspace — 16 December 2026
+
+The approved refinement gives the tracker-backed conversation more reading
+space and reduces the number of badges, filled tiles and repeated notices. The
+synthetic browser study used the real empty screens, Markdown renderer, message
+editor, streaming response, answer actions, composer, notice and task plan. It
+covered empty, answer, streaming, stopped, attachment, error, quota, task
+review and applied-receipt states.
+
+Chromium checked 320, 375, 390 and 1440px widths with no page or composer
+horizontal overflow. The first geometry pass exposed overlapping mode,
+context, expand and Send controls on phones. The mode row now occupies its own
+line below the attachment area, while desktop keeps it beside the composer
+actions. Coarse-pointer checks measured 44px mode, context and answer-action
+targets, a 40px phone Send target and the required 48px empty field. Long
+Markdown uses a 68-character prose measure while tables keep the full 46rem
+column and their own horizontal scrolling. Light, dark and reduced-motion
+checks covered the visible transitions and controls.
+
+The temporary story route was removed after review. The integrated `/ask` route
+also rendered its new empty state and shared composer through the local dev
+auth bypass at desktop and phone widths. No database or AI credentials were
+configured, so live generation, upload, history persistence, quota responses
+and task application were not exercised.
+
+Type checking, formatting, lint with no errors, and the production build
+passed. The full test command ran 1,050 tests: 1,039 passed and 11 unrelated
+contracts failed. Those failures cover missing route/token fixtures, MCP tools
+and older shared tool-composer assertions. The updated Ask presentation
+contracts passed; the two remaining failures in that focused file group are
+the older shared tool-composer assertions also present in the full run.
+
+Captures: [empty desktop](ask/empty-desktop-light.png),
+[empty phone](ask/empty-phone-light.png),
+[answer desktop](ask/answer-desktop-light.png),
+[answer phone](ask/answer-phone-light.png),
+[empty dark](ask/empty-desktop-dark.png),
+[answer dark](ask/answer-phone-dark.png),
+[error](ask/error-phone-light.png) and
+[task review](ask/review-phone-light.png).
+
 ## Shared button em scale — 16 December 2026
 
 The approved plan moved the shared `Button` from global control heights and

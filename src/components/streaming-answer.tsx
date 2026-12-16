@@ -250,7 +250,7 @@ function IconButton({
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className={`cursor-pointer disabled:cursor-default relative flex size-7 items-center justify-center rounded-md transition-colors duration-150 hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40 [@media(pointer:coarse)]:size-11 ${
+      className={`cursor-pointer disabled:cursor-default relative flex size-9 items-center justify-center rounded-lg transition-colors duration-150 hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40 [@media(pointer:coarse)]:size-11 ${
         pressed ? "bg-accent text-foreground" : "text-muted-foreground"
       } ${FOCUS}`}
     >
@@ -432,7 +432,7 @@ export function AnswerActions({
         {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : ""}
       </span>
       {copyState === "failed" ? (
-        <span role="status" className="text-[11.5px] text-destructive">
+        <span role="status" className="text-[12px] text-destructive">
           Copy failed — try again
         </span>
       ) : null}
@@ -442,12 +442,12 @@ export function AnswerActions({
           <button
             type="button"
             onClick={onSourcesClick}
-            className={`cursor-pointer flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
+            className={`cursor-pointer flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
           >
             {stack}
           </button>
         ) : (
-          <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">
+          <span className="flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground">
             {stack}
           </span>
         ))}

@@ -115,21 +115,16 @@ test("the panel body owns no scroll container", () => {
 
 test("scope and keyboard hints left the panel", () => {
   // These describe the composer, not the context window; they now live at the
-  // composer's foot so the panel has one job.
+  // composer's foot so the panel has one job. The accuracy caveat is stated
+  // once there, instead of repeating under every settled answer.
   assert.ok(!/What the coach sees/.test(view), "the scope section is removed from the panel");
   assert.ok(!/shift\+enter/i.test(view), "the keyboard hints are removed from the panel");
-  // …and the approval promise left the composer entirely: it now ships beside
-  // every answer, in the reply footer where reviewed writes are actually
-  // offered.
   assert.match(
-    answer,
-    /Changes need your approval/,
-    "the approval promise sits beside the answers it protects",
+    view,
+    /AI can make mistakes\. Review generated changes before saving them\./,
+    "the composer explains accuracy and approval together",
   );
-  assert.ok(
-    !/Changes need your approval/.test(view),
-    "the composer no longer duplicates the approval line",
-  );
+  assert.ok(!/AI can be wrong/.test(answer), "individual answers do not repeat the shared caveat");
 });
 
 test("the panel explains why the composer is disabled (plan limits stay)", () => {

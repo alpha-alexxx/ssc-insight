@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Icon, PlainIcon, type IconName } from "@/components/icon";
+import { Icon, type IconName } from "@/components/icon";
 import { MAX_ATTACHED_IMAGES } from "@/components/shared/ai/image";
 import { cn } from "@/lib/utils";
 
@@ -27,33 +27,28 @@ import { cn } from "@/lib/utils";
  */
 
 const STARTERS: {
-  icon: IconName;
-  tag: string;
   title: string;
+  description: string;
   prompt: string;
 }[] = [
   {
-    icon: "target",
-    tag: "Diagnostics",
-    title: "Where am I losing marks?",
+    title: "Find what is costing you marks",
+    description: "Review recent mocks for recurring mistakes.",
     prompt: "Where am I losing the most marks across my recent mocks, and what is causing it?",
   },
   {
-    icon: "calendar",
-    tag: "Next steps",
-    title: "Plan my next 7 days",
+    title: "Plan your next seven days",
+    description: "Turn weak areas into focused study sessions.",
     prompt: "Build me a 7-day study plan from my weakest subjects and recent mock results.",
   },
   {
-    icon: "trend",
-    tag: "Momentum",
-    title: "Is my accuracy improving?",
+    title: "Check your accuracy trend",
+    description: "Compare how you worked through your last five full mocks.",
     prompt: "Compare my accuracy and attempt rate across my last five full mocks. Is it improving?",
   },
   {
-    icon: "flag",
-    tag: "Goal check",
-    title: "Am I on track for my target?",
+    title: "See what closes your target gap",
+    description: "Find the next score that would make the biggest difference.",
     prompt: "How far is my latest score from my target, and what would close the gap fastest?",
   },
 ];
@@ -136,35 +131,35 @@ function greeting(firstName?: string) {
   return firstName ? `Evening, ${firstName}` : "Evening";
 }
 
-/** The shape every mode's first screen shares: pill, serif line, one sentence. */
+/** The shape every mode's first screen shares: context, question, one sentence. */
 function FirstScreen({
   icon,
-  pill,
+  context,
   headline,
   intro,
   children,
 }: {
   icon: IconName;
-  pill: string;
+  context?: string;
   headline: React.ReactNode;
   intro: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-176 min-w-0 flex-col py-4 sm:py-6">
+    <div className="mx-auto flex w-full min-w-0 flex-col py-5 sm:py-8">
       <div className="flex flex-col items-start">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-0.5 text-[10.5px] font-medium text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_20%,transparent)]">
-          <Icon name={icon} size={12} className="size-3 shrink-0" />
-          <span>{pill}</span>
-        </div>
+        {context ? (
+          <div className="mb-3 flex items-center gap-2 text-[13px] font-medium text-primary">
+            <Icon name={icon} size={15} className="size-[15px] shrink-0" />
+            <span>{context}</span>
+          </div>
+        ) : null}
 
-        <h2 className="mt-3 font-serif text-[1.0625rem] font-medium leading-snug tracking-[-0.01em] text-foreground sm:text-[1.125rem]">
+        <h2 className="max-w-[19ch] text-balance font-serif text-[24px] font-semibold leading-[1.2] tracking-[-0.025em] text-foreground sm:text-[28px]">
           {headline}
         </h2>
 
-        <p className="mt-1.5 max-w-[60ch] text-[12.5px] leading-relaxed text-muted-foreground">
-          {intro}
-        </p>
+        <p className="mt-3 max-w-[58ch] text-[14px] leading-6 text-muted-foreground">{intro}</p>
       </div>
 
       {children}
@@ -179,35 +174,35 @@ function FirstScreen({
  */
 function Stages({ steps }: { steps: readonly { title: string; detail: string }[] }) {
   return (
-    <div className="mt-5">
-      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/80">
+    <section className="mt-8" aria-labelledby="how-it-works">
+      <h3 id="how-it-works" className="mb-2 text-[13px] font-medium text-foreground">
         How this works
-      </p>
+      </h3>
 
-      <ol aria-label="How this works" className="flex flex-col gap-1.5">
+      <ol aria-label="How this works" className="border-t border-border">
         {steps.map((step, index) => (
           <li
             key={step.title}
-            className="flex min-w-0 items-start gap-2.5 rounded-xl bg-background/80 px-3 py-2 shadow-[inset_0_0_0_1px_var(--border)]"
+            className="grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2 border-b border-border py-3.5"
           >
             <span
               aria-hidden="true"
-              className="mt-px grid size-5 shrink-0 place-items-center rounded-md bg-muted/80 text-[10.5px] font-semibold tabular-nums text-muted-foreground"
+              className="pt-px text-[12px] font-medium tabular-nums text-primary"
             >
-              {index + 1}
+              {String(index + 1).padStart(2, "0")}
             </span>
             <span className="min-w-0">
-              <span className="block text-[12.5px] font-medium leading-snug text-foreground">
+              <span className="block text-[14px] font-medium leading-5 text-foreground">
                 {step.title}
               </span>
-              <span className="mt-0.5 block text-[11.5px] leading-snug text-muted-foreground">
+              <span className="mt-1 block text-[13px] leading-5 text-muted-foreground">
                 {step.detail}
               </span>
             </span>
           </li>
         ))}
       </ol>
-    </div>
+    </section>
   );
 }
 
@@ -220,20 +215,22 @@ function Facts({
   facts: readonly { icon: IconName; label: string }[];
 }) {
   return (
-    <ul
-      aria-label={label}
-      className="mt-4 flex flex-wrap items-center gap-1.5 text-[10.5px] text-muted-foreground"
-    >
-      {facts.map((fact) => (
-        <li
-          key={fact.label}
-          className="inline-flex items-center gap-1 rounded-full bg-muted/40 px-2 py-0.5 shadow-[inset_0_0_0_1px_var(--border)]"
-        >
-          <Icon name={fact.icon} size={11} tone="primary" />
-          <span>{fact.label}</span>
-        </li>
-      ))}
-    </ul>
+    <section className="mt-7 border-t border-border pt-4" aria-labelledby="ask-scope">
+      <h3 id="ask-scope" className="text-[12px] font-medium text-foreground">
+        {label}
+      </h3>
+      <ul
+        aria-label={label}
+        className="mt-2 flex flex-col gap-1.5 text-[12px] leading-5 text-muted-foreground"
+      >
+        {facts.map((fact) => (
+          <li key={fact.label} className="flex items-start gap-2">
+            <Icon name={fact.icon} size={13} tone="primary" className="mt-1 shrink-0" />
+            <span>{fact.label}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -249,72 +246,47 @@ export function AskEmptyState({
 }) {
   return (
     <FirstScreen
-      icon="sparkles"
-      pill="Personal Study Coach"
+      icon="chat"
       headline={`${greeting(firstName)}. What would help most today?`}
-      intro="Grounded in your tracker snapshot — never guessed from nothing."
+      intro="Ask about your results, study habits or next steps. Your tracker snapshot gives the coach context for each answer."
     >
       {/* ── Starter prompts ──────────────────────────────── */}
-      <div className="mt-5">
-        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/80">
-          Suggested starting points
-        </p>
+      <section className="mt-8" aria-labelledby="starting-points">
+        <h3 id="starting-points" className="mb-2 text-[13px] font-medium text-foreground">
+          Start with a question
+        </h3>
 
         <ul
           aria-label="Suggested questions"
-          className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2"
+          className="grid grid-cols-1 border-y border-border sm:grid-cols-2"
         >
           {STARTERS.map((item) => (
-            <li key={item.title} className="flex min-w-0">
+            <li key={item.title} className="flex min-w-0 border-b border-border sm:odd:border-r">
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => onPick(item.prompt)}
                 className={cn(
-                  "group/starter relative flex h-full w-full min-w-0 cursor-pointer flex-col justify-between gap-1.5 rounded-xl bg-background/80 px-3 py-2.5 text-left",
-                  "shadow-[inset_0_0_0_1px_var(--border)] outline-none transition-all duration-200",
-                  "hover:bg-accent/35 hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_40%,var(--border))]",
-                  "focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.99]",
-                  "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-background/80 disabled:hover:shadow-[inset_0_0_0_1px_var(--border)]",
+                  "group/starter relative flex h-full w-full min-w-0 cursor-pointer flex-col px-3 py-4 text-left outline-none transition-colors duration-150 sm:px-4 sm:py-5",
+                  "hover:bg-accent/55 focus-visible:bg-accent/55 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/45",
+                  "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent",
                   "motion-reduce:transition-none",
                 )}
               >
-                <div className="flex w-full items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <span
-                      aria-hidden="true"
-                      className="grid size-6 shrink-0 place-items-center rounded-lg bg-muted/80 text-muted-foreground transition-colors duration-200 group-hover/starter:bg-primary/10 group-hover/starter:text-primary"
-                    >
-                      <PlainIcon name={item.icon} size={13} />
-                    </span>
-                    <span className="truncate text-[10px] font-medium tracking-wide text-muted-foreground">
-                      {item.tag}
-                    </span>
-                  </div>
-
-                  <Icon
-                    name="arrowUpRight"
-                    size={12}
-                    className="size-3 shrink-0 text-muted-foreground/40 transition-all duration-200 group-hover/starter:translate-x-0.5 group-hover/starter:-translate-y-0.5 group-hover/starter:text-primary"
-                  />
-                </div>
-
-                <div className="min-w-0">
-                  <span className="block text-[12.5px] font-medium leading-snug text-foreground transition-colors group-hover/starter:text-primary">
-                    {item.title}
-                  </span>
-                  <span className="mt-0.5 line-clamp-1 block text-[11.5px] leading-snug text-muted-foreground">
-                    {item.prompt}
-                  </span>
-                </div>
+                <span className="block text-[14px] font-medium leading-5 text-foreground">
+                  {item.title}
+                </span>
+                <span className="mt-1.5 block text-[13px] leading-5 text-muted-foreground">
+                  {item.description}
+                </span>
               </button>
             </li>
           ))}
         </ul>
-      </div>
+      </section>
 
       {/* ── Privacy & scope strip ────────────────────────── */}
-      <Facts label="Privacy and data scope" facts={SCOPE} />
+      <Facts label="How Ask uses your data" facts={SCOPE} />
     </FirstScreen>
   );
 }
@@ -329,7 +301,7 @@ export function TodoWorkspace() {
   return (
     <FirstScreen
       icon="listChecks"
-      pill="Todo workspace"
+      context="Todo planning"
       headline="What should the next few days hold?"
       intro="Describe it above. The model drafts the todos and you decide what lands — created, moved, ticked, or sent to Trash."
     >
@@ -348,7 +320,7 @@ export function MockWorkspace({ visionEnabled }: { visionEnabled?: boolean }) {
   return (
     <FirstScreen
       icon="quant"
-      pill="Mock workspace"
+      context="Mock entry"
       headline={
         visionEnabled
           ? "Paste a scorecard, or attach its screenshot."
