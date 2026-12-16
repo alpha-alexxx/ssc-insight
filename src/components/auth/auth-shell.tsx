@@ -48,6 +48,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
   const reduced = useInteractionReducedMotion();
   const frame = useRef<HTMLDivElement>(null);
   const active = useRef<ReturnType<typeof playSweep> | null>(null);
+  const backPending = useRef(false);
+  const backReset = useRef<number | null>(null);
+  const backFallback = useRef<number | null>(null);
+  const backCleanup = useRef<(() => void) | null>(null);
   const [busy, setBusy] = useState(false);
   const route: Task =
     pathname === "/sign-up" ? "sign-up" : pathname === "/forgot-password" ? "reset" : "sign-in";
@@ -58,11 +62,25 @@ export function AuthShell({ children }: { children: ReactNode }) {
     const cancel = () => {
       active.current?.cancel();
       active.current = null;
+      backPending.current = false;
+      if (backReset.current !== null) {
+        window.clearTimeout(backReset.current);
+        backReset.current = null;
+      }
+      backCleanup.current?.();
+      backCleanup.current = null;
+      if (backFallback.current !== null) {
+        window.clearTimeout(backFallback.current);
+        backFallback.current = null;
+      }
       setBusy(false);
     };
     window.addEventListener("popstate", cancel);
     return () => {
       window.removeEventListener("popstate", cancel);
+      if (backReset.current !== null) window.clearTimeout(backReset.current);
+      backCleanup.current?.();
+      if (backFallback.current !== null) window.clearTimeout(backFallback.current);
       active.current?.cancel();
     };
   }, []);
@@ -89,16 +107,54 @@ export function AuthShell({ children }: { children: ReactNode }) {
   }, [busy, route]);
 
   function goBack() {
-    // history.length includes forward entries. Navigation only sees same-origin pages.
-    const { navigation } = window as Window & {
-      navigation?: { canGoBack: boolean; entries(): unknown[] };
+    if (backPending.current) return;
+    backPending.current = true;
+    backReset.current = window.setTimeout(() => {
+      backPending.current = false;
+      backReset.current = null;
+    }, 1000);
+
+    // Navigation sees same-origin entries. Cross-origin history stays opaque,
+    // so an attempted traversal also watches for the browser actually leaving.
+    const navigation = (window as Window & { navigation?: { canGoBack: boolean } }).navigation;
+    if (navigation?.canGoBack) {
+      window.history.back();
+      return;
+    }
+    if (window.history.length <= 1) {
+      router.replace("/");
+      return;
+    }
+
+    let left = false;
+    const leave = () => {
+      left = true;
+      backPending.current = false;
+      backCleanup.current?.();
+      backCleanup.current = null;
+      if (backFallback.current !== null) {
+        window.clearTimeout(backFallback.current);
+        backFallback.current = null;
+      }
     };
-    const hasPrevious =
-      navigation && navigation.entries().length === window.history.length
-        ? navigation.canGoBack
-        : window.history.length > 1;
-    if (hasPrevious) router.back();
-    else router.replace("/");
+    const cleanup = () => {
+      window.removeEventListener("beforeunload", leave);
+      window.removeEventListener("pagehide", leave);
+      window.removeEventListener("popstate", leave);
+    };
+    backCleanup.current = cleanup;
+    window.addEventListener("beforeunload", leave, { once: true });
+    window.addEventListener("pagehide", leave, { once: true });
+    window.addEventListener("popstate", leave, { once: true });
+    backFallback.current = window.setTimeout(() => {
+      if (left) return;
+      cleanup();
+      backCleanup.current = null;
+      backFallback.current = null;
+      backPending.current = false;
+      router.replace("/");
+    }, 500);
+    window.history.back();
   }
 
   function navigate(href: Destination) {

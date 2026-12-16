@@ -84,3 +84,9 @@
 - [x] Review the component sheet on desktop and phone.
 - [x] Update the shared button and design contract.
 - [x] Verify computed sizes, motion, accessibility, and project checks.
+
+## Client-side authentication navigation
+
+- [x] Connect every landing account link to Next.js navigation.
+- [x] Use browser history for authentication Back with a home fallback.
+- [x] Verify reloads, history, modifiers, and direct entry in the browser.

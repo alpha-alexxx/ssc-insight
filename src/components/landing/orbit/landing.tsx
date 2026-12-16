@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { PlainIcon } from "@/components/icon";
 import { useInteractionReducedMotion } from "@/components/ui-interaction-motion";
 import { LINK_BUTTON } from "../atoms";
@@ -47,12 +48,12 @@ function Navigation() {
 function Accounts({ inGlassMenu = false }: { inGlassMenu?: boolean }) {
   return (
     <>
-      <a href="/sign-in" className={inGlassMenu ? LINK_BUTTON.ghost : undefined}>
+      <Link href="/sign-in" className={inGlassMenu ? LINK_BUTTON.ghost : undefined}>
         Sign in
-      </a>
-      <a href="/sign-up" className="join">
+      </Link>
+      <Link href="/sign-up" className="join">
         {inGlassMenu ? "Get started free" : "Get started"}
-      </a>
+      </Link>
     </>
   );
 }
@@ -138,9 +139,9 @@ function Header({ theme, glass }: { theme: ReactNode; glass: boolean }) {
 function Actions() {
   return (
     <div className="actions">
-      <a className="join" href="/sign-up">
+      <Link className="join" href="/sign-up">
         Get started free <PlainIcon name="arrowRight" size={19} />
-      </a>
+      </Link>
       <a href="#player">
         <span className="play-icon" aria-hidden="true" />
         Watch demo
@@ -212,8 +213,8 @@ function Closing({ variant, planet }: { variant: Variant; planet?: ReactNode }) 
             <Navigation />
           </nav>
           <div>
-            <a href="/sign-in">Sign in</a>
-            <a href="/sign-up">Get started free</a>
+            <Link href="/sign-in">Sign in</Link>
+            <Link href="/sign-up">Get started free</Link>
           </div>
           <a href="#top" className="round" aria-label="Back to top">
             <PlainIcon name="arrowUp" size={19} />

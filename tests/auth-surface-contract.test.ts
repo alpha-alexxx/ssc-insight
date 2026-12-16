@@ -21,6 +21,7 @@ const timeoutHelper = source("src/components/auth/with-auth-timeout.ts");
 const signIn = source("src/components/auth/sign-in-form.tsx");
 const signUp = source("src/components/auth/sign-up-form.tsx");
 const forgot = source("src/components/auth/forgot-form.tsx");
+const landing = source("src/components/landing/orbit/landing.tsx");
 const pages = [
   "src/app/(auth)/sign-in/page.tsx",
   "src/app/(auth)/sign-up/page.tsx",
@@ -91,6 +92,28 @@ test("the account sweep respects reduced motion and history and exposes only the
   assert.match(signIn, /autoComplete="current-password"/);
   assert.match(signUp, /autoComplete="new-password"/);
   assert.match(forgot, /autoComplete="new-password"/);
+});
+
+test("landing account links use client navigation and Back uses browser history", () => {
+  assert.match(landing, /import Link from "next\/link"/);
+  assert.deepEqual(
+    [...landing.matchAll(/<a\b[^>]*href="\/sign-(?:in|up)"/g)].map(([match]) => match),
+    [],
+    "account links must not restart the document",
+  );
+  assert.equal(
+    [...landing.matchAll(/<Link\b[^>]*href="\/sign-(?:in|up)"/g)].length,
+    5,
+    "header, primary actions and footer must all use Next links",
+  );
+
+  assert.match(shell, /window\.history\.back\(\)/);
+  assert.match(shell, /if \(navigation\?\.canGoBack\)/);
+  assert.match(shell, /window\.history\.length <= 1/);
+  assert.match(shell, /addEventListener\("beforeunload", leave/);
+  assert.match(shell, /if \(backPending\.current\) return/);
+  assert.match(shell, /router\.replace\("\/"\)/);
+  assert.doesNotMatch(code(shell), /router\.back\(\)/);
 });
 
 test("the code rail is one real field, status-driven, with no invented channels", () => {
