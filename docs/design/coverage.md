@@ -1,5 +1,26 @@
 # Design coverage
 
+## Shared button em scale — 16 December 2026
+
+The approved plan moved the shared `Button` from global control heights and
+fixed icon dimensions to a local type-relative scale. Type roles use `rem`;
+height, inline padding, icon boxes and gaps, spinner strokes and error movement
+use `em`. Variants, size names, press motion, status morphs, focus treatment
+and reduced-motion behavior are unchanged.
+
+The synthetic component sheet and an isolated route using the real client
+component were checked in Chromium at 1280 and 390 widths. Computed desktop
+heights were 24, 32, 36, 40 and 36px for `xs/sm/md/lg/icon`; phone heights were
+44, 44, 44, 48 and 44px. Both layouts had no horizontal overflow. Increasing
+the root type size from 16 to 20px enlarged the `md` button from 36 to 45px and
+its glyph from 14 to 17.5px. Keyboard activation, the pending live region and
+the static pending state remained intact, and reduced motion removed the
+error-shake animation.
+
+The regression contract in `tests/button-scale-contract.test.ts` protects the
+em ratios, phone targets and animated icon geometry. The temporary route was
+removed after verification.
+
 ## Orbit Zone liquid menu, scroll and auth fit — 16 December 2026
 
 The user requested a spring-driven liquid-pour hamburger menu, smoother landing scroll and authentication motion, and a full-window authentication layout without the rounded bordered card. The mobile menu now melts its bars into a bead, hangs, falls and fuses into the spreading glass panel, then reverses on close; reduced motion swaps immediately and Escape restores focus. Desktop and phone captures in `output/orbit-landing/screenshots/` and the deterministic frame review covered open and close states in light and dark modes.
