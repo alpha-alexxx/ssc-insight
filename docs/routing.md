@@ -56,11 +56,15 @@ Each public authentication page checks the session on the server. The shared
 registration links switch sides at the midpoint of the animation. Until the
 destination is ready, the shell shows its field skeleton. Browser history
 interrupts the animation and reduced motion uses ordinary link navigation.
-The top-left Back button uses `router.back()` for page navigation. With no
-previous entry it uses `router.replace("/")` to return home. The shell checks
-the Navigation API when it can see the full history. Otherwise it falls back
-to the tab's history length. Verification and recovery keep their own
-controls for returning to an earlier form step.
+Landing-page account links use Next.js links, so entering either form keeps
+the existing document and its router history. The top-left Back button uses
+the browser's history stack directly. The Navigation API provides a fast path
+for previous same-origin entries. Cross-origin history remains opaque to it,
+and older browsers may omit it, so those cases use the browser's history
+length and watch for a real traversal before falling back. With no previous
+entry, Back replaces the auth entry with `/` so it cannot return to itself.
+Verification and recovery keep their own controls for returning to an earlier
+form step.
 Each page supplies a loading boundary and an `AuthRouteError` with retry and a
 public home link. Password recovery keeps the `?email=` hand-off.
 
