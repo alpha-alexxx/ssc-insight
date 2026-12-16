@@ -1,5 +1,40 @@
 # Design coverage
 
+## Responsive Ask tool tabs — 17 December 2026
+
+The composer now keeps one toolbar element and moves it with a query on the
+composer’s own width. Below 30rem the toolbar sits above the text area. At
+wider container sizes it joins the footer controls. The previous two copies
+and their viewport breakpoints are gone, and `LiquidTabs` supplies the native
+40px `md` strip without Ask-side height or descendant overrides. The context
+control stays outside the tablist and matches the compact row at 40px.
+
+The generated sentence beneath the composer is removed. The dock retains its
+20px bottom padding plus the safe-area inset. The input, mode behavior,
+attachment controls, date range, file menu and sending states are unchanged.
+
+Chromium checked `/ask` at 320, 375, 390, 640, 895 and 1440px without page
+overflow, clipped tabs, out-of-bounds controls or overlapping actions. Each
+layout had one tablist, three tab controls and a 40px native strip. The narrow
+layout placed the toolbar above the field and preserved all controls through a
+four-line draft and Todo’s date row. Coarse-pointer and reduced-motion checks
+also kept the toolbar inside the composer. Changing only the composer width
+inside a wide viewport moved it above the field below 480px of content width
+and into the footer above that size without changing the viewport.
+
+Arrow-key changes selected and focused Todo and Mock while retaining one tab
+list. Light, dark, disabled-provider, mode and multiline states were reviewed.
+The local deployment had no provider or database, so a live Send-to-Stop run
+and uploaded attachment were not available. Captures are
+[895px light](ask/composer-895-light.png),
+[phone light](ask/composer-390-light.png) and
+[phone dark](ask/composer-390-dark.png).
+
+Type checking, formatting, lint with no errors and the production build
+passed. The updated Ask contracts passed. The full suite remained at 1,039 of
+1,050 passing; its 11 failures are the unrelated existing route, token, MCP and
+shared tool-composer contracts.
+
 ## Ask study workspace — 16 December 2026
 
 The approved refinement gives the tracker-backed conversation more reading

@@ -1,5 +1,12 @@
 # TODO
 
+## Responsive Ask tool tabs
+
+- [x] Render one shared toolbar slot that adapts to the composer width.
+- [x] Restore native LiquidTabs sizing and remove the composer disclaimer.
+- [x] Verify narrow, wide, disabled and multiline composer states.
+- [x] Update contracts and run project checks.
+
 ## Ask study workspace
 
 - [x] Refine the empty screens with quiet prompt lists and readable supporting information.
