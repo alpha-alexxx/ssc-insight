@@ -38,8 +38,10 @@ interactive queries over the pooled connection string.
 
 ### Environment contract
 
-Validated at boot and per-request by `src/lib/env-core.ts` (see
-`.env.example` for the annotated list):
+Reported during Next.js development (`src/lib/env.ts` via instrumentation) and
+production builds (`next.config.ts`), and exposed per-request through health
+checks, all backed by `src/lib/env-core.ts` (see `.env.example` for the
+annotated list):
 
 | Variable                | Level       | Meaning                                         |
 | ----------------------- | ----------- | ----------------------------------------------- |

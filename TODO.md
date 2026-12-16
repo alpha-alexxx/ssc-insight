@@ -90,3 +90,8 @@
 - [x] Connect every landing account link to Next.js navigation.
 - [x] Use browser history for authentication Back with a home fallback.
 - [x] Verify reloads, history, modifiers, and direct entry in the browser.
+
+## Environment validation lifecycle
+
+- [x] Move environment reporting into Next development and build lifecycle hooks.
+- [x] Remove the standalone env script and npm pre-hooks without adding a start check.

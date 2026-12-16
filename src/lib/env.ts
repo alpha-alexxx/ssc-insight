@@ -2,7 +2,9 @@ import "server-only";
 import {
   devBypassActive,
   envTrimmed,
+  formatEnvCheckMessage,
   formatEnvReport,
+  shouldCheckEnvForNextPhase,
   validateEnv,
   type EnvReport,
   type EnvSnapshot,
@@ -17,20 +19,25 @@ import { parseStorageConfig } from "./storage/config-core";
  * The server-only env layer. `src/lib/env-core.ts` owns the contract and the
  * pure validation; this module is the only place that touches `process.env`
  * for anything other than `NODE_ENV` (a build-time constant client code may
- * read directly), and it answers three questions:
+ * read directly), and it exposes four runtime entry points:
  *
  * - `serverEnv()`        — a typed snapshot of the declared variables, for
  *                          feature modules that need a value.
  * - `serverEnvReport()`  — the cached `validateEnv` verdict for this process,
  *                          safe to call on every request.
+ * - `initializeServerEnv()` — prints one safe report during development when
+ *                             invoked by instrumentation.
  * - `assertServerEnv()`  — throws one formatted error listing every blocking
  *                          finding, for callers that want to refuse boot.
  *
  * Nothing here throws at import time: CI builds with no environment at all
- * (see `prisma.config.ts`), so validation is lazy by design. Feature
- * availability stays owned by the feature parsers — this module only routes
- * to them — and the report NEVER carries a value, only names and statuses,
- * so it is safe to log or serve from /api/health.
+ * (see `prisma.config.ts`). Next's instrumentation entrypoint calls
+ * `initializeServerEnv()` during development; the production build runs the
+ * same pure check from `next.config.ts`. Both report findings
+ * without blocking startup so a fresh clone and secretless CI can still run.
+ * Feature availability stays owned by the feature parsers — this module only
+ * routes to them — and the report NEVER carries a value, only names and
+ * statuses, so it is safe to log or serve from /api/health.
  */
 
 /** A fresh typed snapshot of the declared variables. Reads are cheap; values
@@ -52,9 +59,29 @@ export function serverEnvReport(): EnvReport {
 }
 
 /**
- * Refuse to run on a broken environment. Deliberately NOT called on import
- * or at build time — wire it into an explicit boot path or a deploy check;
- * `npm run check:env` is the CLI form of the same verdict.
+ * Run the environment check from Next's server instrumentation during
+ * development. The report is silent when the setup is healthy and never
+ * blocks startup. `next start` only serves the build and does not call this.
+ */
+export function initializeServerEnv(): void {
+  if (
+    !shouldCheckEnvForNextPhase({
+      nodeEnv: process.env.NODE_ENV,
+      nextPhase: process.env.NEXT_PHASE,
+    })
+  ) {
+    return;
+  }
+
+  const report = serverEnvReport();
+  const message = formatEnvCheckMessage(report);
+  if (message) console.warn(message);
+}
+
+/**
+ * Refuse to run on a broken environment. Kept for explicit boot paths that
+ * need a hard stop; the Next instrumentation check is intentionally
+ * non-blocking so fresh clones and secretless CI builds can still run.
  */
 export function assertServerEnv(): void {
   const { blocking } = serverEnvReport();

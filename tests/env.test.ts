@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -10,7 +10,9 @@ import {
   envInt,
   envTrimmed,
   ENV_VARS,
+  formatEnvCheckMessage,
   formatEnvReport,
+  shouldCheckEnvForNextPhase,
   validateEnv,
   type RawEnv,
 } from "../src/lib/env-core";
@@ -95,6 +97,45 @@ test("no auth availability flag remains anywhere user-facing", () => {
   }
 });
 
+test("Next lifecycle hooks own the environment check without npm scripts", () => {
+  const packageJson = JSON.parse(
+    readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+  ) as { scripts: Record<string, string> };
+  const instrumentation = readFileSync(
+    new URL("../src/instrumentation.ts", import.meta.url),
+    "utf8",
+  );
+  const nextConfig = readFileSync(new URL("../next.config.ts", import.meta.url), "utf8");
+
+  assert.equal(packageJson.scripts.predev, undefined);
+  assert.equal(packageJson.scripts["check:env"], undefined);
+  assert.equal(packageJson.scripts.build, "prisma generate && next build");
+  assert.equal(packageJson.scripts.start, "next start --hostname 0.0.0.0");
+  assert.equal(existsSync(new URL("../scripts/check-env.ts", import.meta.url)), false);
+  assert.match(instrumentation, /initializeServerEnv/);
+  assert.match(nextConfig, /PHASE_PRODUCTION_BUILD/);
+  assert.match(nextConfig, /formatEnvCheckMessage/);
+});
+
+test("Next checks the environment for development and production builds only", () => {
+  assert.equal(shouldCheckEnvForNextPhase({ nodeEnv: "development" }), true);
+  assert.equal(
+    shouldCheckEnvForNextPhase({
+      nodeEnv: "production",
+      nextPhase: "phase-production-build",
+    }),
+    true,
+  );
+  assert.equal(
+    shouldCheckEnvForNextPhase({
+      nodeEnv: "production",
+      nextPhase: "phase-production-server",
+    }),
+    false,
+  );
+  assert.equal(shouldCheckEnvForNextPhase({ nodeEnv: "test", nextPhase: "phase-typegen" }), false);
+});
+
 // ---------------------------------------------------------------------------
 // Single source: process.env is read only through the env layer
 // ---------------------------------------------------------------------------
@@ -121,7 +162,12 @@ test("process.env is read only through the env layer", () => {
     const rel = relative(repoRoot, full).split(sep).join("/");
     // Generated output is not app code; the env layer is the point.
     if (rel.startsWith("src/generated/") || ALLOWED_ENV_READERS.has(rel)) continue;
-    const text = readFileSync(full, "utf8").replace(/process\.env\.NODE_ENV/g, "");
+    let text = readFileSync(full, "utf8").replace(/process\.env\.NODE_ENV/g, "");
+    // Next's instrumentation entrypoint uses NEXT_RUNTIME only to avoid
+    // importing the server-only env layer into the Edge runtime.
+    if (rel === "src/instrumentation.ts") {
+      text = text.replace(/process\.env\.NEXT_RUNTIME/g, "");
+    }
     const matches = text.match(/process\.env\.\w+/g);
     if (matches) offenders.push(`${rel}: ${[...new Set(matches)].join(", ")}`);
   }
@@ -268,6 +314,17 @@ test("formatEnvReport names everything and leaks no value", () => {
   }
   assert.ok(!text.includes(secret), "report must never contain a value");
   assert.ok(!text.includes("sk-live"), "report must never contain a value");
+});
+
+test("the Next check notice is silent when healthy and never includes values", () => {
+  assert.equal(formatEnvCheckMessage(validateEnv(envWith({}))), null);
+
+  const message = formatEnvCheckMessage(
+    validateEnv(envWith({ DATABASE_URL: "mysql://user:hunter2@host/db" })),
+  );
+  assert.ok(message);
+  assert.ok(message.includes("DATABASE_URL"));
+  assert.ok(!message.includes("hunter2"));
 });
 
 // ---------------------------------------------------------------------------

@@ -51,7 +51,6 @@ Historical notes do not override current source, safety rules, or explicit user 
 | `npm run format:check`                | Check formatting without edits.                            |
 | `npm test`                            | Run `tests/*.test.ts` through tsx and Node's test runner.  |
 | `npx tsx --test tests/backup.test.ts` | Run one test file.                                         |
-| `npm run check:env`                   | Check the environment contract without exposing values.    |
 | `npm run db:generate`                 | Generate the Prisma client.                                |
 | `npm run db:migrate`                  | Apply reviewed migrations to the selected database.        |
 | `npm run verify:neon`                 | Run authenticated QA with disposable credentials only.     |
@@ -65,7 +64,7 @@ Historical notes do not override current source, safety rules, or explicit user 
 - Reuse `src/lib/api.ts` for envelopes, body limits, and safe errors. Preserve origin checks and `Vary: Origin`.
 - Account APIs default to `private, no-store`. Do not add shared caching for private data.
 - Secrets and decrypted content stay server-only. Never log keys, prompts, journal content, or signed URLs.
-- Declare environment variables in `src/lib/env-core.ts`; new runtime readers use `src/lib/env.ts`.
+- Declare variables in `src/lib/env-core.ts`; runtime readers use `src/lib/env.ts`, and Next reports the contract during dev/build.
 - Keep `.env.example` and env tests synchronized. Never commit real credentials or local secret files.
 - Never run `prisma migrate reset`, edit applied migrations, or apply migrations automatically during a build.
 - Use the unpooled URL for reviewed migrations and the pooled URL for deployed runtime reads.

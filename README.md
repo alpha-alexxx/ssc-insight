@@ -125,7 +125,7 @@ Copy `.env.example` or use Neon's environment pull. **Never commit real values t
 
 `src/lib/env-core.ts` is the single authoritative list of every variable this app reads — required vs optional, the shape each value must have, and which feature each one configures. Three surfaces verify a deployment against it:
 
-- `npm run check:env` — the doctor. Exits non-zero when a required variable is missing or invalid; `npm run check:env -- --warn-only` prints the same report without failing (this is what `npm run dev` runs automatically before starting).
+- `npm run dev` / `npm run build` — development runs `initializeServerEnv()` from `src/lib/env.ts` through Next instrumentation; the production build runs the same contract from `next.config.ts`. Both print the report when findings exist and stay non-blocking so a fresh clone and secretless CI builds can still run. `npm run start` only serves the build and does not repeat the check.
 - `GET /api/health?deep=1` — includes an `env` section (names, statuses, warnings, feature availability — never values) and reports `degraded` while a required variable is missing.
 - `npm test` — keeps `.env.example` and the contract in sync and refuses any direct `process.env` read outside the env layer.
 
@@ -378,7 +378,6 @@ Routes retain `{data}` / `{error: {code, message}}` response envelopes, validati
 ## 🛡️ Verification & Testing
 
 ```powershell
-npm run check:env
 npx next typegen
 npm run typecheck
 npm run lint

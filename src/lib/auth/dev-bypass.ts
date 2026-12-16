@@ -9,7 +9,7 @@ import { serverEnv } from "../env";
  * contacting the managed service. Never active in production builds, and
  * never active unless the flag is explicitly set in the environment.
  * The decision itself lives in the env contract (`env-core.ts`), so the
- * env doctor and the auth paths can never disagree about when it applies.
+ * env check and the auth paths can never disagree about when it applies.
  */
 export function devAuthBypassActive() {
   return devBypassActive(process.env);
