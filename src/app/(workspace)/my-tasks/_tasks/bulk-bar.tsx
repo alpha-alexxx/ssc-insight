@@ -106,7 +106,7 @@ export function BulkBar({
             <Button
               type="button"
               variant="ghost"
-              size="icon"
+              iconOnly
               className="size-8"
               aria-label="More selection actions"
               disabled={busy}

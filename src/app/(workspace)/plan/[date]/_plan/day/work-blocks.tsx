@@ -99,7 +99,7 @@ export function PlanBlock({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="xs"
+                  size="sm"
                   className="text-primary"
                   onClick={() => onLogAttempt(task)}
                 >
@@ -110,7 +110,7 @@ export function PlanBlock({
                 <Button
                   type="button"
                   variant="outline"
-                  size="xs"
+                  size="sm"
                   aria-expanded={openResultKey === task.key}
                   onClick={() => onToggleResult(task.key)}
                 >

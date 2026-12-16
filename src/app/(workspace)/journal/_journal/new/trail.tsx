@@ -68,7 +68,7 @@ export function Entries({ rows, trail = false }: { rows: JournalListItem[]; trai
                     )}
                   </button>
                   <Button
-                    size="icon"
+                    iconOnly
                     variant="ghost"
                     aria-label={(visible ? "Hide excerpt for " : "Reveal excerpt for ") + title}
                     aria-expanded={visible}

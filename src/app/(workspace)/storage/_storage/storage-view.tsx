@@ -468,7 +468,7 @@ export function StorageView({
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Button
-                size="icon"
+                iconOnly
                 variant="outline"
                 className="xl:hidden!"
                 aria-label="Open Files panel"
@@ -492,7 +492,7 @@ export function StorageView({
                     <Button
                       variant="ghost"
                       aria-label="More storage actions"
-                      size="icon"
+                      iconOnly
                       className="rounded-none! border-l border-primary-foreground/20 text-primary-foreground! hover:bg-primary-foreground/10!"
                     >
                       <Icon name="chevronDown" size={14} />

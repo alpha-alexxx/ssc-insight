@@ -257,7 +257,7 @@ export function AppHeader({
       {isMobile ? (
         <Button
           variant="ghost"
-          size="icon"
+          iconOnly
           onClick={onOpenMobileNav}
           aria-label="Open navigation"
           className="size-11"
@@ -268,7 +268,7 @@ export function AppHeader({
         <Tooltip content={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}>
           <Button
             variant="ghost"
-            size="icon"
+            iconOnly
             onClick={onToggleSidebar}
             aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
             className="size-8"

@@ -1151,7 +1151,7 @@ export function PersonalTodos({
                               {!dashboardColumn && (
                                 <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
                                   <Button
-                                    size="icon"
+                                    iconOnly
                                     variant="ghost"
                                     aria-label={`Edit ${todo.title}`}
                                     disabled={busy}
@@ -1161,7 +1161,7 @@ export function PersonalTodos({
                                   </Button>
                                   <Button
                                     type="button"
-                                    size="icon"
+                                    iconOnly
                                     variant="ghost"
                                     aria-label={`Reschedule ${todo.title}`}
                                     disabled={busy}
@@ -1173,7 +1173,7 @@ export function PersonalTodos({
                                     <PlainIcon name="calendarPlus" size={15} />
                                   </Button>
                                   <Button
-                                    size="icon"
+                                    iconOnly
                                     variant="ghost"
                                     aria-label={`Move ${todo.title} to Trash`}
                                     disabled={busy}
@@ -1303,7 +1303,7 @@ export function PersonalTodos({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
+                  iconOnly
                   className="size-8"
                   aria-label="Plan personal tasks with AI"
                   title="Plan personal tasks with AI"

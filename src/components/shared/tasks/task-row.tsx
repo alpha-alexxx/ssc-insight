@@ -208,7 +208,7 @@ export function TaskRow({
             <div className="hidden opacity-0 transition-opacity focus-within:opacity-100 group-hover/row:opacity-100 sm:flex motion-reduce:opacity-100">
               <Button
                 type="button"
-                size="icon"
+                iconOnly
                 variant="ghost"
                 aria-label={`Edit ${task.title}`}
                 disabled={pending}
@@ -218,7 +218,7 @@ export function TaskRow({
               </Button>
               <Button
                 type="button"
-                size="icon"
+                iconOnly
                 variant="ghost"
                 aria-label={`Reschedule ${task.title}`}
                 disabled={pending}
@@ -232,7 +232,7 @@ export function TaskRow({
             trigger={
               <Button
                 type="button"
-                size="icon"
+                iconOnly
                 variant="ghost"
                 aria-label={`More actions for ${task.title}`}
                 disabled={pending}

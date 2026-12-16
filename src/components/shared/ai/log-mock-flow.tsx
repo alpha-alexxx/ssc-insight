@@ -171,7 +171,7 @@ function SubjectRoster({
             <Button
               type="button"
               variant="outline"
-              size="icon"
+              iconOnly
               aria-label="Back to scorecard input"
               title="Back to scorecard input"
               onClick={onBack}
@@ -547,7 +547,7 @@ export function LogMockFlow({
           <Button
             type="button"
             variant="outline"
-            size="icon"
+            iconOnly
             aria-label="Back to the roster"
             title="Back to the roster"
             onClick={() => setReviewing("roster")}

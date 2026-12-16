@@ -208,7 +208,7 @@ export function StorageMeterCard({
         <Button
           type="button"
           variant="primary"
-          size="md"
+          size="sm"
           status={status}
           statusLabels={{
             idle: `Empty Trash · ${formatBytes(trash.bytes)}`,

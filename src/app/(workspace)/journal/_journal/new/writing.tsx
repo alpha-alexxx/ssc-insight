@@ -208,7 +208,7 @@ export function JournalWriting({
             <Button
               key={label as string}
               variant="ghost"
-              size="icon"
+              iconOnly
               className="size-9 pointer-coarse:size-11"
               aria-label={label as string}
               title={label as string}
@@ -220,7 +220,7 @@ export function JournalWriting({
           );
         })}
         <Button
-          size="icon"
+          iconOnly
           variant={source ? "secondary" : "ghost"}
           aria-label="Markdown source"
           aria-pressed={source}

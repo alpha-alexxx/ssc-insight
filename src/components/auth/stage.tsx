@@ -78,7 +78,7 @@ export function Stage({
       )}
       <Button
         className="oz-back"
-        size="icon"
+        iconOnly
         variant="secondary"
         type="button"
         aria-label="Back"
