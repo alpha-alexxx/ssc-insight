@@ -110,9 +110,13 @@
 .review-frame {
   width: min(100%, 398px);
   container-type: inline-size;
+  margin-inline: auto;
 }
 .review-frame[data-preview="desktop"] {
   width: min(100%, 1112px);
+}
+.review-canvas .oz-card {
+  min-height: 0;
 }
 .review-note {
   gap: 5px;

@@ -1,5 +1,13 @@
 # Design coverage
 
+## Orbit Zone liquid menu, scroll and auth fit — 16 December 2026
+
+The user requested a spring-driven liquid-pour hamburger menu, smoother landing scroll and authentication motion, and a full-window authentication layout without the rounded bordered card. The mobile menu now melts its bars into a bead, hangs, falls and fuses into the spreading glass panel, then reverses on close; reduced motion swaps immediately and Escape restores focus. Desktop and phone captures in `output/orbit-landing/screenshots/` and the deterministic frame review covered open and close states in light and dark modes.
+
+The landing Earth canvas now renders at a capped ratio and suspends while scrolling; story bounds are cached with `ResizeObserver`. A 1280×800 desktop scroll benchmark improved the 0–900px hero scroll from roughly 32ms average and 50ms p95 to 17.2ms average, 16.8ms p95, with 6 of 175 frames above 33ms; phone scrolling stayed at 16.6ms average with no dropped frames. `node tools/orbit-landing/verify.mjs` and `node tools/orbit-landing/verify-gravity.mjs` passed.
+
+The authentication composition fills the viewport with no border radius or shadow (`1440×900` card at `0,0,1440,900`), keeps the curved sweep clipped to the window, and centers the constrained preview layouts. Offline checks on all three routes at 1024×600, 1280×660, 1366×768, 1440×900, 1920×1080, 760×600, 390×844 and 320×568 found no horizontal overflow, no clipping, no corner-control overlap and 44px compact targets; 320×568 scrolls vertically only where the form requires it. The desktop and phone sweeps held 16.7ms average / 16.8ms max frames with zero frames over 20ms at DPR1 and phone DPR2. Deterministic frames, light/dark, reduced motion and all four preview layouts were checked in `output/orbit-auth/index.html`.
+
 ## Mobile menu and Timeline follow-up — 15 December 2026
 
 The screenshot review covered the [mobile Sign in link](../../src/components/landing/orbit/landing.tsx) and [Timeline filters](<../../src/app/(workspace)/journal/_journal/new/trail.tsx>). Sign in uses the landing ghost button. Timeline keeps the search field and rounded Filters button on a transparent sticky strip. The shorter “Search entries” placeholder fits at 320px.
