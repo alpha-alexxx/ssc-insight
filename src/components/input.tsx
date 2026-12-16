@@ -112,17 +112,20 @@ export function Input({
     >
       <div
         ref={shakeRef}
+        data-slot="input-control"
         className={`${fieldSurface({ invalid: !!error, disabled })} ${sm ? "h-7 text-[16px] sm:text-[12.5px]" : "h-[var(--control-height)] text-[16px] sm:text-[13.5px]"}`}
       >
         {leading && (
           <span
-            className={`flex shrink-0 items-center text-muted-foreground ${sm ? "pl-2.5" : "pl-3.5"} [&_svg]:size-3.5`}
+            data-slot="input-leading"
+            className="flex shrink-0 items-center pl-control-x text-muted-foreground [&_svg]:size-3.5"
           >
             {leading}
           </span>
         )}
         <input
           ref={setRefs}
+          data-slot="input"
           id={ids.id}
           value={value}
           defaultValue={defaultValue}
@@ -135,7 +138,7 @@ export function Input({
             onChange?.(e);
             onValueChange?.(e.target.value);
           }}
-          className={`h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/70 ${leading ? "pl-2" : sm ? "pl-3" : "pl-4"} ${trailing || clearable ? "pr-1" : sm ? "pr-3" : "pr-4"} ${inputClassName}`}
+          className={`h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/70 ${leading ? "pl-related" : "pl-control-x"} ${trailing || clearable ? "pr-attached" : "pr-control-x"} ${inputClassName}`}
           {...props}
         />
         {clearable && (
@@ -158,7 +161,7 @@ export function Input({
                   setNativeValue(inner.current, "");
                   inner.current.focus();
                 }}
-                className={`mr-1 flex items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${sm ? "size-5" : "size-7"} ${INTERACTION_FOCUS}`}
+                className={`mr-attached flex items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${sm ? "size-5" : "size-7"} ${INTERACTION_FOCUS}`}
                 style={interactionIcon(showClear, reduced)}
               >
                 <ClearIcon />
@@ -168,7 +171,8 @@ export function Input({
         )}
         {trailing && (
           <span
-            className={`flex shrink-0 items-center text-muted-foreground ${sm ? "pr-1" : "pr-1.5"} [&_svg]:size-3.5`}
+            data-slot="input-trailing"
+            className="flex shrink-0 items-center pr-related text-muted-foreground [&_svg]:size-3.5"
           >
             {trailing}
           </span>

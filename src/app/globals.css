@@ -40,10 +40,38 @@
   --radius-2xl: 1rem; /* 16px — large surfaces */
   --radius-full: 999rem; /* pill */
 
-  /* Spacing foundation: Tailwind v4 derives its whole scale from
-     --spacing (0.25rem = 4px). Layout rhythm uses the 8px steps
-     (gap-2 / gap-4 / gap-6); repeated component spacing is named in
-     the Level 3 block below so density is adjustable in one place. */
+  /* Spacing primitives: every stop is a multiple of 4px. The suffix is
+     the number of 4px steps, so --space-3 is 0.75rem (12px). Tailwind
+     keeps its numeric utilities by deriving --spacing from --space-1. */
+  --space-0: 0;
+  --space-1: 0.25rem; /* 4px */
+  --space-2: 0.5rem; /* 8px */
+  --space-3: 0.75rem; /* 12px */
+  --space-4: 1rem; /* 16px */
+  --space-5: 1.25rem; /* 20px */
+  --space-6: 1.5rem; /* 24px */
+  --space-7: 1.75rem; /* 28px */
+  --space-8: 2rem; /* 32px */
+  --space-9: 2.25rem; /* 36px */
+  --space-10: 2.5rem; /* 40px */
+  --space-11: 2.75rem; /* 44px */
+  --space-12: 3rem; /* 48px */
+  --space-13: 3.25rem; /* 52px */
+  --space-14: 3.5rem; /* 56px */
+  --space-15: 3.75rem; /* 60px */
+  --space-16: 4rem; /* 64px */
+  --space-20: 5rem; /* 80px */
+  --space-24: 6rem; /* 96px */
+  --space-32: 8rem; /* 128px */
+
+  /* Spacing relationships: choose by proximity and nesting, not by
+     visual preference. Attached items read as one unit; each later
+     step separates a broader region. */
+  --space-attached: var(--space-1); /* 4px — icon + label, title + support */
+  --space-related: var(--space-2); /* 8px — peer controls in one cluster */
+  --space-grouped: var(--space-3); /* 12px — icon/content rows in a group */
+  --space-region: var(--space-4); /* 16px — surface inset or cluster gap */
+  --space-section: var(--space-8); /* 32px — gap between page regions */
 
   /* Z-index layers (documented stops; use these, not magic numbers) */
   --z-base: 0;
@@ -70,8 +98,8 @@
   --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
 
   /* Container gutters (responsive) */
-  --gutter: 1rem;
-  --gutter-lg: 1.5rem;
+  --gutter: var(--space-4);
+  --gutter-lg: var(--space-6);
 
   /* Technical type: Roboto Mono's zero feature is part of the house scale. */
   --font-code:
@@ -84,8 +112,8 @@
 
 @media (min-width: 768px) {
   :root {
-    --gutter: 1.5rem;
-    --gutter-lg: 2rem;
+    --gutter: var(--space-6);
+    --gutter-lg: var(--space-8);
   }
 }
 
@@ -589,38 +617,38 @@
   --radius-pill: var(--radius-full); /* pill */
 
   /* Controls */
-  --control-height: 2rem; /* 32px default */
-  --control-height-sm: 1.75rem; /* 28px compact */
-  --control-height-lg: 2.25rem; /* 36px large */
-  --control-pad-x: 0.75rem;
-  --control-pad-y: 0.375rem;
-  --control-gap: 0.5rem;
-  --label-gap: 0.375rem;
+  --control-height: var(--space-8); /* 32px default */
+  --control-height-sm: var(--space-7); /* 28px compact */
+  --control-height-lg: var(--space-9); /* 36px large */
+  --control-pad-x: var(--space-grouped); /* 12px */
+  --control-pad-y: var(--space-attached); /* 4px */
+  --control-gap: var(--space-related); /* 8px */
+  --label-gap: var(--space-attached); /* 4px */
 
   /* Touch floor — phones never drop below 44px targets */
-  --tap-min: 2.75rem;
+  --tap-min: var(--space-11);
 
   /* Surfaces */
   --panel-border-width: 1px;
   --panel-border-color: var(--border);
-  --panel-pad: 1rem;
-  --card-pad: 1rem;
+  --panel-pad: var(--space-region);
+  --card-pad: var(--space-region);
   --stat-rule-width: 1px;
 
   /* Tables */
-  --table-cell-pad-y: 0.5rem;
-  --table-cell-pad-x: 0.75rem;
+  --table-cell-pad-y: var(--space-related);
+  --table-cell-pad-x: var(--space-grouped);
 
   /* Sidebar */
   --sidebar-rule-w: 1px;
   --sidebar-rule-color: var(--sidebar-border);
-  --sidebar-row-h: 2rem;
-  --sidebar-row-h-lg: 2.25rem;
-  --sidebar-header-pad-y: 0.5rem;
+  --sidebar-row-h: var(--space-8);
+  --sidebar-row-h-lg: var(--space-9);
+  --sidebar-header-pad-y: var(--space-related);
 
   /* App chrome */
-  --app-header-h: 3rem; /* 48px (was 56px — density) */
-  --day-nav-size: 2rem;
+  --app-header-h: var(--space-12); /* 48px (was 56px — density) */
+  --day-nav-size: var(--space-8);
 
   /* Focus */
   --focus-ring: var(--ring);
@@ -764,7 +792,7 @@
   :root {
     --control-height: var(--tap-min);
     --control-height-sm: var(--tap-min);
-    --control-height-lg: 3rem;
+    --control-height-lg: var(--space-12);
   }
 
   input,
@@ -781,6 +809,23 @@
   --font-sans: var(--font-body);
   --font-serif: var(--font-heading);
   --font-mono: var(--font-code);
+
+  /* Spacing bridge: numeric utilities stay on the 4px grid, and named
+     utilities carry the relationship between grouped elements. */
+  --spacing: var(--space-1);
+  --spacing-attached: var(--space-attached);
+  --spacing-related: var(--space-related);
+  --spacing-grouped: var(--space-grouped);
+  --spacing-region: var(--space-region);
+  --spacing-section: var(--space-section);
+  --spacing-control-x: var(--control-pad-x);
+  --spacing-control-y: var(--control-pad-y);
+  --spacing-control: var(--control-gap);
+  --spacing-label: var(--label-gap);
+  --spacing-panel: var(--panel-pad);
+  --spacing-card: var(--card-pad);
+  --spacing-table-x: var(--table-cell-pad-x);
+  --spacing-table-y: var(--table-cell-pad-y);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);

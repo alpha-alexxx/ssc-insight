@@ -37,7 +37,7 @@ test("the root fills the viewport below the app header", () => {
   // real Level 3 token. Guard both sides: used here, defined in globals.css.
   assert.match(
     code(source("src/app/globals.css")),
-    /--app-header-h:\s*3rem/,
+    /--app-header-h:\s*var\(--space-12\)/,
     "--app-header-h is defined (48px) in globals.css",
   );
 });

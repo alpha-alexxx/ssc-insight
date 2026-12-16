@@ -40,9 +40,9 @@ export function fieldSurface({
   round?: boolean;
 }) {
   const ring = invalid
-    ? "shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-red-500)_55%,transparent)] focus-within:shadow-[inset_0_0_0_1px_var(--color-red-500),0_0_0_3px_color-mix(in_oklab,var(--color-red-500)_14%,transparent)]"
+    ? "shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--destructive)_55%,transparent)] focus-within:shadow-[inset_0_0_0_1px_var(--destructive),0_0_0_3px_color-mix(in_oklab,var(--destructive)_14%,transparent)]"
     : "shadow-[inset_0_0_0_1px_var(--border)] [&:not(:focus-within)]:hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_24%,var(--border))] focus-within:shadow-[inset_0_0_0_1px_var(--ring),0_0_0_3px_color-mix(in_oklab,var(--ring)_16%,transparent)]";
-  return `relative flex w-full items-center bg-background text-foreground transition-[box-shadow,background-color,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${round ? "rounded-full" : "rounded-[14px]"} ${ring} ${
+  return `relative flex w-full items-center bg-background text-foreground transition-[box-shadow,background-color,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${round ? "rounded-full" : "rounded-[var(--radius-panel)]"} ${ring} ${
     disabled ? "pointer-events-none opacity-50" : ""
   }`;
 }
@@ -109,7 +109,8 @@ function Line({
       <div className="min-h-0 overflow-hidden">
         <p
           id={id}
-          className={`pt-1.5 pl-3 text-[12.5px] leading-snug ${tone}`}
+          data-slot="field-message"
+          className={`pt-attached pl-control-x text-[12.5px] leading-snug ${tone}`}
           style={{
             opacity: show ? 1 : 0,
             filter: show ? "blur(0px)" : "blur(4px)",
@@ -141,27 +142,41 @@ export function Field({
   const reduced = useInteractionReducedMotion();
   const ids = { hint: `${id}-hint`, error: `${id}-error` };
   return (
-    <div className={`flex w-full flex-col ${className}`}>
+    <div data-slot="field" className={`flex w-full flex-col ${className}`}>
       {(label || aside) && (
-        <div className="flex items-baseline justify-between gap-3 px-3 pb-1.5">
+        <div
+          data-slot="field-label-row"
+          className="flex items-baseline justify-between gap-related px-control-x pb-control-y"
+        >
           {label && (
-            <label htmlFor={id} className="text-[13px] font-medium text-foreground">
+            <label
+              htmlFor={id}
+              data-slot="field-label"
+              className="text-[13px] font-medium text-foreground"
+            >
               {label}
               {required && (
-                <span aria-hidden="true" className="ml-0.5 text-muted-foreground">
+                <span aria-hidden="true" className="ml-attached text-muted-foreground">
                   *
                 </span>
               )}
             </label>
           )}
-          {aside && <span className="text-[12px] tabular-nums text-muted-foreground">{aside}</span>}
+          {aside && (
+            <span
+              data-slot="field-aside"
+              className="text-[12px] tabular-nums text-muted-foreground"
+            >
+              {aside}
+            </span>
+          )}
         </div>
       )}
       {children}
       <Line show={!error && !!hint} id={ids.hint} tone="text-muted-foreground" reduced={reduced}>
         {hint}
       </Line>
-      <Line show={!!error} id={ids.error} tone="text-red-600 dark:text-red-400" reduced={reduced}>
+      <Line show={!!error} id={ids.error} tone="text-destructive" reduced={reduced}>
         {error}
       </Line>
     </div>

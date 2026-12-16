@@ -17,13 +17,13 @@ function property(block: string, name: string) {
   return match[1].trim();
 }
 
-test("shared button sizes derive geometry from their type", () => {
+test("shared button sizes map geometry to the spacing scale", () => {
   const expected = {
-    xs: ["0.75rem", "2em", "0.666667em", "0.333333em"],
-    sm: ["0.75rem", "2.666666666666667em", "1em", "0.5em"],
-    md: ["0.875rem", "2.5714285714285716em", "1.1428571428571428em", "0.5714285714285714em"],
-    lg: ["0.875rem", "2.857142857142857em", "1.7142857142857144em", "0.5714285714285714em"],
-    icon: ["0.875rem", "2.5714285714285716em", "0", "0"],
+    xs: ["0.75rem", "var(--space-6)", "var(--space-2)", "var(--space-1)"],
+    sm: ["0.75rem", "var(--space-8)", "var(--space-3)", "var(--space-2)"],
+    md: ["0.875rem", "var(--space-9)", "var(--space-4)", "var(--space-2)"],
+    lg: ["0.875rem", "var(--space-10)", "var(--space-6)", "var(--space-2)"],
+    icon: ["0.875rem", "var(--space-9)", "0", "0"],
   } as const;
 
   for (const [size, [fontSize, height, padding, gap]] of Object.entries(expected)) {
@@ -39,11 +39,10 @@ test("shared button sizes derive geometry from their type", () => {
   assert.doesNotMatch(css, /\dpx\b/, "button geometry must not use fixed pixel lengths");
 });
 
-test("phone heights preserve the touch floor through em ratios", () => {
+test("phone heights preserve the touch floor through spacing tokens", () => {
   assert.match(css, /@media \(max-width: 39\.9375rem\)/);
-  assert.match(css, /--button-height:\s*3\.6666666666666665em;/);
-  assert.match(css, /--button-height:\s*3\.142857142857143em;/);
-  assert.match(css, /--button-height:\s*3\.4285714285714284em;/);
+  assert.match(css, /--button-height:\s*var\(--space-11\);/);
+  assert.match(css, /--button-height:\s*var\(--space-12\);/);
 });
 
 test("animated icon geometry follows the shared em scale", () => {

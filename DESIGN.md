@@ -31,14 +31,22 @@ Level 3 · COMPONENT   decisions: control heights, cell padding, sidebar rows,
 
 ### Level 1 — primitives (`:root`)
 
-| Group   | Tokens                                                                                                                                                                                                    |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Radius  | `--radius-none/xs/sm/md/lg/xl/2xl/full` = 0 / 2 / 4 / 6 / 8 / 12 / 16px / pill                                                                                                                            |
-| Z-index | `--z-base/raised/sticky/header/overlay/modal/toast/tooltip` = 0/10/20/30/40/50/60/70 — use these, never magic numbers                                                                                     |
-| Opacity | `--opacity-faint/muted/strong` = 0.4 / 0.6 / 0.85                                                                                                                                                         |
-| Motion  | `--dur-quick/enter/exit/view` = 140/180/160/200ms; `--ease-out-soft` = cubic-bezier(.22,1,.36,1); `--ease-in-out-soft`; `--ease-spring`; active UI motion holds a 24fps floor or settles static           |
-| Gutters | `--gutter` 1rem→1.5rem, `--gutter-lg` 1.5rem→2rem (≥768px step)                                                                                                                                           |
-| Spacing | Tailwind v4 derives its whole scale from `--spacing` (0.25rem = 4px). Layout rhythm uses the 8px steps (gap-2/4/6); repeated component spacing is named in Level 3 so density is adjustable in one place. |
+| Group   | Tokens                                                                                                                                                                                          |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Radius  | `--radius-none/xs/sm/md/lg/xl/2xl/full` = 0 / 2 / 4 / 6 / 8 / 12 / 16px / pill                                                                                                                  |
+| Z-index | `--z-base/raised/sticky/header/overlay/modal/toast/tooltip` = 0/10/20/30/40/50/60/70 — use these, never magic numbers                                                                           |
+| Opacity | `--opacity-faint/muted/strong` = 0.4 / 0.6 / 0.85                                                                                                                                               |
+| Motion  | `--dur-quick/enter/exit/view` = 140/180/160/200ms; `--ease-out-soft` = cubic-bezier(.22,1,.36,1); `--ease-in-out-soft`; `--ease-spring`; active UI motion holds a 24fps floor or settles static |
+| Spacing | `--space-0…16`, `--space-20/24/28/32`: every stop is a multiple of 4px. The suffix is the number of 4px steps. Tailwind derives `--spacing` from `--space-1`.                                   |
+| Gutters | `--gutter` 16→24px, `--gutter-lg` 24→32px (≥768px step), both aliases of the primitive scale                                                                                                    |
+
+Relationship aliases keep proximity decisions out of feature markup:
+`--space-attached` 4px (icon + label, title + supporting copy),
+`--space-related` 8px (peer controls), `--space-grouped` 12px (content rows in
+one group), `--space-region` 16px (surface inset or cluster gap), and
+`--space-section` 32px (separate page regions). Tailwind exposes them as
+named relationship utilities. The rationale and rollout rules live in
+[the spacing plan](docs/design/spacing-system.md).
 
 ### Level 3 — component tokens (`:root`, density ≈80% of the pre-revamp footprint)
 
@@ -222,6 +230,7 @@ Filled in per layer as migration proceeds. Format: `component | source
 | Storage recent files          | Shared CloudFileManager                     | `src/app/(workspace)/storage/_storage/storage-recent.tsx`                                                                            | Up to five square cards with type icons, compact filenames, previews and menus. Folders and recent files collapse on phones.                                                                                                                                     |
 | Storage listing               | SegmentedControl, SearchInput and FilterBar | `src/app/(workspace)/storage/_storage/storage-toolbar.tsx`                                                                           | Search first on phones. The shared manager owns list and grid selection, file operations and pagination.                                                                                                                                                         |
 | Cloud image viewer            | Shared custom overlay                       | `src/components/image-viewer.tsx`                                                                                                    | Optional center and rule-of-thirds guides, `G` shortcut, dual contrast strokes, `aria-pressed`; guides reset on close and follow zoom and pan.                                                                                                                   |
+| Shared control primitives     | shadcn composition + Hairline motion        | `src/components/{button,field,input,textarea,badge,alert,dialog}.tsx`, `src/components/ui/table.tsx`                                 | `data-slot` anatomy, exported variant tables where applicable, semantic state colors, and relationship spacing. Existing icon-drive, morph, fold, measurement, modal and shake motion stays intact.                                                              |
 
 Icons: **one facade** (`src/components/icon.tsx`) over `@animateicons/react`
 — the only icon source in the app (`lucide-react` was removed; ADR-005).

@@ -184,9 +184,13 @@ export function DialogContent({
         }}
       />
 
-      <div className="pointer-events-none absolute inset-0 flex items-end justify-center sm:items-center sm:p-6">
+      <div
+        data-slot="dialog-overlay"
+        className="pointer-events-none absolute inset-0 flex items-end justify-center sm:items-center sm:p-6"
+      >
         <div
           data-modal-panel=""
+          data-slot="dialog-content"
           data-shown={shown}
           tabIndex={-1}
           className={[
@@ -211,7 +215,7 @@ export function DialogContent({
           {...props}
         >
           {/* Grab handle: a sheet affordance, mobile only */}
-          <div aria-hidden className="flex shrink-0 justify-center pt-2.5 sm:hidden">
+          <div aria-hidden className="flex shrink-0 justify-center pt-related sm:hidden">
             <span className="h-1 w-9 rounded-full bg-border" />
           </div>
 
@@ -224,7 +228,8 @@ export function DialogContent({
               type="button"
               aria-label="Close"
               onClick={close}
-              className={`absolute right-3 top-3 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent/60 text-muted-foreground hover:bg-accent hover:text-foreground sm:right-4 sm:top-4 pointer-coarse:size-11 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+              data-slot="dialog-close"
+              className={`absolute right-grouped top-grouped flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent/60 text-muted-foreground hover:bg-accent hover:text-foreground sm:right-region sm:top-region pointer-coarse:size-11 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
             >
               <svg viewBox="0 0 16 16" fill="none" className="size-3.5" aria-hidden>
                 <path
@@ -253,8 +258,9 @@ export function DialogHeader({
 
   return (
     <div
+      data-slot="dialog-header"
       className={[
-        "flex shrink-0 items-start gap-4 border-b px-6 pb-4 pt-4 transition-colors duration-200 sm:pt-6",
+        "flex shrink-0 items-start gap-region border-b px-6 pb-region pt-region transition-colors duration-200 sm:pt-6",
         showClose && "pr-14 sm:pr-16",
         edges.top ? "border-border" : "border-transparent",
         className,
@@ -263,7 +269,7 @@ export function DialogHeader({
         .join(" ")}
       {...props}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col gap-attached">{children}</div>
     </div>
   );
 }
@@ -277,6 +283,7 @@ export function DialogTitle({
   return (
     <h2
       id={titleId}
+      data-slot="dialog-title"
       className={[
         "text-balance font-serif text-xl font-medium leading-tight tracking-[-0.015em] text-foreground",
         className,
@@ -297,6 +304,7 @@ export function DialogDescription({
   return (
     <p
       id={descriptionId}
+      data-slot="dialog-description"
       className={[
         "text-pretty text-[13.5px] leading-relaxed text-muted-foreground",
         className,
@@ -352,8 +360,9 @@ export function DialogBody({
     <div
       ref={ref}
       onScroll={measure}
+      data-slot="dialog-body"
       className={[
-        "min-h-0 px-6 py-4 text-[13.5px] leading-relaxed text-foreground",
+        "min-h-0 px-6 py-region text-[13.5px] leading-relaxed text-foreground",
         scrollable ? "overflow-y-auto overscroll-contain" : "overflow-hidden",
         className,
       ].join(" ")}
@@ -375,8 +384,9 @@ export function DialogFooter({
 
   return (
     <div
+      data-slot="dialog-footer"
       className={[
-        "flex shrink-0 flex-col-reverse gap-2 border-t px-6 pb-5 pt-4 transition-colors duration-200 sm:flex-row sm:justify-end *:max-sm:w-full",
+        "flex shrink-0 flex-col-reverse gap-related border-t px-6 pb-5 pt-region transition-colors duration-200 sm:flex-row sm:justify-end *:max-sm:w-full",
         edges.bottom ? "border-border" : "border-transparent",
         className,
       ].join(" ")}

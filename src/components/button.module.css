@@ -1,6 +1,7 @@
 /*
- * Type establishes the unit. Every other button dimension is expressed in em,
- * so labels, icons, spacing, and status motion scale together.
+ * Type establishes the glyph unit. Height, padding, and icon gaps resolve
+ * through the global spacing scale; the inline motion still reads these
+ * custom properties, so status transitions remain unchanged.
  */
 .geometry {
   --button-icon-size: 1em;
@@ -12,35 +13,35 @@
 
 .geometry[data-size="xs"] {
   --button-font-size: 0.75rem;
-  --button-height: 2em;
-  --button-pad-x: 0.666667em;
-  --button-icon-gap: 0.333333em;
+  --button-height: var(--space-6);
+  --button-pad-x: var(--space-2);
+  --button-icon-gap: var(--space-1);
 }
 
 .geometry[data-size="sm"] {
   --button-font-size: 0.75rem;
-  --button-height: 2.666666666666667em;
-  --button-pad-x: 1em;
-  --button-icon-gap: 0.5em;
+  --button-height: var(--space-8);
+  --button-pad-x: var(--space-3);
+  --button-icon-gap: var(--space-2);
 }
 
 .geometry[data-size="md"] {
   --button-font-size: 0.875rem;
-  --button-height: 2.5714285714285716em;
-  --button-pad-x: 1.1428571428571428em;
-  --button-icon-gap: 0.5714285714285714em;
+  --button-height: var(--space-9);
+  --button-pad-x: var(--space-4);
+  --button-icon-gap: var(--space-2);
 }
 
 .geometry[data-size="lg"] {
   --button-font-size: 0.875rem;
-  --button-height: 2.857142857142857em;
-  --button-pad-x: 1.7142857142857144em;
-  --button-icon-gap: 0.5714285714285714em;
+  --button-height: var(--space-10);
+  --button-pad-x: var(--space-6);
+  --button-icon-gap: var(--space-2);
 }
 
 .geometry[data-size="icon"] {
   --button-font-size: 0.875rem;
-  --button-height: 2.5714285714285716em;
+  --button-height: var(--space-9);
   --button-pad-x: 0;
   --button-icon-gap: 0;
 }
@@ -61,21 +62,21 @@
 }
 
 /*
- * The em ratios preserve the same touch floor as --tap-min at phone widths.
- * Growing the outer height keeps icons and spacing tied to the type scale.
+ * Phone heights resolve to the same touch floor as --tap-min without
+ * changing glyph size or inline padding.
  */
 @media (max-width: 39.9375rem) {
   .geometry[data-size="xs"],
   .geometry[data-size="sm"] {
-    --button-height: 3.6666666666666665em;
+    --button-height: var(--space-11);
   }
 
   .geometry[data-size="md"],
   .geometry[data-size="icon"] {
-    --button-height: 3.142857142857143em;
+    --button-height: var(--space-11);
   }
 
   .geometry[data-size="lg"] {
-    --button-height: 3.4285714285714284em;
+    --button-height: var(--space-12);
   }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { cn } from "@/lib/utils";
 import {
   EASE_OUT,
   INTERACTION_FOCUS,
@@ -130,7 +131,13 @@ export function Alert({
       <div className="min-h-0 overflow-hidden [clip-path:inset(-2px)]">
         <div
           role={tone === "danger" || tone === "warning" ? "alert" : "status"}
-          className={`@container flex items-start gap-3 rounded-[14px] p-3.5 transition-[background-color,box-shadow] duration-300 ${TONE[tone]} ${className}`}
+          data-slot="alert"
+          data-tone={tone}
+          className={cn(
+            "@container flex items-start gap-grouped rounded-xl p-region transition-[background-color,box-shadow] duration-300",
+            TONE[tone],
+            className,
+          )}
           style={{
             opacity: hidden ? 0 : 1,
             translate: hidden && !reduced ? "0 -6px" : "0 0",
@@ -156,14 +163,14 @@ export function Alert({
                   </span>
                 ))}
           </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-2.5 @md:flex-row @md:items-start @md:justify-between">
-            <div className="flex min-w-0 flex-col gap-0.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-grouped @md:flex-row @md:items-start @md:justify-between">
+            <div className="flex min-w-0 flex-col gap-attached">
               <p className="text-[13.5px] font-medium leading-5">{title}</p>
               {children && (
                 <div className="text-[13px] leading-relaxed text-muted-foreground">{children}</div>
               )}
             </div>
-            {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+            {action && <div className="flex shrink-0 items-center gap-related">{action}</div>}
           </div>
           {onDismiss && (
             <button

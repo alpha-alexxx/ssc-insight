@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "@/lib/utils";
 import { NumberRoll } from "./number-roll";
 import { TextMorph } from "./text-morph";
 import { EASE_OUT, useInteractionReducedMotion } from "./ui-interaction-motion";
@@ -33,6 +35,21 @@ export interface BadgeProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 
   /** 20px or 24px tall. */
   size?: "sm" | "md";
 }
+
+export const badgeVariants = cva(
+  "inline-flex shrink-0 items-center whitespace-nowrap rounded-full font-medium tabular-nums transition-[background-color,color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] [&_svg]:size-3",
+  {
+    variants: {
+      size: {
+        sm: "h-5 min-w-5 gap-attached px-2 text-xs",
+        md: "h-6 min-w-6 gap-attached px-2 text-xs",
+      },
+    },
+    defaultVariants: { size: "md" },
+  },
+);
+
+export type BadgeSize = NonNullable<VariantProps<typeof badgeVariants>["size"]>;
 
 const FILL: Record<BadgeTone, string> = {
   neutral: "bg-muted text-foreground",
@@ -76,13 +93,19 @@ export function Badge({
   const reduced = useInteractionReducedMotion();
   const isCount = count !== undefined;
   const hidden = isCount && count <= 0 && !showZero;
-  const sm = size === "sm";
 
   const badge = (
     <span
-      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full font-medium tabular-nums transition-[background-color,color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] [&_svg]:size-3 ${
-        sm ? "h-5 gap-1 px-1.5 text-xs" : "h-6 gap-1.5 px-2 text-[12px]"
-      } ${isCount ? (sm ? "min-w-5 justify-center" : "min-w-6 justify-center") : ""} ${outline ? LINE[tone] : FILL[tone]} ${className}`}
+      data-slot="badge"
+      data-size={size}
+      data-tone={tone}
+      data-outline={outline || undefined}
+      className={cn(
+        badgeVariants({ size }),
+        isCount && "justify-center",
+        outline ? LINE[tone] : FILL[tone],
+        className,
+      )}
       {...props}
     >
       {dot && (

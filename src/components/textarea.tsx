@@ -49,8 +49,8 @@ export interface TextareaProps extends Omit<
   textareaClassName?: string;
 }
 
-const TYPE = "px-4 py-[9px] text-[16px] leading-[1.5] sm:text-[13.5px] sm:leading-[1.55]";
-const FADE = 14;
+const TYPE = "px-region py-related text-[16px] leading-[1.5] sm:text-[13.5px] sm:leading-[1.55]";
+const FADE = 16;
 
 const subscribeNoop = () => () => {};
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
@@ -135,10 +135,10 @@ export function Textarea({
       t.style.opacity = "0";
       return;
     }
-    const track = el.clientHeight - 12;
+    const track = el.clientHeight - 16;
     const size = Math.max(24, (el.clientHeight / el.scrollHeight) * track);
     t.style.height = `${size}px`;
-    t.style.transform = `translateY(${6 + (el.scrollTop / max) * (track - size)}px)`;
+    t.style.transform = `translateY(${8 + (el.scrollTop / max) * (track - size)}px)`;
     if (show) {
       t.style.opacity = "1";
       window.clearTimeout(fadeTimer.current);
@@ -186,6 +186,7 @@ export function Textarea({
     >
       <div
         ref={shakeRef}
+        data-slot="textarea-control"
         className={`${fieldSurface({ invalid: !!error, disabled, round: false })} flex-col items-stretch`}
       >
         <div className="relative">
@@ -204,6 +205,7 @@ export function Textarea({
           </div>
           <textarea
             ref={setRefs}
+            data-slot="textarea"
             id={ids.id}
             value={value}
             defaultValue={defaultValue}
@@ -260,7 +262,7 @@ export function Textarea({
                 const d = drag.current;
                 if (!el || !d) return;
                 const size = parseFloat(thumb.current?.style.height ?? "24");
-                const track = el.clientHeight - 12 - size;
+                const track = el.clientHeight - 16 - size;
                 el.scrollTop =
                   d.top +
                   ((e.clientY - d.y) / Math.max(1, track)) * (el.scrollHeight - el.clientHeight);
@@ -275,15 +277,18 @@ export function Textarea({
             >
               <span
                 ref={thumb}
-                className="absolute right-1.5 top-0 w-[3px] rounded-full bg-foreground/25 transition-[opacity,width] duration-300 hover:w-[5px] hover:bg-foreground/35"
+                className="absolute right-related top-0 w-[3px] rounded-full bg-foreground/25 transition-[opacity,width] duration-300 hover:w-[5px] hover:bg-foreground/35"
                 style={{ opacity: 0 }}
               />
             </span>
           )}
         </div>
         {(footer || action || onSubmit) && (
-          <div className="flex min-h-10 items-center gap-2 px-2 pb-2">
-            <div className="flex min-w-0 flex-1 items-center gap-1">{footer}</div>
+          <div
+            data-slot="textarea-footer"
+            className="flex min-h-10 items-center gap-related px-related pb-related"
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-attached">{footer}</div>
             {onSubmit && (
               <span
                 aria-hidden="true"

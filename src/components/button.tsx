@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "@/lib/utils";
 import { useIconDrive } from "./icon-drive";
 import { TextMorph } from "./text-morph";
 import { EASE_OUT, INTERACTION_PRESS, interactionIcon } from "./ui-interaction-motion";
@@ -31,16 +33,40 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const FOCUS = "focus-ring";
 
-const variantStyles: Record<ButtonVariant, string> = {
-  primary: "tonal-action bg-primary text-primary-foreground hover:bg-primary/90",
-  brand: "tonal-action bg-primary text-primary-foreground hover:bg-primary/90",
-  secondary: "bg-card text-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent",
-  outline: "bg-transparent text-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent",
-  ghost: "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
-  destructive:
-    "bg-destructive/10 text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_30%,transparent)] hover:bg-destructive/15",
-  link: "bg-transparent text-primary underline-offset-4 hover:underline font-normal",
-};
+export const buttonVariants = cva(
+  "relative inline-flex cursor-pointer select-none items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] font-medium disabled:cursor-default disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  {
+    variants: {
+      variant: {
+        primary: "tonal-action bg-primary text-primary-foreground hover:bg-primary/90",
+        brand: "tonal-action bg-primary text-primary-foreground hover:bg-primary/90",
+        secondary: "bg-card text-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent",
+        outline:
+          "bg-transparent text-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent",
+        ghost: "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        destructive:
+          "bg-destructive/10 text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_30%,transparent)] hover:bg-destructive/15",
+        link: "font-normal bg-transparent text-primary underline-offset-4 hover:underline",
+      },
+      // Geometry is resolved by button.module.css through the spacing scale
+      // and touch target. Keep the size table here for the shadcn-style
+      // variant API and data attributes.
+      size: {
+        xs: "",
+        sm: "",
+        md: "",
+        lg: "",
+        icon: "",
+      },
+    },
+    defaultVariants: {
+      variant: "primary",
+      size: "md",
+    },
+  },
+);
+
+export type ButtonVariantProps = VariantProps<typeof buttonVariants>;
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (onChange: () => void) => {
@@ -172,7 +198,7 @@ export function Button({
     idle: icon,
     pending: (
       <span
-        className={`${styles.glyph} rounded-xl border-[0.125em] border-current border-t-transparent motion-reduce:animate-none opacity-85 ${
+        className={`${styles.glyph} rounded-full border-[0.125em] border-current border-t-transparent opacity-85 motion-reduce:animate-none ${
           currentStatus === "pending" ? "animate-spin" : ""
         }`}
       />
@@ -204,10 +230,15 @@ export function Button({
   };
 
   // Tone shifts for error states
-  const toneClass =
-    currentStatus === "error"
-      ? "bg-destructive/10 text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_30%,transparent)]"
-      : variantStyles[variant];
+  const toneClass = cn(
+    buttonVariants({ variant, size }),
+    FOCUS,
+    variant === "link" ? "transition-colors" : INTERACTION_PRESS,
+    currentStatus === "error" &&
+      "bg-destructive/10 text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_30%,transparent)]",
+    size === "icon" && styles.iconOnly,
+    variant === "link" && styles.link,
+  );
 
   return (
     <>
@@ -224,14 +255,13 @@ export function Button({
           aria-disabled={isInert ? true : undefined}
           aria-busy={isBusy ? true : undefined}
           onClick={onButtonClick}
+          data-slot="button"
           data-size={size}
           data-variant={variant}
-          className={`relative inline-flex items-center justify-center font-medium select-none whitespace-nowrap cursor-pointer rounded-xl disabled:cursor-default disabled:opacity-45 ${styles.geometry} ${
-            size === "icon" ? styles.iconOnly : ""
-          } ${variant === "link" ? styles.link : ""} ${variant === "link" ? "transition-colors" : INTERACTION_PRESS} ${FOCUS} ${toneClass} ${className}`}
+          className={cn(styles.geometry, toneClass, className)}
           {...props}
         >
-          {/* Leading Icon / Status Slot with em-based width, height, and spacing */}
+          {/* Leading icon/status slot: em-based glyph with tokenized spacing */}
           {size !== "icon" && (
             <span
               aria-hidden="true"

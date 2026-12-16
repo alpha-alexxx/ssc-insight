@@ -125,3 +125,10 @@
 - [x] Add phone route transitions, the motion governor and deadline urgency wording.
 - [x] Remove horizontal overflow and raise readable small text across shared surfaces.
 - [x] Build browser review evidence, update design contracts and run project checks.
+
+## Global spacing and animated UI primitives
+
+- [x] Define and document the 4px primitive scale, relationship tokens, and Gestalt assignment rules.
+- [x] Refine Button, Field/Input/Textarea, Badge, Alert, Dialog, and Table in place toward shadcn-style composition without changing their animation or interaction logic.
+- [x] Apply tokenized spacing to nested primitive layouts and verify the generated Tailwind utilities.
+- [x] Run typecheck, lint, formatting, spacing/button contract tests, browser smoke checks, and a production build.
