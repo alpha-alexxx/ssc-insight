@@ -45,7 +45,7 @@ export interface ChatNoticeProps extends Omit<React.HTMLAttributes<HTMLDivElemen
 
 const MORPH = "cubic-bezier(0.16,1,0.3,1)";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
-const BUTTON = `inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition-[background-color,color,transform] duration-300 active:scale-[0.97] ${FOCUS}`;
+const BUTTON = `inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors duration-150 [@media(pointer:coarse)]:h-11 ${FOCUS}`;
 const SECONDARY = `cursor-pointer ${BUTTON} text-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent`;
 const PRIMARY = `cursor-pointer ${BUTTON} bg-primary text-primary-foreground hover:bg-primary/90`;
 const TWO_DIGITS = { minimumIntegerDigits: 2 };
@@ -242,7 +242,7 @@ export function ChatNotice({
       <div className="@container w-full">
         <div
           role={kind === "error" ? "alert" : "status"}
-          className={`flex flex-col gap-3 rounded-xl border border-border bg-background px-3.5 py-3 animate-[ui-fade-up_320ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none @[36rem]:flex-row @[36rem]:items-start ${className}`}
+          className={`flex flex-col gap-3 border-y border-border bg-background py-3 animate-[ui-fade-up_320ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none @[36rem]:flex-row @[36rem]:items-start ${className}`}
           {...props}
         >
           <div className="flex min-w-0 flex-1 gap-3">
@@ -258,10 +258,10 @@ export function ChatNotice({
               ))}
             </span>
             <div className="min-w-0">
-              <p className="text-[13px] font-medium leading-5 text-foreground">
+              <p className="text-[14px] font-medium leading-5 text-foreground">
                 <TextMorph animateWidth={false}>{title ?? preset.title}</TextMorph>
               </p>
-              <p className="text-[12.5px] leading-5 text-muted-foreground">
+              <p className="text-[13px] leading-5 text-muted-foreground">
                 <TextMorph animateWidth={false}>{description ?? preset.description}</TextMorph>
                 {kind === "rate-limit" && description === undefined && resetAt !== undefined && (
                   // The ticking digits are hidden from screen readers (the notice is a live region); they hear the time it resets instead.

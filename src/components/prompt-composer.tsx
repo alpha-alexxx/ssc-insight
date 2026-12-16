@@ -98,16 +98,6 @@ const useReducedMotion = () =>
     () => false,
   );
 
-/** Icons trade places through a blur: the old one shrinks away as the new one grows in. */
-const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
-  opacity: on ? 1 : 0,
-  transform: on ? "none" : "scale(0.6)",
-  filter: on ? "none" : "blur(3px)",
-  transition: reduced
-    ? "none"
-    : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
-});
-
 /** A block that folds open to its height and shut again, keeping what it showed while it closes. */
 function Fold({
   show,
@@ -328,7 +318,7 @@ export function PromptComposer({
         setDragging(false);
         takeFiles(e.dataTransfer.files);
       }}
-      className={`relative rounded-2xl border bg-background transition-colors focus-within:border-foreground/25 ${
+      className={`relative rounded-2xl border bg-background transition-[border-color,background-color] focus-within:border-primary/45 ${
         dragging ? "border-dashed border-foreground/40" : "border-border"
       } ${className}`}
       {...props}
@@ -348,6 +338,12 @@ export function PromptComposer({
         <div className="flex flex-wrap gap-1.5 px-3 pt-3 sm:gap-2 sm:px-4">{attachments}</div>
       </Fold>
 
+      {toolbar ? (
+        <div className="flex min-w-0 items-center overflow-x-auto px-3 pb-1 pt-3 [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden">
+          {toolbar}
+        </div>
+      ) : null}
+
       <div className="relative">
         <textarea
           ref={textareaRef}
@@ -366,7 +362,7 @@ export function PromptComposer({
             if (!e.clipboardData.getData("text")) e.preventDefault();
           }}
           onScroll={() => paint(true)}
-          className={`block min-h-12 w-full resize-none overflow-y-hidden bg-transparent px-4 py-3 text-[16px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-10 sm:py-2.5 sm:text-[14px] ${
+          className={`block min-h-12 w-full resize-none overflow-y-hidden bg-transparent px-4 py-3 text-[16px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-11 sm:py-3 sm:text-[15px] ${
             overflows ? "pr-6" : ""
           }`}
         />
@@ -409,7 +405,7 @@ export function PromptComposer({
         )}
       </div>
 
-      <div className="flex min-h-11 items-center gap-2 px-2.5 pb-2 pt-1 sm:min-h-10 sm:pb-2">
+      <div className="flex min-h-12 items-center gap-2 px-2.5 pb-2.5 pt-1 sm:min-h-11">
         {onFilesSelected && (
           <>
             {/* The clip became a plus: two places a file can come from now, and
@@ -425,7 +421,7 @@ export function PromptComposer({
                   type="button"
                   aria-label="Add files"
                   disabled={disabled || busy}
-                  className={`cursor-pointer disabled:cursor-default flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 sm:size-8 ${FOCUS}`}
+                  className={`cursor-pointer disabled:cursor-default flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 sm:size-9 ${FOCUS}`}
                 >
                   <Icon name="plus" size={16} className="size-4" />
                 </button>
@@ -467,11 +463,11 @@ export function PromptComposer({
             />
           </>
         )}
-        {toolbar && (
-          <div className="flex min-w-0 items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {toolbar ? (
+          <div className="hidden min-w-0 items-center overflow-x-auto [scrollbar-width:none] sm:flex [&::-webkit-scrollbar]:hidden">
             {toolbar}
           </div>
-        )}
+        ) : null}
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {expandable && (
@@ -481,7 +477,7 @@ export function PromptComposer({
               aria-expanded={expanded}
               aria-controls={textareaId}
               onClick={toggleExpanded}
-              className={`flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:size-8 ${FOCUS}`}
+              className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:size-9 ${FOCUS}`}
             >
               <svg
                 aria-hidden="true"
@@ -525,31 +521,19 @@ export function PromptComposer({
             aria-label={action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
             disabled={action === "send" ? !canSend : action === "wait"}
             onClick={action === "stop" ? onStop : undefined}
-            className={`cursor-pointer disabled:cursor-default relative flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-[opacity,transform] duration-200 before:absolute before:-inset-0.5 before:content-[''] active:scale-95 disabled:opacity-45 sm:size-8 ${FOCUS}`}
+            className={`flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-primary px-0 text-primary-foreground transition-colors duration-150 disabled:cursor-default disabled:opacity-45 sm:h-9 sm:min-w-0 sm:px-3.5 ${FOCUS}`}
           >
-            <span
-              aria-hidden="true"
-              className="absolute inset-0 flex items-center justify-center"
-              style={swap(action === "send", reduced)}
-            >
-              <Icon name="arrowUp" size={16} className="size-4" />
+            <span aria-hidden="true" className="flex items-center justify-center">
+              {action === "send" ? (
+                <Icon name="arrowUp" size={16} className="size-4" />
+              ) : action === "stop" ? (
+                <Icon name="stop" size={12} className="size-3" fill="currentColor" />
+              ) : (
+                <span className="size-3.5 animate-spin rounded-full border-[1.5px] border-current/35 border-t-current motion-reduce:animate-none" />
+              )}
             </span>
-            <span
-              aria-hidden="true"
-              className="absolute inset-0 flex items-center justify-center"
-              style={swap(action === "stop", reduced)}
-            >
-              <Icon name="stop" size={12} className="size-3" fill="currentColor" />
-            </span>
-            <span
-              aria-hidden="true"
-              className="absolute inset-0 flex items-center justify-center"
-              style={swap(action === "wait", reduced)}
-            >
-              {/* Spins only while it's showing. */}
-              <span
-                className={`size-3.5 rounded-full border-[1.5px] border-current/35 border-t-current motion-reduce:animate-none ${action === "wait" ? "animate-spin" : ""}`}
-              />
+            <span className="hidden text-[13px] font-medium sm:inline">
+              {action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
             </span>
           </button>
         </div>

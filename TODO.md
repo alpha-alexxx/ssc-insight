@@ -1,5 +1,13 @@
 # TODO
 
+## Ask study workspace
+
+- [x] Refine the empty screens with quiet prompt lists and readable supporting information.
+- [x] Give coach answers, message actions and task receipts a clearer visual hierarchy.
+- [x] Simplify the shared composer and its contextual controls.
+- [x] Review synthetic desktop, phone, light, dark and reduced-motion states.
+- [x] Run project checks and record the browser evidence.
+
 ## Mobile controls
 
 - [x] Refine the mobile navbar droplet and remove the opaque menu backdrop.

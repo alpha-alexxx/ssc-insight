@@ -51,7 +51,11 @@ test("one composer, one field, one Send, for every mode", () => {
   // The field is never swapped for a tool: a mode adds a `leading` row above
   // it and reports its run in the transcript.
   assert.match(composer, /leading\?: React\.ReactNode/, "the composer takes a leading slot");
-  assert.match(composer, /\{toolbar && \(/, "the toolbar row is always rendered");
+  assert.equal(
+    (composer.match(/\{toolbar \? \(/g) ?? []).length,
+    2,
+    "the toolbar has one row on phones and another beside desktop actions",
+  );
   assert.ok(
     !/panel\?: React\.ReactNode/.test(composer),
     "no tool panel slot: it replaced the field",

@@ -38,27 +38,27 @@ const components: Components = {
     </h4>
   ),
   h4: ({ children }) => (
-    <h5 className="text-balance font-sans text-[14px] font-semibold leading-snug text-foreground">
+    <h5 className="text-balance font-sans text-[15px] font-semibold leading-snug text-foreground">
       {children}
     </h5>
   ),
   p: ({ children }) => (
-    <p className="text-[14px] leading-[1.65] text-pretty break-words">{children}</p>
+    <p className="max-w-[68ch] text-[15px] leading-[1.72] text-pretty break-words">{children}</p>
   ),
   strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
   em: ({ children }) => <em className="italic">{children}</em>,
   ul: ({ children }) => (
-    <ul className="list-disc space-y-1.5 pl-4 text-foreground marker:text-muted-foreground/60 sm:pl-5">
+    <ul className="max-w-[68ch] list-disc space-y-1.5 pl-4 text-foreground marker:text-muted-foreground/60 sm:pl-5">
       {children}
     </ul>
   ),
   ol: ({ children }) => (
-    <ol className="list-decimal space-y-1.5 pl-4 text-foreground marker:font-medium marker:text-muted-foreground sm:pl-5">
+    <ol className="max-w-[68ch] list-decimal space-y-1.5 pl-4 text-foreground marker:font-medium marker:text-muted-foreground sm:pl-5">
       {children}
     </ol>
   ),
   li: ({ children }) => (
-    <li className="text-[14px] leading-[1.65] text-pretty break-words [&>ol]:mt-1.5 [&>ul]:mt-1.5">
+    <li className="text-[15px] leading-[1.72] text-pretty break-words [&>ol]:mt-1.5 [&>ul]:mt-1.5">
       {children}
     </li>
   ),
@@ -91,17 +91,17 @@ const components: Components = {
       tabIndex={0}
       className="max-w-full overflow-x-auto rounded-xl shadow-[inset_0_0_0_1px_var(--border)] outline-none [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] focus-visible:ring-2 focus-visible:ring-ring/40"
     >
-      <table className="w-full min-w-max border-collapse text-[12.5px] tabular-nums">
+      <table className="w-full min-w-max border-collapse text-[13px] leading-5 tabular-nums">
         {children}
       </table>
     </div>
   ),
-  thead: ({ children }) => <thead className="bg-muted/60">{children}</thead>,
+  thead: ({ children }) => <thead>{children}</thead>,
   th: ({ children, style }) => (
     <th
       scope="col"
       style={style}
-      className="whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.07em] text-muted-foreground"
+      className="whitespace-nowrap border-b border-border px-3 py-2.5 text-left text-[12px] font-medium text-muted-foreground"
     >
       {children}
     </th>

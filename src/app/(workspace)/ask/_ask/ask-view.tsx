@@ -132,27 +132,21 @@ const MODES = [
     id: "chat",
     label: "Chat",
     icon: modeIcon("chat"),
-    description: "Talk with the coach",
-    caption: "Answers grounded in your tracker, never guessed.",
-    placeholder: "Ask anything about your mocks…",
+    placeholder: "Ask about your results or study plan",
     maxLength: 4000,
   },
   {
     id: "todos",
     label: "Todo",
     icon: modeIcon("listChecks"),
-    description: "Plan tasks with AI",
-    caption: "Turns a request into scheduled todos.",
-    placeholder: 'Describe a todo, e.g. "Prepare the quarterly report by Friday"',
+    placeholder: "Describe the work and when it is due",
     maxLength: MAX_TODO_PROMPT_CHARS,
   },
   {
     id: "mock",
     label: "Mock",
     icon: modeIcon("quant"),
-    description: "Log a mock with AI",
-    caption: "Reads a scorecard or a screenshot into an editable draft.",
-    placeholder: "Paste a scorecard, or attach a screenshot",
+    placeholder: "Paste a scorecard or attach a screenshot",
     maxLength: MAX_EXTRACT_CHARS,
   },
 ] as const;
@@ -498,7 +492,7 @@ export function AskView({
       aria-expanded={contextOpen}
       aria-label="Open context window and plan limits"
       title="Context window & plan limits"
-      className="hidden cursor-pointer items-center rounded-full px-1.5 py-0.5 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 lg:inline-flex"
+      className="hidden size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 lg:inline-flex"
     >
       <UsageMeter
         variant="ring"
@@ -518,7 +512,7 @@ export function AskView({
       aria-label="Open context window and plan limits"
       title="Context window & plan limits"
       onClick={() => setContextSheet(true)}
-      className="inline-flex cursor-pointer items-center rounded-full px-1.5 py-0.5 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 lg:hidden"
+      className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 lg:hidden"
     >
       <UsageMeter
         variant="ring"
@@ -722,6 +716,7 @@ export function AskView({
       <LiquidTabs
         label="Assistant mode"
         size="md"
+        className="[@media(pointer:coarse)]:h-12 [@media(pointer:coarse)]:[&_[role='tab']]:h-11"
         value={mode}
         onValueChange={(next) => requestModeChange(next as ComposerMode)}
         tabs={MODES.map((item) => {
@@ -1019,17 +1014,17 @@ export function AskView({
                   />
                   <div
                     role="status"
-                    className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl bg-success/[0.07] px-3.5 py-2.5 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--success)_25%,transparent)]"
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-y border-border py-3"
                   >
-                    <span className="flex items-center gap-2 text-[12.5px] text-foreground">
-                      <Icon name="check" size={13} tone="success" />
+                    <span className="flex items-center gap-2 text-[13px] text-foreground">
+                      <Icon name="check" size={15} tone="success" />
                       {appliedPlan.count === 1
                         ? "1 todo added to My Tasks"
                         : `${appliedPlan.count} todos added to My Tasks`}
                     </span>
                     <Link
                       href="/my-tasks"
-                      className="cursor-pointer text-[12.5px] font-medium text-primary underline decoration-primary/30 underline-offset-[3px] hover:decoration-primary"
+                      className="cursor-pointer rounded-sm text-[13px] font-medium text-primary underline decoration-primary/30 underline-offset-[3px] outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-ring/45"
                     >
                       View My Tasks
                     </Link>
@@ -1046,12 +1041,8 @@ export function AskView({
           {/* ── composer dock ── */}
           <div
             data-composer-dock
-            className="relative shrink-0 px-3 pb-[calc(20px+env(safe-area-inset-bottom,0px))] pt-1 sm:px-6"
+            className="relative shrink-0 border-t border-border/60 bg-background px-3 pb-[calc(20px+env(safe-area-inset-bottom,0px))] pt-3 sm:px-6 sm:pt-4"
           >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-background to-transparent"
-            />
             <div className="relative mx-auto flex w-full max-w-[46rem] flex-col gap-1.5">
               {!online ? (
                 <ChatNotice kind="offline" onRetry={() => ai.chat.retryLast()} />
@@ -1093,15 +1084,15 @@ export function AskView({
               {!enabled && ai.aiStatus ? (
                 <div
                   role="status"
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-warning/10 px-3.5 py-2.5 text-[12.5px] text-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--warning)_30%,transparent)]"
+                  className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3 text-[13px] text-foreground"
                 >
                   <span className="flex items-center gap-2">
-                    <Icon name="shield" size={14} tone="warning" />
+                    <Icon name="shield" size={15} tone="warning" />
                     No AI provider is connected yet.
                   </span>
                   <a
                     href="/settings"
-                    className="font-medium text-primary underline decoration-primary/30 underline-offset-[3px] hover:decoration-primary"
+                    className="rounded-sm font-medium text-primary underline decoration-primary/30 underline-offset-[3px] outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-ring/45"
                   >
                     Add a provider and key
                   </a>
@@ -1133,16 +1124,6 @@ export function AskView({
                   onDeny={() => setPendingMode(null)}
                 />
               ) : null}
-
-              {/* What the chosen mode does, in one line, above the box it
-                  explains. Quiet on purpose: it is a caption, not a label. */}
-              {/* A div, not a p: `Icon` renders a block wrapper, and a block
-                  inside a paragraph is invalid HTML — the parser re-nests it
-                  and the whole page fails hydration. */}
-              <div className="flex min-w-0 items-center gap-1.5 px-1 pb-0.5 text-[11.5px] leading-snug text-muted-foreground">
-                <Icon name="sparkles" size={12} className="shrink-0 text-primary" />
-                <span className="truncate">{activeMode.caption}</span>
-              </div>
 
               <PromptComposer
                 expandable
@@ -1176,6 +1157,9 @@ export function AskView({
                 maxLength={activeMode.maxLength}
                 className="w-full"
               />
+              <p className="px-1 pt-1 text-center text-[12px] leading-5 text-muted-foreground">
+                AI can make mistakes. Review generated changes before saving them.
+              </p>
             </div>
           </div>
         </section>

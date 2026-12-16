@@ -99,7 +99,7 @@ function UserTurn({
       onSubmit={onSubmit}
       disabled={disabled}
       disabledReason="Wait for the answer to finish"
-      className="ml-auto mb-2 max-w-[94%] [&_p]:text-[14px] sm:max-w-[80%]"
+      className="ml-auto mb-2 max-w-[94%] sm:max-w-[80%]"
     >
       {text}
     </MessageEdit>
@@ -170,7 +170,7 @@ function AssistantTurn({
           ]}
           onAction={rewritePassage}
           placeholder="Describe an edit"
-          className={cn("text-[14px] leading-[1.65] text-foreground", markdownColumnClass)}
+          className={cn("text-[15px] leading-[1.72] text-foreground", markdownColumnClass)}
         />
       ) : (
         <StreamingText
@@ -187,12 +187,12 @@ function AssistantTurn({
         <section
           key={`${suggestion.title}-${index}`}
           aria-label={`Suggested task: ${suggestion.title}`}
-          className="mt-3 rounded-xl bg-primary/[0.055] p-3.5 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_18%,transparent)]"
+          className="mt-4 border-y border-border py-4"
         >
-          <h3 className="font-serif text-[17px] font-medium leading-snug text-foreground">
+          <h3 className="text-[16px] font-medium leading-snug text-foreground">
             {suggestion.title}
           </h3>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1.5 text-[13px] leading-5 text-muted-foreground">
             {[
               suggestion.dueDate ? `Due ${shortDate(suggestion.dueDate)}` : null,
               suggestion.priority !== "normal" ? `${suggestion.priority} priority` : null,
@@ -207,7 +207,7 @@ function AssistantTurn({
               .join(" · ") || "Review the date and details before adding it."}
           </p>
           {suggestion.urlRemovedReason ? (
-            <p className="mt-2 text-xs text-warning">{suggestion.urlRemovedReason}</p>
+            <p className="mt-2 text-[13px] text-warning">{suggestion.urlRemovedReason}</p>
           ) : null}
           <Button
             type="button"
@@ -219,7 +219,7 @@ function AssistantTurn({
           >
             Review task
           </Button>
-          <p className="mt-2 text-[11px] text-muted-foreground">
+          <p className="mt-2 text-[12px] leading-5 text-muted-foreground">
             Nothing is added until you review and apply it.
           </p>
         </section>
@@ -231,17 +231,12 @@ function AssistantTurn({
 
   return (
     <article aria-label="Coach reply" className="group/turn flex w-full flex-col">
-      <header className="mb-1.5 flex items-center gap-x-2 gap-y-0.5">
-        <span className="text-[12px] font-medium leading-none text-muted-foreground/90">Coach</span>
+      <header className="mb-2 flex min-h-5 items-center justify-between gap-x-3">
+        <span className="text-[12px] font-medium leading-none text-muted-foreground">Coach</span>
         {time ? (
-          <>
-            <span aria-hidden="true" className="text-[11px] text-muted-foreground/50">
-              ·
-            </span>
-            <span className="text-[11px] tabular-nums leading-none text-muted-foreground/80">
-              {time}
-            </span>
-          </>
+          <span className="text-[12px] tabular-nums leading-none text-muted-foreground/80">
+            {time}
+          </span>
         ) : null}
       </header>
 
@@ -277,7 +272,7 @@ function AssistantTurn({
       ) : null}
 
       {message.truncated && !live ? (
-        <p className="mt-2 text-[11.5px] text-muted-foreground">
+        <p className="mt-3 border-t border-border pt-3 text-[13px] leading-5 text-muted-foreground">
           The answer was cut at the length limit.{" "}
           <button
             type="button"
@@ -288,16 +283,11 @@ function AssistantTurn({
           </button>
         </p>
       ) : null}
-      {hasAnswer ? (
-        <p className="mt-2 text-[11.5px] leading-relaxed text-muted-foreground">
-          AI can be wrong. Changes need your approval.
-        </p>
-      ) : null}
       {hasAnswer && !live ? (
         <div
           className={cn(
-            "mt-1 flex transition-opacity duration-200",
-            "opacity-0 focus-within:opacity-100 group-hover/turn:opacity-100",
+            "mt-2 flex transition-opacity duration-150",
+            "opacity-65 focus-within:opacity-100 hover:opacity-100 group-hover/turn:opacity-100",
             "[@media(hover:none)]:opacity-100 motion-reduce:transition-none",
           )}
         >

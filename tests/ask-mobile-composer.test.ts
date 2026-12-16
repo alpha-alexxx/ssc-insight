@@ -120,51 +120,44 @@ test("the header's actions clear the touch minimum on phones", () => {
 test("the composer field and send button clear the touch minimum on phones", () => {
   assert.match(
     composer,
-    /min-h-12[\s\S]{0,400}?sm:min-h-10/,
-    "the empty field clears 48px on phones and keeps 40px on desktop",
+    /min-h-12[\s\S]{0,400}?sm:min-h-11/,
+    "the empty field clears 48px on phones and keeps 44px on desktop",
   );
   assert.match(
     composer,
-    /text-\[16px\][\s\S]{0,400}?sm:text-\[14px\]/,
+    /text-\[16px\][\s\S]{0,400}?sm:text-\[15px\]/,
     "the field stays 16px on phones so iOS never zooms on focus",
   );
   const send = composer.match(
     /type=\{action === "send" \? "submit" : "button"\}[\s\S]{0,600}?className=\{`([^`]*)`\}/,
   );
   assert.ok(send, "the send button class is found");
-  assert.match(send[1], /size-10/, "40px send on phones");
-  assert.match(send[1], /sm:size-8/, "desktop keeps the 32px send");
+  assert.match(send[1], /h-10 min-w-10/, "the phone send target is 40px");
+  assert.match(send[1], /sm:h-9 sm:min-w-0 sm:px-3\.5/, "desktop uses a labelled 36px Send");
   assert.match(
     composer,
-    /flex min-h-11 items-center[\s\S]{0,80}?sm:min-h-10/,
-    "the action row is a 44px touch row on phones and 40px from desktop",
+    /\{action === "stop" \? "Stop" : action === "wait" \? "Sending" : "Send"\}/,
+    "the wider control names its action",
+  );
+  assert.match(
+    composer,
+    /flex min-h-12 items-center[\s\S]{0,80}?sm:min-h-11/,
+    "the action row is a 48px touch row on phones and 44px from desktop",
   );
 });
 
-test("the accuracy caveat and the approval promise sit beside answers", () => {
-  assert.match(answer, /AI can be wrong/, "the caveat is stated plainly");
+test("the accuracy caveat and approval promise appear once beside the composer", () => {
   assert.match(
-    answer,
-    /Changes need your approval/,
-    "the approval promise rides with the caveat it qualifies",
+    view,
+    /AI can make mistakes\. Review generated changes before saving them\./,
+    "one sentence explains accuracy and the approval boundary",
   );
-  assert.match(
-    answer,
-    /\{hasAnswer \? \([\s\S]{0,500}?AI can be wrong[\s\S]{0,500}?\{hasAnswer && !live \?/,
-    "every visible answer carries its own always-visible caveat before actions",
+  assert.equal(
+    (view.match(/AI can make mistakes/g) ?? []).length,
+    1,
+    "the shared composer note is not repeated for every answer",
   );
-  assert.ok(
-    !/Changes need your approval/.test(view),
-    "the composer no longer carries the approval line",
-  );
-  assert.ok(
-    !/AI can be wrong/.test(view),
-    "the input no longer carries an answer-accuracy warning",
-  );
-  assert.ok(
-    !/Read-only/.test(view),
-    "the blanket read-only claim is gone: reviewed todos do write",
-  );
+  assert.ok(!/AI can be wrong/.test(answer), "answer actions stay focused on the reply");
 });
 
 test("the page pins the keyboard behavior with interactiveWidget", () => {
