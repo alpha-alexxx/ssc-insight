@@ -22,7 +22,7 @@
 | CI              | GitHub Actions: `npm ci` → `prisma generate` → `next typegen` → typecheck → lint → test → build                                                                                                        |
 | Deployment      | Vercel (`vercel.json` with 3 cron jobs: trash/error-log/storage cleanup); `.vercelignore`                                                                                                              |
 | Tests           | Node test runner via `tsx --test tests/*.test.ts` — **99 test files, 1023 tests**                                                                                                                      |
-| Tooling present | ESLint 9 flat config, `scripts/check-env.ts` doctor, `scripts/check-ui-tokens.ts` token gate, graphify knowledge-graph toolchain                                                                       |
+| Tooling present | ESLint 9 flat config, Next instrumentation env check, `scripts/check-ui-tokens.ts` token gate, graphify knowledge-graph toolchain                                                                      |
 | Tooling missing | Prettier, EditorConfig, Husky/lint-staged, Storybook, commit linting, format scripts, coverage config                                                                                                  |
 | MCP config      | `.mcp.json` tracks `aicanvas`, `animateicons`, `backblaze-b2`, `hairline-ui` (http), `next-devtools`, `shadcn`                                                                                         |
 
@@ -60,7 +60,7 @@ Pre-existing failures: **none blocking.** The 14 lint warnings are recorded as t
 - **Single database** (one `PrismaClient` in `src/lib/db.ts`, `server-only`, cached on `globalThis`, driver-adapter switch neon/pg). No multi-DB today — Phase 9 is a documentation + capability exercise, not a second database.
 - 3-tier data access: `repository.ts`/domain stores (server) → `services/*` (server, shared by routes+RSC) → `queries/*` (client TanStack). Ownership always from the session, never client ids.
 - Storage: S3-compatible (B2) with hand-rolled SigV4; 5-var all-or-nothing config (`STORAGE_*`); magic-byte MIME sniffing; server-minted opaque keys `v1/<hash16>/<uuid>`; presigned large uploads (4–100 MiB) with prefix-verified completion; quota re-check inside insert tx; compensating deletes; 15-day trash; cron sweep.
-- Security layers: 3-layer CSRF (proxy/defineRoute/readBody), 2-layer rate limiting (in-memory + Upstash) with breaker + daily budget, SSRF guards (documented DNS-rebinding residual), AES-256-GCM AI credentials, zero-knowledge journal (HKDF + AAD), audit logs, env contract (`env-core.ts`) with doctor CLI + `/api/health?deep=1`.
+- Security layers: 3-layer CSRF (proxy/defineRoute/readBody), 2-layer rate limiting (in-memory + Upstash) with breaker + daily budget, SSRF guards (documented DNS-rebinding residual), AES-256-GCM AI credentials, zero-knowledge journal (HKDF + AAD), audit logs, env contract (`env-core.ts`) with Next lifecycle reporting + `/api/health?deep=1`.
 
 ## 4. Key findings (ranked)
 

@@ -23,13 +23,13 @@ import { AI_AUTH_MODES, AI_PROTOCOLS } from "./ai/protocols";
 /** A raw environment, shaped like `process.env`. */
 export type RawEnv = Record<string, string | undefined>;
 
-/** Which subsystem a variable belongs to — the doctor groups by this. */
+/** Which subsystem a variable belongs to — the report groups by this. */
 export type EnvGroup = "database" | "auth" | "dev" | "ai" | "cron" | "rate-limit" | "storage";
 
 /**
  * How hard to complain when a variable is absent.
- * - `required`    — the app cannot serve; a blocking doctor finding.
- * - `recommended` — a documented degradation; a doctor warning.
+ * - `required`    — the app cannot serve; a blocking check finding.
+ * - `recommended` — a documented degradation; a check warning.
  * - `optional`    — a feature toggle; silence is a normal state.
  */
 export type EnvRequirement = "required" | "recommended" | "optional";
@@ -41,7 +41,7 @@ export type EnvVarSpec = {
   name: string;
   group: EnvGroup;
   requirement: EnvRequirement;
-  /** One line, shown by `npm run check:env` next to the status. */
+  /** One line, shown by the environment report next to the status. */
   description: string;
   /** Shape check for a value that IS present. Absent means "any value". */
   validate?: EnvValidator;
@@ -55,7 +55,7 @@ export type EnvVarSpec = {
 };
 
 // The five storage variables carry all-or-none semantics — a partial setup is
-// the doctor's most valuable warning, because the feature parser would only
+// the check's most valuable warning, because the feature parser would only
 // report "unconfigured" at request time.
 export const STORAGE_REQUIRED_KEYS = [
   "STORAGE_ENDPOINT",
@@ -497,6 +497,19 @@ export type EnvReport = {
 };
 
 /**
+ * Next checks the environment on development startup through instrumentation
+ * (`env.ts`) and during a production build through `next.config.ts`.
+ * `next start` serves an already-built app, so it does not repeat this
+ * non-blocking report.
+ */
+export function shouldCheckEnvForNextPhase(context: {
+  nodeEnv?: string;
+  nextPhase?: string;
+}): boolean {
+  return context.nodeEnv === "development" || context.nextPhase === "phase-production-build";
+}
+
+/**
  * Judge a whole environment against the contract. Never throws and never
  * reads anything but the object it is given — the caller decides whether the
  * findings block a request, a deploy, or nothing at all.
@@ -636,4 +649,26 @@ export function formatEnvReport(report: EnvReport): string {
   }
 
   return lines.join("\n").trimEnd();
+}
+
+/** The non-blocking notice shared by Next development and production builds. */
+export function formatEnvCheckMessage(report: EnvReport): string | null {
+  if (report.blocking.length === 0 && report.warnings.length === 0) return null;
+
+  const lines = [
+    `ENV_CHECK — ${report.blocking.length} blocking, ${report.warnings.length} warning(s).`,
+    "Continuing because this check runs during development or a production build.",
+  ];
+
+  if (report.blocking.length > 0) {
+    lines.push(
+      "Blocking:",
+      ...report.blocking.map((entry) => `  - ${entry.name}: ${entry.problems.join("; ")}`),
+    );
+  }
+  if (report.warnings.length > 0) {
+    lines.push("Warnings:", ...report.warnings.map((warning) => `  - ${warning}`));
+  }
+
+  return lines.join("\n");
 }

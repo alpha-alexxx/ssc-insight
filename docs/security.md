@@ -83,10 +83,11 @@ does not. Known limitation (below): production keeps `'unsafe-inline'` in
 
 ## Secrets
 
-- One env contract (`src/lib/env-core.ts`) validates everything at boot and
-  per-request; `.env.example` documents every variable; `npm run check:env`
-  is the doctor CLI. CI builds need **no** database credentials (migrations
-  use a secretless placeholder).
+- One env contract (`src/lib/env-core.ts`) backs the non-blocking dev/build
+  report (`src/lib/env.ts` via instrumentation, then `next.config.ts` during
+  build), plus the per-request health verdict. `.env.example` documents every
+  variable. CI builds need **no** database credentials (migrations use a
+  secretless placeholder).
 - Logs never carry secrets: storage failures log `name`/`status`/provider
   code, never headers, keys or signed URLs; AI errors are fingerprinted.
 - The client bundle never sees server env: `server-only` guards the db
@@ -138,7 +139,6 @@ deployment respectively).
 ## Verifying
 
 ```bash
-npm run check:env          # env contract doctor
 npm test                   # includes ai-ssrf, ai-credential-safety, ai-prompt-security,
                            # rate-limit-*, session-guard, storage-intents, ownership tests
 curl localhost:3000/api/health?deep=1   # live DB + storage + env verdict

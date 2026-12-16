@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
+import { formatEnvCheckMessage, shouldCheckEnvForNextPhase, validateEnv } from "./src/lib/env-core";
 import { parseStorageConfig, storageImageHost } from "./src/lib/storage/config-core";
 
 /**
@@ -176,4 +178,17 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default async function config(phase: string): Promise<NextConfig> {
+  if (
+    phase === PHASE_PRODUCTION_BUILD &&
+    shouldCheckEnvForNextPhase({
+      nodeEnv: process.env.NODE_ENV,
+      nextPhase: phase,
+    })
+  ) {
+    const message = formatEnvCheckMessage(validateEnv(process.env));
+    if (message) console.warn(message);
+  }
+
+  return nextConfig;
+}
