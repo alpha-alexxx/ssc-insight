@@ -6,7 +6,6 @@ import { QueryProvider } from "@/components/query-provider";
 import { CloudUploadProvider } from "@/components/shared/files/cloud-upload-provider";
 import { ExamScopeProvider } from "@/components/exam-context";
 import { AiWorkspaceProvider } from "@/components/use-ai-workspace";
-import { ButtonSizeProvider } from "@/components/button-size-provider";
 import { requireUser } from "@/lib/auth/require-user";
 import { devAuthBypassActive } from "@/lib/auth/dev-bypass";
 import { SessionError } from "@/lib/auth/session-policy";
@@ -50,16 +49,14 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
         <CloudUploadProvider>
           <ExamScopeProvider>
             <AiWorkspaceProvider>
-              <ButtonSizeProvider size="sm">
-                <WorkspaceChrome
-                  defaultSidebarOpen={defaultSidebarOpen}
-                  userEmail={user.email ?? ""}
-                  userName={user.name ?? ""}
-                  userImage={user.image ?? ""}
-                >
-                  {children}
-                </WorkspaceChrome>
-              </ButtonSizeProvider>
+              <WorkspaceChrome
+                defaultSidebarOpen={defaultSidebarOpen}
+                userEmail={user.email ?? ""}
+                userName={user.name ?? ""}
+                userImage={user.image ?? ""}
+              >
+                {children}
+              </WorkspaceChrome>
             </AiWorkspaceProvider>
           </ExamScopeProvider>
         </CloudUploadProvider>

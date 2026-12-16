@@ -50,7 +50,7 @@ export function PeriodNav({
           <Button
             type="button"
             variant="ghost"
-            iconOnly
+            size="icon"
             aria-label={`Previous ${unit}`}
             onClick={() => onStep(-1)}
           >
@@ -61,7 +61,7 @@ export function PeriodNav({
           <Button
             type="button"
             variant="ghost"
-            iconOnly
+            size="icon"
             aria-label={`Next ${unit}`}
             onClick={() => onStep(1)}
           >

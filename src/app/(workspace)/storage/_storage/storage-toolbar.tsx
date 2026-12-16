@@ -73,7 +73,7 @@ export function StorageToolbar({
         </div>
         <Button
           variant={expanded || advanced ? "primary" : "outline"}
-          iconOnly
+          size="icon"
           aria-label="Filters and sorting"
           title="Filters and sorting"
           aria-expanded={expanded}

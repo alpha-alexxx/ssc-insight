@@ -375,7 +375,7 @@ export function TrashView() {
           <div className="flex items-center justify-end gap-1">
             <Button
               variant="ghost"
-              iconOnly
+              size="icon"
               disabled={busy}
               aria-label={`Restore ${row.title}`}
               title="Restore"
@@ -389,7 +389,7 @@ export function TrashView() {
               align="end"
               label={`Actions for ${row.title}`}
               trigger={
-                <Button variant="ghost" iconOnly aria-label={`Actions for ${row.title}`}>
+                <Button variant="ghost" size="icon" aria-label={`Actions for ${row.title}`}>
                   <PlainIcon name="more" size={16} />
                 </Button>
               }

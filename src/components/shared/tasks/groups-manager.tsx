@@ -186,7 +186,7 @@ export function GroupsManagerDialog({
                     <Button
                       type="button"
                       variant="ghost"
-                      iconOnly
+                      size="icon"
                       aria-label={`Move ${group.name} up`}
                       disabled={busy || index === 0}
                       onClick={() => void onMove(group.id, -1)}
@@ -196,7 +196,7 @@ export function GroupsManagerDialog({
                     <Button
                       type="button"
                       variant="ghost"
-                      iconOnly
+                      size="icon"
                       aria-label={`Move ${group.name} down`}
                       disabled={busy || index === groups.length - 1}
                       onClick={() => void onMove(group.id, 1)}

@@ -24,7 +24,7 @@ export function Tool({
 }) {
   return (
     <Button
-      iconOnly={!children}
+      size={children ? "sm" : "icon"}
       variant="ghost"
       aria-label={label}
       title={label}
@@ -68,6 +68,7 @@ export function Overview() {
         <Button
           className="write-action"
           icon={<Icon name={selected ? "notebookPen" : "plus"} />}
+          size="lg"
           onClick={() => go("today")}
         >
           {selected ? "Continue writing" : "New entry"}

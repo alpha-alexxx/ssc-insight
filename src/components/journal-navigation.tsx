@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useId } from "react";
 import { journalSectionHref, type JournalView } from "@/lib/journal/location";
 import { cn } from "@/lib/utils";
-import controlSize from "./control-size.module.css";
 import { PlainIcon } from "./icon";
 import { Popover } from "./popover";
 import type { JournalNavigation } from "./workspace-presentation";
@@ -23,6 +22,7 @@ export function JournalNavigationRow({
   expanded,
   open,
   toggle,
+  mobile,
   onNavigate,
 }: {
   navigation: JournalNavigation | null;
@@ -30,9 +30,11 @@ export function JournalNavigationRow({
   expanded: boolean;
   open: boolean;
   toggle: () => void;
+  mobile: boolean;
   onNavigate: () => void;
 }) {
   const id = useId();
+  const row = mobile ? "h-11 text-[13px]" : "h-8 text-xs";
   function link(view: JournalView, close?: () => void) {
     return {
       href: journalSectionHref(view, navigation?.selection, navigation?.today),
@@ -68,9 +70,8 @@ export function JournalNavigationRow({
                 aria-current={current ? "page" : undefined}
                 data-liquid-nav={expanded ? "journal-" + view : undefined}
                 className={cn(
-                  "flex items-center rounded-lg font-medium focus-visible:ring-2 focus-visible:ring-ring outline-none",
-                  controlSize.sm,
-                  controlSize.row,
+                  "flex items-center gap-2 rounded-lg px-2 font-medium focus-visible:ring-2 focus-visible:ring-ring outline-none",
+                  row,
                   current
                     ? expanded
                       ? "text-primary-foreground"
@@ -78,9 +79,7 @@ export function JournalNavigationRow({
                     : "text-muted-foreground hover:bg-accent hover:text-foreground",
                 )}
               >
-                <span className={controlSize.icon}>
-                  <PlainIcon name={icon} size={14} tone="current" />
-                </span>
+                <PlainIcon name={icon} size={14} tone="current" />
                 {label}
               </Link>
             </li>
@@ -104,15 +103,11 @@ export function JournalNavigationRow({
               title="Journal"
               data-liquid-nav="journal"
               className={cn(
-                "grid place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                controlSize.sm,
-                controlSize.square,
+                "grid size-8 place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active ? "text-primary-foreground" : "hover:bg-accent text-muted-foreground",
               )}
             >
-              <span className={controlSize.icon}>
-                <PlainIcon name="book" size={15} tone="current" />
-              </span>
+              <PlainIcon name="book" size={15} tone="current" />
             </button>
           }
         >
@@ -125,8 +120,7 @@ export function JournalNavigationRow({
       <div
         className={cn(
           "flex items-center rounded-lg font-medium",
-          controlSize.sm,
-          controlSize.row,
+          row,
           active && !open
             ? "text-primary-foreground"
             : active
@@ -140,9 +134,7 @@ export function JournalNavigationRow({
           aria-current={active && !open ? "page" : undefined}
           className="flex h-full flex-1 items-center gap-2 rounded-lg px-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className={controlSize.icon}>
-            <PlainIcon name="book" size={14} tone="current" />
-          </span>
+          <PlainIcon name="book" size={14} tone="current" />
           Journal
         </Link>
         <button
@@ -153,9 +145,7 @@ export function JournalNavigationRow({
           className="grid h-full aspect-square place-items-center rounded-lg outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring"
           onClick={toggle}
         >
-          <span className={controlSize.icon}>
-            <PlainIcon name={open ? "chevronDown" : "chevronRight"} size={14} tone="current" />
-          </span>
+          <PlainIcon name={open ? "chevronDown" : "chevronRight"} size={14} tone="current" />
         </button>
       </div>
       {open && children()}

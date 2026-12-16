@@ -10,11 +10,6 @@
   font-size: var(--button-font-size);
 }
 
-.geometry[data-size="sm"] svg {
-  inline-size: var(--button-icon-size);
-  block-size: var(--button-icon-size);
-}
-
 .geometry[data-size="xs"] {
   --button-font-size: 0.75rem;
   --button-height: 2em;
@@ -23,11 +18,10 @@
 }
 
 .geometry[data-size="sm"] {
-  --button-font-size: var(--control-size-font);
-  --button-height: var(--control-size-height);
-  --button-pad-x: var(--control-size-pad-x);
-  --button-icon-gap: var(--control-size-gap);
-  --button-icon-size: var(--control-size-icon);
+  --button-font-size: 0.75rem;
+  --button-height: 2.666666666666667em;
+  --button-pad-x: 1em;
+  --button-icon-gap: 0.5em;
 }
 
 .geometry[data-size="md"] {
@@ -42,6 +36,13 @@
   --button-height: 2.857142857142857em;
   --button-pad-x: 1.7142857142857144em;
   --button-icon-gap: 0.5714285714285714em;
+}
+
+.geometry[data-size="icon"] {
+  --button-font-size: 0.875rem;
+  --button-height: 2.5714285714285716em;
+  --button-pad-x: 0;
+  --button-icon-gap: 0;
 }
 
 .geometry.iconOnly {
@@ -64,11 +65,13 @@
  * Growing the outer height keeps icons and spacing tied to the type scale.
  */
 @media (max-width: 39.9375rem) {
-  .geometry[data-size="xs"] {
+  .geometry[data-size="xs"],
+  .geometry[data-size="sm"] {
     --button-height: 3.6666666666666665em;
   }
 
-  .geometry[data-size="md"] {
+  .geometry[data-size="md"],
+  .geometry[data-size="icon"] {
     --button-height: 3.142857142857143em;
   }
 

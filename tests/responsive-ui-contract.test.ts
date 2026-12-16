@@ -102,7 +102,7 @@ function assertDeclarations(block: string, declarations: readonly RegExp[]) {
   for (const declaration of declarations) assert.match(block, declaration);
 }
 
-test("landing mobile menu trigger composes the shared ghost icon-only Button", () => {
+test("landing mobile menu trigger composes the shared ghost icon Button", () => {
   const start = mastheadSource.indexOf("MOBILE_NAV_TRIGGER");
   const trigger = mastheadSource.slice(
     start,
@@ -110,7 +110,7 @@ test("landing mobile menu trigger composes the shared ghost icon-only Button", (
   );
   assert.match(trigger, /<Button/);
   assert.match(trigger, /variant="ghost"/);
-  assert.match(trigger, /\biconOnly\b/);
+  assert.match(trigger, /size="icon"/);
   assert.match(trigger, /type="button"/);
   assert.match(trigger, /aria-label="Open navigation"/);
   assert.match(trigger, /md:hidden/);

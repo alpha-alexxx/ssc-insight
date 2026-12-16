@@ -36,7 +36,6 @@ import {
 } from "@/lib/queries/exams";
 import { VIEW_HREF, type AppView } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import controlSize from "./control-size.module.css";
 import { JournalNavigationRow } from "./journal-navigation";
 import type { JournalNavigation } from "./workspace-presentation";
 
@@ -150,11 +149,13 @@ function NavItem({
   item,
   active,
   expanded,
+  variant,
   onNavigate,
 }: {
   item: { view: AppView; label: string; href: string; subtle?: boolean };
   active: boolean;
   expanded: boolean;
+  variant: "desktop" | "mobile";
   onNavigate: () => void;
 }) {
   const isTodayPlan = item.view === "plan";
@@ -182,10 +183,13 @@ function NavItem({
         data-liquid-nav={item.view}
         className={cn(
           "group relative flex items-center rounded-lg outline-none transition-[color,background-color] duration-200 focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
-          controlSize.sm,
-          expanded
-            ? cn(controlSize.row, "w-full justify-start", isSubtleRow && controlSize.indent)
-            : cn(controlSize.square, "mx-auto justify-center"),
+          isSubtleRow
+            ? "h-7 w-full justify-start pl-[32px] pr-2 text-[11px]"
+            : variant === "mobile"
+              ? "h-11 w-full justify-start gap-2 px-2 text-[13px]"
+              : expanded
+                ? "h-8 w-full justify-start gap-2 px-2 text-[12px]"
+                : "mx-auto size-8 justify-center px-0",
           // Active background is painted and animated by LiquidNav behind the list.
           active
             ? "font-semibold text-primary-foreground"
@@ -197,8 +201,7 @@ function NavItem({
         {(!expanded || !item.subtle) && (
           <span
             className={cn(
-              "transition-transform duration-150 group-hover:scale-105",
-              controlSize.icon,
+              "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
               !active && "text-muted-foreground group-hover:text-foreground",
             )}
           >
@@ -250,10 +253,12 @@ function NavItem({
 function CoachRow({
   active,
   expanded,
+  variant,
   onNavigate,
 }: {
   active: boolean;
   expanded: boolean;
+  variant: "desktop" | "mobile";
   onNavigate: () => void;
 }) {
   // Same grammar as every other row: the row owns the gesture.
@@ -273,10 +278,11 @@ function CoachRow({
         data-liquid-nav={AI_COACH_ITEM.view}
         className={cn(
           "group relative flex items-center rounded-lg border outline-none transition-[color,background-color,border-color] duration-200 focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
-          controlSize.sm,
-          expanded
-            ? cn(controlSize.row, "w-full justify-start")
-            : cn(controlSize.square, "mx-auto justify-center"),
+          variant === "mobile"
+            ? "h-11 w-full justify-start gap-2 px-2 text-[13px]"
+            : expanded
+              ? "h-8 w-full justify-start gap-2 px-2 text-[12px]"
+              : "mx-auto size-8 justify-center px-0",
           active
             ? "border-transparent bg-transparent font-semibold text-primary-foreground"
             : "border-primary/25 bg-primary/6 font-semibold text-primary hover:border-primary/40 hover:bg-primary/12",
@@ -284,8 +290,7 @@ function CoachRow({
       >
         <span
           className={cn(
-            "transition-transform duration-150 group-hover:scale-105",
-            controlSize.icon,
+            "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
             !active && "text-primary",
           )}
         >
@@ -667,6 +672,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                 <CoachRow
                   active={view === AI_COACH_ITEM.view}
                   expanded={expanded}
+                  variant={variant}
                   onNavigate={onNavigate}
                 />
               </li>
@@ -700,6 +706,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                           expanded={expanded}
                           open={journalOpen}
                           toggle={() => setDisclosure({ inJournal, open: !disclosure.open })}
+                          mobile={variant === "mobile"}
                           onNavigate={onNavigate}
                         />
                       ) : (
@@ -707,6 +714,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                           item={{ ...item, href: resolveHref(item.href) }}
                           active={view === item.view}
                           expanded={expanded}
+                          variant={variant}
                           onNavigate={onNavigate}
                         />
                       )}
@@ -727,13 +735,34 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                           onClick={onAddMock}
                           aria-current={isAddActive ? "page" : undefined}
                           className={cn(
-                            controlSize.gap,
-                            "w-full justify-start rounded-lg transition-all",
+                            "h-8 w-full justify-start gap-2 rounded-lg px-2 text-[12px] transition-all",
                             !isAddActive &&
                               "border-primary/25 bg-primary/6 font-semibold text-primary shadow-none hover:border-primary/40 hover:bg-primary/12",
                           )}
                         >
-                          <span className={controlSize.icon}>
+                          <Icon
+                            name="plus"
+                            size={14}
+                            style={{
+                              color: isAddActive ? "var(--primary-foreground)" : "var(--primary)",
+                            }}
+                          />
+                          <span className="truncate">Log a mock</span>
+                        </Button>
+                      ) : (
+                        <Tooltip content="Log a mock" side="right">
+                          <Button
+                            variant={isAddActive ? "primary" : "outline"}
+                            size="icon"
+                            onClick={onAddMock}
+                            aria-label="Log a mock"
+                            aria-current={isAddActive ? "page" : undefined}
+                            className={cn(
+                              "size-8 rounded-lg transition-all",
+                              !isAddActive &&
+                                "border-primary/25 bg-primary/6 text-primary shadow-none hover:border-primary/40 hover:bg-primary/12",
+                            )}
+                          >
                             <Icon
                               name="plus"
                               size={14}
@@ -741,34 +770,6 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                                 color: isAddActive ? "var(--primary-foreground)" : "var(--primary)",
                               }}
                             />
-                          </span>
-                          <span className="truncate">Log a mock</span>
-                        </Button>
-                      ) : (
-                        <Tooltip content="Log a mock" side="right">
-                          <Button
-                            variant={isAddActive ? "primary" : "outline"}
-                            iconOnly
-                            onClick={onAddMock}
-                            aria-label="Log a mock"
-                            aria-current={isAddActive ? "page" : undefined}
-                            className={cn(
-                              "rounded-lg transition-all",
-                              !isAddActive &&
-                                "border-primary/25 bg-primary/6 text-primary shadow-none hover:border-primary/40 hover:bg-primary/12",
-                            )}
-                          >
-                            <span className={controlSize.icon}>
-                              <Icon
-                                name="plus"
-                                size={14}
-                                style={{
-                                  color: isAddActive
-                                    ? "var(--primary-foreground)"
-                                    : "var(--primary)",
-                                }}
-                              />
-                            </span>
                           </Button>
                         </Tooltip>
                       )}
@@ -805,8 +806,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                   aria-current={active ? "page" : undefined}
                   onClick={() => onGoTo(target)}
                   className={cn(
-                    controlSize.gap,
-                    "group relative justify-start rounded-md transition-all",
+                    "group relative h-7 justify-start gap-1.5 rounded-md px-2 text-[11px] transition-all",
                     active
                       ? "bg-accent font-semibold text-accent-foreground shadow-2xs ring-1 ring-sidebar-border/80"
                       : "font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground",
@@ -820,8 +820,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                   )}
                   <span
                     className={cn(
-                      "transition-transform duration-150 group-hover:scale-105",
-                      controlSize.icon,
+                      "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
                       active ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
                     )}
                   >
@@ -844,12 +843,12 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                 <Tooltip key={target} content={VIEW_META[target].label} side="right">
                   <Button
                     variant="ghost"
-                    iconOnly
+                    size="icon"
                     aria-label={VIEW_META[target].label}
                     aria-current={active ? "page" : undefined}
                     onClick={() => onGoTo(target)}
                     className={cn(
-                      "group relative rounded-lg transition-all",
+                      "group relative size-8 rounded-lg transition-all",
                       active
                         ? "bg-accent font-semibold text-accent-foreground shadow-2xs ring-1 ring-sidebar-border/80"
                         : "font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground",
@@ -863,8 +862,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                     )}
                     <span
                       className={cn(
-                        "transition-transform duration-150 group-hover:scale-105",
-                        controlSize.icon,
+                        "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
                         active
                           ? "text-primary"
                           : "text-muted-foreground group-hover:text-foreground",

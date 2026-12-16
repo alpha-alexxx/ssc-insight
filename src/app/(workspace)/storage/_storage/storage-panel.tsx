@@ -55,7 +55,7 @@ export function StoragePanel({
         <DropdownMenu
           align="end"
           trigger={
-            <Button variant="ghost" iconOnly aria-label="Library options">
+            <Button variant="ghost" size="icon" aria-label="Library options">
               <Icon name="more" size={16} />
             </Button>
           }
@@ -80,7 +80,7 @@ export function StoragePanel({
         </div>
         <Button
           variant={calendar || date ? "primary" : "outline"}
-          iconOnly
+          size="icon"
           aria-label="Filter recent files by date"
           title="Filter recent files by date"
           aria-expanded={calendar}
@@ -93,7 +93,7 @@ export function StoragePanel({
         </Button>
         <Button
           variant={search ? "primary" : "outline"}
-          iconOnly
+          size="icon"
           aria-label="Search shortcuts and recent files"
           title="Search shortcuts and recent files"
           aria-expanded={search}
@@ -106,7 +106,7 @@ export function StoragePanel({
         </Button>
         <Button
           variant="outline"
-          iconOnly
+          size="icon"
           aria-label="New folder at library root"
           title="New folder at library root"
           onClick={onCreate}
@@ -114,7 +114,7 @@ export function StoragePanel({
           <Icon name="folder" size={15} />
         </Button>
         <Button
-          iconOnly
+          size="icon"
           aria-label="Upload to library root"
           title="Upload to library root"
           onClick={onUpload}

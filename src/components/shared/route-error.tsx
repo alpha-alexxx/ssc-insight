@@ -3,8 +3,6 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/button";
-import { useButtonSize } from "@/components/button-size-provider";
-import controlSize from "@/components/control-size.module.css";
 
 /**
  * Shared presentation for every route-level `error.tsx`.
@@ -31,8 +29,6 @@ export function RouteError({
   description: string;
 }) {
   const { message, digest } = describeError(error);
-  const inheritedSize = useButtonSize();
-  const compact = inheritedSize === "sm";
 
   useEffect(() => {
     // Client-side render failures never reach the server otherwise.
@@ -54,16 +50,12 @@ export function RouteError({
           </p>
         ) : null}
         <div className="mt-7 flex flex-wrap items-center gap-3">
-          <Button variant="primary" size={compact ? "auto" : "lg"} onClick={retry}>
+          <Button variant="primary" size="lg" onClick={retry}>
             Try again
           </Button>
           <Link
             href="/dashboard"
-            className={
-              compact
-                ? `${controlSize.sm} ${controlSize.row} inline-flex items-center justify-center rounded-full font-medium text-foreground transition-colors hover:bg-accent`
-                : "inline-flex h-10 items-center justify-center rounded-full px-5 text-[14px] font-medium text-foreground transition-colors hover:bg-accent"
-            }
+            className="inline-flex h-10 items-center justify-center rounded-full px-5 text-[14px] font-medium text-foreground transition-colors hover:bg-accent"
           >
             Go to dashboard
           </Link>
