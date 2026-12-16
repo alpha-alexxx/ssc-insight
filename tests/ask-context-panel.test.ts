@@ -115,14 +115,14 @@ test("the panel body owns no scroll container", () => {
 
 test("scope and keyboard hints left the panel", () => {
   // These describe the composer, not the context window; they now live at the
-  // composer's foot so the panel has one job. The accuracy caveat is stated
-  // once there, instead of repeating under every settled answer.
+  // composer's foot so the panel has one job. The shared composer no longer
+  // carries a generic explanatory sentence.
   assert.ok(!/What the coach sees/.test(view), "the scope section is removed from the panel");
   assert.ok(!/shift\+enter/i.test(view), "the keyboard hints are removed from the panel");
-  assert.match(
+  assert.doesNotMatch(
     view,
-    /AI can make mistakes\. Review generated changes before saving them\./,
-    "the composer explains accuracy and approval together",
+    /AI can make mistakes|Review generated changes before saving them/,
+    "the composer ends with its controls",
   );
   assert.ok(!/AI can be wrong/.test(answer), "individual answers do not repeat the shared caveat");
 });

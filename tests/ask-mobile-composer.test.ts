@@ -146,18 +146,17 @@ test("the composer field and send button clear the touch minimum on phones", () 
   );
 });
 
-test("the accuracy caveat and approval promise appear once beside the composer", () => {
-  assert.match(
+test("the composer has no advisory sentence below the field", () => {
+  assert.doesNotMatch(
     view,
-    /AI can make mistakes\. Review generated changes before saving them\./,
-    "one sentence explains accuracy and the approval boundary",
+    /AI can make mistakes|Review generated changes before saving them/,
+    "the composer ends with its controls",
   );
-  assert.equal(
-    (view.match(/AI can make mistakes/g) ?? []).length,
-    1,
-    "the shared composer note is not repeated for every answer",
+  assert.doesNotMatch(
+    answer,
+    /AI can be wrong/,
+    "settled answers keep their action row uncluttered",
   );
-  assert.ok(!/AI can be wrong/.test(answer), "answer actions stay focused on the reply");
 });
 
 test("the page pins the keyboard behavior with interactiveWidget", () => {

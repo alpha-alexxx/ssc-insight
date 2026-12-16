@@ -53,9 +53,11 @@ test("one composer, one field, one Send, for every mode", () => {
   assert.match(composer, /leading\?: React\.ReactNode/, "the composer takes a leading slot");
   assert.equal(
     (composer.match(/\{toolbar \? \(/g) ?? []).length,
-    2,
-    "the toolbar has one row on phones and another beside desktop actions",
+    1,
+    "the composer renders one toolbar and moves that element responsively",
   );
+  assert.match(composer, /@container relative/, "the composer adapts to its own width");
+  assert.match(composer, /@\[30rem\]:row-start-1/, "a narrow toolbar moves above the field");
   assert.ok(
     !/panel\?: React\.ReactNode/.test(composer),
     "no tool panel slot: it replaced the field",
@@ -86,6 +88,12 @@ test("the mode switch is Hairline's LiquidTabs in the composer's toolbar", () =>
     view,
     /<LiquidTabs[\s\S]{0,200}?label="Assistant mode"/,
     "the strip is the labelled mode row",
+  );
+  assert.match(view, /<LiquidTabs[\s\S]{0,80}?size="md"/, "the strip keeps its native 40px size");
+  assert.doesNotMatch(
+    view,
+    /className="[^"]*\[&_\[role='tab'\]\]:h-/,
+    "the Ask layout does not reach into the tab component to change its height",
   );
   assert.match(view, /label: on \? item\.label : null/, "only the active tab shows its name");
   assert.match(view, /ariaLabel: item\.label/, "an icon-only tab keeps its accessible name");

@@ -318,7 +318,7 @@ export function PromptComposer({
         setDragging(false);
         takeFiles(e.dataTransfer.files);
       }}
-      className={`relative rounded-2xl border bg-background transition-[border-color,background-color] focus-within:border-primary/45 ${
+      className={`@container relative rounded-2xl border bg-background transition-[border-color,background-color] focus-within:border-primary/45 ${
         dragging ? "border-dashed border-foreground/40" : "border-border"
       } ${className}`}
       {...props}
@@ -338,204 +338,208 @@ export function PromptComposer({
         <div className="flex flex-wrap gap-1.5 px-3 pt-3 sm:gap-2 sm:px-4">{attachments}</div>
       </Fold>
 
-      {toolbar ? (
-        <div className="flex min-w-0 items-center overflow-x-auto px-3 pb-1 pt-3 [scrollbar-width:none] sm:hidden [&::-webkit-scrollbar]:hidden">
-          {toolbar}
-        </div>
-      ) : null}
-
-      <div className="relative">
-        <textarea
-          ref={textareaRef}
-          id={textareaId}
-          rows={1}
-          value={text}
-          autoFocus={autoFocus}
-          disabled={disabled}
-          placeholder={placeholder}
-          aria-label={ariaLabel ?? placeholder}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={onKeyDown}
-          onPaste={(e) => {
-            if (!takeFiles(e.clipboardData.files)) return;
-            e.stopPropagation();
-            if (!e.clipboardData.getData("text")) e.preventDefault();
-          }}
-          onScroll={() => paint(true)}
-          className={`block min-h-12 w-full resize-none overflow-y-hidden bg-transparent px-4 py-3 text-[16px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-11 sm:py-3 sm:text-[15px] ${
-            overflows ? "pr-6" : ""
-          }`}
-        />
-        {overflows && (
-          <span
-            aria-hidden="true"
-            className="absolute right-0 top-0 h-full w-4 touch-none"
-            onPointerDown={(e) => {
-              const el = textareaRef.current;
-              if (!el) return;
-              e.preventDefault();
-              e.currentTarget.setPointerCapture(e.pointerId);
-              drag.current = { y: e.clientY, top: el.scrollTop };
-              paint(true);
-            }}
-            onPointerMove={(e) => {
-              const el = textareaRef.current;
-              const d = drag.current;
-              if (!el || !d) return;
-              const size = parseFloat(thumb.current?.style.height ?? "24");
-              const track = el.clientHeight - 12 - size;
-              el.scrollTop =
-                d.top +
-                ((e.clientY - d.y) / Math.max(1, track)) * (el.scrollHeight - el.clientHeight);
-            }}
-            onPointerUp={() => {
-              drag.current = null;
-              paint(true);
-            }}
-            onPointerCancel={() => {
-              drag.current = null;
-            }}
-          >
-            <span
-              ref={thumb}
-              className="absolute right-1.5 top-0 w-[3px] rounded-full bg-foreground/25 transition-[opacity,width] duration-300 hover:w-[5px] hover:bg-foreground/35"
-              style={{ opacity: 0 }}
-            />
-          </span>
-        )}
-      </div>
-
-      <div className="flex min-h-12 items-center gap-2 px-2.5 pb-2.5 pt-1 sm:min-h-11">
-        {onFilesSelected && (
-          <>
-            {/* The clip became a plus: two places a file can come from now, and
-                a single button cannot express a choice. Local Files is the old
-                behaviour exactly; Cloud Storage opens the picker sheet. */}
-            <DropdownMenu
-              label="Add files"
-              side="top"
-              align="start"
-              minWidth={208}
-              trigger={
-                <button
-                  type="button"
-                  aria-label="Add files"
-                  disabled={disabled || busy}
-                  className={`cursor-pointer disabled:cursor-default flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 sm:size-9 ${FOCUS}`}
-                >
-                  <Icon name="plus" size={16} className="size-4" />
-                </button>
-              }
-              items={[
-                {
-                  id: "local",
-                  label: "Local Files",
-                  icon: <Icon name="upload" size={14} />,
-                  disabled: disabled || busy,
-                  onSelect: () => fileRef.current?.browse(),
-                },
-                {
-                  id: "cloud",
-                  label: "Cloud Storage",
-                  icon: <Icon name="cloud" size={14} />,
-                  disabled: disabled || busy || !onOpenCloud,
-                  onSelect: onOpenCloud,
-                },
-                ...(cloudDisabledReason
-                  ? [
-                      {
-                        type: "label" as const,
-                        label: cloudDisabledReason,
-                      },
-                    ]
-                  : []),
-              ]}
-            />
-            <Dropzone
-              ref={fileRef}
-              pickerOnly
-              onFiles={onFilesSelected}
-              accept={accept}
-              multiple
-              maxFiles={500}
-              maxSize={100 * 1024 * 1024}
-              disabled={disabled || busy}
-            />
-          </>
-        )}
+      <div className={`grid ${toolbar ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1"}`}>
         {toolbar ? (
-          <div className="hidden min-w-0 items-center overflow-x-auto [scrollbar-width:none] sm:flex [&::-webkit-scrollbar]:hidden">
+          <div className="col-span-2 col-start-1 row-start-1 flex min-h-0 min-w-0 items-center px-3 pt-2 @[30rem]:col-span-1 @[30rem]:row-start-2 @[30rem]:self-center @[30rem]:py-0 @[30rem]:pl-2.5 @[30rem]:pr-0">
             {toolbar}
           </div>
         ) : null}
 
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          {expandable && (
-            <button
-              type="button"
-              aria-label={expanded ? "Collapse prompt editor" : "Expand prompt editor"}
-              aria-expanded={expanded}
-              aria-controls={textareaId}
-              onClick={toggleExpanded}
-              className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:size-9 ${FOCUS}`}
-            >
-              <svg
-                aria-hidden="true"
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d={expanded ? "M2 4l4 4-4 4M14 4l-4 4 4 4" : "M6 4L2 8l4 4M10 4l4 4-4 4"} />
-              </svg>
-            </button>
-          )}
-          {maxLength !== undefined && (
-            // Opens in near the limit and rolls as you type; red once you're over.
+        <div
+          className={`relative col-span-full ${toolbar ? "row-start-2 @[30rem]:row-start-1" : "row-start-1"}`}
+        >
+          <textarea
+            ref={textareaRef}
+            id={textareaId}
+            rows={1}
+            value={text}
+            autoFocus={autoFocus}
+            disabled={disabled}
+            placeholder={placeholder}
+            aria-label={ariaLabel ?? placeholder}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={onKeyDown}
+            onPaste={(e) => {
+              if (!takeFiles(e.clipboardData.files)) return;
+              e.stopPropagation();
+              if (!e.clipboardData.getData("text")) e.preventDefault();
+            }}
+            onScroll={() => paint(true)}
+            className={`block min-h-12 w-full resize-none overflow-y-hidden bg-transparent px-4 py-3 text-[16px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-11 sm:py-3 sm:text-[15px] ${
+              overflows ? "pr-6" : ""
+            }`}
+          />
+          {overflows && (
             <span
-              aria-hidden={text.length <= maxLength * 0.8 || undefined}
-              className="grid"
-              style={{
-                gridTemplateColumns: text.length > maxLength * 0.8 ? "1fr" : "0fr",
-                opacity: text.length > maxLength * 0.8 ? 1 : 0,
-                transition: reduced
-                  ? "none"
-                  : `grid-template-columns 380ms ${MORPH}, opacity 260ms ${MORPH}`,
+              aria-hidden="true"
+              className="absolute right-0 top-0 h-full w-4 touch-none"
+              onPointerDown={(e) => {
+                const el = textareaRef.current;
+                if (!el) return;
+                e.preventDefault();
+                e.currentTarget.setPointerCapture(e.pointerId);
+                drag.current = { y: e.clientY, top: el.scrollTop };
+                paint(true);
+              }}
+              onPointerMove={(e) => {
+                const el = textareaRef.current;
+                const d = drag.current;
+                if (!el || !d) return;
+                const size = parseFloat(thumb.current?.style.height ?? "24");
+                const track = el.clientHeight - 12 - size;
+                el.scrollTop =
+                  d.top +
+                  ((e.clientY - d.y) / Math.max(1, track)) * (el.scrollHeight - el.clientHeight);
+              }}
+              onPointerUp={() => {
+                drag.current = null;
+                paint(true);
+              }}
+              onPointerCancel={() => {
+                drag.current = null;
               }}
             >
               <span
-                className={`flex min-w-0 items-baseline overflow-hidden whitespace-nowrap font-mono text-[11px] tabular-nums transition-colors duration-300 ${
-                  text.length > maxLength ? "text-red-500" : "text-muted-foreground"
-                }`}
-              >
-                <NumberRoll value={text.length} duration={300} />/{maxLength}
-              </span>
+                ref={thumb}
+                className="absolute right-1.5 top-0 w-[3px] rounded-full bg-foreground/25 transition-[opacity,width] duration-300 hover:w-[5px] hover:bg-foreground/35"
+                style={{ opacity: 0 }}
+              />
             </span>
           )}
-          <button
-            type={action === "send" ? "submit" : "button"}
-            aria-label={action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
-            disabled={action === "send" ? !canSend : action === "wait"}
-            onClick={action === "stop" ? onStop : undefined}
-            className={`flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-primary px-0 text-primary-foreground transition-colors duration-150 disabled:cursor-default disabled:opacity-45 sm:h-9 sm:min-w-0 sm:px-3.5 ${FOCUS}`}
-          >
-            <span aria-hidden="true" className="flex items-center justify-center">
-              {action === "send" ? (
-                <Icon name="arrowUp" size={16} className="size-4" />
-              ) : action === "stop" ? (
-                <Icon name="stop" size={12} className="size-3" fill="currentColor" />
-              ) : (
-                <span className="size-3.5 animate-spin rounded-full border-[1.5px] border-current/35 border-t-current motion-reduce:animate-none" />
-              )}
-            </span>
-            <span className="hidden text-[13px] font-medium sm:inline">
-              {action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
-            </span>
-          </button>
+        </div>
+
+        <div
+          className={`col-span-full flex min-h-12 items-center gap-2 px-2.5 pb-2.5 pt-1 sm:min-h-11 ${
+            toolbar
+              ? "row-start-3 @[30rem]:col-span-1 @[30rem]:col-start-2 @[30rem]:row-start-2"
+              : "row-start-2"
+          }`}
+        >
+          {onFilesSelected && (
+            <>
+              {/* The clip became a plus: two places a file can come from now, and
+                a single button cannot express a choice. Local Files is the old
+                behaviour exactly; Cloud Storage opens the picker sheet. */}
+              <DropdownMenu
+                label="Add files"
+                side="top"
+                align="start"
+                minWidth={208}
+                trigger={
+                  <button
+                    type="button"
+                    aria-label="Add files"
+                    disabled={disabled || busy}
+                    className={`cursor-pointer disabled:cursor-default flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 sm:size-9 ${FOCUS}`}
+                  >
+                    <Icon name="plus" size={16} className="size-4" />
+                  </button>
+                }
+                items={[
+                  {
+                    id: "local",
+                    label: "Local Files",
+                    icon: <Icon name="upload" size={14} />,
+                    disabled: disabled || busy,
+                    onSelect: () => fileRef.current?.browse(),
+                  },
+                  {
+                    id: "cloud",
+                    label: "Cloud Storage",
+                    icon: <Icon name="cloud" size={14} />,
+                    disabled: disabled || busy || !onOpenCloud,
+                    onSelect: onOpenCloud,
+                  },
+                  ...(cloudDisabledReason
+                    ? [
+                        {
+                          type: "label" as const,
+                          label: cloudDisabledReason,
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+              <Dropzone
+                ref={fileRef}
+                pickerOnly
+                onFiles={onFilesSelected}
+                accept={accept}
+                multiple
+                maxFiles={500}
+                maxSize={100 * 1024 * 1024}
+                disabled={disabled || busy}
+              />
+            </>
+          )}
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            {expandable && (
+              <button
+                type="button"
+                aria-label={expanded ? "Collapse prompt editor" : "Expand prompt editor"}
+                aria-expanded={expanded}
+                aria-controls={textareaId}
+                onClick={toggleExpanded}
+                className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:size-9 ${FOCUS}`}
+              >
+                <svg
+                  aria-hidden="true"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d={expanded ? "M2 4l4 4-4 4M14 4l-4 4 4 4" : "M6 4L2 8l4 4M10 4l4 4-4 4"} />
+                </svg>
+              </button>
+            )}
+            {maxLength !== undefined && (
+              // Opens in near the limit and rolls as you type; red once you're over.
+              <span
+                aria-hidden={text.length <= maxLength * 0.8 || undefined}
+                className="grid"
+                style={{
+                  gridTemplateColumns: text.length > maxLength * 0.8 ? "1fr" : "0fr",
+                  opacity: text.length > maxLength * 0.8 ? 1 : 0,
+                  transition: reduced
+                    ? "none"
+                    : `grid-template-columns 380ms ${MORPH}, opacity 260ms ${MORPH}`,
+                }}
+              >
+                <span
+                  className={`flex min-w-0 items-baseline overflow-hidden whitespace-nowrap font-mono text-[11px] tabular-nums transition-colors duration-300 ${
+                    text.length > maxLength ? "text-red-500" : "text-muted-foreground"
+                  }`}
+                >
+                  <NumberRoll value={text.length} duration={300} />/{maxLength}
+                </span>
+              </span>
+            )}
+            <button
+              type={action === "send" ? "submit" : "button"}
+              aria-label={action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
+              disabled={action === "send" ? !canSend : action === "wait"}
+              onClick={action === "stop" ? onStop : undefined}
+              className={`flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-primary px-0 text-primary-foreground transition-colors duration-150 disabled:cursor-default disabled:opacity-45 sm:h-9 sm:min-w-0 sm:px-3.5 ${FOCUS}`}
+            >
+              <span aria-hidden="true" className="flex items-center justify-center">
+                {action === "send" ? (
+                  <Icon name="arrowUp" size={16} className="size-4" />
+                ) : action === "stop" ? (
+                  <Icon name="stop" size={12} className="size-3" fill="currentColor" />
+                ) : (
+                  <span className="size-3.5 animate-spin rounded-full border-[1.5px] border-current/35 border-t-current motion-reduce:animate-none" />
+                )}
+              </span>
+              <span className="hidden text-[13px] font-medium sm:inline">
+                {action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
+              </span>
+            </button>
+          </div>
         </div>
       </div>
 

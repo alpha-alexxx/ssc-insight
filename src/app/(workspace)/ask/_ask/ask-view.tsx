@@ -512,7 +512,7 @@ export function AskView({
       aria-label="Open context window and plan limits"
       title="Context window & plan limits"
       onClick={() => setContextSheet(true)}
-      className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 lg:hidden"
+      className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 lg:hidden"
     >
       <UsageMeter
         variant="ring"
@@ -716,7 +716,6 @@ export function AskView({
       <LiquidTabs
         label="Assistant mode"
         size="md"
-        className="[@media(pointer:coarse)]:h-12 [@media(pointer:coarse)]:[&_[role='tab']]:h-11"
         value={mode}
         onValueChange={(next) => requestModeChange(next as ComposerMode)}
         tabs={MODES.map((item) => {
@@ -1157,9 +1156,6 @@ export function AskView({
                 maxLength={activeMode.maxLength}
                 className="w-full"
               />
-              <p className="px-1 pt-1 text-center text-[12px] leading-5 text-muted-foreground">
-                AI can make mistakes. Review generated changes before saving them.
-              </p>
             </div>
           </div>
         </section>
