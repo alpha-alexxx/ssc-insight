@@ -278,11 +278,11 @@ Do not restore an old global theme crossfade or `data-palette`/style axis becaus
 ### Auth and landing compositions
 
 The three public authentication pages share the [Orbit Zone R2 composition](docs/design/coverage.md#orbit-zone-authentication--15-december-2026).
-At a container width of 700px or more, the curved brand panel sits on the left for sign-in and recovery and on the right for registration. Narrower cards use Compact A, a 112px header above the form.
+The composition fills the window edge to edge without a rounded card frame or page inset. At a container width of 700px or more, the curved brand panel sits on the left for sign-in and recovery and on the right for registration. Narrower layouts use Compact A, a 112px header above the form.
 Back stays in the top-left corner and the theme toggle stays in the top-right, even when the panels swap sides. Compact A centers the wordmark between two 44px touch targets.
 Desktop spacing, heading size and artwork adapt to the available height. Standard forms fit at 600px and above. Shorter windows, zoom and validation messages can extend the page so every field remains reachable.
 The original vector wordmark stays still. The decorative planet, rings and satellite use the active palette. Poppins sets headings and Roboto sets controls and body copy.
-The two account links run a 700ms sweep. Content fades out by 140ms, the panel expands from 100 to 350ms, and the form changes sides under full cover. The curve settles by 600ms and the new content appears from 520 to 700ms. On phones the curve stays inside the header.
+The two account links run a 700ms sweep. Content fades out by 140ms, the panel expands from 100 to 350ms, and the form changes sides under full cover. The curve settles by 600ms and the new content appears from 520 to 700ms. Desktop and vertical sweeps translate a static curved cover; only the compact header curve reshapes during the wipe. A single spring-free rAF clock and a paused midpoint swap keep the frame pacing smooth while preserving the 700ms symmetry. On phones the curve stays inside the header.
 Direct entry lasts 320ms. Verification and recovery steps use a local 160ms entrance. Reduced motion skips the animations and the success delay. Hairline Afterglow reveals the Orbit Zone symbol on success.
 The password toggle keeps its accessible pressed state.
 The OTP rail uses one native input for paste/autofill and parent-owned status/error state.
@@ -293,7 +293,7 @@ Afterglow resolves semantic colors before passing them to WebGL, which cannot pa
 
 The [Gravity R2 homepage](docs/design/coverage.md#orbit-zone-homepage--15-december-2026) uses Anton for its display headlines, Poppins for supporting headings and Roboto for body text. It opens in dark mode unless visitors have explicitly chosen light. The notch toggle uses the shared color mode preference. Local Blue and Subtle attributes leave the workspace palette and surface settings untouched.
 
-Five textured moons share tool names, icons and colors with the bento illustrations. Hovering or focusing a moon pauses the group. The motion button stops the entire scene. The 80% glass notch opens a phone menu with a 16px gap. Native scroll drives the reveals in both directions. Offscreen and hidden scenes suspend rendering. Reduced motion keeps static compositions and manual playback. Server-rendered links and FAQ answers remain available without JavaScript.
+Five textured moons share tool names, icons and colors with the bento illustrations. Hovering or focusing a moon pauses the group. The motion button stops the entire scene. The 80% glass notch opens a phone menu with a 16px gap. The hamburger bars melt into a hanging bead that falls, fuses and spreads with springy overshoot into the squircle glass panel; closing reverses the pour back to the button. Native scroll drives the reveals in both directions. The Earth canvas uses a capped resolution and suspends rendering while scrolling, resuming after the scroll settles. Offscreen and hidden scenes suspend rendering. Reduced motion keeps static compositions and manual playback, with the menu swapping immediately. Server-rendered links and FAQ answers remain available without JavaScript.
 
 Preview scores derive from totals() and analytics. Demo filters, scope/date
 selection, task completion and reset are memory-only, use synthetic fixtures and

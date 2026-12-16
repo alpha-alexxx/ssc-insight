@@ -110,7 +110,15 @@ function Header({ theme, glass }: { theme: ReactNode; glass: boolean }) {
           className="round mobile"
           onClick={() => setMenu(!menu)}
         >
-          <PlainIcon name={menu ? "close" : "menu"} size={21} />
+          {glass ? (
+            <span className="pour-burger" aria-hidden="true">
+              <span className="pour-face" />
+              <i className="pour-bar" />
+              <i className="pour-bar" />
+            </span>
+          ) : (
+            <PlainIcon name={menu ? "close" : "menu"} size={21} />
+          )}
         </button>
       </div>
       <nav

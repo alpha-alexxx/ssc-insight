@@ -3,7 +3,7 @@ import { Button } from "@/components/button";
 import { PlainIcon } from "@/components/icon";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { OrbitArt, OrbitLogo, Sky } from "./orbit-art";
-import { curve, type Layout, type Task } from "./transition";
+import { cover, type Layout, type Task } from "./transition";
 
 const greetings = {
   "sign-in": ["Welcome back", "Pick up where you left off."],
@@ -48,12 +48,12 @@ export function Stage({
           <svg width="0" height="0" className="absolute" aria-hidden="true">
             <defs>
               <clipPath id={mask} clipPathUnits="objectBoundingBox">
-                <path data-curve="desktop" d={curve("desktop", right, 0)} />
+                <path data-curve="desktop" d={cover("desktop", false, 0)} />
               </clipPath>
               <clipPath id={mask + "-phone"} clipPathUnits="objectBoundingBox">
                 <path
                   data-curve={layout === "vertical" ? "vertical" : "compact"}
-                  d={curve(layout === "vertical" ? "vertical" : "compact", right, 0)}
+                  d={cover(layout === "vertical" ? "vertical" : "compact", right, 0)}
                 />
               </clipPath>
             </defs>
@@ -69,6 +69,7 @@ export function Stage({
             }
           >
             <Sky />
+            <div className="oz-cover" />
           </div>
           <div aria-hidden="true" className="oz-scenery">
             <OrbitArt recovery={task === "reset"} />

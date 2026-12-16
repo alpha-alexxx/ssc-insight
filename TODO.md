@@ -2,6 +2,8 @@
 
 ## Mobile controls
 
+- [x] Refine the mobile navbar droplet and remove the opaque menu backdrop.
+- [x] Check the opening animation and navigation in mobile light and dark modes.
 - [x] Blend Timeline search and filters into the page background.
 - [x] Use a rounded ghost button for Sign in in the landing menu.
 - [x] Check both controls on phones and run project checks.
@@ -67,3 +69,11 @@
 - [x] Connect the public homepage, sign-in, registration, theme and interactive sample.
 - [x] Verify the integrated route in the browser and run project checks.
 - [x] Update coverage and the project graph and verify delivery.
+
+## Orbit Zone liquid menu, scroll and auth fit — 16 December 2026
+
+- [x] Build the spring-driven liquid-pour mobile hamburger and menu reveal.
+- [x] Smooth landing scroll with capped Earth resolution, scroll suspension and cached story bounds.
+- [x] Make the authentication layout full-window and remove the rounded bordered card.
+- [x] Replace per-frame SVG sweep path rewrites with a composited cover and smooth frame pacing.
+- [x] Verify desktop, phone, light/dark, reduced motion, frame timing and project checks.

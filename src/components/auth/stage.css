@@ -1,28 +1,20 @@
 .oz-page {
-  --page-inset: clamp(10px, 8svh - 38px, 18px);
   background: linear-gradient(
     157deg,
     color-mix(in oklab, var(--primary) 8%, var(--background)),
     var(--background) 50%,
     color-mix(in oklab, var(--primary) 12%, var(--background))
   );
+  width: 100%;
   min-height: 100svh;
   display: grid;
-  place-items: center;
-  padding: var(--page-inset) clamp(18px, 3vw, 56px);
+  grid-template-columns: minmax(0, 1fr);
 }
 .oz-frame {
   container-type: inline-size;
-  width: min(100%, 1112px);
+  width: 100%;
   min-width: 0;
-}
-@media (width < 760px) {
-  .oz-page {
-    padding: 12px 10px;
-  }
-  .oz-frame {
-    max-width: 420px;
-  }
+  min-height: 100svh;
 }
 .oz-brand a {
   pointer-events: auto;
@@ -57,6 +49,7 @@
   --actions-in: 1;
   --advance: 0%;
   width: 100%;
+  min-height: 100svh;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -64,11 +57,6 @@
   align-items: center;
   background: var(--card);
   color: var(--card-foreground);
-  box-shadow:
-    0 1px 2px color-mix(in oklab, var(--shade) 8%, transparent),
-    0 28px 70px -28px color-mix(in oklab, var(--shade) 36%, transparent),
-    0 0 0 1px color-mix(in oklab, var(--border) 75%, transparent);
-  border-radius: 26px;
   animation: oz-enter 320ms var(--ease-out-soft) both;
 }
 .dark .oz-card {
@@ -80,6 +68,7 @@
   --rim: color-mix(in oklab, var(--primary) 56%, var(--background));
 }
 .oz-panel,
+.oz-cover,
 .oz-scenery,
 .oz-sky,
 .oz-space,
@@ -93,8 +82,22 @@
 }
 .oz-panel {
   inset: 0;
-  clip-path: var(--desktop-clip);
+  overflow: hidden;
   background: var(--space);
+}
+.oz-cover {
+  inset: 0;
+  background: var(--card);
+  clip-path: var(--desktop-clip);
+  transform: translateX(calc(var(--wipe) * 92%));
+  will-change: transform;
+}
+.oz-card[data-side="right"] .oz-cover {
+  transform: scaleX(-1) translateX(calc(var(--wipe) * 92%));
+}
+.oz-card[data-layout="vertical"] .oz-cover {
+  clip-path: var(--phone-clip);
+  transform: translateY(calc(var(--wipe) * 122%));
 }
 .oz-panel::before {
   content: "";
@@ -141,6 +144,7 @@
   left: -1%;
   bottom: -1.5%;
   transform: translateY(calc((1 - var(--art-in)) * 10%)) scale(calc(0.91 + var(--art-in) * 0.09));
+  will-change: transform, opacity;
 }
 .oz-world {
   filter: drop-shadow(6px 12px 16px color-mix(in oklab, var(--deep) 38%, transparent));
@@ -208,8 +212,6 @@
 @container (width >= 700px) {
   .oz-card {
     --brand-inset: calc(var(--corner-side) + var(--corner-size) + 16px);
-    /* Leave room for the illustration, but let long forms grow the page. */
-    min-height: clamp(520px, 100svh - 2 * var(--page-inset), max(672px, 61cqw));
     grid-template-columns: 1fr 1fr;
   }
   .oz-space {
@@ -431,8 +433,7 @@
     --corner-size: var(--tap-min);
     --top: 112px;
     grid-template-rows: var(--top) 1fr;
-    min-height: min(calc(var(--top) + 568px), 100svh - 24px);
-    border-radius: 22px;
+    min-height: 100svh;
   }
   .oz-card .oz-task {
     grid-row: 2;
@@ -503,8 +504,13 @@
     height: 44px;
   }
   .oz-card .oz-panel {
-    clip-path: var(--phone-clip);
     height: var(--top);
+  }
+  .oz-card .oz-cover {
+    clip-path: var(--phone-clip);
+  }
+  .oz-card:not([data-layout="vertical"]) .oz-cover {
+    transform: none;
   }
   .oz-card .oz-space {
     width: 128px;

@@ -34,11 +34,11 @@ The user approved `mockup-ideas/storage-ui/image.png` as the direction for `/sto
 
 The user selected Desktop and Compact A from the standalone R1 browser review. Approval covers the three public authentication pages. See the [review and browser evidence](design/coverage.md#orbit-zone-authentication--14-december-2026).
 
-On 15 December 2026 the user approved the [R2 desktop and phone screens](design/coverage.md#orbit-zone-authentication--15-december-2026) for integration, including window fit and the two corner controls.
+On 15 December 2026 the user approved the [R2 desktop and phone screens](design/coverage.md#orbit-zone-authentication--15-december-2026) for integration, including window fit and the two corner controls. On 16 December 2026 the user requested full-window framing and smoother motion; see the [coverage entry](design/coverage.md#orbit-zone-liquid-menu-scroll-and-auth-fit--16-december-2026).
 
 ## Orbit Zone homepage — 15 December 2026
 
-The user approved the interactive Gravity R2 browser preview for the public homepage. The [implementation and browser checks](design/coverage.md#orbit-zone-homepage--15-december-2026) cover desktop and mobile. Eclipse and Trajectory remain offline variants.
+The user approved the interactive Gravity R2 browser preview for the public homepage. The [implementation and browser checks](design/coverage.md#orbit-zone-homepage--15-december-2026) cover desktop and mobile. Eclipse and Trajectory remain offline variants. On 16 December 2026 the user requested the liquid-pour mobile menu and smoother landing scroll; see the [coverage entry](design/coverage.md#orbit-zone-liquid-menu-scroll-and-auth-fit--16-december-2026).
 
 ## Shared constraints
 

@@ -102,10 +102,22 @@ export function Gravity({ maps }: { maps: Maps }) {
       pending = 0,
       time = 0,
       orbit = 0,
-      ratio = 1;
+      ratio = 1,
+      scrolledAt = 0;
+    const onScroll = () => {
+      scrolledAt = performance.now();
+    };
     function frame(now: number) {
       pending = 0;
       if (!visible || document.hidden) return;
+      // Keep the compositor free while the page is scrolling; the globe and
+      // moons resume on the first idle frame once the scroll settles.
+      if (now - scrolledAt < 140) {
+        previous = now;
+        if (!quiet && !stopped.current && (render || !held.current))
+          pending = requestAnimationFrame(frame);
+        return;
+      }
       const elapsed =
         previous && !stopped.current && !quiet ? Math.min(80, now - previous) / 1000 : 0;
       previous = now;
@@ -132,7 +144,7 @@ export function Gravity({ maps }: { maps: Maps }) {
       const width = root.clientWidth,
         height = root.clientHeight;
       bounds = orbitBounds(width, innerHeight);
-      ratio = Math.min(devicePixelRatio, 2, 1920 / width);
+      ratio = Math.min(devicePixelRatio || 1, 1.5, 1024 / width);
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       root.style.setProperty("--radius", bounds.radius + "px");
@@ -177,6 +189,7 @@ export function Gravity({ maps }: { maps: Maps }) {
     });
     view.observe(root);
     size.observe(root);
+    window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", schedule);
     canvas.addEventListener("webglcontextlost", lose);
     canvas.addEventListener("webglcontextrestored", start);
@@ -187,6 +200,7 @@ export function Gravity({ maps }: { maps: Maps }) {
       lifetime.abort();
       size.disconnect();
       view.disconnect();
+      window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", schedule);
       canvas.removeEventListener("webglcontextlost", lose);
       canvas.removeEventListener("webglcontextrestored", start);
