@@ -439,6 +439,16 @@ const SPECS: ApiRouteSpec[] = [
     note: "Keyset-paginated search across attempts, tasks, groups and the plan.",
   },
   {
+    key: "GET /api/notifications",
+    path: "/api/notifications",
+    methods: ["GET", "PATCH"],
+    probe: { kind: "live", expect: [200], skip: [503] },
+    auth: "session",
+    surface: "core",
+    factors: ["core-read", "mutating"],
+    note: "Private notification center: current study attention, 90-day workspace activity, and read or dismissal actions.",
+  },
+  {
     key: "GET /api/workspace/sidebar-summary",
     path: "/api/workspace/sidebar-summary",
     methods: ["GET"],

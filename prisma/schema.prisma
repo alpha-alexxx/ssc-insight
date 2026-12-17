@@ -157,6 +157,33 @@ model TrackerSettings {
   @@schema("ssc_insight")
 }
 
+// Durable outcomes that happened inside the workspace. Attention derived from
+// current data is intentionally kept out of this table: it is assembled by
+// the notification read model so fixing the underlying item also clears it.
+//
+// `sourceKey` belongs to the operation that produced the outcome. The compound
+// unique key makes retries idempotent without exposing that operation's id.
+// Title, detail and destination are server-authored presentation metadata;
+// private record content and signed URLs never belong here.
+model WorkspaceNotification {
+  id           String    @id @default(uuid())
+  userId       String
+  sourceKey    String    @db.VarChar(200)
+  kind         String    @db.VarChar(32)
+  outcome      String    @db.VarChar(16)
+  title        String    @db.VarChar(160)
+  detail       String?   @db.VarChar(320)
+  contextLabel String?   @db.VarChar(120)
+  href         String?   @db.VarChar(240)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  readAt       DateTime? @db.Timestamptz(3)
+  dismissedAt  DateTime? @db.Timestamptz(3)
+
+  @@unique([userId, sourceKey])
+  @@index([userId, dismissedAt, createdAt])
+  @@schema("ssc_insight")
+}
+
 // AI usage is an app-owned audit/quota ledger. It contains no prompts,
 // responses, or attempt content, and is never included in JSON backups.
 model AiUsage {

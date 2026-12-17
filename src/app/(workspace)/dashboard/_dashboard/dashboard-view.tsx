@@ -19,6 +19,7 @@ import type { Attempt } from "@/lib/domain";
 import { PersonalTodos } from "@/components/shared/tasks/personal-todos";
 import { addIsoDays, istTodayIso } from "@/lib/plan/view-model";
 import { cn } from "@/lib/utils";
+import { StudyContextControl } from "@/components/study-context-control";
 
 /**
  * Dashboard composition, ranked from the screen's question downward:
@@ -84,6 +85,9 @@ export function DashboardView({
 
   return (
     <div aria-busy={loading}>
+      <div className="mb-related flex justify-end">
+        <StudyContextControl />
+      </div>
       <DashboardLead
         plan={plan}
         today={today}

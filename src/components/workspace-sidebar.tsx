@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { ROUTE_FORWARD } from "@/components/page-transition";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useRef, useState, type RefObject } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
 import {
@@ -18,7 +18,6 @@ import {
   DialogTitle,
 } from "@/components/dialog";
 import { DropdownMenu, type MenuEntry } from "@/components/dropdown-menu";
-import { useExamScope } from "@/components/exam-context";
 import { Icon, PlainIcon } from "@/components/icon";
 import { useIconDrive } from "./icon-drive";
 import { LiquidNav } from "@/components/liquid-nav";
@@ -26,28 +25,21 @@ import { Tooltip } from "@/components/tooltip";
 import { ProgressRing } from "@/components/progress-ring";
 import { Skeleton } from "@/components/skeleton";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { useInteractionReducedMotion } from "./ui-interaction-motion";
 import { authClient } from "@/lib/auth/client";
 import { istTodayIso } from "@/lib/plan/view-model";
-import { analyticsKeys } from "@/lib/queries/analytics";
-import { attemptKeys } from "@/lib/queries/attempts";
-import {
-  examsKeys,
-  putScopeRequest,
-  switcherEntries,
-  type SwitcherEntry,
-} from "@/lib/queries/exams";
+import { notificationQueryOptions } from "@/lib/queries/notifications";
 import { VIEW_HREF, type AppView } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { SidebarSummary } from "@/lib/workspace/sidebar-summary-types";
 import { JournalNavigationRow } from "./journal-navigation";
 import type { JournalNavigation } from "./workspace-presentation";
+import { WorkspaceNotificationCenter } from "./workspace-notification-center";
 
 /**
  * Workspace sidebar — the panel itself.
  *
- * Desktop: a floating <aside> that folds between expanded (17rem) and the icon rail
- * (4rem); the state persists in the `sidebar_state` cookie so the server
+ * Desktop: a floating <aside> that folds between expanded (16rem) and the icon rail
+ * (3rem); the state persists in the `sidebar_state` cookie so the server
  * layout renders the right first paint.
  * Mobile: hosted inside the header's navigation Sheet.
  */
@@ -271,17 +263,18 @@ function NavItem({
         aria-current={active ? "page" : undefined}
         onClick={onLinkClick}
         data-liquid-nav={item.view}
+        style={active ? { color: "var(--primary)" } : undefined}
         className={cn(
           "focus-ring group relative flex items-center rounded-[var(--radius-control)] transition-[color,background-color] duration-200 motion-reduce:transition-none",
           isSubtleRow
-            ? "h-8 w-full justify-start pl-9 pr-grouped text-xs"
+            ? "h-7 w-full justify-start pl-8 pr-related text-xs"
             : variant === "mobile"
               ? "h-11 w-full justify-start gap-related px-grouped text-sm"
               : expanded
-                ? "h-9 w-full justify-start gap-related px-grouped text-sm"
-                : "mx-auto size-10 justify-center px-0",
+                ? "h-8 w-full justify-start gap-related px-related text-sm"
+                : "mx-auto size-8 justify-center px-0",
           active
-            ? "font-semibold text-foreground"
+            ? "font-semibold text-primary"
             : isSubtleRow
               ? "font-normal text-muted-foreground hover:bg-accent/60 hover:text-foreground"
               : "font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground",
@@ -291,7 +284,7 @@ function NavItem({
           <span
             className={cn(
               "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
-              active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground",
+              active ? "text-current" : "text-muted-foreground group-hover:text-foreground",
             )}
           >
             <PlainIcon name={VIEW_META[item.view].icon} size={16} tone="current" />
@@ -340,14 +333,15 @@ function AddMockRow({
         }}
         aria-current={active ? "page" : undefined}
         data-liquid-nav="add"
+        style={active ? { color: "var(--primary)" } : undefined}
         className={cn(
           "focus-ring group relative flex items-center rounded-[var(--radius-control)] font-semibold transition-[color,background-color] duration-200 motion-reduce:transition-none",
           variant === "mobile"
             ? "h-11 w-full justify-start gap-related px-grouped text-sm"
             : expanded
-              ? "h-9 w-full justify-start gap-related px-grouped text-sm"
-              : "mx-auto size-10 justify-center px-0",
-          active ? "text-foreground" : "bg-primary/8 text-primary hover:bg-primary/12",
+              ? "h-8 w-full justify-start gap-related px-related text-sm"
+              : "mx-auto size-8 justify-center px-0",
+          active ? "text-primary" : "bg-primary/8 text-primary hover:bg-primary/12",
         )}
       >
         <span className="flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105">
@@ -368,60 +362,18 @@ function AddMockRow({
 }
 
 /* ------------------------------------------------------------------ */
-/*  Footer identity + account dropdown                                 */
+/*  Footer summary + account dropdown                                  */
 /* ------------------------------------------------------------------ */
-
-/**
- * The active exam as its own quiet footer line — scope, not identity. It
- * reads the same exam-scope context the account menu switches, so the label
- * follows the tier switch immediately; switching itself stays in the account
- * menu. Folded, the rail shows just the glyph with the name in a tooltip.
- */
-function StudyScopeBlock({ expanded }: { expanded: boolean }) {
-  const scope = useExamScope();
-  const label = scope.exams
-    ? scope.examLabel(scope.activeExamId, scope.activeTierId)
-    : "No exam selected";
-
-  if (!expanded) {
-    return (
-      <Tooltip content={`Study scope · ${label}`} side="right">
-        <span
-          aria-label={`Study scope: ${label}`}
-          className="mx-auto grid size-10 place-items-center rounded-[var(--radius-control)] text-muted-foreground"
-        >
-          <PlainIcon name="target" size={16} tone="primary" />
-        </span>
-      </Tooltip>
-    );
-  }
-
-  return (
-    <div
-      aria-label={`Study scope: ${label}`}
-      data-sidebar-study-scope=""
-      className="rounded-[var(--radius-panel)] border border-sidebar-border/70 bg-background/55 px-grouped py-grouped"
-    >
-      <p className="text-xs font-medium text-muted-foreground">Study scope</p>
-      <div className="mt-related flex min-w-0 items-center gap-related">
-        <PlainIcon name="target" size={16} tone="primary" className="shrink-0" />
-        <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{label}</span>
-        <span className="inline-flex shrink-0 items-center gap-attached rounded-full bg-success/10 px-related py-attached text-xs font-medium text-success">
-          <span aria-hidden="true" className="size-1 rounded-full bg-success" />
-          Active
-        </span>
-      </div>
-    </div>
-  );
-}
 
 function StudyPlanCard({
   expanded,
+  mobile,
   view,
   summary,
   meter,
 }: {
   expanded: boolean;
+  mobile: boolean;
   view: AppView;
   summary: SidebarSummaryState;
   meter?: (node: HTMLDivElement | null) => void;
@@ -444,14 +396,13 @@ function StudyPlanCard({
           aria-busy="true"
           aria-label="Loading study-plan progress"
           data-sidebar-usage-loading=""
-          className="rounded-[var(--radius-panel)] border border-sidebar-border/70 bg-background/70 px-grouped py-grouped"
+          className={cn("px-related", mobile ? "py-3" : "py-2")}
         >
-          <div className="flex items-center justify-between gap-related">
+          <div className="flex h-5 items-center justify-between gap-related">
             <Skeleton width={72} height={12} />
             <Skeleton width={28} height={12} />
           </div>
           <Skeleton className="mt-grouped" height={4} />
-          <Skeleton className="mt-related" width={104} height={10} />
         </div>
       );
     }
@@ -464,10 +415,10 @@ function StudyPlanCard({
   if (!expanded) {
     return (
       <Tooltip content={`Study plan · ${completionPct}% complete`} side="right">
-        <span className="mx-auto grid size-10 place-items-center">
+        <span className="mx-auto grid size-8 place-items-center">
           <ProgressRing
             progress={completionPct / 100}
-            size={28}
+            size={26}
             color="var(--primary)"
             label={label}
           />
@@ -480,21 +431,21 @@ function StudyPlanCard({
     <div
       aria-label={label}
       data-sidebar-usage-card="plan"
-      className="rounded-[var(--radius-panel)] border border-sidebar-border/70 bg-background/80 px-grouped py-grouped"
+      title={`${completedAssignments} of ${totalAssignments} assignments`}
+      className={cn("px-related", mobile ? "py-3" : "py-2")}
     >
-      <div className="flex items-baseline justify-between gap-related">
-        <span className="text-xs font-medium text-muted-foreground">Study plan</span>
-        <span className="text-sm font-semibold tabular-nums text-foreground">{completionPct}%</span>
+      <div className="flex h-5 items-center justify-between gap-related">
+        <span className="truncate text-xs font-medium text-muted-foreground">Study plan</span>
+        <span className="shrink-0 text-xs font-semibold tabular-nums text-foreground">
+          {completionPct}%
+        </span>
       </div>
-      <div className="mt-related h-1 overflow-hidden rounded-full bg-muted">
+      <div className="mt-2 h-0.5 overflow-hidden rounded-full bg-sidebar-border" aria-hidden="true">
         <span
           className="block h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
           style={{ width: `${completionPct}%` }}
         />
       </div>
-      <p className="mt-related text-xs tabular-nums text-muted-foreground">
-        {completedAssignments} of {totalAssignments} assignments
-      </p>
     </div>
   );
 }
@@ -504,21 +455,27 @@ export function SidebarUserMenu({
   email,
   imageUrl,
   expanded,
+  variant,
+  unreadActivityCount,
+  onOpenNotifications,
   onGoTo,
+  onShowHelp,
+  triggerRef,
 }: {
   name: string;
   email: string;
   imageUrl: string;
   expanded: boolean;
+  variant: "desktop" | "mobile";
+  unreadActivityCount: number;
+  onOpenNotifications: () => void;
   onGoTo: (next: "settings") => void;
+  onShowHelp?: () => void;
+  triggerRef: RefObject<HTMLButtonElement | null>;
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [switching, setSwitching] = useState(false);
-  const reduced = useInteractionReducedMotion();
-  const scope = useExamScope();
-  const queryClient = useQueryClient();
 
   const signOut = () => {
     setSigningOut(true);
@@ -528,104 +485,72 @@ export function SidebarUserMenu({
   const displayName = name || "My workspace";
   const displayEmail = email || "Private account";
 
-  const entries = scope.exams ? switcherEntries(scope.exams) : [];
-  const activeKey = scope.exams ? `${scope.exams.activeExamId}:${scope.exams.activeTierId}` : "";
-  const activeEntry = entries.find((entry) => entry.key === activeKey);
-
-  const switchScope = async (entry: SwitcherEntry) => {
-    if (!scope.exams || switching || entry.key === activeKey) return;
-    setSwitching(true);
-    try {
-      const fresh = await putScopeRequest({
-        activeExamId: entry.examId,
-        activeTierId: entry.tierId,
-        enabledTiers: scope.exams.enabledTiers,
-      });
-      queryClient.setQueryData(examsKeys.current(), fresh);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: attemptKeys.all }),
-        queryClient.invalidateQueries({ queryKey: analyticsKeys.all }),
-      ]);
-    } catch {
-      // Keep the current cached scope intact if the network write fails.
-    } finally {
-      setSwitching(false);
-    }
-  };
-
   const triggerButton = (
     <button
+      ref={triggerRef}
       type="button"
-      aria-label="Account and exam scope menu"
+      aria-label={
+        unreadActivityCount
+          ? `Open account menu, ${unreadActivityCount} unread workspace ${unreadActivityCount === 1 ? "update" : "updates"}`
+          : "Open account menu"
+      }
       className={cn(
-        "focus-ring group flex items-center rounded-[var(--radius-panel)] border border-sidebar-border/70 bg-background/65 text-left transition-[background-color,border-color] duration-200 hover:border-sidebar-border hover:bg-accent/70 motion-reduce:transition-none",
-        expanded
-          ? "w-full justify-start gap-related px-grouped py-related"
-          : "mx-auto size-11 justify-center p-0",
+        "focus-ring relative grid shrink-0 place-items-center rounded-[var(--radius-control)] transition-colors hover:bg-accent motion-reduce:transition-none",
+        variant === "mobile" ? "size-11" : "size-8",
+        menuOpen && "bg-accent",
       )}
     >
       <Avatar
         name={displayName}
         src={imageUrl || undefined}
         size="sm"
-        status={switching ? "away" : "online"}
+        status={signingOut ? "away" : "online"}
       />
-
-      {expanded && (
-        <>
-          <span className="grid min-w-0 flex-1">
-            <span className="truncate text-sm font-semibold leading-tight text-foreground">
-              {displayName}
-            </span>
-            <span className="mt-attached truncate text-xs leading-tight text-muted-foreground">
-              {displayEmail}
-            </span>
-          </span>
-          <span className="shrink-0 text-muted-foreground opacity-70 transition-opacity group-hover:opacity-100">
-            <Icon name="chevronsUpDown" size={14} animated={false} active={!reduced && menuOpen} />
-          </span>
-        </>
+      {unreadActivityCount > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute right-0 top-0 size-2.5 rounded-full border-2 border-sidebar bg-primary"
+        />
       )}
     </button>
   );
 
   const items: MenuEntry[] = [
+    { type: "label", label: `${displayName} · ${displayEmail}` },
+    { type: "separator" },
     {
-      type: "label",
-      label: `${displayName} · ${displayEmail}`,
+      id: "notifications",
+      label: unreadActivityCount
+        ? `Notifications (${unreadActivityCount} unread)`
+        : "Notifications",
+      icon: <PlainIcon name="bell" size={14} />,
+      onSelect: () => {
+        setMenuOpen(false);
+        onOpenNotifications();
+      },
     },
-    ...(scope.exams
-      ? ([
-          { type: "separator" },
-          { type: "label", label: "Exam scope" },
-          ...(entries.length === 0
-            ? [
-                {
-                  type: "item" as const,
-                  id: "no-exams",
-                  label: "No exams enabled yet",
-                  disabled: true,
-                },
-              ]
-            : entries.map((entry) => ({
-                type: "checkbox" as const,
-                id: entry.key,
-                label: entry.label,
-                checked: entry.key === activeKey,
-                onCheckedChange: () => void switchScope(entry),
-              }))),
+    ...(onShowHelp
+      ? [
           {
-            type: "item" as const,
-            id: "manage-exams",
-            label: "Manage exams & tiers",
-            icon: <PlainIcon name="settings" size={14} />,
+            id: "shortcuts",
+            label: "Shortcuts",
+            icon: <PlainIcon name="help" size={14} />,
             onSelect: () => {
               setMenuOpen(false);
-              onGoTo("settings");
+              onShowHelp();
             },
-          },
-        ] satisfies MenuEntry[])
+          } satisfies MenuEntry,
+        ]
       : []),
+    {
+      id: "settings",
+      label: "Settings",
+      icon: <PlainIcon name="settings" size={14} />,
+      onSelect: () => {
+        setMenuOpen(false);
+        onGoTo("settings");
+      },
+    },
     { type: "separator" },
     {
       id: "signout",
@@ -645,9 +570,9 @@ export function SidebarUserMenu({
         trigger={triggerButton}
         items={items}
         side="top"
-        align={expanded ? "start" : "center"}
+        align={expanded ? "end" : "center"}
         label="Account"
-        minWidth={expanded ? 224 : 228}
+        minWidth={232}
         open={menuOpen}
         onOpenChange={setMenuOpen}
       />
@@ -666,10 +591,9 @@ export function SidebarUserMenu({
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
-            <div className="overflow-hidden rounded-xl border border-sidebar-border/80 bg-accent/40 shadow-2xs">
+            <div className="overflow-hidden rounded-[var(--radius-panel)] border border-sidebar-border/80 bg-accent/40">
               <div className="flex items-center gap-grouped p-grouped">
                 <Avatar name={displayName} src={imageUrl || undefined} size="sm" status="online" />
-
                 <div className="grid min-w-0 flex-1 text-left">
                   <span className="truncate text-xs font-semibold leading-tight text-foreground">
                     {displayName}
@@ -678,14 +602,11 @@ export function SidebarUserMenu({
                     {displayEmail}
                   </span>
                 </div>
-
-                <span className="shrink-0 rounded-md bg-primary/15 px-related py-attached text-xs font-semibold tracking-tight text-primary">
+                <span className="shrink-0 rounded-[var(--radius-control)] bg-primary/10 px-related py-attached text-xs font-semibold text-primary">
                   Synced
                 </span>
               </div>
-
               <div className="h-px w-full bg-sidebar-border/70" aria-hidden="true" />
-
               <div className="flex items-center gap-related bg-background/50 px-grouped py-related text-xs text-muted-foreground">
                 <PlainIcon name="layers" size={14} tone="primary" />
                 <span className="truncate">
@@ -715,14 +636,11 @@ export function SidebarUserMenu({
     </>
   );
 
-  if (expanded) return menu;
+  if (expanded || variant === "mobile") return menu;
 
   return (
-    <Tooltip
-      content={activeEntry ? `${displayName} · ${activeEntry.label}` : `${displayName} · Account`}
-      side="right"
-    >
-      <span className="flex w-full justify-center">{menu}</span>
+    <Tooltip content="Account and notifications" side="right">
+      <span className="flex justify-center">{menu}</span>
     </Tooltip>
   );
 }
@@ -781,232 +699,210 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
 
   const inJournal = view === "journal";
   const [disclosure, setDisclosure] = useState({ inJournal, open: inJournal });
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const profileButtonRef = useRef<HTMLButtonElement>(null);
+  const notifications = useQuery(notificationQueryOptions);
   if (disclosure.inJournal !== inJournal) setDisclosure({ inJournal, open: inJournal });
   const journalOpen = props.journalNavigation !== undefined && expanded && disclosure.open;
   const activeRow =
     inJournal && journalOpen
       ? "journal-" + (props.journalNavigation?.selection.view ?? "overview")
       : view;
-  const utilities = [
-    ...(onShowHelp
-      ? [{ key: "shortcuts", label: "Shortcuts", icon: "help" as const, onSelect: onShowHelp }]
-      : []),
-    {
-      key: "settings",
-      label: "Settings",
-      icon: "settings" as const,
-      onSelect: () => onGoTo("settings"),
-    },
-  ];
+  const closeNotifications = () => {
+    setNotificationsOpen(false);
+    requestAnimationFrame(() => profileButtonRef.current?.focus());
+  };
+
+  if (variant === "mobile" && notificationsOpen) {
+    return <WorkspaceNotificationCenter variant="mobile" onClose={closeNotifications} />;
+  }
 
   return (
-    <div
-      data-sidebar-body={variant}
-      className="flex h-full min-h-0 flex-col overflow-hidden rounded-[var(--radius-2xl)] border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-[var(--elev-pop)] select-none"
-    >
+    <>
       <div
-        className={cn(
-          "flex h-14 shrink-0 items-center",
-          expanded ? "justify-between gap-related px-grouped" : "justify-center px-0",
-          expanded && variant === "mobile" && "pr-12",
-        )}
+        data-sidebar-body={variant}
+        className="flex h-full min-h-0 flex-col overflow-hidden rounded-[var(--radius-2xl)] border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-[var(--elev-pop)] select-none"
       >
-        {expanded ? (
-          <>
-            <Link
-              href="/dashboard"
-              aria-label="SSC Insight dashboard"
-              onClick={onNavigate}
-              className="focus-ring group/logo flex min-w-0 flex-1 items-center gap-related rounded-[var(--radius-control)]"
-            >
-              <BrandMark />
-              <span className="min-w-0 truncate font-serif text-base font-semibold leading-none tracking-[-0.035em] text-foreground">
-                ssc<span className="text-primary">insight.</span>
-              </span>
-            </Link>
-            {variant === "desktop" && props.onToggleSidebar && (
-              <Tooltip content="Collapse sidebar">
-                <button
-                  type="button"
-                  onClick={props.onToggleSidebar}
-                  aria-label="Collapse sidebar"
-                  className="focus-ring grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground motion-reduce:transition-none"
-                >
-                  <PlainIcon name="panelLeft" size={16} tone="current" />
-                </button>
-              </Tooltip>
-            )}
-          </>
-        ) : props.onToggleSidebar ? (
-          <Tooltip content="Expand sidebar">
-            <button
-              type="button"
-              onClick={props.onToggleSidebar}
-              aria-label="Expand sidebar"
-              className="focus-ring grid size-10 place-items-center rounded-[var(--radius-panel)] transition-transform hover:scale-[1.03] motion-reduce:transform-none"
-            >
-              <BrandMark />
-            </button>
-          </Tooltip>
-        ) : (
-          <Link href="/dashboard" aria-label="SSC Insight dashboard" onClick={onNavigate}>
-            <BrandMark />
-          </Link>
-        )}
-      </div>
-
-      <ScrollArea className="min-h-0 flex-1">
-        <nav aria-label="Workspace" className="pb-region pt-grouped">
-          <LiquidNav
-            active={activeRow}
-            color="var(--accent)"
-            className={expanded ? "px-grouped" : "px-related"}
-            contentClassName={expanded ? "space-y-region" : "space-y-related"}
-          >
-            <ul className="space-y-attached">
-              {PRIMARY_ITEMS.map((item) => (
-                <li key={item.view}>
-                  <NavItem
-                    item={{ ...item, href: resolveHref(item.href) }}
-                    active={view === item.view}
-                    expanded={expanded}
-                    variant={variant}
-                    summary={summary}
-                    onNavigate={onNavigate}
-                  />
-                </li>
-              ))}
-              <li>
-                <AddMockRow
-                  active={view === "add"}
-                  expanded={expanded}
-                  variant={variant}
-                  onAddMock={onAddMock}
-                />
-              </li>
-            </ul>
-
-            <div className="mx-grouped h-px bg-sidebar-border/70" aria-hidden="true" />
-
-            {NAV_GROUPS.map((group, groupIdx) => (
-              <div key={group.label}>
-                {expanded ? (
-                  <p className="mb-related px-grouped text-xs font-medium text-muted-foreground">
-                    {group.label}
-                  </p>
-                ) : (
-                  groupIdx > 0 && (
-                    <div
-                      className="mx-auto mb-related h-px w-5 bg-sidebar-border/80"
-                      aria-hidden="true"
-                    />
-                  )
-                )}
-
-                <ul className="space-y-attached">
-                  {group.items.map((item) => (
-                    <li key={item.view}>
-                      {item.view === "journal" && props.journalNavigation !== undefined ? (
-                        <JournalNavigationRow
-                          navigation={props.journalNavigation}
-                          active={inJournal}
-                          expanded={expanded}
-                          open={journalOpen}
-                          toggle={() => setDisclosure({ inJournal, open: !disclosure.open })}
-                          mobile={variant === "mobile"}
-                          onNavigate={onNavigate}
-                        />
-                      ) : (
-                        <NavItem
-                          item={{ ...item, href: resolveHref(item.href) }}
-                          active={view === item.view}
-                          expanded={expanded}
-                          variant={variant}
-                          summary={summary}
-                          onNavigate={onNavigate}
-                        />
-                      )}
-                      {view === "storage" && item.view === "storage" && expanded && (
-                        <div ref={props.storageSlots?.links} />
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </LiquidNav>
-        </nav>
-        <ScrollBar />
-      </ScrollArea>
-
-      <footer
-        className={cn(
-          "flex shrink-0 flex-col border-t border-sidebar-border/70 bg-sidebar/70",
-          expanded ? "gap-grouped p-grouped" : "items-center gap-related px-related py-grouped",
-        )}
-      >
-        <StudyScopeBlock expanded={expanded} />
-        <StudyPlanCard
-          expanded={expanded}
-          view={view}
-          summary={summary}
-          meter={props.storageSlots?.meter}
-        />
-
         <div
-          className={cn(expanded ? "grid gap-attached" : "flex flex-col items-center gap-attached")}
+          className={cn(
+            "flex h-12 shrink-0 items-center",
+            expanded ? "justify-between gap-related px-related" : "justify-center px-0",
+            expanded && variant === "mobile" && "pr-12",
+          )}
         >
-          {utilities.map((utility) => {
-            const active = utility.key === "settings" && view === "settings";
-            if (expanded) {
-              return (
-                <button
-                  key={utility.key}
-                  type="button"
-                  onClick={utility.onSelect}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "focus-ring group flex items-center gap-related rounded-[var(--radius-control)] px-grouped text-left text-sm font-medium transition-colors motion-reduce:transition-none",
-                    variant === "mobile" ? "h-11" : "h-9",
-                    active
-                      ? "bg-accent text-foreground"
-                      : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-                  )}
-                >
-                  <PlainIcon name={utility.icon} size={16} tone="current" className="shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">{utility.label}</span>
-                </button>
-              );
-            }
-            return (
-              <Tooltip key={utility.key} content={utility.label} side="right">
-                <button
-                  type="button"
-                  onClick={utility.onSelect}
-                  aria-label={utility.label}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "focus-ring grid size-10 place-items-center rounded-[var(--radius-control)] transition-colors motion-reduce:transition-none",
-                    active
-                      ? "bg-accent text-foreground"
-                      : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-                  )}
-                >
-                  <PlainIcon name={utility.icon} size={16} tone="current" />
-                </button>
-              </Tooltip>
-            );
-          })}
+          {expanded ? (
+            <>
+              <Link
+                href="/dashboard"
+                aria-label="SSC Insight dashboard"
+                onClick={onNavigate}
+                className="focus-ring group/logo flex min-w-0 flex-1 items-center gap-related rounded-[var(--radius-control)]"
+              >
+                <BrandMark />
+                <span className="min-w-0 truncate font-serif text-base font-semibold leading-none tracking-[-0.035em] text-foreground">
+                  ssc<span className="text-primary">insight.</span>
+                </span>
+              </Link>
+              {variant === "desktop" && props.onToggleSidebar && (
+                <Tooltip content="Collapse sidebar">
+                  <button
+                    type="button"
+                    onClick={props.onToggleSidebar}
+                    aria-label="Collapse sidebar"
+                    className="focus-ring grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground motion-reduce:transition-none"
+                  >
+                    <PlainIcon name="panelLeft" size={16} tone="current" />
+                  </button>
+                </Tooltip>
+              )}
+            </>
+          ) : props.onToggleSidebar ? (
+            <Tooltip content="Expand sidebar">
+              <button
+                type="button"
+                onClick={props.onToggleSidebar}
+                aria-label="Expand sidebar"
+                className="focus-ring grid size-9 place-items-center rounded-[var(--radius-control)] transition-colors hover:bg-accent motion-reduce:transition-none"
+              >
+                <BrandMark />
+              </button>
+            </Tooltip>
+          ) : (
+            <Link href="/dashboard" aria-label="SSC Insight dashboard" onClick={onNavigate}>
+              <BrandMark />
+            </Link>
+          )}
         </div>
 
-        <SidebarUserMenu
-          name={userName}
-          email={userEmail}
-          imageUrl={userImage}
-          expanded={expanded}
-          onGoTo={onGoTo}
-        />
-      </footer>
-    </div>
+        <ScrollArea className="min-h-0 flex-1">
+          <nav aria-label="Workspace" className="pb-related pt-related">
+            <LiquidNav
+              active={activeRow}
+              color="color-mix(in oklch, var(--primary) 12%, var(--sidebar))"
+              className={expanded ? "px-related" : "px-related"}
+              contentClassName={expanded ? "space-y-grouped" : "space-y-related"}
+            >
+              <ul className="space-y-attached">
+                {PRIMARY_ITEMS.map((item) => (
+                  <li key={item.view}>
+                    <NavItem
+                      item={{ ...item, href: resolveHref(item.href) }}
+                      active={view === item.view}
+                      expanded={expanded}
+                      variant={variant}
+                      summary={summary}
+                      onNavigate={onNavigate}
+                    />
+                  </li>
+                ))}
+                <li>
+                  <AddMockRow
+                    active={view === "add"}
+                    expanded={expanded}
+                    variant={variant}
+                    onAddMock={onAddMock}
+                  />
+                </li>
+              </ul>
+
+              <div className="mx-related h-px bg-sidebar-border/70" aria-hidden="true" />
+
+              {NAV_GROUPS.map((group, groupIdx) => (
+                <div key={group.label}>
+                  {expanded ? (
+                    <p className="mb-related px-related text-xs font-medium text-muted-foreground">
+                      {group.label}
+                    </p>
+                  ) : (
+                    groupIdx > 0 && (
+                      <div
+                        className="mx-auto mb-related h-px w-5 bg-sidebar-border/80"
+                        aria-hidden="true"
+                      />
+                    )
+                  )}
+
+                  <ul className="space-y-attached">
+                    {group.items.map((item) => (
+                      <li key={item.view}>
+                        {item.view === "journal" && props.journalNavigation !== undefined ? (
+                          <JournalNavigationRow
+                            navigation={props.journalNavigation}
+                            active={inJournal}
+                            expanded={expanded}
+                            open={journalOpen}
+                            toggle={() => setDisclosure({ inJournal, open: !disclosure.open })}
+                            mobile={variant === "mobile"}
+                            onNavigate={onNavigate}
+                          />
+                        ) : (
+                          <NavItem
+                            item={{ ...item, href: resolveHref(item.href) }}
+                            active={view === item.view}
+                            expanded={expanded}
+                            variant={variant}
+                            summary={summary}
+                            onNavigate={onNavigate}
+                          />
+                        )}
+                        {view === "storage" && item.view === "storage" && expanded && (
+                          <div ref={props.storageSlots?.links} />
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </LiquidNav>
+          </nav>
+          <ScrollBar />
+        </ScrollArea>
+
+        <footer
+          className={cn(
+            "flex shrink-0 border-t border-sidebar-border/70 bg-sidebar/70",
+            expanded
+              ? "items-center gap-related px-related py-2"
+              : "flex-col items-center gap-1 p-1",
+          )}
+        >
+          <div className={cn("min-w-0", expanded ? "flex-1" : "flex justify-center")}>
+            <StudyPlanCard
+              expanded={expanded}
+              mobile={variant === "mobile"}
+              view={view}
+              summary={summary}
+              meter={props.storageSlots?.meter}
+            />
+          </div>
+
+          <SidebarUserMenu
+            name={userName}
+            email={userEmail}
+            imageUrl={userImage}
+            expanded={expanded}
+            variant={variant}
+            unreadActivityCount={notifications.data?.unreadActivityCount ?? 0}
+            onOpenNotifications={() => setNotificationsOpen(true)}
+            onGoTo={onGoTo}
+            onShowHelp={onShowHelp}
+            triggerRef={profileButtonRef}
+          />
+        </footer>
+      </div>
+
+      {variant === "desktop" && notificationsOpen && (
+        <div
+          className={cn(
+            "fixed top-[var(--sidebar-inset)] z-[var(--z-overlay)] max-sm:hidden",
+            expanded
+              ? "left-[calc(var(--sidebar-width-expanded)+var(--sidebar-inset)+var(--sidebar-gap))]"
+              : "left-[calc(var(--sidebar-width-collapsed)+var(--sidebar-inset)+var(--sidebar-gap))]",
+          )}
+        >
+          <WorkspaceNotificationCenter variant="desktop" onClose={closeNotifications} />
+        </div>
+      )}
+    </>
   );
 }

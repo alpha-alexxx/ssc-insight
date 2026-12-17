@@ -57,7 +57,7 @@ named relationship utilities. The rationale and rollout rules live in
 | Touch     | `--tap-min` 44px — phones never drop below this floor                                                                                                                                            |
 | Surfaces  | `--panel-border-width/color` 1px/`var(--border)` · `--panel-pad`/`--card-pad` 16px · `--stat-rule-width` 1px                                                                                     |
 | Tables    | `--table-cell-pad-y/x` 8/12px                                                                                                                                                                    |
-| Sidebar   | `--sidebar-rule-w/color` · `--sidebar-width-expanded` 17rem · `--sidebar-width-collapsed` 4rem · `--sidebar-inset`/`--sidebar-gap` 12px · `--sidebar-row-h` 36px · `--sidebar-row-h-mobile` 44px |
+| Sidebar   | `--sidebar-rule-w/color` · `--sidebar-width-expanded` 16rem · `--sidebar-width-collapsed` 3rem · `--sidebar-inset`/`--sidebar-gap` 12px · `--sidebar-row-h` 32px · `--sidebar-row-h-mobile` 44px |
 | Chrome    | `--app-header-h` 48px (was 56 — density pass) · `--day-nav-size` 32px                                                                                                                            |
 | Focus     | `--focus-ring: var(--ring)` (→ `var(--primary)`) · `--focus-keyline: var(--background)` · `--focus-ring-width` 2px                                                                               |
 | Elevation | `--elev-pop`, `--landing-lift`, local `--shadow-tint` — OKLCH hue-tinted per surface family, no fixed rgba                                                                                       |
@@ -122,26 +122,42 @@ The [public landing](docs/design/coverage.md#orbit-zone-homepage--15-december-20
 
 The workspace sidebar is one shared body rendered in a floating desktop aside and
 the same floating panel inside the narrow-layout left Sheet. The desktop panel
-uses `--sidebar-width-expanded` (17rem), `--sidebar-width-collapsed` (4rem),
+uses `--sidebar-width-expanded` (16rem), `--sidebar-width-collapsed` (3rem),
 12px viewport inset and gap, the 16px panel radius, one sidebar border and the
-tinted elevation token. The collapsed rail keeps icon-only destinations with
-tooltips, group separators, Settings, a study-plan progress ring and the
-account avatar.
+tinted elevation token. The compact rhythm follows the spacing discipline of
+shadcn's sidebar block while the surface stays owned by the local shell.
 
-Expanded desktop rows are 36px high with 12px inline padding, 8px icon-label
-gaps, 16px icons and 14px labels. Mobile rows use the 44px touch height. The
-active row is filled by LiquidNav with the neutral `--accent` token; its text
-moves to foreground while the spring, pinch and rubber-band motion stays
-intact. Reduced motion places the selection instantly.
+Expanded desktop rows are 32px high with 8px inline padding, 8px icon-label
+gaps, 16px icons and 14px labels. Mobile rows use the 44px touch height.
+LiquidNav paints the active row with a palette-aware 12% primary mixture and
+primary ink; hover keeps the neutral accent and focus keeps its independent
+ring. The spring, pinch and rubber-band motion stays intact and reduced motion
+places the selection instantly.
+
+The footer contains one unboxed Study plan line with its percentage and a
+2px progress rail. Assignment counts remain in its accessible label and
+tooltip. The Storage view keeps its usage slot in the same area. The only
+resting identity control is the avatar. Its menu owns Notifications,
+Shortcuts, Settings and Log out. Exam and tier selection lives beside the
+records or analysis that it changes through the shared page-level Study
+context control.
+
+Notifications opens a bounded panel with two distinct groups. Study attention
+is derived from current overdue tasks and today's work. Recent activity is an
+owner-scoped 90-day receipt log for durable server outcomes. The avatar marks
+unread activity, while current attention counts stay separate. Activity
+producers run only in canonical server services, use a unique source key for
+retry safety, and store outcome metadata without record content or signed
+storage URLs.
 
 `GET /api/workspace/sidebar-summary` supplies the shell's private counts-only
 metadata. Attempts, open/overdue tasks, custom schedules and built-in study-plan
 assignment progress are owner-scoped and exclude soft-deleted records. The
 query keeps a 30-second stale window, refetches on reconnect and never polls.
 Successful mutations and direct write helpers invalidate it. While loading the
-sidebar shows a fixed-width skeleton; if the summary is unavailable, counts and
-the usage card disappear while navigation stays usable. Zero values are shown
-as real zeroes once the response resolves.
+sidebar reserves the summary line; if the summary is unavailable, counts and
+the usage summary disappear while navigation stays usable. Zero values are
+shown as real zeroes once the response resolves.
 
 ---
 

@@ -86,6 +86,20 @@ npx prisma studio          # browse data (never against production)
 - **Health:** `GET /api/health` is public; `?deep=1` adds a
   `SELECT 1` ping through the real Prisma client plus an env verdict.
 
+### Workspace notification receipts
+
+`WorkspaceNotification` is an additive, owner-scoped activity log. The
+notification center reads rows from the last 90 days and filters out dismissed
+records. The unique `(userId, sourceKey)` pair makes producer retries
+idempotent. Title, outcome, context and an optional internal destination are
+server-authored presentation metadata. Journal text, prompts, notes and
+signed storage URLs never enter this table.
+
+Study-attention items are derived from the owner's current open tasks and
+today's plan entries, so resolving the work also clears the item. Applying
+`20261217120000_workspace_notifications` creates the table and adds no records
+to existing workspaces.
+
 ### What CI proves vs. what it doesn't
 
 CI runs `typecheck + lint + format:check + test + build`

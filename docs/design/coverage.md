@@ -1,5 +1,35 @@
 # Design coverage
 
+## Compact workspace sidebar — 17 December 2026
+
+The approved plan moves exam and tier context out of the account menu and
+beside records and analysis. It reduces the desktop sidebar to 16rem expanded
+and 3rem folded, uses 32px desktop rows and the 44px phone floor, and gives
+the active row a soft primary surface.
+
+The synthetic browser review covered six summary states, all six palettes in
+both modes, expanded and folded desktop navigation, the phone sheet, keyboard
+focus and reduced motion. It opened the account menu with mouse and keyboard,
+confirmed that Notifications, Shortcuts, Settings and Log out remain while
+exam and study scope do not, and exercised the separate Study attention and
+Recent activity groups. Escape in the phone notification panel returned to
+the account trigger without closing the navigation sheet. No synthetic task
+text, prompt or signed storage destination enters an activity receipt.
+
+Chromium checked 320, 390, 768 and 1440px widths. The shared review reported no
+sidebar or phone page errors, no horizontal overflow, 32px desktop rows, a
+44px phone row, a 256px expanded panel and a 48px folded rail. The palette
+audit resolved 12 distinct light/dark sidebar surfaces. Type checking, lint,
+the production build and focused route, sidebar, notification and study
+context contracts passed. The full suite ran 1,091 tests: 1,080 passed and
+the same 11 unrelated shared-tool, route, token and MCP contracts remained
+failed.
+
+The schema migration and server-backed notification mutations require a
+disposable database branch. This machine had no configured live database, so
+the browser run used the synthetic QueryClient data and live migration,
+authentication, ownership and retry behavior remain an integration check.
+
 ## Warm Ask workspace — 17 December 2026
 
 The approved plan replaces the open-canvas Ask shell with a responsive history rail, a 44px conversation header, and one keyed composer that starts in the empty-state composition and moves to the bottom dock after a conversation begins. The transcript uses 14px prose, compact assistant metadata, right-aligned user bubbles, an open Markdown editor, and one proposal/confirmation/receipt/blocked action grammar. Context and daily limits share one header trigger while retaining their separate bodies. Notices, attachments, approvals, task plans, and message history use the same semantic surfaces as the rest of the workspace.

@@ -19,6 +19,7 @@ import {
   formatTime,
 } from "@/lib/domain";
 import { useExamScope } from "@/components/exam-context";
+import { StudyContextControl } from "@/components/study-context-control";
 import {
   calculatedEntry,
   completionDate,
@@ -577,23 +578,26 @@ export function MockFormV2({
               Record the result now; refine the details before saving.
             </p>
           </div>
-          <SegmentedControl
-            label="Entry method"
-            size="sm"
-            value={mode}
-            onValueChange={(value) => setMode(value as "form" | "paste")}
-            options={[
-              { value: "form", label: "Manual" },
-              {
-                value: "paste",
-                label: (
-                  <span className="inline-flex items-center gap-1.5">
-                    <PlainIcon name="paste" size={14} /> Paste report
-                  </span>
-                ),
-              },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {!attempt && <StudyContextControl />}
+            <SegmentedControl
+              label="Entry method"
+              size="sm"
+              value={mode}
+              onValueChange={(value) => setMode(value as "form" | "paste")}
+              options={[
+                { value: "form", label: "Manual" },
+                {
+                  value: "paste",
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <PlainIcon name="paste" size={14} /> Paste report
+                    </span>
+                  ),
+                },
+              ]}
+            />
+          </div>
         </div>
 
         <section className="rounded-2xl bg-card p-4 text-card-foreground shadow-[inset_0_0_0_1px_var(--border)] sm:p-6">
@@ -725,6 +729,7 @@ export function MockFormV2({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          {!attempt && <StudyContextControl />}
           {!attempt && (
             <Button
               variant="ghost"

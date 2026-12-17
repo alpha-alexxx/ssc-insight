@@ -9,6 +9,7 @@ import { ok, privateHeaders, readBody, RequestError } from "@/lib/api";
 import { defineRoute } from "@/lib/route-handler";
 import { audit } from "@/lib/audit";
 import { exportJournal } from "@/lib/journal/service";
+import { publishWorkspaceActivity } from "@/lib/workspace/notifications";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -97,32 +98,63 @@ export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => {
   });
 });
 
-export const POST = defineRoute({ kind: "write" }, async ({ request, user, startedAt }) => {
-  const body = await readBody(request, BACKUP_REQUEST_MAX_BYTES);
-  let parsed: ReturnType<typeof parseImportRequest>;
-  try {
-    parsed = parseImportRequest(body);
-  } catch (error) {
-    if (error instanceof BackupError) throw new RequestError(error.message, 400);
-    throw error;
-  }
-  const result = await importBackup(user.id, parsed.backup, parsed.options);
-  // Import may have changed TrackerSettings; drop the cached row so the
-  // next /api/settings read reflects the new target.
-  if (!parsed.options.preview) invalidateSettings(user.id);
-  audit("backup.import", user.id, {
-    ms: Date.now() - startedAt,
-    meta: {
-      mode: parsed.options.mode,
-      preview: parsed.options.preview ? 1 : 0,
-    },
-  });
-  if (parsed.options.legacyRequest && parsed.options.preview)
-    return ok({
-      ...result,
-      total: "total" in result ? result.total : undefined,
-      newRecords: "importable" in result ? result.importable : undefined,
-      duplicates: "skippedDuplicates" in result ? result.skippedDuplicates : undefined,
+export const POST = defineRoute(
+  { kind: "write" },
+  async ({ request, user, startedAt, requestId }) => {
+    const body = await readBody(request, BACKUP_REQUEST_MAX_BYTES);
+    let parsed: ReturnType<typeof parseImportRequest>;
+    try {
+      parsed = parseImportRequest(body);
+    } catch (error) {
+      if (error instanceof BackupError) throw new RequestError(error.message, 400);
+      throw error;
+    }
+    let result: Awaited<ReturnType<typeof importBackup>>;
+    try {
+      result = await importBackup(user.id, parsed.backup, parsed.options);
+    } catch (error) {
+      if (!parsed.options.preview) {
+        await publishWorkspaceActivity(user.id, {
+          sourceKey: `backup-import:${requestId}`,
+          kind: "backup",
+          outcome: "error",
+          title: "Backup import failed",
+          detail: "The backup was not fully applied. Review the file and try again.",
+          href: "/settings?section=data",
+        });
+      }
+      throw error;
+    }
+    if (!parsed.options.preview) {
+      await publishWorkspaceActivity(user.id, {
+        sourceKey: `backup-import:${requestId}`,
+        kind: "backup",
+        outcome: "success",
+        title: "Backup import completed",
+        detail:
+          parsed.options.mode === "replace"
+            ? "Your workspace was replaced from the selected backup."
+            : "The selected backup was merged into your workspace.",
+        href: "/settings?section=data",
+      });
+    }
+    // Import may have changed TrackerSettings; drop the cached row so the
+    // next /api/settings read reflects the new target.
+    if (!parsed.options.preview) invalidateSettings(user.id);
+    audit("backup.import", user.id, {
+      ms: Date.now() - startedAt,
+      meta: {
+        mode: parsed.options.mode,
+        preview: parsed.options.preview ? 1 : 0,
+      },
     });
-  return { data: result };
-});
+    if (parsed.options.legacyRequest && parsed.options.preview)
+      return ok({
+        ...result,
+        total: "total" in result ? result.total : undefined,
+        newRecords: "importable" in result ? result.importable : undefined,
+        duplicates: "skippedDuplicates" in result ? result.skippedDuplicates : undefined,
+      });
+    return { data: result };
+  },
+);

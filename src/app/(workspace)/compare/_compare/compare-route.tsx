@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { PlainIcon } from "@/components/icon";
 import { Button } from "@/components/button";
 import { ScopeFilters } from "@/components/scope-filters";
+import { StudyContextControl } from "@/components/study-context-control";
 import { useExamScope } from "@/components/exam-context";
 import { useFiltersState } from "@/components/shared/use-filters-state";
 import { useAnalyticsData } from "@/components/shared/use-analytics-data";
@@ -126,9 +127,12 @@ export function CompareRoute() {
         title="Compare mocks"
         description="Put up to four results side by side and find the difference behind the scores."
         actions={
-          <Button size="sm" onClick={() => router.push("/add")}>
-            <PlainIcon name="plus" size={14} /> Add mock
-          </Button>
+          <>
+            <StudyContextControl />
+            <Button size="sm" onClick={() => router.push("/add")}>
+              <PlainIcon name="plus" size={14} /> Add mock
+            </Button>
+          </>
         }
       />
       <div className="mb-4 rounded-2xl bg-card px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--border)] sm:px-5">

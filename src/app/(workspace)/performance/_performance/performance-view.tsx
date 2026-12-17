@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
 import { PlainIcon } from "@/components/icon";
 import { Button } from "@/components/button";
+import { StudyContextControl } from "@/components/study-context-control";
 import { Spinner } from "@/components/spinner";
 import { Skeleton } from "@/components/skeleton";
 import { EmptyState } from "@/components/empty-state";
@@ -14,7 +15,6 @@ import { RadarPanel } from "./radar-panel";
 import { AttemptBreakdownPanel } from "./attempt-breakdown-panel";
 import { DistributionPanel } from "./distribution-panel";
 import { SubjectDeepDive } from "./subject-deep-dive";
-import { useExamScope } from "@/components/exam-context";
 import { Swap } from "@/components/motion-swap";
 import type { DashboardScope, Filters } from "@/lib/domain";
 import { findings, isSingleResult } from "@/lib/performance-metrics";
@@ -79,13 +79,6 @@ export function PerformanceView({
   filters: Filters;
   onAdd: () => void;
 }) {
-  const examScope = useExamScope();
-  const examLabel = examScope.exams
-    ? examScope.activeTierId === "all"
-      ? `${examScope.activeExamId.toUpperCase()} · All tiers`
-      : examScope.examLabel(examScope.activeExamId, examScope.activeTierId)
-    : null;
-
   const empty = !!analytics && analytics.pointCount === 0;
   const singleResult = !!analytics && isSingleResult(analytics);
   const isRefreshing = loading && !!analytics;
@@ -102,17 +95,6 @@ export function PerformanceView({
         description="Track your mock results, spot score trends, and isolate weak subjects."
         meta={
           <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-            {examLabel && (
-              <>
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-primary/15 px-1.5 py-0.5 text-xs font-semibold tracking-tight text-primary">
-                  <PlainIcon name="book" size={12} tone="primary" />
-                  {examLabel}
-                </span>
-                <span aria-hidden="true" className="text-muted-foreground/60">
-                  ·
-                </span>
-              </>
-            )}
             {analytics && analytics.pointCount > 0 && (
               <>
                 <span className="font-medium tabular-nums text-foreground">
@@ -127,10 +109,13 @@ export function PerformanceView({
           </span>
         }
         actions={
-          <Button variant="primary" size="sm" onClick={onAdd} className="gap-1.5 shadow-2xs">
-            <PlainIcon name="plus" size={14} tone="current" />
-            <span>Add mock</span>
-          </Button>
+          <>
+            <StudyContextControl />
+            <Button variant="primary" size="sm" onClick={onAdd} className="gap-1.5 shadow-2xs">
+              <PlainIcon name="plus" size={14} tone="current" />
+              <span>Add mock</span>
+            </Button>
+          </>
         }
       />
 

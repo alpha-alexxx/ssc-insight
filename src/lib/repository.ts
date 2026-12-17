@@ -59,6 +59,23 @@ export async function countAttempts(userId: string): Promise<number> {
   });
 }
 
+/** Latest full result for the active, concrete exam tier. Used by derived
+ * workspace attention without loading the member's whole result history. */
+export async function latestFullAttempt(userId: string, examId: string, tierId: string) {
+  const row = await database().mockAttempt.findFirst({
+    where: {
+      userId,
+      deletedAt: null,
+      examId,
+      tierId,
+      type: "full",
+    },
+    include: attemptInclude,
+    orderBy: [{ completedAt: "desc" }, { id: "asc" }],
+  });
+  return row ? toAttempt(row) : null;
+}
+
 export async function listAttempts(userId: string, filters: Filters = {}) {
   const rows = await database().mockAttempt.findMany({
     where: { ...attemptWhere(filters), userId },

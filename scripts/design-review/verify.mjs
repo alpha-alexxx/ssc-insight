@@ -346,7 +346,7 @@ try {
   assert.ok(sidebarSamples.some((sample) => sample.variant === "mobile"));
   for (const sample of sidebarSamples) {
     assert.ok(
-      Math.abs(sample.bodyWidth - (sample.expanded ? 272 : 64)) <= 0.5,
+      Math.abs(sample.bodyWidth - (sample.expanded ? 256 : 48)) <= 0.5,
       `sidebar ${sample.expanded ? "expanded" : "collapsed"} width is tokenized`,
     );
     assert.equal(Math.round(sample.radius), 16, "the floating sidebar uses the 16px panel radius");
@@ -358,7 +358,7 @@ try {
     );
     assert.equal(
       sample.navHeight,
-      sample.variant === "mobile" ? 44 : sample.expanded ? 36 : 40,
+      sample.variant === "mobile" ? 44 : 32,
       `${sample.variant} navigation rows keep their target height`,
     );
     assert.ok(sample.links > 0, "navigation remains usable in every summary state");
@@ -368,7 +368,7 @@ try {
     (sample) => sample.counts.length && sample.counts.every((count) => count.value === 0),
   );
   assert.ok(zeroSidebar, "the ready zero-data state renders real zeros");
-  assert.match(zeroSidebar.usage, /Study plan\s*0%\s*0 of 50 assignments/i);
+  assert.match(zeroSidebar.usage, /Study plan\s*0%/i);
   assert.ok(zeroSidebar.counts.every((count) => count.label?.includes("0")));
 
   const loadingSidebar = sidebarSamples.find((sample) => sample.state === "loading");
@@ -398,20 +398,34 @@ try {
         (await sidebarPage.locator("[data-sidebar-mode-toggle]").getAttribute("aria-pressed")) ===
         "true";
       if (currentDark !== dark) await sidebarPage.locator("[data-sidebar-mode-toggle]").click();
+      await sidebarPage.waitForTimeout(240);
       const snapshot = await liveFrame.evaluate((frame) => {
         const body = frame.querySelector("[data-sidebar-body]");
         const style = getComputedStyle(body);
+        const activeRow = body.querySelector('[data-liquid-nav][aria-current="page"]');
+        const probe = document.createElement("span");
+        probe.style.color = style.getPropertyValue("--primary");
+        body.append(probe);
+        const primaryColor = getComputedStyle(probe).color;
+        probe.remove();
         return {
           theme: frame.getAttribute("data-theme"),
           dark: frame.classList.contains("dark"),
           background: style.backgroundColor,
           foreground: style.color,
+          primary: primaryColor,
+          activeColor: activeRow ? getComputedStyle(activeRow).color : "",
           rows: frame.querySelectorAll("[data-liquid-nav]").length,
         };
       });
       assert.equal(snapshot.theme, theme);
       assert.equal(snapshot.dark, dark);
       assert.ok(snapshot.rows > 8, "the live sidebar renders every destination");
+      assert.equal(
+        snapshot.activeColor,
+        snapshot.primary,
+        "the current row uses the palette's primary ink",
+      );
       paletteColors.push(`${snapshot.background}|${snapshot.foreground}`);
     }
   }
@@ -430,13 +444,13 @@ try {
   }
   await live.scrollIntoViewIfNeeded();
   const shell = sidebarPage.locator("[data-sidebar-live-shell]");
-  assert.ok(Math.abs((await shell.boundingBox()).width - 272) <= 0.5);
+  assert.ok(Math.abs((await shell.boundingBox()).width - 256) <= 0.5);
   await sidebarPage.locator("[data-sidebar-toggle]").click();
   await sidebarPage.waitForTimeout(260);
-  assert.ok(Math.abs((await shell.boundingBox()).width - 64) <= 0.5);
+  assert.ok(Math.abs((await shell.boundingBox()).width - 48) <= 0.5);
   await sidebarPage.locator("[data-sidebar-toggle]").click();
   await sidebarPage.waitForTimeout(260);
-  assert.ok(Math.abs((await shell.boundingBox()).width - 272) <= 0.5);
+  assert.ok(Math.abs((await shell.boundingBox()).width - 256) <= 0.5);
 
   const firstLink = shell.locator('[data-liquid-nav="dashboard"]');
   await firstLink.focus();
@@ -453,6 +467,37 @@ try {
   assert.notEqual(sidebarFocusStyle.outlineStyle, "none", "sidebar keyboard focus is visible");
   assert.ok(sidebarFocusStyle.outlineWidth >= 2);
   assert.notEqual(sidebarFocusStyle.shadow, "none");
+
+  const profileTrigger = sidebarPage
+    .locator("[data-sidebar-live-shell]")
+    .locator('button[aria-label^="Open account menu"]');
+  await profileTrigger.click();
+  const accountMenu = sidebarPage.getByRole("menu", { name: "Account" });
+  await accountMenu.waitFor();
+  const accountMenuText = await accountMenu.innerText();
+  for (const label of ["Notifications", "Shortcuts", "Settings", "Log out"]) {
+    assert.match(accountMenuText, new RegExp(label), `account menu contains ${label}`);
+  }
+  assert.doesNotMatch(accountMenuText, /Exam scope|Study scope|Manage exams/i);
+  await accountMenu.getByText(/^Notifications/).click();
+  const notificationCenter = sidebarPage.getByRole("dialog", { name: "Notifications" });
+  await notificationCenter.waitFor();
+  const notificationText = await notificationCenter.innerText();
+  assert.match(notificationText, /Study attention/);
+  assert.match(notificationText, /Recent activity/);
+  assert.match(notificationText, /Backup import completed/);
+  assert.equal(
+    await notificationCenter.evaluate((node) => node.contains(document.activeElement)),
+    true,
+    "opening notifications moves focus into the panel",
+  );
+  await sidebarPage.keyboard.press("Escape");
+  await notificationCenter.waitFor({ state: "detached" });
+  assert.equal(
+    await profileTrigger.evaluate((node) => node === document.activeElement),
+    true,
+    "closing notifications returns focus to the profile trigger",
+  );
 
   await sidebarPage.evaluate(() => {
     const path = document.querySelector("[data-sidebar-live-shell] [data-liquid-nav-root] path");
@@ -577,7 +622,7 @@ try {
   });
   assert.ok(Math.abs(sheetAudit.box.left - 12) <= 0.5, "mobile sheet keeps the 12px left inset");
   assert.ok(Math.abs(sheetAudit.box.top - 12) <= 0.5, "mobile sheet keeps the 12px top inset");
-  assert.ok(Math.abs(sheetAudit.box.width - 272) <= 0.5, "mobile sheet mirrors the 17rem panel");
+  assert.ok(Math.abs(sheetAudit.box.width - 256) <= 0.5, "mobile sheet mirrors the 16rem panel");
   assert.equal(sheetAudit.navHeight, 44, "mobile sidebar rows use the 44px touch height");
   assert.equal(Math.round(sheetAudit.bodyRadius), 16);
   assert.ok(sheetAudit.rows > 8);
@@ -585,6 +630,33 @@ try {
   assert.ok(
     sheetAudit.documentWidth <= sheetAudit.viewport.width,
     "the mobile sheet has no horizontal overflow",
+  );
+  const sheetProfile = sheet.locator('button[aria-label^="Open account menu"]');
+  await sheetProfile.click();
+  const mobileAccountMenu = mobileSidebarPage.getByRole("menu", { name: "Account" });
+  await mobileAccountMenu.getByText(/^Notifications/).click();
+  const mobileNotifications = sheet.getByRole("region", { name: "Notifications" });
+  await mobileNotifications.waitFor();
+  assert.match(await mobileNotifications.innerText(), /Study attention/);
+  assert.match(await mobileNotifications.innerText(), /Recent activity/);
+  const notificationTargets = await mobileNotifications
+    .locator("button")
+    .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
+  assert.ok(
+    notificationTargets.every((height) => height >= 44),
+    "phone notification actions keep the 44px touch floor",
+  );
+  await mobileSidebarPage.keyboard.press("Escape");
+  await mobileNotifications.waitFor({ state: "detached" });
+  assert.equal(
+    await sheet.isVisible(),
+    true,
+    "closing notifications keeps the navigation sheet open",
+  );
+  assert.equal(
+    await sheetProfile.evaluate((node) => node === document.activeElement),
+    true,
+    "the mobile inbox returns focus to the profile trigger",
   );
   await sheet.getByRole("button", { name: "Close" }).click();
   await sheet.waitFor({ state: "detached" });

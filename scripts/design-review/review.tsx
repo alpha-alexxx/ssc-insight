@@ -17,6 +17,7 @@ import {
   type SidebarSummaryState,
 } from "../../src/components/workspace-sidebar";
 import type { AppView } from "../../src/lib/routes";
+import { notificationKeys } from "../../src/lib/queries/notifications";
 
 const palettes = ["graphite", "terracotta", "blue", "lime", "violet", "rose"] as const;
 
@@ -223,6 +224,45 @@ const zeroSummary: SidebarSummaryState = {
 const sidebarQueryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: Infinity, retry: false } },
 });
+sidebarQueryClient.setQueryData(notificationKeys.all, {
+  currentContext: {
+    examId: "cgl",
+    tierId: "tier2",
+    label: "SSC CGL · Tier 2 — Paper I",
+  },
+  attention: [
+    {
+      key: "task:synthetic-overdue",
+      kind: "overdue",
+      title: "Revise quadratic equations",
+      detail: "Overdue since 16 Dec 2026",
+      href: "/my-tasks",
+      contextLabel: "SSC CGL · Tier 2 — Paper I",
+    },
+    {
+      key: "plan:synthetic-today",
+      kind: "due-today",
+      title: "Full mock · 100 questions",
+      detail: "Mock scheduled today",
+      href: "/plans",
+      contextLabel: "SSC CGL · Tier 2 — Paper I",
+    },
+  ],
+  activity: [
+    {
+      id: "synthetic-activity-1",
+      kind: "backup",
+      outcome: "success",
+      title: "Backup import completed",
+      detail: "The selected backup was merged into your workspace.",
+      href: "/settings?section=data",
+      occurredAt: "2026-12-17T08:45:00.000Z",
+      read: false,
+    },
+  ],
+  attentionCount: 2,
+  unreadActivityCount: 1,
+});
 
 function SidebarSurface({
   state,
@@ -230,7 +270,7 @@ function SidebarSurface({
   dark = false,
   expanded = true,
   variant = "desktop",
-  width = expanded ? "17rem" : "4rem",
+  width = expanded ? "16rem" : "3rem",
 }: {
   state: SidebarSummaryState;
   theme: (typeof palettes)[number];
@@ -408,7 +448,7 @@ function SidebarLive() {
           onOpenChange={setSheetOpen}
           side="left"
           title="Navigation"
-          width="17rem"
+          width="16rem"
           edgeInset={12}
           headerless
           className="rounded-none bg-transparent text-sidebar-foreground shadow-none"
@@ -456,10 +496,10 @@ function SidebarReview() {
       <div className="flex max-w-full flex-wrap items-start gap-5 overflow-x-auto pb-2">
         <SidebarSurface state={readySummary} theme="graphite" />
         <SidebarSurface state={zeroSummary} theme="terracotta" dark />
-        <SidebarSurface state={readySummary} theme="blue" expanded={false} width="4rem" />
+        <SidebarSurface state={readySummary} theme="blue" expanded={false} width="3rem" />
         <SidebarSurface state={{ status: "loading", data: null }} theme="lime" />
         <SidebarSurface state={{ status: "unavailable", data: null }} theme="rose" dark />
-        <SidebarSurface state={readySummary} theme="violet" variant="mobile" width="17rem" />
+        <SidebarSurface state={readySummary} theme="violet" variant="mobile" width="16rem" />
       </div>
     </section>
   );

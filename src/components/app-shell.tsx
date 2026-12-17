@@ -167,7 +167,7 @@ export function AppFrame({
           onOpenChange={setMobileOpen}
           side="left"
           title="Navigation"
-          width="17rem"
+          width="16rem"
           edgeInset={12}
           headerless
           className="rounded-none bg-transparent text-sidebar-foreground shadow-none"

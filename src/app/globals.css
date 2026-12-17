@@ -643,13 +643,13 @@
   /* Sidebar */
   --sidebar-rule-w: 1px;
   --sidebar-rule-color: var(--sidebar-border);
-  --sidebar-width-expanded: 17rem;
-  --sidebar-width-collapsed: 4rem;
+  --sidebar-width-expanded: 16rem;
+  --sidebar-width-collapsed: 3rem;
   --sidebar-inset: var(--space-grouped);
   --sidebar-gap: var(--space-grouped);
-  --sidebar-row-h: var(--space-9);
+  --sidebar-row-h: var(--space-8);
   --sidebar-row-h-mobile: var(--space-11);
-  --sidebar-row-h-lg: var(--space-9);
+  --sidebar-row-h-lg: var(--space-8);
   --sidebar-header-pad-y: var(--space-related);
 
   /* App chrome */

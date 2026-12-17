@@ -168,11 +168,11 @@ test("the compact sidebar keeps touch targets usable on mobile", () => {
     /expanded\s*\?\s*"w-\[var\(--sidebar-width-expanded\)\]"\s*:\s*"w-\[var\(--sidebar-width-collapsed\)\]"/,
   );
   assert.match(shell, /lg:pl-\[calc\(var\(--sidebar-width-expanded\)/);
-  assert.match(shell, /width="17rem"/);
+  assert.match(shell, /width="16rem"/);
   assert.match(shell, /edgeInset=\{12\}/);
   assert.match(
     navItem,
-    /variant === "mobile"\s*\?\s*"h-11 w-full[^"]*"\s*:\s*expanded[\s\S]{0,160}?\?\s*"h-9 w-full/,
+    /variant === "mobile"\s*\?\s*"h-11 w-full[^"]*"\s*:\s*expanded[\s\S]{0,160}?\?\s*"h-8 w-full/,
   );
 });
 
@@ -186,8 +186,8 @@ test("the active nav row defers its fill to the liquid drop", () => {
   assert.match(sidebar, /<LiquidNav\s+active=\{activeRow\}/, "the drop follows the active row");
   assert.match(
     sidebar,
-    /<LiquidNav[\s\S]{0,160}?color="var\(--accent\)"/,
-    "the close-match drop uses the quiet neutral selection",
+    /<LiquidNav[\s\S]{0,160}?color="color-mix\(in oklch, var\(--primary\) 12%, var\(--sidebar\)\)"/,
+    "the active drop uses the palette-aware primary surface",
   );
   assert.match(
     sidebar,
@@ -219,8 +219,8 @@ test("the active nav row defers its fill to the liquid drop", () => {
   assert.doesNotMatch(navItem, /rounded-r-full bg-primary/, "the old left accent bar must be gone");
   assert.match(
     navItem,
-    /active\s*\?\s*"font-semibold text-foreground"/,
-    "the active row takes the drop's foreground",
+    /active\s*\?\s*"font-semibold text-primary"/,
+    "the active row takes the drop's primary foreground",
   );
 });
 
@@ -236,8 +236,9 @@ test("primary destinations, live counts and lower utilities follow the new hiera
   assert.match(sidebar, /summary\.data\.overdueTasks/);
   assert.match(sidebar, /summary\.data\.schedules/);
   assert.match(sidebar, /summary\.data\.plan/);
-  assert.match(sidebar, /Study scope/);
-  assert.match(sidebar, /\{completedAssignments\} of \{totalAssignments\}/);
+  assert.doesNotMatch(sidebar, /StudyScopeBlock|Study scope/);
+  assert.doesNotMatch(sidebar, /\{completedAssignments\} of \{totalAssignments\}/);
+  assert.match(sidebar, /"Notifications"/);
   assert.match(sidebar, /label: "Shortcuts"/);
   assert.match(sidebar, /label: "Settings"/);
   assert.match(sidebar, /ProgressRing/);
@@ -251,9 +252,9 @@ test("the usage card keeps a fixed loading state and shares its Storage geometry
   assert.match(sidebar, /summary\.status === "unavailable"/);
   assert.match(sidebar, /view === "storage"[\s\S]{0,240}data-sidebar-usage-slot="storage"/);
   assert.match(
-    storageSidebar,
-    /rounded-\[var\(--radius-panel\)\] border border-sidebar-border\/70 bg-background\/80 px-grouped py-grouped/,
-    "the Storage meter uses the same bordered card geometry as Study plan",
+    sidebar,
+    /mt-2 h-0\.5 overflow-hidden rounded-full bg-sidebar-border/,
+    "Study plan uses the compact unboxed one-line meter",
   );
   assert.match(storageSidebar, /<Progress[\s\S]{0,180}value=\{percent\}/);
   assert.match(storageSidebar, /formatBytes\(usedBytes\)\}\s+of\s+\{formatBytes\(quotaBytes\)\}/);
@@ -270,7 +271,7 @@ test("Custom schedules is a demoted child row of Study calendar", () => {
   );
   assert.match(
     sidebar,
-    /isSubtleRow[\s\S]{0,400}pl-9 pr-grouped text-xs/,
+    /isSubtleRow[\s\S]{0,400}pl-8 pr-related text-xs/,
     "the subtle row is indented under the parent label and one step smaller",
   );
   assert.match(
@@ -322,7 +323,7 @@ test("a tabs selection that matches no tab clears the drop instead of lingering"
 test("the phone nav sheet mirrors the floating rounded desktop panel", () => {
   assert.match(
     shell,
-    /<Sheet[\s\S]*?side="left"[\s\S]*?width="17rem"[\s\S]*?edgeInset=\{12\}/,
+    /<Sheet[\s\S]*?side="left"[\s\S]*?width="16rem"[\s\S]*?edgeInset=\{12\}/,
     "the nav sheet uses a token-sized floating card",
   );
   assert.match(sheet, /flush\?: boolean;/, "Sheet must expose flush");
