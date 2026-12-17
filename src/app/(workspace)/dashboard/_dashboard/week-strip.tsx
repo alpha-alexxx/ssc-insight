@@ -80,7 +80,7 @@ export function WeekStripPanel({
       </div>
       {/* The legend reads as a caption row under the band on every width:
           it never competes with the title again. */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border px-4 py-2.5 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <DoneDot className="border-success bg-success" /> done
         </span>
@@ -127,7 +127,7 @@ function WeekCell({
     >
       <span
         className={cn(
-          "text-[10px] uppercase tracking-[0.1em] sm:text-[11px]",
+          "text-xs uppercase tracking-[0.1em] sm:text-xs",
           isToday
             ? "font-semibold text-primary"
             : past
@@ -163,7 +163,7 @@ function WeekCell({
           )}
           {hasMock && <span className="size-2.5 rounded-full bg-primary" />}
         </span>
-        <span className="hidden text-[11px] tabular-nums text-muted-foreground sm:block">
+        <span className="hidden text-xs tabular-nums text-muted-foreground sm:block">
           {stats.total ? `${stats.completed}/${stats.total}` : "—"}
         </span>
       </span>
@@ -177,9 +177,7 @@ function EmptyCell({ date }: { date: string }) {
       aria-hidden="true"
       className="flex min-w-0 flex-col items-center gap-1 px-0.5 py-2.5 text-center text-muted-foreground/60 sm:items-start sm:gap-1.5 sm:px-3 sm:py-3 sm:text-left"
     >
-      <span className="text-[10px] uppercase tracking-[0.1em] sm:text-[11px]">
-        {isoWeekdayShort(date)}
-      </span>
+      <span className="text-xs uppercase tracking-[0.1em] sm:text-xs">{isoWeekdayShort(date)}</span>
       <span className="font-serif text-[17px] leading-none tabular-nums sm:text-[20px]">
         {Number(date.slice(-2))}
       </span>
@@ -187,7 +185,7 @@ function EmptyCell({ date }: { date: string }) {
         <span className="flex items-center gap-1">
           <DoneDot className="border-border/60 bg-background" />
         </span>
-        <span className="hidden text-[11px] tabular-nums sm:block">—</span>
+        <span className="hidden text-xs tabular-nums sm:block">—</span>
       </span>
     </div>
   );

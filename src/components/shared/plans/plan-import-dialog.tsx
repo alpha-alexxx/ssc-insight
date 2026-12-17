@@ -247,7 +247,7 @@ export function PlanImportDialog({
           <span className="flex min-w-0 items-center gap-2">
             <span className="truncate">{row.title || "Untitled"}</span>
             {row.issues.some((issue) => issue.severity === "blocker") && (
-              <span className="shrink-0 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[11px] font-medium text-destructive">
+              <span className="shrink-0 rounded-full bg-destructive/10 px-1.5 py-0.5 text-xs font-medium text-destructive">
                 Fix
               </span>
             )}
@@ -376,7 +376,7 @@ export function PlanImportDialog({
           ) : (
             <div className="flex flex-col gap-4">
               {storedFile ? (
-                <p className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   Stored as {storedFile.name} ({formatBytes(storedFile.byteSize)})
                   {storedFile.hoursLeft !== null ? ` · deletes in ~${storedFile.hoursLeft}h` : ""}
                   {" · "}

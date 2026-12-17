@@ -36,6 +36,8 @@ export interface ImageViewerProps {
     zoomIn?: string;
     zoomOut?: string;
     viewer?: string;
+    showGuides?: string;
+    hideGuides?: string;
   };
   className?: string;
 }
@@ -51,6 +53,61 @@ const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia(reducedQuery).matches;
+
+function AlignmentGuides() {
+  const lines = [2, 4, 3];
+  return (
+    <svg
+      viewBox="0 0 6 6"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-10 size-full overflow-visible"
+    >
+      {lines.flatMap((at) => [
+        <line
+          key={`v-${at}-keyline`}
+          x1={at}
+          x2={at}
+          y1="0"
+          y2="6"
+          stroke="var(--background)"
+          strokeWidth="3"
+          vectorEffect="non-scaling-stroke"
+        />,
+        <line
+          key={`v-${at}`}
+          x1={at}
+          x2={at}
+          y1="0"
+          y2="6"
+          stroke="var(--foreground)"
+          strokeWidth="1"
+          vectorEffect="non-scaling-stroke"
+        />,
+        <line
+          key={`h-${at}-keyline`}
+          x1="0"
+          x2="6"
+          y1={at}
+          y2={at}
+          stroke="var(--background)"
+          strokeWidth="3"
+          vectorEffect="non-scaling-stroke"
+        />,
+        <line
+          key={`h-${at}`}
+          x1="0"
+          x2="6"
+          y1={at}
+          y2={at}
+          stroke="var(--foreground)"
+          strokeWidth="1"
+          vectorEffect="non-scaling-stroke"
+        />,
+      ])}
+    </svg>
+  );
+}
 
 /** The image's place on screen, contained in the viewport with room for the toolbar, the caption and the arrows. */
 function fit(item: Item, vw: number, vh: number): Box {
@@ -103,6 +160,7 @@ export function ImageViewer({
     vh: number;
   } | null>(null);
   const [closing, setClosing] = React.useState(false);
+  const [guides, setGuides] = React.useState(false);
 
   const dialog = React.useRef<HTMLDivElement>(null);
   const backdrop = React.useRef<HTMLDivElement>(null);
@@ -174,6 +232,7 @@ export function ImageViewer({
       opener,
     };
     setClosing(false);
+    setGuides(false);
     setView({ items, index, vw: window.innerWidth, vh: window.innerHeight });
     report.current?.(index);
   };
@@ -315,6 +374,7 @@ export function ImageViewer({
       sp?.drop.jump(0);
       setView(null);
       setClosing(false);
+      setGuides(false);
       report.current?.(null);
       (l.opener?.isConnected ? l.opener : item.el)?.focus?.({ preventScroll: true });
     };
@@ -588,6 +648,7 @@ export function ImageViewer({
     else if (event.key === "+" || event.key === "=") zoomBy(1.5);
     else if (event.key === "-") zoomBy(1 / 1.5);
     else if (event.key === "0") zoomAt(1, live.current.vw / 2, live.current.vh / 2);
+    else if (event.key.toLowerCase() === "g") setGuides((shown) => !shown);
     else if (event.key === "Tab") {
       // Focus stays inside the viewer.
       const nodes = [
@@ -606,7 +667,7 @@ export function ImageViewer({
   };
 
   const round =
-    "grid size-10 cursor-pointer place-items-center rounded-full bg-background text-foreground ring-1 ring-border transition-[background-color,scale,opacity] duration-150 hover:bg-accent active:scale-95 disabled:pointer-events-none disabled:opacity-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60";
+    "grid size-10 cursor-pointer place-items-center rounded-full bg-background text-foreground ring-1 ring-border transition-[background-color,scale,opacity] duration-150 hover:bg-accent active:scale-95 disabled:pointer-events-none disabled:opacity-0 focus-ring";
   const current = view?.items[view.index];
 
   return (
@@ -631,7 +692,7 @@ export function ImageViewer({
             <div ref={backdrop} className="absolute inset-0">
               <div ref={shade} className="absolute inset-0 bg-background" />
             </div>
-            <div ref={strip} className="absolute inset-0 will-change-transform">
+            <div ref={strip} className="absolute inset-0 overflow-clip will-change-transform">
               {view.items.map((item, i) => {
                 if (Math.abs(i - view.index) > 1) return null;
                 const box = fit(item, view.vw, view.vh);
@@ -673,6 +734,7 @@ export function ImageViewer({
                           onLoad={(e) => (e.currentTarget.style.opacity = "1")}
                         />
                       )}
+                      {guides && i === view.index && <AlignmentGuides />}
                     </div>
                   </div>
                 );
@@ -685,7 +747,25 @@ export function ImageViewer({
               >
                 {view.index + 1} / {view.items.length}
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  className={`${round} size-11 sm:size-10`}
+                  aria-label={
+                    guides
+                      ? (labels?.hideGuides ?? "Hide guides")
+                      : (labels?.showGuides ?? "Show guides")
+                  }
+                  aria-pressed={guides}
+                  title={
+                    guides
+                      ? (labels?.hideGuides ?? "Hide guides")
+                      : (labels?.showGuides ?? "Show guides")
+                  }
+                  onClick={() => setGuides((shown) => !shown)}
+                >
+                  <PlainIcon name="layoutGrid" className="size-4" aria-hidden="true" />
+                </button>
                 <button
                   type="button"
                   className={round}
@@ -711,7 +791,7 @@ export function ImageViewer({
                 </button>
                 <button
                   type="button"
-                  className={`${round} ml-2`}
+                  className={`${round} ml-1`}
                   aria-label={labels?.close ?? "Close"}
                   onClick={close}
                 >

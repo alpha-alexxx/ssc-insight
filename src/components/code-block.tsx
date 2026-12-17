@@ -209,7 +209,7 @@ export function CodeBlock({
       {...props}
     >
       <div className="flex h-10 items-center gap-2 border-b border-border/70 pl-3.5 pr-1.5">
-        <span className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-muted-foreground">
+        <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
           {filename ? (
             <>
               <span className="text-foreground/80">{filename}</span>

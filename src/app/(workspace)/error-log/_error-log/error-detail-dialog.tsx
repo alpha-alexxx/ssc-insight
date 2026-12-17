@@ -226,7 +226,7 @@ export function ErrorDetailDialog({
                     role="region"
                     aria-labelledby="error-detail-trace-heading"
                     tabIndex={0}
-                    className="mt-2 max-h-72 min-w-0 max-w-full overflow-auto rounded-[var(--radius-card)] bg-muted/60 p-3.5 font-mono text-[11px] leading-relaxed text-muted-foreground outline-none selection:bg-primary/20 focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]"
+                    className="mt-2 max-h-72 min-w-0 max-w-full overflow-auto rounded-[var(--radius-card)] bg-muted/60 p-3.5 font-mono text-xs leading-relaxed text-muted-foreground outline-none selection:bg-primary/20 focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]"
                   >
                     <code className="whitespace-pre-wrap break-words">{row.stackTrace}</code>
                   </pre>
@@ -244,7 +244,7 @@ export function ErrorDetailDialog({
                     content: (
                       <dl className="grid min-w-0 gap-3 pt-1 sm:grid-cols-2">
                         <Fact label="Fingerprint">
-                          <code className="font-mono text-[11px] text-muted-foreground">
+                          <code className="font-mono text-xs text-muted-foreground">
                             {row.fingerprint}
                           </code>
                         </Fact>

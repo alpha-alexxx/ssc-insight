@@ -411,7 +411,7 @@ export function ClarifyingQuestion({
                 ) : (
                   <kbd
                     aria-hidden="true"
-                    className={`flex size-[18px] shrink-0 items-center justify-center rounded-[6px] font-mono text-[10.5px] transition-colors ${
+                    className={`flex size-[18px] shrink-0 items-center justify-center rounded-[6px] font-mono text-xs transition-colors ${
                       i === active
                         ? "bg-background text-foreground shadow-[0_0_0_1px_var(--border)]"
                         : "text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]"

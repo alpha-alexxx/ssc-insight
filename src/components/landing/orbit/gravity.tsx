@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { PlainIcon } from "@/components/icon";
 import { useInteractionReducedMotion } from "@/components/ui-interaction-motion";
+import { createMotionGovernor } from "@/lib/motion-governor";
 import { createEarth, type Maps } from "./earth";
 import { moons, moonPoint, orbitBounds } from "./orbit";
 
@@ -97,6 +98,8 @@ export function Gravity({ maps }: { maps: Maps }) {
     let bounds = orbitBounds(root.clientWidth, innerHeight);
     let render: Awaited<ReturnType<typeof createEarth>>;
     let lifetime = new AbortController();
+    let qualityScale = 1;
+    let staticMotion = false;
     let visible = false,
       previous = 0,
       pending = 0,
@@ -104,6 +107,21 @@ export function Gravity({ maps }: { maps: Maps }) {
       orbit = 0,
       ratio = 1,
       scrolledAt = 0;
+    const governor = createMotionGovernor({
+      onQualityChange(quality) {
+        root.dataset.motionQuality = quality;
+        if (quality === "reduced") {
+          qualityScale = 0.62;
+          const width = root.clientWidth;
+          const height = root.clientHeight;
+          ratio = Math.min(devicePixelRatio || 1, 1.5, 1024 / width) * qualityScale;
+          canvas.width = Math.round(width * ratio);
+          canvas.height = Math.round(height * ratio);
+          return;
+        }
+        staticMotion = true;
+      },
+    });
     const onScroll = () => {
       scrolledAt = performance.now();
     };
@@ -113,10 +131,22 @@ export function Gravity({ maps }: { maps: Maps }) {
       // Keep the compositor free while the page is scrolling; the globe and
       // moons resume on the first idle frame once the scroll settles.
       if (now - scrolledAt < 140) {
+        governor.reset();
         previous = now;
-        if (!quiet && !stopped.current && (render || !held.current))
+        if (!quiet && !stopped.current && !staticMotion && (render || !held.current))
           pending = requestAnimationFrame(frame);
         return;
+      }
+      const active = !quiet && !stopped.current;
+      if (active) {
+        const quality = governor.sample(now);
+        if (quality === "static") {
+          staticMotion = true;
+          render?.(time, bounds.crest * ratio, bounds.radius * ratio);
+          return;
+        }
+      } else {
+        governor.reset();
       }
       const elapsed =
         previous && !stopped.current && !quiet ? Math.min(80, now - previous) / 1000 : 0;
@@ -132,10 +162,12 @@ export function Gravity({ maps }: { maps: Maps }) {
         button.style.setProperty("--down", top + "px");
       });
       render?.(time, bounds.crest * ratio, bounds.radius * ratio);
-      if (!quiet && !stopped.current && (render || !held.current))
+      if (active && !staticMotion && (render || !held.current))
         pending = requestAnimationFrame(frame);
     }
     function schedule() {
+      if (staticMotion) return;
+      governor.reset();
       previous = 0;
       if (!pending && visible && !document.hidden) pending = requestAnimationFrame(frame);
     }
@@ -198,6 +230,7 @@ export function Gravity({ maps }: { maps: Maps }) {
     return () => {
       cancelAnimationFrame(pending);
       lifetime.abort();
+      delete root.dataset.motionQuality;
       size.disconnect();
       view.disconnect();
       window.removeEventListener("scroll", onScroll);

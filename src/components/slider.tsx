@@ -199,7 +199,7 @@ export function Slider({
             />
             <span
               aria-hidden="true"
-              className="absolute bottom-[calc(100%_+_8px)] left-1/2 whitespace-nowrap rounded-full bg-foreground px-2 py-0.5 text-[11.5px] font-medium tabular-nums text-background"
+              className="absolute bottom-[calc(100%_+_8px)] left-1/2 whitespace-nowrap rounded-full bg-foreground px-2 py-0.5 text-xs font-medium tabular-nums text-background"
               style={{
                 opacity: bubble === i ? 1 : 0,
                 transform: `translateX(-50%) ${bubble === i ? "none" : "translateY(4px) scale(0.85)"}`,

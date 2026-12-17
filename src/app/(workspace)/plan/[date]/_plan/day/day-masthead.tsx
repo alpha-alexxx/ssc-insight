@@ -132,7 +132,7 @@ export function DayMasthead({
               <span aria-hidden="true">·</span>
               <span>{phaseName}</span>
             </p>
-            <p className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+            <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
               <span
                 className={cn(
                   "inline-flex items-center rounded-full px-2 py-0.5 font-medium",
@@ -167,7 +167,7 @@ export function DayMasthead({
 function Figure({ label, done, total }: { label: string; done: number; total: number | null }) {
   return (
     <div className="min-w-0 px-3 first:pl-0 last:pr-0">
-      <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
       <p className="mt-0.5 font-serif text-xl leading-none tabular-nums text-foreground">
         <NumberRoll value={done} />
         {total !== null ? (

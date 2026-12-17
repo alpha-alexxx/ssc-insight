@@ -219,7 +219,7 @@ test("Custom schedules is a demoted child row of Study calendar", () => {
   );
   assert.match(
     sidebar,
-    /isSubtleRow[\s\S]{0,400}pl-\[32px\][\s\S]{0,200}text-\[11px\]/,
+    /isSubtleRow[\s\S]{0,400}pl-\[32px\][\s\S]{0,200}text-xs/,
     "the subtle row is indented under the parent label and one step smaller",
   );
   assert.match(

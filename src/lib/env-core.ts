@@ -24,7 +24,8 @@ import { AI_AUTH_MODES, AI_PROTOCOLS } from "./ai/protocols";
 export type RawEnv = Record<string, string | undefined>;
 
 /** Which subsystem a variable belongs to — the report groups by this. */
-export type EnvGroup = "database" | "auth" | "dev" | "ai" | "cron" | "rate-limit" | "storage";
+export type EnvGroup =
+  "site" | "database" | "auth" | "dev" | "ai" | "cron" | "rate-limit" | "storage";
 
 /**
  * How hard to complain when a variable is absent.
@@ -146,6 +147,17 @@ function absoluteUrl(value: string): string | null {
   }
 }
 
+function webUrl(value: string): string | null {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:"
+      ? null
+      : "must use http:// or https://";
+  } catch {
+    return "must be an absolute URL";
+  }
+}
+
 const minChars =
   (n: number): EnvValidator =>
   (value) =>
@@ -165,6 +177,26 @@ const oneOf =
 // ---------------------------------------------------------------------------
 
 export const ENV_VARS = [
+  // -- site -----------------------------------------------------------------
+  {
+    name: "SITE_URL",
+    group: "site",
+    requirement: "optional",
+    description: "canonical public origin for metadata and the social preview image.",
+    validate: webUrl,
+  },
+  {
+    name: "VERCEL_PROJECT_PRODUCTION_URL",
+    group: "site",
+    requirement: "optional",
+    description: "Vercel-provided production host used when SITE_URL is unset.",
+  },
+  {
+    name: "VERCEL_URL",
+    group: "site",
+    requirement: "optional",
+    description: "Vercel-provided deployment host used when no production host is available.",
+  },
   {
     name: "JOURNAL_ENCRYPTION_KEYS",
     group: "auth",
@@ -605,6 +637,7 @@ export function validateEnv(raw: RawEnv): EnvReport {
 }
 
 const GROUP_ORDER: readonly EnvGroup[] = [
+  "site",
   "database",
   "auth",
   "dev",

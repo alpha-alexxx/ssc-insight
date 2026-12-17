@@ -202,7 +202,7 @@ function Marked({ text, marks }: { text: string; marks: number[] }) {
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="flex h-5 min-w-5 items-center justify-center rounded-md px-1 font-sans text-[11px] text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">
+    <kbd className="flex h-5 min-w-5 items-center justify-center rounded-md px-1 font-sans text-xs text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">
       {children}
     </kbd>
   );
@@ -301,7 +301,7 @@ function PaletteRow({
       {heading && (
         <div
           role="presentation"
-          className="px-3 pb-1 pt-2.5 text-[11.5px] font-medium text-muted-foreground first:pt-1"
+          className="px-3 pb-1 pt-2.5 text-xs font-medium text-muted-foreground first:pt-1"
         >
           {heading}
         </div>
@@ -973,7 +973,7 @@ export function CommandPalette({
               </div>
             </div>
 
-            <div className="flex h-9.25 shrink-0 items-center gap-4 border-t border-border px-4 text-[11.5px] text-muted-foreground">
+            <div className="flex h-9.25 shrink-0 items-center gap-4 border-t border-border px-4 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5">
                 <Kbd>↑</Kbd>
                 <Kbd>↓</Kbd>

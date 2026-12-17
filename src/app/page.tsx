@@ -17,11 +17,35 @@ export const dynamic = "force-dynamic";
 const title = "Orbit Zone — Your life, in focus";
 const description =
   "Plan your day, track mock scores and keep a private journal in one workspace. Explore Orbit Zone with a free interactive demo.";
+const previewAlt =
+  "Orbit Zone — plan your day, track progress and reflect in one private workspace.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
-  openGraph: { title, description, type: "website" },
+  alternates: { canonical: "/" },
+  openGraph: {
+    title,
+    description,
+    type: "website",
+    siteName: "Orbit Zone",
+    locale: "en_IN",
+    url: "/",
+    images: [
+      {
+        url: "/orbit-zone/social-share.png",
+        width: 1200,
+        height: 630,
+        alt: previewAlt,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: [{ url: "/orbit-zone/social-share.png", alt: previewAlt }],
+  },
 };
 
 export const viewport: Viewport = { viewportFit: "cover" };

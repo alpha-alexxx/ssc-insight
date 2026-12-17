@@ -112,7 +112,7 @@ function NowPill({ show }: { show: boolean }) {
   if (!show) return null;
   return (
     <span
-      className="inline-flex items-center rounded-full bg-destructive px-1.5 py-0.5 text-[11px] font-semibold tabular-nums leading-none text-white"
+      className="inline-flex items-center rounded-full bg-destructive px-1.5 py-0.5 text-xs font-semibold tabular-nums leading-none text-white"
       aria-label={`Current time ${istTimeLabel(now)}`}
     >
       {istTimeLabel(now)}
@@ -163,7 +163,7 @@ function WeekColumn({
       <span className="flex flex-col items-center gap-1 border-b border-border px-1.5 py-2">
         <span
           className={cn(
-            "text-[11px] font-semibold uppercase tracking-[0.08em]",
+            "text-xs font-semibold uppercase tracking-[0.08em]",
             isToday ? "text-primary" : "text-muted-foreground",
           )}
         >
@@ -193,7 +193,7 @@ function WeekColumn({
           <WeekBlock key={entry.id} entry={entry} />
         ))}
         {entries.length > MAX_BLOCKS && (
-          <span className="px-1 text-[11px] text-muted-foreground">
+          <span className="px-1 text-xs text-muted-foreground">
             +{entries.length - MAX_BLOCKS} more
           </span>
         )}
@@ -240,7 +240,7 @@ function WeekRow({
       <span className="flex w-11 shrink-0 flex-col items-center gap-0.5">
         <span
           className={cn(
-            "text-[11px] font-semibold uppercase tracking-[0.08em]",
+            "text-xs font-semibold uppercase tracking-[0.08em]",
             isToday ? "text-primary" : "text-muted-foreground",
           )}
         >
@@ -264,7 +264,7 @@ function WeekRow({
               <WeekBlock key={entry.id} entry={entry} />
             ))}
             {entries.length > 2 && (
-              <span className="px-1.5 text-[11px] text-muted-foreground">
+              <span className="px-1.5 text-xs text-muted-foreground">
                 +{entries.length - 2} more
               </span>
             )}
@@ -294,7 +294,7 @@ function WeekBlock({ entry }: { entry: CalendarEntry }) {
     return (
       <span
         className={cn(
-          "block overflow-hidden rounded-[6px] py-1 pl-1.5 pr-1 text-[11px] leading-tight",
+          "block overflow-hidden rounded-[6px] py-1 pl-1.5 pr-1 text-xs leading-tight",
           planRowClass(entry.task),
         )}
       >
@@ -314,7 +314,7 @@ function WeekBlock({ entry }: { entry: CalendarEntry }) {
     return (
       <span
         className={cn(
-          "block overflow-hidden rounded-[6px] border-l-2 border-dashed py-1 pl-1.5 pr-1 text-[11px] leading-tight",
+          "block overflow-hidden rounded-[6px] border-l-2 border-dashed py-1 pl-1.5 pr-1 text-xs leading-tight",
           planItemRowClass(entry.item),
         )}
       >
@@ -337,7 +337,7 @@ function WeekBlock({ entry }: { entry: CalendarEntry }) {
     );
   if (entry.kind === "revision")
     return (
-      <span className="block truncate rounded-[6px] border-l-2 border-l-border bg-muted/60 py-1 pl-1.5 pr-1 text-[11px] leading-tight text-muted-foreground">
+      <span className="block truncate rounded-[6px] border-l-2 border-l-border bg-muted/60 py-1 pl-1.5 pr-1 text-xs leading-tight text-muted-foreground">
         Revision · {entry.label}
       </span>
     );
@@ -345,7 +345,7 @@ function WeekBlock({ entry }: { entry: CalendarEntry }) {
     return (
       <span
         className={cn(
-          "flex items-center gap-1.5 rounded-[6px] bg-background px-1.5 py-1 text-[11px] leading-tight shadow-[inset_0_0_0_1px_var(--border)]",
+          "flex items-center gap-1.5 rounded-[6px] bg-background px-1.5 py-1 text-xs leading-tight shadow-[inset_0_0_0_1px_var(--border)]",
           entry.status === "completed" ? "text-muted-foreground line-through" : "text-foreground",
         )}
       >
@@ -354,7 +354,7 @@ function WeekBlock({ entry }: { entry: CalendarEntry }) {
       </span>
     );
   return (
-    <span className="flex items-center gap-1 rounded-[6px] border-l-2 border-l-foreground/60 bg-muted px-1.5 py-1 text-[11px] leading-tight text-foreground">
+    <span className="flex items-center gap-1 rounded-[6px] border-l-2 border-l-foreground/60 bg-muted px-1.5 py-1 text-xs leading-tight text-foreground">
       <span className="truncate">{entry.attempt.name}</span>
       <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">{entry.scorePct}%</span>
     </span>

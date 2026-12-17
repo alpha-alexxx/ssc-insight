@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/roboto/index.css";
+import "@fontsource-variable/roboto-mono/index.css";
 import "@fontsource/poppins/400.css";
 import "@fontsource/poppins/500.css";
 import "@fontsource/poppins/600.css";
@@ -12,13 +13,19 @@ import { Toaster } from "@/components/toast-stack";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { siteOrigin } from "@/lib/site-metadata";
 
 export const metadata: Metadata = {
+  metadataBase: siteOrigin(),
   title: {
     default: "SSC Insight · Mock tracker",
     template: "%s · SSC Insight",
   },
   description: "A clear view of your SSC CGL Tier 2 preparation.",
+  applicationName: "Orbit Zone",
+  icons: {
+    icon: "/orbit-zone/symbol-ink.svg",
+  },
 };
 
 /**

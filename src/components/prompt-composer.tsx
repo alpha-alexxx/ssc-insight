@@ -324,7 +324,7 @@ export function PromptComposer({
       {...props}
     >
       <Fold show={Boolean(disabled && disabledReason)} reduced={reduced}>
-        <div className="border-b border-border px-4 py-2 text-[11.5px] text-muted-foreground sm:text-[12px]">
+        <div className="border-b border-border px-4 py-2 text-xs text-muted-foreground sm:text-[12px]">
           {disabledReason}
         </div>
       </Fold>
@@ -511,7 +511,7 @@ export function PromptComposer({
                 }}
               >
                 <span
-                  className={`flex min-w-0 items-baseline overflow-hidden whitespace-nowrap font-mono text-[11px] tabular-nums transition-colors duration-300 ${
+                  className={`flex min-w-0 items-baseline overflow-hidden whitespace-nowrap font-mono text-xs tabular-nums transition-colors duration-300 ${
                     text.length > maxLength ? "text-red-500" : "text-muted-foreground"
                   }`}
                 >

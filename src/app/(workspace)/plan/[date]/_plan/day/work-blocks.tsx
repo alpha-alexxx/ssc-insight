@@ -267,7 +267,7 @@ export function TodoBlock({
           />
           <Link
             href="/my-tasks"
-            className="inline-flex min-h-9 items-center rounded-full px-2.5 text-[11px] font-medium text-primary underline-offset-4 hover:underline sm:min-h-7"
+            className="inline-flex min-h-9 items-center rounded-full px-2.5 text-xs font-medium text-primary underline-offset-4 hover:underline sm:min-h-7"
           >
             Open My Tasks
           </Link>
@@ -298,7 +298,7 @@ export function TodoBlock({
         </Button>
       </form>
       {addError ? (
-        <p role="alert" className="px-2 pb-2 text-[11px] text-destructive">
+        <p role="alert" className="px-2 pb-2 text-xs text-destructive">
           {addError}
         </p>
       ) : null}
@@ -347,7 +347,7 @@ function BlockFrame({
     <section className="min-w-0" aria-label={title}>
       <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h3 className="font-serif text-[1.0625rem] leading-tight text-foreground">{title}</h3>
-        <span className="inline-flex items-center gap-1.5 text-[11px] tabular-nums text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
           {count}
           {done ? <Icon name="success" size={13} className="text-success" /> : null}
         </span>

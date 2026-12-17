@@ -35,6 +35,36 @@ passed. The updated Ask contracts passed. The full suite remained at 1,039 of
 1,050 passing; its 11 failures are the unrelated existing route, token, MCP and
 shared tool-composer contracts.
 
+## Product-wide UI quality pass — 17 December 2026
+
+The approved plan was implemented through shared tokens and primitives, with a
+synthetic browser board at `output/design-review/index.html`
+(`npm run preview:design`, `npm run verify:design`). Chromium covered all six
+palettes in light and dark modes, the Flat/Subtle/Expressive appearance
+controls, 320/390/768/1440 widths, keyboard focus, 12px readable text,
+single-line button labels, eased same-hue gradients, tinted elevation,
+multi-line highlight bleed, gutter-painted quotation marks, tabular slashed
+zeros, isolated overlay fades, `100svh` shells and zero document-level
+horizontal overflow. Captures are in `output/design-review/`.
+
+The cloud viewer tests opened the dialog, toggled guides by keyboard, zoomed
+the image plane, confirmed the guide strokes followed it, closed and reopened
+with guides off, and checked the 320px toolbar fit. A fixed-header route demo
+exercised forward, back and unknown-history fade motion on phones, verified no
+route animation on desktop and reduced motion, and confirmed the live header
+did not move. The motion governor uses injected frame histories to prove the
+24fps floor, quality reduction and static fallback; a local landing run held
+an average and p95 frame interval near 16.7ms at 390×844 (DPR 2) and 1440×900
+(DPR 1).
+
+The production landing emitted its canonical URL, 1200×630 Open Graph/Twitter
+share image and dimensions from the configured site origin. Sign-in,
+registration and password recovery showed no horizontal overflow or readable
+text below 12px at 320, 390 and 1440 widths. Workspace metadata is `noindex`
+and carries no preview image. Physical phones, Firefox and Safari View
+Transitions remain manual checks; the unsupported-browser path is ordinary
+navigation.
+
 ## Ask study workspace — 16 December 2026
 
 The approved refinement gives the tracker-backed conversation more reading

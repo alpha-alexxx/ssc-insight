@@ -110,3 +110,11 @@
 
 - [x] Move environment reporting into Next development and build lifecycle hooks.
 - [x] Remove the standalone env script and npm pre-hooks without adding a start check.
+
+## Product-wide UI quality pass
+
+- [x] Add shared color, gradient, typography, focus, highlight, quote, fade and viewport rules.
+- [x] Add image-viewer alignment guides and complete public metadata with a share image.
+- [x] Add phone route transitions, the motion governor and deadline urgency wording.
+- [x] Remove horizontal overflow and raise readable small text across shared surfaces.
+- [x] Build browser review evidence, update design contracts and run project checks.

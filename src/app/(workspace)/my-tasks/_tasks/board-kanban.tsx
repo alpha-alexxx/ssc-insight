@@ -12,6 +12,8 @@ import { DropdownMenu } from "@/components/dropdown-menu";
 import { PlainIcon } from "@/components/icon";
 import { ProgressRule, statusOf } from "@/components/shared/plan/plan-shared";
 import { addIsoDays, linkHost, safeHttpUrlCore } from "@/lib/plan/view-model";
+import { describeDeadline } from "@/lib/deadline-descriptor";
+import { cn } from "@/lib/utils";
 import { shortDate } from "@/lib/format";
 import { groupColor } from "@/components/shared/tasks/group-color";
 import { toast } from "@/components/toast-stack";
@@ -93,6 +95,7 @@ export function BoardKanban({
         const color = name ? groupColor(name) : undefined;
         const host = task.url && safeHttpUrlCore(task.url) ? linkHost(task.url) : null;
         const subtasksDone = task.subtasks.filter((s) => s.completed).length;
+        const deadline = done ? null : describeDeadline(task.dueDate, today);
         const dueLabel = !task.dueDate
           ? null
           : task.dueDate === today && !done
@@ -149,7 +152,7 @@ export function BoardKanban({
                   className="inline-flex max-w-32 items-center gap-1 truncate rounded-full bg-card px-1.5 py-0.5 shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent hover:text-primary"
                 >
                   <span
-                    className="flex size-3.5 shrink-0 items-center justify-center rounded-[3px] bg-muted text-[8px] font-semibold uppercase"
+                    className="flex size-5 shrink-0 items-center justify-center rounded-[4px] bg-muted text-xs font-semibold uppercase"
                     aria-hidden="true"
                   >
                     {host.replace(/^www\./, "").charAt(0)}
@@ -173,23 +176,31 @@ export function BoardKanban({
           ),
           meta: (
             <>
-              {dueLabel && (
+              {deadline ? (
+                <span
+                  className={cn(
+                    "font-medium tabular-nums",
+                    deadline.tone === "warning"
+                      ? "text-warning"
+                      : deadline.tone === "primary"
+                        ? "text-primary"
+                        : "text-muted-foreground",
+                  )}
+                >
+                  {deadline.label}
+                  {deadline.days < 0 && task.dueDate ? ` · ${shortDate(task.dueDate)}` : ""}
+                </span>
+              ) : dueLabel ? (
                 <span
                   className={
-                    display === "overdue"
-                      ? "font-medium text-destructive"
-                      : dueLabel === "Today" || dueLabel === "Tomorrow"
-                        ? "font-medium text-primary"
-                        : undefined
+                    dueLabel === "Today" || dueLabel === "Tomorrow"
+                      ? "font-medium text-primary"
+                      : undefined
                   }
                 >
-                  {display === "overdue"
-                    ? `Overdue · ${shortDate(task.dueDate ?? today)}`
-                    : done && task.dueDate
-                      ? `Was due ${dueLabel}`
-                      : dueLabel}
+                  {done && task.dueDate ? `Was due ${dueLabel}` : dueLabel}
                 </span>
-              )}
+              ) : null}
               <span
                 className={cnPriority(task.priority, done)}
                 title={`Priority: ${task.priority}`}
@@ -369,7 +380,7 @@ export function BoardKanban({
         </div>
       )}
       {total > loaded && (
-        <p className="mt-2 text-center text-[11px] text-muted-foreground">
+        <p className="mt-2 text-center text-xs text-muted-foreground">
           {total - loaded} more beyond the loaded pages
         </p>
       )}

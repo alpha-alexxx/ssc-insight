@@ -383,3 +383,22 @@ test("devBypassActive is explicit-true outside production only", () => {
 test("the AI_THINKING list matches the AI config parser", () => {
   assert.deepEqual([...AI_THINKING_LEVELS], [...AI_THINKING_VALUES]);
 });
+
+test("SITE_URL accepts only an absolute web origin", () => {
+  assert.equal(
+    validateEnv(envWith({ SITE_URL: "https://orbit.example" })).vars.find(
+      (v) => v.name === "SITE_URL",
+    )?.status,
+    "ok",
+  );
+  assert.equal(
+    validateEnv(envWith({ SITE_URL: "mailto:hello@orbit.example" })).vars.find(
+      (v) => v.name === "SITE_URL",
+    )?.status,
+    "invalid",
+  );
+  assert.equal(
+    validateEnv(envWith({ SITE_URL: "/relative" })).vars.find((v) => v.name === "SITE_URL")?.status,
+    "invalid",
+  );
+});

@@ -299,7 +299,7 @@ export function TrashView() {
                 {row.title}
               </button>
 
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] leading-tight text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-tight text-muted-foreground">
                 <Badge size="sm" tone="neutral">
                   {TRASH_KIND_META[row.kind].label}
                 </Badge>
@@ -309,14 +309,14 @@ export function TrashView() {
                 ) : null}
 
                 {row.context ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground/90">
+                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground/90">
                     <span aria-hidden="true" className="size-1 rounded-full bg-border" />
                     {row.kind === "task" ? "Due" : "Mock date"} {shortDate(row.context)}
                   </span>
                 ) : null}
 
                 {row.kind === "group" && (row.affected ?? 0) > 0 ? (
-                  <span className="inline-flex items-center rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-medium text-accent-foreground">
+                  <span className="inline-flex items-center rounded-md bg-accent px-1.5 py-0.5 text-xs font-medium text-accent-foreground">
                     {row.affected} task{row.affected === 1 ? "" : "s"}
                   </span>
                 ) : null}
@@ -351,7 +351,7 @@ export function TrashView() {
           return (
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11.5px] font-medium tabular-nums",
+                "inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium tabular-nums",
                 expiringSoon
                   ? "bg-warning/15 font-semibold text-warning"
                   : "bg-muted/70 text-muted-foreground",
@@ -454,7 +454,7 @@ export function TrashView() {
           hasActiveFilters={hasActiveFilters}
           onReset={resetFilters}
         />
-        <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           Records purge automatically after{" "}
           <span className="font-semibold text-foreground">{retentionDays} days</span>.
         </p>
@@ -490,7 +490,7 @@ export function TrashView() {
         <TrashPanel
           title="Deleted records"
           badge={
-            <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
+            <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-primary">
               {data.total}
             </span>
           }
@@ -554,7 +554,7 @@ export function TrashView() {
         <TrashPanel
           title="Deleted records"
           badge={
-            <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+            <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
               0
             </span>
           }
@@ -643,7 +643,7 @@ export function TrashView() {
                           ? singleConfirmItem.title
                           : `${confirm.items.length} selected record${confirm.items.length === 1 ? "" : "s"}`}
                     </span>
-                    <span className="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground">
+                    <span className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">
                       {confirm.mode === "empty"
                         ? "Mocks, tasks, custom exams, and groups"
                         : singleConfirmItem
@@ -652,7 +652,7 @@ export function TrashView() {
                     </span>
                   </div>
 
-                  <span className="shrink-0 rounded-md bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-tight text-warning">
+                  <span className="shrink-0 rounded-md bg-warning/15 px-1.5 py-0.5 text-xs font-semibold tracking-tight text-warning">
                     Irreversible
                   </span>
                 </div>
@@ -661,7 +661,7 @@ export function TrashView() {
                 {confirm.mode === "purge" && confirm.ungrouped > 0 && (
                   <>
                     <div className="h-px w-full bg-border/70" aria-hidden="true" />
-                    <div className="flex items-center gap-2 bg-warning/10 px-2.5 py-2 text-[11px] font-medium text-warning">
+                    <div className="flex items-center gap-2 bg-warning/10 px-2.5 py-2 text-xs font-medium text-warning">
                       <PlainIcon name="layers" size={14} tone="current" />
                       <span className="min-w-0 flex-1">
                         {confirm.ungrouped} live task
@@ -674,7 +674,7 @@ export function TrashView() {
 
                 {/* Hairline divider + permanent reassurance strip */}
                 <div className="h-px w-full bg-border/70" aria-hidden="true" />
-                <div className="flex items-center gap-2 bg-background/50 px-2.5 py-2 text-[11px] text-muted-foreground">
+                <div className="flex items-center gap-2 bg-background/50 px-2.5 py-2 text-xs text-muted-foreground">
                   <PlainIcon name="clock" size={14} tone="muted" />
                   <span className="truncate">This action is immediate and cannot be undone.</span>
                 </div>

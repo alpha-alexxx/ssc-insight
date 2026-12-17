@@ -15,8 +15,7 @@ import { cn } from "@/lib/utils";
  */
 
 /** Small-caps eyebrow label, shared by every section head. */
-export const EYEBROW =
-  "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground";
+export const EYEBROW = "text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground";
 
 export function Section({
   id,
@@ -40,7 +39,7 @@ export function Section({
           <div className="grid gap-4 pt-2 sm:grid-cols-[2.75rem_minmax(0,1fr)] sm:gap-8">
             <p
               aria-hidden="true"
-              className="hidden pt-1 text-[11px] font-semibold tabular-nums tracking-[0.14em] text-primary sm:block"
+              className="hidden pt-1 text-xs font-semibold tabular-nums tracking-[0.14em] text-primary sm:block"
             >
               {number}
             </p>

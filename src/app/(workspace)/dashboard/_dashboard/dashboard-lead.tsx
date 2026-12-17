@@ -71,7 +71,7 @@ export function DashboardLead({
         {/* Position row: the dateline is the only live region here. */}
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <p
-            className="min-w-0 text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground"
+            className="min-w-0 text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground"
             aria-live="polite"
           >
             {day ? (
@@ -115,7 +115,7 @@ export function DashboardLead({
               >
                 {isoWeekdayShort(date)}, {longDate(date)}
                 {isToday && (
-                  <span className="rounded-full bg-primary px-1.5 py-px font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-primary-foreground">
+                  <span className="rounded-full bg-primary px-1.5 py-px font-sans text-xs font-semibold uppercase tracking-[0.08em] text-primary-foreground">
                     Today
                   </span>
                 )}
@@ -146,7 +146,7 @@ export function DashboardLead({
                 <button
                   type="button"
                   onClick={onReset}
-                  className="text-[11px] font-medium text-primary underline decoration-primary/40 underline-offset-[3px] transition-colors hover:decoration-primary motion-reduce:transition-none"
+                  className="text-xs font-medium text-primary underline decoration-primary/40 underline-offset-[3px] transition-colors hover:decoration-primary motion-reduce:transition-none"
                 >
                   Back to today
                 </button>
@@ -305,7 +305,7 @@ function Reading({
             style={{ width: `${Math.round((pct ?? 0) * 100)}%` }}
           />
         </span>
-        <p className="mt-1.5 truncate text-[11px] leading-relaxed text-muted-foreground">{hint}</p>
+        <p className="mt-1.5 truncate text-xs leading-relaxed text-muted-foreground">{hint}</p>
       </div>
       {ring && <span className="shrink-0 self-center">{ring}</span>}
     </div>

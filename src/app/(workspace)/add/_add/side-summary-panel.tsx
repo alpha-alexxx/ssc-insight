@@ -76,7 +76,7 @@ function MiniStat({ label, value, sub }: { label: string; value: string; sub?: s
       <dd className="mt-0.5 text-lg font-semibold tabular-nums leading-tight text-foreground">
         {value}
       </dd>
-      {sub && <p className="text-[11px] text-muted-foreground">{sub}</p>}
+      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
     </div>
   );
 }
@@ -108,12 +108,12 @@ function SubjectMini({
           {formatScore(score)}{" "}
           <span className="font-normal text-muted-foreground">/ {maxScore}</span>
         </p>
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {subject.correct}c · {subject.incorrect}i ·{" "}
           {subject.questions - subject.correct - subject.incorrect}u
         </p>
       </div>
-      {qualifying && <span className="shrink-0 text-[10px] text-muted-foreground">sep.</span>}
+      {qualifying && <span className="shrink-0 text-xs text-muted-foreground">sep.</span>}
     </div>
   );
 }
@@ -278,7 +278,7 @@ export function SideSummaryPanel({
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
           aria-expanded={open}
-          className="fixed bottom-5 right-5 z-30 flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground shadow-[0_0_0_1px_var(--border),0_4px_16px_-4px_rgba(0,0,0,0.25)] transition-transform active:scale-[0.97]"
+          className="tone-surface fixed right-5 bottom-5 z-30 flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground shadow-[0_0_0_1px_var(--border),0_4px_16px_-4px_color-mix(in_oklch,var(--shadow-tint)_32%,transparent)] transition-transform active:scale-[0.97]"
         >
           <PlainIcon name="list" size={16} />
           Summary

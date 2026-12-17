@@ -760,7 +760,7 @@ export function AskView({
       >
         <span
           id="todo-window-label"
-          className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
+          className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
         >
           <Icon name="calendar" size={12} />
           Todo window
@@ -857,7 +857,7 @@ export function AskView({
     // remaining dynamic viewport, including when the keyboard resizes it.
     <div
       data-ask-frame
-      className="-my-4 flex h-[calc(100dvh-var(--app-header-h))] min-h-0 min-w-0 flex-col gap-2 overflow-hidden pt-3 md:-my-5 md:pt-4"
+      className="-my-4 flex h-[calc(100svh-var(--app-header-h))] min-h-0 min-w-0 flex-col gap-2 overflow-hidden pt-3 md:-my-5 md:pt-4"
     >
       {/* ── header ───────────────────────────────────────── */}
       <PageHeader
@@ -1170,7 +1170,7 @@ export function AskView({
         title="Conversation history"
       >
         <div
-          className={cn("flex min-h-0 flex-col overflow-hidden", isMobile ? "h-[70dvh]" : "h-full")}
+          className={cn("flex min-h-0 flex-col overflow-hidden", isMobile ? "h-[70svh]" : "h-full")}
         >
           {historyPanel}
         </div>

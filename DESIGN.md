@@ -36,7 +36,7 @@ Level 3 · COMPONENT   decisions: control heights, cell padding, sidebar rows,
 | Radius  | `--radius-none/xs/sm/md/lg/xl/2xl/full` = 0 / 2 / 4 / 6 / 8 / 12 / 16px / pill                                                                                                                            |
 | Z-index | `--z-base/raised/sticky/header/overlay/modal/toast/tooltip` = 0/10/20/30/40/50/60/70 — use these, never magic numbers                                                                                     |
 | Opacity | `--opacity-faint/muted/strong` = 0.4 / 0.6 / 0.85                                                                                                                                                         |
-| Motion  | `--dur-quick/enter/exit/view` = 140/180/160/200ms; `--ease-out-soft` = cubic-bezier(.22,1,.36,1); `--ease-in-out-soft`; `--ease-spring`                                                                   |
+| Motion  | `--dur-quick/enter/exit/view` = 140/180/160/200ms; `--ease-out-soft` = cubic-bezier(.22,1,.36,1); `--ease-in-out-soft`; `--ease-spring`; active UI motion holds a 24fps floor or settles static           |
 | Gutters | `--gutter` 1rem→1.5rem, `--gutter-lg` 1.5rem→2rem (≥768px step)                                                                                                                                           |
 | Spacing | Tailwind v4 derives its whole scale from `--spacing` (0.25rem = 4px). Layout rhythm uses the 8px steps (gap-2/4/6); repeated component spacing is named in Level 3 so density is adjustable in one place. |
 
@@ -52,7 +52,7 @@ Level 3 · COMPONENT   decisions: control heights, cell padding, sidebar rows,
 | Sidebar   | `--sidebar-rule-w/color` · `--sidebar-row-h` 32px · `-lg` 36px · `--sidebar-header-pad-y` 8px                                        |
 | Chrome    | `--app-header-h` 48px (was 56 — density pass) · `--day-nav-size` 32px                                                                |
 | Focus     | `--focus-ring: var(--ring)` (→ `var(--primary)`) · `--focus-keyline: var(--background)` · `--focus-ring-width` 2px                   |
-| Elevation | `--elev-pop`, `--landing-lift` — theme-aware through `color-mix(in oklab, var(--foreground) …%)`, no fixed rgba                      |
+| Elevation | `--elev-pop`, `--landing-lift`, local `--shadow-tint` — OKLCH hue-tinted per surface family, no fixed rgba                           |
 
 **Phone breakpoint (max-width 639px, supersedes all):** control heights rise
 to the 44px touch floor (`--control-height(-sm): var(--tap-min)`, `-lg`: 48px)
@@ -173,6 +173,13 @@ working scale in use is page title 26–30px (workspace page titles run
 `text-lg` after the density pass), panel title 15–16px, figure 24–26px
 (18px in the preview readings), body 13–14px, meta 11–12px.
 
+Readable product copy now has a 12px floor, including dense captions, board
+initials and chart labels. Roboto carries those small roles at weight 500 with
+16px leading. Scaled synthetic illustrations remain exempt. Technical text
+uses the bundled Roboto Mono variable face with `slashed-zero` enabled.
+Unsupported browsers use the platform monospace fallback with the same
+`zero` feature request.
+
 ---
 
 ## 6. Token discipline (the gate)
@@ -214,6 +221,7 @@ Filled in per layer as migration proceeds. Format: `component | source
 | Storage folders               | Custom layered SVG and DropdownMenu         | `src/components/shared/files/folder-section.tsx`                                                                                     | Four across when space permits. Recursive counts and sizes, drag targets and touch actions.                                                                                                                                                                      |
 | Storage recent files          | Shared CloudFileManager                     | `src/app/(workspace)/storage/_storage/storage-recent.tsx`                                                                            | Up to five square cards with type icons, compact filenames, previews and menus. Folders and recent files collapse on phones.                                                                                                                                     |
 | Storage listing               | SegmentedControl, SearchInput and FilterBar | `src/app/(workspace)/storage/_storage/storage-toolbar.tsx`                                                                           | Search first on phones. The shared manager owns list and grid selection, file operations and pagination.                                                                                                                                                         |
+| Cloud image viewer            | Shared custom overlay                       | `src/components/image-viewer.tsx`                                                                                                    | Optional center and rule-of-thirds guides, `G` shortcut, dual contrast strokes, `aria-pressed`; guides reset on close and follow zoom and pan.                                                                                                                   |
 
 Icons: **one facade** (`src/components/icon.tsx`) over `@animateicons/react`
 — the only icon source in the app (`lucide-react` was removed; ADR-005).
@@ -221,7 +229,30 @@ Check shared controls in the app with keyboard input, phone widths, and light an
 
 ---
 
-## 8. Motion policy
+## 8. Shared visual treatment
+
+- Color ramps derive their tints, hovers and gradients from each family’s base
+  OKLCH hue. Status families, syntax colors, chart subjects and neutral
+  surfaces keep their own hue identities.
+- Tonal gradients keep straight-line geometry and use eased OKLCH stops: color
+  advances by quarters while position advances on a cubic ease-in-out curve.
+  Flat appearance clears these inherited images.
+- Colored surfaces expose `--shadow-tint: var(--primary)` so elevation stays
+  in the local hue family. Neutral surfaces use foreground ink.
+- Keyboard focus uses the shared 2px ring and keyline. An interactive control
+  that suppresses the native outline must apply the shared `focus-ring`
+  treatment.
+- Inline highlights use cloned box decoration with a small padding bleed and a
+  matching negative inline margin, so the fill projects past multi-line text
+  without changing its spacing.
+- Blockquotes paint a decorative quotation glyph in a reserved gutter. The
+  glyph is outside the text flow and never appears in copied or assistive text.
+- Overlapping layers fade through an isolated parent group. Dialogs, sheets
+  and route snapshots use `fade-group`; children keep their own opacity.
+- Phone shells use `100svh` with safe-area insets. Ordinary pages keep a
+  minimum height; immersive pages and overlays use bounded `svh` heights.
+
+## 9. Motion policy
 
 - Subtle only: 140–200ms via the house tokens `--dur-quick/enter/exit/view`.
 - Respect `prefers-reduced-motion`: `MotionConfig reducedMotion="user"` wraps the
@@ -229,6 +260,15 @@ Check shared controls in the app with keyboard input, phone widths, and light an
   forces `animation/opacity/translate/transition: none/1/none/none !important`.
 - Do not animate layout-critical content in a way that delays interaction.
 - Animated icons (`@animateicons/react`) are Motion-based and inherit the `MotionConfig`.
+- Phone route changes animate page snapshots as one group inside
+  `PageTransition`. Forward and explicit in-app back move 12px over a 160ms
+  exit and 200ms enter. Unknown browser history uses a group fade. Persistent
+  headers, sidebars and corner controls stay outside the snapshot; desktop
+  and reduced motion navigate without route animation.
+- Continuous JavaScript, canvas and WebGL motion runs through the shared
+  motion governor. It treats 41.7ms as the 24fps frame budget, ignores paused
+  and offscreen time, lowers resolution after twelve slow frames and settles
+  decorative motion static after one further slow window.
 
 ## Journal surface
 

@@ -1161,7 +1161,7 @@ export function Combobox(props: ComboboxProps) {
           key="#selected"
           data-row="#selected"
           role="presentation"
-          className="px-2 pb-1 pt-1 text-[11.5px] font-medium text-muted-foreground"
+          className="px-2 pb-1 pt-1 text-xs font-medium text-muted-foreground"
         >
           Selected
         </div>,
@@ -1172,7 +1172,7 @@ export function Combobox(props: ComboboxProps) {
           key={`#${o.group}`}
           data-row={`#${o.group}`}
           role="presentation"
-          className="px-2 pb-1 pt-2.5 text-[11.5px] font-medium text-muted-foreground first:pt-1"
+          className="px-2 pb-1 pt-2.5 text-xs font-medium text-muted-foreground first:pt-1"
         >
           {o.group}
         </div>,

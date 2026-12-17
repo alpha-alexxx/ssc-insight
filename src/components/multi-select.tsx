@@ -246,7 +246,7 @@ export function MultiSelect({
             }}
           >
             <span className="min-w-0 overflow-hidden">
-              <span className="block rounded-full bg-muted px-1.5 text-[11.5px] font-medium tabular-nums text-muted-foreground">
+              <span className="block rounded-full bg-muted px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
                 +<NumberRoll value={Math.max(1, extra)} />
               </span>
             </span>
@@ -276,7 +276,7 @@ export function MultiSelect({
           <div
             ref={surface}
             onKeyDown={onKeyDown}
-            className="fixed left-0 top-0 z-[55] flex max-h-[min(360px,70dvh)] flex-col overflow-hidden rounded-[16px] bg-popover text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
+            className="fixed left-0 top-0 z-[55] flex max-h-[min(360px,70svh)] flex-col overflow-hidden rounded-[16px] bg-popover text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
             style={{
               ...vars,
               width,

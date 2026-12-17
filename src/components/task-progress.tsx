@@ -282,7 +282,7 @@ export function TaskProgress({
         {elapsed !== undefined && (
           <span
             aria-hidden="true"
-            className="shrink-0 font-mono text-[11.5px] tabular-nums text-muted-foreground"
+            className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground"
           >
             <Elapsed ms={elapsed} reduced={reduced} />
           </span>
@@ -313,7 +313,7 @@ export function TaskProgress({
         })}
       </div>
 
-      <div aria-hidden="true" className="mt-2 flex gap-1 text-[11.5px]">
+      <div aria-hidden="true" className="mt-2 flex gap-1 text-xs">
         {phases.map((p, i) => (
           <span
             key={p}

@@ -5,7 +5,7 @@ export default function AskLoading() {
   return (
     <div
       aria-busy="true"
-      className="-my-4 flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col gap-2 pt-3 md:-my-5 md:pt-4"
+      className="-my-4 flex h-[calc(100svh-3.5rem)] min-h-0 flex-col gap-2 pt-3 md:-my-5 md:pt-4"
     >
       <span role="status" className="sr-only">
         Loading AI workspace

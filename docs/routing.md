@@ -71,12 +71,19 @@ public home link. Password recovery keeps the `?email=` hand-off.
 ## Metadata
 
 - Root `layout.tsx` owns the template: `{ default: "SSC Insight · Mock tracker", template: "%s · SSC Insight" }`.
+- Root metadata resolves one canonical web origin from optional `SITE_URL`,
+  then Vercel's production/deployment host, then localhost. The landing owns
+  its canonical URL and complete Open Graph/Twitter card, using the bundled
+  1200×630 Orbit Zone share image. Auth pages retain page-specific titles and
+  descriptions without a workspace preview.
 - Workspace titles compose with the root template ("Dashboard · SSC Insight").
   The three authentication pages use absolute Orbit Zone titles. The active
   page or form step owns its single `h1`.
 - `/s/[token]` is the only dynamic-title page (`generateMetadata`, resolves the
-  shared file's name) and the only page that sets `robots: { index: false, follow: false }`.
-  `/maintenance` is also `noindex`.
+  shared file's name) and keeps `robots: { index: false, follow: false }`.
+  The workspace layout also marks every signed-in route `noindex, nofollow`,
+  and `/maintenance` is `noindex`. Private routes never inherit the landing
+  preview image.
 
 ## Loading, error, and not-found
 
@@ -163,6 +170,17 @@ Compare additionally stores at most four selected IDs in its own `ids` parameter
 Skip this generic mirror on Add, Calendar, Plan, My Tasks, and Settings so it cannot remove their parameters.
 Use each feature's own URL parser there.
 `safeWorkspaceReturnTo` validates return addresses; never accept arbitrary external destinations.
+
+## Route transitions
+
+`src/components/page-transition.tsx` wraps workspace page content in React
+View Transitions. The workspace template sits inside the persistent shell, so
+headers, sidebars and dialogs stay anchored while only the routed page moves.
+Phone forward and explicit back directions use `route-forward` and
+`route-back`; links or router updates without a known history direction use
+`route-fade`. Desktop, reduced motion and browsers without View Transitions
+keep ordinary instant navigation. Auth pages retain their existing Orbit
+animation shell.
 
 Cross-route quick-add uses request/consume counters in the UI store, not user text in a query string.
 The reviewed mock handoff uses device storage with a 30-minute TTL; `/add` consumes it after the form merges it.

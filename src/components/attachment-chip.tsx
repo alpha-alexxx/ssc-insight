@@ -211,7 +211,7 @@ export function AttachmentChip({
           {name}
         </span>
         <span
-          className={`mt-0.5 flex min-w-0 items-baseline text-[11.5px] leading-4 transition-colors duration-300 ${failed ? "text-destructive" : "text-muted-foreground"}`}
+          className={`mt-0.5 flex min-w-0 items-baseline text-xs leading-4 transition-colors duration-300 ${failed ? "text-destructive" : "text-muted-foreground"}`}
         >
           <span
             aria-hidden="true"

@@ -74,7 +74,7 @@ export function PlanTaskRow({
         <button
           type="button"
           onClick={onLogAttempt}
-          className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_35%,transparent)] transition-colors hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_60%,transparent)]"
+          className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_35%,transparent)] transition-colors hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_60%,transparent)]"
         >
           Log attempt
         </button>
@@ -86,7 +86,7 @@ export function PlanTaskRow({
           rel="noopener noreferrer"
           aria-label={`Open ${task.name} in a new tab`}
           title={`Open ${task.name}`}
-          className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium text-primary shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_60%,transparent)]"
+          className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-primary shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_60%,transparent)]"
         >
           Start <PlainIcon name="arrowUpRight" size={11} />
         </a>
@@ -122,7 +122,7 @@ export function PlanTaskRow({
         >
           {task.name}
         </span>
-        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           <CategoryChip type={task.type} />
           <span className="tabular-nums">
             {task.questions} Q · {task.marks} marks

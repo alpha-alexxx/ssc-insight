@@ -292,7 +292,7 @@ export function ChatNotice({
                     aria-expanded={detailsOpen}
                     aria-controls={detailsId}
                     onClick={() => setDetailsOpen((o) => !o)}
-                    className={`cursor-pointer mt-1.5 flex items-center gap-1 rounded text-[11.5px] text-muted-foreground transition-colors hover:text-foreground ${FOCUS}`}
+                    className={`cursor-pointer mt-1.5 flex items-center gap-1 rounded text-xs text-muted-foreground transition-colors hover:text-foreground ${FOCUS}`}
                   >
                     <TextMorph>{detailsOpen ? "Hide details" : "Show details"}</TextMorph>
                     <Icon
@@ -318,7 +318,7 @@ export function ChatNotice({
                     }}
                   >
                     <div className="min-h-0 overflow-hidden">
-                      <p className="pt-1 break-all font-mono text-[11px] leading-5 text-muted-foreground">
+                      <p className="pt-1 break-all font-mono text-xs leading-5 text-muted-foreground">
                         {details}
                       </p>
                     </div>

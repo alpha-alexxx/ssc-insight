@@ -114,8 +114,8 @@ function AreaTrendChart({
           carries the two reference readings a reader looks for — where the
           last result landed and the target the dashed line draws. */}
       <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="text-[11px] text-muted-foreground">Score percentage</p>
-        <p className="text-[11px] tabular-nums text-muted-foreground">
+        <p className="text-xs text-muted-foreground">Score percentage</p>
+        <p className="text-xs tabular-nums text-muted-foreground">
           Latest{" "}
           <span className="font-medium text-foreground">
             {latest ? pct(latest.percentage) : "—"}
@@ -138,7 +138,7 @@ function AreaTrendChart({
         previousLabel="target"
         note={note}
       />
-      <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
         Percentages across {caption}
         {rows.length < points.length
           ? ` · ${points.length - rows.length} with an unreadable date left out`
@@ -227,7 +227,7 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
         {series.map((s) => (
           <span
             key={s.id}
-            className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground truncate"
+            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground truncate"
           >
             <span
               aria-hidden
@@ -285,7 +285,7 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
                     x={PAD.l - 8}
                     y={y + 3}
                     textAnchor="end"
-                    className="tabular-nums fill-muted-foreground text-[10px]"
+                    className="tabular-nums fill-muted-foreground text-xs"
                   >
                     {Math.round(value)}%
                   </text>
@@ -294,11 +294,7 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
             })}
 
             {dates.length > 1 ? (
-              <text
-                x={PAD.l}
-                y={HEIGHT - 8}
-                className="tabular-nums fill-muted-foreground text-[10px]"
-              >
+              <text x={PAD.l} y={HEIGHT - 8} className="tabular-nums fill-muted-foreground text-xs">
                 {shortDate(dates[0]!)}
               </text>
             ) : null}
@@ -307,7 +303,7 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
                 x={svgWidth - PAD.r}
                 y={HEIGHT - 8}
                 textAnchor="end"
-                className="tabular-nums fill-muted-foreground text-[10px]"
+                className="tabular-nums fill-muted-foreground text-xs"
               >
                 {shortDate(dates[dates.length - 1]!)}
               </text>
@@ -381,7 +377,7 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
               left: Math.min(Math.max(xAt(hoverDate) * scale - 88, 0), Math.max(0, width - 184)),
             }}
           >
-            <p className="tabular-nums text-[11px] text-muted-foreground">{shortDate(hoverDate)}</p>
+            <p className="tabular-nums text-xs text-muted-foreground">{shortDate(hoverDate)}</p>
             <ul className="mt-1 space-y-0.5">
               {hoverPoints.map(({ series: s, point }) => (
                 <li

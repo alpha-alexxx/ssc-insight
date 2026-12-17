@@ -132,7 +132,7 @@ export const ErrorLogView = memo(function ErrorLogView({
             </div>
           ))}
         </dl>
-        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed text-muted-foreground">
           <span>Account totals; the filters below narrow only the log.</span>
           {statsError ? (
             <>
@@ -142,7 +142,7 @@ export const ErrorLogView = memo(function ErrorLogView({
                 variant="ghost"
                 size="sm"
                 onClick={onRetryStats}
-                className="min-h-8 px-2 text-[11px] [@media(pointer:coarse)]:min-h-11"
+                className="min-h-8 px-2 text-xs [@media(pointer:coarse)]:min-h-11"
               >
                 Retry
               </Button>
@@ -285,7 +285,7 @@ export const ErrorLogView = memo(function ErrorLogView({
         />
       )}
 
-      <footer className="border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">
+      <footer className="border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
         Resolved groups are retained for 90 days. Unresolved groups remain until you resolve or
         delete them.
       </footer>

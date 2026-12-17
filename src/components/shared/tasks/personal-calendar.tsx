@@ -72,7 +72,7 @@ export function PersonalCalendar({
         </div>
       </div>
       <div
-        className="grid grid-cols-7 text-center text-[11px] text-muted-foreground"
+        className="grid grid-cols-7 text-center text-xs text-muted-foreground"
         aria-hidden="true"
       >
         {["M", "T", "W", "T", "F", "S", "S"].map((day, i) => (

@@ -220,7 +220,7 @@ export function Tabs({
                 {item.label}
                 {item.count !== undefined && (
                   <span
-                    className={`rounded-full px-1.5 text-[11px] tabular-nums transition-colors duration-200 ${on ? "bg-foreground text-background" : "bg-muted text-muted-foreground"} ${pills && !on ? "bg-background" : ""}`}
+                    className={`rounded-full px-1.5 text-xs tabular-nums transition-colors duration-200 ${on ? "bg-foreground text-background" : "bg-muted text-muted-foreground"} ${pills && !on ? "bg-background" : ""}`}
                   >
                     <NumberRoll value={item.count} />
                   </span>

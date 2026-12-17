@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PlainIcon, type IconName } from "@/components/icon";
 import { Button } from "@/components/button";
+import { Blockquote } from "@/components/blockquote";
 import { Input } from "@/components/input";
 import { Sheet } from "@/components/sheet";
 import { Slider } from "@/components/slider";
@@ -251,7 +252,7 @@ export function JournalWorkspace({
           <>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">Daily check-in</h2>
-              <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground">
+              <span className="rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
                 Optional
               </span>
             </div>
@@ -277,7 +278,7 @@ export function JournalWorkspace({
                       aria-pressed={checkin.mood === m}
                       onClick={() => patchCheck({ mood: checkin.mood === m ? null : m })}
                       className={cn(
-                        "flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border text-[10px] capitalize transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                        "flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border text-xs capitalize transition-colors focus-visible:outline-2 focus-visible:outline-ring",
                         checkin.mood === m
                           ? "border-primary bg-primary/10 text-primary"
                           : "border-transparent text-muted-foreground hover:border-border hover:bg-accent",
@@ -323,7 +324,7 @@ export function JournalWorkspace({
                 value={checkin.rating ?? 0}
                 onValueChange={(values) => patchCheck({ rating: values[0] })}
               />
-              <div className="mt-2 flex justify-between text-[10px] text-muted-foreground">
+              <div className="mt-2 flex justify-between text-xs text-muted-foreground">
                 <span>0 · Difficult</span>
                 <span>10 · Wonderful</span>
               </div>
@@ -370,7 +371,7 @@ export function JournalWorkspace({
                     key={f}
                     aria-pressed={checkin.factors.includes(f)}
                     className={cn(
-                      "min-h-8 rounded-full border px-2.5 text-[11px] pointer-coarse:min-h-11",
+                      "min-h-8 rounded-full border px-2.5 text-xs pointer-coarse:min-h-11",
                       checkin.factors.includes(f)
                         ? "border-primary/30 bg-primary/10 text-primary"
                         : "border-border text-muted-foreground hover:bg-accent",
@@ -405,9 +406,9 @@ export function JournalWorkspace({
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
               Reviewed library prompts. Your writing and answers are never sent to AI.
             </p>
-            <blockquote className="my-6 font-serif text-lg leading-relaxed">
+            <Blockquote className="my-6 font-serif text-lg leading-relaxed">
               {model.prompts[promptIndex] ?? "The prompt library could not be loaded."}
-            </blockquote>
+            </Blockquote>
             <select
               aria-label="Browse journal prompts"
               className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-card px-2 text-sm"
@@ -438,7 +439,7 @@ export function JournalWorkspace({
             </div>
             {entry.prompt && (
               <p className="mt-6 rounded-lg bg-secondary p-3 text-sm leading-relaxed">
-                <span className="mb-1 block text-[11px] text-muted-foreground">
+                <span className="mb-1 block text-xs text-muted-foreground">
                   Attached to this entry
                 </span>
                 {entry.prompt}
@@ -520,9 +521,7 @@ export function JournalWorkspace({
             aria-label="Privacy and encryption"
           >
             <PlainIcon name="lock" size={13} />
-            <span className="hidden text-[11px] @min-[780px]/journal:block">
-              Private & encrypted
-            </span>
+            <span className="hidden text-xs @min-[780px]/journal:block">Private & encrypted</span>
           </button>
           {view === "today" && (
             <>
@@ -633,7 +632,7 @@ export function JournalWorkspace({
                 <PlainIcon name="plus" size={14} />
               </Button>
               <span
-                className="ml-auto flex items-center gap-1 text-[11px] text-muted-foreground"
+                className="ml-auto flex items-center gap-1 text-xs text-muted-foreground"
                 role="status"
               >
                 <PlainIcon name="check" size={12} />
@@ -686,7 +685,7 @@ export function JournalWorkspace({
             )}
             <article
               aria-busy={loading}
-              className="min-w-0 rounded-xl border border-border bg-card shadow-[0_12px_35px_-28px_var(--foreground)]"
+              className="min-w-0 rounded-xl border border-border bg-card shadow-[0_12px_35px_-28px_var(--shadow-tint)]"
             >
               <div className="px-5 pb-5 pt-7 @min-[640px]/journal:px-10 @min-[640px]/journal:pt-9">
                 <input
@@ -698,7 +697,7 @@ export function JournalWorkspace({
                   onChange={(e) => patch({ title: e.target.value })}
                   className="w-full min-w-0 bg-transparent font-serif text-2xl font-medium leading-snug tracking-[-0.03em] placeholder:text-muted-foreground/65 focus-visible:outline-2 focus-visible:outline-ring @min-[640px]/journal:text-[28px]"
                 />
-                <div className="mt-4 flex items-center gap-2 text-[11px] text-muted-foreground">
+                <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
                   <span
                     className="size-1.5 rounded-full bg-primary"
                     style={{ backgroundColor: activeCollection?.color }}
@@ -785,7 +784,7 @@ export function JournalWorkspace({
                 </button>
               </div>
             )}
-            <footer className="mt-5 flex flex-wrap justify-between gap-3 text-[11px] text-muted-foreground">
+            <footer className="mt-5 flex flex-wrap justify-between gap-3 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5">
                 <PlainIcon name="lock" size={11} />
                 Private to your account · Never sent to AI
@@ -1056,7 +1055,7 @@ function JournalCalendar({
       </div>
       <div className="mt-4 grid grid-cols-7 gap-1 text-center">
         {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-          <span key={i} className="pb-2 text-[10px] text-muted-foreground">
+          <span key={i} className="pb-2 text-xs text-muted-foreground">
             {d}
           </span>
         ))}

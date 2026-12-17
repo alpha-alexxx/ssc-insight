@@ -272,10 +272,10 @@ export function TrackPlayer({
         />
       )}
       <div className="@container flex flex-col gap-4 px-5 py-4">
-        <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-white/75">
+        <div className="flex items-center justify-between gap-2 text-xs font-medium text-white/75">
           <TextMorph>{isPlaying ? playingLabel : pausedLabel}</TextMorph>
           {track.output && (
-            <span className="truncate font-mono text-[10.5px] text-white/65">{track.output}</span>
+            <span className="truncate font-mono text-xs text-white/65">{track.output}</span>
           )}
         </div>
 
@@ -416,7 +416,7 @@ export function TrackPlayer({
               <Wave heights={heights} played rippling={isPlaying && !scrubbing} reduced={reduced} />
             </span>
           </div>
-          <div className="mt-1 flex items-center justify-between font-mono text-[10.5px] tabular-nums text-white/65">
+          <div className="mt-1 flex items-center justify-between font-mono text-xs tabular-nums text-white/65">
             <span>{time(second)}</span>
             <span>-{time(Math.max(0, duration - second))}</span>
           </div>

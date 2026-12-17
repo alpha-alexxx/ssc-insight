@@ -228,7 +228,7 @@ export function YearHeatmap({
     const top = monthH + row * pitch;
     tip = (
       <div
-        className="cal-hm-tip text-[11px]"
+        className="cal-hm-tip text-xs"
         aria-hidden="true"
         style={{ left: Math.min(Math.max(left, 74), Math.max(74, gridW - 74)), top }}
       >
@@ -269,7 +269,7 @@ export function YearHeatmap({
             {months.map((m) => (
               <text
                 key={m.c}
-                className="cal-hm-lab text-[11px]"
+                className="cal-hm-lab text-xs"
                 x={(labelW + m.c * pitch).toFixed(2)}
                 y={10}
               >
@@ -280,7 +280,7 @@ export function YearHeatmap({
               ? [1, 3, 5].map((r) => (
                   <text
                     key={r}
-                    className="cal-hm-lab text-[11px]"
+                    className="cal-hm-lab text-xs"
                     x={0}
                     y={(monthH + r * pitch + cell / 2).toFixed(2)}
                     dominantBaseline="middle"
@@ -330,7 +330,7 @@ export function YearHeatmap({
         </div>
       </div>
       {showTotal || showLegend ? (
-        <div className="cal-hm-foot text-[11px]">
+        <div className="cal-hm-foot text-xs">
           {showTotal ? (
             <span className="cal-hm-total">
               <b>{group(total)}</b> {word} in {cols} weeks

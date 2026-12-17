@@ -25,7 +25,7 @@ const page = code(source("src/app/(workspace)/ask/page.tsx"));
 test("the root fills the viewport below the app header", () => {
   assert.match(
     view,
-    /h-\[calc\(100dvh-var\(--app-header-h\)\)\]/,
+    /h-\[calc\(100svh-var\(--app-header-h\)\)\]/,
     "the app header token is the only outer height",
   );
   assert.match(
@@ -207,7 +207,7 @@ test("the composer dock sits at the screen edge with safe-area padding", () => {
   assert.match(view, /pb-\[calc\(20px\+env\(safe-area-inset-bottom,0px\)\)\]/);
   assert.match(
     view,
-    /h-\[calc\(100dvh-var\(--app-header-h\)\)\]/,
+    /h-\[calc\(100svh-var\(--app-header-h\)\)\]/,
     "the dock shares the full-height route frame",
   );
 });

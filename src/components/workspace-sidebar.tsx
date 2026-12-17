@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ROUTE_FORWARD } from "@/components/page-transition";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -178,13 +179,14 @@ function NavItem({
       <Link
         {...triggers}
         href={item.href}
+        transitionTypes={item.view === "plans" ? [ROUTE_FORWARD] : undefined}
         aria-current={active ? "page" : undefined}
         onClick={onLinkClick}
         data-liquid-nav={item.view}
         className={cn(
           "group relative flex items-center rounded-lg outline-none transition-[color,background-color] duration-200 focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
           isSubtleRow
-            ? "h-7 w-full justify-start pl-[32px] pr-2 text-[11px]"
+            ? "h-7 w-full justify-start pl-[32px] pr-2 text-xs"
             : variant === "mobile"
               ? "h-11 w-full justify-start gap-2 px-2 text-[13px]"
               : expanded
@@ -215,7 +217,7 @@ function NavItem({
             {isTodayPlan && (
               <span
                 className={cn(
-                  "shrink-0 rounded px-1 py-px text-[10px] font-semibold tracking-tight transition-colors duration-200",
+                  "shrink-0 rounded px-1 py-px text-xs font-semibold tracking-tight transition-colors duration-200",
                   active
                     ? "bg-primary-foreground/20 text-primary-foreground"
                     : " bg-primary/10 text-primary ring-1 ring-primary/20 group-hover:bg-primary/15",
@@ -341,7 +343,7 @@ function ActiveExamLine({ expanded }: { expanded: boolean }) {
   return (
     <div
       aria-label={`Active exam: ${label}`}
-      className="flex min-w-0 items-center gap-1.5 px-1 py-0.5 text-[11px] text-muted-foreground"
+      className="flex min-w-0 items-center gap-1.5 px-1 py-0.5 text-xs text-muted-foreground"
     >
       <PlainIcon name="target" size={12} tone="primary" className="shrink-0" />
       <span className="min-w-0 truncate">{label}</span>
@@ -425,7 +427,7 @@ export function SidebarUserMenu({
             <span className="truncate text-[12px] font-semibold leading-tight text-foreground">
               {displayName}
             </span>
-            <span className="mt-0.5 truncate text-[10px] leading-tight text-muted-foreground">
+            <span className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">
               {displayEmail}
             </span>
           </span>
@@ -522,19 +524,19 @@ export function SidebarUserMenu({
                   <span className="truncate text-[12px] font-semibold leading-tight text-foreground">
                     {displayName}
                   </span>
-                  <span className="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground">
+                  <span className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">
                     {displayEmail}
                   </span>
                 </div>
 
-                <span className="shrink-0 rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold tracking-tight text-primary">
+                <span className="shrink-0 rounded-md bg-primary/15 px-1.5 py-0.5 text-xs font-semibold tracking-tight text-primary">
                   Synced
                 </span>
               </div>
 
               <div className="h-px w-full bg-sidebar-border/70" aria-hidden="true" />
 
-              <div className="flex items-center gap-2 bg-background/50 px-2.5 py-2 text-[11px] text-muted-foreground">
+              <div className="flex items-center gap-2 bg-background/50 px-2.5 py-2 text-xs text-muted-foreground">
                 <PlainIcon name="layers" size={14} tone="primary" />
                 <span className="truncate">
                   Your study plan, mock history, and tasks stay saved.
@@ -650,7 +652,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
               <span className="truncate font-serif text-[0.9375rem] font-semibold leading-none tracking-[-0.035em] text-foreground">
                 ssc<span className="text-primary">insight.</span>
               </span>
-              <span className="mt-0.5 truncate text-[8px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">
+              <span className="mt-0.5 truncate text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">
                 Mock workspace
               </span>
             </span>
@@ -683,7 +685,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
             {NAV_GROUPS.map((group, groupIdx) => (
               <div key={group.label}>
                 {expanded ? (
-                  <p className="mb-1 flex items-center gap-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
+                  <p className="mb-1 flex items-center gap-2 px-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
                     <span>{group.label}</span>
                     <span className="h-px flex-1 bg-sidebar-border/70" aria-hidden="true" />
                   </p>
@@ -806,7 +808,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                   aria-current={active ? "page" : undefined}
                   onClick={() => onGoTo(target)}
                   className={cn(
-                    "group relative h-7 justify-start gap-1.5 rounded-md px-2 text-[11px] transition-all",
+                    "group relative h-7 justify-start gap-1.5 rounded-md px-2 text-xs transition-all",
                     active
                       ? "bg-accent font-semibold text-accent-foreground shadow-2xs ring-1 ring-sidebar-border/80"
                       : "font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground",

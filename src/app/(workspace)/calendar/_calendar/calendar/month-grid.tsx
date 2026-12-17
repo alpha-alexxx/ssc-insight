@@ -154,7 +154,7 @@ export const MonthGrid = memo(function MonthGrid({
         {WEEKDAYS.map((name) => (
           <div
             key={name}
-            className="bg-muted/40 px-1 py-1.5 text-center text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground"
+            className="bg-muted/40 px-1 py-1.5 text-center text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground"
           >
             <span className="@max-[559px]:hidden">{name}</span>
             <span className="hidden @max-[559px]:inline">{name[0]}</span>
@@ -287,7 +287,7 @@ function MonthCell({
           <ProgressRing progress={ring} size={12} />
         </span>
         {counts.mocks > 0 && (
-          <span className="text-[11px] tabular-nums leading-none text-muted-foreground">
+          <span className="text-xs tabular-nums leading-none text-muted-foreground">
             <PlainIcon name="report" size={11} aria-hidden="true" />
           </span>
         )}
@@ -300,7 +300,7 @@ function MonthCell({
             <CellRow key={entry.id} entry={entry} />
           ))}
           {entries.length > MAX_ROWS && (
-            <span className="px-1 text-[11px] leading-tight text-muted-foreground">
+            <span className="px-1 text-xs leading-tight text-muted-foreground">
               +{entries.length - MAX_ROWS} more
             </span>
           )}
@@ -317,7 +317,7 @@ function MonthCell({
               aria-hidden="true"
             />
           ))}
-          <span className="ml-auto text-[11px] tabular-nums leading-none text-muted-foreground">
+          <span className="ml-auto text-xs tabular-nums leading-none text-muted-foreground">
             {entries.length}
           </span>
         </span>
@@ -332,7 +332,7 @@ function CellRow({ entry }: { entry: CalendarEntry }) {
     return (
       <span
         className={cn(
-          "flex items-center gap-1 truncate rounded-[2px] py-0.5 pl-1 pr-1 text-[11px] font-medium leading-tight",
+          "flex items-center gap-1 truncate rounded-[2px] py-0.5 pl-1 pr-1 text-xs font-medium leading-tight",
           planPillClass(entry.task),
           entry.task.completed && "line-through",
         )}
@@ -348,7 +348,7 @@ function CellRow({ entry }: { entry: CalendarEntry }) {
     return (
       <span
         className={cn(
-          "flex items-center gap-1 truncate rounded-[2px] border-l-2 border-dashed py-0.5 pl-1 pr-1 text-[11px] font-medium leading-tight",
+          "flex items-center gap-1 truncate rounded-[2px] border-l-2 border-dashed py-0.5 pl-1 pr-1 text-xs font-medium leading-tight",
           planItemRowClass(entry.item),
           planItemPillClass(entry.item),
           entry.item.completed && "line-through",
@@ -368,7 +368,7 @@ function CellRow({ entry }: { entry: CalendarEntry }) {
     );
   if (entry.kind === "revision")
     return (
-      <span className="flex items-center gap-1 truncate rounded-[2px] py-0.5 pl-1 pr-1 text-[11px] leading-tight text-muted-foreground">
+      <span className="flex items-center gap-1 truncate rounded-[2px] py-0.5 pl-1 pr-1 text-xs leading-tight text-muted-foreground">
         <span className="h-3 w-0.5 shrink-0 rounded-[1px] bg-border" aria-hidden="true" />
         <span className="truncate">{entry.label}</span>
       </span>
@@ -377,7 +377,7 @@ function CellRow({ entry }: { entry: CalendarEntry }) {
     return (
       <span
         className={cn(
-          "flex items-center gap-1 truncate rounded-[2px] bg-background px-1 py-0.5 text-[11px] leading-tight shadow-[inset_0_0_0_1px_var(--border)]",
+          "flex items-center gap-1 truncate rounded-[2px] bg-background px-1 py-0.5 text-xs leading-tight shadow-[inset_0_0_0_1px_var(--border)]",
           entry.status === "completed" ? "text-muted-foreground line-through" : "text-foreground",
         )}
       >
@@ -385,7 +385,7 @@ function CellRow({ entry }: { entry: CalendarEntry }) {
       </span>
     );
   return (
-    <span className="flex items-center gap-1 truncate rounded-[2px] border-l-2 border-l-foreground/60 bg-muted px-1 py-0.5 text-[11px] leading-tight text-foreground">
+    <span className="flex items-center gap-1 truncate rounded-[2px] border-l-2 border-l-foreground/60 bg-muted px-1 py-0.5 text-xs leading-tight text-foreground">
       <span className="truncate">{entry.attempt.name}</span>
       <span className="ml-auto tabular-nums text-muted-foreground">{entry.scorePct}</span>
     </span>
@@ -418,7 +418,7 @@ function entryTickClass(entry: CalendarEntry): string {
  */
 export function CalendarLegend() {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 pt-3 text-[11px] text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 pt-3 text-xs text-muted-foreground">
       {CALENDAR_LAYERS.map((layer) => (
         <span key={layer} className="inline-flex items-center gap-1.5">
           <span
@@ -436,7 +436,7 @@ export function CalendarLegend() {
         Selected
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span className="font-serif text-[11px] font-semibold text-primary" aria-hidden="true">
+        <span className="font-serif text-xs font-semibold text-primary" aria-hidden="true">
           1
         </span>
         Today
@@ -448,7 +448,7 @@ export function CalendarLegend() {
 /** Plan-category key, shown under the grid in the plan layer. */
 export function PlanCategoryLegend() {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 pb-1 text-[11px] text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 pb-1 text-xs text-muted-foreground">
       {TASK_LEGEND.map((item) => (
         <span key={item.label} className="inline-flex items-center gap-1.5">
           <span

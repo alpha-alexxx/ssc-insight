@@ -217,7 +217,7 @@ export function ExtractionReview({
               </p>
             ))}
             {draft.issues.length > 4 && (
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 +{draft.issues.length - 4} more issue{draft.issues.length - 4 === 1 ? "" : "s"}{" "}
                 shown beside the affected fields.
               </p>
@@ -419,7 +419,7 @@ export function ExtractionReview({
                         Reported time: {subject.reported.timeText}
                       </p>
                     )}
-                    <p className="mt-2 text-[11px] text-muted-foreground">
+                    <p className="mt-2 text-xs text-muted-foreground">
                       Used only to cross-check editable counts. Clear a value if the AI read it
                       incorrectly.
                     </p>
@@ -474,7 +474,7 @@ export function ExtractionReview({
         <Button variant="ghost" onClick={onDiscard}>
           Discard AI draft
         </Button>
-        <span className="ml-auto text-[11px] text-muted-foreground">
+        <span className="ml-auto text-xs text-muted-foreground">
           Copies to form · does not save
         </span>
       </div>

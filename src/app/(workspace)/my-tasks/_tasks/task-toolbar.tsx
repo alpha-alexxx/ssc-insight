@@ -174,7 +174,7 @@ export function TaskToolbar({
               <Button type="button" variant="outline" size="sm">
                 Filters
                 {active > 0 && (
-                  <span className="ml-1 rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-4 text-primary-foreground">
+                  <span className="ml-1 rounded-full bg-primary px-1.5 text-xs font-semibold leading-4 text-primary-foreground">
                     {active}
                   </span>
                 )}
@@ -199,7 +199,7 @@ export function TaskToolbar({
           <Button type="button" variant="outline" size="sm" onClick={() => setSheetOpen(true)}>
             Filters
             {active > 0 && (
-              <span className="ml-1 rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-4 text-primary-foreground">
+              <span className="ml-1 rounded-full bg-primary px-1.5 text-xs font-semibold leading-4 text-primary-foreground">
                 {active}
               </span>
             )}

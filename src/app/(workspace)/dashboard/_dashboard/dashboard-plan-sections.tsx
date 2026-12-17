@@ -142,7 +142,7 @@ export function TodayFocusPanel({
                 type="button"
                 onClick={() => setExpanded(!expanded)}
                 aria-expanded={expanded}
-                className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
                 {expanded
                   ? "Show fewer"
@@ -163,7 +163,7 @@ export function TodayFocusPanel({
 
         {focus && (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[10px] bg-primary/10 px-3 py-2">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">
+            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
               Next up
             </span>
             <PlainIcon name="file" size={13} tone="primary" />
@@ -173,7 +173,7 @@ export function TodayFocusPanel({
             <button
               type="button"
               onClick={() => onOpenDay(focus.task.date)}
-              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary transition-colors hover:text-primary/80"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-primary transition-colors hover:text-primary/80"
             >
               <PlainIcon name="calendar" size={12} />
               {shortDate(focus.task.date)}
@@ -252,7 +252,7 @@ function PipelineProgressSection({
   return (
     <section aria-label="Plan progress">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           Progress
         </h3>
       </div>
@@ -306,7 +306,7 @@ function PipelineProgressSection({
               >
                 <span
                   className={cn(
-                    "flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums",
+                    "flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
                     active
                       ? "bg-primary text-primary-foreground"
                       : past
@@ -319,13 +319,13 @@ function PipelineProgressSection({
                 </span>
                 <span
                   className={cn(
-                    "min-w-0 flex-1 truncate text-[11px] font-medium",
+                    "min-w-0 flex-1 truncate text-xs font-medium",
                     active ? "text-primary" : past ? "text-success" : "text-foreground",
                   )}
                 >
                   {phase.name}
                 </span>
-                <span className="shrink-0 text-[11px] leading-tight text-muted-foreground">
+                <span className="shrink-0 text-xs leading-tight text-muted-foreground">
                   Days {phase.days}
                 </span>
               </div>
@@ -356,7 +356,7 @@ function PipelineProgressSection({
                 <div className="flex items-center gap-2">
                   <span
                     className={cn(
-                      "flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums",
+                      "flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
                       active
                         ? "bg-primary text-primary-foreground"
                         : past
@@ -370,13 +370,13 @@ function PipelineProgressSection({
                   <span className="min-w-0">
                     <span
                       className={cn(
-                        "block truncate text-[11px] font-medium",
+                        "block truncate text-xs font-medium",
                         active ? "text-primary" : past ? "text-success" : "text-foreground",
                       )}
                     >
                       {phase.name}
                     </span>
-                    <span className="block text-[11px] leading-tight text-muted-foreground">
+                    <span className="block text-xs leading-tight text-muted-foreground">
                       Days {phase.days}
                     </span>
                   </span>
@@ -387,7 +387,7 @@ function PipelineProgressSection({
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[10px] bg-primary/10 px-3 py-2">
           <PlainIcon name="flag" size={13} tone="primary" className="shrink-0" aria-hidden="true" />
-          <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">
+          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
             Next milestone
           </span>
           <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
@@ -399,7 +399,7 @@ function PipelineProgressSection({
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 px-2 text-[11px]"
+              className="h-7 px-2 text-xs"
               onClick={() => onOpenDay(focus.task.date)}
               trailingIcon={<PlainIcon name="arrowRight" size={12} />}
             >
@@ -428,12 +428,12 @@ function PipelineUpcomingSection({
       className="mt-3 border-t border-border pt-3 lg:mt-0 lg:border-t-0 lg:pt-0"
     >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           Upcoming tests
         </h3>
         <Link
           href="/calendar"
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-medium text-primary transition-colors hover:text-primary/80"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-primary transition-colors hover:text-primary/80"
         >
           View all <PlainIcon name="arrowRight" size={12} />
         </Link>
@@ -459,7 +459,7 @@ function PipelineUpcomingSection({
                     <button
                       type="button"
                       onClick={() => onOpenDay(day.date)}
-                      className="text-[11px] tabular-nums text-muted-foreground transition-colors hover:text-primary"
+                      className="text-xs tabular-nums text-muted-foreground transition-colors hover:text-primary"
                     >
                       {longDate(day.date)}
                     </button>
@@ -482,7 +482,7 @@ function PipelineUpcomingSection({
                   <button
                     type="button"
                     onClick={() => onOpenDay(day.date)}
-                    className="text-[11px] tabular-nums text-muted-foreground transition-colors hover:text-primary"
+                    className="text-xs tabular-nums text-muted-foreground transition-colors hover:text-primary"
                   >
                     {shortDate(day.date)}
                   </button>
@@ -516,13 +516,11 @@ function PipelineRevisionSection({
       className="mt-3 border-t border-border pt-3 lg:mt-0 lg:border-t-0 lg:pt-0"
     >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           Revision queue
         </h3>
         <span
-          className={`text-[11px] tabular-nums ${
-            revision.total > 0 ? "text-primary" : "text-success"
-          }`}
+          className={`text-xs tabular-nums ${revision.total > 0 ? "text-primary" : "text-success"}`}
         >
           {revision.total > 0 ? `${revision.total} pending` : "Fully caught up"}
         </span>
@@ -542,7 +540,7 @@ function PipelineRevisionSection({
                   className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-accent"
                 >
                   <span
-                    className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                    className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium ${
                       item.kind === "rev1"
                         ? "bg-primary/10 text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_40%,transparent)]"
                         : item.kind === "rev2"
@@ -555,7 +553,7 @@ function PipelineRevisionSection({
                   <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
                     {item.label}
                   </span>
-                  <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                     {shortDate(item.date)}
                   </span>
                   <PlainIcon
@@ -574,7 +572,7 @@ function PipelineRevisionSection({
             type="button"
             onClick={() => setExpanded(!expanded)}
             aria-expanded={expanded}
-            className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             {expanded ? "Show fewer" : `+${revision.total - visible.length} more pending`}
             <PlainIcon
@@ -584,7 +582,7 @@ function PipelineRevisionSection({
             />
           </button>
         )}
-        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
           Completion is manual; attempting a test never marks revision done.
         </p>
       </div>
@@ -624,7 +622,7 @@ export function PersonalTasksPanel({
       action={
         <Link
           href="/my-tasks"
-          className="whitespace-nowrap text-[11px] font-medium text-primary transition-colors hover:text-primary/80"
+          className="whitespace-nowrap text-xs font-medium text-primary transition-colors hover:text-primary/80"
         >
           All tasks
         </Link>
@@ -640,7 +638,7 @@ export function PersonalTasksPanel({
             .
           </p>
         ) : (
-          <ul className="space-y-1.5 text-[11px] text-foreground">
+          <ul className="space-y-1.5 text-xs text-foreground">
             {overdue.slice(0, 2).map((task) => (
               <li key={task.id} className="flex justify-between gap-2">
                 <span className="truncate">{task.title}</span>

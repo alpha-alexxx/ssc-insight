@@ -49,13 +49,13 @@ function SectionDivider({
 }) {
   return (
     <div className="flex items-center gap-2.5 pt-2">
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         <PlainIcon name={icon} size={13} tone="primary" />
         <span>{title}</span>
       </span>
       <span className="h-px flex-1 bg-border/80" aria-hidden="true" />
       {subtitle && (
-        <span className="hidden text-[11px] text-muted-foreground/80 sm:inline">{subtitle}</span>
+        <span className="hidden text-xs text-muted-foreground/80 sm:inline">{subtitle}</span>
       )}
     </div>
   );
@@ -104,7 +104,7 @@ export function PerformanceView({
           <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
             {examLabel && (
               <>
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-primary/15 px-1.5 py-0.5 text-[11px] font-semibold tracking-tight text-primary">
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-primary/15 px-1.5 py-0.5 text-xs font-semibold tracking-tight text-primary">
                   <PlainIcon name="book" size={12} tone="primary" />
                   {examLabel}
                 </span>
@@ -146,7 +146,7 @@ export function PerformanceView({
           <div
             role="status"
             aria-live="polite"
-            className="mt-2.5 flex items-center gap-2 border-t border-border/70 pt-2 text-[11.5px] font-medium text-muted-foreground sm:mt-0 sm:border-t-0 sm:pt-0 sm:absolute sm:right-4 sm:top-3"
+            className="mt-2.5 flex items-center gap-2 border-t border-border/70 pt-2 text-xs font-medium text-muted-foreground sm:mt-0 sm:border-t-0 sm:pt-0 sm:absolute sm:right-4 sm:top-3"
           >
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background/95 px-2.5 py-0.5 shadow-2xs backdrop-blur-xs">
               <Spinner size="xs" />

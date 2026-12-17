@@ -22,6 +22,8 @@ export interface StatusButtonProps extends React.ButtonHTMLAttributes<HTMLButton
   status?: ActionStatus;
   /** Labels per state; defaults to Save, Saving, Saved, Try again. */
   labels?: Partial<Record<ActionStatus, string>>;
+  /** Shorter idle wording below the phone breakpoint. */
+  compactLabel?: string;
   /** Shown before the label while idle. */
   icon?: React.ReactNode;
   variant?: "primary" | "outline" | "ghost";
@@ -39,8 +41,7 @@ const LABELS: Record<ActionStatus, string> = {
   error: "Try again",
 };
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const FOCUS = "focus-ring";
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (onChange: () => void) => {
@@ -88,6 +89,7 @@ function Alert() {
 export function StatusButton({
   status = "idle",
   labels,
+  compactLabel,
   icon,
   variant = "primary",
   size = "default",
@@ -128,7 +130,7 @@ export function StatusButton({
 
   const tone =
     status === "error"
-      ? "bg-red-500/10 text-red-600 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-red-500)_30%,transparent)] dark:text-red-400"
+      ? "bg-destructive/10 text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--destructive)_30%,transparent)]"
       : variant === "primary"
         ? "bg-primary text-primary-foreground hover:bg-primary/90"
         : variant === "ghost"
@@ -189,7 +191,16 @@ export function StatusButton({
             </span>
           ))}
         </span>
-        <TextMorph>{label}</TextMorph>
+        {compactLabel && status === "idle" ? (
+          <>
+            <span className="sm:hidden">{compactLabel}</span>
+            <span className="hidden sm:inline">
+              <TextMorph>{label}</TextMorph>
+            </span>
+          </>
+        ) : (
+          <TextMorph>{label}</TextMorph>
+        )}
       </button>
       {/* Outside the button, so the announcement isn't read as part of its name. */}
       <span className="sr-only" role="status">

@@ -323,7 +323,7 @@ export function StepperInput({
         ) : (
           <div className="flex items-baseline gap-1" aria-hidden="true">
             <NumberRoll value={currentVal} format={format} duration={260} />
-            {unit && <span className="font-sans text-[11px] text-muted-foreground">{unit}</span>}
+            {unit && <span className="font-sans text-xs text-muted-foreground">{unit}</span>}
           </div>
         )}
 

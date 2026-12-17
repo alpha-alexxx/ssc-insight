@@ -260,7 +260,7 @@ function SettingsNav({
             <div
               className={cn(
                 "flex size-8 shrink-0 items-center justify-center rounded-lg",
-                "bg-primary/10 text-[11px] font-semibold text-primary ring-1 ring-primary/20",
+                "bg-primary/10 text-xs font-semibold text-primary ring-1 ring-primary/20",
               )}
             >
               {initials}
@@ -269,7 +269,7 @@ function SettingsNav({
               <p className={cn("truncate text-xs font-semibold text-foreground")}>
                 {userName || "Workspace Member"}
               </p>
-              <p className={cn("truncate text-[10.5px] text-muted-foreground")}>
+              <p className={cn("truncate text-xs text-muted-foreground")}>
                 {userEmail || "Personal workspace"}
               </p>
             </div>
@@ -282,7 +282,7 @@ function SettingsNav({
               <div key={group.title} className={cn("space-y-0.5")}>
                 <p
                   className={cn(
-                    "px-2.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60",
+                    "px-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground/60",
                   )}
                 >
                   {group.title}
@@ -367,7 +367,7 @@ function SettingsNav({
                             </span>
                             <span
                               className={cn(
-                                "mt-0.5 block truncate text-[10.5px] leading-snug text-muted-foreground",
+                                "mt-0.5 block truncate text-xs leading-snug text-muted-foreground",
                               )}
                             >
                               {item.hint}
@@ -462,7 +462,7 @@ function SaveBar({ activeSectionLabel }: { activeSectionLabel: string }) {
               <kbd
                 className={cn(
                   "hidden rounded border border-border bg-muted/60 px-1.5 py-0.5",
-                  "font-mono text-[10px] font-medium text-muted-foreground sm:inline-block",
+                  "font-mono text-xs font-medium text-muted-foreground sm:inline-block",
                 )}
               >
                 ⌘S

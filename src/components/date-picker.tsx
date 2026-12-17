@@ -462,7 +462,7 @@ export function DatePicker({
               </div>
             </div>
             <div
-              className="grid grid-cols-7 pb-1 text-center text-[11px] text-muted-foreground"
+              className="grid grid-cols-7 pb-1 text-center text-xs text-muted-foreground"
               aria-hidden="true"
             >
               {days.slice(0, 7).map((d) => (

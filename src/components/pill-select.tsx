@@ -357,7 +357,7 @@ export function PillSelect({
   const pillText = renderValue ? null : (
     <>
       <span
-        className={`min-w-0 flex-1 truncate text-left ${mono ? "font-mono text-[11.5px]" : ""} ${muted || !selected ? "text-muted-foreground" : "text-foreground"}`}
+        className={`min-w-0 flex-1 truncate text-left ${mono ? "font-mono text-xs" : ""} ${muted || !selected ? "text-muted-foreground" : "text-foreground"}`}
       >
         {block ? text : <TextMorph>{text}</TextMorph>}
       </span>
@@ -515,7 +515,7 @@ export function PillSelect({
                             {o.label}
                           </span>
                           {o.description && (
-                            <span className="mt-0.5 block truncate text-[11.5px] text-muted-foreground">
+                            <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                               {o.description}
                             </span>
                           )}

@@ -314,7 +314,7 @@ export function ActivityHeatmap({
               <div
                 ref={pillRef}
                 aria-hidden="true"
-                className="absolute left-0 top-0 flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full bg-foreground px-2.5 text-[11.5px] text-background"
+                className="absolute left-0 top-0 flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full bg-foreground px-2.5 text-xs text-background"
                 style={{
                   transform: `translateX(${pillX - half}px)`,
                   opacity: current && width ? 1 : 0,
@@ -335,7 +335,7 @@ export function ActivityHeatmap({
             {/* Month names over the weeks they start in. */}
             <div
               aria-hidden="true"
-              className="relative h-4 text-[10.5px] text-muted-foreground @md:text-[11px]"
+              className="relative h-4 text-xs text-muted-foreground @md:text-xs"
               style={{ marginLeft: LABELS }}
             >
               {months.map((m) => (
@@ -348,7 +348,7 @@ export function ActivityHeatmap({
             <div className="mt-1 flex">
               <div
                 aria-hidden="true"
-                className="grid shrink-0 text-[10.5px] text-muted-foreground @md:text-[11px]"
+                className="grid shrink-0 text-xs text-muted-foreground @md:text-xs"
                 style={{ width: LABELS, gridTemplateRows: `repeat(7, ${cell}px)`, rowGap: GAP }}
               >
                 {Array.from({ length: 7 }, (_, row) => (
@@ -428,7 +428,7 @@ export function ActivityHeatmap({
 
           {/* The scale: point at a step to see only the days in it. */}
           <div
-            className="mt-3 flex items-center justify-end gap-1.5 text-[11px] text-muted-foreground"
+            className="mt-3 flex items-center justify-end gap-1.5 text-xs text-muted-foreground"
             onPointerLeave={() => setBand(null)}
           >
             <span>Less</span>

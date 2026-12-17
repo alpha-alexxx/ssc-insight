@@ -169,7 +169,7 @@ export function SearchInput({
             <span className="min-w-0 overflow-hidden">
               <kbd
                 aria-hidden="true"
-                className={`mr-1.5 block whitespace-nowrap rounded-full px-1.5 font-mono text-[10.5px] leading-[18px] text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]`}
+                className={`mr-1.5 block whitespace-nowrap rounded-full px-1.5 font-mono text-xs leading-[18px] text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]`}
                 style={{
                   opacity: showKey ? 1 : 0,
                   filter: showKey ? "none" : "blur(3px)",

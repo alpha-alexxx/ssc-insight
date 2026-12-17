@@ -191,7 +191,7 @@ export function PlanWeekView({
               >
                 <span className="min-w-0">
                   <span className="block truncate text-sm text-foreground">{item.label}</span>
-                  <span className="block text-[11px] text-muted-foreground">
+                  <span className="block text-xs text-muted-foreground">
                     Day {item.day} · {shortDate(item.date)} · {item.kind.toUpperCase()}
                   </span>
                 </span>
@@ -228,7 +228,7 @@ function WeekRow({
       <div className="w-24 shrink-0">
         <p
           className={cn(
-            "text-[11px] font-semibold uppercase tracking-[0.1em]",
+            "text-xs font-semibold uppercase tracking-[0.1em]",
             isToday ? "text-primary" : "text-muted-foreground",
           )}
         >
@@ -238,14 +238,14 @@ function WeekRow({
           {shortDate(date)}
         </p>
         {isToday && (
-          <p className="text-[11px] font-medium uppercase tracking-wide text-primary">Today</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-primary">Today</p>
         )}
       </div>
 
       <div className="min-w-0 flex-1">
         {day ? (
           <>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Day {day.day} of 50 · Phase {day.phase}
             </p>
             <ul className="mt-1 space-y-0.5">
@@ -267,7 +267,7 @@ function WeekRow({
                     {task.name}
                   </span>
                   {isMockType(task.type) && (
-                    <span className="shrink-0 text-[11px] uppercase tracking-wide text-primary">
+                    <span className="shrink-0 text-xs uppercase tracking-wide text-primary">
                       Mock
                     </span>
                   )}
@@ -282,7 +282,7 @@ function WeekRow({
                   label={`Day ${day.day} assignments`}
                   className="max-w-40"
                 />
-                <span className="text-[11px] tabular-nums text-muted-foreground">
+                <span className="text-xs tabular-nums text-muted-foreground">
                   {assignment.completed}/{assignment.total}
                 </span>
               </div>

@@ -38,7 +38,7 @@ export function RouteError({
   return (
     <div role="alert" className="mx-auto w-full max-w-lg px-5 py-16">
       <div className="rounded-2xl bg-card p-8 text-card-foreground shadow-[inset_0_0_0_1px_var(--border)]">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           Something went wrong
         </p>
         <h1 className="mt-2 font-serif text-2xl leading-tight text-foreground">{title}</h1>

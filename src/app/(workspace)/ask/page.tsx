@@ -12,8 +12,8 @@ export const metadata = { title: "Ask AI" };
  * The Android keyboard resizes the layout viewport instead of only the visual
  * one, which used to slide this whole fixed-height page upward under the
  * composer. "resizes-content" keeps the composer pinned to the visible bottom:
- * dvh shrinks, the page itself never scrolls. iOS Safari already behaves this
- * way through dvh alone.
+ * svh shrinks, the page itself never scrolls. iOS Safari already behaves this
+ * way through svh alone.
  */
 export const viewport: Viewport = {
   interactiveWidget: "resizes-content",

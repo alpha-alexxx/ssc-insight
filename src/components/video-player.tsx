@@ -1212,10 +1212,10 @@ export function VideoPlayer({
           >
             <canvas ref={loupeCanvasRef} className="block h-[94px] w-full bg-zinc-900" />
             <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-zinc-950/95 px-2.5 py-1.5">
-              <span className="min-w-0 truncate text-[11px] font-medium text-white/85">
+              <span className="min-w-0 truncate text-xs font-medium text-white/85">
                 {loupeChapter?.title ?? "Preview"}
               </span>
-              <span className="shrink-0 font-mono text-[11px] tabular-nums text-white/65">
+              <span className="shrink-0 font-mono text-xs tabular-nums text-white/65">
                 {formatClock(scrubTime ?? currentTime)}
               </span>
             </div>
@@ -1367,7 +1367,7 @@ export function VideoPlayer({
                 type="button"
                 aria-label={`Return to ${formatClock(returnBookmark)}`}
                 onClick={jumpBackToBookmark}
-                className={`ml-1 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-amber-300/35 bg-amber-300/12 px-2 text-[11px] font-medium tabular-nums text-amber-200 hover:bg-amber-300/20 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+                className={`ml-1 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-amber-300/35 bg-amber-300/12 px-2 text-xs font-medium tabular-nums text-amber-200 hover:bg-amber-300/20 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
                 <PlainIcon name="undo" className="size-3" strokeWidth={2.2} aria-hidden="true" />
                 {formatClock(returnBookmark)}
@@ -1381,7 +1381,7 @@ export function VideoPlayer({
               type="button"
               aria-label={`Playback speed ${SPEEDS[speedIdx]}x`}
               onClick={cycleSpeed}
-              className={`inline-flex h-7 min-w-[38px] cursor-pointer items-center justify-center rounded-[8px] px-1.5 font-mono text-[11.5px] font-medium tabular-nums text-white/80 hover:bg-white/12 hover:text-white ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+              className={`inline-flex h-7 min-w-[38px] cursor-pointer items-center justify-center rounded-[8px] px-1.5 font-mono text-xs font-medium tabular-nums text-white/80 hover:bg-white/12 hover:text-white ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
             >
               {SPEEDS[speedIdx]}×
             </button>

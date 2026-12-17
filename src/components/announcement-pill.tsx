@@ -177,7 +177,7 @@ export function AnnouncementPill({
 
   const line = (
     <>
-      <span className="flex h-6 shrink-0 items-center rounded-full bg-primary/10 px-2 text-[11.5px] font-medium text-primary">
+      <span className="flex h-6 shrink-0 items-center rounded-full bg-primary/10 px-2 text-xs font-medium text-primary">
         {badge}
       </span>
       <span className="whitespace-nowrap text-[13px] text-foreground">{children}</span>

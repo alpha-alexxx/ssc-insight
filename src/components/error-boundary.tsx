@@ -78,7 +78,7 @@ export class ErrorBoundary extends Component<Props, State> {
               </p>
               <details className="mt-4 text-xs text-muted-foreground">
                 <summary className="cursor-pointer select-none">Error details</summary>
-                <pre className="mt-2 overflow-x-auto rounded bg-background p-2 text-[10px]">
+                <pre className="mt-2 overflow-x-auto rounded bg-background p-2 text-xs">
                   {this.state.error?.message}
                 </pre>
               </details>

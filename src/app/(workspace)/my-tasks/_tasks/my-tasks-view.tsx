@@ -726,7 +726,7 @@ export function MyTasksView() {
                   onClick={() => {
                     patchFilters({ [entry.key]: "all" } as Partial<TaskFilters>);
                   }}
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_35%,transparent)] transition-colors hover:bg-primary/15"
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_35%,transparent)] transition-colors hover:bg-primary/15"
                   aria-label={`Remove ${entry.key} filter`}
                 >
                   {entry.key === "group" && entry.value !== "ungrouped"
@@ -741,7 +741,7 @@ export function MyTasksView() {
                   clearFilters();
                   setSearchInput("");
                 }}
-                className="inline-flex min-h-8 items-center text-[11px] font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                className="inline-flex min-h-8 items-center text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
               >
                 Clear all
               </button>

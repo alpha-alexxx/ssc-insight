@@ -97,7 +97,7 @@ export function SectionRail() {
                 >
                   <span
                     className={cn(
-                      "text-[9px] font-semibold uppercase tracking-[0.14em] transition-opacity duration-150",
+                      "text-xs font-semibold uppercase tracking-[0.14em] transition-opacity duration-150",
                       isActive
                         ? "text-foreground opacity-100"
                         : "text-muted-foreground opacity-0 group-hover:opacity-100",
@@ -114,7 +114,7 @@ export function SectionRail() {
                   />
                   <span
                     className={cn(
-                      "w-5 text-right text-[10px] leading-none tabular-nums",
+                      "w-5 text-right text-xs leading-none tabular-nums",
                       isActive ? "font-semibold text-primary" : "text-muted-foreground",
                     )}
                   >
@@ -141,7 +141,7 @@ export function FloatingAsk() {
         <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary-foreground opacity-60 motion-reduce:animate-none" />
         <span className="relative inline-flex size-2 rounded-full bg-primary-foreground" />
       </span>
-      <span className="text-[11px] font-semibold uppercase tracking-[0.16em]">Ask AI</span>
+      <span className="text-xs font-semibold uppercase tracking-[0.16em]">Ask AI</span>
     </Link>
   );
 }

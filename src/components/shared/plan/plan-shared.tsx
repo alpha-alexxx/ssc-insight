@@ -121,9 +121,7 @@ export function ResultLine({ task }: { task: PlanTaskView }) {
   if (task.wrong != null) parts.push(`${task.wrong} wrong`);
   if (task.unattempted != null) parts.push(`${task.unattempted} skipped`);
   if (!parts.length) return null;
-  return (
-    <span className="text-[11px] tabular-nums text-muted-foreground">{parts.join(" · ")}</span>
-  );
+  return <span className="text-xs tabular-nums text-muted-foreground">{parts.join(" · ")}</span>;
 }
 
 /**

@@ -83,7 +83,7 @@ export function FilePreview({ file }: { file: CloudFileView }) {
           title={`Preview of ${file.name}`}
           className="min-h-[60vh] w-full flex-1 border-0 bg-background"
         />
-        <p className="px-4 py-2 text-[11.5px] text-muted-foreground">
+        <p className="px-4 py-2 text-xs text-muted-foreground">
           If the document doesn&apos;t appear, use{" "}
           <a
             href={file.url}

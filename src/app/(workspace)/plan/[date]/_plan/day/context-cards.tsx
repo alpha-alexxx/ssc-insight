@@ -65,7 +65,7 @@ export function ContextRail({
     <MasonryGrid ariaLabel="Day context" minColumnWidthRem={19} gapRem={0.75}>
       {nextUp ? (
         <GlowCard key="next-up" className="p-4">
-          <p className="text-[11px] font-medium text-primary">
+          <p className="text-xs font-medium text-primary">
             {nextUp.carriedFrom ? "Carried over" : "Next up"}
           </p>
           {nextUp.carriedFrom ? (
@@ -80,7 +80,7 @@ export function ContextRail({
               {nextUp.task.name}
             </p>
           )}
-          <p className="mt-1.5 text-[11px] tabular-nums text-muted-foreground">
+          <p className="mt-1.5 text-xs tabular-nums text-muted-foreground">
             {nextUp.task.questions} Q · {nextUp.task.marks} marks
             {nextUp.carriedFrom ? ` · ${shortDate(nextUp.carriedFrom.date)}` : ""}
           </p>
@@ -110,7 +110,7 @@ export function ContextRail({
             <p className="text-[12px] text-foreground">
               Day {context.day} of {context.totalDays}
             </p>
-            <p className="text-[11px] tabular-nums text-muted-foreground">
+            <p className="text-xs tabular-nums text-muted-foreground">
               {context.startLabel} – {context.endLabel}
             </p>
           </div>
@@ -124,7 +124,7 @@ export function ContextRail({
 
         <div className="mt-3.5 border-t border-border pt-3">
           <p className="text-[12px] text-foreground">{context.phaseName}</p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {context.phaseDone} of {context.phaseTotal} assignments
             {context.phaseFirstDay != null && context.phaseLastDay != null
               ? ` · days ${context.phaseFirstDay}–${context.phaseLastDay}`
@@ -140,7 +140,7 @@ export function ContextRail({
 
         <div className="mt-3.5 border-t border-border pt-3">
           <p className="text-[12px] text-foreground">Whole plan · {context.planPct}%</p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {context.completedDays} of {context.totalDays} days · {context.planDone} of{" "}
             {context.planTotal} assignments
           </p>
@@ -195,7 +195,7 @@ export function ContextRail({
                     <span className="block truncate text-[12px] text-foreground group-hover/link:text-primary">
                       {link.label}
                     </span>
-                    <span className="block truncate text-[11px] text-muted-foreground">
+                    <span className="block truncate text-xs text-muted-foreground">
                       {linkHost(link.url)}
                     </span>
                   </span>

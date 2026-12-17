@@ -148,9 +148,7 @@ function Mark({ text, query }: { text: string; query: string }) {
   return (
     <>
       {text.slice(0, i)}
-      <mark className="rounded-[3px] bg-primary/15 text-foreground">
-        {text.slice(i, i + query.length)}
-      </mark>
+      <mark className="text-highlight">{text.slice(i, i + query.length)}</mark>
       {text.slice(i + query.length)}
     </>
   );
@@ -614,9 +612,7 @@ export function ChatHistory({
         )}
         {ordered.map(([name, items]) => (
           <section key={name} aria-label={name} className="pb-2">
-            <h3 className="px-3 pb-1 pt-2 text-[11.5px] font-medium text-muted-foreground">
-              {name}
-            </h3>
+            <h3 className="px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">{name}</h3>
             <ul>
               {items.map((chat) => (
                 <li

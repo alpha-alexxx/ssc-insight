@@ -105,7 +105,7 @@ function toParagraphs(content: AnswerSegment[]): Token[][] {
 }
 
 function CitationChip({ citation }: { citation: AnswerCitation }) {
-  const className = `mx-0.5 inline-flex -translate-y-px items-center gap-1 rounded-[5px] border border-border bg-muted px-1.5 py-px align-middle font-mono text-[11px] text-foreground animate-[ui-fade-up_240ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none ${FOCUS}`;
+  const className = `mx-0.5 inline-flex -translate-y-px items-center gap-1 rounded-[5px] border border-border bg-muted px-1.5 py-px align-middle font-mono text-xs text-foreground animate-[ui-fade-up_240ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none ${FOCUS}`;
   const inner = (
     <>
       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
@@ -472,7 +472,7 @@ export function FollowUps({
 }: FollowUpsProps) {
   return (
     <div className={`border-t border-border pt-3 ${className}`} {...props}>
-      <p className="mb-1 text-[11.5px] font-medium text-muted-foreground">{label}</p>
+      <p className="mb-1 text-xs font-medium text-muted-foreground">{label}</p>
       <ul className="flex flex-col">
         {items.map((item) => (
           <li key={item}>

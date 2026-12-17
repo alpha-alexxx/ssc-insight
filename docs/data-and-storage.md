@@ -285,6 +285,10 @@ Folders are optional props. Preserve real selection, bulk verbs, keyboard contro
 Right-click inside a selection keeps it; outside replaces it before the menu opens.
 
 - Checkboxes and Space select. Enter/double-click opens; an image's single click belongs to ImageViewer.
+- ImageViewer guides start off. Its toolbar button (`aria-pressed`) and `G`
+  toggle center and rule-of-thirds lines while the viewer remains open. The
+  overlay uses non-scaling dual contrast strokes inside the image transform,
+  survives zoom/pan and image changes, and resets on close.
 - Ctrl/Command+A selects all, Escape clears, and Delete/Backspace deletes only outside text-entry fields.
 - Escape can still clear selection through the input guard.
 - Selection controls stay visible on coarse-pointer devices and whenever selection is active.

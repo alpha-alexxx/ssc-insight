@@ -190,9 +190,9 @@ export function DialogContent({
           data-shown={shown}
           tabIndex={-1}
           className={[
-            "pointer-events-auto relative flex w-full flex-col bg-background outline-none",
-            "max-h-[90dvh] rounded-t-3xl rounded-b-none",
-            "sm:max-h-[min(85dvh,760px)] sm:rounded-3xl",
+            "fade-group pointer-events-auto relative flex w-full flex-col bg-background outline-none",
+            "max-h-[90svh] rounded-t-3xl rounded-b-none",
+            "sm:max-h-[min(85svh,760px)] sm:rounded-3xl",
             "pb-[env(safe-area-inset-bottom)] sm:pb-0",
             PANEL_SHADOW,
             pose,

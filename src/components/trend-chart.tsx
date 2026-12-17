@@ -635,7 +635,7 @@ export function TrendChart({
             style={{ top: TOP + (plotH - TOP) * (1 - f) }}
           >
             <span
-              className="absolute left-0 top-0 -translate-y-1/2 whitespace-nowrap text-right text-[10.5px] leading-none tabular-nums text-muted-foreground"
+              className="absolute left-0 top-0 -translate-y-1/2 whitespace-nowrap text-right text-xs leading-none tabular-nums text-muted-foreground"
               style={{ width: "calc(var(--gutter) - 10px)" }}
             >
               {to ? scale(f) : null}
@@ -796,7 +796,7 @@ export function TrendChart({
                   transition: reduced ? "none" : `transform 260ms ${THROW}, opacity 180ms ${EASE}`,
                 }}
               >
-                <p className="whitespace-nowrap text-[11.5px] text-muted-foreground">
+                <p className="whitespace-nowrap text-xs text-muted-foreground">
                   <TextMorph>
                     {active !== null && to ? words.title(to.buckets[active], to.interval) : " "}
                   </TextMorph>
@@ -825,7 +825,7 @@ export function TrendChart({
                   )}
                 </p>
                 {activePrev !== null && (
-                  <p className="mt-1.5 flex items-center gap-1.5 whitespace-nowrap text-[11.5px] text-muted-foreground">
+                  <p className="mt-1.5 flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
                     <span
                       aria-hidden="true"
                       className="w-3 border-t border-dashed border-muted-foreground"
@@ -837,7 +837,7 @@ export function TrendChart({
                   <Swap
                     text={noteText}
                     reduced={reduced}
-                    className="mt-1.5 border-t border-border pt-1.5 text-[11.5px] text-foreground"
+                    className="mt-1.5 border-t border-border pt-1.5 text-xs text-foreground"
                   />
                 )}
               </div>
@@ -861,7 +861,7 @@ export function TrendChart({
                   return (
                     <span
                       key={`${b}:${i}`}
-                      className={`absolute top-0 whitespace-nowrap text-[11px] leading-none transition-colors duration-200 ${active === i && li === layers.length - 1 ? "text-foreground" : "text-muted-foreground"}`}
+                      className={`absolute top-0 whitespace-nowrap text-xs leading-none transition-colors duration-200 ${active === i && li === layers.length - 1 ? "text-foreground" : "text-muted-foreground"}`}
                       style={{ left: at, transform: `translateX(${shift})` }}
                     >
                       {words.tick(b, snap.interval)}

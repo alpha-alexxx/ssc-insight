@@ -233,13 +233,13 @@ export function DistributionPanel({ analytics }: { analytics: Analytics }) {
             <dl className="grid grid-cols-2 gap-px self-start overflow-hidden rounded-xl bg-border p-px @3xl:grid-cols-1">
               {summary.map((item) => (
                 <div key={item.label} className="min-w-0 bg-card px-3.5 py-3">
-                  <dt className="truncate text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
+                  <dt className="truncate text-xs font-medium uppercase tracking-[0.1em] text-muted-foreground">
                     {item.label}
                   </dt>
                   <dd className="mt-1 truncate text-lg font-semibold tabular-nums leading-none text-foreground">
                     {item.value}
                   </dd>
-                  <dd className="mt-1 truncate text-[11.5px] text-muted-foreground">{item.hint}</dd>
+                  <dd className="mt-1 truncate text-xs text-muted-foreground">{item.hint}</dd>
                 </div>
               ))}
             </dl>

@@ -170,7 +170,7 @@ export function ResponseVersions({
         </button>
         <span
           aria-live="polite"
-          className="flex min-w-[3.25rem] justify-center gap-[0.5ch] font-mono text-[11.5px] tabular-nums text-muted-foreground"
+          className="flex min-w-[3.25rem] justify-center gap-[0.5ch] font-mono text-xs tabular-nums text-muted-foreground"
         >
           <span className="sr-only">Version </span>
           <NumberRoll value={index + 1} duration={600} />

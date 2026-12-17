@@ -320,7 +320,7 @@ export function Storage({
           </div>
           {kinds.length > 0 && (
             <ul
-              className={`flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground ${showStage ? "mt-2 text-[12px]" : "mt-1.5 text-[11.5px]"}`}
+              className={`flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground ${showStage ? "mt-2 text-[12px]" : "mt-1.5 text-xs"}`}
             >
               {kinds.map((k, i) => (
                 <li key={k.id} className="flex items-center gap-1.5">

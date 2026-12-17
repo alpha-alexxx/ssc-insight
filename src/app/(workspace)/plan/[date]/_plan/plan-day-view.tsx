@@ -320,7 +320,7 @@ export function PlanDayView({
               <h2 id="day-work-heading" className="sr-only">
                 Today&apos;s work
               </h2>
-              <p className="min-w-0 flex-1 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">
                 Tick what you did, then record how it went — checking an assignment opens its
                 revision passes.
               </p>
@@ -419,11 +419,11 @@ export function PlanDayView({
                 <h2 className="font-serif text-[1.0625rem] leading-tight text-foreground">
                   Daily habits
                 </h2>
-                <span className="text-[11px] tabular-nums text-muted-foreground">
+                <span className="text-xs tabular-nums text-muted-foreground">
                   {checklistDone} of {current.checklist.length}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 The plan&apos;s habits for every study day — they decide whether the day counts as
                 complete.
               </p>
@@ -456,14 +456,14 @@ export function PlanDayView({
                   Revision blocks
                 </h2>
                 {current.revisionTasks.length ? (
-                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                  <span className="text-xs tabular-nums text-muted-foreground">
                     {current.revisionDone.length} of {current.revisionTasks.length}
                   </span>
                 ) : null}
               </div>
               {current.revisionTasks.length ? (
                 <>
-                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     The schedule&apos;s revision for this day.
                   </p>
                   <ul className="mt-3 flex flex-col gap-2.5">
@@ -654,7 +654,7 @@ function RestDay({
         </Link>
       </form>
       {error ? (
-        <p role="alert" className="mt-2 text-[11px] text-destructive">
+        <p role="alert" className="mt-2 text-xs text-destructive">
           {error}
         </p>
       ) : null}
@@ -758,13 +758,13 @@ function DayNotes({
           <h2 className="font-serif text-[1.0625rem] leading-tight text-foreground">
             Weak areas &amp; notes
           </h2>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             What needs another look from this day&apos;s work?
           </p>
         </div>
         <div className="flex items-center gap-2">
           {savedAt && (
-            <span role="status" className="text-[11px] text-success">
+            <span role="status" className="text-xs text-success">
               Saved {savedAt}
             </span>
           )}

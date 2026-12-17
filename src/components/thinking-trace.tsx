@@ -460,7 +460,7 @@ export function ThinkingTrace({
                         <Spinner spinning={stepStatus === "running"} />
                       </span>
                       <Reveal show={failed} reduced={reduced}>
-                        <span className="text-[11.5px] font-medium text-red-500">Failed</span>
+                        <span className="text-xs font-medium text-red-500">Failed</span>
                       </Reveal>
                     </span>
                   ) : null;
@@ -476,7 +476,7 @@ export function ThinkingTrace({
                           {step.label}
                         </span>
                         {step.detail && (
-                          <span className="min-w-0 truncate font-mono text-[11.5px] text-muted-foreground">
+                          <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">
                             {step.detail}
                           </span>
                         )}
@@ -493,14 +493,14 @@ export function ThinkingTrace({
                           {step.label}
                         </span>
                         {step.detail && (
-                          <span className="shrink-0 text-[11.5px] text-muted-foreground">
+                          <span className="shrink-0 text-xs text-muted-foreground">
                             {step.detail}
                           </span>
                         )}
                       </>
                     )}
                     {step.additions !== undefined && (
-                      <span className="shrink-0 font-mono text-[11px] tabular-nums">
+                      <span className="shrink-0 font-mono text-xs tabular-nums">
                         <span className="text-emerald-600">+{step.additions}</span>{" "}
                         <span className="text-red-500">−{step.deletions ?? 0}</span>
                       </span>

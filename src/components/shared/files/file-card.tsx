@@ -99,7 +99,7 @@ export function KindGlyph({
       <Icon name={KIND_ICON[file.kind]} size={glyphSize} style={{ color: ink }} />
       {extension ? (
         <span
-          className="text-[10px] font-semibold uppercase leading-none tracking-[0.08em]"
+          className="text-xs font-semibold uppercase leading-none tracking-[0.08em]"
           style={{ color: ink }}
         >
           {extension}
@@ -297,14 +297,14 @@ export function FileCard({
         >
           {file.name}
         </button>
-        <span className="flex min-w-0 items-baseline justify-between gap-2 text-[11px] text-muted-foreground">
+        <span className="flex min-w-0 items-baseline justify-between gap-2 text-xs text-muted-foreground">
           <span className="min-w-0 truncate">
             {CLOUD_KIND_LABELS[file.kind]} · {formatBytes(file.byteSize)}
           </span>
           <span className="shrink-0 tabular-nums">{shortDay(file.createdAt)}</span>
         </span>
         {file.hoursLeft !== null ? (
-          <span className="w-fit rounded-full bg-warning px-1.5 py-0.5 text-[10px] font-medium text-warning-foreground">
+          <span className="w-fit rounded-full bg-warning px-1.5 py-0.5 text-xs font-medium text-warning-foreground">
             deletes in {file.hoursLeft}h
           </span>
         ) : null}

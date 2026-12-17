@@ -78,7 +78,7 @@ export function DayLedger({
           <span className="block font-serif text-[1.375rem] tabular-nums leading-none text-foreground">
             {Number(date.slice(8))}
           </span>
-          <span className="mt-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+          <span className="mt-1 block text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             {isoWeekdayName(date).slice(0, 3)}
           </span>
         </div>
@@ -92,7 +92,7 @@ export function DayLedger({
               {isoWeekdayName(date)}, {longDate(date)}
             </h2>
             {isToday && (
-              <span className="rounded-full bg-foreground px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-background">
+              <span className="rounded-full bg-foreground px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-background">
                 Today
               </span>
             )}
@@ -118,7 +118,7 @@ export function DayLedger({
                 label={`Day ${day.day}`}
                 className="mt-0 flex-1"
               />
-              <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                 {counts.plan.done}/{counts.plan.total} scheduled
               </span>
               {onMarkAllDone && counts.plan.done < counts.plan.total && (

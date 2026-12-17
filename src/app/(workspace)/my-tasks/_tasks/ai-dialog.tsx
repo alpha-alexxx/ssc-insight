@@ -182,7 +182,7 @@ function AiTaskDialogInner({
             <div className="flex shrink-0 flex-col items-end gap-1.5 self-start">
               <StepIndicator current={step} />
               {reviewing && windowLabel && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-xs font-medium text-muted-foreground">
                   <PlainIcon name="calendar" size={10} />
                   {windowLabel}
                 </span>
@@ -262,7 +262,7 @@ function AiTaskDialogInner({
 function StepIndicator({ current }: { current: Step }) {
   return (
     <div
-      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-primary/10 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-primary"
+      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-primary/10 px-3 text-xs font-semibold uppercase tracking-[0.08em] text-primary"
       role="status"
       aria-label={`Step ${current} of 2: ${current === 1 ? "describe" : "review"}`}
     >

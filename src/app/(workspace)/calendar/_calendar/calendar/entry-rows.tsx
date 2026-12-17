@@ -6,7 +6,8 @@ import { CategoryChip, CompleteToggle, ResultLine } from "@/components/shared/pl
 import { PlanTaskRow } from "@/components/shared/plan/plan-task-row";
 import { PLAN_CATEGORIES, isMockType, type PlanTaskView } from "@/lib/plan/view-model";
 import { PLAN_KIND_META, planItemTime, type PlanItemView } from "@/lib/plans/model";
-import { mockTypeLabel } from "@/lib/format";
+import { istDateKey, mockTypeLabel } from "@/lib/format";
+import { describeDeadline } from "@/lib/deadline-descriptor";
 import type { Attempt } from "@/lib/domain";
 import type { CalendarEntry, PersonalEntry, PlanItemEntry } from "@/lib/plan/calendar-entries";
 import { planItemRowClass, planRowClass } from "./visuals";
@@ -87,7 +88,7 @@ export function PlanItemRow({
         >
           <span
             className={cn(
-              "w-11 shrink-0 pt-0.5 text-[11px] tabular-nums",
+              "w-11 shrink-0 pt-0.5 text-xs tabular-nums",
               completed ? "text-muted-foreground" : "text-muted-foreground",
             )}
           >
@@ -162,6 +163,7 @@ export function PersonalEntryRow({
   onToggle: (next: boolean) => void;
 }) {
   const completed = entry.status === "completed";
+  const deadline = completed ? null : describeDeadline(entry.task.dueDate, istDateKey(new Date()));
   return (
     <li className="border-l-2 border-l-transparent px-4 py-2.5 transition-colors hover:bg-accent">
       <div className="flex items-start gap-2.5">
@@ -187,7 +189,17 @@ export function PersonalEntryRow({
               {entry.task.title}
             </span>
             <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground">
-              {entry.overdue && <span className="text-destructive">Overdue</span>}
+              {(deadline || entry.overdue) && (
+                <span
+                  className={
+                    deadline?.tone === "primary"
+                      ? "font-medium text-primary"
+                      : "font-medium text-warning"
+                  }
+                >
+                  {deadline?.label ?? "Overdue"}
+                </span>
+              )}
               {entry.task.priority !== "normal" && (
                 <span className="capitalize">{entry.task.priority} priority</span>
               )}
@@ -246,7 +258,7 @@ export function AttemptEntryRow({
           aria-hidden="true"
         >
           {scorePct}
-          <span className="ml-0.5 text-[11px] text-muted-foreground">%</span>
+          <span className="ml-0.5 text-xs text-muted-foreground">%</span>
         </span>
         <PlainIcon name="chevronRight" size={13} className="shrink-0 text-muted-foreground" />
       </button>
@@ -295,7 +307,7 @@ export function SectionHead({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-2 border-t border-border px-4 pb-1 pt-3">
-      <h3 className="flex items-baseline gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+      <h3 className="flex items-baseline gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
         <span>{label}</span>
         {count != null && (
           <span className="tabular-nums text-muted-foreground normal-case tracking-normal">

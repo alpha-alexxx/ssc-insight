@@ -74,7 +74,7 @@ export function LayerToggles({
             />
             <span className="truncate">{LAYER_META[layer].label}</span>
             {count > 0 && (
-              <span className="tabular-nums text-[11px] text-muted-foreground">{count}</span>
+              <span className="tabular-nums text-xs text-muted-foreground">{count}</span>
             )}
           </button>
         );

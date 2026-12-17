@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { PlainIcon } from "@/components/icon";
+import { PageTransition } from "@/components/page-transition";
 import { useInteractionReducedMotion } from "@/components/ui-interaction-motion";
 import { LINK_BUTTON } from "../atoms";
 import { Sky } from "./sky";
@@ -295,15 +296,17 @@ export function OrbitLanding({
         Skip to interactive demo
       </a>
       <Header theme={theme} glass={variant === "gravity"} />
-      <main>
-        <Opening variant={variant} maps={maps} planet={alternative?.hero} />
-        <Showcase media={media} quiet={quiet} selection={selection} choose={select} />
-        {alternative ? alternative.features(select) : <Bento select={select} />}
-        <Workspace>{children}</Workspace>
-        {alternative?.tools}
-        <Questions />
-      </main>
-      <Closing variant={variant} planet={alternative?.closing} />
+      <PageTransition>
+        <main>
+          <Opening variant={variant} maps={maps} planet={alternative?.hero} />
+          <Showcase media={media} quiet={quiet} selection={selection} choose={select} />
+          {alternative ? alternative.features(select) : <Bento select={select} />}
+          <Workspace>{children}</Workspace>
+          {alternative?.tools}
+          <Questions />
+        </main>
+        <Closing variant={variant} planet={alternative?.closing} />
+      </PageTransition>
     </div>
   );
 }
