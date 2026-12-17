@@ -1,5 +1,12 @@
 # TODO
 
+## Warm Ask workspace redesign
+
+- [x] Build and review the synthetic browser prototype across desktop and phone.
+- [x] Add the responsive history rail, compact header, and center-to-dock composer.
+- [x] Refine transcripts, Markdown, action blocks, approvals, notices, attachments, plans, and usage surfaces.
+- [x] Verify behavior, themes, accessibility, and project checks, then record browser evidence.
+
 ## Responsive Ask tool tabs
 
 - [x] Render one shared toolbar slot that adapts to the composer width.

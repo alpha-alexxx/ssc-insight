@@ -49,6 +49,8 @@ export interface ApprovalCardProps extends Omit<React.HTMLAttributes<HTMLDivElem
   /** When the request lapses (ms). Shows a countdown, then expires. */
   expiresAt?: number;
   onExpire?: () => void;
+  /** A docked decision belongs to the current composer and stays compact. */
+  presentation?: "card" | "dock";
 }
 
 const MORPH = "cubic-bezier(0.16,1,0.3,1)";
@@ -117,6 +119,7 @@ export function ApprovalCard({
   destructive = false,
   expiresAt,
   onExpire,
+  presentation = "card",
   className = "",
   ...props
 }: ApprovalCardProps) {
@@ -183,9 +186,12 @@ export function ApprovalCard({
       tabIndex={-1}
       role="group"
       aria-label={decided ? `${LABELS[current]}: ${title}` : `Approval needed: ${title}`}
-      className={`rounded-xl border border-border bg-background outline-none animate-[ui-fade-up_320ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none ${className}`}
+      data-presentation={presentation}
+      className={`rounded-[14px] border bg-card outline-none animate-[ui-fade-up_280ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none ${
+        destructive ? "border-destructive/25" : "border-border"
+      } ${presentation === "dock" ? "shadow-[0_10px_32px_-24px_color-mix(in_oklab,var(--foreground)_52%,transparent)]" : ""} ${className}`}
       style={{
-        padding: decided ? "10px 12px" : 16,
+        padding: decided ? "9px 11px" : presentation === "dock" ? 12 : 16,
         transition: reduced ? "none" : `padding 480ms ${MORPH}`,
       }}
       {...props}
@@ -261,15 +267,13 @@ export function ApprovalCard({
       >
         <div className="min-h-0 overflow-hidden">
           <div style={fade(!decided)}>
-            <p className="pt-2 text-[14px] font-medium leading-snug text-foreground">{title}</p>
+            <p className="pt-2 text-[13px] font-medium leading-snug text-foreground">{title}</p>
             {description && (
-              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                {description}
-              </p>
+              <p className="mt-1 text-[12px] leading-[1.5] text-muted-foreground">{description}</p>
             )}
 
             {details && details.length > 0 && (
-              <dl className="mt-3 grid grid-cols-[minmax(0,auto)_1fr] gap-x-4 gap-y-1.5 rounded-lg bg-muted px-3 py-2.5 text-[12.5px]">
+              <dl className="mt-2.5 grid grid-cols-[minmax(0,auto)_1fr] gap-x-4 gap-y-1 rounded-lg bg-muted/65 px-3 py-2 text-xs">
                 {details.map((d) => (
                   <React.Fragment key={d.label}>
                     <dt className="text-muted-foreground">{d.label}</dt>
@@ -279,22 +283,20 @@ export function ApprovalCard({
               </dl>
             )}
 
-            {reason && (
-              <p className="mt-2.5 text-[12px] leading-relaxed text-muted-foreground">{reason}</p>
-            )}
+            {reason && <p className="mt-2 text-xs leading-[1.5] text-muted-foreground">{reason}</p>}
 
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={() => decide("denied")}
-                className={`cursor-pointer h-8 rounded-lg border border-border px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-accent ${FOCUS}`}
+                className={`cursor-pointer h-9 rounded-lg px-3 text-[12px] font-medium text-foreground transition-colors hover:bg-accent [@media(pointer:coarse)]:h-11 ${FOCUS}`}
               >
                 {denyLabel}
               </button>
               <button
                 type="button"
                 onClick={() => decide("approved")}
-                className={`cursor-pointer h-8 rounded-lg px-3.5 text-[12.5px] font-medium transition-[background-color,transform] active:scale-[0.98] ${FOCUS} ${
+                className={`cursor-pointer h-9 rounded-lg px-3.5 text-[12px] font-medium transition-[background-color,transform] active:scale-[0.98] [@media(pointer:coarse)]:h-11 ${FOCUS} ${
                   destructive
                     ? "bg-red-600 text-white hover:bg-red-700"
                     : "bg-primary text-primary-foreground hover:bg-primary/90"

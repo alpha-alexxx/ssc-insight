@@ -49,7 +49,7 @@ await new Promise((r) => setTimeout(r, 9000));
 const probe = await send("Runtime.evaluate", {
   expression: `(() => {
     const d = document.documentElement;
-    const dock = document.querySelector("form.relative.rounded-2xl")?.closest(".relative.shrink-0");
+    const dock = document.querySelector("form[data-placement]")?.closest("[data-composer-dock]");
     const dockRect = dock?.getBoundingClientRect();
     const root = dock?.closest("[class*='h-[calc']");
     const rootRect = root?.getBoundingClientRect();

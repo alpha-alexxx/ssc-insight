@@ -173,7 +173,10 @@ export function UsageLimits({
   return (
     <div ref={rootRef} className={cnBase(className)} {...props}>
       {context && (
-        <section aria-labelledby={`${id}-context`}>
+        <section
+          aria-labelledby={`${id}-context`}
+          className="rounded-[10px] border border-border/70 bg-muted/30 px-3 py-2.5"
+        >
           {/* One heading, one figure. The share is stated, not implied. */}
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-[13px] font-medium text-foreground">Context window</h2>
@@ -249,12 +252,14 @@ export function UsageLimits({
 
       <section
         aria-labelledby={`${id}-plan`}
-        className={context ? "mt-3 border-t border-border pt-3" : ""}
+        className={
+          context ? "mt-2.5 rounded-[10px] border border-border/70 bg-card/55 px-3 py-2.5" : ""
+        }
       >
         {/* A quiet label, not a competing title. */}
         <h3
           id={`${id}-plan`}
-          className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground"
+          className="text-xs font-semibold uppercase tracking-[0.09em] text-muted-foreground"
         >
           {onPlanClick ? (
             <button

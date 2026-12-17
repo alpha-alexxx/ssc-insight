@@ -59,29 +59,31 @@ export function TodoToolPanel({
   onApplied: (count: number, labels: string[]) => void;
 }) {
   return (
-    <TodoAiComposer
-      key={suggestion?.title ?? "todos"}
-      variant="panel"
-      compact={false}
-      configured={configured}
-      initialSuggestion={
-        suggestion
-          ? {
-              title: suggestion.title,
-              dueDate: suggestion.dueDate ?? undefined,
-              priority: suggestion.priority,
-              notes: suggestion.notes || undefined,
-            }
-          : undefined
-      }
-      run={run}
-      range={range}
-      onRangeChange={onRangeChange}
-      onAiConfigured={onAiConfigured}
-      onBusyChange={onBusyChange}
-      onDirtyChange={onDirtyChange}
-      onApplied={onApplied}
-    />
+    <div data-ask-tool="todos" className="@container min-w-0">
+      <TodoAiComposer
+        key={suggestion?.title ?? "todos"}
+        variant="panel"
+        compact={false}
+        configured={configured}
+        initialSuggestion={
+          suggestion
+            ? {
+                title: suggestion.title,
+                dueDate: suggestion.dueDate ?? undefined,
+                priority: suggestion.priority,
+                notes: suggestion.notes || undefined,
+              }
+            : undefined
+        }
+        run={run}
+        range={range}
+        onRangeChange={onRangeChange}
+        onAiConfigured={onAiConfigured}
+        onBusyChange={onBusyChange}
+        onDirtyChange={onDirtyChange}
+        onApplied={onApplied}
+      />
+    </div>
   );
 }
 
@@ -102,13 +104,15 @@ export function MockToolPanel({
   onLogMock: (draft: LogMockPayload) => void;
 }) {
   return (
-    <LogMockFlow
-      configured={configured}
-      run={run}
-      onAiConfigured={onAiConfigured}
-      onBusyChange={onBusyChange}
-      onDirtyChange={onDirtyChange}
-      onLogMock={onLogMock}
-    />
+    <div data-ask-tool="mock" className="@container min-w-0">
+      <LogMockFlow
+        configured={configured}
+        run={run}
+        onAiConfigured={onAiConfigured}
+        onBusyChange={onBusyChange}
+        onDirtyChange={onDirtyChange}
+        onLogMock={onLogMock}
+      />
+    </div>
   );
 }

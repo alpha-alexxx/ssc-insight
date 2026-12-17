@@ -204,7 +204,7 @@ test("a tool's output renders in the transcript, never over the field", () => {
   );
   assert.match(
     view,
-    /className="min-w-0 rounded-2xl bg-card p-3\.5[^"]*sm:p-4"/,
+    /className="min-w-0 rounded-xl bg-card\/70 p-3 shadow-\[inset_0_0_0_1px_var\(--border\)\] empty:hidden sm:p-3\.5"/,
     "and reads as one card in the conversation column",
   );
   assert.match(view, /followKey=\{[\s\S]{0,200}?todoRun\?\.id/, "the transcript follows the run");

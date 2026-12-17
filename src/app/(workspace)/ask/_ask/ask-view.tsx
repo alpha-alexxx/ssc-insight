@@ -20,7 +20,6 @@ import { LiquidTabs } from "@/components/liquid-tabs";
 import { Popover } from "@/components/popover";
 import { Sheet } from "@/components/sheet";
 import { DateRangePicker } from "@/components/date-range-picker";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAiWorkspace } from "@/components/use-ai-workspace";
 import { usePlanData } from "@/components/use-plan-data";
 import { prepareImages, MAX_ATTACHED_IMAGES } from "@/components/shared/ai/image";
@@ -36,7 +35,6 @@ import { MAX_EXTRACT_CHARS } from "@/lib/ai/extraction";
 import { writeMockHandoff } from "@/lib/ai/mock-handoff";
 import type { TaskSuggestion } from "@/lib/ai/task-suggestion";
 import { cn } from "@/lib/utils";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { istTodayIso } from "@/lib/plan/view-model";
 import { AskMessage } from "./ask-message";
 import { AskEmptyState, MockWorkspace, TodoWorkspace } from "./ask-empty-state";
@@ -52,24 +50,13 @@ import {
  * Scroll ownership on /ask
  *
  * One scroller per state, never nested:
- *   empty    the host's ScrollArea, holding the mode's first screen
- *            (AskEmptyState, TodoWorkspace, MockWorkspace) and, once
- *            the mode has something to report, the run itself
+ *   empty    the composer surface, with the mode's lead above and guidance
+ *            below the one field
  *   messages ChatScroll, which owns auto-follow and the jump pill
  *
  * A tool run is never a second scroll region: its surface is one more
  * item in whichever transcript is on screen.
  * ───────────────────────────────────────────────────────── */
-
-const INVISIBLE_VIEWPORT =
-  "[scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden";
-
-/** For containers whose own children each draw a bar (the history rail). */
-const INVISIBLE_SCROLL = cn(
-  INVISIBLE_VIEWPORT,
-  "[&_*]:[scrollbar-width:none] [&_*]:[-ms-overflow-style:none] [&_*::-webkit-scrollbar]:hidden",
-  "[&_[data-radix-scroll-area-scrollbar]]:hidden [&_[data-slot=scroll-area-scrollbar]]:hidden",
-);
 
 /**
  * The conversation scroller is `ChatScroll`'s first child, so a class on the
@@ -104,6 +91,9 @@ const NORMALIZE_THINKING_SPACE = cn(
   "[&_[data-reasoning]:empty]:hidden [&_[data-thinking]:empty]:hidden",
 );
 
+const ASK_RAIL_STORAGE_KEY = "ssc.ask.historyRailCollapsed.v1";
+const ASK_RAIL_MIN_WIDTH = 960;
+
 /* ─────────────────────────────────────────────────────────
  * THE THREE MODES
  *
@@ -111,7 +101,7 @@ const NORMALIZE_THINKING_SPACE = cn(
  * field: it adds its own controls above it (Todos' window pill)
  * and reports what its run produced in the transcript. The tabs
  * name the active mode and leave the others as icons, so the row
- * stays narrow enough for a 375px phone beside the ring and Send.
+ * stays narrow enough for a 375px phone beside Send.
  * ───────────────────────────────────────────────────────── */
 
 /**
@@ -220,7 +210,36 @@ export function AskView({
   }, [ai.chat.history.activeId]);
   usePlanData();
   const online = useOnline();
-  const isMobile = useIsMobile();
+  const frameRef = React.useRef<HTMLDivElement>(null);
+  const [wideCanvas, setWideCanvas] = React.useState(false);
+  const [railCollapsed, setRailCollapsed] = React.useState(false);
+
+  React.useEffect(() => {
+    try {
+      setRailCollapsed(window.localStorage.getItem(ASK_RAIL_STORAGE_KEY) === "1");
+    } catch {
+      // A blocked storage bucket only loses the preference, never the transcript.
+    }
+  }, []);
+
+  React.useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const measure = () => setWideCanvas(frame.clientWidth >= ASK_RAIL_MIN_WIDTH);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, []);
+
+  const setRailPreference = (collapsed: boolean) => {
+    setRailCollapsed(collapsed);
+    try {
+      window.localStorage.setItem(ASK_RAIL_STORAGE_KEY, collapsed ? "1" : "0");
+    } catch {
+      // The current session still follows the choice.
+    }
+  };
 
   const router = useRouter();
   // History lives only in this device's storage, so the transcript and its
@@ -231,6 +250,7 @@ export function AskView({
     () => true,
     () => false,
   );
+  const railOpen = mounted && wideCanvas && !railCollapsed;
   const [mode, setMode] = React.useState<ComposerMode>("chat");
   /** The one field every mode shares. */
   const [text, setText] = React.useState("");
@@ -447,27 +467,23 @@ export function AskView({
   );
 
   const historyPanel = (
-    <ScrollArea
-      className={cn("min-h-0 flex-1", INVISIBLE_SCROLL)}
-      viewportClassName={cn("h-full", INVISIBLE_VIEWPORT)}
-    >
-      <ChatHistory
-        chats={chats}
-        activeId={ai.chat.history.activeId ?? undefined}
-        searchable
-        onSelect={(id) => {
-          ai.chat.history.select(id);
-          setHistorySheet(false);
-        }}
-        onNew={() => {
-          ai.chat.history.newChat();
-          setHistorySheet(false);
-        }}
-        onRename={ai.chat.history.rename}
-        onDelete={ai.chat.history.remove}
-        className={cn("min-h-0 flex-1 px-2", INVISIBLE_SCROLL)}
-      />
-    </ScrollArea>
+    <ChatHistory
+      chats={chats}
+      activeId={ai.chat.history.activeId ?? undefined}
+      searchable
+      presentation={railOpen ? "rail" : "sheet"}
+      onSelect={(id) => {
+        ai.chat.history.select(id);
+        setHistorySheet(false);
+      }}
+      onNew={() => {
+        ai.chat.history.newChat();
+        setHistorySheet(false);
+      }}
+      onRename={ai.chat.history.rename}
+      onDelete={ai.chat.history.remove}
+      className="min-h-0 flex-1"
+    />
   );
 
   const usagePanel = (
@@ -479,48 +495,57 @@ export function AskView({
     />
   );
 
-  /**
-   * Context ring trigger: UsageMeter (variant="ring") already renders the
-   * percentage label internally, so no duplicate <span> is rendered next to it.
-   * Desktop opens the Hairline Popover; below lg the same ring opens the
-   * bottom Sheet, so the panel never has to squeeze into a popover on a phone.
-   */
-  const ringTrigger = (
+  const dailyAllowance =
+    personalKey && usage
+      ? "Personal key"
+      : usage && Number.isFinite(usage.limits.requests) && usage.limits.requests > 0
+        ? `${Math.min(usage.requests, usage.limits.requests)} / ${usage.limits.requests} today`
+        : null;
+
+  const usageTriggerContent = (
+    <>
+      <UsageMeter
+        variant="ring"
+        used={usedContextTokens}
+        limit={CONTEXT_WINDOW}
+        unit="tokens"
+        label="Context window"
+      />
+      {dailyAllowance ? (
+        <span className="hidden whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground @[30rem]:inline">
+          {dailyAllowance}
+        </span>
+      ) : null}
+    </>
+  );
+
+  const usageTriggerClass =
+    "inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 [@media(pointer:coarse)]:h-11";
+
+  const desktopUsageTrigger = (
     <button
       type="button"
       aria-haspopup="dialog"
       aria-expanded={contextOpen}
-      aria-label="Open context window and plan limits"
+      aria-label={`Open context window and plan limits${dailyAllowance ? `, ${dailyAllowance}` : ""}`}
       title="Context window & plan limits"
-      className="hidden size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 lg:inline-flex"
+      className={cn(usageTriggerClass, "hidden @[30rem]:inline-flex")}
     >
-      <UsageMeter
-        variant="ring"
-        used={usedContextTokens}
-        limit={CONTEXT_WINDOW}
-        unit="tokens"
-        label="Context window"
-      />
+      {usageTriggerContent}
     </button>
   );
 
-  const ringSheetTrigger = (
+  const narrowUsageTrigger = (
     <button
       type="button"
       aria-haspopup="dialog"
       aria-expanded={contextSheet}
-      aria-label="Open context window and plan limits"
+      aria-label={`Open context window and plan limits${dailyAllowance ? `, ${dailyAllowance}` : ""}`}
       title="Context window & plan limits"
       onClick={() => setContextSheet(true)}
-      className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 lg:hidden"
+      className={cn(usageTriggerClass, "@[30rem]:hidden")}
     >
-      <UsageMeter
-        variant="ring"
-        used={usedContextTokens}
-        limit={CONTEXT_WINDOW}
-        unit="tokens"
-        label="Context window"
-      />
+      {usageTriggerContent}
     </button>
   );
 
@@ -706,10 +731,8 @@ export function AskView({
   const activeMode = MODES.find((item) => item.id === mode) ?? MODES[0];
 
   /**
-   * The three tabs: one Hairline strip, never a modal and never a second
-   * surface. The active tab carries its icon AND its name; the rest stay icons,
-   * so the row fits beside the ring and Send at 375px. Every tab is named for
-   * screen readers either way.
+   * The three tabs stay in one Hairline strip. The active tab carries its icon
+   * and name while the others remain compact icons with accessible names.
    */
   const modeChips = (
     <div className="flex min-w-0 items-center gap-1.5">
@@ -729,20 +752,6 @@ export function AskView({
           };
         })}
       />
-
-      {/* Context Popover (lg+) and the ring that opens the Sheet below lg */}
-      <Popover
-        trigger={ringTrigger}
-        open={contextOpen}
-        onOpenChange={setContextOpen}
-        side="top"
-        align="start"
-        width={300}
-        label="Context window and plan limits"
-      >
-        {usagePanel}
-      </Popover>
-      {ringSheetTrigger}
     </div>
   );
 
@@ -838,118 +847,149 @@ export function AskView({
    *
    * Neither panel has anything to say before a run starts — and nothing again
    * once a run is discarded — and both then render null. That leaves this
-   * section with no children at all, so `empty:hidden` collapses it; without
-   * it, entering Todo or Mock on a fresh transcript painted an empty rounded
-   * strip. (`sm:p-4` stays last: the responsive contract pins that string.)
+   * section with no children at all, so `empty:hidden` collapses it.
    */
   const toolCard = toolSurface ? (
     <section
       aria-label={`${activeMode.label} tool`}
-      className="min-w-0 rounded-2xl bg-card p-3.5 shadow-[inset_0_0_0_1px_var(--border)] empty:hidden sm:p-4"
+      className="min-w-0 rounded-xl bg-card/70 p-3 shadow-[inset_0_0_0_1px_var(--border)] empty:hidden sm:p-3.5"
     >
       {toolSurface}
     </section>
   ) : null;
 
+  const hasConversation =
+    mounted &&
+    (messages.length > 0 ||
+      todoRun !== null ||
+      mockRun !== null ||
+      toolSuggestion !== null ||
+      appliedPlan !== null);
+
+  const startNewChat = () => {
+    setAppliedPlan(null);
+    ai.chat.history.newChat();
+    setHistorySheet(false);
+  };
+
   return (
-    // Reclaim the one main wrapper's vertical padding. Only the app header
-    // (--app-header-h) sits outside this frame; transcript and composer share the
-    // remaining dynamic viewport, including when the keyboard resizes it.
+    // Reclaim the host's vertical padding. Only the app header sits outside;
+    // the rail, transcript, and composer share the remaining dynamic viewport.
     <div
+      ref={frameRef}
       data-ask-frame
-      className="-my-4 flex h-[calc(100svh-var(--app-header-h))] min-h-0 min-w-0 flex-col gap-2 overflow-hidden pt-3 md:-my-5 md:pt-4"
+      className="@container/ask -my-4 flex h-[calc(100svh-var(--app-header-h))] min-h-0 min-w-0 overflow-hidden md:-my-5"
     >
-      {/* ── header ───────────────────────────────────────── */}
-      <PageHeader
-        density="compact"
-        className="shrink-0 border-border/50 [&_h1]:truncate"
-        title={(mounted ? activeChatTitle?.trim() : "") || "Ask AI"}
-        description="Study coach"
-        actions={
-          /**
-           * Each action sits in a wrapper that owns its breakpoint visibility.
-           * `Tooltip` renders its own inline-flex anchor, and `display:none` on
-           * the button alone would leave that empty anchor as a flex item — one
-           * phantom `gap-1` before it, so the last icon stopped 4px short of the
-           * page edge. Hiding the wrapper removes the item entirely.
-           */
-          <>
-            <Tooltip content="Start a new conversation">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="New chat"
-                onClick={() => {
-                  setAppliedPlan(null);
-                  ai.chat.history.newChat();
-                  setHistorySheet(false);
-                }}
-                icon={<Icon name="plus" size={16} className="size-4" />}
-                className="[@media(pointer:coarse)]:size-11 sm:size-9"
-              />
-            </Tooltip>
-
-            <Tooltip content="Conversation history">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Conversation history"
-                aria-haspopup="dialog"
-                aria-expanded={historySheet}
-                onClick={() => setHistorySheet(true)}
-                icon={<Icon name="history" size={16} className="size-4" />}
-                className="[@media(pointer:coarse)]:size-11 sm:size-9"
-              />
-            </Tooltip>
-          </>
-        }
-      />
-
-      {/* ── assimilated workspace (no outer box border or card background) ── */}
-      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-        <section
-          aria-label="Conversation"
-          className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+      {railOpen ? (
+        <aside
+          data-history-rail
+          aria-label="Conversation history"
+          className="flex w-60 shrink-0 flex-col border-r border-border/70 bg-muted/45"
         >
-          {/* ── the conversation stream ──
-              One scroller per state: an empty transcript keeps its ScrollArea
-              (the mode's first screen, plus anything the tool has already
-              reported), and everything else — messages, the todo receipt, a
-              tool's run output — rides ChatScroll. A tool is never a second
-              scroll region: its surface is the last item in this column. */}
-          {!mounted ? null : messages.length === 0 ? (
-            <div
-              className={cn(
-                "min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-3 sm:px-6",
-                INVISIBLE_VIEWPORT,
-              )}
-            >
-              {/* First screen or run, never both. The panels render null while
-                  idle, so the card's own emptiness decides: `:has` hides the
-                  first screen the moment the card gains a child, and brings it
-                  back when the run is discarded. The wrapper is `contents`, so
-                  it stays layout-neutral and the first screen still measures
-                  against the padded column it always used. */}
-              <div className="mx-auto flex min-h-full w-full max-w-[46rem] flex-col justify-center [&:has(>section:not(:empty))]:justify-start [&:has(>section:not(:empty))>[data-mode-first-screen]]:hidden">
-                <div data-mode-first-screen className="contents">
-                  {mode === "chat" ? (
-                    <AskEmptyState
-                      firstName={firstName}
-                      disabled={!enabled || streaming || limitHit}
-                      onPick={(prompt) => void send(prompt)}
+          <div className="flex h-11 shrink-0 items-center justify-between px-3">
+            <span className="font-serif text-[13px] font-semibold tracking-tight text-foreground">
+              Conversations
+            </span>
+            <Tooltip content="Collapse history">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Collapse conversation history"
+                aria-expanded
+                onClick={() => setRailPreference(true)}
+                icon={<Icon name="panelLeft" size={15} className="size-[15px]" />}
+                className="size-8 [@media(pointer:coarse)]:size-11"
+              />
+            </Tooltip>
+          </div>
+          <div className="min-h-0 flex-1 px-2 pb-2">{historyPanel}</div>
+          <div className="flex shrink-0 items-center gap-1.5 border-t border-border/65 px-4 py-3 text-xs text-muted-foreground">
+            <Icon name="shield" size={12} className="size-3" />
+            Stored on this device
+          </div>
+        </aside>
+      ) : null}
+
+      <div
+        data-ask-main
+        className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+      >
+        <PageHeader
+          key="ask-header"
+          density="ask"
+          className="shrink-0 border-border/65 px-2 sm:px-3 [&_h1]:truncate"
+          title={(mounted ? activeChatTitle?.trim() : "") || "Ask AI"}
+          description="Study coach"
+          actions={
+            <>
+              {!railOpen ? (
+                <>
+                  <Tooltip content="Start a new conversation">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="New chat"
+                      onClick={startNewChat}
+                      icon={<Icon name="plus" size={15} className="size-[15px]" />}
+                      className="[@media(pointer:coarse)]:size-11 sm:size-8"
                     />
-                  ) : mode === "todos" ? (
-                    <TodoWorkspace />
+                  </Tooltip>
+
+                  {wideCanvas ? (
+                    <Tooltip content="Show conversation history">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Show conversation history"
+                        aria-expanded={false}
+                        onClick={() => setRailPreference(false)}
+                        icon={<Icon name="panelLeft" size={15} className="size-[15px]" />}
+                        className="[@media(pointer:coarse)]:size-11 sm:size-8"
+                      />
+                    </Tooltip>
                   ) : (
-                    <MockWorkspace visionEnabled={visionEnabled} />
+                    <Tooltip content="Conversation history">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Open conversation history"
+                        aria-haspopup="dialog"
+                        aria-expanded={historySheet}
+                        onClick={() => setHistorySheet(true)}
+                        icon={<Icon name="history" size={15} className="size-[15px]" />}
+                        className="[@media(pointer:coarse)]:size-11 sm:size-8"
+                      />
+                    </Tooltip>
                   )}
-                </div>
-                {toolCard}
-              </div>
-            </div>
-          ) : (
+                </>
+              ) : null}
+
+              <Popover
+                trigger={desktopUsageTrigger}
+                open={contextOpen}
+                onOpenChange={setContextOpen}
+                side="bottom"
+                align="end"
+                width={304}
+                label="Context window and plan limits"
+              >
+                <div className="px-1 py-1">{usagePanel}</div>
+              </Popover>
+              {narrowUsageTrigger}
+            </>
+          }
+        />
+
+        {hasConversation ? (
+          <section
+            key="ask-conversation"
+            aria-label="Conversation"
+            className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+          >
             <ChatScroll
               streaming={streaming}
               followKey={
@@ -961,7 +1001,7 @@ export function AskView({
               }
               className={cn("h-full min-h-0 min-w-0 flex-1 px-3 sm:px-6", INVISIBLE_TRANSCRIPT_BAR)}
               contentClassName={cn(
-                "mx-auto flex w-full max-w-[46rem] min-w-0 flex-col gap-3 overscroll-contain py-3 sm:gap-4",
+                "mx-auto flex w-full max-w-[46rem] min-w-0 flex-col gap-2.5 overscroll-contain py-3 sm:gap-3",
                 HIDE_CHAT_FEEDBACK_BUTTONS,
                 NORMALIZE_THINKING_SPACE,
               )}
@@ -980,8 +1020,6 @@ export function AskView({
                       role: message.role,
                       content: message.content,
                       at: message.at,
-                      // Only pass reasoning props when non-empty so AskMessage
-                      // never mounts an empty thinking collapse with stray whitespace.
                       reasoning: hasReasoning ? trimmedReasoning : undefined,
                       reasoningSeconds:
                         hasReasoning &&
@@ -1004,26 +1042,26 @@ export function AskView({
               })}
 
               {appliedPlan !== null ? (
-                <div className="flex min-w-0 flex-col gap-2">
-                  {/* What the run actually wrote, ticked off as a plan. */}
+                <div className="flex min-w-0 flex-col gap-1.5">
                   <Plan
+                    presentation="receipt"
                     title="Applied to My Tasks"
                     tasks={appliedPlan.tasks}
                     collapseWhenDone={false}
                   />
                   <div
                     role="status"
-                    className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-y border-border py-3"
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-border/75 bg-card/55 px-3 py-2 text-xs text-foreground"
                   >
-                    <span className="flex items-center gap-2 text-[13px] text-foreground">
-                      <Icon name="check" size={15} tone="success" />
+                    <span className="flex items-center gap-2">
+                      <Icon name="check" size={13} tone="success" />
                       {appliedPlan.count === 1
-                        ? "1 todo added to My Tasks"
-                        : `${appliedPlan.count} todos added to My Tasks`}
+                        ? "1 todo added"
+                        : `${appliedPlan.count} todos added`}
                     </span>
                     <Link
                       href="/my-tasks"
-                      className="cursor-pointer rounded-sm text-[13px] font-medium text-primary underline decoration-primary/30 underline-offset-[3px] outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-ring/45"
+                      className="cursor-pointer rounded-sm font-medium text-primary underline decoration-primary/30 underline-offset-[3px] outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-ring/45"
                     >
                       View My Tasks
                     </Link>
@@ -1031,152 +1069,185 @@ export function AskView({
                 </div>
               ) : null}
 
-              {/* The mode's run, as the last thing in the transcript. It hides
-                  itself while the panel has nothing to report. */}
               {toolCard}
             </ChatScroll>
-          )}
+          </section>
+        ) : null}
 
-          {/* ── composer dock ── */}
+        <div
+          key="ask-composer-dock"
+          data-composer-dock
+          data-conversation={hasConversation ? "active" : "empty"}
+          className={
+            hasConversation
+              ? "relative shrink-0 border-t border-border/60 bg-gradient-to-t from-background via-background to-background/88 px-3 pb-[calc(16px+env(safe-area-inset-bottom,0px))] pt-2.5 sm:px-6"
+              : "relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(16px+env(safe-area-inset-bottom,0px))] pt-5 sm:px-6"
+          }
+        >
           <div
-            data-composer-dock
-            className="relative shrink-0 border-t border-border/60 bg-background px-3 pb-[calc(20px+env(safe-area-inset-bottom,0px))] pt-3 sm:px-6 sm:pt-4"
+            className={cn(
+              "relative mx-auto flex w-full max-w-[46rem] flex-col",
+              hasConversation ? "gap-2" : "min-h-full py-4 [justify-content:safe_center]",
+            )}
           >
-            <div className="relative mx-auto flex w-full max-w-[46rem] flex-col gap-1.5">
-              {!online ? (
-                <ChatNotice kind="offline" onRetry={() => ai.chat.retryLast()} />
-              ) : limitHit ? (
-                <ChatNotice
-                  kind="rate-limit"
-                  resetAt={resetAt}
-                  description={
-                    personalKey
-                      ? "You have reached today's safety ceiling for your key."
-                      : "The shared key's daily allowance is used up. Add your own key in Settings for more."
-                  }
-                />
-              ) : throttled ? (
-                <ChatNotice
-                  kind="rate-limit"
-                  title={
-                    ai.chat.errorCode === "AI_PROVIDER_RATE_LIMIT"
-                      ? "The AI provider is rate limited"
-                      : "Too many AI requests at once"
-                  }
-                  resetAt={ai.chat.errorRetryAt}
-                  description={
-                    ai.chat.errorRetryAt
-                      ? undefined
-                      : "It should clear in a moment — try again shortly."
-                  }
-                />
-              ) : ai.chat.error && !streaming ? (
-                <ChatNotice
-                  kind="error"
-                  title="That answer didn't come through"
-                  description="Your question is still in the thread. Try again, or rephrase it."
-                  details={ai.chat.error}
-                  onRetry={() => ai.chat.retryLast()}
-                />
-              ) : null}
+            {!hasConversation && mounted ? (
+              <div className="mb-6">
+                {mode === "chat" ? (
+                  <AskEmptyState firstName={firstName} part="lead" onPick={() => {}} />
+                ) : mode === "todos" ? (
+                  <TodoWorkspace part="lead" />
+                ) : (
+                  <MockWorkspace visionEnabled={visionEnabled} part="lead" />
+                )}
+              </div>
+            ) : null}
 
-              {!enabled && ai.aiStatus ? (
-                <div
-                  role="status"
-                  className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-3 text-[13px] text-foreground"
-                >
-                  <span className="flex items-center gap-2">
-                    <Icon name="shield" size={15} tone="warning" />
-                    No AI provider is connected yet.
-                  </span>
-                  <a
-                    href="/settings"
-                    className="rounded-sm font-medium text-primary underline decoration-primary/30 underline-offset-[3px] outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-ring/45"
-                  >
-                    Add a provider and key
-                  </a>
-                </div>
-              ) : null}
-
-              {/* Switching tools with unapplied work: the confirmation is the
-                  ApprovalCard, in place, above the composer it is about. */}
-              {pendingMode ? (
-                <ApprovalCard
-                  title="Discard this unapplied draft?"
-                  description={`The ${MODES.find((item) => item.id === mode)?.label ?? "tool"} panel has work it has not applied. Switching drops it.`}
-                  details={[
-                    {
-                      label: "Switching to",
-                      value: MODES.find((item) => item.id === pendingMode)?.label ?? pendingMode,
-                    },
-                    { label: "Saved changes", value: "None" },
-                  ]}
-                  reason="Nothing in a tool panel is written until you apply it."
-                  approveLabel="Discard"
-                  denyLabel="Keep editing"
-                  destructive
-                  onApprove={() => {
-                    const next = pendingMode;
-                    setPendingMode(null);
-                    changeMode(next ?? "chat");
-                  }}
-                  onDeny={() => setPendingMode(null)}
-                />
-              ) : null}
-
-              <PromptComposer
-                expandable
-                value={text}
-                onValueChange={setText}
-                status={status}
-                onSubmit={(value) => void send(value)}
-                onStop={toolBusy ? () => toolAbort.current?.abort() : ai.chat.stop}
-                placeholder={activeMode.placeholder}
-                disabled={!enabled || limitHit}
-                disabledReason={
-                  !enabled
-                    ? "Add a provider and key in Settings → AI provider."
-                    : limitHit
-                      ? "Today's limit is reached. It resets soon."
-                      : undefined
+            {!online ? (
+              <ChatNotice kind="offline" onRetry={() => ai.chat.retryLast()} />
+            ) : limitHit ? (
+              <ChatNotice
+                kind="rate-limit"
+                resetAt={resetAt}
+                description={
+                  personalKey
+                    ? "You have reached today's safety ceiling for your key."
+                    : "The shared key's daily allowance is used up. Add your own key in Settings for more."
                 }
-                toolbar={modeChips}
-                /* The one control a mode adds, above the field it shares. */
-                leading={todoWindowSlot}
-                /* Todos takes no files, so it gets no paperclip — the composer
-                   only offers paste and drop when a handler is attached. */
-                onFilesSelected={mode === "todos" ? undefined : (files) => void acceptFiles(files)}
-                onOpenCloud={storageEnabled ? () => setCloudPickerOpen(true) : undefined}
-                cloudDisabledReason={
-                  storageEnabled ? undefined : "Cloud storage isn't set up on this deployment"
-                }
-                accept="image/png,image/jpeg,image/webp"
-                attachments={attachmentsSlot}
-                allowEmpty={mode !== "todos" && readyImages.length + readyImageIds.length > 0}
-                maxLength={activeMode.maxLength}
-                className="w-full"
               />
-            </div>
+            ) : throttled ? (
+              <ChatNotice
+                kind="rate-limit"
+                title={
+                  ai.chat.errorCode === "AI_PROVIDER_RATE_LIMIT"
+                    ? "The AI provider is rate limited"
+                    : "Too many AI requests at once"
+                }
+                resetAt={ai.chat.errorRetryAt}
+                description={
+                  ai.chat.errorRetryAt
+                    ? undefined
+                    : "It should clear in a moment — try again shortly."
+                }
+              />
+            ) : ai.chat.error && !streaming ? (
+              <ChatNotice
+                kind="error"
+                title="That answer didn't come through"
+                description="Your question is still in the thread. Try again, or rephrase it."
+                details={ai.chat.error}
+                onRetry={() => ai.chat.retryLast()}
+              />
+            ) : null}
+
+            {!enabled && ai.aiStatus ? (
+              <div
+                role="status"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-card/80 px-3 py-2.5 text-[12px] text-foreground"
+              >
+                <span className="flex items-center gap-2">
+                  <Icon name="shield" size={14} tone="warning" />
+                  No AI provider is connected yet.
+                </span>
+                <a
+                  href="/settings"
+                  className="rounded-sm font-medium text-primary underline decoration-primary/30 underline-offset-[3px] outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-ring/45"
+                >
+                  Add a provider and key
+                </a>
+              </div>
+            ) : null}
+
+            {pendingMode ? (
+              <ApprovalCard
+                presentation="dock"
+                title="Discard this unapplied draft?"
+                description={`The ${MODES.find((item) => item.id === mode)?.label ?? "tool"} panel has work it has not applied. Switching drops it.`}
+                details={[
+                  {
+                    label: "Switching to",
+                    value: MODES.find((item) => item.id === pendingMode)?.label ?? pendingMode,
+                  },
+                  { label: "Saved changes", value: "None" },
+                ]}
+                reason="Nothing in a tool panel is written until you apply it."
+                approveLabel="Discard"
+                denyLabel="Keep editing"
+                destructive
+                onApprove={() => {
+                  const next = pendingMode;
+                  setPendingMode(null);
+                  changeMode(next ?? "chat");
+                }}
+                onDeny={() => setPendingMode(null)}
+              />
+            ) : null}
+
+            <PromptComposer
+              key="ask-composer"
+              expandable
+              placement={hasConversation ? "docked" : "center"}
+              value={text}
+              onValueChange={setText}
+              status={status}
+              onSubmit={(value) => void send(value)}
+              onStop={toolBusy ? () => toolAbort.current?.abort() : ai.chat.stop}
+              placeholder={activeMode.placeholder}
+              disabled={!enabled || limitHit}
+              disabledReason={
+                !enabled
+                  ? "Add a provider and key in Settings → AI provider."
+                  : limitHit
+                    ? "Today's limit is reached. It resets soon."
+                    : undefined
+              }
+              toolbar={modeChips}
+              leading={todoWindowSlot}
+              onFilesSelected={mode === "todos" ? undefined : (files) => void acceptFiles(files)}
+              onOpenCloud={storageEnabled ? () => setCloudPickerOpen(true) : undefined}
+              cloudDisabledReason={
+                storageEnabled ? undefined : "Cloud storage isn't set up on this deployment"
+              }
+              accept="image/png,image/jpeg,image/webp"
+              attachments={attachmentsSlot}
+              allowEmpty={mode !== "todos" && readyImages.length + readyImageIds.length > 0}
+              maxLength={activeMode.maxLength}
+              className="w-full"
+            />
+
+            {!hasConversation && mounted ? (
+              <div className="mt-5">
+                {mode === "chat" ? (
+                  <AskEmptyState
+                    firstName={firstName}
+                    disabled={!enabled || streaming || limitHit}
+                    onPick={(prompt) => void send(prompt)}
+                    part="support"
+                  />
+                ) : mode === "todos" ? (
+                  <TodoWorkspace part="support" />
+                ) : (
+                  <MockWorkspace visionEnabled={visionEnabled} part="support" />
+                )}
+              </div>
+            ) : null}
           </div>
-        </section>
+        </div>
       </div>
 
-      {/* History stays out of the reading column until explicitly opened. */}
+      {/* History opens from the left whenever the canvas cannot keep the rail. */}
       <Sheet
         open={historySheet}
         onOpenChange={setHistorySheet}
-        side={isMobile ? "bottom" : "left"}
+        side="left"
         width={320}
         title="Conversation history"
+        flush
+        contentClassName="flex min-h-0 flex-col overflow-hidden px-2 pb-2"
       >
-        <div
-          className={cn("flex min-h-0 flex-col overflow-hidden", isMobile ? "h-[70svh]" : "h-full")}
-        >
-          {historyPanel}
-        </div>
+        <div className="flex h-full min-h-0 flex-col overflow-hidden">{historyPanel}</div>
       </Sheet>
 
-      {/* ── mobile context window & plan limits ── */}
+      {/* Narrow composer widths share the same usage body in a bottom sheet. */}
       <Sheet
         open={contextSheet}
         onOpenChange={setContextSheet}

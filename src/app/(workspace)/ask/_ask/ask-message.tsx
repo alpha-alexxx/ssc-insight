@@ -13,6 +13,7 @@ import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { shortDate } from "@/lib/format";
 import { AskMarkdown, markdownColumnClass } from "./ask-markdown";
+import { AskActionBlock } from "./ask-action-block";
 
 interface AIChat {
   streaming: boolean;
@@ -187,12 +188,12 @@ function AssistantTurn({
         <section
           key={`${suggestion.title}-${index}`}
           aria-label={`Suggested task: ${suggestion.title}`}
-          className="mt-4 border-y border-border py-4"
+          className="mt-3.5"
         >
-          <h3 className="text-[16px] font-medium leading-snug text-foreground">
+          <h3 className="text-[13px] font-semibold leading-5 text-foreground">
             {suggestion.title}
           </h3>
-          <p className="mt-1.5 text-[13px] leading-5 text-muted-foreground">
+          <p className="mt-0.5 text-xs leading-[1.5] text-muted-foreground">
             {[
               suggestion.dueDate ? `Due ${shortDate(suggestion.dueDate)}` : null,
               suggestion.priority !== "normal" ? `${suggestion.priority} priority` : null,
@@ -207,21 +208,25 @@ function AssistantTurn({
               .join(" · ") || "Review the date and details before adding it."}
           </p>
           {suggestion.urlRemovedReason ? (
-            <p className="mt-2 text-[13px] text-warning">{suggestion.urlRemovedReason}</p>
+            <p className="mt-1.5 text-xs leading-4 text-warning">{suggestion.urlRemovedReason}</p>
           ) : null}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="mt-3"
-            disabled={live}
-            onClick={() => onReviewTask(suggestion)}
-          >
-            Review task
-          </Button>
-          <p className="mt-2 text-[12px] leading-5 text-muted-foreground">
-            Nothing is added until you review and apply it.
-          </p>
+          <AskActionBlock
+            className="mt-2.5"
+            kind="proposal"
+            title="Turn this into a task"
+            description="Open it in the editable Todo review. Nothing is added until you apply."
+            action={
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={live}
+                onClick={() => onReviewTask(suggestion)}
+              >
+                Review task
+              </Button>
+            }
+          />
         </section>
       ))}
     </>
@@ -230,13 +235,14 @@ function AssistantTurn({
   if (!hasAnswer && !live && !message.reasoning) return null;
 
   return (
-    <article aria-label="Coach reply" className="group/turn flex w-full flex-col">
-      <header className="mb-2 flex min-h-5 items-center justify-between gap-x-3">
-        <span className="text-[12px] font-medium leading-none text-muted-foreground">Coach</span>
+    <article aria-label="Coach reply" className="group/turn flex w-full flex-col pt-0.5">
+      <header className="mb-1.5 flex min-h-4 items-center justify-between gap-x-3">
+        <span className="flex items-center gap-1.5 text-xs font-medium leading-none text-muted-foreground">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-primary/70" />
+          Study coach
+        </span>
         {time ? (
-          <span className="text-[12px] tabular-nums leading-none text-muted-foreground/80">
-            {time}
-          </span>
+          <span className="text-xs tabular-nums leading-none text-muted-foreground/75">{time}</span>
         ) : null}
       </header>
 
@@ -247,7 +253,7 @@ function AssistantTurn({
           startedAt={message.reasoningStartedAt}
           duration={message.reasoningSeconds ? message.reasoningSeconds * 1000 : undefined}
           steps={steps}
-          className="mb-2 text-[12.5px] [&_svg]:size-3.5"
+          className="mb-1.5 text-xs [&_svg]:size-3.5"
         />
       ) : null}
 
@@ -272,7 +278,7 @@ function AssistantTurn({
       ) : null}
 
       {message.truncated && !live ? (
-        <p className="mt-3 border-t border-border pt-3 text-[13px] leading-5 text-muted-foreground">
+        <p className="mt-2.5 border-t border-border pt-2.5 text-[12.5px] leading-5 text-muted-foreground">
           The answer was cut at the length limit.{" "}
           <button
             type="button"
@@ -286,8 +292,8 @@ function AssistantTurn({
       {hasAnswer && !live ? (
         <div
           className={cn(
-            "mt-2 flex transition-opacity duration-150",
-            "opacity-65 focus-within:opacity-100 hover:opacity-100 group-hover/turn:opacity-100",
+            "mt-1.5 flex transition-opacity duration-150",
+            "opacity-70 focus-within:opacity-100 hover:opacity-100 group-hover/turn:opacity-100",
             "[@media(hover:none)]:opacity-100 motion-reduce:transition-none",
           )}
         >

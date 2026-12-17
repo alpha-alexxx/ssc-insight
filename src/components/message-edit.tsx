@@ -279,10 +279,10 @@ export function MessageEdit({
     >
       <div
         ref={surfaceRef}
-        className={`overflow-hidden rounded-2xl transition-[background-color,box-shadow] duration-300 ${
+        className={`overflow-hidden rounded-[14px] transition-[background-color,box-shadow] duration-300 ${
           editing
             ? "w-full bg-background shadow-[0_0_0_1px_var(--border)]"
-            : "w-fit max-w-[85%] bg-muted shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--border)_65%,transparent)]"
+            : "w-fit max-w-[88%] rounded-br-[5px] bg-muted/70 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--border)_55%,transparent)]"
         }`}
       >
         {editing ? (
@@ -310,7 +310,7 @@ export function MessageEdit({
                   send();
                 }
               }}
-              className="block max-h-60 w-full resize-none bg-transparent px-1 text-[15px] leading-[1.65] text-foreground outline-none"
+              className="block max-h-60 w-full resize-none bg-transparent px-1 text-[16px] leading-[1.55] text-foreground outline-none sm:text-[14px]"
             />
             <div className="mt-2 flex items-center justify-end gap-1">
               <button
@@ -341,7 +341,7 @@ export function MessageEdit({
             <div
               key={text}
               ref={contentRef}
-              className="whitespace-pre-wrap px-4 py-3 text-[15px] leading-[1.65] text-foreground"
+              className="whitespace-pre-wrap px-3 py-2.5 text-[14px] leading-[1.5] text-foreground"
             >
               {content}
             </div>
