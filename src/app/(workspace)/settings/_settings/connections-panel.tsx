@@ -73,7 +73,7 @@ function EndpointBar({
     <section aria-labelledby="ep-heading" className="space-y-2">
       <h3
         id="ep-heading"
-        className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
       >
         Endpoint
       </h3>
@@ -110,7 +110,7 @@ function EndpointBar({
               <p className="mt-0.5">
                 Log a mock, tasks, plan progress, schedule rows, targets. Every write requires
                 typing{" "}
-                <code className="font-mono text-[11px] font-semibold text-foreground">
+                <code className="font-mono text-xs font-semibold text-foreground">
                   {CONFIRM_PHRASE}
                 </code>{" "}
                 in the conversation (case-sensitive).
@@ -120,7 +120,7 @@ function EndpointBar({
 
           <div>
             <p className="mb-1.5 font-medium text-foreground">Client config</p>
-            <pre className="overflow-x-auto rounded-lg bg-background p-3 font-mono text-[11px] leading-relaxed ring-1 ring-inset ring-border">
+            <pre className="overflow-x-auto rounded-lg bg-background p-3 font-mono text-xs leading-relaxed ring-1 ring-inset ring-border">
               {snippet}
             </pre>
           </div>
@@ -146,12 +146,10 @@ function TokenRow({ token, onRevoke }: { token: McpTokenDto; onRevoke: (t: McpTo
       </div>
 
       {/* Hint */}
-      <span className="hidden font-mono text-[11px] text-muted-foreground sm:block">
-        …{token.hint}
-      </span>
+      <span className="hidden font-mono text-xs text-muted-foreground sm:block">…{token.hint}</span>
 
       {/* Dates */}
-      <span className="hidden text-[11px] text-muted-foreground sm:block">
+      <span className="hidden text-xs text-muted-foreground sm:block">
         {formatDate(token.createdAt)}
         {token.lastUsedAt ? ` · used ${formatDate(token.lastUsedAt)}` : ""}
       </span>
@@ -231,7 +229,7 @@ function TokenList({
   return (
     <div>
       {/* Table header */}
-      <div className="hidden grid-cols-[1fr_120px_160px_auto] gap-x-4 border-b border-border pb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:grid">
+      <div className="hidden grid-cols-[1fr_120px_160px_auto] gap-x-4 border-b border-border pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:grid">
         <span>Name</span>
         <span>Key</span>
         <span>Activity</span>
@@ -330,9 +328,9 @@ function CreateTokenDialog({
                 ))}
               </div>
               {scope === "write" && (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Adds six confirmed writes. Every write still requires{" "}
-                  <code className="font-mono text-[10.5px]">{CONFIRM_PHRASE}</code>.
+                  <code className="font-mono text-xs">{CONFIRM_PHRASE}</code>.
                 </p>
               )}
             </fieldset>
@@ -414,9 +412,9 @@ function SecretDialog({
             </Button>
 
             <p className="text-[12px] leading-relaxed text-muted-foreground">
-              Use it as <code className="font-mono text-[11px]">Bearer ssc_mcp_…{hint}</code> in the{" "}
-              <code className="font-mono text-[11px]">Authorization</code> header. If it leaks,
-              revoke it from this panel.
+              Use it as <code className="font-mono text-xs">Bearer ssc_mcp_…{hint}</code> in the{" "}
+              <code className="font-mono text-xs">Authorization</code> header. If it leaks, revoke
+              it from this panel.
             </p>
           </div>
         </DialogBody>
@@ -582,14 +580,12 @@ export function ConnectionsPanel() {
             <div className="mb-2 flex items-baseline gap-2">
               <h3
                 id="tokens-heading"
-                className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
               >
                 Tokens
               </h3>
               {tokens.length > 0 && (
-                <span className="text-[11px] tabular-nums text-muted-foreground">
-                  {tokens.length}
-                </span>
+                <span className="text-xs tabular-nums text-muted-foreground">{tokens.length}</span>
               )}
             </div>
 

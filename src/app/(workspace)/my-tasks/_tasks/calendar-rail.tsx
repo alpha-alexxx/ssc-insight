@@ -131,7 +131,7 @@ export function CalendarRail({
           </Button>
         </div>
       </div>
-      <div className="flex items-center justify-between gap-2 pb-2 text-[11px] text-muted-foreground">
+      <div className="flex items-center justify-between gap-2 pb-2 text-xs text-muted-foreground">
         <span className="tabular-nums">
           {monthTotals.total} {monthTotals.total === 1 ? "task" : "tasks"} · {monthTotals.done} done
           {monthTotals.overdue > 0
@@ -153,7 +153,7 @@ export function CalendarRail({
         className="tasks-month-grid"
       >
         <div
-          className="grid grid-cols-7 text-center text-[11px] text-muted-foreground"
+          className="grid grid-cols-7 text-center text-xs text-muted-foreground"
           aria-hidden="true"
         >
           {["M", "T", "W", "T", "F", "S", "S"].map((day, i) => (
@@ -227,13 +227,13 @@ export function CalendarRail({
             {longDate(selected)}
             {selected === today ? " · today" : ""}
           </span>
-          <span className="flex items-center gap-1.5 text-[11px] tabular-nums text-muted-foreground">
+          <span className="flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
             {units?.[selected] ? `${units[selected].done}/${units[selected].total}` : "—"}
             <ProgressRing progress={progressFraction(units?.[selected])} size={14} />
           </span>
         </div>
         {dayTasks.length === 0 ? (
-          <p className="mt-1.5 text-[11px] text-muted-foreground">
+          <p className="mt-1.5 text-xs text-muted-foreground">
             No tasks dated {shortDate(selected)}.
           </p>
         ) : (
@@ -241,21 +241,21 @@ export function CalendarRail({
             {dayTasks.slice(0, 4).map((task) => (
               <li
                 key={task.id}
-                className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground"
+                className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
               >
                 <StatusDot status={statusOf(task, today)} size={7} />
                 <span className="min-w-0 truncate">{task.title}</span>
               </li>
             ))}
             {dayTasks.length > 4 && (
-              <li className="text-[11px] text-muted-foreground">+{dayTasks.length - 4} more</li>
+              <li className="text-xs text-muted-foreground">+{dayTasks.length - 4} more</li>
             )}
           </ul>
         )}
         <button
           type="button"
           onClick={() => onSelect(selected)}
-          className="mt-2 inline-flex min-h-8 items-center gap-1 text-[11px] font-medium text-primary underline-offset-4 hover:underline"
+          className="mt-2 inline-flex min-h-8 items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
         >
           Work on this day
           <PlainIcon name="arrowRight" size={12} />
@@ -265,7 +265,7 @@ export function CalendarRail({
       {/* Per-group breakdown (desktop rail only) */}
       {variant === "rail" && (groupStats?.length ?? 0) > 0 && (
         <div className="mt-3 border-t border-border pt-3">
-          <h4 className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+          <h4 className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
             Groups
           </h4>
           <ul className="mt-2 space-y-1">

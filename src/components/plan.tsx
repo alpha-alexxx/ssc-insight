@@ -195,7 +195,7 @@ export function Plan({
         <span className="text-[13px] font-medium text-foreground">{title}</span>
         <span
           aria-hidden="true"
-          className="ml-auto flex items-baseline font-mono text-[11.5px] tabular-nums text-muted-foreground"
+          className="ml-auto flex items-baseline font-mono text-xs tabular-nums text-muted-foreground"
         >
           <NumberRoll value={done} duration={600} />
           &nbsp;of&nbsp;

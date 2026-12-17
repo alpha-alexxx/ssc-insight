@@ -120,7 +120,7 @@ export function SwipeRow({
       {canDone && onDone ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 flex w-[88px] items-center gap-1 bg-success/12 pl-3 text-[11px] font-semibold text-success"
+          className="pointer-events-none absolute inset-y-0 left-0 flex w-[88px] items-center gap-1 bg-success/12 pl-3 text-xs font-semibold text-success"
           style={{ opacity: dx > 4 ? 1 : 0, transition: dragging ? "none" : "opacity 160ms" }}
         >
           <PlainIcon name="check" size={12} />
@@ -130,7 +130,7 @@ export function SwipeRow({
       {href ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 flex w-[88px] items-center justify-end gap-1 bg-primary/10 pr-3 text-[11px] font-semibold text-primary"
+          className="pointer-events-none absolute inset-y-0 right-0 flex w-[88px] items-center justify-end gap-1 bg-primary/10 pr-3 text-xs font-semibold text-primary"
           style={{ opacity: dx < -4 ? 1 : 0, transition: dragging ? "none" : "opacity 160ms" }}
         >
           {linkLabel}

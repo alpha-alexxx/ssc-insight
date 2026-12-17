@@ -250,7 +250,7 @@ function FileSummary({ file, status }: { file: CloudFileView; status: ShareStatu
         <p title={file.name} className="truncate text-[13px] font-medium leading-5 text-foreground">
           {file.name}
         </p>
-        <p className="truncate text-[11px] leading-4 text-muted-foreground">
+        <p className="truncate text-xs leading-4 text-muted-foreground">
           <span className="tabular-nums">{formatBytes(file.byteSize)}</span>
           <span aria-hidden="true" className="mx-1.5 text-muted-foreground/40">
             ·
@@ -295,7 +295,7 @@ function StatusBadge({ status }: { status: ShareStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium leading-4 ring-1 ring-inset",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium leading-4 ring-1 ring-inset",
         badge.tone,
       )}
     >
@@ -354,7 +354,7 @@ function LiveShareState({
         <div className="flex min-w-0 flex-col justify-center gap-2">
           <div className="flex items-center justify-between gap-2 leading-4">
             <span className="text-[12px] font-medium text-foreground">Share link</span>
-            <span className="inline-flex items-center gap-1 text-[11px] tabular-nums text-muted-foreground">
+            <span className="inline-flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
               <Icon name="clock" size={11} />
               {describeShareExpiry(expiresAt)}
             </span>
@@ -371,13 +371,13 @@ function LiveShareState({
               color="var(--primary)"
             />
           </div>
-          <p className="text-[11px] leading-4 text-muted-foreground">Scan to open</p>
+          <p className="text-xs leading-4 text-muted-foreground">Scan to open</p>
         </div>
       </div>
 
       {/* What Replace does, on the line the create state uses for its facts. */}
       <div className={FOOTER}>
-        <p className="text-[11px] leading-4 text-muted-foreground">
+        <p className="text-xs leading-4 text-muted-foreground">
           Replacing issues a new address and disables this one.
         </p>
       </div>
@@ -403,7 +403,7 @@ function LinkField({
         title={url}
         aria-label="Share link"
         onFocus={(event) => event.currentTarget.select()}
-        className="h-8 min-w-0 flex-1 truncate bg-transparent font-mono text-[11.5px] text-foreground outline-none selection:bg-primary/20"
+        className="h-8 min-w-0 flex-1 truncate bg-transparent font-mono text-xs text-foreground outline-none selection:bg-primary/20"
       />
       {/* Fixed minimum width so "Copied" never resizes the row. */}
       <Button
@@ -448,7 +448,7 @@ function CreateShareState({
                 Link duration
               </legend>
               {expired ? (
-                <span className="inline-flex items-center gap-1 text-[11px] text-foreground">
+                <span className="inline-flex items-center gap-1 text-xs text-foreground">
                   <Icon name="clock" size={11} className="text-warning" />
                   Previous link expired
                 </span>
@@ -496,7 +496,7 @@ function CreateShareState({
         {/* Hidden on phones — there it's decoration, not information. */}
         <div className={cn(QR_COLUMN, "hidden sm:flex")}>
           <GhostQR busy={busy} />
-          <p className="text-[11px] leading-4 text-muted-foreground">
+          <p className="text-xs leading-4 text-muted-foreground">
             {busy ? "Generating…" : "QR appears here"}
           </p>
         </div>
@@ -505,7 +505,7 @@ function CreateShareState({
       {/* What the recipient gets, on the line the live state uses for its
           note on Replace. */}
       <div className={FOOTER}>
-        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] leading-4 text-muted-foreground">
+        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs leading-4 text-muted-foreground">
           {["View only", "No account needed", "Revoke anytime"].map((item) => (
             <li key={item} className="inline-flex items-center gap-1.5">
               <span className="grid size-3.5 place-items-center rounded-full bg-success/10 text-success">

@@ -70,7 +70,7 @@ export function PageHeader({
           {meta && (
             <div
               className={cn(
-                "flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground",
+                "flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground",
                 compact ? "mt-0.5 leading-4" : "mt-1.5",
               )}
             >

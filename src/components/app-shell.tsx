@@ -120,12 +120,12 @@ export function AppFrame({
   };
 
   return (
-    // dvh, not vh: with min-h-screen the shell's floor is the LARGE viewport,
+    // svh, not vh: with min-h-screen the shell's floor is the LARGE viewport,
     // so on a phone every page keeps 40-90px of paper below the content when
-    // the URL bar is shown (the /ask composer floated above it). vh and dvh
+    // the URL bar is shown (the /ask composer floated above it). vh and svh
     // are identical on desktop, so nothing else moves.
     <WorkspacePresentationContext value={presentation}>
-      <div className={cn("min-h-dvh tonal-page", immersive && "h-dvh overflow-hidden")}>
+      <div className={cn("min-h-svh tonal-page", immersive && "h-svh overflow-hidden")}>
         {/* Desktop sidebar */}
         <aside
           className={cn(
@@ -182,9 +182,9 @@ export function AppFrame({
 
         <div
           className={cn(
-            "flex min-h-dvh flex-col transition-[padding] duration-200",
+            "flex min-h-svh flex-col transition-[padding] duration-200",
             !focused && (expanded ? "md:pl-48" : "md:pl-11"),
-            immersive && "h-dvh min-h-0",
+            immersive && "h-svh min-h-0",
           )}
         >
           <AppHeader
@@ -301,7 +301,7 @@ export function AppHeader({
             <span className="hidden sm:inline">Search</span>
             <kbd
               aria-hidden="true"
-              className="hidden rounded-sm px-1 font-sans text-[10px] font-medium tracking-wide text-muted-foreground md:inline"
+              className="hidden rounded-sm px-1 font-sans text-xs font-medium tracking-wide text-muted-foreground md:inline"
             >
               {IS_APPLE_PLATFORM ? "⌘K" : "Ctrl K"}
             </kbd>

@@ -13,6 +13,7 @@ import {
 } from "@/components/shared/plan/plan-shared";
 import { addIsoDays } from "@/lib/plan/view-model";
 import { linkHost, safeHttpUrlCore } from "@/lib/plan/view-model";
+import { describeDeadline } from "@/lib/deadline-descriptor";
 import { shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Task } from "./types";
@@ -61,6 +62,7 @@ export function TaskRow({
   const display = statusOf(task, today) as PersonalTaskDisplayStatus;
   const meta = STATUS_META[display];
   const done = display === "completed";
+  const deadline = done ? null : describeDeadline(task.dueDate, today);
   const host = task.url && safeHttpUrlCore(task.url) ? linkHost(task.url) : null;
   const subtasksDone = task.subtasks.filter((sub) => sub.completed).length;
 
@@ -134,7 +136,7 @@ export function TaskRow({
             {task.notes}
           </p>
         )}
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           <span
             className={cn(
               "inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-medium",
@@ -144,9 +146,19 @@ export function TaskRow({
             <StatusDot status={display} size={6} />
             {meta.label}
           </span>
-          {display === "overdue" && task.dueDate ? (
-            <span className="font-medium tabular-nums text-destructive">
-              Overdue · {shortDate(task.dueDate)}
+          {deadline ? (
+            <span
+              className={cn(
+                "font-medium tabular-nums",
+                deadline.tone === "warning"
+                  ? "text-warning"
+                  : deadline.tone === "primary"
+                    ? "text-primary"
+                    : "text-muted-foreground",
+              )}
+            >
+              {deadline.label}
+              {deadline.days < 0 && task.dueDate ? ` · ${shortDate(task.dueDate)}` : ""}
             </span>
           ) : dueLabel ? (
             <span
@@ -192,7 +204,7 @@ export function TaskRow({
               className="inline-flex items-center gap-1.5 rounded-full bg-card px-2 py-0.5 shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent hover:text-primary"
             >
               <span
-                className="flex size-3.5 items-center justify-center rounded-[3px] bg-muted text-[8px] font-semibold uppercase"
+                className="flex size-5 items-center justify-center rounded-[4px] bg-muted text-xs font-semibold uppercase"
                 aria-hidden="true"
               >
                 {host.replace(/^www\./, "").charAt(0)}

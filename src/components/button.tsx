@@ -25,10 +25,11 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   onReset?: () => void;
   icon?: React.ReactNode;
   trailingIcon?: React.ReactNode;
+  /** Shorter single-line wording below the phone breakpoint. */
+  compactLabel?: React.ReactNode;
 }
 
-const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const FOCUS = "focus-ring";
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary: "tonal-action bg-primary text-primary-foreground hover:bg-primary/90",
@@ -108,6 +109,7 @@ export function Button({
   disabled = false,
   icon,
   trailingIcon,
+  compactLabel,
   className = "",
   children,
   onClick,
@@ -272,8 +274,15 @@ export function Button({
 
           {/* Text Label: uses TextMorph for silky label transitions */}
           {size !== "icon" && (
-            <span className="inline-flex items-center">
-              {typeof children === "string" || isAsyncFlow ? (
+            <span className="inline-flex items-center whitespace-nowrap">
+              {compactLabel && currentStatus === "idle" ? (
+                <>
+                  <span className="sm:hidden">{compactLabel}</span>
+                  <span className="hidden sm:inline">
+                    {typeof children === "string" ? <TextMorph>{children}</TextMorph> : children}
+                  </span>
+                </>
+              ) : typeof children === "string" || isAsyncFlow ? (
                 <TextMorph>{activeLabel}</TextMorph>
               ) : (
                 children

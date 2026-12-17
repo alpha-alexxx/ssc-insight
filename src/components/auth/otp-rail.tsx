@@ -409,7 +409,7 @@ export function OtpRail({
                   strokeDashoffset={(circumference * (1 - ratio)).toFixed(2)}
                 />
               </svg>
-              <span className="absolute text-[9px] font-semibold tabular-nums">
+              <span className="absolute text-xs font-semibold tabular-nums">
                 {left > 0 ? left : "↻"}
               </span>
             </span>

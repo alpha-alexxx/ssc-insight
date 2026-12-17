@@ -254,7 +254,7 @@ export function UsageLimits({
         {/* A quiet label, not a competing title. */}
         <h3
           id={`${id}-plan`}
-          className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground"
+          className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground"
         >
           {onPlanClick ? (
             <button
@@ -279,7 +279,7 @@ export function UsageLimits({
               <li key={l.id} className="pt-2 first:pt-1">
                 <div className="flex items-baseline justify-between gap-3 text-[12px]">
                   <span className="min-w-0 truncate text-foreground">{l.label}</span>
-                  <span className="flex shrink-0 items-baseline gap-2.5 text-[11px] text-muted-foreground">
+                  <span className="flex shrink-0 items-baseline gap-2.5 text-xs text-muted-foreground">
                     {l.resetsAt !== undefined && (
                       <Resets at={+new Date(l.resetsAt)} now={now} locales={locales} />
                     )}

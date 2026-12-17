@@ -140,7 +140,7 @@ export function Kbd({ keys, live, size = "md", className = "", ...props }: KbdPr
             key={k + i}
             aria-hidden="true"
             className={`inline-flex items-center justify-center rounded-[6px] bg-background font-medium text-muted-foreground transition-[translate,box-shadow,color] duration-100 ${
-              size === "sm" ? "h-5 min-w-5 px-1 text-[11px]" : "h-6 min-w-6 px-1.5 text-[12px]"
+              size === "sm" ? "h-5 min-w-5 px-1 text-xs" : "h-6 min-w-6 px-1.5 text-[12px]"
             } ${
               pressed
                 ? "translate-y-px text-foreground shadow-[inset_0_0_0_1px_var(--border)]"

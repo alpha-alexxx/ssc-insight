@@ -336,7 +336,7 @@ export function DonutChart({
               <div
                 className={`pointer-events-none absolute inset-x-0 flex flex-col items-center text-center ${gauge ? "bottom-0" : "inset-y-0 justify-center"}`}
               >
-                <span className="max-w-[70%] truncate text-[11.5px] text-muted-foreground @md:text-[12px]">
+                <span className="max-w-[70%] truncate text-xs text-muted-foreground @md:text-[12px]">
                   <TextMorph>
                     {total === 0 ? "No data" : current ? current.label : centerLabel}
                   </TextMorph>
@@ -352,7 +352,7 @@ export function DonutChart({
                   />
                 </span>
                 <span
-                  className="grid text-[11.5px] text-muted-foreground tabular-nums transition-[grid-template-rows,opacity] duration-300 @md:text-[12px]"
+                  className="grid text-xs text-muted-foreground tabular-nums transition-[grid-template-rows,opacity] duration-300 @md:text-[12px]"
                   style={{
                     gridTemplateRows: current || max ? "1fr" : "0fr",
                     opacity: current || max ? 1 : 0,
@@ -418,7 +418,7 @@ export function DonutChart({
                           duration={900}
                         />
                       </span>
-                      <span className="w-10 text-right text-[11.5px] tabular-nums text-muted-foreground @md:text-[12px]">
+                      <span className="w-10 text-right text-xs tabular-nums text-muted-foreground @md:text-[12px]">
                         <NumberRoll
                           value={visible ? a.share : 0}
                           format={{ style: "percent" }}

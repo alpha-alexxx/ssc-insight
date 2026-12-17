@@ -295,12 +295,12 @@ export function Sparkline({
       {activeCoord && activePoint && showScrubber && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-8 z-30 flex -translate-x-1/2 flex-col items-center whitespace-nowrap rounded-md border border-border bg-popover px-1.5 py-0.5 text-popover-foreground shadow-[0_1px_4px_rgba(0,0,0,0.06)] dark:shadow-none animate-in fade-in-0 zoom-in-95 duration-100"
+          className="pointer-events-none absolute -top-8 z-30 flex -translate-x-1/2 flex-col items-center whitespace-nowrap rounded-md border border-border bg-popover px-1.5 py-0.5 text-popover-foreground shadow-[var(--elev-pop)] animate-in fade-in-0 zoom-in-95 duration-100"
           style={{
             left: `${activeCoord.x}px`,
           }}
         >
-          <div className="flex items-center gap-1 font-mono text-[11px] font-medium leading-none">
+          <div className="flex items-center gap-1 font-mono text-xs font-medium leading-none">
             {prefix && <span>{prefix}</span>}
             <span>
               {format

@@ -121,7 +121,7 @@ export function UsageMeter({
         aria-valuenow={used}
         aria-valuetext={summary}
         title={`${summary}${resets ? ` · resets ${resets}` : ""}`}
-        className={`inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground ${className}`}
+        className={`inline-flex items-center gap-1.5 text-xs text-muted-foreground ${className}`}
         {...props}
       >
         <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4 -rotate-90">

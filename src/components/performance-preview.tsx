@@ -148,7 +148,7 @@ function PreviewBody({ analytics }: { analytics: Analytics }) {
           label="Recent scores by attempt date"
           className="w-full"
         />
-        <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
           {points.length > 1
             ? `Last ${points.length} results, by attempt date.`
             : "One result saved — a trend appears after the second."}
@@ -157,7 +157,7 @@ function PreviewBody({ analytics }: { analytics: Analytics }) {
       <dl className="grid grid-cols-3 divide-x divide-border border-t border-border pt-3 lg:border-t-0 lg:pt-0">
         {readings.map((reading) => (
           <div key={reading.key} className="min-w-0 px-3 first:pl-0 last:pr-0">
-            <dt className="truncate text-[11px] text-muted-foreground">{reading.label}</dt>
+            <dt className="truncate text-xs text-muted-foreground">{reading.label}</dt>
             <dd
               className={cn(
                 "mt-0.5 font-serif text-[18px] font-semibold leading-none tracking-[-0.02em] tabular-nums",
@@ -167,7 +167,7 @@ function PreviewBody({ analytics }: { analytics: Analytics }) {
             >
               {reading.value}
             </dd>
-            <dd className="mt-1.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+            <dd className="mt-1.5 line-clamp-2 text-xs leading-snug text-muted-foreground">
               {reading.hint}
             </dd>
           </div>

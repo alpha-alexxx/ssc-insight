@@ -144,7 +144,7 @@ export function FindingsPanel({
                 <p className="text-xs leading-relaxed text-foreground">{sentence(finding)}</p>
                 {insight?.status === "ready" ? (
                   <div className="mt-2 rounded-xl bg-accent/50 px-3 py-2.5 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_18%,transparent)]">
-                    <div className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-primary">
+                    <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-primary">
                       <PlainIcon name="sparkles" size={11} />
                       AI insight
                     </div>
@@ -152,7 +152,7 @@ export function FindingsPanel({
                   </div>
                 ) : null}
                 {insight?.status === "error" ? (
-                  <p className="mt-1.5 text-[11.5px] text-destructive">
+                  <p className="mt-1.5 text-xs text-destructive">
                     {insight.message}{" "}
                     <button
                       type="button"
@@ -169,7 +169,7 @@ export function FindingsPanel({
                   type="button"
                   onClick={() => void expand(finding)}
                   aria-expanded={insight?.status === "ready"}
-                  className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 self-center rounded-full px-2 text-[10.5px] font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 motion-reduce:transition-none"
+                  className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 self-center rounded-full px-2 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 motion-reduce:transition-none"
                 >
                   <PlainIcon
                     name="sparkles"

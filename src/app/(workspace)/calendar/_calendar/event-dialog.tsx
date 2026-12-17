@@ -87,7 +87,7 @@ export function EventDialog({
 
             {day && day.revisionTasks.length > 0 && (
               <div className="mt-4 border-t border-border pt-4">
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Day revision
                 </p>
                 <ul className="space-y-1.5 text-xs">
@@ -132,7 +132,7 @@ export function EventDialog({
 
             {day && (
               <div className="mt-4 border-t border-border pt-4">
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   Daily checklist
                 </p>
                 <ul className="space-y-1.5 text-xs">
@@ -209,7 +209,7 @@ function RevFlag({ label, done }: { label: string; done: boolean }) {
           : "rounded-lg bg-muted px-2.5 py-1.5 text-muted-foreground"
       }
     >
-      <dt className="text-[11px] font-medium">{label}</dt>
+      <dt className="text-xs font-medium">{label}</dt>
       <dd className="text-[12px]">{done ? "Done" : "Pending"}</dd>
     </div>
   );

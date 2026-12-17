@@ -81,7 +81,7 @@ export function TrashFilterToolbar({
       />
 
       <div className="flex min-w-0 items-center gap-1.5">
-        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+        <span className="shrink-0 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
           View
         </span>
         <SegmentedControl
@@ -97,7 +97,7 @@ export function TrashFilterToolbar({
       </div>
 
       <div className="flex min-w-0 items-center gap-1.5">
-        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+        <span className="shrink-0 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
           Sort
         </span>
         <SegmentedControl

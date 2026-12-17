@@ -86,21 +86,21 @@ export function StorageStatusPill({
         <>
           {/* The one live region: the state sentence, which changes only when
               the connection actually changes. */}
-          <span role="status" className="min-w-0 text-[11.5px] leading-snug text-muted-foreground">
+          <span role="status" className="min-w-0 text-xs leading-snug text-muted-foreground">
             {message}
             {latencyMs !== null ? (
               <span className="text-muted-foreground/70"> · {latencyMs} ms round trip</span>
             ) : null}
           </span>
           {checkedLabel ? (
-            <span className="text-[11px] text-muted-foreground/70">checked {checkedLabel}</span>
+            <span className="text-xs text-muted-foreground/70">checked {checkedLabel}</span>
           ) : null}
           <button
             type="button"
             onClick={refresh}
             disabled={checking}
             className={cn(
-              "shrink-0 cursor-pointer rounded-md px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-60",
+              "shrink-0 cursor-pointer rounded-md px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-60",
               FOCUS,
             )}
           >
@@ -108,7 +108,7 @@ export function StorageStatusPill({
           </button>
         </>
       ) : latencyMs !== null ? (
-        <span className="text-[11.5px] tabular-nums text-muted-foreground">{latencyMs} ms</span>
+        <span className="text-xs tabular-nums text-muted-foreground">{latencyMs} ms</span>
       ) : null}
     </span>
   );

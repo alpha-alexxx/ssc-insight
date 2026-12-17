@@ -747,7 +747,7 @@ export function CloudFileManager({
 
       {/* ── storage meter (the picker's compact one) ────── */}
       {!isRecent && showUsage && usage ? (
-        <div className="flex items-center gap-3 text-[11.5px] text-muted-foreground">
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <div
             className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-border"
             role="meter"
@@ -914,11 +914,11 @@ export function CloudFileManager({
                           {file.name}
                         </span>
                         {file.hoursLeft !== null ? (
-                          <span className="block text-[11px] leading-4 text-[color-mix(in_oklab,var(--warning)_50%,var(--foreground))]">
+                          <span className="block text-xs leading-4 text-[color-mix(in_oklab,var(--warning)_50%,var(--foreground))]">
                             Deletes in {file.hoursLeft}h
                           </span>
                         ) : (
-                          <span className="block truncate text-[11px] leading-4 text-muted-foreground">
+                          <span className="block truncate text-xs leading-4 text-muted-foreground">
                             {shortDate(file.createdAt)}
                             {panel && " · " + formatBytes(file.byteSize)}
                           </span>
@@ -981,7 +981,7 @@ export function CloudFileManager({
                   rowGrid,
                   storage
                     ? "rounded-lg border border-border/70 bg-muted py-2 text-left text-xs text-muted-foreground"
-                    : "sticky top-0 z-[1] border-b border-border/60 bg-background py-1.5 text-left text-[11px] font-medium text-muted-foreground",
+                    : "sticky top-0 z-[1] border-b border-border/60 bg-background py-1.5 text-left text-xs font-medium text-muted-foreground",
                 )}
               >
                 <span role="columnheader" className="px-1">
@@ -1133,7 +1133,7 @@ export function CloudFileManager({
                             </button>
                           )}
                           {storage ? (
-                            <span className="flex min-w-0 gap-1 text-[11px] text-muted-foreground @min-[540px]:hidden">
+                            <span className="flex min-w-0 gap-1 text-xs text-muted-foreground @min-[540px]:hidden">
                               <span className="shrink-0">
                                 {sourceName} · {formatBytes(file.byteSize)} ·
                               </span>
@@ -1146,7 +1146,7 @@ export function CloudFileManager({
                               </button>
                             </span>
                           ) : (
-                            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground sm:hidden">
+                            <span className="flex items-center gap-1.5 text-xs text-muted-foreground sm:hidden">
                               <span className="tabular-nums">{formatBytes(file.byteSize)}</span>
                               <span aria-hidden="true">·</span>
                               <span className="tabular-nums">{shortDay(file.createdAt)}</span>
@@ -1154,7 +1154,7 @@ export function CloudFileManager({
                           )}
                         </span>
                         {file.hoursLeft !== null ? (
-                          <span className="shrink-0 rounded-full bg-warning px-1.5 py-0.5 text-[10.5px] text-warning-foreground">
+                          <span className="shrink-0 rounded-full bg-warning px-1.5 py-0.5 text-xs text-warning-foreground">
                             deletes in {file.hoursLeft}h
                           </span>
                         ) : null}
@@ -1228,9 +1228,7 @@ export function CloudFileManager({
               {pageError ? "Try again" : "Load more"}
             </Button>
             {hasMore && !loadingMore ? (
-              <p className="text-[11px] text-muted-foreground">
-                {visibleFiles.length} loaded so far
-              </p>
+              <p className="text-xs text-muted-foreground">{visibleFiles.length} loaded so far</p>
             ) : null}
           </div>
         ) : null}

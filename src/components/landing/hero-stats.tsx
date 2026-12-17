@@ -54,7 +54,7 @@ function Figure({ stat, p }: { stat: HeroStat; p: number }) {
           </span>
         ) : null}
       </p>
-      <p className="mt-1.5 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+      <p className="mt-1.5 text-xs uppercase tracking-[0.12em] text-muted-foreground">
         <span className="sr-only">{final} </span>
         {stat.label}
       </p>

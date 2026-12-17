@@ -103,17 +103,13 @@ export function RadarPanel({ analytics }: { analytics: Analytics }) {
             ))}
             <circle cx={CX} cy={CY} r={R} fill="none" stroke="var(--border)" strokeWidth="1" />
             {/* scale labels on the top axis */}
-            <text
-              x={CX + 4}
-              y={CY - R + 12}
-              className="tabular-nums fill-muted-foreground text-[9px]"
-            >
+            <text x={CX + 4} y={CY - R + 12} className="tabular-nums fill-muted-foreground text-xs">
               100
             </text>
             <text
               x={CX + 4}
               y={CY - R / 2 + 4}
-              className="tabular-nums fill-muted-foreground text-[9px]"
+              className="tabular-nums fill-muted-foreground text-xs"
             >
               50
             </text>
@@ -195,7 +191,7 @@ export function RadarPanel({ analytics }: { analytics: Analytics }) {
                     x={lx}
                     y={ly + 3}
                     textAnchor={Math.abs(cos) < 0.3 ? "middle" : cos > 0 ? "start" : "end"}
-                    className="fill-muted-foreground text-[11px] font-medium"
+                    className="fill-muted-foreground text-xs font-medium"
                   >
                     {axis.short}
                     {axis.percentage != null ? (
@@ -216,7 +212,7 @@ export function RadarPanel({ analytics }: { analytics: Analytics }) {
               {ranked.map((axis, i) => (
                 <li key={axis.id} className="min-w-0">
                   <div className="flex items-center gap-2 text-[12.5px]">
-                    <span className="w-4 shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                    <span className="w-4 shrink-0 text-xs tabular-nums text-muted-foreground">
                       {i + 1}
                     </span>
                     <span
@@ -276,7 +272,7 @@ export function RadarPanel({ analytics }: { analytics: Analytics }) {
               )}
             </InsightCallout>
             {empty.length > 0 ? (
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
+              <p className="text-xs leading-relaxed text-muted-foreground">
                 No results yet for {empty.map((axis) => axis.short).join(", ")} — drawn as an honest
                 blank, never a zero.
               </p>

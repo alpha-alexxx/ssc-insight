@@ -146,9 +146,9 @@ export function WorkspaceChrome({
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* min-h-dvh, matching app-shell's own floor: the shell floors at the
+      {/* min-h-svh, matching app-shell's own floor: the shell floors at the
           dynamic viewport, not the large one. */}
-      <div className="min-h-dvh">
+      <div className="min-h-svh">
         <ErrorBoundary>
           <AppFrame
             immersive={view === "journal" || view === "storage"}

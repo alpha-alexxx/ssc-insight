@@ -186,10 +186,10 @@ export function Sheet({
           />
           <div
             className={`absolute flex ${bottom ? "inset-x-0 bottom-0 justify-center" : `inset-y-0 ${side === "left" ? "left-0" : "right-0"}`} pointer-events-none ${flush ? "p-0" : "p-2"}`}
-            style={{ width: bottom ? undefined : `min(${width}px, 100vw)` }}
+            style={{ width: bottom ? undefined : `min(${width}px, 100%)` }}
           >
             <div
-              className="pointer-events-auto flex size-full will-change-transform"
+              className="fade-group pointer-events-auto flex size-full will-change-transform"
               style={{
                 transform: shown || reduced ? "none" : hidden,
                 opacity: reduced ? (shown ? 1 : 0) : 1,
@@ -207,7 +207,7 @@ export function Sheet({
                     ? // Flush: one rule on the inner edge, no ring round the card.
                       `shadow-none ${bottom ? "border-t border-border" : side === "left" ? "border-r border-border" : "border-l border-border"}`
                     : "shadow-[0_0_0_1px_var(--border)]"
-                } ${bottom ? `max-h-[85dvh] max-w-[640px] ${flush ? "" : "rounded-[22px]"}` : `h-full ${flush ? "" : "rounded-[20px]"}`} ${className}`}
+                } ${bottom ? `max-h-[85svh] max-w-[640px] ${flush ? "" : "rounded-[22px]"}` : `h-full ${flush ? "" : "rounded-[20px]"}`} ${className}`}
               >
                 {bottom && (
                   <div

@@ -222,7 +222,7 @@ function findDuplicateWarning(
 // Style tokens
 // ─────────────────────────────────────────────────────────────────────────────
 
-const fieldLabel = "text-[11px] font-semibold uppercase tracking-[0.06em] text-foreground/70";
+const fieldLabel = "text-xs font-semibold uppercase tracking-[0.06em] text-foreground/70";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // UI atoms
@@ -241,7 +241,7 @@ function TypeChip({ type }: { type: Proposal["type"] }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase leading-none tracking-wide",
+        "inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.5 text-xs font-semibold uppercase leading-none tracking-wide",
         config.className,
       )}
     >
@@ -275,7 +275,7 @@ function StatusPill({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-none",
+        "inline-flex items-center rounded-full px-1.5 py-0.5 text-xs font-medium leading-none",
         style,
       )}
     >
@@ -529,7 +529,7 @@ function TemplateCards({
               <span className="block text-[12px] font-semibold leading-tight text-foreground">
                 {template.label}
               </span>
-              <span className="mt-0.5 block truncate text-[10.5px] leading-tight text-muted-foreground">
+              <span className="mt-0.5 block truncate text-xs leading-tight text-muted-foreground">
                 {template.hint}
               </span>
             </span>
@@ -639,7 +639,7 @@ function ReviewLedger({
             </Button>
           </div>
         </div>
-        <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
           Only checked rows are applied. Use{" "}
           <span className="font-medium text-foreground">Edit</span> on any row to adjust its title,
           date, priority, status, or subtasks.
@@ -656,7 +656,7 @@ function ReviewLedger({
         />
 
         {draft.contextTruncated && (
-          <p className="my-2 rounded-r-md border-l-2 border-l-warning bg-warning/5 px-2.5 py-1.5 text-[11px] leading-relaxed text-warning">
+          <p className="my-2 rounded-r-md border-l-2 border-l-warning bg-warning/5 px-2.5 py-1.5 text-xs leading-relaxed text-warning">
             Only part of your task history fitted in the AI context. Review suggestions against the
             rest of your planner.
           </p>
@@ -695,7 +695,7 @@ function ReviewLedger({
         )}
 
         {duplicateLookupTruncated && (
-          <p className="mt-2 text-[11px] text-muted-foreground">
+          <p className="mt-2 text-xs text-muted-foreground">
             Duplicate hints compare this draft with the first 100 active todos.
           </p>
         )}
@@ -849,7 +849,7 @@ function LedgerRow({
                 type="button"
                 onClick={onToggleOpen}
                 aria-expanded={rowOpen}
-                className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-primary transition-colors hover:bg-primary/10"
+                className="shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
               >
                 {rowOpen ? "Done" : "Edit"}
               </button>
@@ -857,7 +857,7 @@ function LedgerRow({
           </div>
 
           {/* Meta line — inline diff when values changed */}
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
             {dateChanged ? (
               <>
                 <span className="text-muted-foreground line-through">
@@ -896,13 +896,13 @@ function LedgerRow({
             {op.type !== "delete" && <SubtaskCount subtasks={after.subtasks} />}
 
             {op.type === "delete" && (
-              <span className="text-[11px] italic text-destructive/80">Will be removed</span>
+              <span className="text-xs italic text-destructive/80">Will be removed</span>
             )}
           </div>
 
           {/* Suggested group — creates only */}
           {op.type === "create" && !op.data?.groupId && suggestedGroupName && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Suggested group:{" "}
               <span className="font-medium text-foreground">{suggestedGroupName}</span> — pick it in
               Edit if it matches one of yours.
@@ -911,14 +911,14 @@ function LedgerRow({
 
           {/* Duplicate warning */}
           {duplicate && (
-            <p className="rounded-r-md border-l-2 border-l-warning bg-warning/5 px-2 py-1 text-[11px] leading-snug text-warning">
+            <p className="rounded-r-md border-l-2 border-l-warning bg-warning/5 px-2 py-1 text-xs leading-snug text-warning">
               {duplicate}
             </p>
           )}
 
           {/* Validation error */}
           {invalid && (
-            <p className="rounded-r-md border-l-2 border-l-destructive bg-destructive/5 px-2 py-1 text-[11px] leading-snug text-destructive">
+            <p className="rounded-r-md border-l-2 border-l-destructive bg-destructive/5 px-2 py-1 text-xs leading-snug text-destructive">
               A title and date are required before this row can be applied.
             </p>
           )}

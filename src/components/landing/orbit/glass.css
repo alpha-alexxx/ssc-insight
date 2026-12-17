@@ -219,7 +219,7 @@
     padding: 14px;
     visibility: hidden;
     isolation: isolate;
-    max-height: calc(100dvh - 105px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-height: calc(100svh - 105px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     color: var(--foreground);
     background:
       linear-gradient(135deg, color-mix(in oklab, white 14%, transparent), transparent 42%),

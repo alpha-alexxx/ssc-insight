@@ -257,7 +257,7 @@ export function ProgressTag({ progress, label }: { progress?: number; label: str
   if (progress == null || !Number.isFinite(progress)) return null;
   const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100);
   return (
-    <span className="pointer-events-none absolute bottom-3 left-3 z-10 inline-flex h-6 items-center gap-1.5 rounded-full bg-background/90 px-2.5 text-[11.5px] font-medium text-foreground ring-1 ring-border tabular-nums">
+    <span className="pointer-events-none absolute bottom-3 left-3 z-10 inline-flex h-6 items-center gap-1.5 rounded-full bg-background/90 px-2.5 text-xs font-medium text-foreground ring-1 ring-border tabular-nums">
       {label}
       <span aria-hidden="true" className="text-muted-foreground">
         <NumberRoll value={pct} suffix="%" duration={500} />

@@ -135,9 +135,7 @@ export function Tooltip({
             style={{ ...vars, left: place.x, top: place.y, transformOrigin: place.origin, ...pose }}
           >
             {content}
-            {shortcut && (
-              <kbd className="font-mono text-[10.5px] text-background/60">{shortcut}</kbd>
-            )}
+            {shortcut && <kbd className="font-mono text-xs text-background/60">{shortcut}</kbd>}
           </div>,
           document.body,
         )}

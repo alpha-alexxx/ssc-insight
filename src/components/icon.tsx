@@ -123,6 +123,7 @@ import {
   Key01Icon,
   Layers01Icon,
   LayoutDashboardIcon,
+  LayoutGridIcon,
   Loading02Icon,
   LockKeyholeIcon,
   Logout01Icon,
@@ -234,6 +235,7 @@ export type IconName =
   | "menu"
   | "panelLeft"
   | "panelRight"
+  | "layoutGrid"
   // themes
   | "sun"
   | "moon"
@@ -408,6 +410,7 @@ const toIcon = (C: unknown) => C as AnimatedComponent;
 const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   // navigation & views
   dashboard: toIcon(LayoutDashboardIcon),
+  layoutGrid: toIcon(LayoutGridIcon),
   coach: toIcon(BotIcon),
   // No huge `history` slug, so this is the counter-clockwise arrow the old
   // Hugeicons history glyph was drawn from — animated, same silhouette.

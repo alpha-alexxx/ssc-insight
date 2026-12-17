@@ -54,7 +54,7 @@ export type MockToolRun = {
 };
 
 /** The small uppercase field label grammar used across the flow. */
-const fieldLabel = "text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground";
+const fieldLabel = "text-xs font-medium uppercase tracking-[0.06em] text-muted-foreground";
 
 function isSubjectIncomplete(subject: ExtractedSubjectDraft) {
   return subject.questions == null || subject.correct == null || subject.incorrect == null;
@@ -193,7 +193,7 @@ function SubjectRoster({
 
           <span
             className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium tracking-[0.03em]",
+              "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium tracking-[0.03em]",
               ready ? "bg-success/10 text-success" : "bg-warning/15 text-warning",
             )}
           >
@@ -216,7 +216,7 @@ function SubjectRoster({
               <p className="mt-0.5 font-serif text-sm font-medium tabular-nums text-foreground">
                 {totals.netScore}
                 {totals.maxScore > 0 && (
-                  <span className="text-[11px] font-normal text-muted-foreground">
+                  <span className="text-xs font-normal text-muted-foreground">
                     /{totals.maxScore}
                   </span>
                 )}
@@ -272,7 +272,7 @@ function SubjectRoster({
                     </span>
 
                     {incomplete ? (
-                      <span className="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-medium text-warning">
+                      <span className="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">
                         Needs values
                       </span>
                     ) : (
@@ -281,7 +281,7 @@ function SubjectRoster({
                         <span className="font-medium text-success">{subject.correct} ✓</span>
                         <span className="font-medium text-destructive">{subject.incorrect} ✗</span>
                         {subjectUnattempted != null && (
-                          <span className="hidden text-[11px] text-muted-foreground/80 sm:inline">
+                          <span className="hidden text-xs text-muted-foreground/80 sm:inline">
                             ({subjectUnattempted} skip)
                           </span>
                         )}
@@ -658,7 +658,7 @@ export function LogMockFlow({
         </p>
       )}
 
-      <div className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Icon name="info" size={13} className="shrink-0" />
         <span>Cross-checked against your exam pattern.</span>
       </div>

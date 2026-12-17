@@ -158,7 +158,7 @@ export const StatusView = memo(function StatusView({
             </div>
           ))}
         </dl>
-        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed text-muted-foreground">
           {report ? (
             <>
               <span>{report.tokensSpent} read tokens spent on this sweep.</span>
@@ -170,7 +170,7 @@ export const StatusView = memo(function StatusView({
           )}
         </p>
         {report ? (
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed text-muted-foreground">
             <span className="font-medium text-foreground">By surface:</span>
             {surfaceLines.map((line) => (
               <span key={line.id} className="tabular-nums">
@@ -218,13 +218,13 @@ export const StatusView = memo(function StatusView({
                 <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">
                   {dependency.name}
                 </span>
-                <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                   {dependency.latencyMs} ms
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
             A “Not configured” dependency is optional on this deployment — it is never counted as an
             outage.
           </p>
@@ -280,7 +280,7 @@ export const StatusView = memo(function StatusView({
         <StatusTable rows={rows} />
       </section>
 
-      <details className="border-t border-border pt-3 text-[11px] leading-relaxed text-muted-foreground">
+      <details className="border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
         <summary className="w-fit cursor-pointer rounded-md font-medium text-foreground underline decoration-border underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           About checks and recorded history
         </summary>

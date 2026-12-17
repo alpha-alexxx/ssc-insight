@@ -72,7 +72,7 @@ export function QuickAddBar({
       {/* The visible date chip: quick-adds always land on the calendar's
        * selected date (today by default) — never a surprise. */}
       <span
-        className="hidden shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[11px] font-medium tabular-nums text-muted-foreground sm:inline-flex"
+        className="hidden shrink-0 items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium tabular-nums text-muted-foreground sm:inline-flex"
         title={`New tasks land on ${longDate(date)}`}
       >
         <PlainIcon name="calendar" size={12} aria-hidden="true" />

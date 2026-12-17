@@ -3,6 +3,7 @@
 import * as React from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { Blockquote } from "@/components/blockquote";
 import { CodeBlock } from "@/components/code-block";
 import { cn } from "@/lib/utils";
 
@@ -64,9 +65,9 @@ const components: Components = {
   ),
   hr: () => <hr className="my-3 border-border/70" />,
   blockquote: ({ children }) => (
-    <blockquote className="space-y-2 border-l-2 border-border pl-3.5 text-foreground/85 [&>p]:text-pretty">
+    <Blockquote className="space-y-2 border-l-2 border-border [&>div]:space-y-2">
       {children}
-    </blockquote>
+    </Blockquote>
   ),
   a: ({ href, children }) => {
     if (!href || !SAFE_HREF.test(href)) return <span>{children}</span>;

@@ -82,7 +82,7 @@ export function StorageSidebar({
                   <NumberRoll value={Math.round(percent)} suffix="%" />
                 </span>
               </div>
-              <p className="my-2 text-[11px] tabular-nums text-muted-foreground">
+              <p className="my-2 text-xs tabular-nums text-muted-foreground">
                 {formatBytes(usedBytes)} of {formatBytes(quotaBytes)} used
               </p>
               <Progress value={percent} showValue={false} error={percent >= 90} />

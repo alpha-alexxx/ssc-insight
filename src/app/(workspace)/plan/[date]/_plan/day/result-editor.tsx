@@ -180,12 +180,12 @@ export function ResultEditor({
         />
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Empty fields stay unknown — a blank score is never counted as zero.
         </p>
         <div className="flex items-center gap-2">
           {invalid && (
-            <span role="alert" className="text-[11px] text-destructive">
+            <span role="alert" className="text-xs text-destructive">
               Check the highlighted numbers.
             </span>
           )}

@@ -112,7 +112,7 @@ function SubjectRow({
           {formatTime(subject.timeSeconds)}
         </span>
       )}
-      {qualifying && <span className="shrink-0 text-[11px] text-muted-foreground">qualifying</span>}
+      {qualifying && <span className="shrink-0 text-xs text-muted-foreground">qualifying</span>}
     </div>
   );
 }

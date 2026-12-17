@@ -70,7 +70,7 @@ export function Panel({
       >
         <div className="min-w-0">
           {eyebrow && (
-            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
               {eyebrow}
             </p>
           )}

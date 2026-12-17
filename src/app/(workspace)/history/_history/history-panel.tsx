@@ -131,7 +131,7 @@ export const HistoryPanel = memo(function HistoryPanel({
             </span>
             <span className="min-w-0">
               <span className="block max-w-56 truncate text-[13px] font-medium">{a.name}</span>
-              <span className="mt-0.5 block text-[11px] text-muted-foreground">
+              <span className="mt-0.5 block text-xs text-muted-foreground">
                 {mockTypeLabel(a.type)}
               </span>
             </span>
@@ -146,7 +146,7 @@ export const HistoryPanel = memo(function HistoryPanel({
         card: "subtitle",
         value: (a) => a.platform,
         cell: (a) => (
-          <span className="rounded-[8px] bg-muted px-2 py-1 text-[11px] text-muted-foreground">
+          <span className="rounded-[8px] bg-muted px-2 py-1 text-xs text-muted-foreground">
             {a.platform}
           </span>
         ),
@@ -179,10 +179,7 @@ export const HistoryPanel = memo(function HistoryPanel({
             <span className="inline-flex min-w-32 flex-col items-end">
               <span className="text-[13px] font-medium tabular-nums text-foreground">
                 {n(t.score)}
-                <span className="text-[11px] font-normal text-muted-foreground">
-                  {" "}
-                  / {t.maxScore}
-                </span>
+                <span className="text-xs font-normal text-muted-foreground"> / {t.maxScore}</span>
               </span>
               <span className="mt-1 block h-1 w-24 overflow-hidden rounded-full bg-muted">
                 <span
@@ -362,7 +359,7 @@ export const HistoryPanel = memo(function HistoryPanel({
             <p
               role="status"
               aria-live="polite"
-              className="absolute right-4 top-0 z-10 inline-flex items-center gap-1.5 rounded-full bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] sm:right-6"
+              className="absolute right-4 top-0 z-10 inline-flex items-center gap-1.5 rounded-full bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] sm:right-6"
             >
               <Spinner size="xs" label="Updating your results" />
               Updating…
@@ -370,7 +367,7 @@ export const HistoryPanel = memo(function HistoryPanel({
           )}
 
           {search.length === 1 && (
-            <p className="border-t border-border px-4 py-2 text-[11px] text-muted-foreground sm:px-6">
+            <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground sm:px-6">
               Keep typing — search starts at two characters.
             </p>
           )}

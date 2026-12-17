@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
+import { ROUTE_BACK } from "@/components/page-transition";
 import { EASE_OUT, INTERACTION_FOCUS, useInteractionReducedMotion } from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
@@ -129,14 +131,15 @@ export function Breadcrumb({ items, max = 4, className = "" }: BreadcrumbProps) 
               {body}
             </span>
           ) : item.href ? (
-            <a
+            <Link
               href={item.href}
+              transitionTypes={[ROUTE_BACK]}
               onClick={item.onClick}
               title={item.label}
               className={`brc-link ${crumbClass} cursor-pointer text-muted-foreground transition-colors duration-200 hover:text-foreground`}
             >
               {body}
-            </a>
+            </Link>
           ) : (
             <button
               type="button"

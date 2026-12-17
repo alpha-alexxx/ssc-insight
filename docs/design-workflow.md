@@ -54,3 +54,14 @@ The user approved the interactive Gravity R2 browser preview for the public home
 - The earlier Terracotta-only fallback applied to constrained Figma exploration, not removal of the shipped theme system.
 - Reuse Hairline and shadcn controls. The app's icon facade and semantic tokens remain authoritative.
 - Verify the integrated controls in the browser with keyboard input, phone layouts, light/dark, and reduced motion.
+
+## Product-wide UI quality pass — 17 December 2026
+
+The user approved the product-wide UI quality plan and directed direct
+implementation. The synthetic review board (`npm run preview:design`) is the
+comparison surface, and `npm run verify:design` exercises all six palettes in
+both modes, the shared controls, viewer guides, route motion and responsive
+widths. Integrated landing, authentication and metadata checks follow in the
+[coverage record](design/coverage.md#product-wide-ui-quality-pass--17-december-2026).
+This recorded scope covers the approved shared visual and interaction rules;
+physical phones and Safari remain manual checks.

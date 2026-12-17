@@ -222,7 +222,7 @@ export function NotFound({
 
           {list.length > 0 && (
             <div className="mt-3">
-              <p className="px-1 text-[11.5px] font-medium text-muted-foreground">
+              <p className="px-1 text-xs font-medium text-muted-foreground">
                 <TextMorph>{listTitle}</TextMorph>
               </p>
               <ul key={`${listTitle}-${shown}`} className="mt-1" aria-live="polite">
@@ -242,7 +242,7 @@ export function NotFound({
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-medium">{r.title}</span>
                         {r.hint && (
-                          <span className="block truncate text-[11.5px] text-muted-foreground">
+                          <span className="block truncate text-xs text-muted-foreground">
                             {r.hint}
                           </span>
                         )}

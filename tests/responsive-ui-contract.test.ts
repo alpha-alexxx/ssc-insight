@@ -368,12 +368,12 @@ test("Task 5B presentation edits preserve audited handlers, conditions, and labe
 
 test("Task 5C1 Calendar prose uses readable role tokens with only the documented decorative numeral exception", () => {
   const decorativeTodayNumeral =
-    /<span className="font-serif text-\[11px\] font-semibold text-primary" aria-hidden="true">[\s\S]*?<\/span>/;
+    /<span className="font-serif text-xs font-semibold text-primary" aria-hidden="true">[\s\S]*?<\/span>/;
   assert.match(calendarMonthSource, decorativeTodayNumeral);
 
-  /* Hairline rebuild: the readable floor is 11px (Hairline's own type
-     scale), so only sub-11px visible type is banned. */
-  const banned = /text-(?:\[9px\]|\[10px\]|\[0\.625rem\]|\[0\.6875rem\])(?=[\s"'])/;
+  /* The product-wide readable floor is 12px. */
+  const banned =
+    /text-(?:\[(?:8|9|10(?:\.5)?|11(?:\.5)?)px\]|\[0\.5625rem\]|\[0\.625rem\]|\[0\.6875rem\])(?=[\s"'])/;
   for (const [name, component] of task5c1Sources) {
     const visibleSource =
       name === "month grid" ? component.replace(decorativeTodayNumeral, "") : component;
@@ -389,7 +389,7 @@ test("Task 5C1 Calendar prose uses readable role tokens with only the documented
     if (name === "period navigation" || name === "day panel") continue;
     assert.match(
       component,
-      /text-\[(?:11|12|13)(?:\.\d+)?px\]/,
+      /text-(?:xs|\[(?:12|13)(?:\.\d+)?px\])/,
       `${name} is missing readable typography sizes`,
     );
   }
@@ -640,33 +640,23 @@ test("Task 5C2 Calendar local folds query their named containers", () => {
   assert.doesNotMatch(revisionMatrix, /@sm\/event-dialog/);
 });
 
-test("Task 5D1 My Tasks prose uses readable role tokens with only the documented board initial exception", () => {
-  /* The board's link-host initial is decorative and aria-hidden — the one
-     documented exception. Strip it before scanning. */
-  const visible = (name: string, component: string) =>
-    name === "board" ? component.replace("text-[8px]", "") : component;
-
-  /* Hairline rebuild: the readable floor is 11px (Hairline's own type
-     scale), so only sub-11px visible type is banned. */
+test("Task 5D1 My Tasks prose uses readable role tokens at the 12px floor", () => {
+  /* The product-wide readable floor is 12px, including dense board initials. */
   const banned =
-    /text-(?:\[8px\]|\[9px\]|\[10px\]|\[0\.5625rem\]|\[0\.625rem\]|\[0\.6875rem\])(?=[\s"'])/;
+    /text-(?:\[(?:8|9|10(?:\.5)?|11(?:\.5)?)px\]|\[0\.5625rem\]|\[0\.625rem\]|\[0\.6875rem\])(?=[\s"'])/;
   for (const [name, component] of task5d1Sources) {
     assert.match(
       boardKanbanSource,
-      /bg-muted text-\[8px\] font-semibold uppercase/,
-      "the documented board initial exception must exist for the strip to be honest",
+      /bg-muted text-xs font-semibold uppercase/,
+      "the board initial follows the readable size floor",
     );
-    assert.doesNotMatch(
-      visible(name, component),
-      banned,
-      `${name} retains ordinary sub-floor visible type`,
-    );
+    assert.doesNotMatch(component, banned, `${name} retains ordinary sub-floor visible type`);
   }
 
   for (const [name, component] of task5d1Sources) {
     assert.match(
       component,
-      /text-\[(?:11|12|13)(?:\.\d+)?px\]/,
+      /text-(?:xs|\[(?:12|13)(?:\.\d+)?px\])/,
       `${name} is missing readable typography sizes`,
     );
   }
@@ -684,7 +674,7 @@ test("Task 5D1 route controls inherit shared target and control contracts", () =
     filterChipRegion.indexOf("</button>", clearAllStart),
   );
   assert.match(clearAllButton, /min-h-8/);
-  assert.match(clearAllButton, /text-\[11px\]/);
+  assert.match(clearAllButton, /text-xs/);
 
   /* Phone controls keep the 44px floor; the calendar trigger is its own
      labeled button. */

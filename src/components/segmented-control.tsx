@@ -136,7 +136,7 @@ export function SegmentedControl({
   const itemHeightClass = isLg
     ? "h-8 px-3 text-[13px]"
     : isSm
-      ? "h-6 px-2 text-[11.5px]"
+      ? "h-6 px-2 text-xs"
       : "h-[30px] px-2.5 text-[12px]";
 
   return (

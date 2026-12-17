@@ -56,10 +56,10 @@ const CARD_CELL =
 /** Cells that own the card's shape rather than one labelled field. */
 const CARD_SPAN = "@max-[46rem]:col-span-2";
 
-const HEAD_LABEL = "text-[11px] font-semibold tracking-[0.01em] text-muted-foreground";
+const HEAD_LABEL = "text-xs font-semibold tracking-[0.01em] text-muted-foreground";
 /** Visible only once rows become cards, where the column header is out of view. */
 const FIELD_LABEL =
-  "hidden text-[11px] font-medium text-muted-foreground @max-[46rem]:mb-1 @max-[46rem]:block";
+  "hidden text-xs font-medium text-muted-foreground @max-[46rem]:mb-1 @max-[46rem]:block";
 
 function SortHeader({
   label,
@@ -241,10 +241,10 @@ export const ErrorLogTable = memo(function ErrorLogTable({
                       {row.message}
                     </p>
                     {(request || row.code) && (
-                      <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] leading-4 text-muted-foreground">
+                      <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs leading-4 text-muted-foreground">
                         {request && <span className="break-all">{request}</span>}
                         {row.code && (
-                          <code className="rounded bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                          <code className="rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">
                             {row.code}
                           </code>
                         )}

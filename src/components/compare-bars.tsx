@@ -376,7 +376,7 @@ export function CompareBars({
             >
               <span className="min-w-0 [clip-path:inset(-4px_-2px)]">
                 <span
-                  className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-px text-[11.5px] font-medium tabular-nums @md:text-[12.5px] ${
+                  className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-px text-xs font-medium tabular-nums @md:text-[12.5px] ${
                     up ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"
                   }`}
                 >
@@ -405,7 +405,7 @@ export function CompareBars({
               </span>
             </span>
           </div>
-          <p className="mt-0.5 text-[11.5px] text-muted-foreground @md:text-[12.5px]">
+          <p className="mt-0.5 text-xs text-muted-foreground @md:text-[12.5px]">
             <TextMorph>
               {on ? `${currentLabel} against ${previousLabel.toLowerCase()}` : currentLabel}
             </TextMorph>
@@ -531,7 +531,7 @@ export function CompareBars({
                     </div>
                   </div>
                   <span
-                    className="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10.5px] leading-4 text-muted-foreground"
+                    className="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs leading-4 text-muted-foreground"
                     style={{ opacity: (n - 1 - i) % every === 0 ? 1 : 0 }}
                   >
                     {d.label}
@@ -547,7 +547,7 @@ export function CompareBars({
             {/* The readout: this period, and when comparing, the one before and the change. */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 flex h-[24px] -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-background px-2.5 text-[11.5px] shadow-[0_0_0_1px_var(--border)]"
+              className="pointer-events-none absolute top-0 flex h-[24px] -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-background px-2.5 text-xs shadow-[0_0_0_1px_var(--border)]"
               style={{
                 left:
                   active !== null

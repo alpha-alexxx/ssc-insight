@@ -102,7 +102,7 @@ export function FileStage({ file, onClose, onRename, onDelete }: FileStageProps)
                   {file.name}
                 </h2>
               )}
-              <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">
                 {CLOUD_KIND_LABELS[file.kind]} · {formatBytes(file.byteSize)} ·{" "}
                 {SOURCE_LABEL[file.source]}
                 {file.hoursLeft !== null ? ` · deletes in ${file.hoursLeft}h` : ""}

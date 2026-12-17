@@ -696,7 +696,7 @@ export function DateRangePicker({
                   </button>
                 </div>
 
-                <div className="flex text-[11px] text-muted-foreground" aria-hidden="true">
+                <div className="flex text-xs text-muted-foreground" aria-hidden="true">
                   {weekdays.map((w, i) => (
                     <span
                       key={i}
@@ -836,7 +836,7 @@ export function DateRangePicker({
                 <p className="truncate text-[12.5px] font-medium tabular-nums text-foreground">
                   <TextMorph>{band ? label(band) : placeholder}</TextMorph>
                 </p>
-                <p className="mt-0.5 text-[11.5px] text-muted-foreground" aria-hidden="true">
+                <p className="mt-0.5 text-xs text-muted-foreground" aria-hidden="true">
                   <NumberRoll value={count} />{" "}
                   <TextMorph>
                     {nights ? (count === 1 ? "night" : "nights") : count === 1 ? "day" : "days"}

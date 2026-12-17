@@ -276,7 +276,7 @@ export function WorkTree({
                   target="_blank"
                   rel="noopener noreferrer nofollow"
                   onClick={(event) => event.stopPropagation()}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-primary underline-offset-4 hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
                 >
                   {node.hrefLabel ?? "Open"}
                   <PlainIcon name="arrowUpRight" size={11} />
@@ -284,7 +284,7 @@ export function WorkTree({
               ) : null}
             </div>
             {node.meta ? (
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                 {node.meta}
               </div>
             ) : null}

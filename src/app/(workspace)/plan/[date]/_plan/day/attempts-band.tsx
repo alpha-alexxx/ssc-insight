@@ -30,7 +30,7 @@ export function AttemptsBand({
           <h2 className="font-serif text-[1.0625rem] leading-tight text-foreground">
             Logged attempts
           </h2>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Tracker results whose attempt date is this day.
           </p>
         </div>

@@ -176,7 +176,7 @@ export function TimeBrush({
         />
         <span
           ref={tagRef}
-          className="absolute -top-6 left-0 whitespace-nowrap rounded-full bg-background px-2 py-0.5 font-mono text-[10.5px] tabular-nums text-foreground shadow-[inset_0_0_0_1px_var(--border)] will-change-transform"
+          className="absolute -top-6 left-0 whitespace-nowrap rounded-full bg-background px-2 py-0.5 font-mono text-xs tabular-nums text-foreground shadow-[inset_0_0_0_1px_var(--border)] will-change-transform"
         />
       </div>
     </div>

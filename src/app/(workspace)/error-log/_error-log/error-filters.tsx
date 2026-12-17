@@ -84,7 +84,7 @@ function FilterMenu({
           <PlainIcon name={icon} size={14} aria-hidden="true" />
           <span>{label}</span>
           {badge ? (
-            <span className="rounded-full bg-primary/20 px-1.5 text-[10px] font-semibold text-primary">
+            <span className="rounded-full bg-primary/20 px-1.5 text-xs font-semibold text-primary">
               {badge}
             </span>
           ) : null}

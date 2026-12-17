@@ -110,7 +110,7 @@ function DeepDiveCards({ subjects }: { subjects: DeepDiveSubject[] }) {
                     {subject.percentage == null ? "—" : `${n(subject.percentage)}%`}
                   </span>
                 </span>
-                <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground tabular-nums">
+                <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground tabular-nums">
                   <span>
                     {subject.count} result{subject.count === 1 ? "" : "s"} in view
                   </span>
@@ -134,7 +134,7 @@ function DeepDiveCards({ subjects }: { subjects: DeepDiveSubject[] }) {
                       className="h-11 w-full"
                     />
                   ) : subject.trend.length === 1 ? (
-                    <span className="block text-[11px] leading-[2.75rem] text-muted-foreground">
+                    <span className="block text-xs leading-[2.75rem] text-muted-foreground">
                       One result — a trend appears after the second.
                     </span>
                   ) : null}
@@ -224,7 +224,7 @@ function SubjectLineChart({ subject }: { subject: DeepDiveSubject }) {
                   x={PAD.l - 6}
                   y={y + 3}
                   textAnchor="end"
-                  className="tabular-nums fill-muted-foreground text-[9px]"
+                  className="tabular-nums fill-muted-foreground text-xs"
                 >
                   {Math.round(value)}%
                 </text>
@@ -257,7 +257,7 @@ function SubjectLineChart({ subject }: { subject: DeepDiveSubject }) {
               vectorEffect="non-scaling-stroke"
             />
           ))}
-          <text x={PAD.l} y={CHART_H - 6} className="tabular-nums fill-muted-foreground text-[9px]">
+          <text x={PAD.l} y={CHART_H - 6} className="tabular-nums fill-muted-foreground text-xs">
             {shortDate(points[0]!.date)}
           </text>
           {points.length > 1 ? (
@@ -265,7 +265,7 @@ function SubjectLineChart({ subject }: { subject: DeepDiveSubject }) {
               x={svgWidth - PAD.r}
               y={CHART_H - 6}
               textAnchor="end"
-              className="tabular-nums fill-muted-foreground text-[9px]"
+              className="tabular-nums fill-muted-foreground text-xs"
             >
               {shortDate(points[points.length - 1]!.date)}
             </text>
@@ -277,10 +277,8 @@ function SubjectLineChart({ subject }: { subject: DeepDiveSubject }) {
           role="status"
           className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-xl bg-popover px-2.5 py-1.5 text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
         >
-          <p className="truncate text-[11px] font-medium text-foreground">
-            {points[hoverIndex].name}
-          </p>
-          <p className="tabular-nums text-[11px] text-muted-foreground">
+          <p className="truncate text-xs font-medium text-foreground">{points[hoverIndex].name}</p>
+          <p className="tabular-nums text-xs text-muted-foreground">
             {shortDate(points[hoverIndex].date)} · {n(points[hoverIndex].percentage)}% ·{" "}
             {n(points[hoverIndex].score)}/{n(points[hoverIndex].maxScore)}
           </p>

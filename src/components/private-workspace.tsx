@@ -189,7 +189,7 @@ function GuardNotice({ tone, checking = false, onRetry }: GuardNoticeProps) {
       ];
 
   return (
-    <main aria-busy={!blocked} className="min-h-dvh w-full bg-background px-5 py-12 md:py-20">
+    <main aria-busy={!blocked} className="min-h-svh w-full bg-background px-5 py-12 md:py-20">
       <article className="mx-auto w-full max-w-2xl">
         {/* Masthead — wordmark + tone tag, then a rule. */}
         <header>
@@ -198,7 +198,7 @@ function GuardNotice({ tone, checking = false, onRetry }: GuardNoticeProps) {
               SSC Insight
             </span>
             <span
-              className={`inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] ${
+              className={`inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] ${
                 blocked ? "text-destructive" : "text-primary"
               }`}
             >
@@ -235,7 +235,7 @@ function GuardNotice({ tone, checking = false, onRetry }: GuardNoticeProps) {
           </ol>
 
           <footer className="mt-8 flex items-center justify-between gap-4 border-t border-border pt-5">
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               Re-verified on focus, on return, and every 60 seconds.
             </p>
             {blocked && onRetry && (
@@ -264,7 +264,7 @@ function GuardLedgerRow({ row, index }: { row: GuardRow; index: number }) {
 
   return (
     <li className="flex items-baseline gap-3 border-b border-border py-3 last:border-b-0">
-      <span className="w-6 shrink-0 tabular-nums text-[11px] font-medium text-muted-foreground">
+      <span className="w-6 shrink-0 tabular-nums text-xs font-medium text-muted-foreground">
         {String(index + 1).padStart(2, "0")}
       </span>
       <span className="shrink-0 text-sm text-foreground">{row.label}</span>
@@ -272,7 +272,7 @@ function GuardLedgerRow({ row, index }: { row: GuardRow; index: number }) {
         aria-hidden
         className="min-w-4 flex-1 -translate-y-[0.15em] border-b border-dotted border-border"
       />
-      <span className={`shrink-0 text-[10px] font-semibold uppercase tracking-[0.14em] ${tone}`}>
+      <span className={`shrink-0 text-xs font-semibold uppercase tracking-[0.14em] ${tone}`}>
         {row.value}
       </span>
     </li>

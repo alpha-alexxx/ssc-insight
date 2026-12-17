@@ -95,7 +95,7 @@ function SlotBadge({ index, className }: { index: number; className?: string }) 
     <span
       aria-hidden="true"
       className={cn(
-        "inline-grid size-5 shrink-0 place-items-center rounded-md bg-foreground text-[10.5px] font-semibold leading-none text-background",
+        "inline-grid size-5 shrink-0 place-items-center rounded-md bg-foreground text-xs font-semibold leading-none text-background",
         className,
       )}
     >
@@ -246,7 +246,7 @@ export const CompareView = memo(function CompareView({
             </div>
           </div>
           {refreshing && (
-            <span role="status" className="text-[11px] font-medium text-muted-foreground">
+            <span role="status" className="text-xs font-medium text-muted-foreground">
               Updating…
             </span>
           )}
@@ -424,7 +424,7 @@ function SelectionTray({
                 <span className="block truncate text-[12px] font-medium leading-tight text-foreground">
                   {attempt.name}
                 </span>
-                <span className="block truncate text-[10.5px] leading-tight text-muted-foreground">
+                <span className="block truncate text-xs leading-tight text-muted-foreground">
                   {attempt.platform} · {dateLabel(attempt.completedAt)}
                 </span>
               </span>
@@ -444,7 +444,7 @@ function SelectionTray({
             >
               <span
                 aria-hidden="true"
-                className="inline-grid size-5 shrink-0 place-items-center rounded-md border border-border text-[10.5px] font-semibold leading-none"
+                className="inline-grid size-5 shrink-0 place-items-center rounded-md border border-border text-xs font-semibold leading-none"
               >
                 {letter}
               </span>
@@ -502,9 +502,7 @@ function ComparePlaceholder({ count }: { count: number }) {
             />
             <span className="min-w-0">
               <span className="block text-[12.5px] font-medium text-foreground">{item.title}</span>
-              <span className="block text-[11.5px] leading-snug text-muted-foreground">
-                {item.body}
-              </span>
+              <span className="block text-xs leading-snug text-muted-foreground">{item.body}</span>
             </span>
           </li>
         ))}
@@ -1078,7 +1076,7 @@ function MetricCompareCard({
       <div className="flex items-baseline justify-between gap-2">
         <h4 className="text-[12.5px] font-semibold text-foreground">{row.label}</h4>
         {row.hint && (
-          <span className="truncate text-[10.5px] text-muted-foreground" title={row.hint}>
+          <span className="truncate text-xs text-muted-foreground" title={row.hint}>
             {row.hint}
           </span>
         )}
@@ -1094,7 +1092,7 @@ function MetricCompareCard({
               <div className="flex items-center gap-2">
                 <SlotBadge index={i} />
                 <span
-                  className="min-w-0 flex-1 truncate text-[11.5px] text-muted-foreground"
+                  className="min-w-0 flex-1 truncate text-xs text-muted-foreground"
                   title={attempt.name}
                 >
                   {attempt.name}
@@ -1136,7 +1134,7 @@ function MetricCompareCard({
       </ul>
       {showChange && (
         <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-border pt-3">
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             Change {slotOf(0)} → {slotOf(attempts.length - 1)}
           </span>
           <ChangeCell row={row} firstIndex={0} secondIndex={attempts.length - 1} />
@@ -1185,15 +1183,13 @@ function SubjectCompareCard({
             <div className="flex items-center gap-2">
               <SlotBadge index={i} />
               <span
-                className="min-w-0 flex-1 truncate text-[11.5px] text-muted-foreground"
+                className="min-w-0 flex-1 truncate text-xs text-muted-foreground"
                 title={attempts[i]!.name}
               >
                 {attempts[i]!.name}
               </span>
               {value == null ? (
-                <span className="shrink-0 text-[11.5px] text-muted-foreground">
-                  Not in this mock
-                </span>
+                <span className="shrink-0 text-xs text-muted-foreground">Not in this mock</span>
               ) : (
                 <span
                   className={cn(
@@ -1216,7 +1212,7 @@ function SubjectCompareCard({
                     }}
                   />
                 </div>
-                <p className="mt-1 text-[11px] tabular-nums text-muted-foreground">
+                <p className="mt-1 text-xs tabular-nums text-muted-foreground">
                   {n(value.score)} / {n(value.maxScore)} · {n(value.attempted)} attempted ·{" "}
                   {value.accuracy == null ? "—" : `${n(value.accuracy)}% accuracy`}
                 </p>
@@ -1247,7 +1243,7 @@ function SectionCompareCard({
             <div className="flex items-center gap-2">
               <SlotBadge index={i} />
               <span
-                className="min-w-0 flex-1 truncate text-[11.5px] text-muted-foreground"
+                className="min-w-0 flex-1 truncate text-xs text-muted-foreground"
                 title={attempts[i]!.name}
               >
                 {attempts[i]!.name}
@@ -1326,7 +1322,7 @@ function LedgerTable({
                       <span className="block truncate text-xs font-semibold text-foreground">
                         {attempt.name}
                       </span>
-                      <span className="block truncate text-[11px] font-normal text-muted-foreground">
+                      <span className="block truncate text-xs font-normal text-muted-foreground">
                         {typeName(attempt.type)} · {dateLabel(attempt.completedAt)}
                       </span>
                     </span>
@@ -1352,7 +1348,7 @@ function LedgerTable({
                 >
                   {row.label}
                   {row.hint && (
-                    <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground/80">
+                    <span className="mt-0.5 block text-xs font-normal text-muted-foreground/80">
                       {row.hint}
                     </span>
                   )}

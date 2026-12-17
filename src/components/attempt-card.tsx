@@ -89,9 +89,9 @@ function ScoreRing({ pct, size = 48 }: { pct: number; size?: number }) {
           strokeDasharray={`${(clamped / 100) * c} ${c}`}
         />
       </svg>
-      <span className="absolute text-[11.5px] font-semibold tabular-nums leading-none text-foreground">
+      <span className="absolute text-xs font-semibold tabular-nums leading-none text-foreground">
         {n(clamped, 0)}
-        <span className="text-[8px] font-medium text-muted-foreground">%</span>
+        <span className="text-xs font-medium text-muted-foreground">%</span>
       </span>
     </span>
   );
@@ -100,7 +100,7 @@ function ScoreRing({ pct, size = 48 }: { pct: number; size?: number }) {
 function Vital({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5 px-3 py-2 first:pl-3">
-      <dt className="truncate text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
+      <dt className="truncate text-xs font-medium uppercase tracking-widest text-muted-foreground">
         {label}
       </dt>
       <dd className={cn("truncate text-[13px] font-semibold tabular-nums text-foreground", tone)}>
@@ -194,7 +194,7 @@ export const AttemptCard = memo(function AttemptCard({
           <h3 className="line-clamp-2 text-[14px] font-semibold leading-snug tracking-[-0.005em] text-foreground">
             {attempt.name}
           </h3>
-          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] leading-snug text-muted-foreground">
+          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-snug text-muted-foreground">
             <span className="truncate font-medium text-foreground/80">{attempt.platform}</span>
             <span aria-hidden="true">·</span>
             <time dateTime={attempt.completedAt} className="tabular-nums">
@@ -239,7 +239,7 @@ export const AttemptCard = memo(function AttemptCard({
               {n(pct, 1)}%
             </span>
           ) : (
-            <span className="text-[11.5px] tabular-nums text-muted-foreground">
+            <span className="text-xs tabular-nums text-muted-foreground">
               {n(pct, 1)}% of paper
             </span>
           )}
@@ -276,7 +276,7 @@ export const AttemptCard = memo(function AttemptCard({
               )}
             >
               <span
-                className="w-18 shrink-0 truncate text-[11px] text-muted-foreground"
+                className="w-18 shrink-0 truncate text-xs text-muted-foreground"
                 title={subject.label}
               >
                 {subject.label}
@@ -291,7 +291,7 @@ export const AttemptCard = memo(function AttemptCard({
                   }}
                 />
               </span>
-              <span className="w-8 shrink-0 text-right text-[11px] font-medium tabular-nums text-foreground">
+              <span className="w-8 shrink-0 text-right text-xs font-medium tabular-nums text-foreground">
                 {n(subject.pct, 0)}%
               </span>
             </li>
@@ -317,15 +317,12 @@ export const AttemptCard = memo(function AttemptCard({
       <footer className="relative z-1 mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3">
         <div className="pointer-events-none flex min-w-0 flex-wrap items-center gap-1.5">
           <span
-            className={cn(
-              "rounded-full px-2 py-0.5 text-[10.5px] font-medium",
-              typeChip(attempt.type),
-            )}
+            className={cn("rounded-full px-2 py-0.5 text-xs font-medium", typeChip(attempt.type))}
           >
             {mockTypeLabel(attempt.type)}
           </span>
           {tier && tier !== "Main" && (
-            <span className="truncate rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground">
+            <span className="truncate rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
               {tier}
             </span>
           )}
@@ -363,7 +360,7 @@ export const AttemptCard = memo(function AttemptCard({
             <span
               aria-hidden="true"
               className={cn(
-                "pointer-events-none inline-flex h-8 items-center rounded-full px-2.5 text-[11.5px] font-medium",
+                "pointer-events-none inline-flex h-8 items-center rounded-full px-2.5 text-xs font-medium",
                 selected ? "text-primary" : "text-muted-foreground",
               )}
             >

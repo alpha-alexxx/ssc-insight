@@ -185,7 +185,7 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
           return (
             <div
               key={`l${i}`}
-              className="px-2.5 pb-1 pt-2 text-[11.5px] font-medium text-muted-foreground"
+              className="px-2.5 pb-1 pt-2 text-xs font-medium text-muted-foreground"
             >
               {item.label}
             </div>
@@ -222,7 +222,7 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
             )}
             <span className="flex-1 truncate">{row.label}</span>
             {!check && "shortcut" in row && row.shortcut && (
-              <kbd className="font-mono text-[11px] text-muted-foreground">{row.shortcut}</kbd>
+              <kbd className="font-mono text-xs text-muted-foreground">{row.shortcut}</kbd>
             )}
           </div>
         );

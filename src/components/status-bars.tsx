@@ -271,13 +271,13 @@ function Service({ s, reduced }: { s: StatusService; reduced: boolean }) {
             {s.name}
           </span>
           <span
-            className={`shrink-0 text-[11.5px] transition-colors duration-500 ${WORD_TONE[s.status]}`}
+            className={`shrink-0 text-xs transition-colors duration-500 ${WORD_TONE[s.status]}`}
           >
             <TextMorph>{WORD[s.status]}</TextMorph>
           </span>
         </p>
         {s.uptime !== undefined && (
-          <p className="shrink-0 text-[11.5px] text-muted-foreground tabular-nums">
+          <p className="shrink-0 text-xs text-muted-foreground tabular-nums">
             <NumberRoll
               value={s.uptime / 100}
               format={{ style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
@@ -303,14 +303,14 @@ function Service({ s, reduced }: { s: StatusService; reduced: boolean }) {
         >
           {day && (
             <>
-              <p className="text-[11.5px] text-muted-foreground">{dayLabel(day.date)}</p>
+              <p className="text-xs text-muted-foreground">{dayLabel(day.date)}</p>
               <p
                 className={`mt-0.5 text-[12.5px] font-medium ${day.status === "major" ? "text-destructive" : day.status === "degraded" ? "text-warning" : ""}`}
               >
                 {said(day)}
               </p>
               {day.incidents?.map((t) => (
-                <p key={t} className="mt-1 text-[11.5px] leading-[1.4] text-muted-foreground">
+                <p key={t} className="mt-1 text-xs leading-[1.4] text-muted-foreground">
                   {t}
                 </p>
               ))}
@@ -363,7 +363,7 @@ function Service({ s, reduced }: { s: StatusService; reduced: boolean }) {
         </span>
       </div>
 
-      <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground">
+      <div className="mt-1.5 flex justify-between text-xs text-muted-foreground">
         <span>
           <span className="@lg:hidden">{Math.min(30, s.days.length)} days ago</span>
           <span className="hidden @lg:inline">{s.days.length} days ago</span>
@@ -421,13 +421,13 @@ function Incident({
       <div className="flex items-start justify-between gap-3">
         <h3 className="min-w-0 text-[13.5px] font-medium tracking-[-0.01em]">{inc.title}</h3>
         <span
-          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium shadow-[inset_0_0_0_1px_var(--border)] transition-colors duration-500 ${inc.stage === "resolved" ? "text-success" : "text-foreground"}`}
+          className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium shadow-[inset_0_0_0_1px_var(--border)] transition-colors duration-500 ${inc.stage === "resolved" ? "text-success" : "text-foreground"}`}
         >
           <TextMorph>{STAGES[inc.stage]}</TextMorph>
         </span>
       </div>
       {inc.services?.length ? (
-        <p className="mt-0.5 text-[11.5px] text-muted-foreground">{inc.services.join(", ")}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{inc.services.join(", ")}</p>
       ) : null}
       <ol ref={listRef} className="mt-2.5 space-y-2.5">
         {updates.map((u) => (
@@ -436,7 +436,7 @@ function Incident({
             data-update={u.id}
             className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 text-[12.5px]"
           >
-            <span className="text-[11.5px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               <span className="block font-medium text-foreground">{STAGES[u.stage]}</span>
               <RelativeTime date={u.at} />
             </span>
@@ -500,7 +500,7 @@ export function StatusBars({
             <Line text={now.text} reduced={reduced} />
           </h2>
           {updatedAt !== undefined && (
-            <p className="text-[11.5px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               <RelativeTime date={updatedAt} prefix="Updated" />
             </p>
           )}
@@ -509,7 +509,7 @@ export function StatusBars({
         <div className="border-b border-border px-4 py-3 @md:px-5">
           <h2 className="text-[13px] font-medium text-foreground">{title}</h2>
           {updatedAt !== undefined && (
-            <p className="mt-0.5 text-[11.5px] text-muted-foreground">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               <RelativeTime date={updatedAt} prefix="Updated" />
             </p>
           )}

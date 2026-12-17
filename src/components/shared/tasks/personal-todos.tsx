@@ -354,7 +354,7 @@ export function PersonalTodos({
                   <PlainIcon name={kpi.icon} size={15} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] font-medium text-muted-foreground">
+                  <span className="block text-xs font-medium text-muted-foreground">
                     {kpi.label}
                   </span>
                   <span className="block font-serif text-xl leading-tight tabular-nums text-foreground">
@@ -535,7 +535,7 @@ export function PersonalTodos({
                       {dashboardColumn ? dateLabel(date) : `Tasks for ${longDate(date)}`}
                     </h3>
                     {!dashboardColumn && (
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                         {new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", {
                           weekday: "short",
                           day: "numeric",
@@ -553,7 +553,7 @@ export function PersonalTodos({
                   ) : (
                     !compact && (
                       <div className="flex shrink-0 items-center gap-3">
-                        <div className="flex items-center gap-2 text-[11px] tabular-nums text-muted-foreground">
+                        <div className="flex items-center gap-2 text-xs tabular-nums text-muted-foreground">
                           <span>
                             {data?.items.filter((t) => t.status === "completed").length ?? 0}/
                             {data?.total ?? 0} completed
@@ -676,7 +676,7 @@ export function PersonalTodos({
                     )}
                   </form>
                   {dashboardColumn && (
-                    <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    <p className="text-xs leading-relaxed text-muted-foreground">
                       Press Enter to add. Open a task to add notes, priority, or subtasks.
                     </p>
                   )}
@@ -694,7 +694,7 @@ export function PersonalTodos({
                     {TASK_CATEGORIES.map((cat) => (
                       <span
                         key={cat.id}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]"
                       >
                         <span
                           className={cn(
@@ -1293,7 +1293,7 @@ export function PersonalTodos({
                 >
                   Personal tasks
                 </h2>
-                <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                   Your own work for the selected day.
                 </p>
               </div>
@@ -1609,7 +1609,7 @@ function KanbanBoard({
               </p>
               <ul className="flex min-h-24 flex-col gap-2">
                 {column.items.length === 0 && (
-                  <li className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-[11px] text-muted-foreground">
+                  <li className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">
                     Nothing here yet.
                   </li>
                 )}
@@ -1646,7 +1646,7 @@ function KanbanBoard({
                         >
                           {todo.title}
                         </span>
-                        <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                           <span className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 shadow-[inset_0_0_0_1px_var(--border)]">
                             <span
                               className={cn(

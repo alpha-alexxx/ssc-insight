@@ -287,7 +287,7 @@ export function Textarea({
             {onSubmit && (
               <span
                 aria-hidden="true"
-                className="hidden shrink-0 font-mono text-[11px] text-muted-foreground sm:inline"
+                className="hidden shrink-0 font-mono text-xs text-muted-foreground sm:inline"
                 style={{
                   opacity: canSend ? 1 : 0,
                   filter: canSend || reduced ? "none" : "blur(3px)",

@@ -385,7 +385,7 @@ export function MessageEdit({
                 </button>
                 <span
                   aria-live="polite"
-                  className="flex min-w-[2.5rem] justify-center gap-[0.5ch] font-mono text-[11px] tabular-nums text-muted-foreground"
+                  className="flex min-w-[2.5rem] justify-center gap-[0.5ch] font-mono text-xs tabular-nums text-muted-foreground"
                 >
                   <span className="sr-only">Version </span>
                   <NumberRoll value={versions.index + 1} duration={700} />
@@ -437,7 +437,7 @@ export function MessageEdit({
         {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : ""}
       </span>
       {copyState === "failed" ? (
-        <span role="status" className="mt-1 text-[11.5px] text-destructive">
+        <span role="status" className="mt-1 text-xs text-destructive">
           Copy failed — try again
         </span>
       ) : null}

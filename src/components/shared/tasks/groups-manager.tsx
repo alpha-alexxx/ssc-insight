@@ -217,7 +217,7 @@ export function GroupsManagerDialog({
                       <Button variant="ghost" size="sm" onClick={() => setConfirmingDelete(null)}>
                         Keep
                       </Button>
-                      <p className="basis-full text-[11px] leading-relaxed text-muted-foreground">
+                      <p className="basis-full text-xs leading-relaxed text-muted-foreground">
                         Recoverable from Trash for 15 days; restoring it brings its tasks back into
                         the group. Until then they stay ungrouped and are never deleted.
                       </p>

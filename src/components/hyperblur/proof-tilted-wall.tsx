@@ -260,7 +260,7 @@ function Quote({ text, highlight }: { text: string; highlight?: string }) {
   return (
     <>
       {text.slice(0, at)}
-      <mark>{highlight}</mark>
+      <mark className="text-highlight">{highlight}</mark>
       {text.slice(at + highlight.length)}
     </>
   );

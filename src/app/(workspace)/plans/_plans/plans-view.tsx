@@ -105,7 +105,7 @@ export function PlansView({
           <span className="flex min-w-0 flex-col">
             <span className="truncate font-medium">{plan.title}</span>
             {planSourceCaption(plan) && (
-              <span className="truncate text-[11.5px] text-muted-foreground">
+              <span className="truncate text-xs text-muted-foreground">
                 {planSourceCaption(plan)}
               </span>
             )}
@@ -411,7 +411,7 @@ function PlanDetail({
 
       {[...byDate.entries()].map(([date, items]) => (
         <section key={date} aria-label={longDate(date)}>
-          <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             {longDate(date)}
           </h3>
           <ul className="mt-1 border-t border-border">
@@ -423,7 +423,7 @@ function PlanDetail({
                   className="flex min-w-0 flex-1 items-start gap-2 text-left"
                   aria-label={`Edit ${item.title}`}
                 >
-                  <span className="w-11 shrink-0 pt-0.5 text-[11px] tabular-nums text-muted-foreground">
+                  <span className="w-11 shrink-0 pt-0.5 text-xs tabular-nums text-muted-foreground">
                     {planItemTime(item)}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -436,7 +436,7 @@ function PlanDetail({
                     >
                       {item.title}
                     </span>
-                    <span className="block truncate text-[11.5px] text-muted-foreground">
+                    <span className="block truncate text-xs text-muted-foreground">
                       {PLAN_KIND_META[item.kind].label}
                       {item.notes ? ` · ${item.notes}` : ""}
                     </span>

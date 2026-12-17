@@ -107,7 +107,7 @@ export function StorageMeterCard({
           <p className="mt-1.5 text-[12px] tabular-nums text-muted-foreground">
             {formatBytes(usage.usedBytes)} of {formatBytes(usage.quotaBytes)} used
           </p>
-          <p className="mt-1 text-[11.5px] tabular-nums text-muted-foreground">
+          <p className="mt-1 text-xs tabular-nums text-muted-foreground">
             {usage.usedFiles} of {usage.quotaFiles} files
             {trash.files > 0 ? (
               <span className="text-muted-foreground/75">
@@ -184,7 +184,7 @@ export function StorageMeterCard({
                 </span>
                 <span className="shrink-0 whitespace-nowrap tabular-nums">
                   <span className="text-foreground">{formatBytes(bytes)}</span>
-                  <span className="ml-2 text-[11px] text-muted-foreground">{share}%</span>
+                  <span className="ml-2 text-xs text-muted-foreground">{share}%</span>
                 </span>
               </li>
             );
@@ -224,7 +224,7 @@ export function StorageMeterCard({
       ) : trash.files === 0 ? (
         /* The pill is absent because there is nothing to reclaim; say so, or a
            missing button reads as a broken one. */
-        <p className="text-[11.5px] text-muted-foreground">Trash is empty — nothing to reclaim.</p>
+        <p className="text-xs text-muted-foreground">Trash is empty — nothing to reclaim.</p>
       ) : null}
     </div>
   );

@@ -55,7 +55,7 @@ export function AiCoachCard({
             onClick={onOpenChat}
             className="block w-full rounded-[14px] bg-background px-4 py-3 text-left shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
           >
-            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary">
+            <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-primary">
               <PlainIcon name="sparkles" size={11} tone="primary" /> Latest insight
             </span>
             <span className="mt-1.5 block truncate font-serif text-[15px] font-medium leading-snug text-foreground">

@@ -115,7 +115,7 @@ export function Progress({
           />
         </svg>
         <span
-          className={`relative flex items-center justify-center text-[11px] font-medium tabular-nums ${text}`}
+          className={`relative flex items-center justify-center text-xs font-medium tabular-nums ${text}`}
         >
           {done ? (
             <Check on reduced={reduced} />

@@ -81,7 +81,7 @@ export function Badge({
   const badge = (
     <span
       className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full font-medium tabular-nums transition-[background-color,color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] [&_svg]:size-3 ${
-        sm ? "h-5 gap-1 px-1.5 text-[11px]" : "h-6 gap-1.5 px-2 text-[12px]"
+        sm ? "h-5 gap-1 px-1.5 text-xs" : "h-6 gap-1.5 px-2 text-[12px]"
       } ${isCount ? (sm ? "min-w-5 justify-center" : "min-w-6 justify-center") : ""} ${outline ? LINE[tone] : FILL[tone]} ${className}`}
       {...props}
     >

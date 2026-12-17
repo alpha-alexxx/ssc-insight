@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 import { PrivateWorkspace } from "@/components/private-workspace";
 import { WorkspaceChrome } from "@/components/workspace-chrome";
 import { QueryProvider } from "@/components/query-provider";
@@ -11,6 +12,9 @@ import { devAuthBypassActive } from "@/lib/auth/dev-bypass";
 import { SessionError } from "@/lib/auth/session-policy";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 /**
  * Auth gate and chrome host for every workspace route.
