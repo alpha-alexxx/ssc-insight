@@ -465,9 +465,7 @@ try {
     0,
     "the collapsed summary tooltip yields to the open account menu",
   );
-  const collapsedMenuSurface = sidebarPage
-    .locator("[data-sidebar-summary-overview]")
-    .locator("xpath=../..");
+  const collapsedMenuSurface = sidebarPage.locator("[data-dropdown-summary]").locator("xpath=..");
   const collapsedSurfaceBox = await collapsedMenuSurface.evaluate((node) => {
     const box = node.getBoundingClientRect();
     return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
@@ -506,7 +504,7 @@ try {
   const accountMenu = sidebarPage.getByRole("menu", { name: "Account" });
   await accountMenu.waitFor();
   const accountMenuText = await accountMenu.innerText();
-  const accountOverview = sidebarPage.locator("[data-sidebar-summary-overview]");
+  const accountOverview = sidebarPage.locator("[data-dropdown-summary]");
   await accountOverview.waitFor();
   assert.ok(
     await accountOverview.evaluate((node) => !node.closest('[role="menu"]')),
@@ -520,6 +518,21 @@ try {
   assert.match(accountOverviewText, /2\.2 GB of 4\.7 GB used/i);
   assert.match(accountOverviewText, /1 overdue/i);
   assert.equal(await accountOverview.locator('[role="progressbar"]').count(), 2);
+  const summaryAlignment = await sidebarPage.evaluate(() => {
+    const metric = document
+      .querySelector('[data-dropdown-summary-metric="plan"] > div > span')
+      ?.getBoundingClientRect().left;
+    const action = document
+      .querySelector('[role="menu"] [data-menu-row="notifications"] > span:first-child')
+      ?.getBoundingClientRect().left;
+    return { metric, action };
+  });
+  assert.ok(
+    summaryAlignment.metric !== undefined &&
+      summaryAlignment.action !== undefined &&
+      Math.abs(summaryAlignment.metric - summaryAlignment.action) <= 0.5,
+    "summary labels align to the command icon column inside the same dropdown",
+  );
   for (const label of ["Notifications", "Shortcuts", "Settings", "Log out"]) {
     assert.match(accountMenuText, new RegExp(label), `account menu contains ${label}`);
   }
@@ -558,7 +571,7 @@ try {
   const movingPlan = profileTrigger.locator("[data-summary-plan] [style*='transition']");
   assert.ok((await movingPlan.count()) > 0, "a refreshed headline rolls to its new value");
   await profileTrigger.click();
-  const warningOverview = sidebarPage.locator("[data-sidebar-summary-overview]");
+  const warningOverview = sidebarPage.locator("[data-dropdown-summary]");
   await warningOverview.waitFor();
   const warningText = (await warningOverview.innerText()).replace(/\s+/g, " ");
   assert.match(warningText, /Nearly full/i);
@@ -570,6 +583,7 @@ try {
   const storageProgress = warningOverview.getByRole("progressbar", {
     name: "Cloud storage used",
   });
+  await sidebarPage.waitForTimeout(350);
   const warningColors = await storageProgress.evaluate((node) => {
     const fill = node.querySelector("div > div");
     const probe = document.createElement("span");
@@ -595,7 +609,7 @@ try {
   );
   await profileTrigger.click();
   assert.match(
-    (await sidebarPage.locator("[data-sidebar-summary-overview]").innerText()).replace(/\s+/g, " "),
+    (await sidebarPage.locator("[data-dropdown-summary]").innerText()).replace(/\s+/g, " "),
     /Cloud storage is unavailable/i,
   );
   await sidebarPage.keyboard.press("Escape");
@@ -711,8 +725,8 @@ try {
     .locator("[data-sidebar-live-shell] button[aria-label^='Open account menu']")
     .click();
   const reducedMenuSurface = reducedSidebarPage
-    .locator("[data-sidebar-summary-overview]")
-    .locator("xpath=../..");
+    .locator("[data-dropdown-summary]")
+    .locator("xpath=..");
   const reducedMenuDurations = await reducedMenuSurface.evaluate((node) =>
     getComputedStyle(node)
       .transitionDuration.split(",")
@@ -767,9 +781,9 @@ try {
   );
   await sheetProfile.click();
   const mobileAccountMenu = mobileSidebarPage.getByRole("menu", { name: "Account" });
-  const mobileOverview = sheet.locator("[data-sidebar-summary-overview]");
+  const mobileOverview = sheet.locator("[data-dropdown-summary]");
   await mobileOverview.waitFor();
-  const mobileSurface = await mobileOverview.locator("xpath=../..").evaluate((node) => {
+  const mobileSurface = await mobileOverview.locator("xpath=..").evaluate((node) => {
     const box = node.getBoundingClientRect();
     return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
   });
@@ -818,8 +832,8 @@ try {
   assert.ok((await narrowTrigger.boundingBox()).height >= 44);
   await narrowTrigger.click();
   const narrowSurface = await narrowSheet
-    .locator("[data-sidebar-summary-overview]")
-    .locator("xpath=../..")
+    .locator("[data-dropdown-summary]")
+    .locator("xpath=..")
     .evaluate((node) => {
       const box = node.getBoundingClientRect();
       return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };

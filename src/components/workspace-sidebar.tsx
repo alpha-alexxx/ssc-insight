@@ -17,13 +17,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/dialog";
-import { DropdownMenu, type MenuEntry } from "@/components/dropdown-menu";
+import { DropdownMenu, type DropdownMenuSummary, type MenuEntry } from "@/components/dropdown-menu";
 import { Icon, PlainIcon } from "@/components/icon";
 import { useIconDrive } from "./icon-drive";
 import { LiquidNav } from "@/components/liquid-nav";
 import { Tooltip } from "@/components/tooltip";
 import { NumberRoll } from "@/components/number-roll";
-import { Progress } from "@/components/progress";
 import { Skeleton } from "@/components/skeleton";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { authClient } from "@/lib/auth/client";
@@ -367,154 +366,6 @@ function AddMockRow({
 /*  Footer summary + account dropdown                                  */
 /* ------------------------------------------------------------------ */
 
-function SidebarSummaryOverview({
-  name,
-  email,
-  imageUrl,
-  summary,
-}: {
-  name: string;
-  email: string;
-  imageUrl: string;
-  summary: SidebarSummaryState;
-}) {
-  const displayName = name || "My workspace";
-  const displayEmail = email || "Private account";
-  const data = summary.status === "ready" ? summary.data : null;
-
-  return (
-    <div
-      data-sidebar-summary-overview=""
-      data-summary-state={summary.status}
-      className="w-[18rem] max-w-[calc(100vw-16px)] border-b border-border bg-popover p-grouped"
-    >
-      <div className="flex min-w-0 items-center gap-related">
-        <Avatar name={displayName} src={imageUrl || undefined} size="sm" status="online" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-xs font-semibold leading-tight text-foreground">
-            {displayName}
-          </span>
-          <span className="mt-attached block truncate text-xs leading-tight text-muted-foreground">
-            {displayEmail}
-          </span>
-        </span>
-      </div>
-
-      {!data ? (
-        <div
-          aria-busy={summary.status === "loading" || undefined}
-          aria-label={
-            summary.status === "loading" ? "Loading study summary" : "Study summary unavailable"
-          }
-          className="mt-grouped rounded-[var(--radius-card)] border border-border bg-background/55 p-grouped"
-        >
-          {summary.status === "loading" ? (
-            <div className="flex flex-col gap-related">
-              <Skeleton width={106} height={12} />
-              <Skeleton width={176} height={20} />
-              <Skeleton height={4} />
-            </div>
-          ) : (
-            <>
-              <p className="text-xs font-semibold text-foreground">Study summary unavailable</p>
-              <p className="mt-attached text-xs leading-relaxed text-muted-foreground">
-                Plan, storage, and todo figures will return when the workspace can read them.
-              </p>
-            </>
-          )}
-        </div>
-      ) : (
-        <div className="mt-grouped grid grid-cols-[minmax(0,0.78fr)_minmax(0,1fr)] items-stretch gap-grouped">
-          <div className="flex min-w-0 flex-col rounded-[var(--radius-card)] bg-primary/8 p-grouped">
-            <span className="text-xs font-medium text-muted-foreground">Study plan</span>
-            <NumberRoll
-              value={data.plan.completionPct}
-              suffix="%"
-              data-summary-plan=""
-              className="mt-attached min-w-0 font-serif text-2xl font-semibold leading-none tracking-[-0.04em] text-foreground"
-            />
-            <Progress
-              value={data.plan.completionPct}
-              tone="primary"
-              showValue={false}
-              ariaLabel="Study plan assignments complete"
-              className="mt-related [&>div]:h-0.5"
-            />
-            <p className="mt-related text-xs leading-tight text-muted-foreground">
-              {data.plan.completedAssignments} of {data.plan.totalAssignments} assignments complete
-            </p>
-          </div>
-
-          <div className="flex min-w-0 flex-col justify-between gap-related">
-            <div>
-              <div className="flex items-baseline justify-between gap-related">
-                <span className="text-xs font-medium text-muted-foreground">Storage</span>
-                {data.storage && data.storage.completionPct !== null ? (
-                  <NumberRoll
-                    value={data.storage.completionPct}
-                    suffix="%"
-                    data-summary-storage=""
-                    className={cn(
-                      "text-xs font-semibold",
-                      data.storage.completionPct >= 90 ? "text-warning" : "text-foreground",
-                    )}
-                  />
-                ) : (
-                  <span className="text-xs text-muted-foreground">Unavailable</span>
-                )}
-              </div>
-              {data.storage && data.storage.completionPct !== null ? (
-                <>
-                  <Progress
-                    value={data.storage.completionPct}
-                    tone={data.storage.completionPct >= 90 ? "warning" : "primary"}
-                    showValue={false}
-                    ariaLabel="Cloud storage used"
-                    className="mt-related [&>div]:h-0.5"
-                  />
-                  <p className="mt-related text-xs leading-tight text-muted-foreground">
-                    {formatBytes(data.storage.usedBytes)} of {formatBytes(data.storage.quotaBytes)}{" "}
-                    used
-                    {data.storage.completionPct >= 90 && (
-                      <span className="block font-medium text-warning">Nearly full</span>
-                    )}
-                  </p>
-                </>
-              ) : (
-                <p className="mt-related text-xs leading-tight text-muted-foreground">
-                  Cloud storage is unavailable.
-                </p>
-              )}
-            </div>
-
-            <div className="border-t border-border pt-related">
-              <div className="flex items-baseline justify-between gap-related">
-                <span className="text-xs font-medium text-muted-foreground">Todos</span>
-                <span className="flex items-baseline gap-attached text-xs font-semibold text-foreground">
-                  <NumberRoll value={data.openTasks} data-summary-todos="" />
-                  <span>open</span>
-                </span>
-              </div>
-              <p
-                className={cn(
-                  "mt-attached text-xs leading-tight",
-                  data.overdueTasks > 0 ? "font-medium text-warning" : "text-muted-foreground",
-                )}
-              >
-                {data.overdueTasks > 0
-                  ? `${data.overdueTasks} overdue`
-                  : data.openTasks
-                    ? "Nothing overdue"
-                    : "All clear"}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function SidebarUserMenu({
   name,
   email,
@@ -710,20 +561,92 @@ export function SidebarUserMenu({
     },
   ];
 
+  const menuSummary: DropdownMenuSummary = {
+    identity: {
+      name: displayName,
+      secondary: displayEmail,
+      media: <Avatar name={displayName} src={imageUrl || undefined} size="sm" status="online" />,
+    },
+    state: summary.status === "ready" ? "ready" : summary.status,
+    unavailableLabel: "Study summary unavailable",
+    unavailableDescription:
+      "Plan, storage, and todo figures will return when the workspace can read them.",
+    metrics: data
+      ? [
+          {
+            id: "plan",
+            label: "Study plan",
+            value: <NumberRoll value={data.plan.completionPct} suffix="%" data-summary-plan="" />,
+            detail: `${data.plan.completedAssignments} of ${data.plan.totalAssignments} assignments complete`,
+            progress: {
+              value: data.plan.completionPct,
+              label: "Study plan assignments complete",
+            },
+          },
+          {
+            id: "storage",
+            label: "Storage",
+            value:
+              data.storage && data.storage.completionPct !== null ? (
+                <NumberRoll
+                  value={data.storage.completionPct}
+                  suffix="%"
+                  data-summary-storage=""
+                  className={data.storage.completionPct >= 90 ? "text-warning" : "text-foreground"}
+                />
+              ) : (
+                <span className="font-normal text-muted-foreground">Unavailable</span>
+              ),
+            detail:
+              data.storage && data.storage.completionPct !== null ? (
+                <>
+                  {formatBytes(data.storage.usedBytes)} of {formatBytes(data.storage.quotaBytes)}{" "}
+                  used
+                  {data.storage.completionPct >= 90 ? (
+                    <span className="block font-medium text-warning">Nearly full</span>
+                  ) : null}
+                </>
+              ) : (
+                "Cloud storage is unavailable."
+              ),
+            progress:
+              data.storage && data.storage.completionPct !== null
+                ? {
+                    value: data.storage.completionPct,
+                    label: "Cloud storage used",
+                    tone: data.storage.completionPct >= 90 ? "warning" : "primary",
+                  }
+                : undefined,
+          },
+          {
+            id: "todos",
+            label: "Todos",
+            value: (
+              <span className="inline-flex items-baseline gap-attached">
+                <NumberRoll value={data.openTasks} data-summary-todos="" />
+                <span className="font-normal text-muted-foreground">open</span>
+              </span>
+            ),
+            detail:
+              data.overdueTasks > 0 ? (
+                <span className="font-medium text-warning">{data.overdueTasks} overdue</span>
+              ) : data.openTasks ? (
+                "Nothing overdue"
+              ) : (
+                "All clear"
+              ),
+          },
+        ]
+      : [],
+  };
+
   const menu = (
     <>
       <DropdownMenu
         trigger={triggerButton}
         triggerClassName={expanded ? "w-full" : undefined}
         items={items}
-        header={
-          <SidebarSummaryOverview
-            name={displayName}
-            email={displayEmail}
-            imageUrl={imageUrl}
-            summary={summary}
-          />
-        }
+        summary={menuSummary}
         side="top"
         align="start"
         label="Account"

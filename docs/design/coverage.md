@@ -6,9 +6,11 @@ The selected Summary first direction replaces the separate study-plan meter
 and avatar control with one account trigger. Plan completion leads, storage
 and open todos support it, and the avatar keeps its menu cue. The open menu
 starts with signed-in identity and a read-only overview before Notifications,
-Shortcuts, Settings and Log out. Storage now travels in the owner-scoped
-workspace summary so every route receives the same figure without mounting a
-second meter.
+Shortcuts, Settings and Log out. The shared dropdown owns that overview's row,
+progress, separator and alignment treatment; the sidebar passes structured
+identity and figures into it. Storage now travels in the owner-scoped workspace
+summary so every route receives the same figure without mounting a second
+meter.
 
 The synthetic design review rendered the real sidebar body and dropdown in
 expanded desktop, collapsed desktop, and the 256px phone sheet. It exercised

@@ -163,11 +163,11 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
       tabIndex={-1}
       onKeyDown={onKeyDown}
       onPointerLeave={() => setActive(null)}
-      className="relative flex flex-col p-1 outline-none"
+      className="relative flex flex-col p-attached outline-none"
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-1 top-0 rounded-[10px] bg-accent"
+        className="pointer-events-none absolute inset-x-attached top-0 rounded-[10px] bg-accent"
         style={{
           transform: `translateY(${mark?.y ?? 0}px)`,
           height: mark?.h ?? 0,
@@ -180,12 +180,14 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
       />
       {items.map((item, i) => {
         if (item.type === "separator")
-          return <div key={`s${i}`} role="separator" className="mx-2 my-1 h-px bg-border" />;
+          return (
+            <div key={`s${i}`} role="separator" className="mx-related my-attached h-px bg-border" />
+          );
         if (item.type === "label")
           return (
             <div
               key={`l${i}`}
-              className="px-2.5 pb-1 pt-2 text-xs font-medium text-muted-foreground"
+              className="px-related pb-attached pt-related text-xs font-medium text-muted-foreground"
             >
               {item.label}
             </div>
@@ -203,7 +205,7 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
             tabIndex={-1}
             onPointerMove={() => !row.disabled && active !== row.id && focusRow(row.id)}
             onClick={() => !row.disabled && pick(row)}
-            className={`relative flex h-8 select-none items-center gap-2.5 rounded-[10px] px-2.5 text-[13px] outline-none ${
+            className={`relative flex h-8 select-none items-center gap-related rounded-[10px] px-related text-[13px] outline-none ${
               row.disabled ? "cursor-default opacity-40" : "cursor-pointer"
             } ${destructive ? "text-destructive" : active === row.id ? "text-foreground" : "text-foreground/85"}`}
           >

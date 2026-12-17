@@ -1,5 +1,10 @@
 # TODO
 
+## Integrated account dropdown
+
+- [x] Move the study overview layout into the shared dropdown primitive.
+- [x] Refresh the review captures for the integrated dropdown.
+
 ## Summary first sidebar footer
 
 - [x] Extend the live workspace summary with owner-scoped storage figures.

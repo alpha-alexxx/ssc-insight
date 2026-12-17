@@ -14,6 +14,8 @@ import {
   type Side,
 } from "./floating";
 import { MenuList, type MenuEntry } from "./menu-list";
+import { Progress } from "./progress";
+import { Skeleton } from "./skeleton";
 import { useInteractionReducedMotion } from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
@@ -32,17 +34,126 @@ import { useInteractionReducedMotion } from "./ui-interaction-motion";
 
 export type { MenuEntry } from "./menu-list";
 
+export interface DropdownMenuSummary {
+  identity: {
+    name: string;
+    secondary?: string;
+    media: React.ReactNode;
+  };
+  state?: "ready" | "loading" | "unavailable";
+  metrics?: readonly {
+    id: string;
+    label: string;
+    value: React.ReactNode;
+    detail?: React.ReactNode;
+    progress?: {
+      value: number;
+      label: string;
+      tone?: "primary" | "warning";
+    };
+  }[];
+  unavailableLabel?: string;
+  unavailableDescription?: string;
+}
+
+function DropdownMenuSummaryView({ summary }: { summary: DropdownMenuSummary }) {
+  const state = summary.state ?? "ready";
+
+  return (
+    <section
+      data-dropdown-summary=""
+      data-summary-state={state}
+      aria-label="Account overview"
+      className="border-b border-border bg-popover px-grouped pb-grouped pt-related"
+    >
+      <div className="flex min-w-0 items-center gap-related">
+        {summary.identity.media}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-xs font-semibold leading-tight text-foreground">
+            {summary.identity.name}
+          </span>
+          {summary.identity.secondary ? (
+            <span className="mt-attached block truncate text-xs leading-tight text-muted-foreground">
+              {summary.identity.secondary}
+            </span>
+          ) : null}
+        </span>
+      </div>
+
+      {state === "loading" ? (
+        <div
+          role="status"
+          aria-label="Loading study overview"
+          className="mt-grouped flex flex-col gap-related border-t border-border pt-related"
+        >
+          <div className="flex items-center justify-between gap-related">
+            <Skeleton width={66} height={10} />
+            <Skeleton width={34} height={12} />
+          </div>
+          <Skeleton height={4} />
+          <div className="flex items-center justify-between gap-related">
+            <Skeleton width={54} height={10} />
+            <Skeleton width={32} height={12} />
+          </div>
+          <Skeleton height={4} />
+        </div>
+      ) : state === "unavailable" ? (
+        <div
+          role="note"
+          className="mt-grouped border-t border-border pt-related text-xs leading-relaxed text-muted-foreground"
+        >
+          <p className="font-semibold text-foreground">
+            {summary.unavailableLabel ?? "Summary unavailable"}
+          </p>
+          <p className="mt-attached">
+            {summary.unavailableDescription ??
+              "Plan, storage, and todo figures will return when they can be read."}
+          </p>
+        </div>
+      ) : summary.metrics?.length ? (
+        <div className="mt-grouped border-t border-border pt-attached">
+          {summary.metrics.map((metric, index) => (
+            <div
+              key={metric.id}
+              data-dropdown-summary-metric={metric.id}
+              className={cn("py-related", index > 0 && "border-t border-border")}
+            >
+              <div className="flex items-baseline justify-between gap-related">
+                <span className="text-xs font-medium text-muted-foreground">{metric.label}</span>
+                <span className="shrink-0 text-xs font-semibold tabular-nums text-foreground">
+                  {metric.value}
+                </span>
+              </div>
+              {metric.progress ? (
+                <Progress
+                  value={metric.progress.value}
+                  tone={metric.progress.tone ?? "primary"}
+                  showValue={false}
+                  ariaLabel={metric.progress.label}
+                  className="mt-attached [&>div]:h-0.5"
+                />
+              ) : null}
+              {metric.detail ? (
+                <p className="mt-attached text-xs leading-tight text-muted-foreground">
+                  {metric.detail}
+                </p>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 export interface DropdownMenuProps {
   /** The button that opens it. It gets aria-haspopup, aria-expanded and the click. */
   trigger: React.ReactElement<React.HTMLAttributes<HTMLElement>>;
   /** Layout for the inline anchor wrapped around the trigger. */
   triggerClassName?: string;
   items: MenuEntry[];
-  /**
-   * Read-only information above the actions. It stays outside the menu's
-   * keyboard sequence so arrows continue to move only between real commands.
-   */
-  header?: React.ReactNode;
+  /** Read-only account context above the actions, outside the keyboard menu sequence. */
+  summary?: DropdownMenuSummary;
   side?: Side;
   align?: Align;
   open?: boolean;
@@ -57,7 +168,7 @@ export function DropdownMenu({
   trigger,
   triggerClassName,
   items,
-  header,
+  summary,
   side = "bottom",
   align = "start",
   open: controlled,
@@ -148,7 +259,7 @@ export function DropdownMenu({
               ...enterStyle(shown, place.side, reduced),
             }}
           >
-            {header ? <div className="shrink-0">{header}</div> : null}
+            {summary ? <DropdownMenuSummaryView summary={summary} /> : null}
             <MenuList
               items={items}
               label={label}

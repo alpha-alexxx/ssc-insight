@@ -242,20 +242,24 @@ test("primary destinations, live counts and lower utilities follow the new hiera
   assert.match(sidebar, /label: "Shortcuts"/);
   assert.match(sidebar, /label: "Settings"/);
   assert.match(sidebar, /<NumberRoll/);
-  assert.match(sidebar, /<Progress/);
+  assert.match(code(source("src/components/dropdown-menu.tsx")), /<Progress/);
   assert.match(shell, /useQuery\(workspaceSummaryQueryOptions\)/);
   assert.doesNotMatch(sidebar, /Documentation|Support/, "utility rows use real destinations only");
 });
 
 test("the summary-first footer owns one trigger and one complete overview", () => {
   assert.match(sidebar, /data-sidebar-summary-trigger/);
-  assert.match(sidebar, /data-sidebar-summary-overview/);
-  assert.match(sidebar, /header=\{\s*<SidebarSummaryOverview/);
+  assert.match(sidebar, /const menuSummary: DropdownMenuSummary/);
+  assert.match(sidebar, /\s+summary=\{menuSummary\}/);
   assert.match(sidebar, /Study summary unavailable/);
   assert.doesNotMatch(sidebar, /StudyPlanCard|data-sidebar-usage-card/);
   assert.doesNotMatch(sidebar, /data-sidebar-usage-slot="storage"/);
   assert.doesNotMatch(storageSidebar, /<Progress|formatBytes\(usedBytes\)|meter/);
   assert.doesNotMatch(sidebar, /meter:\s*\(node/);
+  const dropdown = code(source("src/components/dropdown-menu.tsx"));
+  assert.match(dropdown, /function DropdownMenuSummaryView/);
+  assert.match(dropdown, /data-dropdown-summary/);
+  assert.match(dropdown, /summary \? <DropdownMenuSummaryView summary=\{summary\} \/> : null/);
 });
 
 test("Custom schedules is a demoted child row of Study calendar", () => {
