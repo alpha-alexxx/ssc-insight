@@ -1,5 +1,22 @@
 # Design coverage
 
+## Warm Ask workspace — 17 December 2026
+
+The approved plan replaces the open-canvas Ask shell with a responsive history rail, a 44px conversation header, and one keyed composer that starts in the empty-state composition and moves to the bottom dock after a conversation begins. The transcript uses 14px prose, compact assistant metadata, right-aligned user bubbles, an open Markdown editor, and one proposal/confirmation/receipt/blocked action grammar. Context and daily limits share one header trigger while retaining their separate bodies. Notices, attachments, approvals, task plans, and message history use the same semantic surfaces as the rest of the workspace.
+
+The live `/ask` route ran under the existing local development auth bypass. Synthetic device-local conversations exercised empty, populated, task-proposal, history, mode, usage and collapsed-rail states without writing to a database or sending model requests. Chromium checked 320, 390, 768, 1024, 1280 and 1440px widths with no document horizontal overflow. The 240px rail opened at 1440 and 1280 and gave way to the left sheet when the Ask canvas fell below 960px. Collapse and expansion survived reload. Chat and both Todo/Mock empty screens kept the one composer field, with short-height mobile content remaining scrollable from its first line. A populated phone layout measured one vertical scroller, a 48px input with 16px text, and 44px header actions.
+
+The rail remained 240px beside the 46rem conversation on wide canvases. The empty composer measured 131px high on desktop and 186px on a 390px phone; the docked composer occupied the same centered column with the transcript above. A parsed task suggestion produced a controlled proposal block at 736/488/342/272px across the tested containers, with no action-block overflow. A 320×568 empty view kept the heading in view and scrolled to the remaining guidance rather than centering content above the scroll origin. Reduced-motion emulation removed the transition. All six palettes in light and dark mode resolved distinct background, card, primary and foreground values without overflow.
+
+The redesigned metadata follows the product-wide 12px readable-type floor introduced on `main`. The production build, type checking and formatting passed. Lint completed with zero errors and 15 existing warnings, including the unchanged attachment thumbnail warning. The full suite ran 1,067 tests: 1,056 passed and the same 11 unrelated route, token, MCP and shared tool-composer contracts remained failing. Untouched `main` ran 1,062 tests with the same 11 failures and 1,051 passes. All five new Ask redesign contracts and the updated mobile/history/context/tab checks passed.
+
+Captures: [empty desktop](ask/redesign-empty-desktop-light.png),
+[active desktop](ask/redesign-active-desktop-light.png),
+[empty phone](ask/redesign-empty-phone-light.png) and
+[active phone dark](ask/redesign-active-phone-dark.png).
+
+The local environment has no configured provider or database, so live model streaming, attachment upload, quota responses, task Apply and server-backed history were not exercised. Those paths retain their existing callbacks, validation and confirmation gates.
+
 ## Responsive Ask tool tabs — 17 December 2026
 
 The composer now keeps one toolbar element and moves it with a query on the

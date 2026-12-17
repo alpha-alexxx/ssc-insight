@@ -55,12 +55,14 @@ export interface ChatHistoryProps extends Omit<React.HTMLAttributes<HTMLElement>
   undoWindow?: number;
   searchable?: boolean;
   defaultQuery?: string;
+  /** A persistent desktop rail has room for a full new-chat control and excerpts. */
+  presentation?: "sheet" | "rail";
 }
 
 const EASE = "cubic-bezier(0.23,1,0.32,1)";
 const MORPH = "cubic-bezier(0.16,1,0.3,1)";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
-const ICON = `cursor-pointer flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground [&_svg]:size-3.5 ${FOCUS}`;
+const ICON = `cursor-pointer flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground [@media(pointer:coarse)]:size-11 [&_svg]:size-3.5 ${FOCUS}`;
 const SHIMMER =
   "bg-[linear-gradient(90deg,color-mix(in_oklab,var(--muted-foreground)_55%,transparent)_35%,var(--foreground)_50%,color-mix(in_oklab,var(--muted-foreground)_55%,transparent)_65%)] bg-[length:200%_100%] bg-clip-text text-transparent animate-[ui-shimmer_1.4s_linear_infinite] motion-reduce:animate-none motion-reduce:bg-none motion-reduce:text-foreground/70";
 
@@ -192,6 +194,7 @@ function Row({
   onPin,
   onDelete,
   onUndo,
+  showExcerpt = false,
 }: {
   chat: ChatSummary;
   active: boolean;
@@ -203,9 +206,16 @@ function Row({
   onPin?: () => void;
   onDelete?: () => void;
   onUndo: () => void;
+  showExcerpt?: boolean;
 }) {
   const generating = Boolean(chat.generating || !chat.title);
   const title = useArrivingTitle(chat.title, generating, reduced);
+  const excerpt = chat.messages
+    ?.at(-1)
+    ?.content.replace(/\s+/g, " ")
+    .replace(/[#>*_`~-]/g, "")
+    .trim()
+    .slice(0, 96);
   const [renaming, setRenaming] = React.useState(false);
   const [draft, setDraft] = React.useState("");
   const fieldRef = React.useRef<HTMLInputElement>(null);
@@ -269,22 +279,24 @@ function Row({
   const mode = deleted ? "deleted" : renaming ? "renaming" : "row";
 
   // One surface: the row, its rename field and its "deleted" note are layers of the same box.
+  const rowHeight = showExcerpt ? "min-h-[3.25rem]" : "h-9";
+
   return (
     <div
-      className={`group/row relative flex h-9 items-center rounded-xl transition-[background-color,box-shadow] duration-200 ${
+      className={`group/row relative flex ${rowHeight} items-center rounded-[10px] transition-[background-color,box-shadow] duration-200 ${
         mode === "renaming"
           ? "bg-transparent shadow-none"
           : mode === "deleted"
             ? "shadow-[0_0_0_1px_transparent]"
             : active
-              ? "bg-accent shadow-[0_0_0_1px_transparent]"
-              : "shadow-[0_0_0_1px_transparent] hover:bg-accent/70 focus-within:bg-accent/70"
+              ? "bg-card shadow-[inset_2px_0_0_var(--primary),0_0_0_1px_color-mix(in_oklab,var(--border)_72%,transparent)]"
+              : "shadow-[0_0_0_1px_transparent] hover:bg-card/65 focus-within:bg-card/65"
       }`}
     >
       <div
         ref={rowContentRef}
         inert={mode !== "row"}
-        className="flex h-9 min-w-0 flex-1 items-center"
+        className={`flex ${rowHeight} min-w-0 flex-1 items-center`}
         style={layer(mode === "row", reduced)}
       >
         <button
@@ -293,18 +305,25 @@ function Row({
           data-chat=""
           aria-current={active ? "page" : undefined}
           onClick={onSelect}
-          className={`cursor-pointer flex h-9 min-w-0 flex-1 items-center rounded-xl pl-3 pr-2 text-left text-[13px] outline-none transition-[padding] duration-150 group-hover/row:pr-24 group-focus-within/row:pr-24 focus-visible:ring-2 focus-visible:ring-ring/40 ${active ? "font-medium text-foreground" : "text-foreground/80"}`}
+          className={`cursor-pointer flex ${rowHeight} min-w-0 flex-1 items-center rounded-[10px] py-1.5 pl-3 pr-2 text-left text-[12.5px] outline-none transition-[padding] duration-150 group-hover/row:pr-24 group-focus-within/row:pr-24 focus-visible:ring-2 focus-visible:ring-ring/40 ${active ? "font-medium text-foreground" : "text-foreground/80"}`}
         >
-          <span className="min-w-0 flex-1 truncate">
-            {generating ? (
-              <span className={SHIMMER}>New chat</span>
-            ) : (
-              <Mark text={title} query={query} />
-            )}
+          <span className="block min-w-0 flex-1">
+            <span className="block truncate leading-5">
+              {generating ? (
+                <span className={SHIMMER}>New chat</span>
+              ) : (
+                <Mark text={title} query={query} />
+              )}
+            </span>
+            {showExcerpt && excerpt ? (
+              <span className="mt-0.5 block truncate text-xs font-normal leading-4 text-muted-foreground">
+                {excerpt}
+              </span>
+            ) : null}
           </span>
         </button>
         {!generating && (onPin || onRename || onDelete) && (
-          <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center justify-end pl-8 pr-1.5 rounded-r-xl opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100 bg-gradient-to-l from-accent via-accent/80 to-transparent">
+          <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center justify-end pl-8 pr-1.5 rounded-r-[10px] opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100 bg-gradient-to-l from-card via-card/90 to-transparent">
             <span className="pointer-events-auto flex items-center gap-0.5">
               {onPin && (
                 <button
@@ -393,7 +412,7 @@ function Row({
               e.preventDefault();
             }}
             onClick={save}
-            className={`cursor-pointer flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground transition-all duration-200 hover:border-primary/50 hover:bg-primary/10 hover:text-primary active:scale-95 ${FOCUS}`}
+            className={`cursor-pointer flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground transition-all duration-200 hover:border-primary/50 hover:bg-primary/10 hover:text-primary active:scale-95 [@media(pointer:coarse)]:size-11 ${FOCUS}`}
             style={swap(mode === "renaming", reduced)}
           >
             <Icon name="check" size={14} className="size-3.5" />
@@ -433,6 +452,7 @@ export function ChatHistory({
   undoWindow = 5000,
   searchable = true,
   defaultQuery = "",
+  presentation = "sheet",
   className = "",
   ...props
 }: ChatHistoryProps) {
@@ -552,10 +572,22 @@ export function ChatHistory({
       className={`flex min-h-0 flex-col ${className}`}
       {...props}
     >
-      {(searchable || onNew) && (
-        <div className="flex items-center gap-1.5 pb-2">
+      {onNew && presentation === "rail" ? (
+        <button
+          type="button"
+          aria-label="New chat"
+          onClick={onNew}
+          className={`mb-2 flex h-10 w-full shrink-0 cursor-pointer items-center gap-2 rounded-[10px] border border-border bg-card px-3 text-left text-[12.5px] font-medium text-foreground shadow-[0_1px_1px_color-mix(in_oklab,var(--foreground)_4%,transparent)] transition-colors hover:border-foreground/15 hover:bg-accent [@media(pointer:coarse)]:h-11 ${FOCUS}`}
+        >
+          <Icon name="chatPlus" size={15} className="size-[15px] text-primary" />
+          <span>New conversation</span>
+        </button>
+      ) : null}
+
+      {(searchable || (onNew && presentation !== "rail")) && (
+        <div className={`flex items-center gap-1.5 ${presentation === "rail" ? "pb-2" : "pb-2"}`}>
           {searchable && (
-            <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border px-3 transition-colors focus-within:border-foreground/25">
+            <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border px-3 transition-colors focus-within:border-foreground/25 [@media(pointer:coarse)]:h-11">
               <Icon name="search" size={14} className="size-3.5 shrink-0 text-muted-foreground" />
               <input
                 type="search"
@@ -588,7 +620,7 @@ export function ChatHistory({
               )}
             </label>
           )}
-          {onNew && (
+          {onNew && presentation !== "rail" && (
             <button
               type="button"
               aria-label="New chat"
@@ -647,6 +679,7 @@ export function ChatHistory({
                         }
                         onDelete={onDelete ? () => remove(chat.id) : undefined}
                         onUndo={() => undo(chat.id)}
+                        showExcerpt={presentation === "rail"}
                       />
                     </Arrive>
                   </div>

@@ -72,20 +72,16 @@ test("the modes are one LiquidTabs strip on every breakpoint", () => {
   assert.ok(!/flex w-full min-w-0 flex-wrap/.test(view), "the toolbar never wraps to a second row");
 });
 
-test("the context ring opens a Popover on lg+ and a bottom Sheet below lg", () => {
+test("the context ring opens a Popover when the header has room and a Sheet when it does not", () => {
   assert.match(view, /<Popover\b/, "the desktop Popover stays");
   const sheets = view.match(/<Sheet\b[\s\S]*?<\/Sheet>/g) ?? [];
   assert.ok(
     sheets.some((block) => /Context window & plan limits/.test(block)),
     "below lg the same body opens in a Sheet (ask-context-panel.test.ts)",
   );
-  const ringSheet = view.match(
-    /aria-label="Open context window[^"]*"[\s\S]{0,300}?className="([^"]*)"/g,
-  );
-  assert.ok(ringSheet, "a second ring trigger exists for the Sheet");
   assert.ok(
-    ringSheet.some((cls) => /lg:hidden/.test(cls)),
-    "the Sheet trigger is mobile-only",
+    /const narrowUsageTrigger[\s\S]{0,600}?@\[30rem\]:hidden/.test(view),
+    "the same ring switches to the Sheet when the Ask canvas is narrower than 30rem",
   );
 });
 
@@ -95,37 +91,41 @@ test("the header's actions clear the touch minimum on phones", () => {
     /aria-label="New chat"/,
     "the + button is a real icon button with its own label",
   );
-  assert.match(view, /aria-label="Conversation history"/, "history is the other header action");
+  assert.match(
+    view,
+    /aria-label="Open conversation history"/,
+    "history is the other header action when the rail is unavailable",
+  );
   // One shared PageHeader, and both icon actions are 44px on a phone and
   // shrink from sm — never a wide text-width "+" lozenge. (The icon glyph has
   // its own `size-*` class, so match the button's coarse-pointer rule.)
   assert.match(
     view,
-    /aria-label="New chat"[\s\S]{0,400}?\[@media\(pointer:coarse\)\]:size-11 sm:size-9/,
-    "the new-chat target is 44px on phones and 36px from sm",
+    /aria-label="New chat"[\s\S]{0,400}?\[@media\(pointer:coarse\)\]:size-11 sm:size-8/,
+    "the new-chat target is 44px on phones and 32px from sm",
   );
   assert.match(
     view,
-    /aria-label="Conversation history"[\s\S]{0,400}?\[@media\(pointer:coarse\)\]:size-11 sm:size-9/,
-    "the history target is 44px on phones and 36px at wider sizes",
+    /aria-label="Open conversation history"[\s\S]{0,400}?\[@media\(pointer:coarse\)\]:size-11 sm:size-8/,
+    "the history target is 44px on phones and 32px at wider sizes",
   );
   assert.ok(!/className="inline-flex md:hidden"/.test(view), "the old md-gated pill pair is gone");
   assert.match(
     view,
-    /<PageHeader[\s\S]{0,200}?density="compact"/,
-    "the header is the shared compact PageHeader",
+    /<PageHeader[\s\S]{0,200}?density="ask"/,
+    "the header uses the compact Ask variant of the shared PageHeader",
   );
 });
 
 test("the composer field and send button clear the touch minimum on phones", () => {
   assert.match(
     composer,
-    /min-h-12[\s\S]{0,400}?sm:min-h-11/,
-    "the empty field clears 48px on phones and keeps 44px on desktop",
+    /min-h-12[\s\S]{0,400}?sm:min-h-10/,
+    "the empty field clears 48px on phones and uses the denser desktop field",
   );
   assert.match(
     composer,
-    /text-\[16px\][\s\S]{0,400}?sm:text-\[15px\]/,
+    /text-\[16px\][\s\S]{0,400}?sm:text-\[14px\]/,
     "the field stays 16px on phones so iOS never zooms on focus",
   );
   const send = composer.match(
@@ -204,7 +204,7 @@ test("a tool's output rides the transcript, not a second scroller", () => {
 
 test("the composer dock sits at the screen edge with safe-area padding", () => {
   assert.match(view, /data-composer-dock/);
-  assert.match(view, /pb-\[calc\(20px\+env\(safe-area-inset-bottom,0px\)\)\]/);
+  assert.match(view, /pb-\[calc\(16px\+env\(safe-area-inset-bottom,0px\)\)\]/);
   assert.match(
     view,
     /h-\[calc\(100svh-var\(--app-header-h\)\)\]/,
@@ -223,11 +223,14 @@ test("the ask composer expands in place and retains one field", () => {
   assert.match(composer, /const observer = new ResizeObserver/);
 });
 
-test("conversation history starts closed and uses one on-demand drawer", () => {
+test("conversation history uses a remembered desktop rail and a narrow left sheet", () => {
   assert.match(view, /\[historySheet, setHistorySheet\] = React\.useState\(false\)/);
-  assert.doesNotMatch(view, /historyOpen|<aside\b/);
-  assert.equal((view.match(/aria-label="Conversation history"/g) ?? []).length, 1);
-  assert.match(view, /side=\{isMobile \? "bottom" : "left"\}/);
+  assert.match(view, /ASK_RAIL_STORAGE_KEY/);
+  assert.match(view, /ASK_RAIL_MIN_WIDTH = 960/);
+  assert.match(view, /const railOpen = mounted && wideCanvas && !railCollapsed/);
+  assert.match(view, /<aside\b[\s\S]{0,180}?data-history-rail/);
+  assert.match(view, /side="left"/);
+  assert.match(view, /presentation=\{railOpen \? "rail" : "sheet"\}/);
 });
 
 test("the shared textarea measurement layer cannot extend dialog scrolling", () => {

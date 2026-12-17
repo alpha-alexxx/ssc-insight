@@ -79,6 +79,8 @@ export interface PromptComposerProps extends Omit<
   autoFocus?: boolean;
   /** Offers a taller writing area without replacing the draft or toolbar. */
   expandable?: boolean;
+  /** Where the same composer sits in the Ask conversation. */
+  placement?: "embedded" | "center" | "docked";
 }
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
@@ -150,6 +152,7 @@ export function PromptComposer({
   allowEmpty = false,
   autoFocus,
   expandable = false,
+  placement = "embedded",
   className = "",
   ...props
 }: PromptComposerProps) {
@@ -297,6 +300,7 @@ export function PromptComposer({
   return (
     <form
       ref={formRef}
+      data-placement={placement}
       data-expanded={expandable && expanded ? "true" : undefined}
       onSubmit={(e) => {
         e.preventDefault();
@@ -318,8 +322,12 @@ export function PromptComposer({
         setDragging(false);
         takeFiles(e.dataTransfer.files);
       }}
-      className={`@container relative rounded-2xl border bg-background transition-[border-color,background-color] focus-within:border-primary/45 ${
-        dragging ? "border-dashed border-foreground/40" : "border-border"
+      className={`@container relative rounded-[16px] border bg-card transition-[border-color,background-color,box-shadow] focus-within:border-primary/40 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_7%,transparent)] ${
+        dragging
+          ? "border-dashed border-foreground/40"
+          : placement === "center"
+            ? "border-foreground/15 shadow-[0_18px_50px_-28px_color-mix(in_oklab,var(--foreground)_45%,transparent)]"
+            : "border-border shadow-[0_8px_30px_-22px_color-mix(in_oklab,var(--foreground)_42%,transparent)]"
       } ${className}`}
       {...props}
     >
@@ -365,7 +373,7 @@ export function PromptComposer({
               if (!e.clipboardData.getData("text")) e.preventDefault();
             }}
             onScroll={() => paint(true)}
-            className={`block min-h-12 w-full resize-none overflow-y-hidden bg-transparent px-4 py-3 text-[16px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-11 sm:py-3 sm:text-[15px] ${
+            className={`block min-h-12 w-full resize-none overflow-y-hidden bg-transparent px-4 py-3 text-[16px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-10 sm:py-2.5 sm:text-[14px] ${
               overflows ? "pr-6" : ""
             }`}
           />

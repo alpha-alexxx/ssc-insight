@@ -15,57 +15,58 @@ import { cn } from "@/lib/utils";
  * Raw HTML stays escaped — react-markdown never enables it here — so a model
  * cannot inject markup into the page.
  *
- * Type is a readable sans body with compact headings. StreamingText owns the
- * only block rhythm (its compact 10px gap), so no heading adds a second margin.
- * Lists reclaim width on phones; tables own their accessible horizontal scroll.
+ * Ask reads like a compact study note: 14px body copy, clear display headings
+ * and restrained block treatments. StreamingText owns the outer rhythm, so
+ * the individual blocks only add the separation they need. Lists reclaim width
+ * on phones; tables own their accessible horizontal scroll.
  */
 
 const SAFE_HREF = /^(https?:\/\/|mailto:|\/|#)/i;
 
 const components: Components = {
   h1: ({ children }) => (
-    <h3 className="text-balance font-sans text-[18px] font-semibold leading-[1.3] tracking-[-0.02em] text-foreground">
+    <h3 className="text-balance font-serif text-[18px] font-semibold leading-[1.28] tracking-[-0.022em] text-foreground">
       {children}
     </h3>
   ),
   h2: ({ children }) => (
-    <h3 className="text-balance font-sans text-[17px] font-semibold leading-[1.35] tracking-[-0.015em] text-foreground">
+    <h3 className="text-balance font-serif text-[16.5px] font-semibold leading-[1.32] tracking-[-0.018em] text-foreground">
       {children}
     </h3>
   ),
   h3: ({ children }) => (
-    <h4 className="text-balance font-sans text-[16px] font-semibold leading-snug text-foreground">
+    <h4 className="text-balance font-serif text-[15px] font-semibold leading-snug text-foreground">
       {children}
     </h4>
   ),
   h4: ({ children }) => (
-    <h5 className="text-balance font-sans text-[15px] font-semibold leading-snug text-foreground">
+    <h5 className="text-balance text-[14px] font-semibold leading-snug text-foreground">
       {children}
     </h5>
   ),
   p: ({ children }) => (
-    <p className="max-w-[68ch] text-[15px] leading-[1.72] text-pretty break-words">{children}</p>
+    <p className="max-w-[72ch] text-[14px] leading-[1.55] text-pretty break-words">{children}</p>
   ),
   strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
   em: ({ children }) => <em className="italic">{children}</em>,
   ul: ({ children }) => (
-    <ul className="max-w-[68ch] list-disc space-y-1.5 pl-4 text-foreground marker:text-muted-foreground/60 sm:pl-5">
+    <ul className="max-w-[72ch] list-disc space-y-1 pl-4 text-foreground marker:text-muted-foreground/65 sm:pl-5">
       {children}
     </ul>
   ),
   ol: ({ children }) => (
-    <ol className="max-w-[68ch] list-decimal space-y-1.5 pl-4 text-foreground marker:font-medium marker:text-muted-foreground sm:pl-5">
+    <ol className="max-w-[72ch] list-decimal space-y-1 pl-4 text-foreground marker:font-medium marker:text-muted-foreground sm:pl-5">
       {children}
     </ol>
   ),
   li: ({ children }) => (
-    <li className="text-[15px] leading-[1.72] text-pretty break-words [&>ol]:mt-1.5 [&>ul]:mt-1.5">
+    <li className="text-[14px] leading-[1.55] text-pretty break-words [&>ol]:mt-1 [&>ul]:mt-1">
       {children}
     </li>
   ),
-  hr: () => <hr className="my-3 border-border/70" />,
+  hr: () => <hr className="my-2.5 border-border/70" />,
   blockquote: ({ children }) => (
-    <Blockquote className="space-y-2 border-l-2 border-border [&>div]:space-y-2">
+    <Blockquote className="rounded-r-lg border-l-2 border-primary/45 bg-muted/45 py-1.5 pr-2.5 [&>div]:space-y-1.5">
       {children}
     </Blockquote>
   ),
@@ -76,7 +77,7 @@ const components: Components = {
       <a
         href={href}
         {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-        className="break-all font-medium text-primary underline decoration-primary/30 underline-offset-[3px] transition-colors hover:decoration-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+        className="break-words font-medium text-primary decoration-primary/35 underline decoration-1 underline-offset-[3px] transition-colors hover:decoration-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
       >
         {children}
       </a>
@@ -90,9 +91,9 @@ const components: Components = {
       role="region"
       aria-label="Scrollable comparison table"
       tabIndex={0}
-      className="max-w-full overflow-x-auto rounded-xl shadow-[inset_0_0_0_1px_var(--border)] outline-none [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] focus-visible:ring-2 focus-visible:ring-ring/40"
+      className="max-w-full overflow-x-auto rounded-lg bg-card/55 shadow-[inset_0_0_0_1px_var(--border)] outline-none [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] focus-visible:ring-2 focus-visible:ring-ring/40"
     >
-      <table className="w-full min-w-max border-collapse text-[13px] leading-5 tabular-nums">
+      <table className="w-full min-w-max border-collapse text-[12.5px] leading-5 tabular-nums">
         {children}
       </table>
     </div>
@@ -102,13 +103,13 @@ const components: Components = {
     <th
       scope="col"
       style={style}
-      className="whitespace-nowrap border-b border-border px-3 py-2.5 text-left text-[12px] font-medium text-muted-foreground"
+      className="whitespace-nowrap border-b border-border bg-muted/45 px-3 py-2 text-left text-xs font-medium text-muted-foreground"
     >
       {children}
     </th>
   ),
   td: ({ children, style }) => (
-    <td style={style} className="border-t border-border px-3 py-2 align-top text-foreground">
+    <td style={style} className="border-t border-border px-3 py-1.5 align-top text-foreground">
       {children}
     </td>
   ),
@@ -117,7 +118,7 @@ const components: Components = {
   code: ({ children, className }) => (
     <code
       className={cn(
-        "rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.86em] text-foreground",
+        "rounded px-1 py-0.5 font-mono text-[0.88em] text-foreground shadow-[inset_0_0_0_1px_var(--border)]",
         className,
       )}
     >

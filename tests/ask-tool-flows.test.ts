@@ -280,25 +280,25 @@ test("an idle tool never paints an empty card, and each mode has its own first s
   // fresh transcript shows the mode's first screen instead of a blank strip.
   assert.match(
     parent,
-    /className="min-w-0 rounded-2xl bg-card p-3\.5[^"]*\bempty:hidden\b[^"]*sm:p-4"/,
+    /className="min-w-0 rounded-xl bg-card\/70 p-3 shadow-\[inset_0_0_0_1px_var\(--border\)\] empty:hidden sm:p-3\.5"/,
     "the tool card removes itself while the panel has nothing to say",
   );
 
-  // One first screen per mode, and the chat greeting is never reused by a tool.
+  // Every mode splits its explanation around the same centered composer.
   assert.match(
     parent,
-    /\{mode === "chat" \? \([\s\S]{0,700}?<AskEmptyState[\s\S]{0,700}?: mode === "todos" \? \([\s\S]{0,200}?<TodoWorkspace \/>[\s\S]{0,200}?<MockWorkspace visionEnabled=\{visionEnabled\} \/>/,
-    "an empty transcript routes to the mode's own first screen",
+    /\{mode === "chat" \? \([\s\S]{0,500}?<AskEmptyState[\s\S]{0,700}?: mode === "todos" \? \([\s\S]{0,200}?<TodoWorkspace part="lead" \/>[\s\S]{0,200}?<MockWorkspace visionEnabled=\{visionEnabled\} part="lead" \/>/,
+    "an empty transcript puts each mode's explanation above the shared field",
   );
   assert.match(
     parent,
-    /\[&:has\(>section:not\(:empty\)\)>\[data-mode-first-screen\]\]:hidden/,
-    "the first screen yields to the run the moment the card has a child",
+    /part="support"/,
+    "starter prompts and tool guidance render below the shared field",
   );
   assert.match(
     parent,
-    /data-mode-first-screen className="contents"/,
-    "and its wrapper stays layout-neutral, so centring still measures the column",
+    /data-conversation=\{hasConversation \? "active" : "empty"\}/,
+    "the one composer surface changes between centered and docked layouts",
   );
 
   // The two tool screens explain, and hold no control of their own: the field,
