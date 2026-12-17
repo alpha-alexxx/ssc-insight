@@ -459,7 +459,6 @@ export function StorageView({
           folder={folder}
           onOpen={goFolder}
           onCreate={() => setCreating({ parent: null })}
-          onManage={() => setManage(true)}
         />
       )}
       <div

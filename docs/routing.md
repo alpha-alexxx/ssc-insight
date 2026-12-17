@@ -202,6 +202,8 @@ Use the existing mobile detection so hidden desktop controls do not add phone ta
 - `LiquidNav` owns the decorative active background; a row must not add a competing active fill.
 - Settings and Trash remain in the footer with the account menu and confirmed sign-out.
 - `SidebarUserMenu` owns account identity. Do not gate it with OAuth-availability or `authEnabled` props.
+- The expanded and phone footers are one trigger: plan completion leads, storage and open todos support it, and the avatar opens the menu. The collapsed rail keeps only the avatar while its tooltip and accessible name retain the summary.
+- The account menu puts identity and the read-only study overview in the dropdown header. Keyboard navigation moves only through Notifications, Shortcuts, Settings and Log out. Storage does not portal a second meter into the footer.
 - The header has navigation, the breadcrumb, search, exam scope, and theme controls, not duplicate identity or Ask buttons.
 - Do not add edge resize, hover peek, swipe activation, or a new sidebar shortcut without a product request.
 

@@ -314,8 +314,7 @@ try {
       const bodyStyle = getComputedStyle(body);
       const firstNav = sample.querySelector('[data-liquid-nav="dashboard"]');
       const countNodes = [...sample.querySelectorAll("[data-sidebar-count]")];
-      const usage = sample.querySelector("[data-sidebar-usage-card]");
-      const loadingUsage = sample.querySelector("[data-sidebar-usage-loading]");
+      const summary = sample.querySelector("[data-sidebar-summary-trigger]");
       return {
         state: sample.getAttribute("data-sidebar-state"),
         expanded: sample.getAttribute("data-sidebar-expanded") === "true",
@@ -331,10 +330,10 @@ try {
           value: Number(node.getAttribute("data-sidebar-count")),
           label: node.getAttribute("aria-label"),
         })),
-        usage: usage?.textContent?.replace(/\s+/g, " ").trim() ?? "",
-        hasLoadingUsage: Boolean(loadingUsage),
+        summary: summary?.textContent?.replace(/\s+/g, " ").trim() ?? "",
+        summaryLabel: summary?.getAttribute("aria-label") ?? "",
+        summaryLoading: summary?.getAttribute("aria-busy") === "true",
         links: sample.querySelectorAll("a[href], button").length,
-        hasProgressRing: Boolean(sample.querySelector("svg[aria-label]")),
       };
     }),
   );
@@ -368,24 +367,27 @@ try {
     (sample) => sample.counts.length && sample.counts.every((count) => count.value === 0),
   );
   assert.ok(zeroSidebar, "the ready zero-data state renders real zeros");
-  assert.match(zeroSidebar.usage, /Study plan\s*0%/i);
+  assert.ok(zeroSidebar.summary.length > 0, "the ready trigger renders a visible summary");
+  assert.match(zeroSidebar.summaryLabel, /study plan 0% complete, storage 0% used, 0 open todos/i);
   assert.ok(zeroSidebar.counts.every((count) => count.label?.includes("0")));
 
   const loadingSidebar = sidebarSamples.find((sample) => sample.state === "loading");
   assert.deepEqual(loadingSidebar.counts, [], "loading omits counts instead of inventing zeroes");
-  assert.equal(loadingSidebar.hasLoadingUsage, true, "loading holds a fixed usage-card skeleton");
+  assert.equal(loadingSidebar.summaryLoading, true, "loading keeps the account trigger usable");
+  assert.match(loadingSidebar.summaryLabel, /study summary loading/i);
 
   const unavailableSidebar = sidebarSamples.find((sample) => sample.state === "unavailable");
   assert.deepEqual(unavailableSidebar.counts, [], "unavailable omits counts");
-  assert.equal(unavailableSidebar.usage, "", "unavailable omits the usage card");
-  assert.equal(unavailableSidebar.hasLoadingUsage, false, "unavailable is not a permanent spinner");
+  assert.ok(unavailableSidebar.summary.length > 0, "unavailable keeps a visible footer label");
+  assert.match(unavailableSidebar.summaryLabel, /study summary unavailable/i);
+  assert.equal(unavailableSidebar.summaryLoading, false, "unavailable is not a permanent spinner");
   assert.ok(unavailableSidebar.links > 0, "navigation works when the summary request fails");
 
   const collapsedSidebar = sidebarSamples.find((sample) => !sample.expanded);
-  assert.equal(
-    collapsedSidebar.hasProgressRing,
-    true,
-    "the collapsed rail keeps study-plan progress",
+  assert.match(
+    collapsedSidebar.summaryLabel,
+    /study plan 76% complete, storage 48% used, 6 open todos/i,
+    "the collapsed rail carries the summary in its account label",
   );
 
   const live = sidebarPage.locator("[data-sidebar-live]");
@@ -448,6 +450,35 @@ try {
   await sidebarPage.locator("[data-sidebar-toggle]").click();
   await sidebarPage.waitForTimeout(260);
   assert.ok(Math.abs((await shell.boundingBox()).width - 48) <= 0.5);
+  const collapsedTrigger = shell.locator('button[aria-label^="Open account menu"]');
+  await collapsedTrigger.hover();
+  const collapsedTooltip = sidebarPage.getByRole("tooltip");
+  await collapsedTooltip.waitFor();
+  assert.match(
+    await collapsedTooltip.innerText(),
+    /Study plan 76% complete · Storage 48% used · 6 open todos/,
+  );
+  await collapsedTrigger.click();
+  await sidebarPage.waitForTimeout(180);
+  assert.equal(
+    await sidebarPage.getByRole("tooltip").count(),
+    0,
+    "the collapsed summary tooltip yields to the open account menu",
+  );
+  const collapsedMenuSurface = sidebarPage
+    .locator("[data-sidebar-summary-overview]")
+    .locator("xpath=../..");
+  const collapsedSurfaceBox = await collapsedMenuSurface.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+  });
+  assert.ok(
+    collapsedSurfaceBox.left >= 0 &&
+      collapsedSurfaceBox.right <= 1440 &&
+      collapsedSurfaceBox.top >= 0 &&
+      collapsedSurfaceBox.bottom <= 1100,
+  );
+  await sidebarPage.keyboard.press("Escape");
   await sidebarPage.locator("[data-sidebar-toggle]").click();
   await sidebarPage.waitForTimeout(260);
   assert.ok(Math.abs((await shell.boundingBox()).width - 256) <= 0.5);
@@ -475,6 +506,20 @@ try {
   const accountMenu = sidebarPage.getByRole("menu", { name: "Account" });
   await accountMenu.waitFor();
   const accountMenuText = await accountMenu.innerText();
+  const accountOverview = sidebarPage.locator("[data-sidebar-summary-overview]");
+  await accountOverview.waitFor();
+  assert.ok(
+    await accountOverview.evaluate((node) => !node.closest('[role="menu"]')),
+    "the overview sits outside the menu's keyboard action sequence",
+  );
+  assert.equal(await accountMenu.getByRole("menuitem").count(), 4);
+  const accountOverviewText = (await accountOverview.innerText()).replace(/\s+/g, " ");
+  assert.match(accountOverviewText, /Yasir Noori/);
+  assert.match(accountOverviewText, /yasir@example\.com/);
+  assert.match(accountOverviewText, /38 of 50 assignments complete/i);
+  assert.match(accountOverviewText, /2\.2 GB of 4\.7 GB used/i);
+  assert.match(accountOverviewText, /1 overdue/i);
+  assert.equal(await accountOverview.locator('[role="progressbar"]').count(), 2);
   for (const label of ["Notifications", "Shortcuts", "Settings", "Log out"]) {
     assert.match(accountMenuText, new RegExp(label), `account menu contains ${label}`);
   }
@@ -493,11 +538,72 @@ try {
   );
   await sidebarPage.keyboard.press("Escape");
   await notificationCenter.waitFor({ state: "detached" });
-  assert.equal(
-    await profileTrigger.evaluate((node) => node === document.activeElement),
-    true,
-    "closing notifications returns focus to the profile trigger",
+  await sidebarPage.waitForFunction(
+    () =>
+      document.activeElement ===
+      document.querySelector("[data-sidebar-live-shell] button[aria-label^='Open account menu']"),
   );
+  assert.ok(true, "closing notifications returns focus to the profile trigger");
+
+  await sidebarPage.locator("[data-sidebar-summary-next]").click();
+  await sidebarPage.waitForTimeout(30);
+  assert.match(
+    await profileTrigger.getAttribute("aria-label"),
+    /study plan 92% complete, storage 92% used, 8 open todos, 2 overdue/i,
+  );
+  assert.ok(
+    await profileTrigger.evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
+    "the warning summary stays within the expanded footer",
+  );
+  const movingPlan = profileTrigger.locator("[data-summary-plan] [style*='transition']");
+  assert.ok((await movingPlan.count()) > 0, "a refreshed headline rolls to its new value");
+  await profileTrigger.click();
+  const warningOverview = sidebarPage.locator("[data-sidebar-summary-overview]");
+  await warningOverview.waitFor();
+  const warningText = (await warningOverview.innerText()).replace(/\s+/g, " ");
+  assert.match(warningText, /Nearly full/i);
+  assert.match(warningText, /2 overdue/i);
+  assert.ok(
+    await warningOverview.evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
+    "the warning overview stays within its menu width",
+  );
+  const storageProgress = warningOverview.getByRole("progressbar", {
+    name: "Cloud storage used",
+  });
+  const warningColors = await storageProgress.evaluate((node) => {
+    const fill = node.querySelector("div > div");
+    const probe = document.createElement("span");
+    probe.style.color = getComputedStyle(document.documentElement).getPropertyValue("--warning");
+    node.append(probe);
+    return {
+      fill: fill ? getComputedStyle(fill).backgroundColor : "",
+      warning: getComputedStyle(probe).color,
+    };
+  });
+  assert.equal(
+    warningColors.fill,
+    warningColors.warning,
+    "the storage rail uses the warning token before it reaches the quota",
+  );
+  await sidebarPage.keyboard.press("Escape");
+
+  await sidebarPage.locator("[data-sidebar-summary-next]").click();
+  assert.match(await profileTrigger.getAttribute("aria-label"), /storage unavailable/i);
+  assert.ok(
+    await profileTrigger.evaluate((node) => node.scrollWidth <= node.clientWidth + 1),
+    "an unavailable storage figure does not overflow the footer",
+  );
+  await profileTrigger.click();
+  assert.match(
+    (await sidebarPage.locator("[data-sidebar-summary-overview]").innerText()).replace(/\s+/g, " "),
+    /Cloud storage is unavailable/i,
+  );
+  await sidebarPage.keyboard.press("Escape");
+  await sidebarPage.locator("[data-sidebar-summary-next]").click();
+  assert.equal(await profileTrigger.getAttribute("aria-busy"), "true");
+  await sidebarPage.locator("[data-sidebar-summary-next]").click();
+  assert.match(await profileTrigger.getAttribute("aria-label"), /study summary unavailable/i);
+  await sidebarPage.locator("[data-sidebar-summary-next]").click();
 
   await sidebarPage.evaluate(() => {
     const path = document.querySelector("[data-sidebar-live-shell] [data-liquid-nav-root] path");
@@ -593,6 +699,29 @@ try {
   });
   assert.equal(reducedMotion.active, "ask");
   assert.ok(reducedMotion.frames <= 2, "reduced motion places the LiquidNav selection instantly");
+  await reducedSidebarPage.locator("[data-sidebar-summary-next]").click();
+  assert.equal(
+    await reducedSidebarPage
+      .locator("[data-sidebar-live-shell] [data-summary-plan] [style*='transition: transform']")
+      .count(),
+    0,
+    "reduced motion snaps a refreshed headline without rolling",
+  );
+  await reducedSidebarPage
+    .locator("[data-sidebar-live-shell] button[aria-label^='Open account menu']")
+    .click();
+  const reducedMenuSurface = reducedSidebarPage
+    .locator("[data-sidebar-summary-overview]")
+    .locator("xpath=../..");
+  const reducedMenuDurations = await reducedMenuSurface.evaluate((node) =>
+    getComputedStyle(node)
+      .transitionDuration.split(",")
+      .map((value) => value.trim()),
+  );
+  assert.ok(
+    reducedMenuDurations.every((value) => parseFloat(value) <= 0.01),
+    "reduced motion places the account menu without travel",
+  );
   await reducedSidebarContext.close();
 
   const mobileSidebarContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -632,8 +761,29 @@ try {
     "the mobile sheet has no horizontal overflow",
   );
   const sheetProfile = sheet.locator('button[aria-label^="Open account menu"]');
+  assert.ok(
+    (await sheetProfile.boundingBox()).height >= 44,
+    "the mobile summary trigger meets the touch floor",
+  );
   await sheetProfile.click();
   const mobileAccountMenu = mobileSidebarPage.getByRole("menu", { name: "Account" });
+  const mobileOverview = sheet.locator("[data-sidebar-summary-overview]");
+  await mobileOverview.waitFor();
+  const mobileSurface = await mobileOverview.locator("xpath=../..").evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+  });
+  assert.ok(
+    mobileSurface.left >= 0 &&
+      mobileSurface.right <= 390 &&
+      mobileSurface.top >= 0 &&
+      mobileSurface.bottom <= 844,
+    `the mobile overview stays inside the viewport: ${JSON.stringify(mobileSurface)}`,
+  );
+  assert.match(
+    (await mobileOverview.innerText()).replace(/\s+/g, " "),
+    /Yasir Noori.*38 of 50 assignments complete.*2\.2 GB of 4\.7 GB used/i,
+  );
   await mobileAccountMenu.getByText(/^Notifications/).click();
   const mobileNotifications = sheet.getByRole("region", { name: "Notifications" });
   await mobileNotifications.waitFor();
@@ -660,6 +810,33 @@ try {
   );
   await sheet.getByRole("button", { name: "Close" }).click();
   await sheet.waitFor({ state: "detached" });
+  await mobileSidebarPage.setViewportSize({ width: 320, height: 720 });
+  await mobileSidebarPage.locator("[data-sidebar-open-sheet]").click();
+  const narrowSheet = mobileSidebarPage.getByRole("dialog", { name: "Navigation" });
+  await narrowSheet.waitFor();
+  const narrowTrigger = narrowSheet.locator('button[aria-label^="Open account menu"]');
+  assert.ok((await narrowTrigger.boundingBox()).height >= 44);
+  await narrowTrigger.click();
+  const narrowSurface = await narrowSheet
+    .locator("[data-sidebar-summary-overview]")
+    .locator("xpath=../..")
+    .evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+    });
+  assert.ok(
+    narrowSurface.left >= 0 &&
+      narrowSurface.right <= 320 &&
+      narrowSurface.top >= 0 &&
+      narrowSurface.bottom <= 720,
+    `the 320px footer menu stays inside the viewport: ${JSON.stringify(narrowSurface)}`,
+  );
+  await mobileSidebarPage.keyboard.press("Escape");
+  await mobileSidebarPage.waitForTimeout(220);
+  if ((await narrowSheet.count()) > 0) {
+    await mobileSidebarPage.keyboard.press("Escape");
+  }
+  await narrowSheet.waitFor({ state: "detached" });
   await mobileSidebarContext.close();
 
   assert.deepEqual(sidebarErrors, [], `sidebar page errors: ${sidebarErrors.join("; ")}`);

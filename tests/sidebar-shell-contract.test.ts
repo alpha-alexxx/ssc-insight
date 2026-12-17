@@ -235,29 +235,27 @@ test("primary destinations, live counts and lower utilities follow the new hiera
   assert.match(sidebar, /summary\.data\.openTasks/);
   assert.match(sidebar, /summary\.data\.overdueTasks/);
   assert.match(sidebar, /summary\.data\.schedules/);
-  assert.match(sidebar, /summary\.data\.plan/);
+  assert.match(sidebar, /data\.plan\.completionPct/);
   assert.doesNotMatch(sidebar, /StudyScopeBlock|Study scope/);
   assert.doesNotMatch(sidebar, /\{completedAssignments\} of \{totalAssignments\}/);
   assert.match(sidebar, /"Notifications"/);
   assert.match(sidebar, /label: "Shortcuts"/);
   assert.match(sidebar, /label: "Settings"/);
-  assert.match(sidebar, /ProgressRing/);
+  assert.match(sidebar, /<NumberRoll/);
+  assert.match(sidebar, /<Progress/);
   assert.match(shell, /useQuery\(workspaceSummaryQueryOptions\)/);
   assert.doesNotMatch(sidebar, /Documentation|Support/, "utility rows use real destinations only");
 });
 
-test("the usage card keeps a fixed loading state and shares its Storage geometry", () => {
-  assert.match(sidebar, /data-sidebar-usage-card="plan"/);
-  assert.match(sidebar, /data-sidebar-usage-loading/);
-  assert.match(sidebar, /summary\.status === "unavailable"/);
-  assert.match(sidebar, /view === "storage"[\s\S]{0,240}data-sidebar-usage-slot="storage"/);
-  assert.match(
-    sidebar,
-    /mt-2 h-0\.5 overflow-hidden rounded-full bg-sidebar-border/,
-    "Study plan uses the compact unboxed one-line meter",
-  );
-  assert.match(storageSidebar, /<Progress[\s\S]{0,180}value=\{percent\}/);
-  assert.match(storageSidebar, /formatBytes\(usedBytes\)\}\s+of\s+\{formatBytes\(quotaBytes\)\}/);
+test("the summary-first footer owns one trigger and one complete overview", () => {
+  assert.match(sidebar, /data-sidebar-summary-trigger/);
+  assert.match(sidebar, /data-sidebar-summary-overview/);
+  assert.match(sidebar, /header=\{\s*<SidebarSummaryOverview/);
+  assert.match(sidebar, /Study summary unavailable/);
+  assert.doesNotMatch(sidebar, /StudyPlanCard|data-sidebar-usage-card/);
+  assert.doesNotMatch(sidebar, /data-sidebar-usage-slot="storage"/);
+  assert.doesNotMatch(storageSidebar, /<Progress|formatBytes\(usedBytes\)|meter/);
+  assert.doesNotMatch(sidebar, /meter:\s*\(node/);
 });
 
 test("Custom schedules is a demoted child row of Study calendar", () => {

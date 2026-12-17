@@ -80,7 +80,6 @@ export function AppFrame({
   immersive?: boolean;
 }) {
   const [links, setLinks] = useState<HTMLDivElement | null>(null);
-  const [meter, setMeter] = useState<HTMLDivElement | null>(null);
   const [expanded, setExpanded] = useState(defaultSidebarOpen);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [journal, setJournal] = useState<JournalNavigation | null>(null);
@@ -147,7 +146,7 @@ export function AppFrame({
         >
           <WorkspaceSidebarBody
             journalNavigation={view === "journal" ? journal : null}
-            storageSlots={mobileOpen ? undefined : { links: setLinks, meter: setMeter }}
+            storageSlots={mobileOpen ? undefined : { links: setLinks }}
             view={view}
             userName={userName}
             userEmail={userEmail}
@@ -176,7 +175,7 @@ export function AppFrame({
           <div className="h-full">
             <WorkspaceSidebarBody
               journalNavigation={view === "journal" ? journal : null}
-              storageSlots={mobileOpen ? { links: setLinks, meter: setMeter } : undefined}
+              storageSlots={mobileOpen ? { links: setLinks } : undefined}
               view={view}
               userName={userName}
               userEmail={userEmail}
@@ -222,7 +221,7 @@ export function AppFrame({
                 : "mx-auto max-w-[1560px] px-3 py-4 sm:px-5 md:py-5",
             )}
           >
-            <StorageSlots value={{ links, meter, close: () => setMobileOpen(false) }}>
+            <StorageSlots value={{ links, close: () => setMobileOpen(false) }}>
               <JournalNavigationContext value={setJournal}>{children}</JournalNavigationContext>
             </StorageSlots>
           </main>

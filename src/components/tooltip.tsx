@@ -52,7 +52,8 @@ export function Tooltip({
   const [warm, setWarm] = React.useState(false);
   const timer = React.useRef(0);
   const id = React.useId();
-  const { mounted, shown } = usePresence(open, 140);
+  const visibleOpen = open && !disabled;
+  const { mounted, shown } = usePresence(visibleOpen, 140);
   const place = useFloating({ open: mounted, anchor, floating: surface, side, align, offset: 8 });
   const [vars, setVars] = React.useState<React.CSSProperties>({});
 
@@ -78,9 +79,9 @@ export function Tooltip({
 
   // Remember where it was as it leaves; the next tooltip glides from here.
   React.useEffect(() => {
-    if (!open && place.ready) last = { x: place.x, y: place.y, at: performance.now() };
-    if (open) last = null;
-  }, [open, place.ready, place.x, place.y]);
+    if (!visibleOpen && place.ready) last = { x: place.x, y: place.y, at: performance.now() };
+    if (visibleOpen) last = null;
+  }, [visibleOpen, place.ready, place.x, place.y]);
 
   React.useLayoutEffect(() => {
     if (mounted) setVars(themeVars(anchor.current));
@@ -89,8 +90,8 @@ export function Tooltip({
   // Warm: glide over from the previous tooltip instead of rising out of a blur.
   const from = React.useRef<{ x: number; y: number } | null>(null);
   React.useLayoutEffect(() => {
-    if (open && warm) from.current = last ? { x: last.x, y: last.y } : null;
-  }, [open, warm]);
+    if (visibleOpen && warm) from.current = last ? { x: last.x, y: last.y } : null;
+  }, [visibleOpen, warm]);
   React.useLayoutEffect(() => {
     const el = surface.current;
     const f = from.current;
@@ -122,7 +123,7 @@ export function Tooltip({
         onKeyDown={(e) => e.key === "Escape" && hide()}
       >
         {React.cloneElement(children, {
-          "aria-describedby": open ? id : children.props["aria-describedby"],
+          "aria-describedby": visibleOpen ? id : children.props["aria-describedby"],
         })}
       </span>
       {mounted &&

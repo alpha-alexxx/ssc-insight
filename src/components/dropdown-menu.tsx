@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
+import { cn } from "@/lib/utils";
 import {
   enterStyle,
   findFloatingPortal,
@@ -34,7 +35,14 @@ export type { MenuEntry } from "./menu-list";
 export interface DropdownMenuProps {
   /** The button that opens it. It gets aria-haspopup, aria-expanded and the click. */
   trigger: React.ReactElement<React.HTMLAttributes<HTMLElement>>;
+  /** Layout for the inline anchor wrapped around the trigger. */
+  triggerClassName?: string;
   items: MenuEntry[];
+  /**
+   * Read-only information above the actions. It stays outside the menu's
+   * keyboard sequence so arrows continue to move only between real commands.
+   */
+  header?: React.ReactNode;
   side?: Side;
   align?: Align;
   open?: boolean;
@@ -47,7 +55,9 @@ export interface DropdownMenuProps {
 
 export function DropdownMenu({
   trigger,
+  triggerClassName,
   items,
+  header,
   side = "bottom",
   align = "start",
   open: controlled,
@@ -101,7 +111,7 @@ export function DropdownMenu({
 
   return (
     <>
-      <span ref={anchor} className="inline-flex">
+      <span ref={anchor} className={cn("inline-flex", triggerClassName)}>
         {React.cloneElement(trigger, {
           id: trigger.props.id ?? triggerId,
           "aria-haspopup": "menu",
@@ -138,6 +148,7 @@ export function DropdownMenu({
               ...enterStyle(shown, place.side, reduced),
             }}
           >
+            {header ? <div className="shrink-0">{header}</div> : null}
             <MenuList
               items={items}
               label={label}

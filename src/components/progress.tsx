@@ -21,9 +21,16 @@ export interface ProgressProps {
   value?: number | null;
   /** Shown above a bar, beside the percent. */
   label?: string;
+  /** Accessible name when the surrounding layout already supplies a visible label. */
+  ariaLabel?: string;
   /** Replaces the label at 100. */
   doneLabel?: string;
   error?: boolean;
+  /**
+   * Semantic fill. Auto keeps the completion behavior. An explicit tone is
+   * for meters such as storage, where 100% means full rather than finished.
+   */
+  tone?: "auto" | "primary" | "success" | "warning" | "destructive";
   showValue?: boolean;
   variant?: "bar" | "ring";
   /** Ring size in px. */
@@ -54,8 +61,10 @@ function Check({ on, reduced }: { on: boolean; reduced: boolean }) {
 export function Progress({
   value,
   label,
+  ariaLabel,
   doneLabel = "Done",
   error,
+  tone: requestedTone = "auto",
   showValue = true,
   variant = "bar",
   size = 44,
@@ -64,16 +73,46 @@ export function Progress({
   const reduced = useInteractionReducedMotion();
   const known = value !== undefined && value !== null;
   const v = known ? Math.max(0, Math.min(100, value)) : 0;
-  const done = known && v >= 100 && !error;
-  const tone = error ? "bg-destructive" : done ? "bg-success" : "bg-primary tonal-track";
-  const text = error ? "text-destructive" : done ? "text-success" : "text-foreground";
+  const done = requestedTone === "auto" && known && v >= 100 && !error;
+  const tone = error
+    ? "destructive"
+    : requestedTone !== "auto"
+      ? requestedTone
+      : done
+        ? "success"
+        : "primary";
+  const fill =
+    tone === "destructive"
+      ? "bg-destructive"
+      : tone === "success"
+        ? "bg-success"
+        : tone === "warning"
+          ? "bg-warning"
+          : "bg-primary tonal-track";
+  const stroke =
+    tone === "destructive"
+      ? "stroke-destructive"
+      : tone === "success"
+        ? "stroke-success"
+        : tone === "warning"
+          ? "stroke-warning"
+          : "stroke-primary";
+  const text =
+    tone === "destructive"
+      ? "text-destructive"
+      : tone === "success"
+        ? "text-success"
+        : tone === "warning"
+          ? "text-warning"
+          : "text-foreground";
+  const busy = !known || (requestedTone === "auto" && !done);
   const aria = {
     role: "progressbar" as const,
-    "aria-label": label ?? "Progress",
+    "aria-label": label ?? ariaLabel ?? "Progress",
     "aria-valuemin": 0,
     "aria-valuemax": 100,
     "aria-valuenow": known ? Math.round(v) : undefined,
-    "aria-busy": !done || undefined,
+    "aria-busy": busy || undefined,
   };
 
   if (variant === "ring") {
@@ -107,7 +146,7 @@ export function Progress({
             strokeLinecap="round"
             pathLength={100}
             strokeDasharray="100"
-            className={`${error ? "stroke-destructive" : done ? "stroke-success" : "stroke-primary"} transition-[stroke] duration-300`}
+            className={`${stroke} transition-[stroke] duration-300`}
             style={{
               strokeDashoffset: known ? 100 - v : 72,
               transition: reduced ? "none" : `stroke-dashoffset 600ms ${EASE_OUT}, stroke 300ms`,
@@ -157,7 +196,7 @@ export function Progress({
       <div {...aria} className="relative h-1.5 w-full overflow-hidden rounded-full bg-muted">
         {known ? (
           <div
-            className={`absolute inset-0 origin-left rounded-full transition-colors duration-300 ${tone}`}
+            className={`absolute inset-0 origin-left rounded-full transition-colors duration-300 ${fill}`}
             style={{
               transform: `scaleX(${v / 100})`,
               transition: reduced ? "none" : `transform 600ms ${EASE_OUT}, background-color 300ms`,
@@ -165,7 +204,7 @@ export function Progress({
           />
         ) : (
           <div
-            className={`absolute inset-y-0 left-0 w-[30%] rounded-full ${tone} [animation:ui-indeterminate_1.3s_cubic-bezier(0.65,0,0.35,1)_infinite] motion-reduce:[animation-duration:3s]`}
+            className={`absolute inset-y-0 left-0 w-[30%] rounded-full ${fill} [animation:ui-indeterminate_1.3s_cubic-bezier(0.65,0,0.35,1)_infinite] motion-reduce:[animation-duration:3s]`}
           />
         )}
       </div>

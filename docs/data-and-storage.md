@@ -339,7 +339,12 @@ Keep it token-based and controlled, with real done/error/cancelled states and no
 
 ### Storage meter and view controls
 
-The expanded Storage sidebar shows a compact usage meter. Manage storage opens the usage dialog with Trash controls.
+The shared account footer reports live storage usage from the workspace summary
+on every route. Its menu pairs the percentage with the used and available byte
+amounts, and switches to the warning tone with written copy at 90 percent. The
+Storage sidebar contributes folder links only. Manage storage in the page
+actions opens the quota and Trash dialog, while the main meter keeps the
+category breakdown.
 The center shows four folders, up to five recently added files and the searchable list. Inside a folder it shows child folders and direct files. The Upload split button targets the open location. Both sidebars create folders at the library root, and the Files panel always uploads there.
 The meter uses the real quota ratio, named thresholds at 75/90 percent, and an accessible state label.
 The split bar uses quota as denominator; its free remainder agrees with the ring.

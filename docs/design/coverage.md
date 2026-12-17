@@ -1,5 +1,43 @@
 # Design coverage
 
+## Summary first sidebar footer — 17 December 2026
+
+The selected Summary first direction replaces the separate study-plan meter
+and avatar control with one account trigger. Plan completion leads, storage
+and open todos support it, and the avatar keeps its menu cue. The open menu
+starts with signed-in identity and a read-only overview before Notifications,
+Shortcuts, Settings and Log out. Storage now travels in the owner-scoped
+workspace summary so every route receives the same figure without mounting a
+second meter.
+
+The synthetic design review rendered the real sidebar body and dropdown in
+expanded desktop, collapsed desktop, and the 256px phone sheet. It exercised
+ready, warning, storage-unavailable, loading, and fully unavailable summaries;
+all six palettes in light and dark appearance; and 320, 390, 768 and 1440px
+layouts. The 18rem popup stayed in the viewport above every trigger. The
+expanded footer was 246px wide inside the 256px panel, the mobile trigger used
+its 56px minimum, and the collapsed rail kept a 32px avatar target with the
+full summary in its tooltip and accessible name. The tooltip yielded when the
+menu opened.
+
+The warning state used the shared warning token for the storage rail and
+written copy, while a configured zero stayed zero and missing storage remained
+unavailable. Changed figures rolled without replaying on ordinary renders.
+Reduced motion removed the number and menu travel. Keyboard opening focused
+only four real commands, Escape returned to the complete trigger, and closing
+notifications restored focus to the same control on desktop and in the phone
+sheet.
+
+Type checking, formatting, lint, the production build and the 25 focused
+sidebar tests passed. Lint retained 15 existing warnings. The full suite ran
+1,093 tests: 1,082 passed and the same 11 unrelated route, token, MCP and
+shared-tool contracts remained failed. The live browser review used synthetic
+QueryClient data. The owner-filtered cloud-file aggregate and configured quota
+contracts passed without a live database or enabled storage bucket.
+
+Captures: [desktop light](sidebar-summary/desktop-light.png) and
+[phone dark](sidebar-summary/mobile-dark.png).
+
 ## Compact workspace sidebar — 17 December 2026
 
 The approved plan moves exam and tier context out of the account menu and

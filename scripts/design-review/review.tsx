@@ -207,6 +207,7 @@ const readySummary: SidebarSummaryState = {
     overdueTasks: 1,
     schedules: 4,
     plan: { completedAssignments: 38, totalAssignments: 50, completionPct: 76 },
+    storage: { usedBytes: 2_400_000_000, quotaBytes: 5_000_000_000, completionPct: 48 },
   },
 };
 
@@ -218,6 +219,27 @@ const zeroSummary: SidebarSummaryState = {
     overdueTasks: 0,
     schedules: 0,
     plan: { completedAssignments: 0, totalAssignments: 50, completionPct: 0 },
+    storage: { usedBytes: 0, quotaBytes: 5_000_000_000, completionPct: 0 },
+  },
+};
+
+const warningSummary: SidebarSummaryState = {
+  status: "ready",
+  data: {
+    attempts: 46,
+    openTasks: 8,
+    overdueTasks: 2,
+    schedules: 4,
+    plan: { completedAssignments: 46, totalAssignments: 50, completionPct: 92 },
+    storage: { usedBytes: 4_600_000_000, quotaBytes: 5_000_000_000, completionPct: 92 },
+  },
+};
+
+const partialSummary: SidebarSummaryState = {
+  status: "ready",
+  data: {
+    ...readySummary.data!,
+    storage: null,
   },
 };
 
@@ -321,7 +343,7 @@ const liveViews: AppView[] = [
   "storage",
   "settings",
 ];
-const liveStates = ["ready", "loading", "unavailable"] as const;
+const liveStates = ["ready", "warning", "partial", "loading", "unavailable"] as const;
 const liveJournalNavigation = {
   selection: { view: "overview" as const, date: "2026-12-17", collectionId: "personal" },
   today: "2026-12-17",
@@ -335,10 +357,19 @@ function SidebarLive() {
   const [viewIndex, setViewIndex] = useState(0);
   const [stateIndex, setStateIndex] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const status = liveStates[stateIndex]!;
+  const stateName = liveStates[stateIndex]!;
+  const status =
+    stateName === "loading" ? "loading" : stateName === "unavailable" ? "unavailable" : "ready";
   const summary: SidebarSummaryState = {
     status,
-    data: status === "ready" ? readySummary.data : null,
+    data:
+      stateName === "ready"
+        ? readySummary.data
+        : stateName === "warning"
+          ? warningSummary.data
+          : stateName === "partial"
+            ? partialSummary.data
+            : null,
   };
   const view = liveViews[viewIndex]!;
 
@@ -394,7 +425,7 @@ function SidebarLive() {
               onClick={() => setStateIndex((index) => (index + 1) % liveStates.length)}
               className="h-8 rounded-[var(--radius-control)] border border-border px-3 text-xs font-medium text-foreground hover:bg-accent"
             >
-              Summary: {status}
+              Summary: {stateName}
             </button>
             <button
               type="button"

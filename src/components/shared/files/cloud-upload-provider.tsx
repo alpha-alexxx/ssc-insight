@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/toast-stack";
 import { FILES_KEY, FOLDERS_KEY, uploadCloudFile, uploadLargeCloudFile } from "@/lib/queries/files";
+import { invalidateWorkspaceSummary } from "@/lib/queries/workspace-summary";
 import {
   createUploadQueue,
   isUploadActive,
@@ -32,6 +33,7 @@ export function CloudUploadProvider({ children }: { children: React.ReactNode })
       () => {
         void client.invalidateQueries({ queryKey: FILES_KEY });
         void client.invalidateQueries({ queryKey: FOLDERS_KEY });
+        void invalidateWorkspaceSummary(client);
       },
     ),
   );

@@ -22,13 +22,15 @@ import { Icon, PlainIcon } from "@/components/icon";
 import { useIconDrive } from "./icon-drive";
 import { LiquidNav } from "@/components/liquid-nav";
 import { Tooltip } from "@/components/tooltip";
-import { ProgressRing } from "@/components/progress-ring";
+import { NumberRoll } from "@/components/number-roll";
+import { Progress } from "@/components/progress";
 import { Skeleton } from "@/components/skeleton";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { authClient } from "@/lib/auth/client";
 import { istTodayIso } from "@/lib/plan/view-model";
 import { notificationQueryOptions } from "@/lib/queries/notifications";
 import { VIEW_HREF, type AppView } from "@/lib/routes";
+import { formatBytes } from "@/lib/storage/file-view";
 import { cn } from "@/lib/utils";
 import type { SidebarSummary } from "@/lib/workspace/sidebar-summary-types";
 import { JournalNavigationRow } from "./journal-navigation";
@@ -365,87 +367,150 @@ function AddMockRow({
 /*  Footer summary + account dropdown                                  */
 /* ------------------------------------------------------------------ */
 
-function StudyPlanCard({
-  expanded,
-  mobile,
-  view,
+function SidebarSummaryOverview({
+  name,
+  email,
+  imageUrl,
   summary,
-  meter,
 }: {
-  expanded: boolean;
-  mobile: boolean;
-  view: AppView;
+  name: string;
+  email: string;
+  imageUrl: string;
   summary: SidebarSummaryState;
-  meter?: (node: HTMLDivElement | null) => void;
 }) {
-  if (view === "storage") {
-    return (
-      <div
-        ref={meter}
-        data-sidebar-usage-slot="storage"
-        className={expanded ? "w-full" : "mx-auto w-10"}
-      />
-    );
-  }
-
-  if (summary.status === "unavailable" || !summary.data) {
-    if (summary.status === "loading") {
-      if (!expanded) return <Skeleton shape="circle" width={28} className="mx-auto" />;
-      return (
-        <div
-          aria-busy="true"
-          aria-label="Loading study-plan progress"
-          data-sidebar-usage-loading=""
-          className={cn("px-related", mobile ? "py-3" : "py-2")}
-        >
-          <div className="flex h-5 items-center justify-between gap-related">
-            <Skeleton width={72} height={12} />
-            <Skeleton width={28} height={12} />
-          </div>
-          <Skeleton className="mt-grouped" height={4} />
-        </div>
-      );
-    }
-    return null;
-  }
-
-  const { completedAssignments, totalAssignments, completionPct } = summary.data.plan;
-  const label = `Study plan ${completionPct}% complete, ${completedAssignments} of ${totalAssignments} assignments`;
-
-  if (!expanded) {
-    return (
-      <Tooltip content={`Study plan · ${completionPct}% complete`} side="right">
-        <span className="mx-auto grid size-8 place-items-center">
-          <ProgressRing
-            progress={completionPct / 100}
-            size={26}
-            color="var(--primary)"
-            label={label}
-          />
-        </span>
-      </Tooltip>
-    );
-  }
+  const displayName = name || "My workspace";
+  const displayEmail = email || "Private account";
+  const data = summary.status === "ready" ? summary.data : null;
 
   return (
     <div
-      aria-label={label}
-      data-sidebar-usage-card="plan"
-      title={`${completedAssignments} of ${totalAssignments} assignments`}
-      className={cn("px-related", mobile ? "py-3" : "py-2")}
+      data-sidebar-summary-overview=""
+      data-summary-state={summary.status}
+      className="w-[18rem] max-w-[calc(100vw-16px)] border-b border-border bg-popover p-grouped"
     >
-      <div className="flex h-5 items-center justify-between gap-related">
-        <span className="truncate text-xs font-medium text-muted-foreground">Study plan</span>
-        <span className="shrink-0 text-xs font-semibold tabular-nums text-foreground">
-          {completionPct}%
+      <div className="flex min-w-0 items-center gap-related">
+        <Avatar name={displayName} src={imageUrl || undefined} size="sm" status="online" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-xs font-semibold leading-tight text-foreground">
+            {displayName}
+          </span>
+          <span className="mt-attached block truncate text-xs leading-tight text-muted-foreground">
+            {displayEmail}
+          </span>
         </span>
       </div>
-      <div className="mt-2 h-0.5 overflow-hidden rounded-full bg-sidebar-border" aria-hidden="true">
-        <span
-          className="block h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
-          style={{ width: `${completionPct}%` }}
-        />
-      </div>
+
+      {!data ? (
+        <div
+          aria-busy={summary.status === "loading" || undefined}
+          aria-label={
+            summary.status === "loading" ? "Loading study summary" : "Study summary unavailable"
+          }
+          className="mt-grouped rounded-[var(--radius-card)] border border-border bg-background/55 p-grouped"
+        >
+          {summary.status === "loading" ? (
+            <div className="flex flex-col gap-related">
+              <Skeleton width={106} height={12} />
+              <Skeleton width={176} height={20} />
+              <Skeleton height={4} />
+            </div>
+          ) : (
+            <>
+              <p className="text-xs font-semibold text-foreground">Study summary unavailable</p>
+              <p className="mt-attached text-xs leading-relaxed text-muted-foreground">
+                Plan, storage, and todo figures will return when the workspace can read them.
+              </p>
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="mt-grouped grid grid-cols-[minmax(0,0.78fr)_minmax(0,1fr)] items-stretch gap-grouped">
+          <div className="flex min-w-0 flex-col rounded-[var(--radius-card)] bg-primary/8 p-grouped">
+            <span className="text-xs font-medium text-muted-foreground">Study plan</span>
+            <NumberRoll
+              value={data.plan.completionPct}
+              suffix="%"
+              data-summary-plan=""
+              className="mt-attached min-w-0 font-serif text-2xl font-semibold leading-none tracking-[-0.04em] text-foreground"
+            />
+            <Progress
+              value={data.plan.completionPct}
+              tone="primary"
+              showValue={false}
+              ariaLabel="Study plan assignments complete"
+              className="mt-related [&>div]:h-0.5"
+            />
+            <p className="mt-related text-xs leading-tight text-muted-foreground">
+              {data.plan.completedAssignments} of {data.plan.totalAssignments} assignments complete
+            </p>
+          </div>
+
+          <div className="flex min-w-0 flex-col justify-between gap-related">
+            <div>
+              <div className="flex items-baseline justify-between gap-related">
+                <span className="text-xs font-medium text-muted-foreground">Storage</span>
+                {data.storage && data.storage.completionPct !== null ? (
+                  <NumberRoll
+                    value={data.storage.completionPct}
+                    suffix="%"
+                    data-summary-storage=""
+                    className={cn(
+                      "text-xs font-semibold",
+                      data.storage.completionPct >= 90 ? "text-warning" : "text-foreground",
+                    )}
+                  />
+                ) : (
+                  <span className="text-xs text-muted-foreground">Unavailable</span>
+                )}
+              </div>
+              {data.storage && data.storage.completionPct !== null ? (
+                <>
+                  <Progress
+                    value={data.storage.completionPct}
+                    tone={data.storage.completionPct >= 90 ? "warning" : "primary"}
+                    showValue={false}
+                    ariaLabel="Cloud storage used"
+                    className="mt-related [&>div]:h-0.5"
+                  />
+                  <p className="mt-related text-xs leading-tight text-muted-foreground">
+                    {formatBytes(data.storage.usedBytes)} of {formatBytes(data.storage.quotaBytes)}{" "}
+                    used
+                    {data.storage.completionPct >= 90 && (
+                      <span className="block font-medium text-warning">Nearly full</span>
+                    )}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-related text-xs leading-tight text-muted-foreground">
+                  Cloud storage is unavailable.
+                </p>
+              )}
+            </div>
+
+            <div className="border-t border-border pt-related">
+              <div className="flex items-baseline justify-between gap-related">
+                <span className="text-xs font-medium text-muted-foreground">Todos</span>
+                <span className="flex items-baseline gap-attached text-xs font-semibold text-foreground">
+                  <NumberRoll value={data.openTasks} data-summary-todos="" />
+                  <span>open</span>
+                </span>
+              </div>
+              <p
+                className={cn(
+                  "mt-attached text-xs leading-tight",
+                  data.overdueTasks > 0 ? "font-medium text-warning" : "text-muted-foreground",
+                )}
+              >
+                {data.overdueTasks > 0
+                  ? `${data.overdueTasks} overdue`
+                  : data.openTasks
+                    ? "Nothing overdue"
+                    : "All clear"}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -456,6 +521,7 @@ export function SidebarUserMenu({
   imageUrl,
   expanded,
   variant,
+  summary,
   unreadActivityCount,
   onOpenNotifications,
   onGoTo,
@@ -467,6 +533,7 @@ export function SidebarUserMenu({
   imageUrl: string;
   expanded: boolean;
   variant: "desktop" | "mobile";
+  summary: SidebarSummaryState;
   unreadActivityCount: number;
   onOpenNotifications: () => void;
   onGoTo: (next: "settings") => void;
@@ -484,40 +551,119 @@ export function SidebarUserMenu({
 
   const displayName = name || "My workspace";
   const displayEmail = email || "Private account";
+  const data = summary.status === "ready" ? summary.data : null;
+  const planLabel = data ? `study plan ${data.plan.completionPct}% complete` : null;
+  const storageLabel = data
+    ? data.storage && data.storage.completionPct !== null
+      ? `storage ${data.storage.completionPct}% used`
+      : "storage unavailable"
+    : null;
+  const todoLabel = data
+    ? `${data.openTasks} open ${data.openTasks === 1 ? "todo" : "todos"}, ${data.overdueTasks} overdue`
+    : null;
+  const summaryLabel =
+    data && planLabel && storageLabel && todoLabel
+      ? `${planLabel}, ${storageLabel}, ${todoLabel}`
+      : summary.status === "loading"
+        ? "study summary loading"
+        : "study summary unavailable";
+  const unreadLabel = unreadActivityCount
+    ? `, ${unreadActivityCount} unread workspace ${unreadActivityCount === 1 ? "update" : "updates"}`
+    : "";
 
   const triggerButton = (
     <button
       ref={triggerRef}
       type="button"
-      aria-label={
-        unreadActivityCount
-          ? `Open account menu, ${unreadActivityCount} unread workspace ${unreadActivityCount === 1 ? "update" : "updates"}`
-          : "Open account menu"
-      }
+      aria-label={`Open account menu. ${summaryLabel}${unreadLabel}`}
+      aria-busy={summary.status === "loading" || undefined}
+      data-sidebar-summary-trigger=""
       className={cn(
-        "focus-ring relative grid shrink-0 place-items-center rounded-[var(--radius-control)] transition-colors hover:bg-accent motion-reduce:transition-none",
-        variant === "mobile" ? "size-11" : "size-8",
+        "focus-ring relative rounded-[var(--radius-control)] transition-[color,background-color] hover:bg-accent motion-reduce:transition-none",
+        expanded
+          ? "grid min-h-12 w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-related px-related py-related text-left"
+          : "mx-auto grid size-8 place-items-center p-0",
+        variant === "mobile" && "min-h-14",
         menuOpen && "bg-accent",
       )}
     >
-      <Avatar
-        name={displayName}
-        src={imageUrl || undefined}
-        size="sm"
-        status={signingOut ? "away" : "online"}
-      />
-      {unreadActivityCount > 0 && (
-        <span
-          aria-hidden="true"
-          className="absolute right-0 top-0 size-2.5 rounded-full border-2 border-sidebar bg-primary"
+      {expanded && (
+        <span className="min-w-0">
+          {data ? (
+            <>
+              <span className="flex items-baseline gap-attached font-serif text-sm font-semibold leading-none tracking-[-0.025em] text-foreground">
+                <NumberRoll value={data.plan.completionPct} suffix="%" data-summary-plan="" />
+                <span>planned</span>
+              </span>
+              <span className="mt-attached flex flex-wrap items-center gap-x-related gap-y-attached text-xs leading-tight text-muted-foreground">
+                <span>
+                  Storage{" "}
+                  {data.storage && data.storage.completionPct !== null ? (
+                    <>
+                      <NumberRoll
+                        value={data.storage.completionPct}
+                        suffix="%"
+                        data-summary-storage=""
+                      />
+                    </>
+                  ) : (
+                    "unavailable"
+                  )}
+                </span>
+                <span>
+                  <NumberRoll value={data.openTasks} data-summary-todos="" />{" "}
+                  {data.openTasks === 1 ? "todo" : "todos"}
+                </span>
+              </span>
+            </>
+          ) : summary.status === "loading" ? (
+            <span aria-hidden="true" className="flex flex-col gap-attached">
+              <Skeleton width={92} height={12} />
+              <Skeleton width={150} height={10} />
+            </span>
+          ) : (
+            <>
+              <span className="block text-sm font-semibold leading-none text-foreground">
+                Summary unavailable
+              </span>
+              <span className="mt-attached block text-xs leading-tight text-muted-foreground">
+                Plan · Storage · Todos
+              </span>
+            </>
+          )}
+        </span>
+      )}
+
+      <span className="relative">
+        <Avatar
+          name={displayName}
+          src={imageUrl || undefined}
+          size="sm"
+          status={signingOut ? "away" : "online"}
+        />
+        {unreadActivityCount > 0 && (
+          <span
+            aria-hidden="true"
+            className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-sidebar bg-primary"
+          />
+        )}
+      </span>
+
+      {expanded && (
+        <PlainIcon
+          name="chevronDown"
+          size={14}
+          tone="muted"
+          className={cn(
+            "transition-transform duration-200 motion-reduce:transition-none",
+            menuOpen && "rotate-180",
+          )}
         />
       )}
     </button>
   );
 
   const items: MenuEntry[] = [
-    { type: "label", label: `${displayName} · ${displayEmail}` },
-    { type: "separator" },
     {
       id: "notifications",
       label: unreadActivityCount
@@ -568,11 +714,20 @@ export function SidebarUserMenu({
     <>
       <DropdownMenu
         trigger={triggerButton}
+        triggerClassName={expanded ? "w-full" : undefined}
         items={items}
+        header={
+          <SidebarSummaryOverview
+            name={displayName}
+            email={displayEmail}
+            imageUrl={imageUrl}
+            summary={summary}
+          />
+        }
         side="top"
-        align={expanded ? "end" : "center"}
+        align="start"
         label="Account"
-        minWidth={232}
+        minWidth={288}
         open={menuOpen}
         onOpenChange={setMenuOpen}
       />
@@ -638,8 +793,18 @@ export function SidebarUserMenu({
 
   if (expanded || variant === "mobile") return menu;
 
+  const tooltipSummary = data
+    ? `Study plan ${data.plan.completionPct}% complete · ${
+        data.storage && data.storage.completionPct !== null
+          ? `Storage ${data.storage.completionPct}% used`
+          : "Storage unavailable"
+      } · ${data.openTasks} open ${data.openTasks === 1 ? "todo" : "todos"}`
+    : summary.status === "loading"
+      ? "Study summary loading"
+      : "Study summary unavailable";
+
   return (
-    <Tooltip content="Account and notifications" side="right">
+    <Tooltip content={tooltipSummary} side="right" disabled={menuOpen}>
       <span className="flex justify-center">{menu}</span>
     </Tooltip>
   );
@@ -653,7 +818,6 @@ export interface WorkspaceSidebarProps {
   journalNavigation?: JournalNavigation | null;
   storageSlots?: {
     links: (node: HTMLDivElement | null) => void;
-    meter: (node: HTMLDivElement | null) => void;
   };
   view: AppView;
   userName: string;
@@ -860,28 +1024,17 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
 
         <footer
           className={cn(
-            "flex shrink-0 border-t border-sidebar-border/70 bg-sidebar/70",
-            expanded
-              ? "items-center gap-related px-related py-2"
-              : "flex-col items-center gap-1 p-1",
+            "shrink-0 border-t border-sidebar-border/70 bg-sidebar/70",
+            expanded ? "p-attached" : "p-related",
           )}
         >
-          <div className={cn("min-w-0", expanded ? "flex-1" : "flex justify-center")}>
-            <StudyPlanCard
-              expanded={expanded}
-              mobile={variant === "mobile"}
-              view={view}
-              summary={summary}
-              meter={props.storageSlots?.meter}
-            />
-          </div>
-
           <SidebarUserMenu
             name={userName}
             email={userEmail}
             imageUrl={userImage}
             expanded={expanded}
             variant={variant}
+            summary={summary}
             unreadActivityCount={notifications.data?.unreadActivityCount ?? 0}
             onOpenNotifications={() => setNotificationsOpen(true)}
             onGoTo={onGoTo}

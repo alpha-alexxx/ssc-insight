@@ -1,5 +1,18 @@
 # TODO
 
+## Summary first sidebar footer
+
+- [x] Extend the live workspace summary with owner-scoped storage figures.
+- [x] Build the summary-first trigger and account menu overview with Hairline controls and motion.
+- [x] Retire the duplicate storage footer meter while keeping its page actions.
+- [x] Verify the integrated footer, themes, motion, accessibility, and project checks.
+
+## Sidebar footer design directions
+
+- [x] Build the standalone HTML comparison with five footer and dropdown concepts.
+- [x] Verify expanded, collapsed, mobile, appearance, warning, unavailable, motion and keyboard states.
+- [x] Publish the review file and record the browser evidence.
+
 ## Authentication route spacing slice
 
 - [x] Audit `/sign-in`, `/sign-up`, and `/forgot-password` spacing and record Gestalt assignments.
@@ -153,7 +166,7 @@
 - [x] Redesign the floating sidebar with live counts, plan progress, Storage usage, quiet LiquidNav selection, and the shared mobile Sheet.
 - [x] Add the private `GET /api/workspace/sidebar-summary` service, query policy, tests, and direct-write invalidations.
 - [x] Extend the design-review harness with six sidebar states, all palettes/modes, LiquidNav motion, reduced motion, keyboard focus, and the real mobile Sheet.
-- [/] Validate the integration branch and fast-forward/push `main`, remove `ui/tokenizaion`, and drop the recovery stash.
-- [ ] Complete the remaining spacing migration across shared components, workspace routes, public screens, CSS modules, and all UI states.
+- [x] Validate the integration branch and fast-forward/push `main`, remove `ui/tokenizaion`, and drop the recovery stash.
+- [/] Complete the remaining spacing migration across shared components, workspace routes, public screens, CSS modules, and all UI states.
 - [ ] Restore and extend `scripts/check-ui-tokens.ts`, add the spacing gate to the normal suite, and document exclusions.
 - [ ] Run final typecheck, lint, formatting, focused contracts, full tests, design verification, and production build.
