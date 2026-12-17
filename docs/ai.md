@@ -149,7 +149,8 @@ An ID absent from the current view returns 400 and settles at zero charge.
 `ask/_ask/ask-view.tsx` owns layout and mode state; `ask-message.tsx` renders turns.
 Reuse the installed Hairline chat parts rather than a second conversation system.
 
-- One 46rem conversation sits below `--app-header-h`. The composer leaves 20 px plus the safe-area inset below it.
+- One 46rem conversation sits below a 44px Ask header. The empty state centers its lead, composer, and starter guidance; the first turn moves that same keyed composer into a bottom dock with 16px plus the safe-area inset below it.
+- A 240px history rail opens by default when the Ask canvas is at least 960px wide. Its collapsed preference is stored only on this device. Narrower canvases use a flush left sheet without changing the remembered desktop preference.
 - Chat, Todo, and Mock share one `PromptComposer` field, paperclip, Send/Stop button, and draft value.
 - Mode controls use the `leading` slot above the field, never replace it.
 - Todo's only extra input is its date range. The model chooses priority; new tasks start `todo`.
@@ -158,6 +159,7 @@ Reuse the installed Hairline chat parts rather than a second conversation system
 - Invalid type or disabled vision produces an error chip rather than an invalid send.
 - A run has a unique ID and abort signal. Engines report real busy/dirty state; Stop aborts that run.
 - Tool output is the last transcript item, not a second scrollable panel.
+- Actionable answer content uses one proposal/confirmation/receipt/blocked grammar. Controls come from validated task suggestions, tool state, and existing callbacks; model prose cannot create a privileged action.
 - Clear the submitted field in all three modes. Preserve the current window when a clarification re-asks.
 
 `ThinkingTrace` reflects actual reasoning and folds to a measured duration.
@@ -184,13 +186,13 @@ Render device-local titles, turns, and the history drawer after mount to prevent
 
 - Empty state has one native scroller; it must not contain another scroller.
 - Populated state uses `ChatScroll` alone with a real flex height. Never wrap it in `ScrollArea` or an auto-height percentage parent.
-- History starts closed; one header button opens a left Sheet on desktop or bottom Sheet below `lg`.
+- The history surface is a remembered rail on wide Ask canvases and a left sheet elsewhere. Search, rename, pin, undo-delete, grouping, and device-local persistence stay in `ChatHistory`.
 - Selecting a conversation closes history. New chat and History retain 44 px touch targets.
 - The header shows the conversation title and Study coach subtitle, not the model ID.
-- The context ring is a button for context-window usage, not a rotating requests/tokens display.
-- Use a portaled top Popover on desktop and a Sheet below `lg`, with one shared `usage-limits.tsx` body.
+- The context ring and compact daily allowance share one header button. It reports context-window usage and today's requests without swapping metrics.
+- Use a portaled Popover when the Ask header has room and a bottom Sheet in narrow canvases, with one shared `usage-limits.tsx` body.
 - Keep parts visible and daily limits separate; do not add nested scrolling to that body.
-- Keep the phone field at 16 px, its empty height at 48 px, and Send at 40 px before the desktop reduction.
+- Keep the phone field at 16 px and its empty height at 48 px while desktop answers use dense 14px prose and the composer reduces from `sm`.
 - Active mode shows icon plus name; inactive mode icons retain accessible names.
 
 `AskMarkdown` escapes HTML, permits HTTP(S) links only, breaks long links, and puts tables in a named focusable region.

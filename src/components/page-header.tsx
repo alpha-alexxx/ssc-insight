@@ -29,30 +29,40 @@ export function PageHeader({
   /** Optional tile rendered before the title block. */
   icon?: React.ReactNode;
   /** Compact is opt-in for task surfaces such as the full-height /ask route. */
-  density?: "default" | "compact";
+  density?: "default" | "compact" | "ask";
   className?: string;
 }) {
   const compact = density === "compact";
+  const ask = density === "ask";
   return (
     <header
       className={cn(
         "border-b border-border",
-        compact
-          ? "flex min-h-10 flex-nowrap items-center gap-2 pb-1"
-          : "mb-5 grid grid-cols-1 gap-y-3 pb-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-x-4",
+        ask
+          ? "flex h-11 min-h-11 shrink-0 flex-nowrap items-center gap-2 px-1"
+          : compact
+            ? "flex min-h-10 flex-nowrap items-center gap-2 pb-1"
+            : "mb-5 grid grid-cols-1 gap-y-3 pb-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-x-4",
         className,
       )}
     >
       <div
-        className={cn("flex min-w-0", compact ? "flex-1 items-center gap-2" : "items-start gap-3")}
+        className={cn(
+          "flex min-w-0",
+          ask || compact ? "flex-1 items-center gap-2" : "items-start gap-3",
+        )}
       >
         {icon && <div className="shrink-0 pt-0.5">{icon}</div>}
-        <div className={cn("min-w-0", compact && "flex items-baseline gap-2")}>
+        <div className={cn("min-w-0", (ask || compact) && "flex min-w-0 items-baseline gap-2")}>
           <h1
-            title={compact ? title : undefined}
+            title={ask || compact ? title : undefined}
             className={cn(
               "font-semibold tracking-tight text-foreground",
-              compact ? "min-w-0 truncate text-base leading-6" : "text-lg",
+              ask
+                ? "min-w-0 truncate text-[13px] leading-5"
+                : compact
+                  ? "min-w-0 truncate text-base leading-6"
+                  : "text-lg",
             )}
           >
             {title}
@@ -61,7 +71,11 @@ export function PageHeader({
             <p
               className={cn(
                 "max-w-3xl leading-relaxed text-muted-foreground",
-                compact ? "shrink-0 whitespace-nowrap text-xs" : "mt-1.5 text-xs sm:text-[13px]",
+                ask
+                  ? "hidden shrink-0 whitespace-nowrap text-xs sm:block"
+                  : compact
+                    ? "shrink-0 whitespace-nowrap text-xs"
+                    : "mt-1.5 text-xs sm:text-[13px]",
               )}
             >
               {description}
@@ -71,7 +85,7 @@ export function PageHeader({
             <div
               className={cn(
                 "flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground",
-                compact ? "mt-0.5 leading-4" : "mt-1.5",
+                ask || compact ? "mt-0.5 leading-4" : "mt-1.5",
               )}
             >
               {meta}
@@ -82,9 +96,11 @@ export function PageHeader({
       {actions && (
         <div
           className={cn(
-            compact
+            ask
               ? "ml-auto flex shrink-0 items-center gap-1"
-              : "flex items-center gap-2 [&>*]:flex-1 md:flex-wrap md:justify-end md:[&>*]:flex-none",
+              : compact
+                ? "ml-auto flex shrink-0 items-center gap-1"
+                : "flex items-center gap-2 [&>*]:flex-1 md:flex-wrap md:justify-end md:[&>*]:flex-none",
           )}
         >
           {actions}

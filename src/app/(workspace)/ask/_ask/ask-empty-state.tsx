@@ -131,38 +131,44 @@ function greeting(firstName?: string) {
   return firstName ? `Evening, ${firstName}` : "Evening";
 }
 
-/** The shape every mode's first screen shares: context, question, one sentence. */
-function FirstScreen({
+function Lead({
   icon,
   context,
   headline,
   intro,
-  children,
+  align = "start",
 }: {
   icon: IconName;
   context?: string;
   headline: React.ReactNode;
   intro: React.ReactNode;
-  children: React.ReactNode;
+  align?: "start" | "center";
 }) {
+  const centered = align === "center";
   return (
-    <div className="mx-auto flex w-full min-w-0 flex-col py-5 sm:py-8">
-      <div className="flex flex-col items-start">
-        {context ? (
-          <div className="mb-3 flex items-center gap-2 text-[13px] font-medium text-primary">
-            <Icon name={icon} size={15} className="size-[15px] shrink-0" />
-            <span>{context}</span>
-          </div>
-        ) : null}
-
-        <h2 className="max-w-[19ch] text-balance font-serif text-[24px] font-semibold leading-[1.2] tracking-[-0.025em] text-foreground sm:text-[28px]">
-          {headline}
-        </h2>
-
-        <p className="mt-3 max-w-[58ch] text-[14px] leading-6 text-muted-foreground">{intro}</p>
-      </div>
-
-      {children}
+    <div className={cn("flex flex-col", centered ? "items-center" : "items-start")}>
+      {context ? (
+        <div className="mb-2 flex items-center justify-center gap-2 text-[12px] font-medium text-primary">
+          <Icon name={icon} size={14} className="size-3.5 shrink-0" />
+          <span>{context}</span>
+        </div>
+      ) : null}
+      <h2
+        className={cn(
+          "max-w-[26ch] text-balance font-serif text-[24px] font-semibold leading-[1.18] tracking-[-0.025em] text-foreground sm:text-[27px]",
+          centered && "mx-auto",
+        )}
+      >
+        {headline}
+      </h2>
+      <p
+        className={cn(
+          "mt-2.5 max-w-[60ch] text-[13px] leading-[1.55] text-muted-foreground",
+          centered && "mx-auto",
+        )}
+      >
+        {intro}
+      </p>
     </div>
   );
 }
@@ -174,7 +180,7 @@ function FirstScreen({
  */
 function Stages({ steps }: { steps: readonly { title: string; detail: string }[] }) {
   return (
-    <section className="mt-8" aria-labelledby="how-it-works">
+    <section className="mt-6" aria-labelledby="how-it-works">
       <h3 id="how-it-works" className="mb-2 text-[13px] font-medium text-foreground">
         How this works
       </h3>
@@ -183,7 +189,7 @@ function Stages({ steps }: { steps: readonly { title: string; detail: string }[]
         {steps.map((step, index) => (
           <li
             key={step.title}
-            className="grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2 border-b border-border py-3.5"
+            className="grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2 border-b border-border py-3"
           >
             <span
               aria-hidden="true"
@@ -192,10 +198,10 @@ function Stages({ steps }: { steps: readonly { title: string; detail: string }[]
               {String(index + 1).padStart(2, "0")}
             </span>
             <span className="min-w-0">
-              <span className="block text-[14px] font-medium leading-5 text-foreground">
+              <span className="block text-[13px] font-medium leading-5 text-foreground">
                 {step.title}
               </span>
-              <span className="mt-1 block text-[13px] leading-5 text-muted-foreground">
+              <span className="mt-0.5 block text-[12px] leading-[1.55] text-muted-foreground">
                 {step.detail}
               </span>
             </span>
@@ -215,17 +221,17 @@ function Facts({
   facts: readonly { icon: IconName; label: string }[];
 }) {
   return (
-    <section className="mt-7 border-t border-border pt-4" aria-labelledby="ask-scope">
+    <section className="mt-5 border-t border-border pt-3.5" aria-labelledby="ask-scope">
       <h3 id="ask-scope" className="text-[12px] font-medium text-foreground">
         {label}
       </h3>
       <ul
         aria-label={label}
-        className="mt-2 flex flex-col gap-1.5 text-[12px] leading-5 text-muted-foreground"
+        className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-xs leading-5 text-muted-foreground"
       >
         {facts.map((fact) => (
-          <li key={fact.label} className="flex items-start gap-2">
-            <Icon name={fact.icon} size={13} tone="primary" className="mt-1 shrink-0" />
+          <li key={fact.label} className="flex items-start gap-1.5">
+            <Icon name={fact.icon} size={12} tone="primary" className="mt-[3px] shrink-0" />
             <span>{fact.label}</span>
           </li>
         ))}
@@ -238,56 +244,71 @@ export function AskEmptyState({
   firstName,
   disabled,
   onPick,
+  part = "all",
 }: {
   firstName?: string;
   /** AI is not configured (or a turn is in flight): cards are shown but inert. */
   disabled?: boolean;
   onPick: (prompt: string) => void;
+  part?: "all" | "lead" | "support";
 }) {
-  return (
-    <FirstScreen
+  const lead = (
+    <Lead
+      align="center"
       icon="chat"
       headline={`${greeting(firstName)}. What would help most today?`}
       intro="Ask about your results, study habits or next steps. Your tracker snapshot gives the coach context for each answer."
-    >
-      {/* ── Starter prompts ──────────────────────────────── */}
-      <section className="mt-8" aria-labelledby="starting-points">
+    />
+  );
+  const support = (
+    <>
+      <section className="mt-5" aria-labelledby="starting-points">
         <h3 id="starting-points" className="mb-2 text-[13px] font-medium text-foreground">
           Start with a question
         </h3>
 
-        <ul
-          aria-label="Suggested questions"
-          className="grid grid-cols-1 border-y border-border sm:grid-cols-2"
-        >
+        <ul aria-label="Suggested questions" className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
           {STARTERS.map((item) => (
-            <li key={item.title} className="flex min-w-0 border-b border-border sm:odd:border-r">
+            <li key={item.title} className="flex min-w-0">
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => onPick(item.prompt)}
                 className={cn(
-                  "group/starter relative flex h-full w-full min-w-0 cursor-pointer flex-col px-3 py-4 text-left outline-none transition-colors duration-150 sm:px-4 sm:py-5",
-                  "hover:bg-accent/55 focus-visible:bg-accent/55 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/45",
-                  "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent",
+                  "group/starter relative flex min-h-11 h-full w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-border/80 bg-card/55 px-3 py-2.5 text-left outline-none transition-colors duration-150",
+                  "hover:border-border hover:bg-card focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring/45",
+                  "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-card/55",
                   "motion-reduce:transition-none",
                 )}
               >
-                <span className="block text-[14px] font-medium leading-5 text-foreground">
-                  {item.title}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[12.5px] font-medium leading-4 text-foreground">
+                    {item.title}
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">
+                    {item.description}
+                  </span>
                 </span>
-                <span className="mt-1.5 block text-[13px] leading-5 text-muted-foreground">
-                  {item.description}
-                </span>
+                <Icon
+                  name="arrowRight"
+                  size={14}
+                  className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover/starter:translate-x-0.5 motion-reduce:transition-none"
+                />
               </button>
             </li>
           ))}
         </ul>
       </section>
-
-      {/* ── Privacy & scope strip ────────────────────────── */}
       <Facts label="How Ask uses your data" facts={SCOPE} />
-    </FirstScreen>
+    </>
+  );
+  if (part === "lead") return lead;
+  if (part === "support") return support;
+  return (
+    <div className="mx-auto flex w-full min-w-0 flex-col">
+      {lead}
+      {support}
+    </div>
   );
 }
 
@@ -297,17 +318,29 @@ export function AskEmptyState({
  * nothing is written until they apply). The window pill, the field and the
  * Send button all live in the composer below, so this screen holds no control.
  */
-export function TodoWorkspace() {
-  return (
-    <FirstScreen
+export function TodoWorkspace({ part = "all" }: { part?: "all" | "lead" | "support" }) {
+  const lead = (
+    <Lead
+      align="center"
       icon="listChecks"
       context="Todo planning"
       headline="What should the next few days hold?"
-      intro="Describe it above. The model drafts the todos and you decide what lands — created, moved, ticked, or sent to Trash."
-    >
+      intro="Describe it below. The model drafts the todos and you decide what lands — created, moved, ticked, or sent to Trash."
+    />
+  );
+  const support = (
+    <>
       <Stages steps={TODO_STEPS} />
       <Facts label="What this mode does" facts={TODO_FACTS} />
-    </FirstScreen>
+    </>
+  );
+  if (part === "lead") return lead;
+  if (part === "support") return support;
+  return (
+    <div className="mx-auto flex w-full min-w-0 flex-col">
+      {lead}
+      {support}
+    </div>
   );
 }
 
@@ -316,9 +349,16 @@ export function TodoWorkspace() {
  * work when the provider's vision gate is on, so the strip says which of the
  * two it is instead of promising an input this build cannot take.
  */
-export function MockWorkspace({ visionEnabled }: { visionEnabled?: boolean }) {
-  return (
-    <FirstScreen
+export function MockWorkspace({
+  visionEnabled,
+  part = "all",
+}: {
+  visionEnabled?: boolean;
+  part?: "all" | "lead" | "support";
+}) {
+  const lead = (
+    <Lead
+      align="center"
       icon="quant"
       context="Mock entry"
       headline={
@@ -327,9 +367,20 @@ export function MockWorkspace({ visionEnabled }: { visionEnabled?: boolean }) {
           : "Paste a scorecard, and I'll read the marks back."
       }
       intro="The marks come back as an editable draft, then carry across to the mock form prefilled. That form still does the saving."
-    >
+    />
+  );
+  const support = (
+    <>
       <Stages steps={MOCK_STEPS} />
       <Facts label="What this mode does" facts={mockFacts(visionEnabled)} />
-    </FirstScreen>
+    </>
+  );
+  if (part === "lead") return lead;
+  if (part === "support") return support;
+  return (
+    <div className="mx-auto flex w-full min-w-0 flex-col">
+      {lead}
+      {support}
+    </div>
   );
 }

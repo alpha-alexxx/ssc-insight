@@ -232,17 +232,10 @@ export function ChatNotice({
   return (
     // Laid out by its own width, not the screen's, so it reads right in a narrow column too.
     <div className="w-full">
-      {/* Its natural width where the parent sizes to its content, without forcing it on narrow screens. */}
-      <div
-        aria-hidden="true"
-        data-natural-width
-        className="grid h-0"
-        style={{ gridTemplateColumns: "minmax(0, 560px)" }}
-      />
       <div className="@container w-full">
         <div
           role={kind === "error" ? "alert" : "status"}
-          className={`flex flex-col gap-3 border-y border-border bg-background py-3 animate-[ui-fade-up_320ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none @[36rem]:flex-row @[36rem]:items-start ${className}`}
+          className={`flex flex-col gap-2.5 rounded-xl border border-border/80 bg-card/80 px-3 py-2.5 shadow-[0_6px_24px_-22px_color-mix(in_oklab,var(--foreground)_48%,transparent)] animate-[ui-fade-up_260ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none @[34rem]:flex-row @[34rem]:items-start ${className}`}
           {...props}
         >
           <div className="flex min-w-0 flex-1 gap-3">
@@ -258,10 +251,10 @@ export function ChatNotice({
               ))}
             </span>
             <div className="min-w-0">
-              <p className="text-[14px] font-medium leading-5 text-foreground">
+              <p className="text-[12.5px] font-medium leading-5 text-foreground">
                 <TextMorph animateWidth={false}>{title ?? preset.title}</TextMorph>
               </p>
-              <p className="text-[13px] leading-5 text-muted-foreground">
+              <p className="text-xs leading-[1.45] text-muted-foreground">
                 <TextMorph animateWidth={false}>{description ?? preset.description}</TextMorph>
                 {kind === "rate-limit" && description === undefined && resetAt !== undefined && (
                   // The ticking digits are hidden from screen readers (the notice is a live region); they hear the time it resets instead.
@@ -292,7 +285,7 @@ export function ChatNotice({
                     aria-expanded={detailsOpen}
                     aria-controls={detailsId}
                     onClick={() => setDetailsOpen((o) => !o)}
-                    className={`cursor-pointer mt-1.5 flex items-center gap-1 rounded text-xs text-muted-foreground transition-colors hover:text-foreground ${FOCUS}`}
+                    className={`cursor-pointer mt-1.5 flex items-center gap-1 rounded text-xs text-muted-foreground transition-colors hover:text-foreground [@media(pointer:coarse)]:min-h-11 ${FOCUS}`}
                   >
                     <TextMorph>{detailsOpen ? "Hide details" : "Show details"}</TextMorph>
                     <Icon
@@ -328,7 +321,7 @@ export function ChatNotice({
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-2 pl-7 @[36rem]:pl-0">
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5 pl-7 @[34rem]:pl-0">
             {(kind === "error" || kind === "offline") && onRetry && (
               <StatusButton
                 variant="outline"

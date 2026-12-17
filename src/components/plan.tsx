@@ -37,6 +37,8 @@ export interface PlanProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "t
   onOpenChange?: (open: boolean) => void;
   /** Fold into the summary once every task is settled. */
   collapseWhenDone?: boolean;
+  /** A receipt is already completed work and reads as a compact closing card. */
+  presentation?: "default" | "receipt";
 }
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
@@ -153,6 +155,7 @@ export function Plan({
   defaultOpen = true,
   onOpenChange,
   collapseWhenDone = true,
+  presentation = "default",
   className = "",
   ...props
 }: PlanProps) {
@@ -183,13 +186,25 @@ export function Plan({
   };
 
   return (
-    <div className={`w-full ${className}`} {...props}>
+    <div
+      data-presentation={presentation}
+      className={`w-full ${
+        presentation === "receipt"
+          ? "rounded-xl border border-border/80 bg-card/70 px-3 py-2.5"
+          : ""
+      } ${className}`}
+      {...props}
+    >
       <button
         type="button"
         aria-expanded={expanded}
         aria-controls={panelId}
         onClick={toggle}
-        className={`cursor-pointer -mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-accent ${FOCUS}`}
+        className={`cursor-pointer ${
+          presentation === "receipt"
+            ? "flex w-full items-center gap-2 rounded-lg py-0.5 text-left"
+            : "-mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-accent"
+        } [@media(pointer:coarse)]:min-h-11 ${FOCUS}`}
       >
         <Icon name="listChecks" size={16} className="size-4 shrink-0 text-muted-foreground" />
         <span className="text-[13px] font-medium text-foreground">{title}</span>

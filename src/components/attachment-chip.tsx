@@ -155,12 +155,12 @@ export function AttachmentChip({
 
   return (
     <div
-      className={`group relative inline-flex h-12 max-w-[260px] items-center gap-2.5 rounded-xl border bg-background pl-1.5 pr-3 animate-[ui-fade-up_260ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none ${
+      className={`group relative inline-flex h-10 max-w-[220px] items-center gap-2 rounded-[10px] border bg-card/80 pl-1 pr-2.5 animate-[ui-fade-up_260ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none sm:max-w-[260px] sm:pl-1.5 sm:pr-3 ${
         failed ? "border-destructive/40" : "border-border"
       } ${className}`}
       {...props}
     >
-      <span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
+      <span className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
         <span
           className="absolute inset-0 flex items-center justify-center"
           style={swap(!failed, reduced)}
@@ -207,7 +207,7 @@ export function AttachmentChip({
       </span>
 
       <span className="min-w-0">
-        <span className="block truncate text-[12.5px] font-medium leading-4 text-foreground">
+        <span className="block truncate text-[12px] font-medium leading-4 text-foreground">
           {name}
         </span>
         <span
@@ -250,7 +250,7 @@ export function AttachmentChip({
           type="button"
           aria-label={`Remove ${name}`}
           onClick={onRemove}
-          className={`cursor-pointer absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${FOCUS}`}
+          className={`cursor-pointer absolute -right-2 -top-2 flex size-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground opacity-0 shadow-sm transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:size-11 [@media(hover:none)]:opacity-100 ${FOCUS}`}
         >
           <Icon name="close" size={12} className="size-3" />
         </button>
