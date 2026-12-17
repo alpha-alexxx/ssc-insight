@@ -10,6 +10,7 @@ import {
   type CalendarRange,
   type TodoListParams,
 } from "@/lib/queries/todos";
+import { invalidateWorkspaceSummary } from "@/lib/queries/workspace-summary";
 
 /**
  * Personal-tasks data layer, on TanStack Query.
@@ -35,7 +36,11 @@ export function useTodoList<T>(query: string) {
   const params = Object.fromEntries(new URLSearchParams(query)) as TodoListParams;
   const result = useQuery(todoListQueryOptions<T>(params));
   const refresh = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: todoKeys.list(params) }),
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: todoKeys.list(params) }),
+        invalidateWorkspaceSummary(queryClient),
+      ]),
     [queryClient, params],
   );
   return {
@@ -51,7 +56,11 @@ export function useTodoTasks() {
   const queryClient = useQueryClient();
   const result = useQuery(todoTasksQueryOptions);
   const refresh = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: todoKeys.tasks() }),
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: todoKeys.tasks() }),
+        invalidateWorkspaceSummary(queryClient),
+      ]),
     [queryClient],
   );
   return {
@@ -67,7 +76,11 @@ export function useTodoCalendar<T>(range: CalendarRange) {
   const queryClient = useQueryClient();
   const result = useQuery(todoCalendarQueryOptions<T>(range));
   const refresh = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: todoKeys.calendar(range) }),
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: todoKeys.calendar(range) }),
+        invalidateWorkspaceSummary(queryClient),
+      ]),
     [queryClient, range],
   );
   return {
@@ -91,7 +104,10 @@ export function useTodoMutations() {
         method,
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
-      await queryClient.invalidateQueries({ queryKey: todoKeys.all });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: todoKeys.all }),
+        invalidateWorkspaceSummary(queryClient),
+      ]);
       return result;
     },
     [queryClient],
@@ -103,8 +119,10 @@ export function useTodoMutations() {
  * `ssc:todos-changed` (conflict resolution, AI apply, retry buttons). */
 export function useInvalidateTodos() {
   const queryClient = useQueryClient();
-  return useCallback(
-    () => queryClient.invalidateQueries({ queryKey: todoKeys.all }),
-    [queryClient],
-  );
+  return useCallback(async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: todoKeys.all }),
+      invalidateWorkspaceSummary(queryClient),
+    ]);
+  }, [queryClient]);
 }

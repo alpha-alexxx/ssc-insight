@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { guardedPush } from "@/lib/navigation-guard";
 import { MotionConfig } from "motion/react";
@@ -17,6 +17,7 @@ import {
   deleteAttemptRequest,
 } from "@/lib/queries/attempts";
 import { analyticsKeys } from "@/lib/queries/analytics";
+import { invalidateWorkspaceSummary } from "@/lib/queries/workspace-summary";
 import { toast } from "./toast-stack";
 import { VIEW_HREF, viewForPathname, type AppView } from "@/lib/routes";
 import { useUiStore } from "@/stores/ui-store";
@@ -94,6 +95,7 @@ export function WorkspaceChrome({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: attemptKeys.all }),
         queryClient.invalidateQueries({ queryKey: analyticsKeys.all }),
+        invalidateWorkspaceSummary(queryClient),
       ]);
       toast.success("Moved to Trash", {
         description: "Recoverable for 15 days",
@@ -108,6 +110,13 @@ export function WorkspaceChrome({
   const go = useMemo(() => (next: AppView) => guardedPush(router, VIEW_HREF[next]), [router]);
   const addMock = useMemo(() => () => guardedPush(router, "/add"), [router]);
   const openSearch = useMemo(() => () => setSearchOpen(true), [setSearchOpen]);
+  const showHelp = useCallback(
+    () =>
+      toast.info("Shortcuts", {
+        description: "⌘K=search · n=new · g d/h/c/s=navigate · /=focus search · ?=help",
+      }),
+    [],
+  );
 
   // Initialize client error capture once
   useMemo(() => {
@@ -135,12 +144,9 @@ export function WorkspaceChrome({
         onAddMock: addMock,
         onNavigate: go,
         onOpenSearch: openSearch,
-        onShowHelp: () =>
-          toast.info("Shortcuts", {
-            description: "⌘K=search · n=new · g d/h/c/s=navigate · /=focus search · ?=help",
-          }),
+        onShowHelp: showHelp,
       }),
-      [addMock, go, openSearch],
+      [addMock, go, openSearch, showHelp],
     ),
   );
 
@@ -160,6 +166,7 @@ export function WorkspaceChrome({
             onRouteIntent={() => undefined}
             onAddMock={addMock}
             onOpenSearch={openSearch}
+            onShowHelp={showHelp}
             searchSlot={commandPalette}
           >
             {/* px-* lives here once, so a route cannot forget it (one did). */}

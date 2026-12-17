@@ -1,5 +1,6 @@
-import { QueryClient } from "@tanstack/react-query";
+import { MutationCache, QueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api-client";
+import { invalidateWorkspaceSummary } from "@/lib/queries/workspace-summary";
 
 /**
  * Central TanStack Query factory — the only place a QueryClient is built.
@@ -41,7 +42,16 @@ function retryDelay(failureCount: number, error: unknown): number {
 }
 
 export function makeQueryClient() {
-  return new QueryClient({
+  const mutationCache = new MutationCache({
+    // Every workspace mutation can change a count or progress value. One
+    // lightweight summary refresh keeps those shell-level figures live without
+    // requiring every feature hook to remember this cross-domain dependency.
+    onSuccess: () => {
+      void invalidateWorkspaceSummary(client);
+    },
+  });
+  const client = new QueryClient({
+    mutationCache,
     defaultOptions: {
       queries: {
         staleTime: 30_000,
@@ -56,6 +66,7 @@ export function makeQueryClient() {
       mutations: { retry: false },
     },
   });
+  return client;
 }
 
 let browserQueryClient: QueryClient | undefined;

@@ -50,17 +50,17 @@ named relationship utilities. The rationale and rollout rules live in
 
 ### Level 3 — component tokens (`:root`, density ≈80% of the pre-revamp footprint)
 
-| Group     | Tokens                                                                                                                               |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Radius    | `--radius-control` 8px · `--radius-card` 10px · `--radius-panel`/`--radius-floating` 12px · `--radius-segment` 8px · `--radius-pill` |
-| Controls  | `--control-height` 32px · `-sm` 28px · `-lg` 36px · `--control-pad-x/y` 12/6px · `--control-gap` 8px · `--label-gap` 6px             |
-| Touch     | `--tap-min` 44px — phones never drop below this floor                                                                                |
-| Surfaces  | `--panel-border-width/color` 1px/`var(--border)` · `--panel-pad`/`--card-pad` 16px · `--stat-rule-width` 1px                         |
-| Tables    | `--table-cell-pad-y/x` 8/12px                                                                                                        |
-| Sidebar   | `--sidebar-rule-w/color` · `--sidebar-row-h` 32px · `-lg` 36px · `--sidebar-header-pad-y` 8px                                        |
-| Chrome    | `--app-header-h` 48px (was 56 — density pass) · `--day-nav-size` 32px                                                                |
-| Focus     | `--focus-ring: var(--ring)` (→ `var(--primary)`) · `--focus-keyline: var(--background)` · `--focus-ring-width` 2px                   |
-| Elevation | `--elev-pop`, `--landing-lift`, local `--shadow-tint` — OKLCH hue-tinted per surface family, no fixed rgba                           |
+| Group     | Tokens                                                                                                                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Radius    | `--radius-control` 8px · `--radius-card` 10px · `--radius-panel`/`--radius-floating` 12px · `--radius-segment` 8px · `--radius-pill`                                                             |
+| Controls  | `--control-height` 32px · `-sm` 28px · `-lg` 36px · `--control-pad-x/y` 12/6px · `--control-gap` 8px · `--label-gap` 6px                                                                         |
+| Touch     | `--tap-min` 44px — phones never drop below this floor                                                                                                                                            |
+| Surfaces  | `--panel-border-width/color` 1px/`var(--border)` · `--panel-pad`/`--card-pad` 16px · `--stat-rule-width` 1px                                                                                     |
+| Tables    | `--table-cell-pad-y/x` 8/12px                                                                                                                                                                    |
+| Sidebar   | `--sidebar-rule-w/color` · `--sidebar-width-expanded` 17rem · `--sidebar-width-collapsed` 4rem · `--sidebar-inset`/`--sidebar-gap` 12px · `--sidebar-row-h` 36px · `--sidebar-row-h-mobile` 44px |
+| Chrome    | `--app-header-h` 48px (was 56 — density pass) · `--day-nav-size` 32px                                                                                                                            |
+| Focus     | `--focus-ring: var(--ring)` (→ `var(--primary)`) · `--focus-keyline: var(--background)` · `--focus-ring-width` 2px                                                                               |
+| Elevation | `--elev-pop`, `--landing-lift`, local `--shadow-tint` — OKLCH hue-tinted per surface family, no fixed rgba                                                                                       |
 
 **Phone breakpoint (max-width 639px, supersedes all):** control heights rise
 to the 44px touch floor (`--control-height(-sm): var(--tap-min)`, `-lg`: 48px)
@@ -117,6 +117,31 @@ The palette swatches use local theme tokens in the selected appearance. Each sur
 Subtle and Expressive derive static OKLCH stops from `--primary` with separate light and dark adjustments. The shared tokens in `src/app/globals.css` supply diagonal primary actions and hover, horizontal progress bars, the workspace and sidebar washes, and the dashboard summary. Each LiquidNav instance uses the same stops in its own SVG gradient. Keep solid color tokens for text, borders, regular cards, charts and status states.
 
 The [public landing](docs/design/coverage.md#orbit-zone-homepage--15-december-2026) scopes Blue and Subtle to its own container in both modes. Its header offers only the light/dark toggle.
+
+### Workspace sidebar and live summary
+
+The workspace sidebar is one shared body rendered in a floating desktop aside and
+the same floating panel inside the narrow-layout left Sheet. The desktop panel
+uses `--sidebar-width-expanded` (17rem), `--sidebar-width-collapsed` (4rem),
+12px viewport inset and gap, the 16px panel radius, one sidebar border and the
+tinted elevation token. The collapsed rail keeps icon-only destinations with
+tooltips, group separators, Settings, a study-plan progress ring and the
+account avatar.
+
+Expanded desktop rows are 36px high with 12px inline padding, 8px icon-label
+gaps, 16px icons and 14px labels. Mobile rows use the 44px touch height. The
+active row is filled by LiquidNav with the neutral `--accent` token; its text
+moves to foreground while the spring, pinch and rubber-band motion stays
+intact. Reduced motion places the selection instantly.
+
+`GET /api/workspace/sidebar-summary` supplies the shell's private counts-only
+metadata. Attempts, open/overdue tasks, custom schedules and built-in study-plan
+assignment progress are owner-scoped and exclude soft-deleted records. The
+query keeps a 30-second stale window, refetches on reconnect and never polls.
+Successful mutations and direct write helpers invalidate it. While loading the
+sidebar shows a fixed-width skeleton; if the summary is unavailable, counts and
+the usage card disappear while navigation stays usable. Zero values are shown
+as real zeroes once the response resolves.
 
 ---
 
@@ -217,6 +242,7 @@ Filled in per layer as migration proceeds. Format: `component | source
 | Landing workspace             | Shared panels and charts                    | `src/components/landing/orbit/sample.tsx`, `fibre-demo-interactive.tsx`                                                              | Load the synthetic demo on approach                                                                                                                                                                                                                              |
 | Landing FAQ                   | Hairline                                    | `src/components/landing/orbit/sections.tsx`, `faq-data.ts`                                                                           | Shared answers for the accordion and the script-free definition list                                                                                                                                                                                             |
 | Landing sections and footer   | Custom                                      | `src/components/landing/orbit/landing.tsx`, `showcase.tsx`, `bento.tsx`                                                              | Device recordings, five tool illustrations, original wordmark, anchors and account links                                                                                                                                                                         |
+| Workspace sidebar             | Shared composed shell                       | `src/components/workspace-sidebar.tsx`, `src/components/app-shell.tsx`, `src/components/liquid-nav.tsx`                              | One floating panel in the desktop aside and narrow left Sheet; live counts, active study scope, plan/storage usage card, quiet account card and neutral LiquidNav selection.                                                                                     |
 | Dashboard lead block          | Hairline grammar + custom                   | `src/app/(workspace)/dashboard/_dashboard/dashboard-lead.tsx`                                                                        | The page's one `h1`, the plan dateline, the single next action moved from the retired "What's the Plan!" head, and two divided readings (assignments, checklist); the day stepper keeps its exact stepping behaviour and the dateline stays the only live region |
 | Dashboard current-view strip  | Hairline                                    | `src/components/dashboard-overview.tsx`                                                                                              | Three divided cells (plan completed, personal overdue, latest result in the shown scope) — today's figures live in the lead block, so nothing is stated twice; the last cell spans the full row on a two-column phone grid                                       |
 | Dashboard week band           | Hyperblur status-mark grammar               | `src/app/(workspace)/dashboard/_dashboard/week-strip.tsx`                                                                            | Seven ruled cells around today, accent top rule on today, legend as a caption row; still a rolling window, not a calendar week                                                                                                                                   |

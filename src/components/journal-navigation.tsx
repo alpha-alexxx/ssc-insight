@@ -34,7 +34,8 @@ export function JournalNavigationRow({
   onNavigate: () => void;
 }) {
   const id = useId();
-  const row = mobile ? "h-11 text-[13px]" : "h-8 text-xs";
+  const row = mobile ? "h-11 text-sm" : "h-9 text-sm";
+  const childRow = mobile ? "h-11 text-sm" : "h-8 text-xs";
   function link(view: JournalView, close?: () => void) {
     return {
       href: journalSectionHref(view, navigation?.selection, navigation?.today),
@@ -58,7 +59,9 @@ export function JournalNavigationRow({
         id={id}
         aria-label="Journal sections"
         className={
-          expanded ? "ml-3 mt-0.5 space-y-0.5 border-l border-sidebar-border pl-2" : "space-y-1"
+          expanded
+            ? "ml-grouped mt-attached space-y-attached border-l border-sidebar-border pl-related"
+            : "space-y-attached"
         }
       >
         {sections.map(([view, label, icon]) => {
@@ -70,16 +73,16 @@ export function JournalNavigationRow({
                 aria-current={current ? "page" : undefined}
                 data-liquid-nav={expanded ? "journal-" + view : undefined}
                 className={cn(
-                  "flex items-center gap-2 rounded-lg px-2 font-medium focus-visible:ring-2 focus-visible:ring-ring outline-none",
-                  row,
+                  "focus-ring flex items-center gap-related rounded-[var(--radius-control)] px-grouped font-medium",
+                  childRow,
                   current
                     ? expanded
-                      ? "text-primary-foreground"
+                      ? "text-foreground"
                       : "bg-accent text-accent-foreground"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground",
                 )}
               >
-                <PlainIcon name={icon} size={14} tone="current" />
+                <PlainIcon name={icon} size={16} tone="current" />
                 {label}
               </Link>
             </li>
@@ -103,11 +106,13 @@ export function JournalNavigationRow({
               title="Journal"
               data-liquid-nav="journal"
               className={cn(
-                "grid size-8 place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                active ? "text-primary-foreground" : "hover:bg-accent text-muted-foreground",
+                "focus-ring grid size-10 place-items-center rounded-[var(--radius-control)]",
+                active
+                  ? "text-foreground"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
               )}
             >
-              <PlainIcon name="book" size={15} tone="current" />
+              <PlainIcon name="book" size={16} tone="current" />
             </button>
           }
         >
@@ -119,10 +124,11 @@ export function JournalNavigationRow({
     <>
       <div
         className={cn(
-          "flex items-center rounded-lg font-medium",
+          "flex items-center font-medium",
+          "rounded-[var(--radius-control)]",
           row,
           active && !open
-            ? "text-primary-foreground"
+            ? "text-foreground"
             : active
               ? "text-foreground"
               : "text-muted-foreground",
@@ -132,9 +138,9 @@ export function JournalNavigationRow({
         <Link
           {...link("overview")}
           aria-current={active && !open ? "page" : undefined}
-          className="flex h-full flex-1 items-center gap-2 rounded-lg px-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          className="focus-ring flex h-full flex-1 items-center gap-related rounded-[var(--radius-control)] px-grouped transition-colors hover:bg-accent/60"
         >
-          <PlainIcon name="book" size={14} tone="current" />
+          <PlainIcon name="book" size={16} tone="current" />
           Journal
         </Link>
         <button
@@ -142,10 +148,10 @@ export function JournalNavigationRow({
           aria-expanded={open}
           aria-controls={open ? id : undefined}
           aria-label={open ? "Collapse Journal" : "Expand Journal"}
-          className="grid h-full aspect-square place-items-center rounded-lg outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring"
+          className="focus-ring grid h-full aspect-square place-items-center rounded-[var(--radius-control)] hover:bg-accent/60"
           onClick={toggle}
         >
-          <PlainIcon name={open ? "chevronDown" : "chevronRight"} size={14} tone="current" />
+          <PlainIcon name={open ? "chevronDown" : "chevronRight"} size={16} tone="current" />
         </button>
       </div>
       {open && children()}

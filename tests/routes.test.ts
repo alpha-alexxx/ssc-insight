@@ -60,7 +60,7 @@ test("sidebar navigation separates planner, results, system, and the pinned AI c
   assert.deepEqual(
     NAV_GROUPS.map(({ items }) => items.map(({ view }) => view)),
     [
-      ["dashboard", "calendar", "plans", "plan", "tasks", "journal"],
+      ["calendar", "plans", "plan", "tasks", "journal"],
       ["history", "compare", "performance"],
       ["storage", "errorLog", "status", "trash"],
     ],

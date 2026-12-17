@@ -439,6 +439,16 @@ const SPECS: ApiRouteSpec[] = [
     note: "Keyset-paginated search across attempts, tasks, groups and the plan.",
   },
   {
+    key: "GET /api/workspace/sidebar-summary",
+    path: "/api/workspace/sidebar-summary",
+    methods: ["GET"],
+    probe: { kind: "live", expect: [200], skip: [503] },
+    auth: "session",
+    surface: "core",
+    factors: ["core-read"],
+    note: "Private counts-only metadata for the workspace sidebar: saved mocks, open tasks, schedules and study-plan progress.",
+  },
+  {
     key: "GET /api/tasks",
     path: "/api/tasks",
     methods: ["GET", "POST"],

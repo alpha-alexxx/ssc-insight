@@ -643,7 +643,12 @@
   /* Sidebar */
   --sidebar-rule-w: 1px;
   --sidebar-rule-color: var(--sidebar-border);
-  --sidebar-row-h: var(--space-8);
+  --sidebar-width-expanded: 17rem;
+  --sidebar-width-collapsed: 4rem;
+  --sidebar-inset: var(--space-grouped);
+  --sidebar-gap: var(--space-grouped);
+  --sidebar-row-h: var(--space-9);
+  --sidebar-row-h-mobile: var(--space-11);
   --sidebar-row-h-lg: var(--space-9);
   --sidebar-header-pad-y: var(--space-related);
 

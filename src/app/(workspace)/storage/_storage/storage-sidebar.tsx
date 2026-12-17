@@ -75,19 +75,25 @@ export function StorageSidebar({
       {meter &&
         createPortal(
           <div className="@container w-full">
-            <div className="hidden rounded-xl border border-sidebar-border bg-card text-card-foreground p-3 @min-[130px]:block">
-              <div className="flex items-center justify-between gap-1 text-xs font-medium">
-                Storage usage
-                <span className="text-muted-foreground">
+            <div className="hidden rounded-[var(--radius-panel)] border border-sidebar-border/70 bg-background/80 px-grouped py-grouped text-card-foreground @min-[130px]:block">
+              <div className="flex items-baseline justify-between gap-related">
+                <span className="text-xs font-medium text-muted-foreground">Storage</span>
+                <span className="text-sm font-semibold tabular-nums text-foreground">
                   <NumberRoll value={Math.round(percent)} suffix="%" />
                 </span>
               </div>
-              <p className="my-2 text-xs tabular-nums text-muted-foreground">
+              <Progress
+                className="mt-related"
+                value={percent}
+                showValue={false}
+                label="Storage usage"
+                error={percent >= 90}
+              />
+              <p className="mt-related text-xs tabular-nums text-muted-foreground">
                 {formatBytes(usedBytes)} of {formatBytes(quotaBytes)} used
               </p>
-              <Progress value={percent} showValue={false} error={percent >= 90} />
               <Button
-                className="mt-3 w-full"
+                className="mt-related w-full"
                 size="sm"
                 onClick={() => {
                   close();

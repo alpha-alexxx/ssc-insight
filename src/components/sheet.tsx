@@ -10,6 +10,7 @@ import {
   rubberBand,
   useInteractionReducedMotion,
 } from "./ui-interaction-motion";
+import { cn } from "@/lib/utils";
 
 /* ─────────────────────────────────────────────────────────
  * SHEET: a panel that slides in from an edge
@@ -38,8 +39,10 @@ export interface SheetProps {
   description?: React.ReactNode;
   children?: React.ReactNode | ((api: { close: () => void }) => React.ReactNode);
   footer?: React.ReactNode | ((api: { close: () => void }) => React.ReactNode);
-  /** Width of a side sheet in px. */
-  width?: number;
+  /** Width of a side sheet. Numbers are px; strings may be any CSS length. */
+  width?: number | string;
+  /** Space around a floating side sheet in px. Defaults to the compact 8px gutter. */
+  edgeInset?: number;
   className?: string;
   /**
    * Replaces the content wrapper's default `px-5 pb-4` (and can retype it).
@@ -72,6 +75,7 @@ export function Sheet({
   children,
   footer,
   width = 400,
+  edgeInset,
   className = "",
   contentClassName = "",
   headerless = false,
@@ -185,8 +189,21 @@ export function Sheet({
             }}
           />
           <div
-            className={`absolute flex ${bottom ? "inset-x-0 bottom-0 justify-center" : `inset-y-0 ${side === "left" ? "left-0" : "right-0"}`} pointer-events-none ${flush ? "p-0" : "p-2"}`}
-            style={{ width: bottom ? undefined : `min(${width}px, 100%)` }}
+            className={cn(
+              "absolute flex pointer-events-none",
+              bottom
+                ? "inset-x-0 bottom-0 justify-center"
+                : `inset-y-0 ${side === "left" ? "left-0" : "right-0"}`,
+              flush ? "p-0" : edgeInset === undefined && "p-2",
+            )}
+            style={{
+              width: bottom
+                ? undefined
+                : edgeInset === undefined
+                  ? `min(${typeof width === "number" ? `${width}px` : width}, 100%)`
+                  : `min(calc(${typeof width === "number" ? `${width}px` : width} + ${edgeInset * 2}px), 100%)`,
+              padding: flush ? 0 : edgeInset,
+            }}
           >
             <div
               className="fade-group pointer-events-auto flex size-full will-change-transform"
@@ -202,12 +219,17 @@ export function Sheet({
                 ref={panel}
                 data-modal-panel=""
                 tabIndex={-1}
-                className={`flex w-full flex-col bg-background outline-none ${
+                className={cn(
+                  "relative flex w-full flex-col bg-background outline-none",
                   flush
                     ? // Flush: one rule on the inner edge, no ring round the card.
                       `shadow-none ${bottom ? "border-t border-border" : side === "left" ? "border-r border-border" : "border-l border-border"}`
-                    : "shadow-[0_0_0_1px_var(--border)]"
-                } ${bottom ? `max-h-[85svh] max-w-[640px] ${flush ? "" : "rounded-[22px]"}` : `h-full ${flush ? "" : "rounded-[20px]"}`} ${className}`}
+                    : "shadow-[0_0_0_1px_var(--border)]",
+                  bottom
+                    ? `max-h-[85svh] max-w-[640px] ${flush ? "" : "rounded-[22px]"}`
+                    : `h-full ${flush ? "" : "rounded-[20px]"}`,
+                  className,
+                )}
               >
                 {bottom && (
                   <div

@@ -82,6 +82,25 @@ and carries no preview image. Physical phones, Firefox and Safari View
 Transitions remain manual checks; the unsupported-browser path is ordinary
 navigation.
 
+## Floating workspace sidebar and live summary — 17 December 2026
+
+The approved close-match sidebar uses one shared body in a floating 17rem
+desktop panel and the matching left Sheet. The shell keeps SSC Insight’s six
+palettes, dark mode, routes, account menu and reduced-motion behavior. The
+expanded desktop rail uses 36px rows, the collapsed rail uses 64px, and mobile
+rows use the 44px touch height. The panel retains its 12px viewport inset, 16px
+radius, single border and tinted elevation.
+
+`npm run verify:design` exercises the expanded, zero-data, collapsed, loading,
+unavailable and mobile states. It checks all six palettes in both modes,
+keyboard focus, no horizontal overflow, the live-summary query contract and
+the real mobile Sheet at 390px. The normal LiquidNav spring produced 55
+distinct path frames during navigation; forced reduced motion placed the
+selection in 2 frames. The mobile Sheet measured 272px wide with a 12px inset
+on every edge. The design-review build renders synthetic data only;
+authenticated workspace routes still redirect to sign-in without database and
+auth configuration.
+
 ## Ask study workspace — 16 December 2026
 
 The approved refinement gives the tracker-backed conversation more reading

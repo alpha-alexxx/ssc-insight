@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { guardedPush } from "@/lib/navigation-guard";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -7,12 +8,15 @@ import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Tooltip } from "@/components/tooltip";
-import { WorkspaceSidebarBody, VIEW_META } from "@/components/workspace-sidebar";
+import {
+  WorkspaceSidebarBody,
+  VIEW_META,
+  type SidebarSummaryState,
+} from "@/components/workspace-sidebar";
 import { Breadcrumb, type Crumb } from "@/components/breadcrumb";
 import { VIEW_HREF, type AppView } from "@/lib/routes";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
+import { workspaceSummaryQueryOptions } from "@/lib/queries/workspace-summary";
 import {
   JournalNavigationContext,
   type JournalNavigation,
@@ -49,6 +53,7 @@ export function AppFrame({
   userImage,
   onAddMock,
   onOpenSearch,
+  onShowHelp,
   searchSlot,
   children,
   defaultSidebarOpen = true,
@@ -62,6 +67,7 @@ export function AppFrame({
   onRouteIntent: (view: AppView) => void;
   onAddMock: () => void;
   onOpenSearch: () => void;
+  onShowHelp?: () => void;
   /**
    * The command palette's own search pill, rendered by the header because the
    * palette grows out of it. The header only places it; the palette owns it.
@@ -79,6 +85,11 @@ export function AppFrame({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [journal, setJournal] = useState<JournalNavigation | null>(null);
   const [focusOwner, setFocusOwner] = useState<AppView | null>(null);
+  const summaryQuery = useQuery(workspaceSummaryQueryOptions);
+  const summary: SidebarSummaryState = {
+    status: summaryQuery.data ? "ready" : summaryQuery.isPending ? "loading" : "unavailable",
+    data: summaryQuery.data ?? null,
+  };
   const focused = immersive && focusOwner === view;
   const setFocused = useCallback((next: boolean) => setFocusOwner(next ? view : null), [view]);
   const presentation = useMemo(
@@ -129,9 +140,9 @@ export function AppFrame({
         {/* Desktop sidebar */}
         <aside
           className={cn(
-            "fixed inset-y-0 left-0 z-30 hidden shrink-0 border-r border-sidebar-border transition-[width] duration-200",
-            !focused && "md:block",
-            expanded ? "w-48" : "w-11",
+            "fixed bottom-[var(--sidebar-inset)] left-[var(--sidebar-inset)] top-[var(--sidebar-inset)] z-30 hidden shrink-0 transition-[width] duration-200 motion-reduce:transition-none",
+            !focused && "lg:block",
+            expanded ? "w-[var(--sidebar-width-expanded)]" : "w-[var(--sidebar-width-collapsed)]",
           )}
         >
           <WorkspaceSidebarBody
@@ -142,23 +153,25 @@ export function AppFrame({
             userEmail={userEmail}
             userImage={userImage}
             expanded={expanded}
+            summary={summary}
             onAddMock={onAddMock}
             onGoTo={go}
+            onShowHelp={onShowHelp}
             onToggleSidebar={toggleExpanded}
           />
         </aside>
 
-        {/* Mobile sidebar — flush: a drawer that belongs to the page, not a card over it. */}
+        {/* Narrow layouts share the same floating panel inside a left sheet. */}
         <Sheet
           open={mobileOpen && !focused}
           onOpenChange={setMobileOpen}
           side="left"
           title="Navigation"
-          width={240}
+          width="17rem"
+          edgeInset={12}
           headerless
-          flush
-          className="bg-sidebar text-sidebar-foreground"
-          contentClassName="min-h-0 flex-1 overflow-y-auto overscroll-contain p-0 text-[13px] text-foreground"
+          className="rounded-none bg-transparent text-sidebar-foreground shadow-none"
+          contentClassName="min-h-0 flex-1 overflow-hidden overscroll-contain p-0 text-sm text-foreground"
         >
           <div className="h-full">
             <WorkspaceSidebarBody
@@ -169,11 +182,13 @@ export function AppFrame({
               userEmail={userEmail}
               userImage={userImage}
               expanded
+              summary={summary}
               onAddMock={() => {
                 setMobileOpen(false);
                 onAddMock();
               }}
               onGoTo={go}
+              onShowHelp={onShowHelp}
               onNavigate={() => setMobileOpen(false)}
               variant="mobile"
             />
@@ -182,8 +197,11 @@ export function AppFrame({
 
         <div
           className={cn(
-            "flex min-h-svh flex-col transition-[padding] duration-200",
-            !focused && (expanded ? "md:pl-48" : "md:pl-11"),
+            "flex min-h-svh flex-col transition-[padding] duration-200 motion-reduce:transition-none",
+            !focused &&
+              (expanded
+                ? "lg:pl-[calc(var(--sidebar-width-expanded)+var(--sidebar-inset)+var(--sidebar-gap))]"
+                : "lg:pl-[calc(var(--sidebar-width-collapsed)+var(--sidebar-inset)+var(--sidebar-gap))]"),
             immersive && "h-svh min-h-0",
           )}
         >
@@ -191,9 +209,7 @@ export function AppFrame({
             className={focused ? "hidden" : undefined}
             crumbs={crumbs}
             onOpenSearch={onOpenSearch}
-            onToggleSidebar={toggleExpanded}
             onOpenMobileNav={() => setMobileOpen(true)}
-            sidebarExpanded={expanded}
             searchSlot={searchSlot}
           />
           <main
@@ -227,25 +243,16 @@ export function AppHeader({
   className,
   crumbs,
   onOpenSearch,
-  onToggleSidebar,
   onOpenMobileNav,
-  sidebarExpanded,
   searchSlot,
 }: {
   className?: string;
   /** The workspace trail — root link then the page (`aria-current`). */
   crumbs: Crumb[];
   onOpenSearch: () => void;
-  onToggleSidebar: () => void;
   onOpenMobileNav: () => void;
-  sidebarExpanded: boolean;
   searchSlot?: ReactNode;
 }) {
-  // Render-conditioned on the viewport, not CSS-hidden: the phone nav trigger
-  // must not exist on desktop at all (no paint, no focus), and the hook's
-  // 768px breakpoint matches the sidebar's own md: geometry exactly.
-  const isMobile = useIsMobile();
-
   return (
     <header
       className={cn(
@@ -253,30 +260,17 @@ export function AppHeader({
         className,
       )}
     >
-      {/* Mobile: open the nav Sheet. Desktop: fold/unfold the sidebar rail. */}
-      {isMobile ? (
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onOpenMobileNav}
-          aria-label="Open navigation"
-          className="size-11"
-        >
-          <Icon name="panelLeft" size={16} />
-        </Button>
-      ) : (
-        <Tooltip content={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onToggleSidebar}
-            aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
-            className="size-8"
-          >
-            <Icon name="panelLeft" size={16} />
-          </Button>
-        </Tooltip>
-      )}
+      {/* Below lg the floating sidebar becomes a left Sheet. The desktop fold
+          control lives in the panel's own brand row. */}
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={onOpenMobileNav}
+        aria-label="Open navigation"
+        className="size-11 lg:hidden"
+      >
+        <Icon name="panelLeft" size={16} />
+      </Button>
 
       {/* Where you are, in the header row itself: trigger · trail · controls.
           `flex-1 min-w-0` is load-bearing: the trail must be able to shrink

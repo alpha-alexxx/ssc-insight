@@ -16,6 +16,7 @@ import {
   type PlanItemPatchInput,
 } from "@/lib/queries/plans";
 import { sortPlanItems, type PlanView } from "@/lib/plans/model";
+import { invalidateWorkspaceSummary } from "@/lib/queries/workspace-summary";
 
 /** Stable identity while the query is pending — see EMPTY_ATTEMPTS. */
 const EMPTY_PLANS: PlanView[] = [];
@@ -53,7 +54,10 @@ export function usePlansData() {
   const plans = query.data ?? EMPTY_PLANS;
 
   const refresh = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: planCollectionKeys.all });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: planCollectionKeys.all }),
+      invalidateWorkspaceSummary(queryClient),
+    ]);
   }, [queryClient]);
 
   const updateItemMut = useMutation({

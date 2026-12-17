@@ -301,12 +301,311 @@ try {
 
   await context.close();
 
+  const sidebarContext = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
+  const sidebarPage = await sidebarContext.newPage();
+  const sidebarErrors = [];
+  sidebarPage.on("pageerror", (error) => sidebarErrors.push(error.message));
+  await sidebarPage.goto(review, { waitUntil: "load" });
+  await sidebarPage.waitForSelector("[data-sidebar-live]");
+
+  const sidebarSamples = await sidebarPage.evaluate(() =>
+    [...document.querySelectorAll("[data-sidebar-sample]")].map((sample) => {
+      const body = sample.querySelector("[data-sidebar-body]");
+      const bodyStyle = getComputedStyle(body);
+      const firstNav = sample.querySelector('[data-liquid-nav="dashboard"]');
+      const countNodes = [...sample.querySelectorAll("[data-sidebar-count]")];
+      const usage = sample.querySelector("[data-sidebar-usage-card]");
+      const loadingUsage = sample.querySelector("[data-sidebar-usage-loading]");
+      return {
+        state: sample.getAttribute("data-sidebar-state"),
+        expanded: sample.getAttribute("data-sidebar-expanded") === "true",
+        variant: sample.getAttribute("data-sidebar-variant"),
+        bodyWidth: body.getBoundingClientRect().width,
+        bodyScrollWidth: body.scrollWidth,
+        bodyClientWidth: body.clientWidth,
+        radius: parseFloat(bodyStyle.borderTopLeftRadius),
+        borderWidth: parseFloat(bodyStyle.borderLeftWidth),
+        shadow: bodyStyle.boxShadow,
+        navHeight: firstNav?.getBoundingClientRect().height ?? 0,
+        counts: countNodes.map((node) => ({
+          value: Number(node.getAttribute("data-sidebar-count")),
+          label: node.getAttribute("aria-label"),
+        })),
+        usage: usage?.textContent?.replace(/\s+/g, " ").trim() ?? "",
+        hasLoadingUsage: Boolean(loadingUsage),
+        links: sample.querySelectorAll("a[href], button").length,
+        hasProgressRing: Boolean(sample.querySelector("svg[aria-label]")),
+      };
+    }),
+  );
+
+  assert.equal(sidebarSamples.length, 6, "six sidebar review states are rendered");
+  assert.ok(sidebarSamples.some((sample) => sample.state === "loading"));
+  assert.ok(sidebarSamples.some((sample) => sample.state === "unavailable"));
+  assert.ok(sidebarSamples.some((sample) => sample.expanded === false));
+  assert.ok(sidebarSamples.some((sample) => sample.variant === "mobile"));
+  for (const sample of sidebarSamples) {
+    assert.ok(
+      Math.abs(sample.bodyWidth - (sample.expanded ? 272 : 64)) <= 0.5,
+      `sidebar ${sample.expanded ? "expanded" : "collapsed"} width is tokenized`,
+    );
+    assert.equal(Math.round(sample.radius), 16, "the floating sidebar uses the 16px panel radius");
+    assert.ok(sample.borderWidth >= 1, "the sidebar keeps one hairline border");
+    assert.notEqual(sample.shadow, "none", "the sidebar keeps its tinted elevation");
+    assert.ok(
+      sample.bodyScrollWidth <= sample.bodyClientWidth + 1,
+      `sidebar ${sample.state} state has no horizontal overflow`,
+    );
+    assert.equal(
+      sample.navHeight,
+      sample.variant === "mobile" ? 44 : sample.expanded ? 36 : 40,
+      `${sample.variant} navigation rows keep their target height`,
+    );
+    assert.ok(sample.links > 0, "navigation remains usable in every summary state");
+  }
+
+  const zeroSidebar = sidebarSamples.find(
+    (sample) => sample.counts.length && sample.counts.every((count) => count.value === 0),
+  );
+  assert.ok(zeroSidebar, "the ready zero-data state renders real zeros");
+  assert.match(zeroSidebar.usage, /Study plan\s*0%\s*0 of 50 assignments/i);
+  assert.ok(zeroSidebar.counts.every((count) => count.label?.includes("0")));
+
+  const loadingSidebar = sidebarSamples.find((sample) => sample.state === "loading");
+  assert.deepEqual(loadingSidebar.counts, [], "loading omits counts instead of inventing zeroes");
+  assert.equal(loadingSidebar.hasLoadingUsage, true, "loading holds a fixed usage-card skeleton");
+
+  const unavailableSidebar = sidebarSamples.find((sample) => sample.state === "unavailable");
+  assert.deepEqual(unavailableSidebar.counts, [], "unavailable omits counts");
+  assert.equal(unavailableSidebar.usage, "", "unavailable omits the usage card");
+  assert.equal(unavailableSidebar.hasLoadingUsage, false, "unavailable is not a permanent spinner");
+  assert.ok(unavailableSidebar.links > 0, "navigation works when the summary request fails");
+
+  const collapsedSidebar = sidebarSamples.find((sample) => !sample.expanded);
+  assert.equal(
+    collapsedSidebar.hasProgressRing,
+    true,
+    "the collapsed rail keeps study-plan progress",
+  );
+
+  const live = sidebarPage.locator("[data-sidebar-live]");
+  const liveFrame = sidebarPage.locator("[data-sidebar-live-frame]");
+  const paletteColors = [];
+  for (const theme of ["graphite", "terracotta", "blue", "lime", "violet", "rose"]) {
+    for (const dark of [false, true]) {
+      await sidebarPage.locator("[data-sidebar-palette]").selectOption(theme);
+      const currentDark =
+        (await sidebarPage.locator("[data-sidebar-mode-toggle]").getAttribute("aria-pressed")) ===
+        "true";
+      if (currentDark !== dark) await sidebarPage.locator("[data-sidebar-mode-toggle]").click();
+      const snapshot = await liveFrame.evaluate((frame) => {
+        const body = frame.querySelector("[data-sidebar-body]");
+        const style = getComputedStyle(body);
+        return {
+          theme: frame.getAttribute("data-theme"),
+          dark: frame.classList.contains("dark"),
+          background: style.backgroundColor,
+          foreground: style.color,
+          rows: frame.querySelectorAll("[data-liquid-nav]").length,
+        };
+      });
+      assert.equal(snapshot.theme, theme);
+      assert.equal(snapshot.dark, dark);
+      assert.ok(snapshot.rows > 8, "the live sidebar renders every destination");
+      paletteColors.push(`${snapshot.background}|${snapshot.foreground}`);
+    }
+  }
+  assert.equal(
+    new Set(paletteColors).size,
+    12,
+    "all six palettes render distinct light and dark sidebar surfaces",
+  );
+
+  await sidebarPage.locator("[data-sidebar-palette]").selectOption("graphite");
+  if (
+    (await sidebarPage.locator("[data-sidebar-mode-toggle]").getAttribute("aria-pressed")) ===
+    "true"
+  ) {
+    await sidebarPage.locator("[data-sidebar-mode-toggle]").click();
+  }
+  await live.scrollIntoViewIfNeeded();
+  const shell = sidebarPage.locator("[data-sidebar-live-shell]");
+  assert.ok(Math.abs((await shell.boundingBox()).width - 272) <= 0.5);
+  await sidebarPage.locator("[data-sidebar-toggle]").click();
+  await sidebarPage.waitForTimeout(260);
+  assert.ok(Math.abs((await shell.boundingBox()).width - 64) <= 0.5);
+  await sidebarPage.locator("[data-sidebar-toggle]").click();
+  await sidebarPage.waitForTimeout(260);
+  assert.ok(Math.abs((await shell.boundingBox()).width - 272) <= 0.5);
+
+  const firstLink = shell.locator('[data-liquid-nav="dashboard"]');
+  await firstLink.focus();
+  await sidebarPage.keyboard.press("Tab");
+  await sidebarPage.keyboard.press("Shift+Tab");
+  const sidebarFocusStyle = await firstLink.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      outlineStyle: style.outlineStyle,
+      outlineWidth: parseFloat(style.outlineWidth),
+      shadow: style.boxShadow,
+    };
+  });
+  assert.notEqual(sidebarFocusStyle.outlineStyle, "none", "sidebar keyboard focus is visible");
+  assert.ok(sidebarFocusStyle.outlineWidth >= 2);
+  assert.notEqual(sidebarFocusStyle.shadow, "none");
+
+  await sidebarPage.evaluate(() => {
+    const path = document.querySelector("[data-sidebar-live-shell] [data-liquid-nav-root] path");
+    window.__liquidD = [path?.getAttribute("d") ?? ""];
+    const observer = new MutationObserver(() => {
+      window.__liquidD.push(path?.getAttribute("d") ?? "");
+    });
+    observer.observe(path, { attributes: true, attributeFilter: ["d"] });
+    window.__liquidObserver = observer;
+  });
+  for (let index = 0; index < 5; index += 1) {
+    await sidebarPage.locator("[data-sidebar-nav-next]").click();
+    await sidebarPage.waitForTimeout(25);
+  }
+  await sidebarPage.waitForTimeout(650);
+  const liquidMotion = await sidebarPage.evaluate(() => {
+    window.__liquidObserver.disconnect();
+    return {
+      frames: new Set(window.__liquidD).size,
+      active: document
+        .querySelector("[data-sidebar-live-shell] [data-liquid-nav-root]")
+        ?.getAttribute("data-liquid-active"),
+      journalChildren: document.querySelectorAll(
+        '[data-sidebar-live-shell] [data-liquid-nav^="journal-"]',
+      ).length,
+    };
+  });
+  assert.ok(liquidMotion.frames > 4, "the liquid drop glides through the spring frames");
+  assert.equal(liquidMotion.active, "tasks");
+
+  await sidebarPage.locator("[data-sidebar-nav-next]").click();
+  await sidebarPage.waitForTimeout(350);
+  assert.equal(
+    await sidebarPage
+      .locator("[data-sidebar-live-shell] [data-liquid-nav-root]")
+      .getAttribute("data-liquid-active"),
+    "history",
+  );
+
+  await sidebarPage.locator("[data-sidebar-nav-next]").click();
+  await sidebarPage.waitForTimeout(120);
+  for (let index = 0; index < 10; index += 1) {
+    const active = await sidebarPage
+      .locator("[data-sidebar-live-shell] [data-liquid-nav-root]")
+      .getAttribute("data-liquid-active");
+    if (active?.startsWith("journal")) break;
+    await sidebarPage.locator("[data-sidebar-nav-next]").click();
+    await sidebarPage.waitForTimeout(500);
+  }
+  await sidebarPage.waitForTimeout(400);
+  assert.ok(
+    (await sidebarPage
+      .locator('[data-sidebar-live-shell] [data-liquid-nav^="journal-"]')
+      .count()) >= 5,
+    "the expanded Journal row exposes its nested sections",
+  );
+  await sidebarPage
+    .locator('[data-sidebar-live-shell] button[aria-label="Collapse Journal"]')
+    .click();
+  assert.equal(
+    await sidebarPage.locator('[data-sidebar-live-shell] [data-liquid-nav^="journal-"]').count(),
+    0,
+  );
+
+  await sidebarContext.close();
+
+  const reducedSidebarContext = await browser.newContext({
+    viewport: { width: 1440, height: 1100 },
+    reducedMotion: "reduce",
+  });
+  const reducedSidebarPage = await reducedSidebarContext.newPage();
+  await reducedSidebarPage.goto(review, { waitUntil: "load" });
+  await reducedSidebarPage.waitForSelector("[data-sidebar-live]");
+  await reducedSidebarPage.evaluate(() => {
+    const path = document.querySelector("[data-sidebar-live-shell] [data-liquid-nav-root] path");
+    window.__reducedD = [path?.getAttribute("d") ?? ""];
+    const observer = new MutationObserver(() => {
+      window.__reducedD.push(path?.getAttribute("d") ?? "");
+    });
+    observer.observe(path, { attributes: true, attributeFilter: ["d"] });
+    window.__reducedObserver = observer;
+  });
+  await reducedSidebarPage.locator("[data-sidebar-nav-next]").click();
+  await reducedSidebarPage.waitForTimeout(320);
+  const reducedMotion = await reducedSidebarPage.evaluate(() => {
+    window.__reducedObserver.disconnect();
+    return {
+      frames: new Set(window.__reducedD).size,
+      active: document
+        .querySelector("[data-sidebar-live-shell] [data-liquid-nav-root]")
+        ?.getAttribute("data-liquid-active"),
+    };
+  });
+  assert.equal(reducedMotion.active, "ask");
+  assert.ok(reducedMotion.frames <= 2, "reduced motion places the LiquidNav selection instantly");
+  await reducedSidebarContext.close();
+
+  const mobileSidebarContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const mobileSidebarPage = await mobileSidebarContext.newPage();
+  const mobileErrors = [];
+  mobileSidebarPage.on("pageerror", (error) => mobileErrors.push(error.message));
+  await mobileSidebarPage.goto(review, { waitUntil: "load" });
+  await mobileSidebarPage.locator("[data-sidebar-open-sheet]").click();
+  const sheet = mobileSidebarPage.getByRole("dialog", { name: "Navigation" });
+  await sheet.waitFor();
+  await mobileSidebarPage.waitForTimeout(650);
+  const sheetAudit = await sheet.evaluate((dialog) => {
+    const panel = dialog.querySelector("[data-modal-panel]");
+    const body = panel.querySelector("[data-sidebar-body]");
+    const nav = body.querySelector('[data-liquid-nav="dashboard"]');
+    const box = panel.getBoundingClientRect();
+    const viewport = { width: innerWidth, height: innerHeight };
+    return {
+      box: { left: box.left, top: box.top, right: box.right, bottom: box.bottom, width: box.width },
+      viewport,
+      rows: body.querySelectorAll("[data-liquid-nav]").length,
+      navHeight: nav.getBoundingClientRect().height,
+      bodyRadius: parseFloat(getComputedStyle(body).borderTopLeftRadius),
+      documentWidth: document.documentElement.scrollWidth,
+      closeButton: Boolean(dialog.querySelector('button[aria-label="Close"]')),
+    };
+  });
+  assert.ok(Math.abs(sheetAudit.box.left - 12) <= 0.5, "mobile sheet keeps the 12px left inset");
+  assert.ok(Math.abs(sheetAudit.box.top - 12) <= 0.5, "mobile sheet keeps the 12px top inset");
+  assert.ok(Math.abs(sheetAudit.box.width - 272) <= 0.5, "mobile sheet mirrors the 17rem panel");
+  assert.equal(sheetAudit.navHeight, 44, "mobile sidebar rows use the 44px touch height");
+  assert.equal(Math.round(sheetAudit.bodyRadius), 16);
+  assert.ok(sheetAudit.rows > 8);
+  assert.equal(sheetAudit.closeButton, true);
+  assert.ok(
+    sheetAudit.documentWidth <= sheetAudit.viewport.width,
+    "the mobile sheet has no horizontal overflow",
+  );
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await sheet.waitFor({ state: "detached" });
+  await mobileSidebarContext.close();
+
+  assert.deepEqual(sidebarErrors, [], `sidebar page errors: ${sidebarErrors.join("; ")}`);
+  assert.deepEqual(mobileErrors, [], `mobile sidebar errors: ${mobileErrors.join("; ")}`);
+
   assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
   console.log(
     JSON.stringify(
       {
         ok: true,
         samples,
+        sidebar: {
+          states: sidebarSamples.length,
+          palettes: 12,
+          liquidFrames: liquidMotion.frames,
+          reducedFrames: reducedMotion.frames,
+          mobile: sheetAudit.box,
+        },
         widths: [320, 390, 768, 1440],
         screenshots: ["desktop.png", "phone.png", "viewer-guides.png"],
       },

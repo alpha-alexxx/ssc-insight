@@ -146,3 +146,14 @@
 - [x] Refine Button, Field/Input/Textarea, Badge, Alert, Dialog, and Table in place toward shadcn-style composition without changing their animation or interaction logic.
 - [x] Apply tokenized spacing to nested primitive layouts and verify the generated Tailwind utilities.
 - [x] Run typecheck, lint, formatting, spacing/button contract tests, browser smoke checks, and a production build.
+
+## Complete tokenization, sidebar and main integration
+
+- [x] Recover the spacing foundation, authentication, and Dashboard slices onto the latest `origin/main` without dropping newer visual contracts.
+- [x] Redesign the floating sidebar with live counts, plan progress, Storage usage, quiet LiquidNav selection, and the shared mobile Sheet.
+- [x] Add the private `GET /api/workspace/sidebar-summary` service, query policy, tests, and direct-write invalidations.
+- [x] Extend the design-review harness with six sidebar states, all palettes/modes, LiquidNav motion, reduced motion, keyboard focus, and the real mobile Sheet.
+- [/] Validate the integration branch and fast-forward/push `main`, remove `ui/tokenizaion`, and drop the recovery stash.
+- [ ] Complete the remaining spacing migration across shared components, workspace routes, public screens, CSS modules, and all UI states.
+- [ ] Restore and extend `scripts/check-ui-tokens.ts`, add the spacing gate to the normal suite, and document exclusions.
+- [ ] Run final typecheck, lint, formatting, focused contracts, full tests, design verification, and production build.

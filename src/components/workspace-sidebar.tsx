@@ -23,6 +23,8 @@ import { Icon, PlainIcon } from "@/components/icon";
 import { useIconDrive } from "./icon-drive";
 import { LiquidNav } from "@/components/liquid-nav";
 import { Tooltip } from "@/components/tooltip";
+import { ProgressRing } from "@/components/progress-ring";
+import { Skeleton } from "@/components/skeleton";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { useInteractionReducedMotion } from "./ui-interaction-motion";
 import { authClient } from "@/lib/auth/client";
@@ -37,14 +39,15 @@ import {
 } from "@/lib/queries/exams";
 import { VIEW_HREF, type AppView } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import type { SidebarSummary } from "@/lib/workspace/sidebar-summary-types";
 import { JournalNavigationRow } from "./journal-navigation";
 import type { JournalNavigation } from "./workspace-presentation";
 
 /**
  * Workspace sidebar — the panel itself.
  *
- * Desktop: an <aside> that folds between expanded (15rem) and the icon rail
- * (3.5rem); the state persists in the `sidebar_state` cookie so the server
+ * Desktop: a floating <aside> that folds between expanded (17rem) and the icon rail
+ * (4rem); the state persists in the `sidebar_state` cookie so the server
  * layout renders the right first paint.
  * Mobile: hosted inside the header's navigation Sheet.
  */
@@ -82,6 +85,11 @@ export const AI_COACH_ITEM = {
   href: VIEW_HREF.ask,
 } as const;
 
+export const PRIMARY_ITEMS = [
+  { view: "dashboard", label: "Dashboard", href: VIEW_HREF.dashboard },
+  AI_COACH_ITEM,
+] as const;
+
 export const NAV_GROUPS: {
   label: string;
   items: {
@@ -100,7 +108,6 @@ export const NAV_GROUPS: {
   {
     label: "Study planner",
     items: [
-      { view: "dashboard", label: "Dashboard", href: VIEW_HREF.dashboard },
       { view: "calendar", label: "Study calendar", href: VIEW_HREF.calendar },
       {
         view: "plans",
@@ -136,7 +143,15 @@ export const NAV_GROUPS: {
   },
 ];
 
-const FOOTER_UTILITIES = ["settings"] as const;
+export type SidebarSummaryState = {
+  status: "loading" | "ready" | "unavailable";
+  data: SidebarSummary | null;
+};
+
+const EMPTY_SUMMARY_STATE: SidebarSummaryState = {
+  status: "unavailable",
+  data: null,
+};
 
 function resolveHref(href: string | (() => string)): string {
   return typeof href === "function" ? href() : href;
@@ -146,29 +161,102 @@ function resolveHref(href: string | (() => string)): string {
 /*  Navigation item                                                    */
 /* ------------------------------------------------------------------ */
 
+type NavItemView = {
+  view: AppView;
+  label: string;
+  href: string;
+  subtle?: boolean;
+};
+
+function itemCount(
+  view: AppView,
+  summary: SidebarSummaryState,
+): { value: number; label: string; danger?: boolean } | null {
+  if (summary.status !== "ready" || !summary.data) return null;
+  if (view === "history") {
+    return {
+      value: summary.data.attempts,
+      label: `${summary.data.attempts} saved ${summary.data.attempts === 1 ? "mock" : "mocks"}`,
+    };
+  }
+  if (view === "tasks") {
+    return {
+      value: summary.data.openTasks,
+      danger: summary.data.overdueTasks > 0,
+      label: `${summary.data.openTasks} open ${summary.data.openTasks === 1 ? "task" : "tasks"}${
+        summary.data.overdueTasks ? `, ${summary.data.overdueTasks} overdue` : ""
+      }`,
+    };
+  }
+  if (view === "plans") {
+    return {
+      value: summary.data.schedules,
+      label: `${summary.data.schedules} custom ${summary.data.schedules === 1 ? "schedule" : "schedules"}`,
+    };
+  }
+  return null;
+}
+
+function itemTooltip(item: NavItemView, summary: SidebarSummaryState) {
+  const count = itemCount(item.view, summary);
+  return count ? `${item.label} · ${count.label}` : item.label;
+}
+
+function ItemMeta({ item, summary }: { item: NavItemView; summary: SidebarSummaryState }) {
+  const isTodayPlan = item.view === "plan";
+  const count = itemCount(item.view, summary);
+  const loading =
+    summary.status === "loading" &&
+    (item.view === "history" || item.view === "tasks" || item.view === "plans");
+
+  if (loading)
+    return (
+      <span role="status" aria-label="Loading count" className="ml-auto flex shrink-0">
+        <Skeleton width={20} height={8} className="rounded-full" />
+      </span>
+    );
+  if (isTodayPlan) {
+    return (
+      <span className="shrink-0 rounded-full bg-primary/10 px-grouped py-attached text-xs font-semibold text-primary ring-1 ring-primary/15">
+        Today
+      </span>
+    );
+  }
+  if (count) {
+    return (
+      <span
+        aria-label={count.label}
+        data-sidebar-count={count.value}
+        data-sidebar-count-label={count.label}
+        className={cn(
+          "shrink-0 text-xs font-medium tabular-nums",
+          count.danger ? "text-destructive" : "text-muted-foreground",
+        )}
+      >
+        {count.value}
+      </span>
+    );
+  }
+  return null;
+}
+
 function NavItem({
   item,
   active,
   expanded,
   variant,
+  summary,
   onNavigate,
 }: {
-  item: { view: AppView; label: string; href: string; subtle?: boolean };
+  item: NavItemView;
   active: boolean;
   expanded: boolean;
   variant: "desktop" | "mobile";
+  summary: SidebarSummaryState;
   onNavigate: () => void;
 }) {
-  const isTodayPlan = item.view === "plan";
-  /* Demoted child row (expanded only): no icon, indented so its label sits
-     exactly under the parent row's label (px-2 + 14px icon + gap-2), one
-     step smaller and quieter. The folded rail ignores `subtle` — icon buttons
-     have no indent to express. */
-  const isSubtleRow = expanded === true && item.subtle === true;
-
-  // The row owns the gesture: hovering or tapping anywhere in it plays the
-  // animated icon inside.
   const { triggers, Scope } = useIconDrive();
+  const isSubtleRow = expanded === true && item.subtle === true;
   const onLinkClick = () => {
     triggers.onClick?.();
     onNavigate();
@@ -184,17 +272,16 @@ function NavItem({
         onClick={onLinkClick}
         data-liquid-nav={item.view}
         className={cn(
-          "group relative flex items-center rounded-lg outline-none transition-[color,background-color] duration-200 focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
+          "focus-ring group relative flex items-center rounded-[var(--radius-control)] transition-[color,background-color] duration-200 motion-reduce:transition-none",
           isSubtleRow
-            ? "h-7 w-full justify-start pl-[32px] pr-2 text-xs"
+            ? "h-8 w-full justify-start pl-9 pr-grouped text-xs"
             : variant === "mobile"
-              ? "h-11 w-full justify-start gap-2 px-2 text-[13px]"
+              ? "h-11 w-full justify-start gap-related px-grouped text-sm"
               : expanded
-                ? "h-8 w-full justify-start gap-2 px-2 text-[12px]"
-                : "mx-auto size-8 justify-center px-0",
-          // Active background is painted and animated by LiquidNav behind the list.
+                ? "h-9 w-full justify-start gap-related px-grouped text-sm"
+                : "mx-auto size-10 justify-center px-0",
           active
-            ? "font-semibold text-primary-foreground"
+            ? "font-semibold text-foreground"
             : isSubtleRow
               ? "font-normal text-muted-foreground hover:bg-accent/60 hover:text-foreground"
               : "font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground",
@@ -204,28 +291,17 @@ function NavItem({
           <span
             className={cn(
               "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
-              !active && "text-muted-foreground group-hover:text-foreground",
+              active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground",
             )}
           >
-            <PlainIcon name={VIEW_META[item.view].icon} size={14} tone="current" />
+            <PlainIcon name={VIEW_META[item.view].icon} size={16} tone="current" />
           </span>
         )}
 
         {expanded && (
           <>
             <span className="min-w-0 flex-1 truncate">{item.label}</span>
-            {isTodayPlan && (
-              <span
-                className={cn(
-                  "shrink-0 rounded px-1 py-px text-xs font-semibold tracking-tight transition-colors duration-200",
-                  active
-                    ? "bg-primary-foreground/20 text-primary-foreground"
-                    : " bg-primary/10 text-primary ring-1 ring-primary/20 group-hover:bg-primary/15",
-                )}
-              >
-                Today
-              </span>
-            )}
+            <ItemMeta item={item} summary={summary} />
           </>
         )}
       </Link>
@@ -235,79 +311,58 @@ function NavItem({
   if (expanded) return link;
 
   return (
-    <Tooltip content={item.label} side="right">
+    <Tooltip content={itemTooltip(item, summary)} side="right">
       <span className="flex w-full justify-center">{link}</span>
     </Tooltip>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Pinned AI Coach                                                    */
-/* ------------------------------------------------------------------ */
-
-/**
- * AI Coach is one destination, pinned above the planner/results/system groups
- * rather than buried in one of them. It keeps the same link grammar and the
- * same liquid-drop measurement as every other row; only its resting surface
- * is tinted, mirroring the Log-a-mock CTA so it reads as an entry point and
- * never collides with the active drop.
- */
-function CoachRow({
+function AddMockRow({
   active,
   expanded,
   variant,
-  onNavigate,
+  onAddMock,
 }: {
   active: boolean;
   expanded: boolean;
   variant: "desktop" | "mobile";
-  onNavigate: () => void;
+  onAddMock: () => void;
 }) {
-  // Same grammar as every other row: the row owns the gesture.
   const { triggers, Scope } = useIconDrive();
-  const onLinkClick = () => {
-    triggers.onClick?.();
-    onNavigate();
-  };
-
-  const link = (
+  const button = (
     <Scope>
-      <Link
+      <button
         {...triggers}
-        href={AI_COACH_ITEM.href}
+        type="button"
+        onClick={() => {
+          triggers.onClick?.();
+          onAddMock();
+        }}
         aria-current={active ? "page" : undefined}
-        onClick={onLinkClick}
-        data-liquid-nav={AI_COACH_ITEM.view}
+        data-liquid-nav="add"
         className={cn(
-          "group relative flex items-center rounded-lg border outline-none transition-[color,background-color,border-color] duration-200 focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none",
+          "focus-ring group relative flex items-center rounded-[var(--radius-control)] font-semibold transition-[color,background-color] duration-200 motion-reduce:transition-none",
           variant === "mobile"
-            ? "h-11 w-full justify-start gap-2 px-2 text-[13px]"
+            ? "h-11 w-full justify-start gap-related px-grouped text-sm"
             : expanded
-              ? "h-8 w-full justify-start gap-2 px-2 text-[12px]"
-              : "mx-auto size-8 justify-center px-0",
-          active
-            ? "border-transparent bg-transparent font-semibold text-primary-foreground"
-            : "border-primary/25 bg-primary/6 font-semibold text-primary hover:border-primary/40 hover:bg-primary/12",
+              ? "h-9 w-full justify-start gap-related px-grouped text-sm"
+              : "mx-auto size-10 justify-center px-0",
+          active ? "text-foreground" : "bg-primary/8 text-primary hover:bg-primary/12",
         )}
       >
-        <span
-          className={cn(
-            "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
-            !active && "text-primary",
-          )}
-        >
-          <PlainIcon name={VIEW_META.ask.icon} size={14} tone="current" />
+        <span className="flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105">
+          <Icon name="plus" size={16} tone="primary" />
         </span>
-        {expanded && <span className="min-w-0 flex-1 truncate">{AI_COACH_ITEM.label}</span>}
-      </Link>
+        {expanded && <span className="min-w-0 flex-1 truncate text-left">Log a mock</span>}
+      </button>
     </Scope>
   );
 
-  if (expanded) return link;
+  if (expanded) return button;
 
   return (
-    <Tooltip content={AI_COACH_ITEM.label} side="right">
-      <span className="flex w-full justify-center">{link}</span>
+    <Tooltip content="Log a mock" side="right">
+      <span className="flex w-full justify-center">{button}</span>
     </Tooltip>
   );
 }
@@ -322,31 +377,124 @@ function CoachRow({
  * follows the tier switch immediately; switching itself stays in the account
  * menu. Folded, the rail shows just the glyph with the name in a tooltip.
  */
-function ActiveExamLine({ expanded }: { expanded: boolean }) {
+function StudyScopeBlock({ expanded }: { expanded: boolean }) {
   const scope = useExamScope();
-  const entries = scope.exams ? switcherEntries(scope.exams) : [];
-  const activeKey = scope.exams ? `${scope.exams.activeExamId}:${scope.exams.activeTierId}` : "";
-  const active = entries.find((entry) => entry.key === activeKey);
-  const label = active?.label ?? "No exam selected";
+  const label = scope.exams
+    ? scope.examLabel(scope.activeExamId, scope.activeTierId)
+    : "No exam selected";
+
   if (!expanded) {
     return (
-      <Tooltip content={label} side="right">
+      <Tooltip content={`Study scope · ${label}`} side="right">
         <span
-          aria-label={`Active exam: ${label}`}
-          className="grid size-8 place-items-center rounded-lg text-muted-foreground"
+          aria-label={`Study scope: ${label}`}
+          className="mx-auto grid size-10 place-items-center rounded-[var(--radius-control)] text-muted-foreground"
         >
-          <PlainIcon name="target" size={13} tone="current" />
+          <PlainIcon name="target" size={16} tone="primary" />
         </span>
       </Tooltip>
     );
   }
+
   return (
     <div
-      aria-label={`Active exam: ${label}`}
-      className="flex min-w-0 items-center gap-1.5 px-1 py-0.5 text-xs text-muted-foreground"
+      aria-label={`Study scope: ${label}`}
+      data-sidebar-study-scope=""
+      className="rounded-[var(--radius-panel)] border border-sidebar-border/70 bg-background/55 px-grouped py-grouped"
     >
-      <PlainIcon name="target" size={12} tone="primary" className="shrink-0" />
-      <span className="min-w-0 truncate">{label}</span>
+      <p className="text-xs font-medium text-muted-foreground">Study scope</p>
+      <div className="mt-related flex min-w-0 items-center gap-related">
+        <PlainIcon name="target" size={16} tone="primary" className="shrink-0" />
+        <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{label}</span>
+        <span className="inline-flex shrink-0 items-center gap-attached rounded-full bg-success/10 px-related py-attached text-xs font-medium text-success">
+          <span aria-hidden="true" className="size-1 rounded-full bg-success" />
+          Active
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function StudyPlanCard({
+  expanded,
+  view,
+  summary,
+  meter,
+}: {
+  expanded: boolean;
+  view: AppView;
+  summary: SidebarSummaryState;
+  meter?: (node: HTMLDivElement | null) => void;
+}) {
+  if (view === "storage") {
+    return (
+      <div
+        ref={meter}
+        data-sidebar-usage-slot="storage"
+        className={expanded ? "w-full" : "mx-auto w-10"}
+      />
+    );
+  }
+
+  if (summary.status === "unavailable" || !summary.data) {
+    if (summary.status === "loading") {
+      if (!expanded) return <Skeleton shape="circle" width={28} className="mx-auto" />;
+      return (
+        <div
+          aria-busy="true"
+          aria-label="Loading study-plan progress"
+          data-sidebar-usage-loading=""
+          className="rounded-[var(--radius-panel)] border border-sidebar-border/70 bg-background/70 px-grouped py-grouped"
+        >
+          <div className="flex items-center justify-between gap-related">
+            <Skeleton width={72} height={12} />
+            <Skeleton width={28} height={12} />
+          </div>
+          <Skeleton className="mt-grouped" height={4} />
+          <Skeleton className="mt-related" width={104} height={10} />
+        </div>
+      );
+    }
+    return null;
+  }
+
+  const { completedAssignments, totalAssignments, completionPct } = summary.data.plan;
+  const label = `Study plan ${completionPct}% complete, ${completedAssignments} of ${totalAssignments} assignments`;
+
+  if (!expanded) {
+    return (
+      <Tooltip content={`Study plan · ${completionPct}% complete`} side="right">
+        <span className="mx-auto grid size-10 place-items-center">
+          <ProgressRing
+            progress={completionPct / 100}
+            size={28}
+            color="var(--primary)"
+            label={label}
+          />
+        </span>
+      </Tooltip>
+    );
+  }
+
+  return (
+    <div
+      aria-label={label}
+      data-sidebar-usage-card="plan"
+      className="rounded-[var(--radius-panel)] border border-sidebar-border/70 bg-background/80 px-grouped py-grouped"
+    >
+      <div className="flex items-baseline justify-between gap-related">
+        <span className="text-xs font-medium text-muted-foreground">Study plan</span>
+        <span className="text-sm font-semibold tabular-nums text-foreground">{completionPct}%</span>
+      </div>
+      <div className="mt-related h-1 overflow-hidden rounded-full bg-muted">
+        <span
+          className="block h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
+          style={{ width: `${completionPct}%` }}
+        />
+      </div>
+      <p className="mt-related text-xs tabular-nums text-muted-foreground">
+        {completedAssignments} of {totalAssignments} assignments
+      </p>
     </div>
   );
 }
@@ -410,8 +558,10 @@ export function SidebarUserMenu({
       type="button"
       aria-label="Account and exam scope menu"
       className={cn(
-        "group flex items-center rounded-lg border border-transparent text-left transition-all duration-150 hover:border-sidebar-border/80 hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-        expanded ? "w-full justify-start gap-2 p-1" : "mx-auto size-8 justify-center p-0",
+        "focus-ring group flex items-center rounded-[var(--radius-panel)] border border-sidebar-border/70 bg-background/65 text-left transition-[background-color,border-color] duration-200 hover:border-sidebar-border hover:bg-accent/70 motion-reduce:transition-none",
+        expanded
+          ? "w-full justify-start gap-related px-grouped py-related"
+          : "mx-auto size-11 justify-center p-0",
       )}
     >
       <Avatar
@@ -424,14 +574,14 @@ export function SidebarUserMenu({
       {expanded && (
         <>
           <span className="grid min-w-0 flex-1">
-            <span className="truncate text-[12px] font-semibold leading-tight text-foreground">
+            <span className="truncate text-sm font-semibold leading-tight text-foreground">
               {displayName}
             </span>
-            <span className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">
+            <span className="mt-attached truncate text-xs leading-tight text-muted-foreground">
               {displayEmail}
             </span>
           </span>
-          <span className="shrink-0 pr-0.5 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100">
+          <span className="shrink-0 text-muted-foreground opacity-70 transition-opacity group-hover:opacity-100">
             <Icon name="chevronsUpDown" size={14} animated={false} active={!reduced && menuOpen} />
           </span>
         </>
@@ -517,26 +667,26 @@ export function SidebarUserMenu({
           </DialogHeader>
           <DialogBody>
             <div className="overflow-hidden rounded-xl border border-sidebar-border/80 bg-accent/40 shadow-2xs">
-              <div className="flex items-center gap-2.5 p-2.5">
+              <div className="flex items-center gap-grouped p-grouped">
                 <Avatar name={displayName} src={imageUrl || undefined} size="sm" status="online" />
 
                 <div className="grid min-w-0 flex-1 text-left">
-                  <span className="truncate text-[12px] font-semibold leading-tight text-foreground">
+                  <span className="truncate text-xs font-semibold leading-tight text-foreground">
                     {displayName}
                   </span>
-                  <span className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">
+                  <span className="mt-attached truncate text-xs leading-tight text-muted-foreground">
                     {displayEmail}
                   </span>
                 </div>
 
-                <span className="shrink-0 rounded-md bg-primary/15 px-1.5 py-0.5 text-xs font-semibold tracking-tight text-primary">
+                <span className="shrink-0 rounded-md bg-primary/15 px-related py-attached text-xs font-semibold tracking-tight text-primary">
                   Synced
                 </span>
               </div>
 
               <div className="h-px w-full bg-sidebar-border/70" aria-hidden="true" />
 
-              <div className="flex items-center gap-2 bg-background/50 px-2.5 py-2 text-xs text-muted-foreground">
+              <div className="flex items-center gap-related bg-background/50 px-grouped py-related text-xs text-muted-foreground">
                 <PlainIcon name="layers" size={14} tone="primary" />
                 <span className="truncate">
                   Your study plan, mock history, and tasks stay saved.
@@ -550,7 +700,12 @@ export function SidebarUserMenu({
                 Cancel
               </Button>
             </DialogClose>
-            <Button variant="destructive" onClick={signOut} disabled={signingOut} className="gap-2">
+            <Button
+              variant="destructive"
+              onClick={signOut}
+              disabled={signingOut}
+              className="gap-related"
+            >
               <PlainIcon name="logout" size={14} tone="current" />
               <span>{signingOut ? "Signing out…" : "Log out"}</span>
             </Button>
@@ -587,16 +742,26 @@ export interface WorkspaceSidebarProps {
   userEmail: string;
   userImage: string;
   expanded: boolean;
+  summary?: SidebarSummaryState;
   onAddMock: () => void;
   onGoTo: (next: "settings") => void;
+  onShowHelp?: () => void;
   onNavigate?: () => void;
   /** Desktop only: fold or expand the sidebar rail. */
   onToggleSidebar?: () => void;
-  /** Which surface hosts the body: the fixed desktop rail or the phone Sheet. */
+  /** Which surface hosts the body: the floating desktop panel or the mobile Sheet. */
   variant?: "desktop" | "mobile";
 }
 
-/** The sidebar body — shared by the desktop aside and the mobile sheet. */
+function BrandMark() {
+  return (
+    <span className="grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] bg-primary text-primary-foreground shadow-2xs">
+      <PlainIcon name="book" size={16} tone="current" />
+    </span>
+  );
+}
+
+/** The sidebar body — shared by the desktop panel and the mobile Sheet. */
 export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
   const {
     view,
@@ -604,16 +769,16 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
     userEmail,
     userImage,
     expanded,
+    summary = EMPTY_SUMMARY_STATE,
     onAddMock,
     onGoTo,
+    onShowHelp,
     onNavigate = () => undefined,
     variant = "desktop",
   } = props;
 
-  // Subscribes to route transitions so dynamic hrefs (e.g., today's plan in IST) stay fresh.
   usePathname();
 
-  const isAddActive = view === "add";
   const inJournal = view === "journal";
   const [disclosure, setDisclosure] = useState({ inJournal, open: inJournal });
   if (disclosure.inJournal !== inJournal) setDisclosure({ inJournal, open: inJournal });
@@ -622,83 +787,123 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
     inJournal && journalOpen
       ? "journal-" + (props.journalNavigation?.selection.view ?? "overview")
       : view;
+  const utilities = [
+    ...(onShowHelp
+      ? [{ key: "shortcuts", label: "Shortcuts", icon: "help" as const, onSelect: onShowHelp }]
+      : []),
+    {
+      key: "settings",
+      label: "Settings",
+      icon: "settings" as const,
+      onSelect: () => onGoTo("settings"),
+    },
+  ];
 
   return (
-    <div className="tonal-sidebar flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground select-none">
-      {/* ── Brand Header ── */}
+    <div
+      data-sidebar-body={variant}
+      className="flex h-full min-h-0 flex-col overflow-hidden rounded-[var(--radius-2xl)] border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-[var(--elev-pop)] select-none"
+    >
       <div
         className={cn(
-          "group/brand relative flex h-11 shrink-0 items-center border-b border-sidebar-border/80",
-          expanded ? "justify-between gap-2 px-2.5" : "justify-center px-0",
-          // Keep the wordmark clear of the mobile Sheet's floating close button.
-          expanded && variant === "mobile" && "pr-11",
+          "flex h-14 shrink-0 items-center",
+          expanded ? "justify-between gap-related px-grouped" : "justify-center px-0",
+          expanded && variant === "mobile" && "pr-12",
         )}
       >
-        <Link
-          href="/dashboard"
-          aria-label="SSC Insight dashboard"
-          onClick={onNavigate}
-          className={cn(
-            "group/logo flex min-w-0 items-center gap-2 rounded-lg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-            expanded ? "flex-1" : "justify-center",
-          )}
-        >
-          <span className="relative grid size-7 shrink-0 place-items-center rounded-lg border border-sidebar-border bg-background shadow-2xs ring-1 ring-primary/10 transition-transform duration-150 group-hover/logo:scale-[1.03]">
-            <PlainIcon name="book" size={14} tone="primary" />
-          </span>
-
-          {expanded && (
-            <span className="grid min-w-0 flex-1 text-left">
-              <span className="truncate font-serif text-[0.9375rem] font-semibold leading-none tracking-[-0.035em] text-foreground">
+        {expanded ? (
+          <>
+            <Link
+              href="/dashboard"
+              aria-label="SSC Insight dashboard"
+              onClick={onNavigate}
+              className="focus-ring group/logo flex min-w-0 flex-1 items-center gap-related rounded-[var(--radius-control)]"
+            >
+              <BrandMark />
+              <span className="min-w-0 truncate font-serif text-base font-semibold leading-none tracking-[-0.035em] text-foreground">
                 ssc<span className="text-primary">insight.</span>
               </span>
-              <span className="mt-0.5 truncate text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">
-                Mock workspace
-              </span>
-            </span>
-          )}
-        </Link>
+            </Link>
+            {variant === "desktop" && props.onToggleSidebar && (
+              <Tooltip content="Collapse sidebar">
+                <button
+                  type="button"
+                  onClick={props.onToggleSidebar}
+                  aria-label="Collapse sidebar"
+                  className="focus-ring grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground motion-reduce:transition-none"
+                >
+                  <PlainIcon name="panelLeft" size={16} tone="current" />
+                </button>
+              </Tooltip>
+            )}
+          </>
+        ) : props.onToggleSidebar ? (
+          <Tooltip content="Expand sidebar">
+            <button
+              type="button"
+              onClick={props.onToggleSidebar}
+              aria-label="Expand sidebar"
+              className="focus-ring grid size-10 place-items-center rounded-[var(--radius-panel)] transition-transform hover:scale-[1.03] motion-reduce:transform-none"
+            >
+              <BrandMark />
+            </button>
+          </Tooltip>
+        ) : (
+          <Link href="/dashboard" aria-label="SSC Insight dashboard" onClick={onNavigate}>
+            <BrandMark />
+          </Link>
+        )}
       </div>
 
-      {/* ── Primary Navigation ── */}
       <ScrollArea className="min-h-0 flex-1">
-        <nav aria-label="Workspace" className="pb-2 pt-2">
+        <nav aria-label="Workspace" className="pb-region pt-grouped">
           <LiquidNav
             active={activeRow}
-            className={expanded ? "px-2" : "px-1"}
-            contentClassName={expanded ? "space-y-3" : "space-y-2"}
+            color="var(--accent)"
+            className={expanded ? "px-grouped" : "px-related"}
+            contentClassName={expanded ? "space-y-region" : "space-y-related"}
           >
-            {/* AI Coach is a destination of its own, pinned above the groups. */}
-            <ul>
+            <ul className="space-y-attached">
+              {PRIMARY_ITEMS.map((item) => (
+                <li key={item.view}>
+                  <NavItem
+                    item={{ ...item, href: resolveHref(item.href) }}
+                    active={view === item.view}
+                    expanded={expanded}
+                    variant={variant}
+                    summary={summary}
+                    onNavigate={onNavigate}
+                  />
+                </li>
+              ))}
               <li>
-                <CoachRow
-                  active={view === AI_COACH_ITEM.view}
+                <AddMockRow
+                  active={view === "add"}
                   expanded={expanded}
                   variant={variant}
-                  onNavigate={onNavigate}
+                  onAddMock={onAddMock}
                 />
               </li>
             </ul>
 
-            <div className="mx-1 h-px bg-sidebar-border/70" aria-hidden="true" />
+            <div className="mx-grouped h-px bg-sidebar-border/70" aria-hidden="true" />
 
             {NAV_GROUPS.map((group, groupIdx) => (
               <div key={group.label}>
                 {expanded ? (
-                  <p className="mb-1 flex items-center gap-2 px-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
-                    <span>{group.label}</span>
-                    <span className="h-px flex-1 bg-sidebar-border/70" aria-hidden="true" />
+                  <p className="mb-related px-grouped text-xs font-medium text-muted-foreground">
+                    {group.label}
                   </p>
                 ) : (
                   groupIdx > 0 && (
                     <div
-                      className="mx-auto mb-2 h-px w-5 bg-sidebar-border/80"
+                      className="mx-auto mb-related h-px w-5 bg-sidebar-border/80"
                       aria-hidden="true"
                     />
                   )
                 )}
 
-                <ul className="space-y-0.5">
+                <ul className="space-y-attached">
                   {group.items.map((item) => (
                     <li key={item.view}>
                       {item.view === "journal" && props.journalNavigation !== undefined ? (
@@ -717,6 +922,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                           active={view === item.view}
                           expanded={expanded}
                           variant={variant}
+                          summary={summary}
                           onNavigate={onNavigate}
                         />
                       )}
@@ -725,58 +931,6 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                       )}
                     </li>
                   ))}
-
-                  {/* Mock-Logging Action CTA: Styled with a primary-tinted surface so it
-                      never visually collides with the solid LiquidNav active indicator. */}
-                  {group.label === "Results" && (
-                    <li className={expanded ? "pt-1" : "flex justify-center pt-1"}>
-                      {expanded ? (
-                        <Button
-                          variant={isAddActive ? "primary" : "outline"}
-                          size="sm"
-                          onClick={onAddMock}
-                          aria-current={isAddActive ? "page" : undefined}
-                          className={cn(
-                            "h-8 w-full justify-start gap-2 rounded-lg px-2 text-[12px] transition-all",
-                            !isAddActive &&
-                              "border-primary/25 bg-primary/6 font-semibold text-primary shadow-none hover:border-primary/40 hover:bg-primary/12",
-                          )}
-                        >
-                          <Icon
-                            name="plus"
-                            size={14}
-                            style={{
-                              color: isAddActive ? "var(--primary-foreground)" : "var(--primary)",
-                            }}
-                          />
-                          <span className="truncate">Log a mock</span>
-                        </Button>
-                      ) : (
-                        <Tooltip content="Log a mock" side="right">
-                          <Button
-                            variant={isAddActive ? "primary" : "outline"}
-                            size="icon"
-                            onClick={onAddMock}
-                            aria-label="Log a mock"
-                            aria-current={isAddActive ? "page" : undefined}
-                            className={cn(
-                              "size-8 rounded-lg transition-all",
-                              !isAddActive &&
-                                "border-primary/25 bg-primary/6 text-primary shadow-none hover:border-primary/40 hover:bg-primary/12",
-                            )}
-                          >
-                            <Icon
-                              name="plus"
-                              size={14}
-                              style={{
-                                color: isAddActive ? "var(--primary-foreground)" : "var(--primary)",
-                              }}
-                            />
-                          </Button>
-                        </Tooltip>
-                      )}
-                    </li>
-                  )}
                 </ul>
               </div>
             ))}
@@ -785,110 +939,65 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
         <ScrollBar />
       </ScrollArea>
 
-      {/* ── Footer Utilities & Account ── */}
-      <div
+      <footer
         className={cn(
-          "flex shrink-0 flex-col border-t border-sidebar-border/80 bg-sidebar/60",
-          expanded
-            ? variant === "mobile"
-              ? "gap-1 p-1.5"
-              : "gap-1.5 p-2"
-            : "items-center gap-1 px-1 py-2",
+          "flex shrink-0 flex-col border-t border-sidebar-border/70 bg-sidebar/70",
+          expanded ? "gap-grouped p-grouped" : "items-center gap-related px-related py-grouped",
         )}
       >
-        {expanded ? (
-          <div className="grid gap-1 rounded-lg border border-sidebar-border/60 bg-background/40 p-0.5">
-            {FOOTER_UTILITIES.map((target) => {
-              const active = view === target;
+        <StudyScopeBlock expanded={expanded} />
+        <StudyPlanCard
+          expanded={expanded}
+          view={view}
+          summary={summary}
+          meter={props.storageSlots?.meter}
+        />
+
+        <div
+          className={cn(expanded ? "grid gap-attached" : "flex flex-col items-center gap-attached")}
+        >
+          {utilities.map((utility) => {
+            const active = utility.key === "settings" && view === "settings";
+            if (expanded) {
               return (
-                <Button
-                  key={target}
-                  variant="ghost"
-                  size="sm"
+                <button
+                  key={utility.key}
+                  type="button"
+                  onClick={utility.onSelect}
                   aria-current={active ? "page" : undefined}
-                  onClick={() => onGoTo(target)}
                   className={cn(
-                    "group relative h-7 justify-start gap-1.5 rounded-md px-2 text-xs transition-all",
+                    "focus-ring group flex items-center gap-related rounded-[var(--radius-control)] px-grouped text-left text-sm font-medium transition-colors motion-reduce:transition-none",
+                    variant === "mobile" ? "h-11" : "h-9",
                     active
-                      ? "bg-accent font-semibold text-accent-foreground shadow-2xs ring-1 ring-sidebar-border/80"
-                      : "font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                      ? "bg-accent text-foreground"
+                      : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
                   )}
                 >
-                  {active && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-primary"
-                    />
+                  <PlainIcon name={utility.icon} size={16} tone="current" className="shrink-0" />
+                  <span className="min-w-0 flex-1 truncate">{utility.label}</span>
+                </button>
+              );
+            }
+            return (
+              <Tooltip key={utility.key} content={utility.label} side="right">
+                <button
+                  type="button"
+                  onClick={utility.onSelect}
+                  aria-label={utility.label}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "focus-ring grid size-10 place-items-center rounded-[var(--radius-control)] transition-colors motion-reduce:transition-none",
+                    active
+                      ? "bg-accent text-foreground"
+                      : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
                   )}
-                  <span
-                    className={cn(
-                      "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
-                      active ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
-                    )}
-                  >
-                    <PlainIcon
-                      name={VIEW_META[target].icon}
-                      size={13}
-                      tone={active ? "primary" : "current"}
-                    />
-                  </span>
-                  <span className="truncate">{VIEW_META[target].label}</span>
-                </Button>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="flex w-full flex-col items-center gap-1">
-            {FOOTER_UTILITIES.map((target) => {
-              const active = view === target;
-              return (
-                <Tooltip key={target} content={VIEW_META[target].label} side="right">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={VIEW_META[target].label}
-                    aria-current={active ? "page" : undefined}
-                    onClick={() => onGoTo(target)}
-                    className={cn(
-                      "group relative size-8 rounded-lg transition-all",
-                      active
-                        ? "bg-accent font-semibold text-accent-foreground shadow-2xs ring-1 ring-sidebar-border/80"
-                        : "font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-                    )}
-                  >
-                    {active && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r-full bg-primary"
-                      />
-                    )}
-                    <span
-                      className={cn(
-                        "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
-                        active
-                          ? "text-primary"
-                          : "text-muted-foreground group-hover:text-foreground",
-                      )}
-                    >
-                      <PlainIcon
-                        name={VIEW_META[target].icon}
-                        size={14}
-                        tone={active ? "primary" : "current"}
-                      />
-                    </span>
-                  </Button>
-                </Tooltip>
-              );
-            })}
-          </div>
-        )}
-
-        <div className="h-px w-full bg-sidebar-border/60" aria-hidden="true" />
-
-        {view === "storage" && (
-          <div ref={props.storageSlots?.meter} className={expanded ? "w-full" : "w-8"} />
-        )}
-        <ActiveExamLine expanded={expanded} />
+                >
+                  <PlainIcon name={utility.icon} size={16} tone="current" />
+                </button>
+              </Tooltip>
+            );
+          })}
+        </div>
 
         <SidebarUserMenu
           name={userName}
@@ -897,7 +1006,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
           expanded={expanded}
           onGoTo={onGoTo}
         />
-      </div>
+      </footer>
     </div>
   );
 }

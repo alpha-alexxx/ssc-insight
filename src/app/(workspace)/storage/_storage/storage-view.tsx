@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ImageViewer } from "@/components/image-viewer";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/button";
@@ -38,6 +39,7 @@ import { StorageRecent } from "./storage-recent";
 import { StorageStatusPill } from "./storage-status";
 import { StorageMeterCard } from "./storage-meter-card";
 import { UploadDock, type UploadQueue } from "./upload-dock";
+import { invalidateWorkspaceSummary } from "@/lib/queries/workspace-summary";
 
 const REASON_TEXT: Record<string, { title: string; body: string }> = {
   unconfigured: {
@@ -74,6 +76,7 @@ export function StorageView({
   storageEnabled: boolean;
   storageReason: string;
 }) {
+  const queryClient = useQueryClient();
   const rootRef = React.useRef<HTMLDivElement>(null);
   // Every Upload button and every page-level drop goes through this one queue
   // (the Hyperblur dropzone's own picker), so a file can never be queued twice.
@@ -182,6 +185,7 @@ export function StorageView({
     try {
       await api("/api/trash/purge", { method: "POST" });
       cloud.refresh();
+      await invalidateWorkspaceSummary(queryClient);
       toast("Trash emptied", {
         description: "The space is free again — the figures above have moved.",
       });
@@ -192,7 +196,7 @@ export function StorageView({
       });
       throw error;
     }
-  }, [cloud]);
+  }, [cloud, queryClient]);
 
   const { dragging, dropHandlers } = useFileDrop(enqueue);
 
@@ -229,7 +233,10 @@ export function StorageView({
                 items: ids.map((id) => ({ kind: "file", id })),
               }),
             })
-              .then(() => cloud.refresh())
+              .then(async () => {
+                cloud.refresh();
+                await invalidateWorkspaceSummary(queryClient);
+              })
               .catch(() =>
                 toast("That restore didn't go through", {
                   type: "error",
@@ -240,7 +247,7 @@ export function StorageView({
         },
       });
     },
-    [cloud],
+    [cloud, queryClient],
   );
 
   const moveFiles = React.useCallback(

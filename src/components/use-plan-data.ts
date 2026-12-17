@@ -11,6 +11,7 @@ import {
   type PlanPayloadWithToday,
   type TaskPatchInput,
 } from "@/lib/queries/plan";
+import { invalidateWorkspaceSummary } from "@/lib/queries/workspace-summary";
 import type { PersonalTaskView, PlanPayload } from "@/lib/plan/view-model";
 
 /** Stable identity while the tasks query is pending — see EMPTY_ATTEMPTS. */
@@ -103,7 +104,10 @@ export function usePlanData() {
   const invalidateTodos = useInvalidateTodos();
 
   const refresh = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: planKeys.all });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: planKeys.all }),
+      invalidateWorkspaceSummary(queryClient),
+    ]);
   }, [queryClient]);
 
   const updateTaskMut = usePlanOptimistic(

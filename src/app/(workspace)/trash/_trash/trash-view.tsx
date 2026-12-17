@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { invalidateWorkspaceSummary } from "@/lib/queries/workspace-summary";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/badge";
 import { Button } from "@/components/button";
@@ -192,8 +193,10 @@ export function TrashView() {
   }, []);
 
   const invalidate = async () => {
-    for (const scope of TRASH_INVALIDATE_SCOPES)
-      await queryClient.invalidateQueries({ queryKey: scope });
+    await Promise.all([
+      ...TRASH_INVALIDATE_SCOPES.map((scope) => queryClient.invalidateQueries({ queryKey: scope })),
+      invalidateWorkspaceSummary(queryClient),
+    ]);
   };
 
   /** Per-item failures are reported, never swallowed: a partial bulk

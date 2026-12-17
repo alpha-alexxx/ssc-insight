@@ -21,6 +21,78 @@ const cssModules = {
     });
   },
 };
+const browserMocks = {
+  name: "review-browser-mocks",
+  setup(build) {
+    const virtual = (path, contents) => ({
+      contents,
+      loader: "js",
+      resolveDir: resolve("."),
+    });
+    build.onResolve({ filter: /^next\/navigation$/ }, () => ({
+      path: "next-navigation",
+      namespace: "review-mock",
+    }));
+    build.onLoad({ filter: /.*/, namespace: "review-mock" }, (args) => {
+      if (args.path === "next-navigation")
+        return virtual(args.path, 'export const usePathname = () => "/dashboard";');
+      return undefined;
+    });
+    build.onResolve({ filter: /^next\/link$/ }, () => ({
+      path: "next-link",
+      namespace: "review-mock",
+    }));
+    build.onLoad({ filter: /^next-link$/, namespace: "review-mock" }, () =>
+      virtual(
+        "next-link",
+        `import React from "react";
+export default function Link({ href, children, transitionTypes, prefetch, replace, scroll, ...props }) {
+  return React.createElement("a", { href: typeof href === "string" ? href : "#", ...props }, children);
+}`,
+      ),
+    );
+    build.onResolve({ filter: /^@\/lib\/auth\/client$/ }, () => ({
+      path: "auth-client",
+      namespace: "review-mock",
+    }));
+    build.onLoad({ filter: /^auth-client$/, namespace: "review-mock" }, () =>
+      virtual("auth-client", `export const authClient = { signOut: async () => undefined };`),
+    );
+    build.onResolve({ filter: /^@\/components\/exam-context$/ }, () => ({
+      path: "exam-context",
+      namespace: "review-mock",
+    }));
+    build.onLoad({ filter: /^exam-context$/, namespace: "review-mock" }, () =>
+      virtual(
+        "exam-context",
+        `const exams = {
+  builtIn: [{ id: "cgl", name: "SSC CGL", tiers: [{ id: "tier2", label: "Tier 2 — Paper I" }] }],
+  customExams: [],
+  activeExamId: "cgl",
+  activeTierId: "tier2",
+  enabledTiers: ["cgl:tier2"],
+};
+const scope = {
+  exams,
+  failed: false,
+  activeExamId: "cgl",
+  activeTierId: "tier2",
+  activeScopeKey: "cgl:tier2",
+  activeShape: null,
+  resolveShape: () => null,
+  examLabel: () => "SSC CGL · Tier 2 — Paper I",
+  targetForTier: () => null,
+  activeTarget: null,
+  percentileFor: () => null,
+  peersFor: () => [],
+  refresh: () => undefined,
+};
+export function ExamScopeProvider({ children }) { return children; }
+export function useExamScope() { return scope; }`,
+      ),
+    );
+  },
+};
 const bundle = await build({
   entryPoints: ["scripts/design-review/review.tsx"],
   bundle: true,
@@ -29,7 +101,7 @@ const bundle = await build({
   metafile: true,
   jsx: "automatic",
   define: { "process.env.NODE_ENV": '"production"' },
-  plugins: [cssModules],
+  plugins: [browserMocks, cssModules],
 });
 const script = bundle.outputFiles[0].text.replaceAll(/<\/script/gi, "<\\/script");
 new Script(script);

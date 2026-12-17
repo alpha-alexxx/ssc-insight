@@ -287,7 +287,12 @@ export function LiquidNav({
   }, [active, measure, aim, reduced]);
 
   return (
-    <div ref={rootRef} className={cn("relative isolate", className)}>
+    <div
+      ref={rootRef}
+      data-liquid-nav-root=""
+      data-liquid-active={active ?? ""}
+      className={cn("relative isolate", className)}
+    >
       <svg
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 size-full overflow-visible [contain:layout]"

@@ -1,5 +1,6 @@
 import { addTransitionType, startTransition, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Blockquote } from "../../src/components/blockquote";
 import { Button } from "../../src/components/button";
 import { ImageViewer } from "../../src/components/image-viewer";
@@ -10,6 +11,12 @@ import {
   ROUTE_FORWARD,
 } from "../../src/components/page-transition";
 import { StatusButton } from "../../src/components/status-button";
+import { Sheet } from "../../src/components/sheet";
+import {
+  WorkspaceSidebarBody,
+  type SidebarSummaryState,
+} from "../../src/components/workspace-sidebar";
+import type { AppView } from "../../src/lib/routes";
 
 const palettes = ["graphite", "terracotta", "blue", "lime", "violet", "rose"] as const;
 
@@ -191,6 +198,273 @@ function TransitionSample() {
   );
 }
 
+const readySummary: SidebarSummaryState = {
+  status: "ready",
+  data: {
+    attempts: 12,
+    openTasks: 6,
+    overdueTasks: 1,
+    schedules: 4,
+    plan: { completedAssignments: 38, totalAssignments: 50, completionPct: 76 },
+  },
+};
+
+const zeroSummary: SidebarSummaryState = {
+  status: "ready",
+  data: {
+    attempts: 0,
+    openTasks: 0,
+    overdueTasks: 0,
+    schedules: 0,
+    plan: { completedAssignments: 0, totalAssignments: 50, completionPct: 0 },
+  },
+};
+
+const sidebarQueryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+});
+
+function SidebarSurface({
+  state,
+  theme,
+  dark = false,
+  expanded = true,
+  variant = "desktop",
+  width = expanded ? "17rem" : "4rem",
+}: {
+  state: SidebarSummaryState;
+  theme: (typeof palettes)[number];
+  dark?: boolean;
+  expanded?: boolean;
+  variant?: "desktop" | "mobile";
+  width?: string;
+}) {
+  return (
+    <div
+      data-sidebar-sample={`${theme}-${dark ? "dark" : "light"}-${variant}-${expanded ? "expanded" : "collapsed"}-${state.status}`}
+      data-sidebar-state={state.status}
+      data-sidebar-expanded={expanded ? "true" : "false"}
+      data-sidebar-variant={variant}
+      data-theme={theme}
+      className={`${dark ? "dark" : ""} h-[1000px] shrink-0 p-3`}
+      style={{ width: `calc(${width} + 1.5rem)` }}
+    >
+      <QueryClientProvider client={sidebarQueryClient}>
+        <WorkspaceSidebarBody
+          view="dashboard"
+          userName="Yasir Noori"
+          userEmail="yasir@example.com"
+          userImage=""
+          expanded={expanded}
+          summary={state}
+          onAddMock={() => undefined}
+          onGoTo={() => undefined}
+          onShowHelp={() => undefined}
+          onToggleSidebar={() => undefined}
+          variant={variant}
+        />
+      </QueryClientProvider>
+    </div>
+  );
+}
+
+const liveViews: AppView[] = [
+  "dashboard",
+  "ask",
+  "journal",
+  "calendar",
+  "plan",
+  "tasks",
+  "history",
+  "compare",
+  "performance",
+  "storage",
+  "settings",
+];
+const liveStates = ["ready", "loading", "unavailable"] as const;
+const liveJournalNavigation = {
+  selection: { view: "overview" as const, date: "2026-12-17", collectionId: "personal" },
+  today: "2026-12-17",
+  navigate: () => true,
+};
+
+function SidebarLive() {
+  const [theme, setTheme] = useState<(typeof palettes)[number]>("graphite");
+  const [dark, setDark] = useState(false);
+  const [expanded, setExpanded] = useState(true);
+  const [viewIndex, setViewIndex] = useState(0);
+  const [stateIndex, setStateIndex] = useState(0);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const status = liveStates[stateIndex]!;
+  const summary: SidebarSummaryState = {
+    status,
+    data: status === "ready" ? readySummary.data : null,
+  };
+  const view = liveViews[viewIndex]!;
+
+  return (
+    <QueryClientProvider client={sidebarQueryClient}>
+      <section
+        data-sidebar-live
+        className="mb-8 rounded-[var(--radius-panel)] border border-border bg-card p-4"
+      >
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="font-serif text-base font-semibold">Interactive sidebar audit</h3>
+            <p className="mt-1 max-w-[64ch] text-xs leading-5 text-muted-foreground">
+              Switch the live shell through every palette, dark mode, summary state and destination.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1 text-xs text-muted-foreground">
+              Palette
+              <select
+                data-sidebar-palette
+                value={theme}
+                onChange={(event) => setTheme(event.target.value as (typeof palettes)[number])}
+                className="h-8 rounded-[var(--radius-control)] border border-border bg-background px-2 text-xs text-foreground"
+              >
+                {palettes.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              data-sidebar-mode-toggle
+              aria-pressed={dark}
+              onClick={() => setDark((current) => !current)}
+              className="h-8 rounded-[var(--radius-control)] border border-border px-3 text-xs font-medium text-foreground hover:bg-accent"
+            >
+              {dark ? "Dark" : "Light"}
+            </button>
+            <button
+              type="button"
+              data-sidebar-nav-next
+              onClick={() => setViewIndex((index) => (index + 1) % liveViews.length)}
+              className="h-8 rounded-[var(--radius-control)] border border-border px-3 text-xs font-medium text-foreground hover:bg-accent"
+            >
+              Next destination
+            </button>
+            <button
+              type="button"
+              data-sidebar-summary-next
+              onClick={() => setStateIndex((index) => (index + 1) % liveStates.length)}
+              className="h-8 rounded-[var(--radius-control)] border border-border px-3 text-xs font-medium text-foreground hover:bg-accent"
+            >
+              Summary: {status}
+            </button>
+            <button
+              type="button"
+              data-sidebar-toggle
+              onClick={() => setExpanded((current) => !current)}
+              className="h-8 rounded-[var(--radius-control)] border border-border px-3 text-xs font-medium text-foreground hover:bg-accent"
+            >
+              {expanded ? "Collapse" : "Expand"}
+            </button>
+            <button
+              type="button"
+              data-sidebar-open-sheet
+              onClick={() => setSheetOpen(true)}
+              className="h-8 rounded-[var(--radius-control)] bg-primary px-3 text-xs font-medium text-primary-foreground"
+            >
+              Open mobile sheet
+            </button>
+          </div>
+        </div>
+
+        <div
+          data-sidebar-live-frame
+          data-theme={theme}
+          className={`${dark ? "dark" : ""} overflow-x-auto rounded-[var(--radius-panel)] bg-background/45 p-3`}
+        >
+          <div
+            data-sidebar-live-shell
+            data-sidebar-expanded={expanded ? "true" : "false"}
+            className={`h-[840px] transition-[width] duration-200 motion-reduce:transition-none ${
+              expanded ? "w-[var(--sidebar-width-expanded)]" : "w-[var(--sidebar-width-collapsed)]"
+            }`}
+          >
+            <WorkspaceSidebarBody
+              journalNavigation={view === "journal" ? liveJournalNavigation : null}
+              view={view}
+              userName="Yasir Noori"
+              userEmail="yasir@example.com"
+              userImage=""
+              expanded={expanded}
+              summary={summary}
+              onAddMock={() => setViewIndex(liveViews.indexOf("ask"))}
+              onGoTo={(next) => setViewIndex(liveViews.indexOf(next))}
+              onShowHelp={() => undefined}
+              onToggleSidebar={() => setExpanded((current) => !current)}
+            />
+          </div>
+        </div>
+
+        <Sheet
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          side="left"
+          title="Navigation"
+          width="17rem"
+          edgeInset={12}
+          headerless
+          className="rounded-none bg-transparent text-sidebar-foreground shadow-none"
+          contentClassName="min-h-0 flex-1 overflow-hidden overscroll-contain p-0 text-sm text-foreground"
+        >
+          <div className="h-full">
+            <WorkspaceSidebarBody
+              journalNavigation={view === "journal" ? liveJournalNavigation : null}
+              view={view}
+              userName="Yasir Noori"
+              userEmail="yasir@example.com"
+              userImage=""
+              expanded
+              summary={summary}
+              onAddMock={() => {
+                setSheetOpen(false);
+                setViewIndex(liveViews.indexOf("ask"));
+              }}
+              onGoTo={(next) => {
+                setSheetOpen(false);
+                setViewIndex(liveViews.indexOf(next));
+              }}
+              onShowHelp={() => undefined}
+              onNavigate={() => setSheetOpen(false)}
+              variant="mobile"
+            />
+          </div>
+        </Sheet>
+      </section>
+    </QueryClientProvider>
+  );
+}
+
+function SidebarReview() {
+  return (
+    <section data-sidebar-review className="mb-8 border-t border-border pt-6">
+      <div className="mb-4">
+        <h2 className="font-serif text-xl font-semibold">Workspace sidebar</h2>
+        <p className="mt-1 max-w-[70ch] text-sm leading-6 text-muted-foreground">
+          Floating geometry, calm hierarchy, live counts, study-plan progress, the collapsed rail
+          and the shared narrow-layout body.
+        </p>
+      </div>
+      <SidebarLive />
+      <div className="flex max-w-full flex-wrap items-start gap-5 overflow-x-auto pb-2">
+        <SidebarSurface state={readySummary} theme="graphite" />
+        <SidebarSurface state={zeroSummary} theme="terracotta" dark />
+        <SidebarSurface state={readySummary} theme="blue" expanded={false} width="4rem" />
+        <SidebarSurface state={{ status: "loading", data: null }} theme="lime" />
+        <SidebarSurface state={{ status: "unavailable", data: null }} theme="rose" dark />
+        <SidebarSurface state={readySummary} theme="violet" variant="mobile" width="17rem" />
+      </div>
+    </section>
+  );
+}
+
 function Review() {
   const [appearance, setAppearance] = useState("subtle");
   return (
@@ -233,6 +507,8 @@ function Review() {
           </div>
         ))}
       </section>
+
+      <SidebarReview />
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <ViewerSample />

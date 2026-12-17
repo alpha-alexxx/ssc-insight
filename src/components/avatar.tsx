@@ -70,7 +70,7 @@ export function Avatar({
     >
       <span
         className={`absolute inset-0 flex items-center justify-center overflow-hidden bg-muted font-medium text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] ${radius}`}
-        style={{ fontSize: Math.round(px * 0.38) }}
+        style={{ fontSize: Math.max(12, Math.round(px * 0.38)) }}
       >
         {initials(name)}
         {src && (
@@ -156,7 +156,7 @@ export function AvatarGroup({ people, max = 4, size = "sm", className = "" }: Av
           style={{
             width: px,
             height: px,
-            fontSize: Math.round(px * 0.34),
+            fontSize: Math.max(12, Math.round(px * 0.34)),
             marginLeft: gap,
             transition: reduced ? "none" : `margin-left 380ms ${EASE_OUT} ${shown.length * 20}ms`,
           }}

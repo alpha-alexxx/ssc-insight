@@ -52,6 +52,13 @@ import { RequestError } from "./api";
  */
 export const LIST_ATTEMPTS_MAX = 500;
 
+/** Count active owned mocks without loading personal content into memory. */
+export async function countAttempts(userId: string): Promise<number> {
+  return database().mockAttempt.count({
+    where: { userId, deletedAt: null },
+  });
+}
+
 export async function listAttempts(userId: string, filters: Filters = {}) {
   const rows = await database().mockAttempt.findMany({
     where: { ...attemptWhere(filters), userId },

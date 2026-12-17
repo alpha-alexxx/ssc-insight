@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/skeleton";
 import { safeWorkspaceReturnTo } from "@/lib/filters-url";
 import { attemptKeys } from "@/lib/queries/attempts";
 import { planKeys } from "@/lib/queries/plan";
+import { invalidateWorkspaceSummary } from "@/lib/queries/workspace-summary";
 import { analyticsKeys } from "@/lib/queries/analytics";
 import { useQuery } from "@tanstack/react-query";
 import { clearMockHandoff, readMockHandoff } from "@/lib/ai/mock-handoff";
@@ -71,6 +72,7 @@ function AddRouteInner() {
             queryClient.invalidateQueries({ queryKey: attemptKeys.all }),
             queryClient.invalidateQueries({ queryKey: analyticsKeys.all }),
             queryClient.invalidateQueries({ queryKey: planKeys.all }),
+            invalidateWorkspaceSummary(queryClient),
           ]);
           toast.success("Mock saved", {
             description: "Your progress is up to date.",

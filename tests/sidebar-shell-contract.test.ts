@@ -15,7 +15,7 @@ import { test } from "node:test";
  *   · the app header carries the two-crumb trail, with no strip beneath it
  *   · the trail yields before the search pill's cluster does, and never wraps
  *   · the active nav row is the liquid drop, not its own fill + ring
- *   · the phone nav Sheet is flush, not a rounded card on a gutter
+ *   · the phone nav Sheet mirrors the floating rounded desktop panel
  *   · the fold round-trips through the one `sidebar_state` cookie, both the
  *     bare boolean and the newer "<collapsed>:<width>" the reverted build wrote
  */
@@ -42,6 +42,7 @@ const nav = code(source("src/components/liquid-nav.tsx"));
 const sheet = code(source("src/components/sheet.tsx"));
 const tabs = code(source("src/components/liquid-tabs.tsx"));
 const breadcrumb = code(source("src/components/breadcrumb.tsx"));
+const storageSidebar = code(source("src/app/(workspace)/storage/_storage/storage-sidebar.tsx"));
 
 /** Just `NavItem` — the footer's Settings/Trash pair is a different surface and keeps its own fill. */
 const navItem = sidebar.slice(
@@ -59,7 +60,13 @@ test("the shell has one sidebar composition, not a vendored panel", () => {
     2,
     "both surfaces render the same sidebar body",
   );
-  assert.match(shell, /useIsMobile/, "the header renders open/collapse per viewport");
+  assert.match(shell, /className="size-11 lg:hidden"/, "the header owns the narrow trigger");
+  assert.match(shell, /!focused && "lg:block"/, "the desktop panel appears from lg");
+  assert.match(
+    sidebar,
+    /onClick=\{props\.onToggleSidebar\}[\s\S]{0,160}?aria-label="Collapse sidebar"/,
+    "the expanded brand row owns the desktop fold",
+  );
   assert.match(
     sidebar,
     /export function WorkspaceSidebarBody\(/,
@@ -156,12 +163,16 @@ test("the pill keeps its label on phones and hides only the keyboard hint", () =
 });
 
 test("the compact sidebar keeps touch targets usable on mobile", () => {
-  assert.match(shell, /expanded \? "w-48" : "w-11"/);
-  assert.match(shell, /expanded \? "md:pl-48" : "md:pl-11"/);
-  assert.match(shell, /width=\{240\}/);
+  assert.match(
+    shell,
+    /expanded\s*\?\s*"w-\[var\(--sidebar-width-expanded\)\]"\s*:\s*"w-\[var\(--sidebar-width-collapsed\)\]"/,
+  );
+  assert.match(shell, /lg:pl-\[calc\(var\(--sidebar-width-expanded\)/);
+  assert.match(shell, /width="17rem"/);
+  assert.match(shell, /edgeInset=\{12\}/);
   assert.match(
     navItem,
-    /variant === "mobile"\s*\?\s*"h-11 w-full[^"]*"\s*:\s*expanded[\s\S]{0,160}?\?\s*"h-8 w-full/,
+    /variant === "mobile"\s*\?\s*"h-11 w-full[^"]*"\s*:\s*expanded[\s\S]{0,160}?\?\s*"h-9 w-full/,
   );
 });
 
@@ -173,6 +184,11 @@ test("the active nav row defers its fill to the liquid drop", () => {
   );
   assert.match(sidebar, /<LiquidNav\b/, "the nav must be wrapped in LiquidNav");
   assert.match(sidebar, /<LiquidNav\s+active=\{activeRow\}/, "the drop follows the active row");
+  assert.match(
+    sidebar,
+    /<LiquidNav[\s\S]{0,160}?color="var\(--accent\)"/,
+    "the close-match drop uses the quiet neutral selection",
+  );
   assert.match(
     sidebar,
     /const activeRow\s*=\s*inJournal && journalOpen\s*\?\s*"journal-" \+ \(props.journalNavigation\?\.selection\.view \?\? "overview"\)\s*:\s*view;/,
@@ -203,9 +219,44 @@ test("the active nav row defers its fill to the liquid drop", () => {
   assert.doesNotMatch(navItem, /rounded-r-full bg-primary/, "the old left accent bar must be gone");
   assert.match(
     navItem,
-    /active\s*\?\s*"font-semibold text-primary-foreground"/,
+    /active\s*\?\s*"font-semibold text-foreground"/,
     "the active row takes the drop's foreground",
   );
+});
+
+test("primary destinations, live counts and lower utilities follow the new hierarchy", () => {
+  assert.match(
+    sidebar,
+    /export const PRIMARY_ITEMS = \[[\s\S]*view: "dashboard"[\s\S]*AI_COACH_ITEM/,
+  );
+  assert.match(sidebar, /<AddMockRow\s+active=\{view === "add"\}/);
+  assert.match(sidebar, /function AddMockRow[\s\S]*?Log a mock/);
+  assert.match(sidebar, /summary\.data\.attempts/);
+  assert.match(sidebar, /summary\.data\.openTasks/);
+  assert.match(sidebar, /summary\.data\.overdueTasks/);
+  assert.match(sidebar, /summary\.data\.schedules/);
+  assert.match(sidebar, /summary\.data\.plan/);
+  assert.match(sidebar, /Study scope/);
+  assert.match(sidebar, /\{completedAssignments\} of \{totalAssignments\}/);
+  assert.match(sidebar, /label: "Shortcuts"/);
+  assert.match(sidebar, /label: "Settings"/);
+  assert.match(sidebar, /ProgressRing/);
+  assert.match(shell, /useQuery\(workspaceSummaryQueryOptions\)/);
+  assert.doesNotMatch(sidebar, /Documentation|Support/, "utility rows use real destinations only");
+});
+
+test("the usage card keeps a fixed loading state and shares its Storage geometry", () => {
+  assert.match(sidebar, /data-sidebar-usage-card="plan"/);
+  assert.match(sidebar, /data-sidebar-usage-loading/);
+  assert.match(sidebar, /summary\.status === "unavailable"/);
+  assert.match(sidebar, /view === "storage"[\s\S]{0,240}data-sidebar-usage-slot="storage"/);
+  assert.match(
+    storageSidebar,
+    /rounded-\[var\(--radius-panel\)\] border border-sidebar-border\/70 bg-background\/80 px-grouped py-grouped/,
+    "the Storage meter uses the same bordered card geometry as Study plan",
+  );
+  assert.match(storageSidebar, /<Progress[\s\S]{0,180}value=\{percent\}/);
+  assert.match(storageSidebar, /formatBytes\(usedBytes\)\}\s+of\s+\{formatBytes\(quotaBytes\)\}/);
 });
 
 test("Custom schedules is a demoted child row of Study calendar", () => {
@@ -219,7 +270,7 @@ test("Custom schedules is a demoted child row of Study calendar", () => {
   );
   assert.match(
     sidebar,
-    /isSubtleRow[\s\S]{0,400}pl-\[32px\][\s\S]{0,200}text-xs/,
+    /isSubtleRow[\s\S]{0,400}pl-9 pr-grouped text-xs/,
     "the subtle row is indented under the parent label and one step smaller",
   );
   assert.match(
@@ -268,28 +319,32 @@ test("a tabs selection that matches no tab clears the drop instead of lingering"
   assert.match(tabs, /if \(instant \|\| m\.cleared\)/, "coming back places, it does not glide");
 });
 
-test("the phone nav sheet is flush, not a floating card", () => {
+test("the phone nav sheet mirrors the floating rounded desktop panel", () => {
   assert.match(
     shell,
-    /<Sheet[\s\S]*?side="left"[\s\S]*?flush\b/,
-    "the nav sheet must opt into the flush geometry",
+    /<Sheet[\s\S]*?side="left"[\s\S]*?width="17rem"[\s\S]*?edgeInset=\{12\}/,
+    "the nav sheet uses a token-sized floating card",
   );
-  // `flush` is the only thing that removes the gutter and the rounding.
   assert.match(sheet, /flush\?: boolean;/, "Sheet must expose flush");
-  assert.match(sheet, /flush \? "p-0" : "p-2"/, "flush removes the gutter");
-  assert.match(sheet, /flush \? "" : "rounded-\[20px\]"/, "flush squares the side panel");
-  assert.match(sheet, /border-r border-border/, "flush draws one rule on the sheet's inner edge");
+  assert.match(sheet, /width\?: number \| string;/, "Sheet accepts a responsive CSS width");
+  assert.match(sheet, /edgeInset\?: number;/, "Sheet accepts a token-grid edge inset");
+  assert.match(sheet, /padding: flush \? 0 : edgeInset/, "edgeInset becomes real frame padding");
   assert.doesNotMatch(
     shell,
     /p-0 bg-sidebar text-sidebar-foreground border-sidebar-border/,
     "the call site may not re-add the old floating chrome",
+  );
+  assert.match(
+    sidebar,
+    /rounded-\[var\(--radius-2xl\)\] border border-sidebar-border bg-sidebar[\s\S]{0,120}shadow-\[var\(--elev-pop\)\]/,
+    "the shared body owns the floating panel surface",
   );
 });
 
 test("the sheet's floating close button clears the wordmark", () => {
   assert.match(
     sidebar,
-    /expanded && variant === "mobile" && "pr-11"/,
+    /expanded && variant === "mobile" && "pr-12"/,
     "the mobile brand row must keep clear of the sheet's close button",
   );
 });
@@ -342,7 +397,7 @@ test("the fold round-trips through the one sidebar_state cookie", () => {
 });
 
 test("the chrome keeps the shell's route callbacks wired", () => {
-  for (const prop of ["onRouteIntent", "onAddMock", "onOpenSearch"]) {
+  for (const prop of ["onRouteIntent", "onAddMock", "onOpenSearch", "onShowHelp"]) {
     assert.match(chrome, new RegExp(`${prop}=`), `chrome must pass ${prop} to AppFrame`);
   }
   assert.match(shell, /onAddMock: \(\) => void;/, "the shell owns the Log-a-mock action");
@@ -365,7 +420,7 @@ test("the app header carries the universal two-crumb trail", () => {
   assert.match(header, /<Breadcrumb\b/, "the header renders the trail");
   assert.match(header, /items=\{crumbs\}/, "the header draws the shell's trail");
   assert.ok(
-    header.indexOf("<Breadcrumb") > header.indexOf("</Tooltip>") &&
+    header.indexOf("<Breadcrumb") > header.indexOf('aria-label="Open navigation"') &&
       header.indexOf("<Breadcrumb") < header.indexOf("ml-auto flex"),
     "the trail sits between the nav trigger and the controls",
   );
