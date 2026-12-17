@@ -229,6 +229,11 @@ test("primary destinations, live counts and lower utilities follow the new hiera
     sidebar,
     /export const PRIMARY_ITEMS = \[[\s\S]*view: "dashboard"[\s\S]*AI_COACH_ITEM/,
   );
+  assert.match(sidebar, /data-sidebar-primary-row/);
+  assert.match(sidebar, /data-sidebar-primary-destination=\{item\.view\}/);
+  assert.match(sidebar, /expanded \? "grid-cols-2"/);
+  assert.match(sidebar, /ui-border-orbit_3\.2s_linear_infinite/);
+  assert.match(sidebar, /motion-reduce:animate-none/);
   assert.match(sidebar, /<AddMockRow\s+active=\{view === "add"\}/);
   assert.match(sidebar, /function AddMockRow[\s\S]*?Log a mock/);
   assert.match(sidebar, /summary\.data\.attempts/);
@@ -260,6 +265,23 @@ test("the summary-first footer owns one trigger and one complete overview", () =
   assert.match(dropdown, /function DropdownMenuSummaryView/);
   assert.match(dropdown, /data-dropdown-summary/);
   assert.match(dropdown, /summary \? <DropdownMenuSummaryView summary=\{summary\} \/> : null/);
+});
+
+test("Storage is a keyboard action that opens the shared usage dialog", () => {
+  assert.match(sidebar, /id: "storage"[\s\S]*?onSelect:[\s\S]*?setStorageOpen\(true\)/);
+  assert.match(sidebar, /<StorageUsageDialog open=\{storageOpen\}/);
+  const menu = code(source("src/components/menu-list.tsx"));
+  assert.match(menu, /description\?: React\.ReactNode/);
+  assert.match(menu, /progress\?: \{/);
+  assert.match(menu, /<Progress[\s\S]*?row\.progress\.value/);
+  const dialog = code(source("src/components/storage-usage-dialog.tsx"));
+  assert.match(dialog, /librarySummaryQuery\(\)/);
+  assert.match(dialog, /\/api\/trash\/purge/);
+  assert.match(dialog, /invalidateWorkspaceSummary\(queryClient\)/);
+  assert.match(
+    code(source("src/app/(workspace)/storage/_storage/storage-view.tsx")),
+    /<StorageUsageDialog open=\{manage\}[\s\S]*?library=\{library\}/,
+  );
 });
 
 test("Custom schedules is a demoted child row of Study calendar", () => {

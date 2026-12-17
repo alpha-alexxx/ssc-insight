@@ -1,5 +1,11 @@
 # TODO
 
+## Storage details from the account menu
+
+- [x] Make the Storage summary a keyboard-operable rich dropdown action.
+- [x] Share the Storage usage dialog between the dropdown and `/storage`.
+- [x] Check pointer, keyboard, desktop, mobile and focus-return behavior.
+
 ## Integrated account dropdown
 
 - [x] Move the study overview layout into the shared dropdown primitive.

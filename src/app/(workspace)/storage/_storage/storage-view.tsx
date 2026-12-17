@@ -37,7 +37,7 @@ import { DEFAULT_VIEW_QUERY, isNarrowed } from "@/lib/storage/list-query";
 import { StorageFilterBand } from "./storage-filter-band";
 import { StorageRecent } from "./storage-recent";
 import { StorageStatusPill } from "./storage-status";
-import { StorageMeterCard } from "./storage-meter-card";
+import { StorageUsageDialog } from "@/components/storage-usage-dialog";
 import { UploadDock, type UploadQueue } from "./upload-dock";
 import { invalidateWorkspaceSummary } from "@/lib/queries/workspace-summary";
 
@@ -180,23 +180,6 @@ export function StorageView({
     },
     [uploadToLibrary],
   );
-
-  const emptyTrash = React.useCallback(async () => {
-    try {
-      await api("/api/trash/purge", { method: "POST" });
-      cloud.refresh();
-      await invalidateWorkspaceSummary(queryClient);
-      toast("Trash emptied", {
-        description: "The space is free again — the figures above have moved.",
-      });
-    } catch (error) {
-      toast("Couldn't empty Trash", {
-        type: "error",
-        description: error instanceof Error ? error.message : "Try again in a moment.",
-      });
-      throw error;
-    }
-  }, [cloud, queryClient]);
 
   const { dragging, dropHandlers } = useFileDrop(enqueue);
 
@@ -662,23 +645,7 @@ export function StorageView({
       >
         {panelContent}
       </Sheet>
-      {library && (
-        <Dialog open={manage} onOpenChange={setManage}>
-          <DialogContent size="sm">
-            <DialogHeader>
-              <DialogTitle>Storage usage</DialogTitle>
-            </DialogHeader>
-            <DialogBody>
-              <StorageMeterCard
-                usage={library.usage}
-                summary={library.summary}
-                trash={library.trash}
-                onCleanUp={emptyTrash}
-              />
-            </DialogBody>
-          </DialogContent>
-        </Dialog>
-      )}
+      <StorageUsageDialog open={manage} onOpenChange={setManage} library={library} />
       <Dialog
         open={!!creating}
         onOpenChange={(open) => {

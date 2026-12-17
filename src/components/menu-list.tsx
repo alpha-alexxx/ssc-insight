@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { Progress } from "@/components/progress";
+import { cn } from "@/lib/utils";
 import { EASE_OUT, useInteractionReducedMotion } from "./ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
@@ -21,6 +23,17 @@ export type MenuEntry =
       label: string;
       icon?: React.ReactNode;
       shortcut?: string;
+      /** Supporting information for an action that needs more than one line. */
+      description?: React.ReactNode;
+      /** A compact value aligned with the action label. */
+      trailing?: React.ReactNode;
+      progress?: {
+        value: number;
+        label: string;
+        tone?: "primary" | "warning";
+      };
+      /** Overrides the generated name when the row contains richer text. */
+      ariaLabel?: string;
       destructive?: boolean;
       disabled?: boolean;
       onSelect?: () => void;
@@ -195,19 +208,28 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
         const row = item as Row;
         const check = row.type === "checkbox";
         const destructive = !check && "destructive" in row && row.destructive;
+        const rich = !check && ("description" in row || "trailing" in row || "progress" in row);
         return (
           <div
             key={row.id}
             data-menu-row={row.id}
             role={check ? "menuitemcheckbox" : "menuitem"}
             aria-checked={check ? row.checked : undefined}
+            aria-label={!check && "ariaLabel" in row ? row.ariaLabel : undefined}
             aria-disabled={row.disabled || undefined}
             tabIndex={-1}
             onPointerMove={() => !row.disabled && active !== row.id && focusRow(row.id)}
             onClick={() => !row.disabled && pick(row)}
-            className={`relative flex h-8 select-none items-center gap-related rounded-[10px] px-related text-[13px] outline-none ${
-              row.disabled ? "cursor-default opacity-40" : "cursor-pointer"
-            } ${destructive ? "text-destructive" : active === row.id ? "text-foreground" : "text-foreground/85"}`}
+            className={cn(
+              "relative flex w-full select-none items-center gap-related rounded-[10px] px-related text-[13px] outline-none",
+              rich ? "min-h-12 py-related" : "h-8",
+              row.disabled ? "cursor-default opacity-40" : "cursor-pointer",
+              destructive
+                ? "text-destructive"
+                : active === row.id
+                  ? "text-foreground"
+                  : "text-foreground/85",
+            )}
           >
             {check ? (
               <span className="flex size-4 items-center justify-center text-foreground">
@@ -222,9 +244,36 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
                 </span>
               )
             )}
-            <span className="flex-1 truncate">{row.label}</span>
-            {!check && "shortcut" in row && row.shortcut && (
-              <kbd className="font-mono text-xs text-muted-foreground">{row.shortcut}</kbd>
+            {rich && !check ? (
+              <span className="min-w-0 flex-1">
+                <span className="flex min-w-0 items-center justify-between gap-related">
+                  <span className="truncate">{row.label}</span>
+                  {"trailing" in row && row.trailing ? (
+                    <span className="shrink-0">{row.trailing}</span>
+                  ) : null}
+                </span>
+                {"progress" in row && row.progress ? (
+                  <Progress
+                    value={row.progress.value}
+                    tone={row.progress.tone ?? "primary"}
+                    showValue={false}
+                    ariaLabel={row.progress.label}
+                    className="mt-attached [&>div]:h-0.5"
+                  />
+                ) : null}
+                {"description" in row && row.description ? (
+                  <span className="mt-attached block text-xs leading-tight text-muted-foreground">
+                    {row.description}
+                  </span>
+                ) : null}
+              </span>
+            ) : (
+              <>
+                <span className="flex-1 truncate">{row.label}</span>
+                {!check && "shortcut" in row && row.shortcut && (
+                  <kbd className="font-mono text-xs text-muted-foreground">{row.shortcut}</kbd>
+                )}
+              </>
             )}
           </div>
         );

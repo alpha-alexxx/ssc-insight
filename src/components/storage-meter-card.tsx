@@ -18,10 +18,9 @@ import { cn } from "@/lib/utils";
 /**
  * The library's storage meter, behind the header's info button.
  *
- * **It paints no surface.** The one host is `Popover` in the masthead, and that
- * panel already carries the surface a card needs — `bg-popover`, a 16 px
- * radius, a 1 px border ring and the padding. Drawing a second card inside the
- * panel would nest two borders around the same content, so this component is
+ * **It paints no surface.** `StorageUsageDialog` supplies the host for both the
+ * Storage page and the account menu. Drawing another bordered card inside that
+ * dialog would nest two frames around the same content, so this component is
  * the content itself.
  *
  *  - **It speaks this library's language.** `used`/`limit` are the real quota,

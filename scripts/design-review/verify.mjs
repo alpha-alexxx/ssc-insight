@@ -312,7 +312,7 @@ try {
     [...document.querySelectorAll("[data-sidebar-sample]")].map((sample) => {
       const body = sample.querySelector("[data-sidebar-body]");
       const bodyStyle = getComputedStyle(body);
-      const firstNav = sample.querySelector('[data-liquid-nav="dashboard"]');
+      const firstNav = sample.querySelector('[data-sidebar-primary-destination="dashboard"]');
       const countNodes = [...sample.querySelectorAll("[data-sidebar-count]")];
       const summary = sample.querySelector("[data-sidebar-summary-trigger]");
       return {
@@ -404,7 +404,7 @@ try {
       const snapshot = await liveFrame.evaluate((frame) => {
         const body = frame.querySelector("[data-sidebar-body]");
         const style = getComputedStyle(body);
-        const activeRow = body.querySelector('[data-liquid-nav][aria-current="page"]');
+        const activeRow = body.querySelector('[aria-current="page"]');
         const probe = document.createElement("span");
         probe.style.color = style.getPropertyValue("--primary");
         body.append(probe);
@@ -481,7 +481,7 @@ try {
   await sidebarPage.waitForTimeout(260);
   assert.ok(Math.abs((await shell.boundingBox()).width - 256) <= 0.5);
 
-  const firstLink = shell.locator('[data-liquid-nav="dashboard"]');
+  const firstLink = shell.locator('[data-sidebar-primary-destination="dashboard"]');
   await firstLink.focus();
   await sidebarPage.keyboard.press("Tab");
   await sidebarPage.keyboard.press("Shift+Tab");
@@ -510,20 +510,19 @@ try {
     await accountOverview.evaluate((node) => !node.closest('[role="menu"]')),
     "the overview sits outside the menu's keyboard action sequence",
   );
-  assert.equal(await accountMenu.getByRole("menuitem").count(), 4);
+  assert.equal(await accountMenu.getByRole("menuitem").count(), 5);
   const accountOverviewText = (await accountOverview.innerText()).replace(/\s+/g, " ");
   assert.match(accountOverviewText, /Yasir Noori/);
   assert.match(accountOverviewText, /yasir@example\.com/);
-  assert.match(accountOverviewText, /38 of 50 assignments complete/i);
-  assert.match(accountOverviewText, /2\.2 GB of 4\.7 GB used/i);
+  assert.match(accountOverviewText, /38\/50 done/i);
   assert.match(accountOverviewText, /1 overdue/i);
-  assert.equal(await accountOverview.locator('[role="progressbar"]').count(), 2);
+  assert.equal(await accountOverview.locator('[role="progressbar"]').count(), 1);
   const summaryAlignment = await sidebarPage.evaluate(() => {
     const metric = document
-      .querySelector('[data-dropdown-summary-metric="plan"] > div > span')
+      .querySelector('[data-dropdown-summary-metric="plan-and-todos"] > div > span')
       ?.getBoundingClientRect().left;
     const action = document
-      .querySelector('[role="menu"] [data-menu-row="notifications"] > span:first-child')
+      .querySelector('[role="menu"] [data-menu-row="storage"] > span:first-child')
       ?.getBoundingClientRect().left;
     return { metric, action };
   });
@@ -537,6 +536,30 @@ try {
     assert.match(accountMenuText, new RegExp(label), `account menu contains ${label}`);
   }
   assert.doesNotMatch(accountMenuText, /Exam scope|Study scope|Manage exams/i);
+
+  const storageAction = accountMenu.getByRole("menuitem", { name: /Open storage details/ });
+  await storageAction.click();
+  const storageDialog = sidebarPage.getByRole("dialog", { name: "Storage usage" });
+  await storageDialog.waitFor();
+  const storageDialogText = (await storageDialog.innerText()).replace(/\s+/g, " ");
+  assert.match(storageDialogText, /2\.2 GB of 4\.7 GB used/i);
+  assert.match(storageDialogText, /12 of 100 files/i);
+  assert.match(storageDialogText, /Documents/);
+  assert.equal(
+    await storageDialog.evaluate((node) => node.contains(document.activeElement)),
+    true,
+    "opening Storage details moves focus into its dialog",
+  );
+  await sidebarPage.keyboard.press("Escape");
+  await storageDialog.waitFor({ state: "detached" });
+  await sidebarPage.waitForFunction(
+    () =>
+      document.activeElement ===
+      document.querySelector("[data-sidebar-live-shell] button[aria-label^='Open account menu']"),
+  );
+
+  await profileTrigger.click();
+  await accountMenu.waitFor();
   await accountMenu.getByText(/^Notifications/).click();
   const notificationCenter = sidebarPage.getByRole("dialog", { name: "Notifications" });
   await notificationCenter.waitFor();
@@ -750,7 +773,7 @@ try {
   const sheetAudit = await sheet.evaluate((dialog) => {
     const panel = dialog.querySelector("[data-modal-panel]");
     const body = panel.querySelector("[data-sidebar-body]");
-    const nav = body.querySelector('[data-liquid-nav="dashboard"]');
+    const nav = body.querySelector('[data-sidebar-primary-destination="dashboard"]');
     const box = panel.getBoundingClientRect();
     const viewport = { width: innerWidth, height: innerHeight };
     return {
@@ -796,8 +819,24 @@ try {
   );
   assert.match(
     (await mobileOverview.innerText()).replace(/\s+/g, " "),
-    /Yasir Noori.*38 of 50 assignments complete.*2\.2 GB of 4\.7 GB used/i,
+    /Yasir Noori.*38\/50 done.*1 overdue/i,
   );
+  await mobileAccountMenu.getByRole("menuitem", { name: /Open storage details/ }).click();
+  const mobileStorageDialog = mobileSidebarPage.getByRole("dialog", { name: "Storage usage" });
+  await mobileStorageDialog.waitFor();
+  assert.match(
+    (await mobileStorageDialog.innerText()).replace(/\s+/g, " "),
+    /2\.2 GB of 4\.7 GB used.*12 of 100 files/i,
+  );
+  await mobileSidebarPage.keyboard.press("Escape");
+  await mobileStorageDialog.waitFor({ state: "detached" });
+  assert.equal(
+    await sheet.isVisible(),
+    true,
+    "closing Storage details keeps the navigation sheet open",
+  );
+  await sheetProfile.click();
+  await mobileAccountMenu.waitFor();
   await mobileAccountMenu.getByText(/^Notifications/).click();
   const mobileNotifications = sheet.getByRole("region", { name: "Notifications" });
   await mobileNotifications.waitFor();

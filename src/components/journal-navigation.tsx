@@ -4,16 +4,17 @@ import Link from "next/link";
 import { useId } from "react";
 import { journalSectionHref, type JournalView } from "@/lib/journal/location";
 import { cn } from "@/lib/utils";
+import { Collapsible } from "./collapsible";
 import { PlainIcon } from "./icon";
 import { Popover } from "./popover";
 import type { JournalNavigation } from "./workspace-presentation";
 
 const sections = [
-  ["overview", "Overview", "dashboard"],
-  ["today", "Today", "notebookPen"],
-  ["timeline", "Timeline", "history"],
-  ["insights", "Insights", "chart"],
-  ["letters", "Letters", "mail"],
+  ["overview", "Overview", "dashboard", "text-chart-4"],
+  ["today", "Today", "notebookPen", "text-warning"],
+  ["timeline", "Timeline", "history", "text-chart-2"],
+  ["insights", "Insights", "chart", "text-chart-3"],
+  ["letters", "Letters", "mail", "text-primary"],
 ] as const;
 
 export function JournalNavigationRow({
@@ -34,8 +35,7 @@ export function JournalNavigationRow({
   onNavigate: () => void;
 }) {
   const id = useId();
-  const row = mobile ? "h-11 text-sm" : "h-9 text-sm";
-  const childRow = mobile ? "h-11 text-sm" : "h-8 text-xs";
+  const childRow = mobile ? "h-6 text-[11px]" : "h-6 text-[11px]";
   function link(view: JournalView, close?: () => void) {
     return {
       href: journalSectionHref(view, navigation?.selection, navigation?.today),
@@ -60,11 +60,11 @@ export function JournalNavigationRow({
         aria-label="Journal sections"
         className={
           expanded
-            ? "ml-grouped mt-attached space-y-attached border-l border-sidebar-border pl-related"
+            ? "ml-grouped space-y-attached border-l border-sidebar-border pl-related"
             : "space-y-attached"
         }
       >
-        {sections.map(([view, label, icon]) => {
+        {sections.map(([view, label, icon, iconColor]) => {
           const current = active && view === (navigation?.selection.view ?? "overview");
           return (
             <li key={view}>
@@ -73,7 +73,7 @@ export function JournalNavigationRow({
                 aria-current={current ? "page" : undefined}
                 data-liquid-nav={expanded ? "journal-" + view : undefined}
                 className={cn(
-                  "focus-ring flex items-center gap-related rounded-[var(--radius-control)] px-grouped font-medium",
+                  "focus-ring flex items-center gap-attached rounded-[var(--radius-control)] px-related font-medium",
                   childRow,
                   current
                     ? expanded
@@ -82,8 +82,10 @@ export function JournalNavigationRow({
                     : "text-muted-foreground hover:bg-accent hover:text-foreground",
                 )}
               >
-                <PlainIcon name={icon} size={16} tone="current" />
-                {label}
+                <span className={cn("grid shrink-0 place-items-center", iconColor)}>
+                  <PlainIcon name={icon} size={14} tone="current" />
+                </span>
+                <span className="min-w-0 flex-1 truncate">{label}</span>
               </Link>
             </li>
           );
@@ -106,13 +108,13 @@ export function JournalNavigationRow({
               title="Journal"
               data-liquid-nav="journal"
               className={cn(
-                "focus-ring grid size-10 place-items-center rounded-[var(--radius-control)]",
+                "focus-ring grid size-6 place-items-center rounded-[var(--radius-control)]",
                 active
                   ? "text-foreground"
                   : "text-muted-foreground hover:bg-accent hover:text-foreground",
               )}
             >
-              <PlainIcon name="book" size={16} tone="current" />
+              <PlainIcon name="book" size={14} tone="current" className="text-chart-1" />
             </button>
           }
         >
@@ -121,40 +123,29 @@ export function JournalNavigationRow({
       </div>
     );
   return (
-    <>
-      <div
-        className={cn(
-          "flex items-center font-medium",
-          "rounded-[var(--radius-control)]",
-          row,
-          active && !open
-            ? "text-foreground"
-            : active
-              ? "text-foreground"
-              : "text-muted-foreground",
-        )}
-        data-liquid-nav="journal"
-      >
-        <Link
-          {...link("overview")}
-          aria-current={active && !open ? "page" : undefined}
-          className="focus-ring flex h-full flex-1 items-center gap-related rounded-[var(--radius-control)] px-grouped transition-colors hover:bg-accent/60"
-        >
-          <PlainIcon name="book" size={16} tone="current" />
-          Journal
-        </Link>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={open ? id : undefined}
-          aria-label={open ? "Collapse Journal" : "Expand Journal"}
-          className="focus-ring grid h-full aspect-square place-items-center rounded-[var(--radius-control)] hover:bg-accent/60"
-          onClick={toggle}
-        >
-          <PlainIcon name={open ? "chevronDown" : "chevronRight"} size={16} tone="current" />
-        </button>
-      </div>
-      {open && children()}
-    </>
+    <Collapsible
+      open={open}
+      onOpenChange={toggle}
+      labels={{ closed: "Journal", open: "Journal" }}
+      placement="top"
+      size="sm"
+      leading={
+        <span className="grid shrink-0 place-items-center text-chart-1">
+          <PlainIcon name="book" size={14} tone="current" />
+        </span>
+      }
+      buttonClassName={cn(
+        "w-full justify-start gap-attached",
+        active
+          ? cn("font-semibold text-primary", !open && "bg-primary/[0.08]")
+          : "text-muted-foreground hover:bg-primary/[0.06] hover:text-foreground",
+      )}
+      buttonProps={{
+        "data-liquid-nav": "journal",
+        "aria-current": active && !open ? "page" : undefined,
+      }}
+    >
+      {children()}
+    </Collapsible>
   );
 }

@@ -1,5 +1,4 @@
 "use client";
-
 import Link from "next/link";
 import { ROUTE_FORWARD } from "@/components/page-transition";
 import { usePathname } from "next/navigation";
@@ -24,6 +23,7 @@ import { LiquidNav } from "@/components/liquid-nav";
 import { Tooltip } from "@/components/tooltip";
 import { NumberRoll } from "@/components/number-roll";
 import { Skeleton } from "@/components/skeleton";
+import { StorageUsageDialog } from "@/components/storage-usage-dialog";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { authClient } from "@/lib/auth/client";
 import { istTodayIso } from "@/lib/plan/view-model";
@@ -39,9 +39,9 @@ import { WorkspaceNotificationCenter } from "./workspace-notification-center";
 /**
  * Workspace sidebar — the panel itself.
  *
- * Desktop: a floating <aside> that folds between expanded (16rem) and the icon rail
- * (3rem); the state persists in the `sidebar_state` cookie so the server
- * layout renders the right first paint.
+ * Desktop: a floating <aside> that folds between expanded and the icon rail;
+ * the state persists in the `sidebar_state` cookie so the server layout renders
+ * the right first paint.
  * Mobile: hosted inside the header's navigation Sheet.
  */
 
@@ -72,6 +72,25 @@ export const VIEW_META: Record<
   settings: { label: "Settings", icon: "settings" },
 };
 
+const SIDEBAR_ICON_TONE: Record<AppView, string> = {
+  journal: "text-chart-1",
+  dashboard: "text-primary",
+  calendar: "text-chart-2",
+  plans: "text-chart-4",
+  tasks: "text-success",
+  plan: "text-warning",
+  history: "text-chart-2",
+  compare: "text-chart-5",
+  performance: "text-chart-3",
+  add: "text-primary",
+  ask: "text-chart-3",
+  storage: "text-chart-2",
+  errorLog: "text-warning",
+  status: "text-success",
+  trash: "text-destructive",
+  settings: "text-muted-foreground",
+};
+
 export const AI_COACH_ITEM = {
   view: "ask",
   label: "AI Coach",
@@ -99,7 +118,7 @@ export const NAV_GROUPS: {
   }[];
 }[] = [
   {
-    label: "Study planner",
+    label: "Planner",
     items: [
       { view: "calendar", label: "Study calendar", href: VIEW_HREF.calendar },
       {
@@ -150,10 +169,13 @@ function resolveHref(href: string | (() => string)): string {
   return typeof href === "function" ? href() : href;
 }
 
+function clampPct(value: number): number {
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
+
 /* ------------------------------------------------------------------ */
 /*  Navigation item                                                    */
 /* ------------------------------------------------------------------ */
-
 type NavItemView = {
   view: AppView;
   label: string;
@@ -202,15 +224,16 @@ function ItemMeta({ item, summary }: { item: NavItemView; summary: SidebarSummar
     summary.status === "loading" &&
     (item.view === "history" || item.view === "tasks" || item.view === "plans");
 
-  if (loading)
+  if (loading) {
     return (
       <span role="status" aria-label="Loading count" className="ml-auto flex shrink-0">
-        <Skeleton width={20} height={8} className="rounded-full" />
+        <Skeleton width={16} height={7} className="rounded-full" />
       </span>
     );
+  }
   if (isTodayPlan) {
     return (
-      <span className="shrink-0 rounded-full bg-primary/10 px-grouped py-attached text-xs font-semibold text-primary ring-1 ring-primary/15">
+      <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary ring-1 ring-primary/20">
         Today
       </span>
     );
@@ -222,7 +245,7 @@ function ItemMeta({ item, summary }: { item: NavItemView; summary: SidebarSummar
         data-sidebar-count={count.value}
         data-sidebar-count-label={count.label}
         className={cn(
-          "shrink-0 text-xs font-medium tabular-nums",
+          "shrink-0 text-[11px] font-medium tabular-nums",
           count.danger ? "text-destructive" : "text-muted-foreground",
         )}
       >
@@ -268,30 +291,29 @@ function NavItem({
         className={cn(
           "focus-ring group relative flex items-center rounded-[var(--radius-control)] transition-[color,background-color] duration-200 motion-reduce:transition-none",
           isSubtleRow
-            ? "h-7 w-full justify-start pl-8 pr-related text-xs"
+            ? "h-6 w-full justify-start gap-1.5 pl-5 pr-2 text-[11px]"
             : variant === "mobile"
-              ? "h-11 w-full justify-start gap-related px-grouped text-sm"
+              ? "h-6 w-full justify-start gap-1.5 px-2 text-[11px]"
               : expanded
-                ? "h-8 w-full justify-start gap-related px-related text-sm"
-                : "mx-auto size-8 justify-center px-0",
+                ? "h-6 w-full justify-start gap-1.5 px-2 text-[11px]"
+                : "mx-auto size-6 justify-center px-0",
           active
             ? "font-semibold text-primary"
             : isSubtleRow
-              ? "font-normal text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-              : "font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+              ? "font-normal text-muted-foreground hover:bg-primary/[0.06] hover:text-foreground"
+              : "font-medium text-muted-foreground hover:bg-primary/[0.06] hover:text-foreground",
         )}
       >
-        {(!expanded || !item.subtle) && (
+        {
           <span
             className={cn(
               "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
-              active ? "text-current" : "text-muted-foreground group-hover:text-foreground",
+              SIDEBAR_ICON_TONE[item.view],
             )}
           >
-            <PlainIcon name={VIEW_META[item.view].icon} size={16} tone="current" />
+            <PlainIcon name={VIEW_META[item.view].icon} size={14} tone="current" />
           </span>
-        )}
-
+        }
         {expanded && (
           <>
             <span className="min-w-0 flex-1 truncate">{item.label}</span>
@@ -303,7 +325,6 @@ function NavItem({
   );
 
   if (expanded) return link;
-
   return (
     <Tooltip content={itemTooltip(item, summary)} side="right">
       <span className="flex w-full justify-center">{link}</span>
@@ -336,17 +357,19 @@ function AddMockRow({
         data-liquid-nav="add"
         style={active ? { color: "var(--primary)" } : undefined}
         className={cn(
-          "focus-ring group relative flex items-center rounded-[var(--radius-control)] font-semibold transition-[color,background-color] duration-200 motion-reduce:transition-none",
+          "focus-ring group relative flex items-center rounded-[var(--radius-control)] border font-semibold transition-[color,background-color,border-color] duration-200 motion-reduce:transition-none",
           variant === "mobile"
-            ? "h-11 w-full justify-start gap-related px-grouped text-sm"
+            ? "h-6 w-full justify-start gap-1.5 px-2 text-[11px]"
             : expanded
-              ? "h-8 w-full justify-start gap-related px-related text-sm"
-              : "mx-auto size-8 justify-center px-0",
-          active ? "text-primary" : "bg-primary/8 text-primary hover:bg-primary/12",
+              ? "h-6 w-full justify-start gap-1.5 px-2 text-[11px]"
+              : "mx-auto size-6 justify-center px-0",
+          active
+            ? "border-primary/45 bg-transparent text-primary"
+            : "border-primary/30 bg-transparent text-primary hover:border-primary/55 hover:bg-primary/[0.06]",
         )}
       >
         <span className="flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105">
-          <Icon name="plus" size={16} tone="primary" />
+          <Icon name="plus" size={14} tone="primary" />
         </span>
         {expanded && <span className="min-w-0 flex-1 truncate text-left">Log a mock</span>}
       </button>
@@ -354,7 +377,6 @@ function AddMockRow({
   );
 
   if (expanded) return button;
-
   return (
     <Tooltip content="Log a mock" side="right">
       <span className="flex w-full justify-center">{button}</span>
@@ -362,10 +384,114 @@ function AddMockRow({
   );
 }
 
+function PrimaryDestination({
+  item,
+  active,
+  expanded,
+  onNavigate,
+}: {
+  item: (typeof PRIMARY_ITEMS)[number];
+  active: boolean;
+  expanded: boolean;
+  onNavigate: () => void;
+}) {
+  const { triggers, Scope } = useIconDrive();
+  const coach = item.view === "ask";
+  const link = (
+    <Scope>
+      <Link
+        {...triggers}
+        href={resolveHref(item.href)}
+        aria-current={active ? "page" : undefined}
+        data-sidebar-primary-destination={item.view}
+        onClick={() => {
+          triggers.onClick?.();
+          onNavigate();
+        }}
+        className={cn(
+          "focus-ring relative isolate flex shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-control)] border font-semibold transition-[color,background-color,border-color,transform] duration-200 motion-reduce:transition-none",
+          expanded ? "h-6" : "size-6",
+          expanded ? "min-w-0 flex-1 gap-1.5 px-2 text-[11px]" : "p-0",
+          coach
+            ? active
+              ? "border-transparent bg-primary/[0.05] text-primary"
+              : "border-transparent bg-transparent text-primary hover:bg-primary/[0.06]"
+            : active
+              ? "border-primary/15 bg-primary/10 text-primary"
+              : "border-transparent text-muted-foreground hover:border-primary/10 hover:bg-primary/[0.06] hover:text-foreground",
+        )}
+      >
+        {coach && active ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+          >
+            <span
+              className="absolute -inset-[55%] [animation:spin_3.2s_linear_infinite] motion-reduce:animate-none"
+              style={{
+                background:
+                  "conic-gradient(from 0deg, transparent 0deg 205deg, color-mix(in oklch, var(--primary) 28%, transparent) 236deg, var(--primary) 282deg, color-mix(in oklch, var(--primary) 54%, transparent) 312deg, transparent 350deg 360deg)",
+              }}
+            />
+            <span
+              className="absolute inset-px rounded-[calc(var(--radius-control)-1px)]"
+              style={{
+                background:
+                  "linear-gradient(135deg, color-mix(in oklch, var(--primary) 15%, var(--sidebar)), color-mix(in oklch, var(--primary) 5%, var(--sidebar)))",
+              }}
+            />
+          </span>
+        ) : null}
+
+        <span className="relative z-10 inline-flex items-center gap-attached">
+          <span className={cn("grid shrink-0 place-items-center", SIDEBAR_ICON_TONE[item.view])}>
+            <PlainIcon name={VIEW_META[item.view].icon} size={14} tone="current" />
+          </span>
+          {expanded ? <span className="truncate">{item.label}</span> : null}
+        </span>
+      </Link>
+    </Scope>
+  );
+
+  if (expanded) return link;
+
+  return (
+    <Tooltip content={item.label} side="right">
+      <span className="flex justify-center">{link}</span>
+    </Tooltip>
+  );
+}
+
+function PrimaryDestinationRow({
+  view,
+  expanded,
+  onNavigate,
+}: {
+  view: AppView;
+  expanded: boolean;
+  onNavigate: () => void;
+}) {
+  return (
+    <div
+      data-sidebar-primary-row=""
+      className={cn("grid gap-related", expanded ? "grid-cols-2" : "mx-auto w-6 grid-cols-1")}
+    >
+      {PRIMARY_ITEMS.map((item) => (
+        <PrimaryDestination
+          key={item.view}
+          item={item}
+          active={view === item.view}
+          expanded={expanded}
+          onNavigate={onNavigate}
+        />
+      ))}
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /*  Footer summary + account dropdown                                  */
 /* ------------------------------------------------------------------ */
-
 export function SidebarUserMenu({
   name,
   email,
@@ -394,6 +520,7 @@ export function SidebarUserMenu({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [storageOpen, setStorageOpen] = useState(false);
 
   const signOut = () => {
     setSigningOut(true);
@@ -403,10 +530,17 @@ export function SidebarUserMenu({
   const displayName = name || "My workspace";
   const displayEmail = email || "Private account";
   const data = summary.status === "ready" ? summary.data : null;
+  const storage = data?.storage ?? null;
+  const storagePct =
+    storage && storage.completionPct !== null ? clampPct(storage.completionPct) : null;
+  const storageNearlyFull = storagePct !== null && storagePct >= 90;
+  const planPct = data ? clampPct(data.plan.completionPct) : 0;
+  const hasOverdue = (data?.overdueTasks ?? 0) > 0;
+
   const planLabel = data ? `study plan ${data.plan.completionPct}% complete` : null;
   const storageLabel = data
-    ? data.storage && data.storage.completionPct !== null
-      ? `storage ${data.storage.completionPct}% used`
+    ? storage && storage.completionPct !== null
+      ? `storage ${storage.completionPct}% used`
       : "storage unavailable"
     : null;
   const todoLabel = data
@@ -430,35 +564,34 @@ export function SidebarUserMenu({
       aria-busy={summary.status === "loading" || undefined}
       data-sidebar-summary-trigger=""
       className={cn(
-        "focus-ring relative rounded-[var(--radius-control)] transition-[color,background-color] hover:bg-accent motion-reduce:transition-none",
+        "focus-ring relative rounded-[var(--radius-control)] transition-[color,background-color] hover:bg-primary/[0.06] motion-reduce:transition-none",
         expanded
-          ? "grid min-h-12 w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-related px-related py-related text-left"
-          : "mx-auto grid size-8 place-items-center p-0",
-        variant === "mobile" && "min-h-14",
-        menuOpen && "bg-accent",
+          ? "grid min-h-10 w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-2 py-1.5 text-left"
+          : "mx-auto grid size-7 place-items-center p-0",
+        variant === "mobile" && "min-h-11",
+        menuOpen && "bg-primary/[0.09] ring-1 ring-primary/15",
       )}
     >
       {expanded && (
         <span className="min-w-0">
           {data ? (
             <>
-              <span className="flex items-baseline gap-attached font-serif text-sm font-semibold leading-none tracking-[-0.025em] text-foreground">
-                <NumberRoll value={data.plan.completionPct} suffix="%" data-summary-plan="" />
+              <span className="flex items-baseline gap-1 font-serif text-xs font-semibold leading-none tracking-[-0.02em] text-foreground">
+                <NumberRoll
+                  value={data.plan.completionPct}
+                  suffix="%"
+                  data-summary-plan=""
+                  className="text-primary"
+                />
                 <span>planned</span>
               </span>
-              <span className="mt-attached flex flex-wrap items-center gap-x-related gap-y-attached text-xs leading-tight text-muted-foreground">
+              <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-tight text-muted-foreground">
                 <span>
                   Storage{" "}
-                  {data.storage && data.storage.completionPct !== null ? (
-                    <>
-                      <NumberRoll
-                        value={data.storage.completionPct}
-                        suffix="%"
-                        data-summary-storage=""
-                      />
-                    </>
+                  {storage && storage.completionPct !== null ? (
+                    <NumberRoll value={storage.completionPct} suffix="%" data-summary-storage="" />
                   ) : (
-                    "unavailable"
+                    "—"
                   )}
                 </span>
                 <span>
@@ -468,23 +601,22 @@ export function SidebarUserMenu({
               </span>
             </>
           ) : summary.status === "loading" ? (
-            <span aria-hidden="true" className="flex flex-col gap-attached">
-              <Skeleton width={92} height={12} />
-              <Skeleton width={150} height={10} />
+            <span aria-hidden="true" className="flex flex-col gap-1">
+              <Skeleton width={76} height={10} />
+              <Skeleton width={120} height={8} />
             </span>
           ) : (
             <>
-              <span className="block text-sm font-semibold leading-none text-foreground">
+              <span className="block text-xs font-semibold leading-none text-foreground">
                 Summary unavailable
               </span>
-              <span className="mt-attached block text-xs leading-tight text-muted-foreground">
-                Plan · Storage · Todos
+              <span className="mt-0.5 block text-[11px] leading-tight text-muted-foreground">
+                Plan · Todos · Storage
               </span>
             </>
           )}
         </span>
       )}
-
       <span className="relative">
         <Avatar
           name={displayName}
@@ -495,15 +627,14 @@ export function SidebarUserMenu({
         {unreadActivityCount > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-sidebar bg-primary"
+            className="absolute -right-0.5 -top-0.5 size-2 rounded-full border-2 border-sidebar bg-primary"
           />
         )}
       </span>
-
       {expanded && (
         <PlainIcon
           name="chevronDown"
-          size={14}
+          size={12}
           tone="muted"
           className={cn(
             "transition-transform duration-200 motion-reduce:transition-none",
@@ -515,12 +646,68 @@ export function SidebarUserMenu({
   );
 
   const items: MenuEntry[] = [
+    ...(data
+      ? [
+          {
+            id: "storage",
+            label: "Storage",
+            icon: (
+              <span className="text-chart-2">
+                <PlainIcon name="storage" size={13} />
+              </span>
+            ),
+            ariaLabel:
+              storage && storagePct !== null
+                ? `Open storage details. ${storagePct}% used. ${formatBytes(storage.usedBytes)} of ${formatBytes(storage.quotaBytes)}.`
+                : "Storage details unavailable",
+            disabled: !storage || storagePct === null,
+            trailing:
+              storage && storagePct !== null ? (
+                <NumberRoll
+                  value={storagePct}
+                  suffix="%"
+                  className={cn(
+                    "text-[11px] font-semibold tabular-nums",
+                    storageNearlyFull ? "text-warning" : "text-primary",
+                  )}
+                />
+              ) : (
+                <span className="text-[11px] font-normal text-muted-foreground">Unavailable</span>
+              ),
+            description:
+              storage && storagePct !== null ? (
+                <span className="text-[10px] tabular-nums">
+                  {formatBytes(storage.usedBytes)} of {formatBytes(storage.quotaBytes)} used
+                  {storageNearlyFull ? (
+                    <span className="ml-1 font-medium text-warning">· Nearly full</span>
+                  ) : null}
+                </span>
+              ) : (
+                <span className="text-[10px]">Cloud storage is unavailable.</span>
+              ),
+            progress:
+              storage && storagePct !== null
+                ? {
+                    value: storagePct,
+                    label: "Cloud storage used",
+                    tone: storageNearlyFull ? "warning" : "primary",
+                  }
+                : undefined,
+            onSelect: () => {
+              setMenuOpen(false);
+              setStorageOpen(true);
+            },
+          } satisfies MenuEntry,
+        ]
+      : []),
     {
       id: "notifications",
-      label: unreadActivityCount
-        ? `Notifications (${unreadActivityCount} unread)`
-        : "Notifications",
-      icon: <PlainIcon name="bell" size={14} />,
+      label: unreadActivityCount ? `Notifications (${unreadActivityCount})` : "Notifications",
+      icon: (
+        <span className="text-warning">
+          <PlainIcon name="bell" size={13} />
+        </span>
+      ),
       onSelect: () => {
         setMenuOpen(false);
         onOpenNotifications();
@@ -531,7 +718,11 @@ export function SidebarUserMenu({
           {
             id: "shortcuts",
             label: "Shortcuts",
-            icon: <PlainIcon name="help" size={14} />,
+            icon: (
+              <span className="text-chart-3">
+                <PlainIcon name="help" size={13} />
+              </span>
+            ),
             onSelect: () => {
               setMenuOpen(false);
               onShowHelp();
@@ -542,7 +733,11 @@ export function SidebarUserMenu({
     {
       id: "settings",
       label: "Settings",
-      icon: <PlainIcon name="settings" size={14} />,
+      icon: (
+        <span className="text-chart-4">
+          <PlainIcon name="settings" size={13} />
+        </span>
+      ),
       onSelect: () => {
         setMenuOpen(false);
         onGoTo("settings");
@@ -552,7 +747,7 @@ export function SidebarUserMenu({
     {
       id: "signout",
       label: "Log out",
-      icon: <PlainIcon name="logout" size={14} />,
+      icon: <PlainIcon name="logout" size={13} />,
       destructive: true,
       onSelect: () => {
         setMenuOpen(false);
@@ -561,6 +756,8 @@ export function SidebarUserMenu({
     },
   ];
 
+  // The dropdown owns the pair of study readings. Storage follows as a
+  // full-width menu action so it can open the same usage dialog as /storage.
   const menuSummary: DropdownMenuSummary = {
     identity: {
       name: displayName,
@@ -569,76 +766,77 @@ export function SidebarUserMenu({
     },
     state: summary.status === "ready" ? "ready" : summary.status,
     unavailableLabel: "Study summary unavailable",
-    unavailableDescription:
-      "Plan, storage, and todo figures will return when the workspace can read them.",
+    unavailableDescription: "Plan, todo, and storage figures will return once available.",
     metrics: data
       ? [
           {
-            id: "plan",
-            label: "Study plan",
-            value: <NumberRoll value={data.plan.completionPct} suffix="%" data-summary-plan="" />,
-            detail: `${data.plan.completedAssignments} of ${data.plan.totalAssignments} assignments complete`,
-            progress: {
-              value: data.plan.completionPct,
-              label: "Study plan assignments complete",
-            },
-          },
-          {
-            id: "storage",
-            label: "Storage",
-            value:
-              data.storage && data.storage.completionPct !== null ? (
-                <NumberRoll
-                  value={data.storage.completionPct}
-                  suffix="%"
-                  data-summary-storage=""
-                  className={data.storage.completionPct >= 90 ? "text-warning" : "text-foreground"}
-                />
-              ) : (
-                <span className="font-normal text-muted-foreground">Unavailable</span>
-              ),
-            detail:
-              data.storage && data.storage.completionPct !== null ? (
-                <>
-                  {formatBytes(data.storage.usedBytes)} of {formatBytes(data.storage.quotaBytes)}{" "}
-                  used
-                  {data.storage.completionPct >= 90 ? (
-                    <span className="block font-medium text-warning">Nearly full</span>
-                  ) : null}
-                </>
-              ) : (
-                "Cloud storage is unavailable."
-              ),
-            progress:
-              data.storage && data.storage.completionPct !== null
-                ? {
-                    value: data.storage.completionPct,
-                    label: "Cloud storage used",
-                    tone: data.storage.completionPct >= 90 ? "warning" : "primary",
-                  }
-                : undefined,
-          },
-          {
-            id: "todos",
-            label: "Todos",
-            value: (
-              <span className="inline-flex items-baseline gap-attached">
-                <NumberRoll value={data.openTasks} data-summary-todos="" />
-                <span className="font-normal text-muted-foreground">open</span>
+            id: "plan-and-todos",
+            detail: (
+              <span className="my-related grid w-full grid-cols-2 gap-attached">
+                <span className="flex flex-col justify-between rounded-[var(--radius-control)] border border-primary/15 bg-primary/[0.04] p-attached">
+                  <span className="flex items-baseline justify-between gap-attached">
+                    <span className="truncate text-xs font-semibold text-foreground">Plan</span>
+                    <NumberRoll
+                      value={data.plan.completionPct}
+                      suffix="%"
+                      data-summary-plan=""
+                      className="text-sm font-semibold tabular-nums text-primary"
+                    />
+                  </span>
+                  <span
+                    role="progressbar"
+                    aria-valuenow={planPct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label="Study plan assignments complete"
+                    className="mt-attached block h-1 w-full overflow-hidden rounded-full bg-primary/15"
+                  >
+                    <span
+                      className="block h-full rounded-full bg-primary"
+                      style={{ width: `${planPct}%` }}
+                    />
+                  </span>
+                  <span className="mt-attached block truncate text-xs leading-4 tabular-nums text-muted-foreground">
+                    {data.plan.completedAssignments} of {data.plan.totalAssignments} done
+                  </span>
+                </span>
+
+                <span
+                  className={cn(
+                    "flex flex-col justify-between rounded-[var(--radius-control)] border p-attached",
+                    hasOverdue
+                      ? "border-warning/35 bg-warning/[0.05]"
+                      : "border-primary/15 bg-background/70",
+                  )}
+                >
+                  <span className="flex items-baseline justify-between gap-attached">
+                    <span className="truncate text-xs font-semibold text-foreground">Tasks</span>
+                    <span className="inline-flex items-baseline gap-attached text-xs font-semibold tabular-nums text-foreground">
+                      <NumberRoll value={data.openTasks} data-summary-todos="" />
+                      <span className="font-medium text-muted-foreground">open</span>
+                    </span>
+                  </span>
+                  <span
+                    className={cn(
+                      "mt-attached block truncate text-xs leading-4",
+                      hasOverdue ? "font-medium text-warning" : "text-muted-foreground",
+                    )}
+                  >
+                    {hasOverdue
+                      ? `${data.overdueTasks} overdue`
+                      : data.openTasks > 0
+                        ? "On track"
+                        : "All clear"}
+                  </span>
+                </span>
               </span>
             ),
-            detail:
-              data.overdueTasks > 0 ? (
-                <span className="font-medium text-warning">{data.overdueTasks} overdue</span>
-              ) : data.openTasks ? (
-                "Nothing overdue"
-              ) : (
-                "All clear"
-              ),
           },
         ]
       : [],
   };
+
+  const openToRight = variant === "desktop" && !expanded;
 
   const menu = (
     <>
@@ -647,14 +845,14 @@ export function SidebarUserMenu({
         triggerClassName={expanded ? "w-full" : undefined}
         items={items}
         summary={menuSummary}
-        side="top"
-        align="start"
+        side={openToRight ? "right" : "top"}
+        align={openToRight ? "end" : "start"}
         label="Account"
-        minWidth={288}
+        minWidth={240}
         open={menuOpen}
         onOpenChange={setMenuOpen}
       />
-
+      <StorageUsageDialog open={storageOpen} onOpenChange={setStorageOpen} />
       <Dialog
         open={confirmOpen}
         onOpenChange={(next) => {
@@ -669,7 +867,7 @@ export function SidebarUserMenu({
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
-            <div className="overflow-hidden rounded-[var(--radius-panel)] border border-sidebar-border/80 bg-accent/40">
+            <div className="overflow-hidden rounded-[var(--radius-panel)] border border-primary/15 bg-primary/[0.04]">
               <div className="flex items-center gap-grouped p-grouped">
                 <Avatar name={displayName} src={imageUrl || undefined} size="sm" status="online" />
                 <div className="grid min-w-0 flex-1 text-left">
@@ -684,8 +882,8 @@ export function SidebarUserMenu({
                   Synced
                 </span>
               </div>
-              <div className="h-px w-full bg-sidebar-border/70" aria-hidden="true" />
-              <div className="flex items-center gap-related bg-background/50 px-grouped py-related text-xs text-muted-foreground">
+              <div className="h-px w-full bg-primary/10" aria-hidden="true" />
+              <div className="flex items-center gap-related bg-background/60 px-grouped py-related text-xs text-muted-foreground">
                 <PlainIcon name="layers" size={14} tone="primary" />
                 <span className="truncate">
                   Your study plan, mock history, and tasks stay saved.
@@ -718,8 +916,8 @@ export function SidebarUserMenu({
 
   const tooltipSummary = data
     ? `Study plan ${data.plan.completionPct}% complete · ${
-        data.storage && data.storage.completionPct !== null
-          ? `Storage ${data.storage.completionPct}% used`
+        storage && storage.completionPct !== null
+          ? `Storage ${storage.completionPct}% used`
           : "Storage unavailable"
       } · ${data.openTasks} open ${data.openTasks === 1 ? "todo" : "todos"}`
     : summary.status === "loading"
@@ -736,7 +934,6 @@ export function SidebarUserMenu({
 /* ------------------------------------------------------------------ */
 /*  Workspace sidebar body                                             */
 /* ------------------------------------------------------------------ */
-
 export interface WorkspaceSidebarProps {
   journalNavigation?: JournalNavigation | null;
   storageSlots?: {
@@ -760,8 +957,8 @@ export interface WorkspaceSidebarProps {
 
 function BrandMark() {
   return (
-    <span className="grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] bg-primary text-primary-foreground shadow-2xs">
-      <PlainIcon name="book" size={16} tone="current" />
+    <span className="grid size-6 shrink-0 place-items-center rounded-[var(--radius-control)] bg-primary text-primary-foreground shadow-2xs">
+      <PlainIcon name="book" size={13} tone="current" />
     </span>
   );
 }
@@ -783,18 +980,19 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
   } = props;
 
   usePathname();
-
   const inJournal = view === "journal";
   const [disclosure, setDisclosure] = useState({ inJournal, open: inJournal });
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const profileButtonRef = useRef<HTMLButtonElement>(null);
   const notifications = useQuery(notificationQueryOptions);
+
   if (disclosure.inJournal !== inJournal) setDisclosure({ inJournal, open: inJournal });
   const journalOpen = props.journalNavigation !== undefined && expanded && disclosure.open;
   const activeRow =
     inJournal && journalOpen
       ? "journal-" + (props.journalNavigation?.selection.view ?? "overview")
       : view;
+
   const closeNotifications = () => {
     setNotificationsOpen(false);
     requestAnimationFrame(() => profileButtonRef.current?.focus());
@@ -808,13 +1006,13 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
     <>
       <div
         data-sidebar-body={variant}
-        className="flex h-full min-h-0 flex-col overflow-hidden rounded-[var(--radius-2xl)] border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-[var(--elev-pop)] select-none"
+        className="flex h-full min-h-0 flex-col overflow-hidden rounded-[var(--radius-2xl)] border border-primary/15 bg-sidebar text-sidebar-foreground shadow-[var(--elev-pop)] select-none"
       >
         <div
           className={cn(
-            "flex h-12 shrink-0 items-center",
-            expanded ? "justify-between gap-related px-related" : "justify-center px-0",
-            expanded && variant === "mobile" && "pr-12",
+            "flex h-10 shrink-0 items-center border-b border-primary/10 bg-primary/[0.03]",
+            expanded ? "justify-between gap-2 px-2" : "justify-center px-0",
+            expanded && variant === "mobile" && "pr-11",
           )}
         >
           {expanded ? (
@@ -823,10 +1021,10 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                 href="/dashboard"
                 aria-label="SSC Insight dashboard"
                 onClick={onNavigate}
-                className="focus-ring group/logo flex min-w-0 flex-1 items-center gap-related rounded-[var(--radius-control)]"
+                className="focus-ring group/logo flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-control)]"
               >
                 <BrandMark />
-                <span className="min-w-0 truncate font-serif text-base font-semibold leading-none tracking-[-0.035em] text-foreground">
+                <span className="min-w-0 truncate font-serif text-sm font-semibold leading-none tracking-[-0.03em] text-foreground">
                   ssc<span className="text-primary">insight.</span>
                 </span>
               </Link>
@@ -836,9 +1034,9 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                     type="button"
                     onClick={props.onToggleSidebar}
                     aria-label="Collapse sidebar"
-                    className="focus-ring grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground motion-reduce:transition-none"
+                    className="focus-ring grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-primary/[0.08] hover:text-primary motion-reduce:transition-none"
                   >
-                    <PlainIcon name="panelLeft" size={16} tone="current" />
+                    <PlainIcon name="panelLeft" size={14} tone="current" />
                   </button>
                 </Tooltip>
               )}
@@ -849,7 +1047,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                 type="button"
                 onClick={props.onToggleSidebar}
                 aria-label="Expand sidebar"
-                className="focus-ring grid size-9 place-items-center rounded-[var(--radius-control)] transition-colors hover:bg-accent motion-reduce:transition-none"
+                className="focus-ring grid size-7 place-items-center rounded-[var(--radius-control)] transition-colors hover:bg-primary/[0.08] motion-reduce:transition-none"
               >
                 <BrandMark />
               </button>
@@ -862,27 +1060,19 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
         </div>
 
         <ScrollArea className="min-h-0 flex-1">
-          <nav aria-label="Workspace" className="pb-related pt-related">
+          <nav aria-label="Workspace" className="py-1.5">
+            <div className="px-1.5 pb-related">
+              <PrimaryDestinationRow view={view} expanded={expanded} onNavigate={onNavigate} />
+            </div>
+
             <LiquidNav
               active={activeRow}
-              color="color-mix(in oklch, var(--primary) 12%, var(--sidebar))"
-              className={expanded ? "px-related" : "px-related"}
-              contentClassName={expanded ? "space-y-grouped" : "space-y-related"}
+              color="color-mix(in oklch, var(--primary) 13%, var(--sidebar))"
+              className="px-1.5"
+              contentClassName={expanded ? "space-y-3" : "space-y-1.5"}
             >
-              <ul className="space-y-attached">
-                {PRIMARY_ITEMS.map((item) => (
-                  <li key={item.view}>
-                    <NavItem
-                      item={{ ...item, href: resolveHref(item.href) }}
-                      active={view === item.view}
-                      expanded={expanded}
-                      variant={variant}
-                      summary={summary}
-                      onNavigate={onNavigate}
-                    />
-                  </li>
-                ))}
-                <li>
+              <ul className="space-y-0.5">
+                <li className="pt-0.5">
                   <AddMockRow
                     active={view === "add"}
                     expanded={expanded}
@@ -892,24 +1082,20 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                 </li>
               </ul>
 
-              <div className="mx-related h-px bg-sidebar-border/70" aria-hidden="true" />
+              <div className="mx-1.5 h-px bg-primary/10" aria-hidden="true" />
 
               {NAV_GROUPS.map((group, groupIdx) => (
                 <div key={group.label}>
                   {expanded ? (
-                    <p className="mb-related px-related text-xs font-medium text-muted-foreground">
+                    <p className="mb-1 px-2 text-[11px] font-medium text-muted-foreground/85">
                       {group.label}
                     </p>
                   ) : (
                     groupIdx > 0 && (
-                      <div
-                        className="mx-auto mb-related h-px w-5 bg-sidebar-border/80"
-                        aria-hidden="true"
-                      />
+                      <div className="mx-auto mb-1.5 h-px w-4 bg-primary/15" aria-hidden="true" />
                     )
                   )}
-
-                  <ul className="space-y-attached">
+                  <ul className="space-y-0.5">
                     {group.items.map((item) => (
                       <li key={item.view}>
                         {item.view === "journal" && props.journalNavigation !== undefined ? (
@@ -945,12 +1131,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
           <ScrollBar />
         </ScrollArea>
 
-        <footer
-          className={cn(
-            "shrink-0 border-t border-sidebar-border/70 bg-sidebar/70",
-            expanded ? "p-attached" : "p-related",
-          )}
-        >
+        <footer className="shrink-0 border-t border-primary/10 bg-primary/[0.02] p-1">
           <SidebarUserMenu
             name={userName}
             email={userEmail}

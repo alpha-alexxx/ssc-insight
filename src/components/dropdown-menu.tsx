@@ -43,8 +43,8 @@ export interface DropdownMenuSummary {
   state?: "ready" | "loading" | "unavailable";
   metrics?: readonly {
     id: string;
-    label: string;
-    value: React.ReactNode;
+    label?: string;
+    value?: React.ReactNode;
     detail?: React.ReactNode;
     progress?: {
       value: number;
@@ -58,13 +58,23 @@ export interface DropdownMenuSummary {
 
 function DropdownMenuSummaryView({ summary }: { summary: DropdownMenuSummary }) {
   const state = summary.state ?? "ready";
+  const metrics = summary.metrics ?? [];
+  const firstMetric = metrics[0];
+  const lastMetric = metrics.at(-1);
+  const startsWithDetailOnly = Boolean(
+    firstMetric?.detail && !firstMetric.label && !firstMetric.value,
+  );
+  const endsWithDetailOnly = Boolean(lastMetric?.detail && !lastMetric.label && !lastMetric.value);
 
   return (
     <section
       data-dropdown-summary=""
       data-summary-state={state}
       aria-label="Account overview"
-      className="border-b border-border bg-popover px-grouped pb-grouped pt-related"
+      className={cn(
+        "border-b border-border bg-popover px-grouped pt-related",
+        endsWithDetailOnly ? "pb-0" : "pb-grouped",
+      )}
     >
       <div className="flex min-w-0 items-center gap-related">
         {summary.identity.media}
@@ -110,36 +120,59 @@ function DropdownMenuSummaryView({ summary }: { summary: DropdownMenuSummary }) 
               "Plan, storage, and todo figures will return when they can be read."}
           </p>
         </div>
-      ) : summary.metrics?.length ? (
-        <div className="mt-grouped border-t border-border pt-attached">
-          {summary.metrics.map((metric, index) => (
-            <div
-              key={metric.id}
-              data-dropdown-summary-metric={metric.id}
-              className={cn("py-related", index > 0 && "border-t border-border")}
-            >
-              <div className="flex items-baseline justify-between gap-related">
-                <span className="text-xs font-medium text-muted-foreground">{metric.label}</span>
-                <span className="shrink-0 text-xs font-semibold tabular-nums text-foreground">
-                  {metric.value}
-                </span>
+      ) : metrics.length ? (
+        <div
+          className={cn(
+            "mt-grouped border-t border-border",
+            startsWithDetailOnly ? "pt-0" : "pt-attached",
+          )}
+        >
+          {metrics.map((metric, index) => {
+            const detailOnly = Boolean(metric.detail && !metric.label && !metric.value);
+            const last = index === metrics.length - 1;
+            return (
+              <div
+                key={metric.id}
+                data-dropdown-summary-metric={metric.id}
+                className={cn(
+                  index > 0 && "border-t border-border",
+                  detailOnly ? (index > 0 ? "pt-related" : "pt-0") : "py-related",
+                  detailOnly && !last && "pb-related",
+                  detailOnly && last && "pb-0",
+                )}
+              >
+                {metric.label || metric.value ? (
+                  <div className="flex items-baseline justify-between gap-related">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {metric.label}
+                    </span>
+                    <span className="shrink-0 text-xs font-semibold tabular-nums text-foreground">
+                      {metric.value}
+                    </span>
+                  </div>
+                ) : null}
+                {metric.progress ? (
+                  <Progress
+                    value={metric.progress.value}
+                    tone={metric.progress.tone ?? "primary"}
+                    showValue={false}
+                    ariaLabel={metric.progress.label}
+                    className="mt-attached [&>div]:h-0.5"
+                  />
+                ) : null}
+                {metric.detail ? (
+                  <p
+                    className={cn(
+                      "text-xs leading-tight text-muted-foreground",
+                      !detailOnly && "mt-attached",
+                    )}
+                  >
+                    {metric.detail}
+                  </p>
+                ) : null}
               </div>
-              {metric.progress ? (
-                <Progress
-                  value={metric.progress.value}
-                  tone={metric.progress.tone ?? "primary"}
-                  showValue={false}
-                  ariaLabel={metric.progress.label}
-                  className="mt-attached [&>div]:h-0.5"
-                />
-              ) : null}
-              {metric.detail ? (
-                <p className="mt-attached text-xs leading-tight text-muted-foreground">
-                  {metric.detail}
-                </p>
-              ) : null}
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : null}
     </section>

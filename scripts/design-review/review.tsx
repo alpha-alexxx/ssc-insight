@@ -18,6 +18,8 @@ import {
 } from "../../src/components/workspace-sidebar";
 import type { AppView } from "../../src/lib/routes";
 import { notificationKeys } from "../../src/lib/queries/notifications";
+import { FILES_KEY } from "../../src/lib/queries/files";
+import type { LibrarySummary } from "../../src/lib/storage/file-view";
 
 const palettes = ["graphite", "terracotta", "blue", "lime", "violet", "rose"] as const;
 
@@ -246,6 +248,23 @@ const partialSummary: SidebarSummaryState = {
 const sidebarQueryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: Infinity, retry: false } },
 });
+const sidebarLibrary: LibrarySummary = {
+  folders: [],
+  recent: [],
+  usage: {
+    usedBytes: 2_400_000_000,
+    usedFiles: 12,
+    quotaBytes: 5_000_000_000,
+    quotaFiles: 100,
+  },
+  summary: [
+    { kind: "image", count: 6, bytes: 1_500_000_000 },
+    { kind: "pdf", count: 4, bytes: 700_000_000 },
+    { kind: "doc", count: 2, bytes: 200_000_000 },
+  ],
+  trash: { files: 0, bytes: 0 },
+};
+sidebarQueryClient.setQueryData([...FILES_KEY, "summary"], sidebarLibrary);
 sidebarQueryClient.setQueryData(notificationKeys.all, {
   currentContext: {
     examId: "cgl",
