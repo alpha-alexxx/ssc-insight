@@ -55,14 +55,14 @@ export function WeekStripPanel({
         <Link
           href="/calendar"
           aria-label="Open the full calendar"
-          className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
+          className="inline-flex min-h-9 items-center gap-attached whitespace-nowrap rounded-full px-grouped text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
         >
           <span className="hidden sm:inline">Full calendar</span>
           <PlainIcon name="arrowRight" size={12} aria-hidden="true" />
         </Link>
       }
     >
-      <div className="mt-1 grid grid-cols-7 divide-x divide-border border-t border-border">
+      <div className="mt-attached grid grid-cols-7 divide-x divide-border border-t border-border">
         {dates.map((date) => {
           const day = byDate.get(date);
           return day ? (
@@ -80,17 +80,17 @@ export function WeekStripPanel({
       </div>
       {/* The legend reads as a caption row under the band on every width:
           it never competes with the title again. */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-x-region gap-y-related border-t border-border px-region py-related text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-attached">
           <DoneDot className="border-success bg-success" /> done
         </span>
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-attached">
           <DoneDot className="border-primary bg-primary" /> in progress
         </span>
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-attached">
           <DoneDot className="border-border bg-card" /> pending
         </span>
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-attached">
           <span className="size-2.5 rounded-full bg-primary" /> mock day
         </span>
       </div>
@@ -121,7 +121,7 @@ function WeekCell({
       className={cn(
         /* A ruled cell: no inner card, so seven columns breathe at 375px.
            Today is marked by a 2px accent rule and an accent date. */
-        "flex min-h-14 min-w-0 flex-col items-center gap-1 px-0.5 py-2.5 text-center transition-colors duration-150 hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 active:translate-y-px motion-reduce:active:translate-y-0 sm:items-start sm:gap-1.5 sm:px-3 sm:py-3 sm:text-left",
+        "flex min-h-14 min-w-0 flex-col items-center gap-attached px-attached py-related text-center transition-colors duration-150 hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 active:translate-y-px motion-reduce:active:translate-y-0 sm:items-start sm:gap-related sm:px-grouped sm:py-grouped sm:text-left",
         isToday && "shadow-[inset_0_2px_0_0_var(--primary)]",
       )}
     >
@@ -146,10 +146,10 @@ function WeekCell({
         {Number(day.date.slice(-2))}
       </span>
       <span
-        className="flex h-2.5 items-center justify-center gap-1 sm:w-full sm:justify-between"
+        className="flex h-2.5 items-center justify-center gap-attached sm:w-full sm:justify-between"
         aria-hidden="true"
       >
-        <span className="flex items-center gap-1">
+        <span className="flex items-center gap-attached">
           {stats.total > 0 && (
             <DoneDot
               className={
@@ -175,14 +175,14 @@ function EmptyCell({ date }: { date: string }) {
   return (
     <div
       aria-hidden="true"
-      className="flex min-w-0 flex-col items-center gap-1 px-0.5 py-2.5 text-center text-muted-foreground/60 sm:items-start sm:gap-1.5 sm:px-3 sm:py-3 sm:text-left"
+      className="flex min-w-0 flex-col items-center gap-attached px-attached py-related text-center text-muted-foreground/60 sm:items-start sm:gap-related sm:px-grouped sm:py-grouped sm:text-left"
     >
       <span className="text-xs uppercase tracking-[0.1em] sm:text-xs">{isoWeekdayShort(date)}</span>
       <span className="font-serif text-[17px] leading-none tabular-nums sm:text-[20px]">
         {Number(date.slice(-2))}
       </span>
-      <span className="flex h-2.5 items-center justify-center gap-1 sm:w-full sm:justify-between">
-        <span className="flex items-center gap-1">
+      <span className="flex h-2.5 items-center justify-center gap-attached sm:w-full sm:justify-between">
+        <span className="flex items-center gap-attached">
           <DoneDot className="border-border/60 bg-background" />
         </span>
         <span className="hidden text-xs tabular-nums sm:block">—</span>
@@ -200,7 +200,7 @@ function DoneDot({ className = "" }: { className?: string }) {
 export function WeekStripSkeleton() {
   return (
     <div className="rounded-2xl bg-card shadow-[inset_0_0_0_1px_var(--border)]">
-      <div className="px-4 pb-3 pt-4">
+      <div className="px-region pb-grouped pt-region">
         <Skeleton width={104} height={14} />
       </div>
       <div
@@ -209,7 +209,7 @@ export function WeekStripSkeleton() {
         aria-label="Loading the days around today"
       >
         {Array.from({ length: 7 }).map((_, index) => (
-          <div key={index} className="h-[68px] px-1 py-2">
+          <div key={index} className="h-[68px] px-attached py-related">
             <Skeleton height="100%" />
           </div>
         ))}

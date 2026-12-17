@@ -17,7 +17,7 @@ export function AuthLoading({ task }: { task: Task }) {
         </>
       )}
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="grid gap-2">
+        <div key={i} className="grid gap-related">
           <Skeleton width="24%" />
           <Skeleton shape="block" height={44} />
         </div>

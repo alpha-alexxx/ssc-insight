@@ -91,14 +91,14 @@ export function MetricCell({
     aria ?? `${label}: ${typeof value === "number" ? String(value) : value}. ${hint}`;
   const inner = (
     <>
-      <span className="flex min-w-0 items-center gap-1.5">
+      <span className="flex min-w-0 items-center gap-attached">
         <PlainIcon name={icon} size={13} tone="muted" className="shrink-0" aria-hidden="true" />
         <span className="truncate text-[12px] text-muted-foreground">{label}</span>
         {interactive && (
           <PlainIcon name="chevronRight" size={12} tone="muted" className="ml-auto shrink-0" />
         )}
       </span>
-      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-related gap-y-attached">
         <span
           className={cn(
             "font-serif text-[26px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-foreground",
@@ -122,7 +122,7 @@ export function MetricCell({
       </span>
       <span className="truncate text-[12px] leading-relaxed text-muted-foreground">{hint}</span>
       <span
-        className="mt-1 block h-0.5 w-full bg-muted"
+        className="mt-attached block h-0.5 w-full bg-muted"
         role={pct != null ? "progressbar" : undefined}
         aria-label={pct != null ? `${label} progress` : undefined}
         aria-valuemin={pct != null ? 0 : undefined}
@@ -141,7 +141,7 @@ export function MetricCell({
     </>
   );
   const cellClassName = cn(
-    "flex min-w-0 flex-col gap-1.5 bg-card px-4 py-4 text-left",
+    "flex min-w-0 flex-col gap-attached bg-card px-region py-region text-left",
     interactive
       ? "cursor-pointer transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:px-5 sm:py-5"
       : "cursor-default",
@@ -206,14 +206,17 @@ export function MetricStripSkeleton({
     <div aria-busy="true" aria-label={label}>
       <MetricBand className={className}>
         {Array.from({ length: count }).map((_, index) => (
-          <div key={index} className="flex flex-col gap-2 bg-card px-4 py-4 sm:px-5 sm:py-5">
+          <div
+            key={index}
+            className="flex flex-col gap-related bg-card px-region py-region sm:px-5 sm:py-5"
+          >
             <Skeleton width={80} height={12} />
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-related">
               <Skeleton width={80} height={28} />
               {index === 0 && ring && <Skeleton shape="circle" width={30} />}
             </div>
             <Skeleton width={96} height={12} />
-            <Skeleton height={2} className="mt-1" />
+            <Skeleton height={2} className="mt-attached" />
           </div>
         ))}
       </MetricBand>

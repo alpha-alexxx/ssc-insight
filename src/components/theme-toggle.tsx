@@ -311,12 +311,12 @@ export function ThemeToggle({
           choose(OPTIONS[next].value);
           segRefs.current[next]?.focus();
         }}
-        className={`relative inline-flex h-9 items-center rounded-full bg-muted p-0.5 ${className}`}
+        className={`relative inline-flex h-10 items-center rounded-full bg-muted p-attached ${className}`}
         {...props}
       >
         <span
           aria-hidden="true"
-          className="absolute inset-y-0.5 left-0 rounded-full bg-background shadow-[0_0_0_1px_var(--border)]"
+          className="absolute inset-y-attached left-0 rounded-full bg-background shadow-[0_0_0_1px_var(--border)]"
           style={{
             width: thumb.width,
             transform: `translateX(${thumb.left}px)`,
@@ -366,7 +366,7 @@ export function ThemeToggle({
         aria-pressed={dark}
         onClick={() => choose(dark ? "light" : "dark")}
         className={`cursor-pointer inline-flex h-9 items-center justify-center rounded-full text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-[background-color,box-shadow] duration-300 hover:bg-accent active:scale-[0.96] ${FOCUS} ${
-          variant === "pill" ? "gap-2 pl-2.5 pr-3.5 text-[13px] font-medium" : "w-9"
+          variant === "pill" ? "gap-related pl-related pr-region text-[13px] font-medium" : "w-9"
         }`}
       >
         <SunMoon dark={dark} reduced={motion} />

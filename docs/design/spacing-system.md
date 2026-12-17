@@ -118,6 +118,105 @@ tests are in place. The remaining 1,000-plus fractional utilities belong to
 feature surfaces and stay as a route-by-route migration so their layouts and
 motion can be reviewed independently.
 
+## Slice 1 — authentication routes
+
+The shared authentication flow covers `/sign-in`, `/sign-up`, and
+`/forgot-password`, including their route shell, forms, OTP rail, and theme
+control.
+
+Baseline debt for this slice:
+
+- Five fractional Tailwind spacing utilities in two component files: the theme
+  segmented control (3) and OTP status row (2).
+- Thirty-one margin/padding/gap declarations in
+  `src/components/auth/stage.css`. Nineteen contain off-grid fixed values
+  including 2, 6, 9, 10, 11, 14, 18, 22, 26, and 46px.
+- The auth stylesheet uses `--space` for a decorative color. Rename that local
+  variable to `--oz-depth` so it cannot be confused with the global spacing
+  family.
+
+Assignments:
+
+| Relationship   | Auth use                                                                                                                |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Attached 4px   | Required mark, secondary links with icons, compact utility gaps, segmented-control inset                                |
+| Related 8px    | Field helper alignment, secondary utility row, compact sign-up fields, divider-to-label spacing, segmented pill padding |
+| Grouped 12px   | Peer form fields, sign-up heading gap, secondary actions, OTP rail insets                                               |
+| Region 16px    | Base heading-to-form separation, desktop field rhythm, task inset, corner/control region                                |
+| Primitive 24px | Page switch separation, task outer rhythm, mobile heading separation                                                    |
+
+The auth stage's named wipe/enter transitions, OTP drop/sweep/shake timings,
+theme icon morphs, and measured segmented thumb motion keep their existing
+distances and durations. Those values describe motion rather than layout
+spacing.
+
+Auth migration status:
+
+- The route shell, forms, auth loading state, OTP rail, and theme toggle now use
+  the shared primitives and relationship utilities.
+- `stage.css` keeps 31 margin/padding/gap decisions, all of which resolve
+  through spacing tokens. The decorative color alias is now `--oz-depth`.
+- Browser comparisons across `/sign-in`, `/sign-up`, and `/forgot-password`
+  show no horizontal overflow or overlap at 1440, 800, and 390px in light and
+  dark modes. Each spacing decision moved by at most 6px; accumulated phone
+  form height changed by up to 11px.
+- Theme toggling, keyboard focus, client validation, the OTP request step, and
+  reduced-motion rendering remain operational.
+
+## Slice 2 — Dashboard presentation
+
+This slice covers every file under `src/app/(workspace)/dashboard` plus the
+dashboard-owned presentation components it renders directly:
+`dashboard-overview`, `dashboard-panels`, `performance-preview`,
+`ai-coach-card`, `metric-strip`, and `attempt-outcome-card`. Shared personal
+task widgets remain a separate slice because one-tap completion, editing,
+AI review, and their animations are consumed by several routes.
+
+Baseline debt for the route-owned files and dashboard panels:
+
+- Forty-two fractional utilities across nine files. Thirteen were in the week
+  strip, ten in the study-plan sections, four in the lead, and the remaining
+  fifteen in the dashboard view and shared presentation panels.
+- No arbitrary-value spacing utilities were present.
+- Exact 4, 8, 12, 16, and 32px spacing classes were still written as numeric
+  utilities even where the relationship token already had the same value.
+
+Assignments:
+
+| Relationship      | Dashboard use                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------------- |
+| Attached 4px      | Metric icon + label, eyebrow + title, title + supporting copy, week-cell rhythm on phones                |
+| Related 8px       | Compact panel header rows, legend markers, metric figures and deltas, stacked metadata                   |
+| Grouped 12px      | Action-to-heading separation, dense headers, three-up readings, week-cell rhythm from `sm`               |
+| Region 16px       | Card headers and bodies, dashboard section rhythm, lead readings, metric cells                           |
+| Section 32px      | Separation between study-plan and later dashboard regions, error-state surface inset                     |
+| Primitive 20–28px | Wide desktop panel insets and large error-state offsets where a relationship token would distort density |
+
+The dashboard's rolling number, progress-rule transitions, panel hover states,
+week-cell press response, and reduced-motion overrides keep their existing
+timings and motion distances.
+
+Dashboard migration status:
+
+- All 42 fractional decisions in the slice now use relationship tokens.
+  Fractional values move to the nearest 4px step, with at most a 2px change per
+  decision. Exact 4/8/12/16/32px values now use named relationship tokens with
+  no layout change.
+- Wide 20–28px primitives remain numeric utilities or shared primitives where
+  no relationship token preserves the intended desktop density.
+- The authenticated route correctly redirects to sign-in in this environment
+  because database and auth configuration are unavailable. Verification used
+  a temporary public preview that mounted the real lead, overview, study
+  pipeline, week strip, recent-attempt, AI coach, and performance components
+  with synthetic data. The preview file was removed after verification.
+- Six browser combinations at 1440×900, 800×1000, and 390×844 in light and dark
+  modes showed no horizontal overflow or section overlap. The 390px runs also
+  verified reduced motion. Keyboard traversal reached 12 visible controls and
+  week-cell focus/activation worked with no page errors.
+- The forced-reduced-motion preview logged the existing `ProgressRing`
+  hydration-style transition mismatch. That component was not changed by this
+  spacing slice.
+
 ## Acceptance checks
 
 - Every primitive value is a multiple of 4px and `--space-1` remains the

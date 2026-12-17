@@ -52,17 +52,17 @@ export function PerformancePreview({
       action={
         <Link
           href={href}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
+          className="inline-flex h-9 shrink-0 items-center gap-attached whitespace-nowrap rounded-full px-grouped text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
         >
           <span className="hidden sm:inline">View performance</span>
           <PlainIcon name="arrowRight" size={12} aria-hidden="true" />
         </Link>
       }
     >
-      <div className="px-4 pb-4">
+      <div className="px-region pb-region">
         {loading && !analytics ? (
           <div
-            className="flex flex-col gap-3"
+            className="flex flex-col gap-grouped"
             aria-busy="true"
             role="status"
             aria-label="Loading your performance preview"
@@ -135,7 +135,7 @@ function PreviewBody({ analytics }: { analytics: Analytics }) {
   ];
 
   return (
-    <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+    <div className="grid items-center gap-region lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <div className="min-w-0">
         <Sparkline
           data={points.map((point) => ({
@@ -148,26 +148,26 @@ function PreviewBody({ analytics }: { analytics: Analytics }) {
           label="Recent scores by attempt date"
           className="w-full"
         />
-        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-attached text-xs leading-relaxed text-muted-foreground">
           {points.length > 1
             ? `Last ${points.length} results, by attempt date.`
             : "One result saved — a trend appears after the second."}
         </p>
       </div>
-      <dl className="grid grid-cols-3 divide-x divide-border border-t border-border pt-3 lg:border-t-0 lg:pt-0">
+      <dl className="grid grid-cols-3 divide-x divide-border border-t border-border pt-grouped lg:border-t-0 lg:pt-0">
         {readings.map((reading) => (
-          <div key={reading.key} className="min-w-0 px-3 first:pl-0 last:pr-0">
+          <div key={reading.key} className="min-w-0 px-grouped first:pl-0 last:pr-0">
             <dt className="truncate text-xs text-muted-foreground">{reading.label}</dt>
             <dd
               className={cn(
-                "mt-0.5 font-serif text-[18px] font-semibold leading-none tracking-[-0.02em] tabular-nums",
+                "mt-attached font-serif text-[18px] font-semibold leading-none tracking-[-0.02em] tabular-nums",
                 reading.tone === "success" && "text-success",
                 reading.tone === "danger" && "text-destructive",
               )}
             >
               {reading.value}
             </dd>
-            <dd className="mt-1.5 line-clamp-2 text-xs leading-snug text-muted-foreground">
+            <dd className="mt-attached line-clamp-2 text-xs leading-snug text-muted-foreground">
               {reading.hint}
             </dd>
           </div>

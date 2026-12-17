@@ -22,28 +22,30 @@ export default function DashboardError({ error, retry }: { error: unknown; retry
 
   return (
     <div role="alert" className="mx-auto w-full max-w-lg px-5 py-16">
-      <div className="rounded-2xl bg-card p-8 shadow-[inset_0_0_0_1px_var(--border)]">
+      <div className="rounded-2xl bg-card p-section shadow-[inset_0_0_0_1px_var(--border)]">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           Something went wrong
         </p>
-        <h1 className="mt-2 font-serif text-2xl leading-tight text-foreground">
+        <h1 className="mt-related font-serif text-2xl leading-tight text-foreground">
           The dashboard didn&apos;t load
         </h1>
-        <p className="mt-4 text-sm leading-6 text-muted-foreground">
+        <p className="mt-region text-sm leading-6 text-muted-foreground">
           We couldn&apos;t render your dashboard. Try again — if it keeps failing, the database
           connection is the usual cause.
         </p>
         {message ? (
-          <p className="mt-4 rounded-[10px] bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground">
+          <p className="mt-region rounded-[10px] bg-muted/60 px-grouped py-related text-xs leading-5 text-muted-foreground">
             {message}
-            {digest ? <span className="mt-1 block opacity-70">Reference: {digest}</span> : null}
+            {digest ? (
+              <span className="mt-attached block opacity-70">Reference: {digest}</span>
+            ) : null}
           </p>
         ) : null}
-        <div className="mt-7 flex flex-wrap items-center gap-3">
+        <div className="mt-7 flex flex-wrap items-center gap-grouped">
           <Button onClick={retry}>Try again</Button>
           <a
             href="/dashboard"
-            className="inline-flex items-center justify-center rounded-full px-5 py-2 text-sm font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
+            className="inline-flex items-center justify-center rounded-full px-5 py-related text-sm font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
           >
             Go to dashboard
           </a>

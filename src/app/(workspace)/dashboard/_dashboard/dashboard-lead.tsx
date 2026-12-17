@@ -67,9 +67,9 @@ export function DashboardLead({
 
   return (
     <header className="tonal-summary overflow-hidden rounded-2xl bg-card text-card-foreground shadow-[inset_0_0_0_1px_var(--border)]">
-      <div className="px-4 pt-4 sm:px-5 sm:pt-5">
+      <div className="px-region pt-region sm:px-5 sm:pt-5">
         {/* Position row: the dateline is the only live region here. */}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-grouped gap-y-related">
           <p
             className="min-w-0 text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground"
             aria-live="polite"
@@ -109,13 +109,13 @@ export function DashboardLead({
               </Tooltip>
               <p
                 className={cn(
-                  "flex items-center justify-center gap-1.5 px-3 font-serif text-[14px] font-medium tabular-nums tracking-[-0.01em]",
+                  "flex items-center justify-center gap-attached px-grouped font-serif text-[14px] font-medium tabular-nums tracking-[-0.01em]",
                   isToday ? "text-foreground" : "text-primary",
                 )}
               >
                 {isoWeekdayShort(date)}, {longDate(date)}
                 {isToday && (
-                  <span className="rounded-full bg-primary px-1.5 py-px font-sans text-xs font-semibold uppercase tracking-[0.08em] text-primary-foreground">
+                  <span className="rounded-full bg-primary px-related py-attached font-sans text-xs font-semibold uppercase tracking-[0.08em] text-primary-foreground">
                     Today
                   </span>
                 )}
@@ -136,9 +136,9 @@ export function DashboardLead({
         </div>
 
         {/* Title row: the screen's question, the finding, and the one action. */}
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pb-4">
+        <div className="mt-grouped flex flex-wrap items-end justify-between gap-x-region gap-y-grouped pb-region">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <div className="flex flex-wrap items-baseline gap-x-grouped gap-y-attached">
               <h1 className="font-serif text-[26px] font-semibold leading-none tracking-[-0.02em] text-foreground sm:text-[30px]">
                 {isToday ? "Today's work" : "This day's work"}
               </h1>
@@ -152,11 +152,11 @@ export function DashboardLead({
                 </button>
               )}
             </div>
-            <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
+            <p className="mt-related max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
               {findingsLine({ plan, focus, stats, remaining, isToday })}
             </p>
           </div>
-          <div className="flex w-full items-center gap-2 sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">
+          <div className="flex w-full items-center gap-related sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">
             <Button size="sm" onClick={onAdd} icon={<Icon name="plus" size={13} />}>
               Log a mock
             </Button>
@@ -279,11 +279,11 @@ function Reading({
   ring?: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 items-start gap-3 px-4 py-3 sm:px-5">
+    <div className="flex min-w-0 items-start gap-grouped px-region py-grouped sm:px-5">
       <div className="min-w-0 flex-1">
         <p className="text-[12px] text-muted-foreground">{label}</p>
         <p
-          className="mt-0.5 flex items-baseline gap-1 font-serif text-[24px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-foreground"
+          className="mt-attached flex items-baseline gap-attached font-serif text-[24px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-foreground"
           aria-label={aria}
         >
           {value == null ? "—" : value}
@@ -292,7 +292,7 @@ function Reading({
           )}
         </p>
         <span
-          className="mt-2 block h-0.5 w-full bg-muted"
+          className="mt-related block h-0.5 w-full bg-muted"
           role={pct != null ? "progressbar" : undefined}
           aria-label={pct != null ? `${label} progress` : undefined}
           aria-valuemin={pct != null ? 0 : undefined}
@@ -305,7 +305,7 @@ function Reading({
             style={{ width: `${Math.round((pct ?? 0) * 100)}%` }}
           />
         </span>
-        <p className="mt-1.5 truncate text-xs leading-relaxed text-muted-foreground">{hint}</p>
+        <p className="mt-attached truncate text-xs leading-relaxed text-muted-foreground">{hint}</p>
       </div>
       {ring && <span className="shrink-0 self-center">{ring}</span>}
     </div>

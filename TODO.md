@@ -1,5 +1,19 @@
 # TODO
 
+## Authentication route spacing slice
+
+- [x] Audit `/sign-in`, `/sign-up`, and `/forgot-password` spacing and record Gestalt assignments.
+- [x] Migrate the auth stage, theme control, and OTP rail to the 4px token system while preserving motion.
+- [x] Add route-slice spacing contracts and verify the generated utilities.
+- [x] Run checks and browser-verify desktop, tablet, phone, light/dark, reduced motion, and keyboard focus.
+
+## Dashboard spacing slice
+
+- [x] Audit Dashboard-owned files and presentation panels and record Gestalt assignments.
+- [x] Migrate Dashboard route files, panels, metrics, preview, week strip, and loading/error states to relationship tokens.
+- [x] Add Dashboard-slice spacing contracts and verify compiled utilities.
+- [x] Run checks and browser-verify the Dashboard presentation with synthetic data at desktop, tablet, phone, light/dark, reduced motion, and keyboard focus.
+
 ## Warm Ask workspace redesign
 
 - [x] Build and review the synthetic browser prototype across desktop and phone.

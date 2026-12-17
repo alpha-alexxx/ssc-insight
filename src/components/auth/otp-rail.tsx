@@ -81,8 +81,8 @@ const css = `
   display: grid;
   grid-template-columns: repeat(var(--lh-otp-n, 6), 1fr);
   overflow: hidden;
-  height: 62px;
-  border-radius: 14px;
+  height: var(--space-16);
+  border-radius: var(--radius-panel);
   background: var(--background);
   box-shadow: inset 0 0 0 1px var(--border);
   transition: box-shadow 250ms var(--ease-out-soft, cubic-bezier(.22, 1, .36, 1));
@@ -341,7 +341,7 @@ export function OtpRail({
             <span className="lh-otp-bar" />
             {status === "verifying" ? <span className="lh-otp-scan" /> : null}
             {status === "success" ? (
-              <span className="absolute inset-y-0 right-2 z-10 grid place-items-center text-success">
+              <span className="absolute inset-y-0 right-related z-10 grid place-items-center text-success">
                 <svg
                   viewBox="0 0 24 24"
                   className="lh-otp-check size-5"
@@ -364,7 +364,7 @@ export function OtpRail({
           aria-live="polite"
           data-tone={tone}
           className={cn(
-            "mt-2.5 flex min-h-[1.35rem] items-center gap-1.5 text-[12.5px] leading-snug",
+            "mt-related flex min-h-[1.35rem] items-center gap-attached text-[12.5px] leading-snug",
             tone === "error" && "text-destructive",
             tone === "success" && "text-success",
             (tone === "idle" || tone === "pending") && "text-muted-foreground",
@@ -374,7 +374,7 @@ export function OtpRail({
         </p>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+      <div className="mt-region flex flex-wrap items-center justify-between gap-grouped border-t border-border pt-region">
         {onBack ? (
           <button
             type="button"
@@ -392,7 +392,7 @@ export function OtpRail({
             type="button"
             onClick={handleResend}
             disabled={left > 0 || sending || status === "success"}
-            className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-full pr-3 pl-1 text-xs font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent"
+            className="inline-flex h-8 cursor-pointer items-center gap-related rounded-full pr-control-x pl-attached text-xs font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent"
           >
             <span className="relative grid size-6 place-items-center" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" className="-rotate-90">

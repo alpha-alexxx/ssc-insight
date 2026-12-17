@@ -11,7 +11,7 @@ export function EmptyChart({
   return (
     <div className="flex flex-col items-center px-6 py-10 text-center">
       <span
-        className="mb-3 grid size-11 place-items-center rounded-2xl bg-muted text-muted-foreground"
+        className="mb-grouped grid size-11 place-items-center rounded-2xl bg-muted text-muted-foreground"
         aria-hidden="true"
       >
         <Icon name="activity" size={20} tone="muted" />
@@ -64,8 +64,10 @@ export function Panel({
     >
       <div
         className={cn(
-          "flex flex-wrap items-start justify-between gap-3",
-          dense ? "px-4 pb-2.5 pt-3.5" : "px-4 pb-3 pt-4 sm:px-5 sm:pb-3 sm:pt-5",
+          "flex flex-wrap items-start justify-between gap-grouped",
+          dense
+            ? "px-region pb-related pt-grouped"
+            : "px-region pb-grouped pt-region sm:px-5 sm:pb-grouped sm:pt-5",
         )}
       >
         <div className="min-w-0">
@@ -76,10 +78,10 @@ export function Panel({
           )}
           <h2
             className={cn(
-              "flex items-center gap-2 font-semibold tracking-[-0.01em] text-foreground",
+              "flex items-center gap-related font-semibold tracking-[-0.01em] text-foreground",
               dense
                 ? "text-[15px] leading-snug"
-                : cn("text-base leading-snug", eyebrow && "mt-0.5"),
+                : cn("text-base leading-snug", eyebrow && "mt-attached"),
             )}
           >
             {icon && (
@@ -97,7 +99,7 @@ export function Panel({
             <p
               className={cn(
                 "text-[13px] leading-relaxed text-muted-foreground",
-                dense ? "mt-1 text-[12px]" : "mt-1",
+                dense ? "mt-attached text-[12px]" : "mt-attached",
                 descriptionClassName,
               )}
             >

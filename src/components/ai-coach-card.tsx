@@ -46,22 +46,22 @@ export function AiCoachCard({
         </Button>
       }
     >
-      <div className="px-4 pb-4 sm:px-6 sm:pb-5">
-        {error && <Alert tone="warning" title={error} className="mb-4" />}
+      <div className="px-region pb-region sm:px-6 sm:pb-5">
+        {error && <Alert tone="warning" title={error} className="mb-region" />}
 
         {insight ? (
           <button
             type="button"
             onClick={onOpenChat}
-            className="block w-full rounded-[14px] bg-background px-4 py-3 text-left shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
+            className="block w-full rounded-[14px] bg-background px-region py-grouped text-left shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
           >
-            <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-primary">
+            <span className="flex items-center gap-attached text-xs font-semibold uppercase tracking-[0.12em] text-primary">
               <PlainIcon name="sparkles" size={11} tone="primary" /> Latest insight
             </span>
-            <span className="mt-1.5 block truncate font-serif text-[15px] font-medium leading-snug text-foreground">
+            <span className="mt-attached block truncate font-serif text-[15px] font-medium leading-snug text-foreground">
               {insight.headline}
             </span>
-            <span className="mt-1 block truncate text-xs text-muted-foreground">
+            <span className="mt-attached block truncate text-xs text-muted-foreground">
               Open the chat to read the full breakdown
             </span>
           </button>
@@ -73,7 +73,7 @@ export function AiCoachCard({
           </p>
         )}
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+        <div className="mt-region flex flex-wrap items-center justify-between gap-grouped border-t border-border pt-region">
           <p className="text-[12px] leading-relaxed text-muted-foreground">
             Only aggregates and the latest 20 full mocks are sent to the configured AI provider.
             Notes, email, and user identity are never sent.
@@ -89,7 +89,7 @@ export function AiCoachCard({
         </div>
 
         {usage && (
-          <p className="mt-3 text-[12px] tabular-nums text-muted-foreground">
+          <p className="mt-grouped text-[12px] tabular-nums text-muted-foreground">
             Today:{" "}
             {Number.isFinite(usage.limits.requests)
               ? `${usage.requests} / ${usage.limits.requests} requests`

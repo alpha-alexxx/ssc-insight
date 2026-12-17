@@ -97,7 +97,7 @@ export function DashboardView({
         onReset={() => setFocusDate(null)}
       />
 
-      <section className="mt-4" aria-label="Current view">
+      <section className="mt-region" aria-label="Current view">
         <DashboardOverview
           plan={plan}
           analytics={analytics}
@@ -109,7 +109,7 @@ export function DashboardView({
       </section>
 
       <section
-        className="mt-8 border-t border-border pt-5"
+        className="mt-section border-t border-border pt-5"
         aria-label="Today's plan and personal tasks"
       >
         {/* The switch is only needed while the two panes are stacked; it
@@ -125,7 +125,7 @@ export function DashboardView({
             { value: "personal", label: "Personal" },
           ]}
         />
-        <div className="mt-4 grid items-start gap-4 xl:mt-0 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="mt-region grid items-start gap-region xl:mt-0 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div
             id="pane-study"
             className={cn("min-w-0", mobilePane !== "study" && "hidden xl:block")}
@@ -133,7 +133,7 @@ export function DashboardView({
             {planApi.error && !plan ? (
               <PlanErrorCard message={planApi.error} onRetry={() => void planApi.refresh()} />
             ) : !plan ? (
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-region">
                 <Skeleton height={208} />
                 <Skeleton height={96} />
               </div>
@@ -165,12 +165,12 @@ export function DashboardView({
       </section>
 
       {plan && (
-        <section className="mt-4" aria-label="Study progress">
+        <section className="mt-region" aria-label="Study progress">
           <StudyPipelinePanel plan={plan} today={today} onOpenDay={onOpenDay} />
         </section>
       )}
 
-      <section className="mt-4" aria-label="This week">
+      <section className="mt-region" aria-label="This week">
         {plan ? (
           <WeekStripPanel plan={plan} today={today} onOpenDay={onOpenDay} />
         ) : (
@@ -179,7 +179,7 @@ export function DashboardView({
       </section>
 
       {plan && (
-        <div className="mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="mt-region grid items-start gap-region xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <RecentAttemptsPanel
             attempts={attempts}
             onOpenAttempt={onOpenAttempt}
@@ -193,7 +193,7 @@ export function DashboardView({
       {/* Awareness, not analysis: one trend and its readings, with the full
           workspace one click away. The detailed charts live at /performance
           and are never duplicated here. */}
-      <section className="mt-4" aria-label="Performance preview">
+      <section className="mt-region" aria-label="Performance preview">
         <PerformancePreview analytics={analytics} target={target} loading={loading} onAdd={onAdd} />
       </section>
     </div>
@@ -222,15 +222,15 @@ function RecentAttemptsPanel({
         <button
           type="button"
           onClick={onViewAll}
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[12px] font-medium text-primary transition-colors hover:text-primary/80"
+          className="inline-flex shrink-0 items-center gap-attached whitespace-nowrap text-[12px] font-medium text-primary transition-colors hover:text-primary/80"
         >
           View all <PlainIcon name="arrowRight" size={12} />
         </button>
       }
     >
-      <div className="px-4 pb-3.5">
+      <div className="px-region pb-region">
         {visible.length ? (
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col gap-related">
             {visible.map((attempt) => (
               <li key={attempt.id}>
                 <AttemptRecordCard attempt={attempt} onOpen={onOpenAttempt} />
@@ -238,11 +238,11 @@ function RecentAttemptsPanel({
             ))}
           </ul>
         ) : (
-          <div className="rounded-[14px] bg-background px-4 py-4 text-center shadow-[inset_0_0_0_1px_var(--border)]">
+          <div className="rounded-[14px] bg-background px-region py-region text-center shadow-[inset_0_0_0_1px_var(--border)]">
             <p className="text-xs leading-relaxed text-muted-foreground">
               No saved attempts match this view.
             </p>
-            <div className="mt-2 flex flex-wrap justify-center gap-2">
+            <div className="mt-related flex flex-wrap justify-center gap-related">
               <Button size="sm" variant="outline" onClick={onViewAll}>
                 Open history
               </Button>

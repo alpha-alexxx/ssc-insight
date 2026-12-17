@@ -62,6 +62,7 @@
   --space-16: 4rem; /* 64px */
   --space-20: 5rem; /* 80px */
   --space-24: 6rem; /* 96px */
+  --space-28: 7rem; /* 112px */
   --space-32: 8rem; /* 128px */
 
   /* Spacing relationships: choose by proximity and nesting, not by
