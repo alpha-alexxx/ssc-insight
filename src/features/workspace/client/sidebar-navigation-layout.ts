@@ -1,7 +1,7 @@
 export const SIDEBAR_NAVIGATION = {
-  desktopRowHeight: "h-6",
+  desktopRowHeight: "h-8",
   mobileRowHeight: "h-8",
-  collapsedControl: "size-6",
+  collapsedControl: "size-8",
   mobileTouchTarget:
     "relative before:absolute before:top-1/2 before:right-0 before:left-0 before:h-11 before:-translate-y-1/2 before:content-['']",
   railSlot: "grid w-full place-items-center",

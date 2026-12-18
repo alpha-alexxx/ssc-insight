@@ -261,9 +261,9 @@ test("sidebar rows share their visual sizes, touch target and collapsed icon tra
   const rowLayout = source("src/features/workspace/client/sidebar-navigation-layout.ts");
   const journal = code(source("src/features/workspace/client/journal-navigation.tsx"));
 
-  assert.match(rowLayout, /desktopRowHeight: "h-6"/);
+  assert.match(rowLayout, /desktopRowHeight: "h-8"/);
   assert.match(rowLayout, /mobileRowHeight: "h-8"/);
-  assert.match(rowLayout, /collapsedControl: "size-6"/);
+  assert.match(rowLayout, /collapsedControl: "size-8"/);
   assert.match(rowLayout, /before:h-11/, "mobile activation reaches 44px");
   assert.match(rowLayout, /railSlot: "grid w-full place-items-center"/);
   assert.match(rowLayout, /iconSlot: "grid size-3\.5 shrink-0 place-items-center"/);

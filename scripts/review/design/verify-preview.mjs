@@ -373,11 +373,11 @@ try {
     );
     assert.equal(
       sample.navHeight,
-      sample.variant === "mobile" ? 32 : 24,
+      32,
       `${sample.variant} navigation rows keep their visual height`,
     );
     for (const row of sample.rows) {
-      assert.equal(row.height, sample.variant === "mobile" ? 32 : 24);
+      assert.equal(row.height, 32);
       if (sample.variant === "mobile") {
         assert.ok(row.targetHeight >= 44, "mobile navigation rows keep a 44px touch target");
       }
