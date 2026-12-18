@@ -21,6 +21,7 @@ import { SUBJECTS } from "@/lib/domain";
 import { mockTypeLabel } from "@/lib/format";
 import type { AttemptInput, PatternShape } from "@/lib/domain";
 import type { AiCredentialSummary } from "@/lib/ai/client-types";
+import type { MockReviewSetup } from "@/components/shared/ai/mock-review-setup";
 
 /** One row per sentence of live reasoning; empty text renders nothing. */
 function reasoningSteps(text: string) {
@@ -50,6 +51,8 @@ export type MockToolRun = {
    * reads the bytes back, so a re-picked screenshot never uploads twice.
    */
   imageIds?: string[];
+  /** Add-form defaults carried into extraction and its reviewed draft. */
+  setup?: MockReviewSetup;
   signal?: AbortSignal;
 };
 
@@ -58,6 +61,20 @@ const fieldLabel = "text-xs font-medium uppercase tracking-[0.06em] text-muted-f
 
 function isSubjectIncomplete(subject: ExtractedSubjectDraft) {
   return subject.questions == null || subject.correct == null || subject.incorrect == null;
+}
+
+function applyMockSetup(
+  draft: ExtractionDraft,
+  setup: MockReviewSetup | undefined,
+): ExtractionDraft {
+  if (!setup) return draft;
+  return {
+    ...draft,
+    name: setup.name.trim() || draft.name,
+    platform: setup.platform.trim() || draft.platform,
+    date: setup.date || draft.date,
+    type: setup.type ?? draft.type,
+  };
 }
 
 /**
@@ -412,7 +429,8 @@ export function LogMockFlow({
   /** Reports the extraction state so the host can own the send button. */
   onBusyChange?: (busy: boolean) => void;
 }) {
-  const { activeShape } = useExamScope();
+  const scope = useExamScope();
+  const activeShape = scope.activeShape;
   const shape = activeShape ?? {
     examId: "cgl",
     tierId: "tier2",
@@ -497,13 +515,14 @@ export function LogMockFlow({
             text: next.text,
             ...(next.images.length ? { images: next.images } : {}),
             ...(next.imageIds?.length ? { imageIds: next.imageIds } : {}),
+            ...(next.setup ? { examId: next.setup.examId, tierId: next.setup.tierId } : {}),
           }),
         },
         { onReasoning: (text) => setReasoning((prev) => prev + text) },
       );
       if (controller.signal.aborted) return;
       if (!result.draft) throw new Error("Could not arrange this report.");
-      setDraft(result.draft);
+      setDraft(applyMockSetup(result.draft, next.setup));
       setReviewing("roster");
     } catch (cause) {
       if (controller.signal.aborted) return;
@@ -524,10 +543,15 @@ export function LogMockFlow({
     // Keyed on the run object alone: extract reads the run it is handed.
   }, [run]);
 
+  const reviewedSetup = lastPayload.current?.setup;
+  const reviewShape =
+    (reviewedSetup ? scope.resolveShape(reviewedSetup.examId, reviewedSetup.tierId) : null) ??
+    shape;
+
   const useReviewed = () => {
     if (!draft) return;
     try {
-      const reviewed = extractionToAttempt(shape, draft, "");
+      const reviewed = extractionToAttempt(reviewShape, draft, "");
       onLogMock(reviewed);
       reset();
     } catch (cause) {
@@ -565,7 +589,7 @@ export function LogMockFlow({
         <div>
           <ExtractionReview
             draft={draft}
-            shape={shape}
+            shape={reviewShape}
             onChange={setDraft}
             onUse={useReviewed}
             onBack={() => setReviewing("roster")}
@@ -584,7 +608,7 @@ export function LogMockFlow({
     return (
       <SubjectRoster
         draft={draft}
-        shape={shape}
+        shape={reviewShape}
         onChange={setDraft}
         onOpenDetails={() => setReviewing("details")}
         onBack={reset}

@@ -172,7 +172,7 @@ test("the compact sidebar keeps touch targets usable on mobile", () => {
   assert.match(shell, /edgeInset=\{12\}/);
   assert.match(
     navItem,
-    /variant === "mobile"\s*\?\s*"h-11 w-full[^"]*"\s*:\s*expanded[\s\S]{0,160}?\?\s*"h-8 w-full/,
+    /isMobile\s*\?\s*SIDEBAR_NAVIGATION\.mobileRowHeight[\s\S]{0,180}?SIDEBAR_NAVIGATION\.mobileTouchTarget/,
   );
 });
 
@@ -250,6 +250,28 @@ test("primary destinations, live counts and lower utilities follow the new hiera
   assert.match(code(source("src/components/dropdown-menu.tsx")), /<Progress/);
   assert.match(shell, /useQuery\(workspaceSummaryQueryOptions\)/);
   assert.doesNotMatch(sidebar, /Documentation|Support/, "utility rows use real destinations only");
+});
+
+test("sidebar rows share their visual sizes, touch target and collapsed icon track", () => {
+  const rowLayout = source("src/components/sidebar-navigation-layout.ts");
+  const rowStyles = source("src/components/sidebar-navigation-layout.module.css");
+  const journal = code(source("src/components/journal-navigation.tsx"));
+
+  assert.match(rowLayout, /desktopRowHeight: "h-6"/);
+  assert.match(rowLayout, /mobileRowHeight: "h-8"/);
+  assert.match(rowLayout, /collapsedControl: "size-6"/);
+  assert.match(rowStyles, /height: var\(--tap-min\)/, "mobile activation reaches 44px");
+  assert.match(rowStyles, /\.railSlot\s*\{[\s\S]*width: 100%/);
+  assert.match(rowStyles, /\.iconSlot\s*\{[\s\S]*width: 0\.875rem/);
+
+  for (const component of [sidebar, journal]) {
+    assert.match(component, /SIDEBAR_NAVIGATION\.desktopRowHeight/);
+    assert.match(component, /SIDEBAR_NAVIGATION\.mobileRowHeight/);
+    assert.match(component, /SIDEBAR_NAVIGATION\.mobileTouchTarget/);
+    assert.match(component, /SIDEBAR_NAVIGATION\.iconSlot/);
+  }
+  assert.match(sidebar, /SIDEBAR_NAVIGATION\.railSlot/);
+  assert.match(journal, /SIDEBAR_NAVIGATION\.railSlot/);
 });
 
 test("the summary-first footer owns one trigger and one complete overview", () => {

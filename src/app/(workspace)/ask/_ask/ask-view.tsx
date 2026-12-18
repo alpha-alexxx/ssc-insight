@@ -3,7 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { PromptComposer, type ComposerStatus } from "@/components/prompt-composer";
+import {
+  PromptComposer,
+  type ComposerStatus,
+  type PromptComposerCommand,
+  type PromptComposerContextChip,
+} from "@/components/prompt-composer";
 import { ChatScroll } from "@/components/chat-scroll";
 import { ChatNotice } from "@/components/chat-notice";
 import { ChatHistory } from "@/components/chat-history";
@@ -15,11 +20,17 @@ import { Plan } from "@/components/plan";
 import { Button } from "@/components/button";
 import { PageHeader } from "@/components/page-header";
 import { Tooltip } from "@/components/tooltip";
-import { Icon, type IconName } from "@/components/icon";
-import { LiquidTabs } from "@/components/liquid-tabs";
+import { Icon } from "@/components/icon";
 import { Popover } from "@/components/popover";
 import { Sheet } from "@/components/sheet";
 import { DateRangePicker } from "@/components/date-range-picker";
+import { useExamScope } from "@/components/exam-context";
+import {
+  MockReviewSetupFields,
+  defaultMockReviewSetup,
+  mockReviewSetupFromDraft,
+  type MockReviewSetup,
+} from "@/components/shared/ai/mock-review-setup";
 import { useAiWorkspace } from "@/components/use-ai-workspace";
 import { usePlanData } from "@/components/use-plan-data";
 import { prepareImages, MAX_ATTACHED_IMAGES } from "@/components/shared/ai/image";
@@ -33,6 +44,7 @@ import {
 import { MAX_TODO_PROMPT_CHARS } from "@/lib/ai/client-types";
 import { MAX_EXTRACT_CHARS } from "@/lib/ai/extraction";
 import { writeMockHandoff } from "@/lib/ai/mock-handoff";
+import { readMockFormDraft } from "@/lib/mock-form-draft";
 import type { TaskSuggestion } from "@/lib/ai/task-suggestion";
 import { cn } from "@/lib/utils";
 import { istTodayIso } from "@/lib/plan/view-model";
@@ -98,44 +110,27 @@ const ASK_RAIL_MIN_WIDTH = 960;
  * THE THREE MODES
  *
  * One composer, one field, one send. A mode never replaces the
- * field: it adds its own controls above it (Todos' window pill)
- * and reports what its run produced in the transcript. The tabs
- * name the active mode and leave the others as icons, so the row
- * stays narrow enough for a 375px phone beside Send.
+ * field: typing `/` selects a tool as a removable chip, Todos adds
+ * its date range beside the field, and `@` opens the saved-file
+ * library. Each tool reports its run in the transcript.
  * ───────────────────────────────────────────────────────── */
-
-/**
- * A mode's glyph as a component, so `LiquidTabs` keeps its `{ size, active }`
- * contract: `active` plays the animated icon once and holds its filled end
- * state, which is the same outline → solid reading the Hairline set gave.
- */
-function modeIcon(name: IconName) {
-  const ModeGlyph = ({ size, active }: { size?: number; active?: boolean }) => (
-    <Icon name={name} size={size} active={active} />
-  );
-  ModeGlyph.displayName = `ModeIcon(${name})`;
-  return ModeGlyph;
-}
 
 const MODES = [
   {
     id: "chat",
     label: "Chat",
-    icon: modeIcon("chat"),
     placeholder: "Ask about your results or study plan",
     maxLength: 4000,
   },
   {
     id: "todos",
     label: "Todo",
-    icon: modeIcon("listChecks"),
     placeholder: "Describe the work and when it is due",
     maxLength: MAX_TODO_PROMPT_CHARS,
   },
   {
     id: "mock",
     label: "Mock",
-    icon: modeIcon("quant"),
     placeholder: "Paste a scorecard or attach a screenshot",
     maxLength: MAX_EXTRACT_CHARS,
   },
@@ -242,6 +237,7 @@ export function AskView({
   };
 
   const router = useRouter();
+  const examScope = useExamScope();
   // History lives only in this device's storage, so the transcript and its
   // title cannot exist in the server HTML. This flips true after hydration;
   // until then the derived title, transcript and rail are not rendered.
@@ -252,9 +248,11 @@ export function AskView({
   );
   const railOpen = mounted && wideCanvas && !railCollapsed;
   const [mode, setMode] = React.useState<ComposerMode>("chat");
+  /** The real Add-form setup that extraction merges into its reviewed draft. */
+  const [mockReviewSetup, setMockReviewSetup] = React.useState<MockReviewSetup | null>(null);
   /** The one field every mode shares. */
   const [text, setText] = React.useState("");
-  /** The Todo window the composer's pill is showing (the only Todo input). */
+  /** The Todo date range shown beside the composer (the only Todo input). */
   const [todoWindow, setTodoWindow] = React.useState<TodoWindow>({
     date: "",
     endDate: "",
@@ -439,6 +437,7 @@ export function AskView({
           text: value,
           images: readyImages,
           imageIds: readyImageIds.length ? readyImageIds : undefined,
+          setup: mockReviewSetup ?? ensureMockReviewSetup(),
           signal: controller.signal,
         });
         // The screenshots belong to the run now, not to the next field state.
@@ -463,7 +462,16 @@ export function AskView({
       );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ai.chat.send, screen, readyImages, readyImageIds, readyDisplayImages, mode, todoWindow],
+    [
+      ai.chat.send,
+      screen,
+      readyImages,
+      readyImageIds,
+      readyDisplayImages,
+      mode,
+      todoWindow,
+      mockReviewSetup,
+    ],
   );
 
   const historyPanel = (
@@ -550,8 +558,8 @@ export function AskView({
   );
 
   /**
-   * A mode change never moves the field: the tab switches which run's output
-   * the transcript shows. Work a tool has not applied yet is not thrown away
+   * A mode change never moves the field: the command switches which run's
+   * output the transcript shows. Work a tool has not applied yet is not thrown away
    * silently, so a switch asks first — in place, with the ApprovalCard.
    */
   const changeMode = (next: ComposerMode) => {
@@ -565,7 +573,9 @@ export function AskView({
     if (next !== "todos") {
       setToolSuggestion(null);
       setToolDirty(false);
+      setTodoWindow({ date: "", endDate: "" });
     }
+    if (next !== "mock") setMockReviewSetup(null);
     setPendingMode(null);
     setMode(next);
   };
@@ -730,74 +740,103 @@ export function AskView({
 
   const activeMode = MODES.find((item) => item.id === mode) ?? MODES[0];
 
-  /**
-   * The three tabs stay in one Hairline strip. The active tab carries its icon
-   * and name while the others remain compact icons with accessible names.
-   */
-  const modeChips = (
-    <div className="flex min-w-0 items-center gap-1.5">
-      <LiquidTabs
-        label="Assistant mode"
-        size="md"
-        value={mode}
-        onValueChange={(next) => requestModeChange(next as ComposerMode)}
-        tabs={MODES.map((item) => {
-          const ModeIcon = item.icon;
-          const on = item.id === mode;
-          return {
-            value: item.id,
-            label: on ? item.label : null,
-            ariaLabel: item.label,
-            icon: <ModeIcon size={16} active={on} />,
-          };
-        })}
-      />
-    </div>
-  );
+  const ensureMockReviewSetup = () => {
+    if (mockReviewSetup) return mockReviewSetup;
+    const fallback = defaultMockReviewSetup(
+      {
+        examId:
+          examScope.activeShape?.examId ??
+          (examScope.activeExamId === "all" ? "cgl" : examScope.activeExamId),
+        tierId:
+          examScope.activeShape?.tierId ??
+          (examScope.activeTierId === "all" ? "tier2" : examScope.activeTierId),
+      },
+      istTodayIso(),
+    );
+    const draft = readMockFormDraft();
+    const next = draft ? mockReviewSetupFromDraft(draft, fallback) : fallback;
+    setMockReviewSetup(next);
+    return next;
+  };
+
+  const composerCommands: PromptComposerCommand[] = [
+    {
+      id: "plan-todo",
+      label: "Plan Todo",
+      description: "Turn your prompt into tasks with a date range.",
+      keywords: ["plan", "todo", "task", "date"],
+      icon: <Icon name="listChecks" size={15} active={mode === "todos"} />,
+      onSelect: () => requestModeChange("todos"),
+    },
+    {
+      id: "review-mock",
+      label: "Review Mock",
+      description: "Arrange scores or screenshots into a mock review.",
+      keywords: ["mock", "score", "scorecard", "arrange", "review"],
+      icon: <Icon name="quant" size={15} active={mode === "mock"} />,
+      onSelect: () => {
+        ensureMockReviewSetup();
+        requestModeChange("mock");
+      },
+    },
+  ];
+
+  const contextChip: PromptComposerContextChip | undefined =
+    mode === "todos"
+      ? {
+          id: "plan-todo",
+          label: "Plan Todo",
+          onRemove: () => requestModeChange("chat"),
+        }
+      : mode === "mock"
+        ? {
+            id: "review-mock",
+            label: "Review Mock",
+            onRemove: () => requestModeChange("chat"),
+          }
+        : undefined;
 
   /**
-   * The only control a mode adds above the field: Todo's planning window. The
+   * The one control a tool adds beside the field: Todo's planning window. The
    * model still picks each todo's priority, every new todo starts as "to do",
    * and Mock adds nothing at all — its screenshots come from the paperclip.
    */
   const todoWindowSlot =
     mode === "todos" ? (
-      <div
-        role="group"
-        aria-labelledby="todo-window-label"
-        className="flex min-w-0 flex-wrap items-center gap-2"
-      >
-        <span
-          id="todo-window-label"
-          className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
-        >
-          <Icon name="calendar" size={12} />
-          Todo window
-        </span>
-        <DateRangePicker
-          value={
-            todoWindow.date
-              ? {
-                  start: isoToCalendarDate(todoWindow.date) ?? new Date(),
-                  end: isoToCalendarDate(todoWindow.endDate || todoWindow.date) ?? new Date(),
-                }
-              : null
-          }
-          onValueChange={(next) =>
-            setTodoWindow({
-              date: calendarDateToIso(next.start),
-              endDate: calendarDateToIso(next.end),
-            })
-          }
-          presets={PLANNING_DATE_PRESETS}
-          locales="en-IN"
-          placeholder="Pick a window"
-          disabled={toolBusy}
-          portal
-          className="min-w-0"
-        />
-      </div>
+      <DateRangePicker
+        value={
+          todoWindow.date
+            ? {
+                start: isoToCalendarDate(todoWindow.date) ?? new Date(),
+                end: isoToCalendarDate(todoWindow.endDate || todoWindow.date) ?? new Date(),
+              }
+            : null
+        }
+        onValueChange={(next) =>
+          setTodoWindow({
+            date: calendarDateToIso(next.start),
+            endDate: calendarDateToIso(next.end),
+          })
+        }
+        presets={PLANNING_DATE_PRESETS}
+        locales="en-IN"
+        placeholder="Plan dates"
+        disabled={toolBusy}
+        portal
+        className="min-w-0"
+      />
     ) : undefined;
+
+  const mockReviewToolbar =
+    mode === "mock" && mockReviewSetup ? (
+      <MockReviewSetupFields
+        value={mockReviewSetup}
+        onChange={setMockReviewSetup}
+        disabled={toolBusy}
+      />
+    ) : undefined;
+
+  const composerToolbar = mode === "todos" ? todoWindowSlot : mockReviewToolbar;
 
   /** The tool run's output: progress, the review ledger, the roster. */
   const toolSurface =
@@ -1200,8 +1239,9 @@ export function AskView({
                     ? "Today's limit is reached. It resets soon."
                     : undefined
               }
-              toolbar={modeChips}
-              leading={todoWindowSlot}
+              toolbar={composerToolbar}
+              commands={composerCommands}
+              contextChip={contextChip}
               onFilesSelected={mode === "todos" ? undefined : (files) => void acceptFiles(files)}
               onOpenCloud={storageEnabled ? () => setCloudPickerOpen(true) : undefined}
               cloudDisabledReason={

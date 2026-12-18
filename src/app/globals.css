@@ -647,8 +647,8 @@
   --sidebar-width-collapsed: 3rem;
   --sidebar-inset: var(--space-grouped);
   --sidebar-gap: var(--space-grouped);
-  --sidebar-row-h: var(--space-8);
-  --sidebar-row-h-mobile: var(--space-11);
+  --sidebar-row-h: var(--space-6);
+  --sidebar-row-h-mobile: var(--space-8);
   --sidebar-row-h-lg: var(--space-8);
   --sidebar-header-pad-y: var(--space-related);
 

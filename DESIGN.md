@@ -50,17 +50,17 @@ named relationship utilities. The rationale and rollout rules live in
 
 ### Level 3 — component tokens (`:root`, density ≈80% of the pre-revamp footprint)
 
-| Group     | Tokens                                                                                                                                                                                           |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Radius    | `--radius-control` 8px · `--radius-card` 10px · `--radius-panel`/`--radius-floating` 12px · `--radius-segment` 8px · `--radius-pill`                                                             |
-| Controls  | `--control-height` 32px · `-sm` 28px · `-lg` 36px · `--control-pad-x/y` 12/6px · `--control-gap` 8px · `--label-gap` 6px                                                                         |
-| Touch     | `--tap-min` 44px — phones never drop below this floor                                                                                                                                            |
-| Surfaces  | `--panel-border-width/color` 1px/`var(--border)` · `--panel-pad`/`--card-pad` 16px · `--stat-rule-width` 1px                                                                                     |
-| Tables    | `--table-cell-pad-y/x` 8/12px                                                                                                                                                                    |
-| Sidebar   | `--sidebar-rule-w/color` · `--sidebar-width-expanded` 16rem · `--sidebar-width-collapsed` 3rem · `--sidebar-inset`/`--sidebar-gap` 12px · `--sidebar-row-h` 32px · `--sidebar-row-h-mobile` 44px |
-| Chrome    | `--app-header-h` 48px (was 56 — density pass) · `--day-nav-size` 32px                                                                                                                            |
-| Focus     | `--focus-ring: var(--ring)` (→ `var(--primary)`) · `--focus-keyline: var(--background)` · `--focus-ring-width` 2px                                                                               |
-| Elevation | `--elev-pop`, `--landing-lift`, local `--shadow-tint` — OKLCH hue-tinted per surface family, no fixed rgba                                                                                       |
+| Group     | Tokens                                                                                                                                                                                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Radius    | `--radius-control` 8px · `--radius-card` 10px · `--radius-panel`/`--radius-floating` 12px · `--radius-segment` 8px · `--radius-pill`                                                                                           |
+| Controls  | `--control-height` 32px · `-sm` 28px · `-lg` 36px · `--control-pad-x/y` 12/6px · `--control-gap` 8px · `--label-gap` 6px                                                                                                       |
+| Touch     | `--tap-min` 44px — phones never drop below this floor                                                                                                                                                                          |
+| Surfaces  | `--panel-border-width/color` 1px/`var(--border)` · `--panel-pad`/`--card-pad` 16px · `--stat-rule-width` 1px                                                                                                                   |
+| Tables    | `--table-cell-pad-y/x` 8/12px                                                                                                                                                                                                  |
+| Sidebar   | `--sidebar-rule-w/color` · `--sidebar-width-expanded` 16rem · `--sidebar-width-collapsed` 3rem · `--sidebar-inset`/`--sidebar-gap` 12px · `--sidebar-row-h` 24px · `--sidebar-row-h-mobile` 32px with a 44px activation target |
+| Chrome    | `--app-header-h` 48px (was 56 — density pass) · `--day-nav-size` 32px                                                                                                                                                          |
+| Focus     | `--focus-ring: var(--ring)` (→ `var(--primary)`) · `--focus-keyline: var(--background)` · `--focus-ring-width` 2px                                                                                                             |
+| Elevation | `--elev-pop`, `--landing-lift`, local `--shadow-tint` — OKLCH hue-tinted per surface family, no fixed rgba                                                                                                                     |
 
 **Phone breakpoint (max-width 639px, supersedes all):** control heights rise
 to the 44px touch floor (`--control-height(-sm): var(--tap-min)`, `-lg`: 48px)
@@ -127,12 +127,15 @@ uses `--sidebar-width-expanded` (16rem), `--sidebar-width-collapsed` (3rem),
 tinted elevation token. The compact rhythm follows the spacing discipline of
 shadcn's sidebar block while the surface stays owned by the local shell.
 
-Expanded desktop rows are 32px high with 8px inline padding, 8px icon-label
-gaps, 16px icons and 14px labels. Mobile rows use the 44px touch height.
-LiquidNav paints the active row with a palette-aware 12% primary mixture and
-primary ink; hover keeps the neutral accent and focus keeps its independent
-ring. The spring, pinch and rubber-band motion stays intact and reduced motion
-places the selection instantly.
+Desktop rows are 24px high, including the collapsed rail, with 8px inline
+padding, 8px icon-label gaps, 14px icons and 11px labels. Mobile rows keep a
+32px visual control inside a 44px activation target. The collapsed rail shares
+one centered 14px icon box across Dashboard, AI Coach and every destination so
+active treatments do not move the icon axis. LiquidNav paints the active row
+with a palette-aware 12% primary mixture and primary ink; hover keeps the
+neutral accent and focus keeps its independent ring. The spring, pinch and
+rubber-band motion stays intact and reduced motion places the selection
+instantly.
 
 The footer is one account-and-summary trigger. Study-plan completion leads;
 storage occupancy and open todos sit on its supporting line beside the avatar

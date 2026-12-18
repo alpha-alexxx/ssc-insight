@@ -246,6 +246,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "mstack": {
+      "commit": "b97d5a9a155bc72ebb982defb2a1f27e424fe9b3",
+      "computedHash": "1beaf291e0ad47afe7518ed42da2531235f7f76a7b75d4e950190c8753222674",
+      "skillPath": "mstack/SKILL.md",
+      "source": "mholtzscher/skills",
+      "sourceType": "github"
+    },
     "nextjs-turbopack": {
       "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
       "computedHash": "f5424e835185651154581ddf3443006cf027c89b9d2345dde0a81f319abd7167",

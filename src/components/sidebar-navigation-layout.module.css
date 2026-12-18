@@ -1,0 +1,28 @@
+.mobileTouchTarget {
+  position: relative;
+}
+
+/* The visible phone row is 32px. Extend only its activation area to 44px. */
+.mobileTouchTarget::before {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: var(--tap-min);
+  content: "";
+  transform: translateY(-50%);
+}
+
+.railSlot {
+  display: grid;
+  width: 100%;
+  place-items: center;
+}
+
+.iconSlot {
+  display: grid;
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+  place-items: center;
+}

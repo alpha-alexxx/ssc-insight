@@ -1,5 +1,28 @@
 # Design coverage
 
+## Sidebar row sizing and rail alignment — 18 December 2026
+
+The shared sidebar now uses 24px controls on desktop and inside the folded
+rail. The phone sheet keeps a 32px visual control inside a separate 44px
+activation target. Dashboard, AI Coach, Log a mock, grouped destinations and
+Journal rows use the same sizing and icon geometry.
+
+The synthetic design review covered six sidebar samples across Graphite,
+Terracotta, Blue, Lime, Rose and Violet, with light, dark, expanded, folded,
+loading, unavailable and mobile states. Chromium measured every desktop row at
+24px and every mobile row at 32px with a 44px target. All 15 folded-rail icons
+shared the same 660px page center. Adjacent mobile targets did not overlap.
+Hit testing reached both edges of the expanded target at 390px and at 320px
+with reduced motion. Focus did not alter the folded icon axis, and the dark
+rail retained the same geometry without horizontal overflow.
+
+Type checking, formatting, the production build, changed-file lint and the
+focused sidebar contracts passed. The full design audit stops first on the
+existing sub-12px text rule. Full-project lint also stops on existing render
+reads in `log-mock-flow.tsx`, and the full 1,095-test run has unrelated and
+stale contract failures outside this change. The review used synthetic
+sidebar data and required no authenticated account or live database.
+
 ## Summary first sidebar footer — 17 December 2026
 
 The selected Summary first direction replaces the separate study-plan meter

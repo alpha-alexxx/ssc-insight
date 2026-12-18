@@ -32,6 +32,11 @@ import { api } from "@/lib/api-client";
 import { parseReport } from "@/lib/report-parser";
 import type { AiStatus, ExtractResponse } from "@/lib/ai/client-types";
 import { extractionToAttempt, MAX_EXTRACT_CHARS, type ExtractionDraft } from "@/lib/ai/extraction";
+import {
+  readMockFormDraft,
+  writeMockFormDraft,
+  type MockFormDraft as StoredDraft,
+} from "@/lib/mock-form-draft";
 import { ExtractionReview } from "@/components/shared/add/extraction-review";
 import { SideSummaryPanel } from "./side-summary-panel";
 import { MockDetailsStep } from "./steps/mock-details-step";
@@ -39,46 +44,6 @@ import { SubjectResultsStep } from "./steps/subject-results-step";
 import { AdditionalResultsStep } from "./steps/additional-results-step";
 import { ReviewSaveStep } from "./steps/review-save-step";
 import { blankSubject, defaultTierId, meritSubjectIds } from "./form-helpers";
-
-/* ── Draft persistence ──────────────────────────────────────────────── */
-const DRAFT_KEY = "ssc.add.draft.v2";
-const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000; // a week
-
-type StoredDraft = {
-  version: 2;
-  savedAt: number;
-  values: AttemptInput;
-  date: string;
-  platformChoice: string;
-};
-
-function loadDraft(): StoredDraft | null {
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as StoredDraft;
-    if (
-      parsed?.version !== 2 ||
-      typeof parsed.savedAt !== "number" ||
-      Date.now() - parsed.savedAt > DRAFT_TTL_MS
-    ) {
-      localStorage.removeItem(DRAFT_KEY);
-      return null;
-    }
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function saveDraft(draft: StoredDraft | null) {
-  try {
-    if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-    else localStorage.removeItem(DRAFT_KEY);
-  } catch {
-    // Storage full or unavailable: the form keeps working without persistence.
-  }
-}
 
 const FIELDS_BACKED = new Set<string>([
   "name",
@@ -175,7 +140,7 @@ export function MockFormV2({
   /* ── Draft restore (new attempts only; edits keep their saved values) ──
    * useState lazy initializers run exactly once, so localStorage is read once
    * here; no refs are touched during render. */
-  const [mountDraft] = useState<StoredDraft | null>(() => (attempt ? null : loadDraft()));
+  const [mountDraft] = useState<StoredDraft | null>(() => (attempt ? null : readMockFormDraft()));
   const mountValid = Boolean(
     mountDraft &&
     mountDraft.values.examId === shape.examId &&
@@ -219,7 +184,7 @@ export function MockFormV2({
     if (attempt) return;
     if (!draftDirty.current) return;
     const timer = window.setTimeout(() => {
-      saveDraft({
+      writeMockFormDraft({
         version: 2,
         savedAt: Date.now(),
         values,
@@ -339,7 +304,7 @@ export function MockFormV2({
         method: attempt ? "PUT" : "POST",
         body: JSON.stringify(input),
       });
-      saveDraft(null); // the draft is now a saved record
+      writeMockFormDraft(null); // the draft is now a saved record
       await onSaved();
     } catch (e) {
       if (e instanceof Error && e.message.includes("already exists")) throw e;
@@ -735,7 +700,7 @@ export function MockFormV2({
               variant="ghost"
               size="sm"
               onClick={() => {
-                saveDraft(null);
+                writeMockFormDraft(null);
                 setValues({
                   name: "",
                   platform: "",

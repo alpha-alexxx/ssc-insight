@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Collapsible } from "./collapsible";
 import { PlainIcon } from "./icon";
 import { Popover } from "./popover";
+import { SIDEBAR_NAVIGATION } from "./sidebar-navigation-layout";
 import type { JournalNavigation } from "./workspace-presentation";
 
 const sections = [
@@ -35,7 +36,9 @@ export function JournalNavigationRow({
   onNavigate: () => void;
 }) {
   const id = useId();
-  const childRow = mobile ? "h-6 text-[11px]" : "h-6 text-[11px]";
+  const childRow = mobile
+    ? cn(SIDEBAR_NAVIGATION.mobileRowHeight, SIDEBAR_NAVIGATION.mobileTouchTarget, "text-[11px]")
+    : cn(SIDEBAR_NAVIGATION.desktopRowHeight, "text-[11px]");
   function link(view: JournalView, close?: () => void) {
     return {
       href: journalSectionHref(view, navigation?.selection, navigation?.today),
@@ -58,11 +61,10 @@ export function JournalNavigationRow({
       <ul
         id={id}
         aria-label="Journal sections"
-        className={
-          expanded
-            ? "ml-grouped space-y-attached border-l border-sidebar-border pl-related"
-            : "space-y-attached"
-        }
+        className={cn(
+          mobile ? "flex flex-col gap-3" : "space-y-attached",
+          expanded && "ml-grouped border-l border-sidebar-border pl-related",
+        )}
       >
         {sections.map(([view, label, icon, iconColor]) => {
           const current = active && view === (navigation?.selection.view ?? "overview");
@@ -82,7 +84,7 @@ export function JournalNavigationRow({
                     : "text-muted-foreground hover:bg-accent hover:text-foreground",
                 )}
               >
-                <span className={cn("grid shrink-0 place-items-center", iconColor)}>
+                <span className={cn(SIDEBAR_NAVIGATION.iconSlot, iconColor)}>
                   <PlainIcon name={icon} size={14} tone="current" />
                 </span>
                 <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -95,7 +97,7 @@ export function JournalNavigationRow({
   }
   if (!expanded)
     return (
-      <div className="flex justify-center">
+      <div className={SIDEBAR_NAVIGATION.railSlot}>
         <Popover
           side="right"
           width={180}
@@ -108,7 +110,14 @@ export function JournalNavigationRow({
               title="Journal"
               data-liquid-nav="journal"
               className={cn(
-                "focus-ring grid size-6 place-items-center rounded-[var(--radius-control)]",
+                "focus-ring grid place-items-center rounded-[var(--radius-control)]",
+                mobile
+                  ? cn(
+                      SIDEBAR_NAVIGATION.mobileRowHeight,
+                      "w-8",
+                      SIDEBAR_NAVIGATION.mobileTouchTarget,
+                    )
+                  : SIDEBAR_NAVIGATION.collapsedControl,
                 active
                   ? "text-foreground"
                   : "text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -129,13 +138,17 @@ export function JournalNavigationRow({
       labels={{ closed: "Journal", open: "Journal" }}
       placement="top"
       size="sm"
+      className={mobile ? "gap-3" : undefined}
       leading={
-        <span className="grid shrink-0 place-items-center text-chart-1">
+        <span className={cn(SIDEBAR_NAVIGATION.iconSlot, "text-chart-1")}>
           <PlainIcon name="book" size={14} tone="current" />
         </span>
       }
       buttonClassName={cn(
         "w-full justify-start gap-attached",
+        mobile
+          ? cn(SIDEBAR_NAVIGATION.mobileRowHeight, SIDEBAR_NAVIGATION.mobileTouchTarget)
+          : SIDEBAR_NAVIGATION.desktopRowHeight,
         active
           ? cn("font-semibold text-primary", !open && "bg-primary/[0.08]")
           : "text-muted-foreground hover:bg-primary/[0.06] hover:text-foreground",

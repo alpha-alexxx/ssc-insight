@@ -236,13 +236,15 @@ function AssistantTurn({
 
   return (
     <article aria-label="Coach reply" className="group/turn flex w-full flex-col pt-0.5">
-      <header className="mb-1.5 flex min-h-4 items-center justify-between gap-x-3">
+      <header className="mb-1.5 flex min-h-4 items-center">
         <span className="flex items-center gap-1.5 text-xs font-medium leading-none text-muted-foreground">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-primary/70" />
           Study coach
         </span>
         {time ? (
-          <span className="text-xs tabular-nums leading-none text-muted-foreground/75">{time}</span>
+          <span className="ml-attached text-xs tabular-nums leading-none text-muted-foreground/75">
+            {time}
+          </span>
         ) : null}
       </header>
 
@@ -292,7 +294,7 @@ function AssistantTurn({
       {hasAnswer && !live ? (
         <div
           className={cn(
-            "mt-1.5 flex transition-opacity duration-150",
+            "mt-related flex transition-opacity duration-150",
             "opacity-70 focus-within:opacity-100 hover:opacity-100 group-hover/turn:opacity-100",
             "[@media(hover:none)]:opacity-100 motion-reduce:transition-none",
           )}

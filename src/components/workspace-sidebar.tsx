@@ -33,6 +33,7 @@ import { formatBytes } from "@/lib/storage/file-view";
 import { cn } from "@/lib/utils";
 import type { SidebarSummary } from "@/lib/workspace/sidebar-summary-types";
 import { JournalNavigationRow } from "./journal-navigation";
+import { SIDEBAR_NAVIGATION } from "./sidebar-navigation-layout";
 import type { JournalNavigation } from "./workspace-presentation";
 import { WorkspaceNotificationCenter } from "./workspace-notification-center";
 
@@ -273,6 +274,7 @@ function NavItem({
 }) {
   const { triggers, Scope } = useIconDrive();
   const isSubtleRow = expanded === true && item.subtle === true;
+  const isMobile = variant === "mobile";
   const onLinkClick = () => {
     triggers.onClick?.();
     onNavigate();
@@ -290,13 +292,19 @@ function NavItem({
         style={active ? { color: "var(--primary)" } : undefined}
         className={cn(
           "focus-ring group relative flex items-center rounded-[var(--radius-control)] transition-[color,background-color] duration-200 motion-reduce:transition-none",
+          isMobile
+            ? SIDEBAR_NAVIGATION.mobileRowHeight
+            : expanded
+              ? SIDEBAR_NAVIGATION.desktopRowHeight
+              : SIDEBAR_NAVIGATION.collapsedControl,
+          isMobile && SIDEBAR_NAVIGATION.mobileTouchTarget,
           isSubtleRow
-            ? "h-6 w-full justify-start gap-1.5 pl-5 pr-2 text-[11px]"
-            : variant === "mobile"
-              ? "h-6 w-full justify-start gap-1.5 px-2 text-[11px]"
+            ? "w-full justify-start gap-1.5 pl-5 pr-2 text-[11px]"
+            : isMobile
+              ? "w-full justify-start gap-1.5 px-2 text-[11px]"
               : expanded
-                ? "h-6 w-full justify-start gap-1.5 px-2 text-[11px]"
-                : "mx-auto size-6 justify-center px-0",
+                ? "w-full justify-start gap-1.5 px-2 text-[11px]"
+                : "justify-center px-0",
           active
             ? "font-semibold text-primary"
             : isSubtleRow
@@ -307,7 +315,8 @@ function NavItem({
         {
           <span
             className={cn(
-              "flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105",
+              "shrink-0 transition-transform duration-150 group-hover:scale-105",
+              SIDEBAR_NAVIGATION.iconSlot,
               SIDEBAR_ICON_TONE[item.view],
             )}
           >
@@ -326,9 +335,11 @@ function NavItem({
 
   if (expanded) return link;
   return (
-    <Tooltip content={itemTooltip(item, summary)} side="right">
-      <span className="flex w-full justify-center">{link}</span>
-    </Tooltip>
+    <span className={SIDEBAR_NAVIGATION.railSlot}>
+      <Tooltip content={itemTooltip(item, summary)} side="right">
+        {link}
+      </Tooltip>
+    </span>
   );
 }
 
@@ -344,6 +355,7 @@ function AddMockRow({
   onAddMock: () => void;
 }) {
   const { triggers, Scope } = useIconDrive();
+  const isMobile = variant === "mobile";
   const button = (
     <Scope>
       <button
@@ -358,17 +370,28 @@ function AddMockRow({
         style={active ? { color: "var(--primary)" } : undefined}
         className={cn(
           "focus-ring group relative flex items-center rounded-[var(--radius-control)] border font-semibold transition-[color,background-color,border-color] duration-200 motion-reduce:transition-none",
-          variant === "mobile"
-            ? "h-6 w-full justify-start gap-1.5 px-2 text-[11px]"
+          isMobile
+            ? SIDEBAR_NAVIGATION.mobileRowHeight
             : expanded
-              ? "h-6 w-full justify-start gap-1.5 px-2 text-[11px]"
-              : "mx-auto size-6 justify-center px-0",
+              ? SIDEBAR_NAVIGATION.desktopRowHeight
+              : SIDEBAR_NAVIGATION.collapsedControl,
+          isMobile && SIDEBAR_NAVIGATION.mobileTouchTarget,
+          isMobile
+            ? "w-full justify-start gap-1.5 px-2 text-[11px]"
+            : expanded
+              ? "w-full justify-start gap-1.5 px-2 text-[11px]"
+              : "justify-center px-0",
           active
             ? "border-primary/45 bg-transparent text-primary"
             : "border-primary/30 bg-transparent text-primary hover:border-primary/55 hover:bg-primary/[0.06]",
         )}
       >
-        <span className="flex shrink-0 items-center justify-center transition-transform duration-150 group-hover:scale-105">
+        <span
+          className={cn(
+            "shrink-0 transition-transform duration-150 group-hover:scale-105",
+            SIDEBAR_NAVIGATION.iconSlot,
+          )}
+        >
           <Icon name="plus" size={14} tone="primary" />
         </span>
         {expanded && <span className="min-w-0 flex-1 truncate text-left">Log a mock</span>}
@@ -378,9 +401,11 @@ function AddMockRow({
 
   if (expanded) return button;
   return (
-    <Tooltip content="Log a mock" side="right">
-      <span className="flex w-full justify-center">{button}</span>
-    </Tooltip>
+    <span className={SIDEBAR_NAVIGATION.railSlot}>
+      <Tooltip content="Log a mock" side="right">
+        {button}
+      </Tooltip>
+    </span>
   );
 }
 
@@ -388,15 +413,18 @@ function PrimaryDestination({
   item,
   active,
   expanded,
+  variant,
   onNavigate,
 }: {
   item: (typeof PRIMARY_ITEMS)[number];
   active: boolean;
   expanded: boolean;
+  variant: "desktop" | "mobile";
   onNavigate: () => void;
 }) {
   const { triggers, Scope } = useIconDrive();
   const coach = item.view === "ask";
+  const isMobile = variant === "mobile";
   const link = (
     <Scope>
       <Link
@@ -409,8 +437,13 @@ function PrimaryDestination({
           onNavigate();
         }}
         className={cn(
-          "focus-ring relative isolate flex shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-control)] border font-semibold transition-[color,background-color,border-color,transform] duration-200 motion-reduce:transition-none",
-          expanded ? "h-6" : "size-6",
+          "focus-ring relative isolate flex shrink-0 items-center justify-center rounded-[var(--radius-control)] border font-semibold transition-[color,background-color,border-color,transform] duration-200 motion-reduce:transition-none",
+          isMobile
+            ? SIDEBAR_NAVIGATION.mobileRowHeight
+            : expanded
+              ? SIDEBAR_NAVIGATION.desktopRowHeight
+              : SIDEBAR_NAVIGATION.collapsedControl,
+          isMobile && SIDEBAR_NAVIGATION.mobileTouchTarget,
           expanded ? "min-w-0 flex-1 gap-1.5 px-2 text-[11px]" : "p-0",
           coach
             ? active
@@ -444,7 +477,7 @@ function PrimaryDestination({
         ) : null}
 
         <span className="relative z-10 inline-flex items-center gap-attached">
-          <span className={cn("grid shrink-0 place-items-center", SIDEBAR_ICON_TONE[item.view])}>
+          <span className={cn(SIDEBAR_NAVIGATION.iconSlot, SIDEBAR_ICON_TONE[item.view])}>
             <PlainIcon name={VIEW_META[item.view].icon} size={14} tone="current" />
           </span>
           {expanded ? <span className="truncate">{item.label}</span> : null}
@@ -456,25 +489,32 @@ function PrimaryDestination({
   if (expanded) return link;
 
   return (
-    <Tooltip content={item.label} side="right">
-      <span className="flex justify-center">{link}</span>
-    </Tooltip>
+    <span className={SIDEBAR_NAVIGATION.railSlot}>
+      <Tooltip content={item.label} side="right">
+        {link}
+      </Tooltip>
+    </span>
   );
 }
 
 function PrimaryDestinationRow({
   view,
   expanded,
+  variant,
   onNavigate,
 }: {
   view: AppView;
   expanded: boolean;
+  variant: "desktop" | "mobile";
   onNavigate: () => void;
 }) {
   return (
     <div
       data-sidebar-primary-row=""
-      className={cn("grid gap-related", expanded ? "grid-cols-2" : "mx-auto w-6 grid-cols-1")}
+      className={cn(
+        "grid gap-related",
+        expanded ? "grid-cols-2" : cn(SIDEBAR_NAVIGATION.railSlot, "grid-cols-1"),
+      )}
     >
       {PRIMARY_ITEMS.map((item) => (
         <PrimaryDestination
@@ -482,6 +522,7 @@ function PrimaryDestinationRow({
           item={item}
           active={view === item.view}
           expanded={expanded}
+          variant={variant}
           onNavigate={onNavigate}
         />
       ))}
@@ -1061,8 +1102,13 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
 
         <ScrollArea className="min-h-0 flex-1">
           <nav aria-label="Workspace" className="py-1.5">
-            <div className="px-1.5 pb-related">
-              <PrimaryDestinationRow view={view} expanded={expanded} onNavigate={onNavigate} />
+            <div className={cn("px-1.5", variant === "mobile" ? "pb-grouped" : "pb-related")}>
+              <PrimaryDestinationRow
+                view={view}
+                expanded={expanded}
+                variant={variant}
+                onNavigate={onNavigate}
+              />
             </div>
 
             <LiquidNav
@@ -1095,7 +1141,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                       <div className="mx-auto mb-1.5 h-px w-4 bg-primary/15" aria-hidden="true" />
                     )
                   )}
-                  <ul className="space-y-0.5">
+                  <ul className={cn(variant === "mobile" ? "flex flex-col gap-3" : "space-y-0.5")}>
                     {group.items.map((item) => (
                       <li key={item.view}>
                         {item.view === "journal" && props.journalNavigation !== undefined ? (

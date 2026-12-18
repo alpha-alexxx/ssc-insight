@@ -315,6 +315,12 @@ try {
       const firstNav = sample.querySelector('[data-sidebar-primary-destination="dashboard"]');
       const countNodes = [...sample.querySelectorAll("[data-sidebar-count]")];
       const summary = sample.querySelector("[data-sidebar-summary-trigger]");
+      const controls = [
+        ...sample.querySelectorAll("[data-sidebar-primary-destination], [data-liquid-nav]"),
+      ].filter((control) => {
+        const box = control.getBoundingClientRect();
+        return box.width > 0 && box.height > 0;
+      });
       return {
         state: sample.getAttribute("data-sidebar-state"),
         expanded: sample.getAttribute("data-sidebar-expanded") === "true",
@@ -326,6 +332,16 @@ try {
         borderWidth: parseFloat(bodyStyle.borderLeftWidth),
         shadow: bodyStyle.boxShadow,
         navHeight: firstNav?.getBoundingClientRect().height ?? 0,
+        rows: controls.map((control) => {
+          const box = control.getBoundingClientRect();
+          const icon = control.querySelector("svg")?.getBoundingClientRect();
+          const target = getComputedStyle(control, "::before");
+          return {
+            height: box.height,
+            centerX: icon ? icon.left + icon.width / 2 : null,
+            targetHeight: target.position === "absolute" ? parseFloat(target.height) : box.height,
+          };
+        }),
         counts: countNodes.map((node) => ({
           value: Number(node.getAttribute("data-sidebar-count")),
           label: node.getAttribute("aria-label"),
@@ -357,9 +373,15 @@ try {
     );
     assert.equal(
       sample.navHeight,
-      sample.variant === "mobile" ? 44 : 32,
-      `${sample.variant} navigation rows keep their target height`,
+      sample.variant === "mobile" ? 32 : 24,
+      `${sample.variant} navigation rows keep their visual height`,
     );
+    for (const row of sample.rows) {
+      assert.equal(row.height, sample.variant === "mobile" ? 32 : 24);
+      if (sample.variant === "mobile") {
+        assert.ok(row.targetHeight >= 44, "mobile navigation rows keep a 44px touch target");
+      }
+    }
     assert.ok(sample.links > 0, "navigation remains usable in every summary state");
   }
 
@@ -384,6 +406,14 @@ try {
   assert.ok(unavailableSidebar.links > 0, "navigation works when the summary request fails");
 
   const collapsedSidebar = sidebarSamples.find((sample) => !sample.expanded);
+  const iconCenters = collapsedSidebar.rows
+    .map((row) => row.centerX)
+    .filter((centerX) => centerX !== null);
+  assert.ok(iconCenters.length > 8, "the collapsed rail includes every icon destination");
+  assert.ok(
+    Math.max(...iconCenters) - Math.min(...iconCenters) <= 1,
+    "every collapsed desktop icon shares one vertical axis",
+  );
   assert.match(
     collapsedSidebar.summaryLabel,
     /study plan 76% complete, storage 48% used, 6 open todos/i,
@@ -774,6 +804,7 @@ try {
     const panel = dialog.querySelector("[data-modal-panel]");
     const body = panel.querySelector("[data-sidebar-body]");
     const nav = body.querySelector('[data-sidebar-primary-destination="dashboard"]');
+    const navTarget = getComputedStyle(nav, "::before");
     const box = panel.getBoundingClientRect();
     const viewport = { width: innerWidth, height: innerHeight };
     return {
@@ -781,6 +812,7 @@ try {
       viewport,
       rows: body.querySelectorAll("[data-liquid-nav]").length,
       navHeight: nav.getBoundingClientRect().height,
+      navTargetHeight: parseFloat(navTarget.height),
       bodyRadius: parseFloat(getComputedStyle(body).borderTopLeftRadius),
       documentWidth: document.documentElement.scrollWidth,
       closeButton: Boolean(dialog.querySelector('button[aria-label="Close"]')),
@@ -789,7 +821,8 @@ try {
   assert.ok(Math.abs(sheetAudit.box.left - 12) <= 0.5, "mobile sheet keeps the 12px left inset");
   assert.ok(Math.abs(sheetAudit.box.top - 12) <= 0.5, "mobile sheet keeps the 12px top inset");
   assert.ok(Math.abs(sheetAudit.box.width - 256) <= 0.5, "mobile sheet mirrors the 16rem panel");
-  assert.equal(sheetAudit.navHeight, 44, "mobile sidebar rows use the 44px touch height");
+  assert.equal(sheetAudit.navHeight, 32, "mobile sidebar rows use the 32px visual height");
+  assert.equal(sheetAudit.navTargetHeight, 44, "mobile sidebar rows keep a 44px touch target");
   assert.equal(Math.round(sheetAudit.bodyRadius), 16);
   assert.ok(sheetAudit.rows > 8);
   assert.equal(sheetAudit.closeButton, true);

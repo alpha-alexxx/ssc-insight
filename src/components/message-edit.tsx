@@ -353,7 +353,7 @@ export function MessageEdit({
           inter-turn gap instead of reserving a row under every bubble. */}
       <div
         inert={editing}
-        className={`absolute right-0 top-full z-10 mt-1 flex items-center gap-0.5 rounded-lg p-0.5 transition-opacity duration-200 ${
+        className={`absolute right-0 top-full z-10 mt-related flex items-center gap-related rounded-lg p-0.5 transition-opacity duration-200 ${
           editing
             ? "opacity-0"
             : "opacity-0 focus-within:opacity-100 group-hover/message:opacity-100 [@media(hover:none)]:opacity-100"

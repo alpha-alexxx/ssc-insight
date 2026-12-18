@@ -48,9 +48,11 @@ const answer = code(source("src/app/(workspace)/ask/_ask/ask-message.tsx"));
 const rewrite = code(source("src/app/api/ai/rewrite/route.ts"));
 
 test("one composer, one field, one Send, for every mode", () => {
-  // The field is never swapped for a tool: a mode adds a `leading` row above
-  // it and reports its run in the transcript.
+  // The field is never swapped for a tool: a command adds a removable chip and
+  // reports its run in the transcript.
   assert.match(composer, /leading\?: React\.ReactNode/, "the composer takes a leading slot");
+  assert.match(composer, /commands\?: readonly PromptComposerCommand\[\]/);
+  assert.match(composer, /contextChip\?: PromptComposerContextChip/);
   assert.equal(
     (composer.match(/\{toolbar \? \(/g) ?? []).length,
     1,
@@ -65,8 +67,9 @@ test("one composer, one field, one Send, for every mode", () => {
   assert.ok(!/\bhasPanel\b/.test(composer), "the panel's guards left with it");
   assert.ok(!/\bStage\b/.test(composer), "the panel's fold is gone");
   assert.match(view, /value=\{text\}/, "the view owns the one field's value");
-  assert.match(view, /toolbar=\{modeChips\}/, "the view feeds the toolbar slot");
-  assert.match(view, /leading=\{todoWindowSlot\}/, "a mode's own controls ride `leading`");
+  assert.match(view, /toolbar=\{todoWindowSlot\}/, "Todo keeps the one tool-owned toolbar control");
+  assert.match(view, /commands=\{composerCommands\}/, "the composer receives its slash tools");
+  assert.match(view, /contextChip=\{contextChip\}/, "the active tool rides as a removable chip");
   assert.equal(
     (view.match(/<PromptComposer/g) ?? []).length,
     1,
@@ -78,41 +81,21 @@ test("one composer, one field, one Send, for every mode", () => {
   assert.ok(!/toolSheet/.test(view), "the dialog's open state is gone");
 });
 
-test("the mode switch is Hairline's LiquidTabs in the composer's toolbar", () => {
+test("tools are summoned with slash commands and removed with their chips", () => {
+  assert.doesNotMatch(view, /LiquidTabs/, "the tool tabs are retired");
+  assert.match(view, /label: "Plan Todo"/);
+  assert.match(view, /label: "Review Mock"/);
+  assert.match(view, /commands=\{composerCommands\}/);
+  assert.match(view, /contextChip=\{contextChip\}/);
+  assert.match(composer, /commandMatch\.trigger === "\/"/);
+  assert.match(composer, /aria-label=\{`Remove \$\{contextChip\.label\}`\}/);
+  assert.match(view, /onRemove: \(\) => requestModeChange\("chat"\)/);
   assert.match(
     view,
-    /import \{ LiquidTabs \} from "@\/components\/liquid-tabs"/,
-    "the mode control is the house LiquidTabs strip",
-  );
-  assert.match(
-    view,
-    /<LiquidTabs[\s\S]{0,200}?label="Assistant mode"/,
-    "the strip is the labelled mode row",
-  );
-  assert.match(view, /<LiquidTabs[\s\S]{0,80}?size="md"/, "the strip keeps its native 40px size");
-  assert.doesNotMatch(
-    view,
-    /className="[^"]*\[&_\[role='tab'\]\]:h-/,
-    "the Ask layout does not reach into the tab component to change its height",
-  );
-  assert.match(view, /label: on \? item\.label : null/, "only the active tab shows its name");
-  assert.match(view, /ariaLabel: item\.label/, "an icon-only tab keeps its accessible name");
-  assert.match(
-    view,
-    /icon: <ModeIcon size=\{16\} active=\{on\} \/>/,
-    "the active tab's icon fills in",
-  );
-  assert.match(
-    view,
-    /onValueChange=\{\(next\) => requestModeChange\(next as ComposerMode\)\}/,
-    "picking a mode asks the seam before it switches",
+    /onSelect: \(\) => requestModeChange\("todos"\)/,
+    "picking Plan Todo asks the one mode seam before switching",
   );
   assert.match(view, /const requestModeChange = /, "a mode change goes through one seam");
-  assert.ok(!/ModeSwitcher/.test(view), "the pill-throw switcher is retired on this surface");
-  assert.ok(!/ModelPicker/.test(view), "no model picker joins the row");
-  assert.ok(!/PillSelect/.test(view), "the house select pill is gone");
-  // The old toolbar wrapped; the rebuilt one must not.
-  assert.ok(!/flex w-full min-w-0 flex-wrap/.test(view), "the toolbar never wraps to a second row");
 });
 
 test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
@@ -152,18 +135,11 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
   assert.match(panels, /run=\{run\}/, "the panel is handed the run, not a file picker");
 });
 
-test("Todo's input adds a date window and nothing else; Mock adds nothing", () => {
-  // The one control a mode may add above the shared field.
-  assert.match(
-    view,
-    /id="todo-window-label"[\s\S]{0,1400}?placeholder="Pick a window"/,
-    "the Todo window pill is the only Todo input control",
-  );
-  assert.match(
-    view,
-    /aria-labelledby="todo-window-label"/,
-    "and the pill carries the visible label as its group name",
-  );
+test("Plan Todo adds only a plain date range; Mock adds nothing", () => {
+  assert.match(view, /placeholder="Plan dates"/, "the date picker uses a short placeholder");
+  assert.match(view, /toolbar=\{todoWindowSlot\}/, "the date picker occupies the old tool slot");
+  assert.doesNotMatch(view, /Todo window/, "no extra label is rendered beside the date picker");
+  assert.doesNotMatch(view, /id="todo-window-label"/);
   assert.match(view, /presets=\{PLANNING_DATE_PRESETS\}/, "it offers the planning presets");
   assert.ok(!/label="Default priority"/.test(todos), "the priority default select is gone");
   assert.ok(!/label="Default status"/.test(todos), "the status default select is gone");

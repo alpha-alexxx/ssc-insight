@@ -42,34 +42,19 @@ test("the root fills the viewport below the app header", () => {
   );
 });
 
-test("the modes are one LiquidTabs strip on every breakpoint", () => {
+test("tools use the same slash-command composer on phones", () => {
+  assert.doesNotMatch(view, /LiquidTabs/, "the tool tabs are removed on every breakpoint");
+  assert.match(view, /label: "Plan Todo"/);
+  assert.match(view, /label: "Review Mock"/);
+  assert.match(view, /commands=\{composerCommands\}/);
+  assert.match(view, /contextChip=\{contextChip\}/);
+  assert.match(composer, /commandMenuOpen/);
+  assert.match(composer, /commandMatch\?\.trigger === "@"/);
   assert.match(
     view,
-    /import \{ LiquidTabs \} from "@\/components\/liquid-tabs"/,
-    "the mode control is the house LiquidTabs strip",
+    /onSelect: \(\) => requestModeChange\("mock"\)/,
+    "picking Review Mock uses the same mode seam",
   );
-  assert.match(
-    view,
-    /<LiquidTabs[\s\S]{0,400}?label="Assistant mode"/,
-    "the strip is the labelled mode row",
-  );
-  // Only the active tab carries its name, so the row stays narrow enough for a
-  // phone; the rest are icons with their own accessible names.
-  assert.match(view, /label: on \? item\.label : null/);
-  assert.match(view, /ariaLabel: item\.label/);
-  // The strip serves phones too, so no select-menu picker and no
-  // breakpoint-hidden second UI.
-  assert.ok(!/ModelPicker/.test(view), "the select-menu picker is gone");
-  assert.ok(!/ModeSwitcher/.test(view), "the pill-throw switcher is retired here");
-  assert.ok(!/PillSelect/.test(view), "the house select pill is gone");
-  // Both tools drive the same seam.
-  assert.match(
-    view,
-    /onValueChange=\{\(next\) => requestModeChange\(next as ComposerMode\)\}/,
-    "picking a mode asks the seam before it switches",
-  );
-  // The old toolbar wrapped; the rebuilt one must not.
-  assert.ok(!/flex w-full min-w-0 flex-wrap/.test(view), "the toolbar never wraps to a second row");
 });
 
 test("the context ring opens a Popover when the header has room and a Sheet when it does not", () => {

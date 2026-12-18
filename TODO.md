@@ -24,6 +24,12 @@
 - [x] Verify expanded, collapsed, mobile, appearance, warning, unavailable, motion and keyboard states.
 - [x] Publish the review file and record the browser evidence.
 
+## Sidebar row sizing and collapsed-rail alignment
+
+- [x] Use 24px desktop and 32px mobile navigation controls while preserving 44px mobile touch targets.
+- [x] Align every collapsed desktop icon on a shared centerline.
+- [x] Update geometry checks and verify desktop, mobile, themes, motion, and overflow.
+
 ## Authentication route spacing slice
 
 - [x] Audit `/sign-in`, `/sign-up`, and `/forgot-password` spacing and record Gestalt assignments.

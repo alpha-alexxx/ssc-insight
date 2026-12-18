@@ -37,7 +37,7 @@ Referenced by 48 usages across 24 files but **defined nowhere**:
 | `--app-header-h`                                | 3.25rem                                                          |
 | `--tap-min`                                     | 2.75rem                                                          |
 | `--sidebar-rule-w` / `--sidebar-rule-color`     | 1px / `var(--rule)` → re-anchor to `var(--border)`               |
-| `--sidebar-row-h` / `--sidebar-row-h-lg`        | 2rem / 2.5rem                                                    |
+| `--sidebar-row-h` / `--sidebar-row-h-mobile`    | 1.5rem / 2rem; mobile activation remains `--tap-min` (2.75rem)   |
 | `--sidebar-header-pad-y`                        | 0.5rem                                                           |
 | `--panel-border-width` / `--panel-border-color` | 1px / soft rule                                                  |
 | `--stat-rule-width`                             | 1px                                                              |

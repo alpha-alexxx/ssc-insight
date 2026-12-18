@@ -168,7 +168,9 @@ test("dialog title is always visible and preserves the accessible title id", () 
 
 test("mock extraction still only hands a reviewed draft to the real form", () => {
   assert.match(mock, /onLogMock\(reviewed\)/);
-  assert.match(mock, /extractionToAttempt\(shape, draft, ""\)/);
+  assert.match(mock, /extractionToAttempt\(reviewShape, draft, ""\)/);
+  assert.match(mock, /examId: next\.setup\.examId,\s*tierId: next\.setup\.tierId/);
+  assert.match(mock, /applyMockSetup\(result\.draft, next\.setup\)/);
   assert.ok(!/api\([^\n]*mock|\/api\/attempts|method: "(?:PUT|PATCH|DELETE)"/.test(mock));
 });
 

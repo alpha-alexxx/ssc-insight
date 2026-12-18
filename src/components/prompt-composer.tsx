@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { CommandIcon, Maximize2Icon, SendHorizontalIcon } from "@animateicons/react/lucide";
 import { Icon } from "./icon";
 import { NumberRoll } from "./number-roll";
 import { DropdownMenu } from "./dropdown-menu";
@@ -23,22 +24,37 @@ import { Dropzone, type DropzoneHandle } from "./hyperblur/dropzone";
  * paste or drag and drop; render them as chips in the attachments slot.
  * The toolbar slot fits a mode switcher.
  *
- * The plus opens a two-item menu — Local Files (the device picker) and
- * Cloud Storage (the account's library) — because there are now two places a
- * file can come from and one button cannot say which. Cloud Storage is
- * disabled with a reason when the deployment has no bucket configured, rather
- * than hidden, so the menu never changes shape between deployments.
+ * The Command button opens Local Files and Cloud Storage. Typing `/` summons
+ * tools as removable composer chips; typing `@` points at a saved cloud file.
+ * Cloud Storage is disabled with a reason when the deployment has no bucket
+ * configured rather than hidden, so commands stay predictable.
  *
  * One field serves every mode. `leading` folds a mode's own
- * controls open above the field (a date window), `attachments`
- * holds its chips and `toolbar` holds the mode switch — the field,
- * its counter and Send never leave. Leaving onFilesSelected off is
+ * controls sit beside the field (a date window), `contextChip` and
+ * `attachments` share the row above it — the field, its counter and Send
+ * never leave. Leaving onFilesSelected off is
  * what removes the paperclip in a mode that takes no files. A
  * mode's output is never rendered in here: it belongs in the
  * transcript the composer sits under.
  * ───────────────────────────────────────────────────────── */
 
 export type ComposerStatus = "ready" | "submitted" | "streaming" | "error";
+
+export interface PromptComposerCommand {
+  id: string;
+  label: string;
+  description?: string;
+  keywords?: readonly string[];
+  icon?: React.ReactNode;
+  disabled?: boolean;
+  onSelect: () => void;
+}
+
+export interface PromptComposerContextChip {
+  id: string;
+  label: string;
+  onRemove: () => void;
+}
 
 export interface PromptComposerProps extends Omit<
   React.FormHTMLAttributes<HTMLFormElement>,
@@ -71,6 +87,10 @@ export interface PromptComposerProps extends Omit<
   leading?: React.ReactNode;
   /** Controls at the bottom left, e.g. a mode switcher. */
   toolbar?: React.ReactNode;
+  /** Tools offered by typing `/` in the prompt. */
+  commands?: readonly PromptComposerCommand[];
+  /** The active command, shown as a removable chip above the prompt. */
+  contextChip?: PromptComposerContextChip;
   maxLength?: number;
   /** Allow sending with no text, e.g. when files are attached. */
   allowEmpty?: boolean;
@@ -99,6 +119,26 @@ const useReducedMotion = () =>
     () => window.matchMedia(reducedQuery).matches,
     () => false,
   );
+
+type CommandMatch = {
+  trigger: "/" | "@";
+  query: string;
+  start: number;
+  end: number;
+};
+
+function commandMatchAt(text: string, caret: number): CommandMatch | null {
+  const before = text.slice(0, Math.max(0, Math.min(text.length, caret)));
+  const match = before.match(/(^|\s)([/@])([^\s/@]*)$/);
+  if (!match) return null;
+  const trigger = match[2] as "/" | "@";
+  return {
+    trigger,
+    query: match[3].toLowerCase(),
+    start: before.length - (trigger.length + match[3].length),
+    end: before.length,
+  };
+}
 
 /** A block that folds open to its height and shut again, keeping what it showed while it closes. */
 function Fold({
@@ -148,6 +188,8 @@ export function PromptComposer({
   attachments,
   leading,
   toolbar,
+  commands = [],
+  contextChip,
   maxLength,
   allowEmpty = false,
   autoFocus,
@@ -160,10 +202,14 @@ export function PromptComposer({
   const [own, setOwn] = React.useState(defaultValue);
   const [dragging, setDragging] = React.useState(false);
   const [expanded, setExpanded] = React.useState(false);
+  const [caret, setCaret] = React.useState(defaultValue.length);
+  const [commandIndex, setCommandIndex] = React.useState(0);
+  const [commandsDismissed, setCommandsDismissed] = React.useState(false);
   const text = value ?? own;
   const formRef = React.useRef<HTMLFormElement>(null);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const textareaId = React.useId();
+  const commandMenuId = React.useId();
   const fileRef = React.useRef<DropzoneHandle>(null);
   const thumb = React.useRef<HTMLSpanElement>(null);
   const fadeTimer = React.useRef(0);
@@ -175,10 +221,62 @@ export function PromptComposer({
     !busy &&
     (allowEmpty || text.trim().length > 0) &&
     (maxLength === undefined || text.length <= maxLength);
+  const commandMatch = commandMatchAt(text, caret);
+  const commandOptions =
+    commandMatch?.trigger === "/"
+      ? commands
+          .filter((command) => {
+            const haystack = [command.label, command.description, ...(command.keywords ?? [])]
+              .filter(Boolean)
+              .join(" ")
+              .toLowerCase();
+            return !commandMatch.query || haystack.includes(commandMatch.query);
+          })
+          .map((command) => ({
+            id: command.id,
+            label: command.label,
+            description: command.description,
+            icon: command.icon,
+            disabled: Boolean(command.disabled),
+            run: command.onSelect,
+          }))
+      : commandMatch?.trigger === "@"
+        ? [
+            {
+              id: "cloud-files",
+              label: "Cloud Files",
+              description: onOpenCloud
+                ? "Attach a file from your Storage library"
+                : (cloudDisabledReason ?? "Cloud storage isn’t available here"),
+              icon: <Icon name="cloud" size={14} tone="current" />,
+              disabled: !onOpenCloud,
+              run: () => onOpenCloud?.(),
+            },
+          ]
+        : [];
+  const commandMenuOpen =
+    Boolean(commandMatch) && !disabled && !busy && !commandsDismissed && commandOptions.length > 0;
+  const activeCommandIndex = Math.min(commandIndex, Math.max(0, commandOptions.length - 1));
+  const canSubmit = canSend && !commandMenuOpen;
 
   const setText = (next: string) => {
     if (value === undefined) setOwn(next);
     onValueChange?.(next);
+  };
+
+  const selectCommand = (option: (typeof commandOptions)[number]) => {
+    if (!commandMatch || option.disabled) return;
+    const next = text.slice(0, commandMatch.start) + text.slice(commandMatch.end);
+    setText(next);
+    setCaret(commandMatch.start);
+    setCommandsDismissed(true);
+    option.run();
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(commandMatch.start, commandMatch.start);
+    });
   };
 
   // Edge fades and custom scroll thumb, painted straight to the elements.
@@ -262,7 +360,17 @@ export function PromptComposer({
       window.removeEventListener("resize", measure);
       window.visualViewport?.removeEventListener("resize", measure);
     };
-  }, [text, expanded, expandable, leading, attachments, disabled, disabledReason, paint]);
+  }, [
+    text,
+    expanded,
+    expandable,
+    leading,
+    attachments,
+    contextChip,
+    disabled,
+    disabledReason,
+    paint,
+  ]);
 
   const toggleExpanded = () => {
     const el = textareaRef.current;
@@ -277,12 +385,44 @@ export function PromptComposer({
   };
 
   const submit = () => {
-    if (!canSend) return;
+    if (!canSubmit) return;
     onSubmit(text);
     if (value === undefined) setOwn("");
   };
 
+  const moveCommand = (direction: 1 | -1) => {
+    if (commandOptions.length === 0) return;
+    let next = activeCommandIndex;
+    for (let step = 0; step < commandOptions.length; step += 1) {
+      next = (next + direction + commandOptions.length) % commandOptions.length;
+      if (!commandOptions[next]?.disabled) {
+        setCommandIndex(next);
+        return;
+      }
+    }
+  };
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (commandMenuOpen) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        moveCommand(e.key === "ArrowDown" ? 1 : -1);
+        return;
+      }
+      if (e.key === "Enter" || e.key === "Tab") {
+        const option = commandOptions[activeCommandIndex];
+        if (option && !option.disabled) {
+          e.preventDefault();
+          selectCommand(option);
+          return;
+        }
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setCommandsDismissed(true);
+        return;
+      }
+    }
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       submit();
@@ -331,6 +471,63 @@ export function PromptComposer({
       } ${className}`}
       {...props}
     >
+      {commandMenuOpen && commandMatch ? (
+        <div
+          id={commandMenuId}
+          role="listbox"
+          aria-label={commandMatch.trigger === "/" ? "Composer tools" : "Cloud files"}
+          className="absolute bottom-[calc(100%+8px)] left-3 z-50 w-[min(22rem,calc(100%-1.5rem))] overflow-hidden rounded-[var(--radius-floating)] border border-border bg-popover text-popover-foreground shadow-[var(--elev-pop)]"
+        >
+          <div className="flex items-center gap-related border-b border-border px-grouped py-related">
+            <CommandIcon size={15} aria-hidden="true" className="text-primary" />
+            <span className="text-xs font-semibold text-foreground">
+              {commandMatch.trigger === "/" ? "Tools" : "Attach"}
+            </span>
+            <kbd className="ml-auto rounded-[var(--radius-control)] bg-muted px-attached py-attached font-mono text-[11px] text-muted-foreground">
+              {commandMatch.trigger}
+              {commandMatch.query}
+            </kbd>
+          </div>
+          <div className="flex flex-col p-attached">
+            {commandOptions.map((option, index) => {
+              const selected = index === activeCommandIndex;
+              return (
+                <button
+                  key={option.id}
+                  id={`${commandMenuId}-${option.id}`}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  disabled={option.disabled}
+                  onMouseEnter={() => !option.disabled && setCommandIndex(index)}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => selectCommand(option)}
+                  className={`flex min-h-10 items-start gap-related rounded-[var(--radius-control)] px-related py-related text-left ${
+                    option.disabled
+                      ? "cursor-default opacity-45"
+                      : selected
+                        ? "bg-accent text-foreground"
+                        : "text-foreground hover:bg-accent/70"
+                  }`}
+                >
+                  <span className="mt-0.5 grid size-4 shrink-0 place-items-center text-primary">
+                    {option.icon}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-semibold">{option.label}</span>
+                    {option.description ? (
+                      <span className="mt-attached block text-xs leading-4 text-muted-foreground">
+                        {option.description}
+                      </span>
+                    ) : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
       <Fold show={Boolean(disabled && disabledReason)} reduced={reduced}>
         <div className="border-b border-border px-4 py-2 text-xs text-muted-foreground sm:text-[12px]">
           {disabledReason}
@@ -342,8 +539,27 @@ export function PromptComposer({
         <div className="flex flex-wrap items-center gap-2 px-3 pt-3 sm:px-4">{leading}</div>
       </Fold>
 
-      <Fold show={Boolean(attachments)} reduced={reduced}>
-        <div className="flex flex-wrap gap-1.5 px-3 pt-3 sm:gap-2 sm:px-4">{attachments}</div>
+      <Fold show={Boolean(contextChip || attachments)} reduced={reduced}>
+        <div className="flex flex-wrap items-center gap-1.5 px-3 pt-3 sm:gap-2 sm:px-4">
+          {contextChip ? (
+            <span
+              data-composer-command-chip={contextChip.id}
+              className="inline-flex min-h-7 items-center gap-attached rounded-[var(--radius-control)] bg-primary/[0.08] py-attached pl-related pr-attached text-xs font-semibold text-primary ring-1 ring-primary/15"
+            >
+              <CommandIcon size={13} aria-hidden="true" />
+              <span>{contextChip.label}</span>
+              <button
+                type="button"
+                aria-label={`Remove ${contextChip.label}`}
+                onClick={contextChip.onRemove}
+                className={`grid size-5 place-items-center rounded-[var(--radius-control)] text-primary/70 transition-colors hover:bg-primary/10 hover:text-primary ${FOCUS}`}
+              >
+                <Icon name="close" size={12} tone="current" />
+              </button>
+            </span>
+          ) : null}
+          {attachments}
+        </div>
       </Fold>
 
       <div className={`grid ${toolbar ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1"}`}>
@@ -365,8 +581,23 @@ export function PromptComposer({
             disabled={disabled}
             placeholder={placeholder}
             aria-label={ariaLabel ?? placeholder}
-            onChange={(e) => setText(e.target.value)}
+            aria-haspopup={commandMenuOpen ? "listbox" : undefined}
+            aria-expanded={commandMenuOpen}
+            aria-controls={commandMenuOpen ? commandMenuId : undefined}
+            aria-activedescendant={
+              commandMenuOpen && commandOptions[activeCommandIndex]
+                ? `${commandMenuId}-${commandOptions[activeCommandIndex].id}`
+                : undefined
+            }
+            onChange={(e) => {
+              setText(e.target.value);
+              setCaret(e.target.selectionStart ?? e.target.value.length);
+              setCommandIndex(0);
+              setCommandsDismissed(false);
+            }}
             onKeyDown={onKeyDown}
+            onClick={(e) => setCaret(e.currentTarget.selectionStart ?? text.length)}
+            onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? text.length)}
             onPaste={(e) => {
               if (!takeFiles(e.clipboardData.files)) return;
               e.stopPropagation();
@@ -425,9 +656,8 @@ export function PromptComposer({
         >
           {onFilesSelected && (
             <>
-              {/* The clip became a plus: two places a file can come from now, and
-                a single button cannot express a choice. Local Files is the old
-                behaviour exactly; Cloud Storage opens the picker sheet. */}
+              {/* One familiar attachment command keeps local files and the
+                account's cloud library behind the same discoverable control. */}
               <DropdownMenu
                 label="Add files"
                 side="top"
@@ -440,7 +670,7 @@ export function PromptComposer({
                     disabled={disabled || busy}
                     className={`cursor-pointer disabled:cursor-default flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 sm:size-9 ${FOCUS}`}
                   >
-                    <Icon name="plus" size={16} className="size-4" />
+                    <CommandIcon size={16} aria-hidden="true" className="size-4" />
                   </button>
                 }
                 items={[
@@ -490,19 +720,7 @@ export function PromptComposer({
                 onClick={toggleExpanded}
                 className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:size-9 ${FOCUS}`}
               >
-                <svg
-                  aria-hidden="true"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d={expanded ? "M2 4l4 4-4 4M14 4l-4 4 4 4" : "M6 4L2 8l4 4M10 4l4 4-4 4"} />
-                </svg>
+                <Maximize2Icon size={16} aria-hidden="true" className="size-4" />
               </button>
             )}
             {maxLength !== undefined && (
@@ -530,13 +748,13 @@ export function PromptComposer({
             <button
               type={action === "send" ? "submit" : "button"}
               aria-label={action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
-              disabled={action === "send" ? !canSend : action === "wait"}
+              disabled={action === "send" ? !canSubmit : action === "wait"}
               onClick={action === "stop" ? onStop : undefined}
               className={`flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-primary px-0 text-primary-foreground transition-colors duration-150 disabled:cursor-default disabled:opacity-45 sm:h-9 sm:min-w-0 sm:px-3.5 ${FOCUS}`}
             >
               <span aria-hidden="true" className="flex items-center justify-center">
                 {action === "send" ? (
-                  <Icon name="arrowUp" size={16} className="size-4" />
+                  <SendHorizontalIcon size={16} aria-hidden="true" className="size-4" />
                 ) : action === "stop" ? (
                   <Icon name="stop" size={12} className="size-3" fill="currentColor" />
                 ) : (
