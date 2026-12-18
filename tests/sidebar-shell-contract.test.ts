@@ -254,15 +254,19 @@ test("primary destinations, live counts and lower utilities follow the new hiera
 
 test("sidebar rows share their visual sizes, touch target and collapsed icon track", () => {
   const rowLayout = source("src/components/sidebar-navigation-layout.ts");
-  const rowStyles = source("src/components/sidebar-navigation-layout.module.css");
   const journal = code(source("src/components/journal-navigation.tsx"));
 
   assert.match(rowLayout, /desktopRowHeight: "h-6"/);
   assert.match(rowLayout, /mobileRowHeight: "h-8"/);
   assert.match(rowLayout, /collapsedControl: "size-6"/);
-  assert.match(rowStyles, /height: var\(--tap-min\)/, "mobile activation reaches 44px");
-  assert.match(rowStyles, /\.railSlot\s*\{[\s\S]*width: 100%/);
-  assert.match(rowStyles, /\.iconSlot\s*\{[\s\S]*width: 0\.875rem/);
+  assert.match(rowLayout, /before:h-11/, "mobile activation reaches 44px");
+  assert.match(rowLayout, /railSlot: "grid w-full place-items-center"/);
+  assert.match(rowLayout, /iconSlot: "grid size-3\.5 shrink-0 place-items-center"/);
+  assert.equal(
+    existsSync(new URL("../src/components/sidebar-navigation-layout.module.css", import.meta.url)),
+    false,
+    "sidebar geometry stays in Tailwind utility strings",
+  );
 
   for (const component of [sidebar, journal]) {
     assert.match(component, /SIDEBAR_NAVIGATION\.desktopRowHeight/);

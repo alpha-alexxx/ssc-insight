@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
 import { Button } from "./button";
+import { WorkspaceSplash } from "./workspace-splash";
 
 /** Props for {@link PrivateWorkspace}. */
 export interface PrivateWorkspaceProps {
@@ -131,11 +132,11 @@ function PrivateWorkspaceGuard({ userId, children }: { userId: string; children:
   // ---------------------------------------------------------------------------
 
   if (blocked || error) {
-    return <GuardNotice tone="blocked" checking={checking} onRetry={check} />;
+    return <GuardNotice checking={checking} onRetry={check} />;
   }
 
   if (isPending || !session?.user || session.user.id !== userId) {
-    return <GuardNotice tone="checking" />;
+    return <WorkspaceSplash />;
   }
 
   // The workspace stays mounted, visible and interactive while a re-check
@@ -150,46 +151,30 @@ function PrivateWorkspaceGuard({ userId, children }: { userId: string; children:
 // The page itself is the sheet; the accent rule is the "laser."
 // ---------------------------------------------------------------------------
 
-type GuardTone = "checking" | "blocked";
 type RowState = "ok" | "run" | "fail";
-
-interface GuardRow {
+type GuardRow = {
   state: RowState;
   label: string;
   value: string;
-}
+};
 
 interface GuardNoticeProps {
-  tone: GuardTone;
   checking?: boolean;
   onRetry?: () => void;
 }
 
-function GuardNotice({ tone, checking = false, onRetry }: GuardNoticeProps) {
-  const blocked = tone === "blocked";
-
-  const statusLabel = blocked ? "Access denied" : "Verifying";
-  const headline = blocked
-    ? "This session could not be verified."
-    : "Confirming access to your workspace.";
-  const body = blocked
-    ? "Your data stays hidden until sign-in can be confirmed."
-    : "One moment while we confirm your access. Nothing on this page loads until then.";
-
-  const rows: GuardRow[] = blocked
-    ? [
-        { state: "ok", label: "Transport encryption", value: "Verified" },
-        { state: "fail", label: "Token signature", value: "Failed" },
-        { state: "fail", label: "Session binding", value: "Failed" },
-      ]
-    : [
-        { state: "ok", label: "Transport encryption", value: "Verified" },
-        { state: "ok", label: "Token signature", value: "Verified" },
-        { state: "run", label: "Session lookup", value: "Verifying…" },
-      ];
+function GuardNotice({ checking = false, onRetry }: GuardNoticeProps) {
+  const statusLabel = "Access denied";
+  const headline = "This session could not be verified.";
+  const body = "Your data stays hidden until sign-in can be confirmed.";
+  const rows: GuardRow[] = [
+    { state: "ok", label: "Transport encryption", value: "Verified" },
+    { state: "fail", label: "Token signature", value: "Failed" },
+    { state: "fail", label: "Session binding", value: "Failed" },
+  ];
 
   return (
-    <main aria-busy={!blocked} className="min-h-svh w-full bg-background px-5 py-12 md:py-20">
+    <main className="min-h-svh w-full bg-background px-5 py-12 md:py-20">
       <article className="mx-auto w-full max-w-2xl">
         {/* Masthead — wordmark + tone tag, then a rule. */}
         <header>
@@ -197,23 +182,12 @@ function GuardNotice({ tone, checking = false, onRetry }: GuardNoticeProps) {
             <span className="font-serif text-xl font-semibold tracking-[-0.03em] text-foreground">
               SSC Insight
             </span>
-            <span
-              className={`inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] ${
-                blocked ? "text-destructive" : "text-primary"
-              }`}
-            >
-              <span
-                aria-hidden
-                className={
-                  blocked
-                    ? "size-1.5 rounded-full bg-destructive"
-                    : "size-1.5 rounded-full bg-primary motion-safe:animate-pulse"
-                }
-              />
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-destructive">
+              <span aria-hidden className="size-1.5 rounded-full bg-destructive" />
               {statusLabel}
             </span>
           </div>
-          <div aria-hidden className={`h-[2px] ${blocked ? "bg-destructive" : "bg-primary"}`} />
+          <div aria-hidden className="h-[2px] bg-destructive" />
         </header>
 
         {/* Body */}
@@ -222,7 +196,7 @@ function GuardNotice({ tone, checking = false, onRetry }: GuardNoticeProps) {
             {headline}
           </h1>
           <p
-            role={blocked ? "alert" : "status"}
+            role="alert"
             className="mt-4 max-w-prose text-sm leading-relaxed text-muted-foreground"
           >
             {body}
@@ -238,7 +212,7 @@ function GuardNotice({ tone, checking = false, onRetry }: GuardNoticeProps) {
             <p className="text-xs leading-relaxed text-muted-foreground">
               Re-verified on focus, on return, and every 60 seconds.
             </p>
-            {blocked && onRetry && (
+            {onRetry && (
               <Button onClick={onRetry} loading={checking}>
                 {checking ? "Retrying" : "Retry"}
               </Button>

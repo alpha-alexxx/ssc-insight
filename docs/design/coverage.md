@@ -1,5 +1,29 @@
 # Design coverage
 
+## Workspace access splash — 18 December 2026
+
+The initial private-workspace check now renders a full-screen splash instead of
+the verification ledger. The canonical Orbit Zone sketch-to-wordmark animation
+was copied into runtime assets under `public/orbit-zone` in light and dark
+variants. It keeps its native 12-second loop, with four reassuring captions
+rotating every three seconds. The workspace still opens automatically, and the
+existing Access denied screen retains its Retry action. The runtime SVGs omit
+their original canvas and background-coloured knockout, and the logo has no
+card, border or shadow.
+
+The real `WorkspaceSplash` component rendered in an isolated production-style
+harness at 1440px and 390px without horizontal overflow. Both SVG variants
+loaded and advanced their own animation clocks. The desktop composition reached
+352px and the phone composition 350px. A dark-mode switch selected the dark
+runtime asset. Reduced motion hid the animated canvas, showed the static symbol
+and kept the first caption after the normal rotation interval. Both SVG corners
+sampled at zero alpha. The accessible status remains static while the decorative
+captions rotate.
+
+Type checking, changed-file lint, the focused session-guard contract and the
+production build passed. The live signed-in verification still depends on the
+real authentication service and was not exercised with account data.
+
 ## Sidebar row sizing and rail alignment — 18 December 2026
 
 The shared sidebar now uses 24px controls on desktop and inside the folded

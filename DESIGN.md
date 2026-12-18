@@ -167,6 +167,21 @@ sidebar reserves the summary line; if the summary is unavailable, counts and
 the usage summary disappear while navigation stays usable. Zero values are
 shown as real zeroes once the response resolves.
 
+### Workspace access splash
+
+The first private-workspace verification uses a full-screen splash while the
+authenticated shell stays unmounted. The centered Orbit Zone sketch-to-wordmark
+animation keeps its native 12-second loop; four reassuring captions advance
+every three seconds without presenting invented progress. Light and dark
+runtime copies live under `/orbit-zone` while the canonical artwork remains in
+`brand/02-logos/motion`. Their canvas and background-coloured knockout are
+removed at runtime, so the mark sits directly on the splash surface without a
+card, white plate or elevation. Reduced motion uses the static Orbit Zone
+symbol and holds the first caption. The screen keeps a persistent accessible
+status, needs no action from the person, and opens the workspace automatically
+when the check succeeds. A failed session keeps the separate Access denied and
+Retry notice.
+
 ---
 
 ## 3. Semantic token set (the shadcn bridge)

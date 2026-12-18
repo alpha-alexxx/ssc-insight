@@ -25,6 +25,10 @@ const guard = readFileSync(
   new URL("../src/components/private-workspace.tsx", import.meta.url),
   "utf8",
 );
+const splash = readFileSync(
+  new URL("../src/components/workspace-splash.tsx", import.meta.url),
+  "utf8",
+);
 
 test("the verified workspace renders unconditionally — a re-check never hides it", () => {
   assert.ok(!/visibility:\s*"hidden"/.test(guard), "no visibility gate");
@@ -51,4 +55,27 @@ test("only a failed verification replaces the workspace", () => {
   const paths = guard.match(/setBlocked\(true\)/g) ?? [];
   assert.equal(paths.length, 5, "exactly the five failure paths block");
   assert.match(guard, /router\.replace\("\/sign-in\?error=session"\)/);
+});
+
+test("the initial check is a branded splash with a reduced-motion fallback", () => {
+  assert.match(guard, /if \(isPending \|\| !session\?\.user[\s\S]*?return <WorkspaceSplash \/>;/);
+  assert.match(splash, /export function WorkspaceSplash\(\)/);
+  assert.match(splash, /aria-busy="true"/);
+  assert.match(splash, /\/orbit-zone\/access-splash-light\.svg/);
+  assert.match(splash, /\/orbit-zone\/access-splash-dark\.svg/);
+  assert.match(splash, /\/orbit-zone\/symbol-ink\.svg/);
+  assert.match(splash, /motion-reduce:hidden/);
+  assert.match(splash, /motion-reduce:grid/);
+  assert.match(splash, /SPLASH_MESSAGES\.length/);
+  assert.match(splash, /3_000/);
+  assert.doesNotMatch(splash, /shadow-\[/, "the splash logo floats without elevation");
+  for (const file of ["access-splash-light.svg", "access-splash-dark.svg"]) {
+    const artwork = readFileSync(new URL(`../public/orbit-zone/${file}`, import.meta.url), "utf8");
+    assert.doesNotMatch(artwork, /style="fill: var\(--background\)"/, `${file} has no canvas fill`);
+    assert.doesNotMatch(
+      artwork,
+      /style="stroke: var\(--background\)"/,
+      `${file} has no background-coloured knockout`,
+    );
+  }
 });

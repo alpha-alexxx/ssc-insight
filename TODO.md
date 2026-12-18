@@ -29,6 +29,14 @@
 - [x] Use 24px desktop and 32px mobile navigation controls while preserving 44px mobile touch targets.
 - [x] Align every collapsed desktop icon on a shared centerline.
 - [x] Update geometry checks and verify desktop, mobile, themes, motion, and overflow.
+- [x] Keep the shared sidebar geometry in Tailwind utility strings.
+
+## Workspace access splash
+
+- [x] Copy the animated mark into light and dark Orbit Zone runtime assets.
+- [x] Replace the initial verification ledger with the full-screen splash.
+- [x] Add restrained rotating copy and a static reduced-motion presentation.
+- [x] Verify desktop, phone, dark mode, reduced motion and asset loading.
 
 ## Authentication route spacing slice
 
