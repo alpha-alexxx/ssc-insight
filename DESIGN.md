@@ -57,7 +57,7 @@ named relationship utilities. The rationale and rollout rules live in
 | Touch     | `--tap-min` 44px — phones never drop below this floor                                                                                                                                                                          |
 | Surfaces  | `--panel-border-width/color` 1px/`var(--border)` · `--panel-pad`/`--card-pad` 16px · `--stat-rule-width` 1px                                                                                                                   |
 | Tables    | `--table-cell-pad-y/x` 8/12px                                                                                                                                                                                                  |
-| Sidebar   | `--sidebar-rule-w/color` · `--sidebar-width-expanded` 16rem · `--sidebar-width-collapsed` 3rem · `--sidebar-inset`/`--sidebar-gap` 12px · `--sidebar-row-h` 24px · `--sidebar-row-h-mobile` 32px with a 44px activation target |
+| Sidebar   | `--sidebar-rule-w/color` · `--sidebar-width-expanded` 16rem · `--sidebar-width-collapsed` 3rem · `--sidebar-inset`/`--sidebar-gap` 12px · `--sidebar-row-h` 32px · `--sidebar-row-h-mobile` 32px with a 44px activation target |
 | Chrome    | `--app-header-h` 48px (was 56 — density pass) · `--day-nav-size` 32px                                                                                                                                                          |
 | Focus     | `--focus-ring: var(--ring)` (→ `var(--primary)`) · `--focus-keyline: var(--background)` · `--focus-ring-width` 2px                                                                                                             |
 | Elevation | `--elev-pop`, `--landing-lift`, local `--shadow-tint` — OKLCH hue-tinted per surface family, no fixed rgba                                                                                                                     |
@@ -127,7 +127,7 @@ uses `--sidebar-width-expanded` (16rem), `--sidebar-width-collapsed` (3rem),
 tinted elevation token. The compact rhythm follows the spacing discipline of
 shadcn's sidebar block while the surface stays owned by the local shell.
 
-Desktop rows are 24px high, including the collapsed rail, with 8px inline
+Desktop rows are 32px high, including the collapsed rail, with 8px inline
 padding, 8px icon-label gaps, 14px icons and 11px labels. Mobile rows keep a
 32px visual control inside a 44px activation target. The collapsed rail shares
 one centered 14px icon box across Dashboard, AI Coach and every destination so

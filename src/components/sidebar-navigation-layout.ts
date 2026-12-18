@@ -1,5 +1,5 @@
 export const SIDEBAR_NAVIGATION = {
-  desktopRowHeight: "h-6",
+  desktopRowHeight: "h-8",
   mobileRowHeight: "h-8",
   collapsedControl: "size-6",
   mobileTouchTarget:

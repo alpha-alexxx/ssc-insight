@@ -256,7 +256,7 @@ test("sidebar rows share their visual sizes, touch target and collapsed icon tra
   const rowLayout = source("src/components/sidebar-navigation-layout.ts");
   const journal = code(source("src/components/journal-navigation.tsx"));
 
-  assert.match(rowLayout, /desktopRowHeight: "h-6"/);
+  assert.match(rowLayout, /desktopRowHeight: "h-8"/);
   assert.match(rowLayout, /mobileRowHeight: "h-8"/);
   assert.match(rowLayout, /collapsedControl: "size-6"/);
   assert.match(rowLayout, /before:h-11/, "mobile activation reaches 44px");
