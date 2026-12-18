@@ -1,8 +1,8 @@
 "use client";
 import { Component, createContext, useContext, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { Button } from "@/components/button";
-import type { AnalyticsAttempt } from "@/lib/domain";
+import { Button } from "@/components/ui/button";
+import type { AnalyticsAttempt } from "@/features/attempts/domain";
 import type { LandingPlanData } from "./plan-facts";
 import styles from "./fibre-journey.module.css";
 

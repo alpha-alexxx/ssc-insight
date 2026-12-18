@@ -5,12 +5,12 @@ Read [the design system](../DESIGN.md) before chart or layout changes.
 
 ## Sources and record ownership
 
-- `src/lib/domain.ts` defines subjects, attempts, validation, and score calculations.
-- `src/lib/exam-pattern.ts` defines client-safe pattern types, `patternMaxScore`, and `structureSignature`.
-- `src/lib/exams.ts` holds the catalog. Keep the catalog on the server.
-- `src/lib/mock-entry.ts` owns the new-entry conversion contract.
-- `src/lib/repository.ts` owns persistence. `attemptWhere()` in `src/lib/attempt-persistence.ts` supplies the owner and live-record predicates.
-- `src/lib/analytics.ts` derives analytics; `src/lib/services/analytics.ts` shares reads between pages and API handlers.
+- `src/platform/domain.ts` defines subjects, attempts, validation, and score calculations.
+- `src/platform/exam-pattern.ts` defines client-safe pattern types, `patternMaxScore`, and `structureSignature`.
+- `src/platform/exams.ts` holds the catalog. Keep the catalog on the server.
+- `src/platform/mock-entry.ts` owns the new-entry conversion contract.
+- `src/platform/repository.ts` owns attempt reads and backup persistence. The saved-attempt command in `src/features/attempts/server.ts` owns creation, replacement, and soft deletion. Its Prisma adapter applies the same owner and live-record predicates as `attemptWhere()` in `src/platform/attempt-persistence.ts`.
+- `src/platform/analytics.ts` derives analytics; `src/features/analytics.ts` shares reads between pages and API handlers.
 
 `MockAttempt` stores the attempt type, `completedAt`, overrides, rank, participants, percentile, notes, source, and verified owner.
 `SubjectResult` belongs to its parent attempt and is unique on `(attemptId, subjectId)`.
@@ -47,7 +47,7 @@ For example, CGL Tier 2 has 30/30/45/25 merit questions and 20 qualifying Comput
 
 ## Three independent target systems
 
-`src/lib/target-settings.ts` owns these systems:
+`src/platform/target-settings.ts` owns these systems:
 
 | System         | Meaning                                                                                                    |
 | -------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -95,7 +95,7 @@ An explicit tier filter selects the target's paper. History and Compare use pers
 
 ## Filters, refresh, and performance views
 
-`filtersSchema` in `domain.ts` and `src/lib/filters-url.ts` share the filter vocabulary.
+`filtersSchema` in `domain.ts` and `src/platform/filters-url.ts` share the filter vocabulary.
 Platform and subject are multi-value arrays. Values within each filter match with OR.
 Accept scalar, CSV, repeated keys, or arrays; deduplicate values and normalize `all` or empty to absent.
 Keep database `attemptWhere` and in-memory `filterAttempts` behavior equal.
@@ -112,7 +112,7 @@ See [routing](routing.md) for route-specific exclusions and safe return links.
 - `refresh()` invalidates analytics and the unfiltered attempt list, not the whole query cache.
 - Keep chart-heavy components memoized and their callbacks/derived props stable.
 - Use one headline strip. Do not repeat its metrics in the performance preview.
-- `src/lib/performance-metrics.ts` is the shared derivation for measured findings and the dashboard preview.
+- `src/platform/performance-metrics.ts` is the shared derivation for measured findings and the dashboard preview.
 - `/performance` prefetches analytics and scoped attempts. Its SVG panels use measured trend, radial, distribution, and deep-dive data.
 - Dashboard Recharts code stays separate from the `/performance` SVG panels.
 - Target gaps and lines respect `TargetReference.comparable`.
@@ -127,8 +127,8 @@ See [routing](routing.md) for route-specific exclusions and safe return links.
 | Recorded  | `createdAt`; show it only as Logged in attempt details.                                                          |
 
 Logging an attempt never creates, moves, or completes a built-in plan assignment.
-Use `shortDate`, `longDate`, `istDateKey`, `istTimeLabel`, `isIsoDate`, and `mockTypeLabel` from `src/lib/format.ts`.
-Use `isoWeekdayName` and `isoWeekdayShort` from `src/lib/plan/view-model.ts` for weekday labels.
+Use `shortDate`, `longDate`, `istDateKey`, `istTimeLabel`, `isIsoDate`, and `mockTypeLabel` from `src/platform/format.ts`.
+Use `isoWeekdayName` and `isoWeekdayShort` from `src/features/study-plan/view-model.ts` for weekday labels.
 Do not construct date formatters inside components. Invalid dates display a neutral dash.
 The dashboard clock schedules its next update at the minute boundary.
 

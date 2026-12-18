@@ -1,8 +1,8 @@
 "use client";
 
-import { Button } from "@/components/button";
-import { DropdownMenu } from "@/components/dropdown-menu";
-import { PlainIcon } from "@/components/icon";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
+import { PlainIcon } from "@/components/ui/icon";
 
 /**
  * Select-mode toolbar: bulk status, reschedule, and trash for the selection,

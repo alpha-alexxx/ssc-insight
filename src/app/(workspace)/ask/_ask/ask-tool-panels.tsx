@@ -4,14 +4,14 @@ import {
   LogMockFlow,
   type LogMockPayload,
   type MockToolRun,
-} from "@/components/shared/ai/log-mock-flow";
+} from "@/features/ai/client/log-mock-flow";
 import {
   TodoAiComposer,
   type TodoToolRun,
   type TodoWindow,
-} from "@/components/shared/tasks/ai-composer";
-import type { AiCredentialSummary } from "@/lib/ai/client-types";
-import type { TaskSuggestion } from "@/lib/ai/task-suggestion";
+} from "@/features/tasks/client/ai-composer";
+import type { AiCredentialSummary } from "@/features/ai/client-types";
+import type { TaskSuggestion } from "@/features/ai/task-suggestion";
 
 /* ─────────────────────────────────────────────────────────
  * THE TWO TOOL PANELS ON /ask

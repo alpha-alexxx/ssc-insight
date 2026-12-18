@@ -31,8 +31,8 @@ test("shared visual contracts cover gradients, shadows, text, focus and route mo
 });
 
 test("action primitives keep labels single-line and expose compact phone wording", () => {
-  const button = read("src/components/button.tsx");
-  const status = read("src/components/status-button.tsx");
+  const button = read("src/components/ui/button.tsx");
+  const status = read("src/components/ui/status-button.tsx");
   assert.match(button, /compactLabel\?:/);
   assert.match(button, /whitespace-nowrap/);
   assert.match(button, /const FOCUS = "focus-ring"/);
@@ -41,7 +41,7 @@ test("action primitives keep labels single-line and expose compact phone wording
 });
 
 test("image viewer guides are accessible, non-scaling and aligned to the image plane", () => {
-  const viewer = read("src/components/image-viewer.tsx");
+  const viewer = read("src/components/ui/image-viewer.tsx");
   assert.match(viewer, /showGuides\?: string/);
   assert.match(viewer, /hideGuides\?: string/);
   assert.match(viewer, /aria-pressed=\{guides\}/);
@@ -67,27 +67,22 @@ test("public metadata includes a 1200x630 preview image and private routes stay 
 });
 
 test("mobile shells use svh and shared overlays fade as isolated groups", () => {
-  assert.match(read("src/components/app-shell.tsx"), /min-h-svh/);
-  assert.match(read("src/components/app-shell.tsx"), /h-svh overflow-hidden/);
-  assert.doesNotMatch(read("src/components/app-shell.tsx"), /\bdvh\b/);
-  assert.match(read("src/components/page-transition.tsx"), /ViewTransition/);
+  assert.match(read("src/features/workspace/client/app-shell.tsx"), /min-h-svh/);
+  assert.match(read("src/features/workspace/client/app-shell.tsx"), /h-svh overflow-hidden/);
+  assert.doesNotMatch(read("src/features/workspace/client/app-shell.tsx"), /\bdvh\b/);
+  assert.match(read("src/components/ui/page-transition.tsx"), /ViewTransition/);
   assert.match(read("src/app/(workspace)/template.tsx"), /<PageTransition>/);
   assert.match(
-    read("src/components/workspace-sidebar.tsx"),
+    read("src/features/workspace/client/workspace-sidebar.tsx"),
     /transitionTypes=\{item\.view === "plans"/,
   );
-  assert.match(read("src/components/breadcrumb.tsx"), /transitionTypes=\{\[ROUTE_BACK\]\}/);
-  assert.match(read("src/components/dialog.tsx"), /fade-group/);
-  assert.match(read("src/components/sheet.tsx"), /fade-group/);
+  assert.match(read("src/components/ui/breadcrumb.tsx"), /transitionTypes=\{\[ROUTE_BACK\]\}/);
+  assert.match(read("src/components/ui/dialog.tsx"), /fade-group/);
+  assert.match(read("src/components/ui/sheet.tsx"), /fade-group/);
 });
 
 test("readable product copy does not use sub-12px inline sizes", () => {
-  const allowed = [
-    "src/components/landing/previews/",
-    "src/components/landing/mockups/",
-    "src/components/landing/hero-art.tsx",
-    "src/components/hyperblur/",
-  ];
+  const allowed: string[] = [];
   const violations = walk(join(root, "src"))
     .filter((path) => /\.(tsx|css)$/.test(path))
     .map((path) => relative(root, path).replaceAll("\\", "/"))

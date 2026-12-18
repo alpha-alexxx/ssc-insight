@@ -1,14 +1,14 @@
 "use client";
-import { Button } from "@/components/button";
-import { SegmentedControl } from "@/components/segmented-control";
-import { SearchInput } from "@/components/search-input";
-import { LiquidTabs } from "@/components/liquid-tabs";
+import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SearchInput } from "@/components/ui/search-input";
+import { LiquidTabs } from "@/components/ui/liquid-tabs";
 import {
   TRASH_KIND_META,
   TRASH_KIND_ORDER,
   type TrashKind,
   type TrashPage,
-} from "@/lib/trash-core";
+} from "@/features/recovery/retention";
 
 /**
  * The one responsive Trash toolbar: kind tabs, search, View and Sort, and the

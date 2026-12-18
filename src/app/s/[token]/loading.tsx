@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /** Shared-file identity, preview and provenance use the same 720px surface. */
 export default function SharedFileLoading() {

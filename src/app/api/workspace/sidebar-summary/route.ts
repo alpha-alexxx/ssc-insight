@@ -1,5 +1,5 @@
-import { defineRoute } from "@/lib/route-handler";
-import { getSidebarSummary } from "@/lib/workspace/sidebar-summary";
+import { defineRoute } from "@/platform/route-handler";
+import { getSidebarSummary } from "@/features/workspace/sidebar-summary";
 
 export const runtime = "nodejs";
 

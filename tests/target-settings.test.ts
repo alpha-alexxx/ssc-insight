@@ -14,9 +14,9 @@ import {
   resolveWorkspaceTargets,
   validateTargetEdit,
   type TargetSettings,
-} from "../src/lib/target-settings";
-import { BUILT_IN_EXAMS, patternMaxScore, structureSignature } from "../src/lib/exams";
-import type { TierPattern } from "../src/lib/exam-pattern";
+} from "../src/platform/target-settings";
+import { BUILT_IN_EXAMS, patternMaxScore, structureSignature } from "../src/platform/exams";
+import type { TierPattern } from "../src/platform/exam-pattern";
 
 /**
  * The target envelope is the piece most likely to hurt a user if it drifts:

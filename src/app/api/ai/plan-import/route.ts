@@ -1,31 +1,31 @@
 import { z } from "zod";
-import { apiError, ok, readBody, RequestError } from "@/lib/api";
-import { AiError, aiNotConfigured, aiProviderError, aiRateLimited } from "@/lib/ai/errors";
-import { parsePlanDraft } from "@/lib/ai/plan-extraction";
+import { apiError, ok, readBody, RequestError } from "@/platform/http/server-http";
+import { AiError, aiNotConfigured, aiProviderError, aiRateLimited } from "@/features/ai/errors";
+import { parsePlanDraft } from "@/features/ai/plan-extraction";
 import {
   MAX_EXTRACT_CHARS,
   planExtractionMessages,
   sanitizeReport,
   type SanitizedReport,
-} from "@/lib/ai/prompts";
-import { chargedForAiFailure, reservationTokens } from "@/lib/ai/quota";
+} from "@/features/ai/prompts";
+import { chargedForAiFailure, reservationTokens } from "@/features/ai/quota";
 import {
   PLAN_IMPORT_AI_DEADLINE_MS,
   classifyDeadlineError,
   combinedSignal,
-} from "@/lib/ai/route-deadline";
-import { createAiProvider, messageText } from "@/lib/ai/provider";
-import { resolveAiConfig } from "@/lib/ai/resolve";
-import { outputReserveForSource } from "@/lib/ai/resolve-core";
-import { aiLimits } from "@/lib/ai/server";
-import { reserveAiUsage, settleSafely } from "@/lib/ai/usage";
-import { requireUser } from "@/lib/auth/require-user";
-import { captureServerError } from "@/lib/error-capture";
-import type { AccountUser } from "@/lib/auth/session-policy";
-import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
-import { assertFileSize, extractDocumentText } from "@/lib/plans/documents";
-import { getObject } from "@/lib/storage/client";
-import { getOwnedFile, setExtractionState } from "@/lib/storage/store";
+} from "@/features/ai/route-deadline";
+import { createAiProvider, messageText } from "@/features/ai/provider";
+import { resolveAiConfig } from "@/features/ai/resolve";
+import { outputReserveForSource } from "@/features/ai/resolve-core";
+import { aiLimits } from "@/features/ai/server";
+import { reserveAiUsage, settleSafely } from "@/features/ai/usage";
+import { requireUser } from "@/features/auth/require-user";
+import { captureServerError } from "@/platform/error-capture";
+import type { AccountUser } from "@/features/auth/session-policy";
+import { consumeRateLimit, requestIdentity } from "@/platform/rate-limit";
+import { assertFileSize, extractDocumentText } from "@/features/plans/documents";
+import { getObject } from "@/features/storage/server";
+import { getOwnedFile, setExtractionState } from "@/features/storage/server";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;

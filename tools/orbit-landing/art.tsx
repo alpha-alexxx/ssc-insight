@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { OrbitArt } from "@/components/auth/orbit-art";
+import { OrbitArt } from "@/features/auth/client/orbit-art";
 
 export function Planet({ hero = false }: { hero?: boolean }) {
   return (

@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /** Loading skeleton for plan/week/[date] — mirrors the route's real geometry:
  * the page header with its week-stepping pills, then the seven-day schedule

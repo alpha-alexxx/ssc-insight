@@ -10,8 +10,8 @@ import {
   EMPTY_SHA256,
   UNSIGNED_PAYLOAD,
   type SignInput,
-} from "../src/lib/storage/sigv4-core";
-import { encodeRfc3986, storageTarget } from "../src/lib/storage/config-core";
+} from "../src/features/storage/sigv4-core";
+import { encodeRfc3986, storageTarget } from "../src/features/storage/config-core";
 
 /**
  * SigV4 is the one piece of this feature that fails silently: a wrong byte in

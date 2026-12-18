@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { ok, readBody } from "@/lib/api";
-import { defineRoute } from "@/lib/route-handler";
-import { presignPutUrl } from "@/lib/storage/client";
-import { storageConfig } from "@/lib/storage/config";
-import { StorageError } from "@/lib/storage/errors";
-import { recordPresignIntent } from "@/lib/storage/intents";
-import { objectKey } from "@/lib/storage/keys-core";
-import { presignDecision } from "@/lib/storage/presign-core";
-import { usageFor, getOwnedFolder } from "@/lib/storage/store";
+import { ok, readBody } from "@/platform/http/server-http";
+import { defineRoute } from "@/platform/route-handler";
+import { presignPutUrl } from "@/features/storage/server";
+import { storageConfig } from "@/features/storage/server";
+import { StorageError } from "@/features/storage/errors";
+import { recordPresignIntent } from "@/features/storage/server";
+import { objectKey } from "@/features/storage/keys-core";
+import { presignDecision } from "@/features/storage/presign-core";
+import { usageFor, getOwnedFolder } from "@/features/storage/server";
 
 export const runtime = "nodejs";
 

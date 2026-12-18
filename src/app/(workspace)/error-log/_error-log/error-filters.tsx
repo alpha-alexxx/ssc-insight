@@ -1,18 +1,18 @@
 "use client";
 
 import { memo, useState } from "react";
-import { Button } from "@/components/button";
-import { Checkbox } from "@/components/checkbox";
-import { DateRangePicker, type DateRange } from "@/components/date-range-picker";
-import { Input } from "@/components/input";
-import { PlainIcon, type IconName } from "@/components/icon";
-import { Popover } from "@/components/popover";
-import { SegmentedControl } from "@/components/segmented-control";
-import { Select } from "@/components/select";
-import type { ErrorLogFilters } from "@/lib/error-log-core";
-import type { ErrorLogSort } from "@/lib/error-log-core";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DateRangePicker, type DateRange } from "@/components/ui/date-range-picker";
+import { Input } from "@/components/ui/input";
+import { PlainIcon, type IconName } from "@/components/ui/icon";
+import { Popover } from "@/components/ui/popover";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select } from "@/components/ui/select";
+import type { ErrorLogFilters } from "@/platform/error-log-core";
+import type { ErrorLogSort } from "@/platform/error-log-core";
 import { ERROR_SORT_OPTIONS, parseErrorSort } from "./error-log-model";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/ui/class-names";
 
 export interface ErrorFiltersProps {
   filters: ErrorLogFilters;

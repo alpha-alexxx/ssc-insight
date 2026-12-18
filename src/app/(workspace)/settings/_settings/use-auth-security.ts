@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { authClient } from "@/lib/auth/client";
+import { authClient } from "@/features/auth/client";
 import {
   authFailureCopy,
   changePassword,
@@ -14,8 +14,8 @@ import {
   twoFactorRegenerateBackupCodes,
   twoFactorVerifyTotp,
   type TwoFactorEnrollment,
-} from "@/lib/auth/email-client";
-import { toast } from "@/components/toast-stack";
+} from "@/features/auth/email-client";
+import { toast } from "@/components/ui/toast-stack";
 
 /**
  * The Sign-in & security panel's data and actions.

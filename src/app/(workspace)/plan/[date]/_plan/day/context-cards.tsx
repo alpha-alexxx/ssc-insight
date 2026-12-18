@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
-import { PlainIcon } from "@/components/icon";
-import { ProgressRule } from "@/components/shared/plan/plan-shared";
-import { MasonryGrid } from "@/components/shared/masonry-grid";
+import { PlainIcon } from "@/components/ui/icon";
+import { ProgressRule } from "@/features/study-plan/client/plan-shared";
+import { MasonryGrid } from "@/components/ui/masonry-grid";
 import { GlowCard } from "./glow-card";
-import { linkHost, type PlanTaskView } from "@/lib/plan/view-model";
-import { shortDate } from "@/lib/format";
+import { linkHost, type PlanTaskView } from "@/features/study-plan/view-model";
+import { shortDate } from "@/platform/format";
 
 /**
  * The day's context cards.

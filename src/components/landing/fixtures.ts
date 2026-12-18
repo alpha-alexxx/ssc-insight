@@ -5,9 +5,9 @@ import {
   type DashboardScope,
   SUBJECTS,
   totals,
-} from "@/lib/domain";
-import { analyze } from "@/lib/analytics";
-import { completionTimestamp } from "@/lib/mock-entry";
+} from "@/features/attempts/domain";
+import { analyze } from "@/platform/analytics";
+import { completionTimestamp } from "@/platform/mock-entry";
 
 /**
  * Sample data for the public landing page's coded product mockups.

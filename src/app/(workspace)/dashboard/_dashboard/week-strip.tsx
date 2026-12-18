@@ -1,18 +1,18 @@
 "use client";
 import Link from "next/link";
-import { Panel } from "@/components/dashboard-panels";
-import { PlainIcon } from "@/components/icon";
-import { Skeleton } from "@/components/skeleton";
+import { Panel } from "@/features/analytics/client/dashboard-panels";
+import { PlainIcon } from "@/components/ui/icon";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   addIsoDays,
   dayAssignmentStats,
   isoWeekdayShort,
   isMockType,
   type PlanDayView,
-} from "@/lib/plan/view-model";
-import { longDate, shortDate } from "@/lib/format";
+} from "@/features/study-plan/view-model";
+import { longDate, shortDate } from "@/platform/format";
 import type { PlanWithToday } from "./dashboard-plan-sections";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/ui/class-names";
 
 const SIDE_DAYS = 3;
 

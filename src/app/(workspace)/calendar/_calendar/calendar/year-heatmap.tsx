@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { NO_SCROLLBAR } from "@/lib/ui-scroll";
-import { heatmapValues, type CalendarIndex } from "@/lib/plan/calendar-entries";
+import { NO_SCROLLBAR } from "@/platform/ui-scroll";
+import { heatmapValues, type CalendarIndex } from "@/features/study-plan/calendar-entries";
 
 /**
  * The year-progress strip — the heatmap-calendar geometry (one column per

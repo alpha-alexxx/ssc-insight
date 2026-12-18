@@ -1,5 +1,5 @@
-import { patternShape, resolvePattern } from "../../src/lib/exams";
-import type { AttemptInput, Marking } from "../../src/lib/domain";
+import { patternShape, resolvePattern } from "../../src/platform/exams";
+import type { AttemptInput, Marking } from "../../src/features/attempts/domain";
 
 /** Resolved CGL Tier 2 pattern — the legacy single-exam shape most fixtures
  * were written against. Multi-exam-specific tests resolve their own. */

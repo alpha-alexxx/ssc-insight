@@ -6,7 +6,7 @@ function source(path: string) {
   return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 }
 
-const toastSource = source("src/components/toast-stack.tsx");
+const toastSource = source("src/components/ui/toast-stack.tsx");
 
 /**
  * Contract: the third argument to `useSyncExternalStore` (the server

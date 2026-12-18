@@ -1,18 +1,18 @@
 "use client";
 import type { ReactNode } from "react";
-import { Button } from "@/components/button";
-import { Icon, PlainIcon } from "@/components/icon";
-import { Tooltip } from "@/components/tooltip";
-import { ProgressRing } from "@/components/progress-ring";
-import { longDate, shortDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Icon, PlainIcon } from "@/components/ui/icon";
+import { Tooltip } from "@/components/ui/tooltip";
+import { ProgressRing } from "@/components/ui/progress-ring";
+import { longDate, shortDate } from "@/platform/format";
+import { cn } from "@/components/ui/class-names";
 import {
   dayAssignmentStats,
   dayTypeLabel,
   isoWeekdayShort,
   nextRecommendedAction,
   type PlanDayView,
-} from "@/lib/plan/view-model";
+} from "@/features/study-plan/view-model";
 import type { PlanWithToday } from "./dashboard-plan-sections";
 
 /**

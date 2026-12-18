@@ -1,6 +1,6 @@
-import { defineRoute } from "@/lib/route-handler";
-import { getPlanPayload } from "@/lib/plan/progress";
-import { istTodayIso } from "@/lib/plan/view-model";
+import { defineRoute } from "@/platform/route-handler";
+import { getPlanPayload } from "@/features/study-plan/progress";
+import { istTodayIso } from "@/features/study-plan/view-model";
 
 export const runtime = "nodejs";
 

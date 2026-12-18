@@ -1,11 +1,11 @@
 "use client";
 
-import { MetricBand, MetricCell } from "@/components/metric-strip";
-import type { Analytics } from "@/lib/analytics";
-import { headlineMetrics } from "@/lib/performance-metrics";
-import { formatNumber as n } from "@/lib/domain";
-import { shortDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { MetricBand, MetricCell } from "@/components/ui/metric-strip";
+import type { Analytics } from "@/platform/analytics";
+import { headlineMetrics } from "@/platform/performance-metrics";
+import { formatNumber as n } from "@/features/attempts/domain";
+import { shortDate } from "@/platform/format";
+import { cn } from "@/components/ui/class-names";
 
 const dateLabel = shortDate;
 const ROLL_FORMAT = { maximumFractionDigits: 1 } as const;
@@ -15,7 +15,7 @@ const ROLL_FORMAT = { maximumFractionDigits: 1 } as const;
  *
  * This is the /performance rendering of the same `headlineMetrics()` figures
  * the shared score band draws — the derivation stays in one place in
- * `@/lib/performance-metrics` so a figure shown here and a figure shown on
+ * `@/platform/performance-metrics` so a figure shown here and a figure shown on
  * the dashboard preview cannot diverge. The band itself is the shared
  * `metric-strip` family: the same serif rolling cells every other surface
  * renders, with the explicit per-count column plans this page needs.

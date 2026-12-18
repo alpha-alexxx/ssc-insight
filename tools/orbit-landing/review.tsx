@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { MotionConfig } from "motion/react";
-import { PlainIcon } from "@/components/icon";
-import { Button } from "@/components/button";
+import { PlainIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
 import { OrbitLanding } from "@/components/landing/orbit/landing";
 import { Sample } from "@/components/landing/orbit/sample";
 import { LANDING_PLAN } from "@/components/landing/plan-data";

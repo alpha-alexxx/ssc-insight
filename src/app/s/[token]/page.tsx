@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Icon, type IconName } from "@/components/icon";
-import { formatBytes } from "@/lib/storage/file-view";
-import { isShareExpired, sharePreviewMode } from "@/lib/storage/share-core";
-import { resolvePublicShare } from "@/lib/storage/share";
-import { signedGetUrl } from "@/lib/storage/client";
-import { storageConfig } from "@/lib/storage/config";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { formatBytes } from "@/features/storage/file-view";
+import { isShareExpired, sharePreviewMode } from "@/features/storage/share-core";
+import { resolvePublicShare } from "@/features/storage/server";
+import { signedGetUrl } from "@/features/storage/server";
+import { storageConfig } from "@/features/storage/server";
 import { ShareFilePreview } from "./_share/share-file-preview";
 
 export const dynamic = "force-dynamic";

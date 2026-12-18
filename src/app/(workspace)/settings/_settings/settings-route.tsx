@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
-import { Button } from "@/components/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogBody,
@@ -10,10 +10,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/dialog";
-import { Alert } from "@/components/alert";
-import { Dropzone, type DropzoneHandle } from "@/components/hyperblur/dropzone";
-import { BACKUP_MAX_BYTES } from "@/lib/backup";
+} from "@/components/ui/dialog";
+import { Alert } from "@/components/ui/alert";
+import { Dropzone, type DropzoneHandle } from "@/components/ui/dropzone";
+import { BACKUP_MAX_BYTES } from "@/features/backup/backup-plan";
 import { useBackupImport } from "./use-backup-import";
 import { SettingsView } from "./settings-view";
 import type { SettingsSection } from "./sections";

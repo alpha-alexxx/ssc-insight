@@ -1,4 +1,4 @@
-import { chatBaseForSend } from "../src/lib/ai/chat-history";
+import { chatBaseForSend } from "../src/features/ai/chat-history";
 import {
   loadConversations,
   newConversationId,
@@ -9,11 +9,11 @@ import {
   searchConversations,
   titleFromMessages,
   upsertConversation,
-} from "../src/lib/ai/conversations";
-import type { ChatMessage } from "../src/lib/ai/client-types";
+} from "../src/features/ai/conversations";
+import type { ChatMessage } from "../src/features/ai/client-types";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { trimChatHistory } from "../src/components/use-ai-workspace";
+import { trimChatHistory } from "../src/features/ai/client/ai-workspace-provider";
 
 const user = (content: string) => ({
   id: content,

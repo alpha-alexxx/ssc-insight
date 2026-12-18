@@ -6,7 +6,7 @@ import {
   clearMockHandoff,
   readMockHandoff,
   writeMockHandoff,
-} from "../src/lib/ai/mock-handoff";
+} from "../src/features/ai/mock-handoff";
 
 /**
  * Contract for the `/ask` → `/add` mock hand-off.

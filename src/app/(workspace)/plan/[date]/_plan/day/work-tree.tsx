@@ -1,8 +1,8 @@
 "use client";
 import * as React from "react";
-import { PlainIcon } from "@/components/icon";
+import { PlainIcon } from "@/components/ui/icon";
 import { SwipeRow } from "./swipe-row";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/ui/class-names";
 
 /**
  * Branched work tree — adapted from the Hyperblur `menu-branched` registry

@@ -2,17 +2,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { PageHeader } from "@/components/page-header";
-import { PlainIcon } from "@/components/icon";
-import { Button } from "@/components/button";
-import { ScopeFilters } from "@/components/scope-filters";
-import { StudyContextControl } from "@/components/study-context-control";
-import { useExamScope } from "@/components/exam-context";
-import { useFiltersState } from "@/components/shared/use-filters-state";
-import { useAnalyticsData } from "@/components/shared/use-analytics-data";
-import { attemptDetailQueryOptions, attemptListQueryOptions } from "@/lib/queries/attempts";
-import { collectSelectedAttempts } from "@/components/use-attempt-list";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { PageHeader } from "@/components/ui/page-header";
+import { PlainIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import { ScopeFilters } from "@/features/attempts/client/scope-filters";
+import { StudyContextControl } from "@/app/(workspace)/_shell/study-context-control";
+import { useExamScope } from "@/features/exams/client/use-exam-scope";
+import { useFiltersState } from "@/features/attempts/client/use-attempt-filters";
+import { useAnalyticsData } from "@/features/analytics/client";
+import { attemptDetailQueryOptions, attemptListQueryOptions } from "@/features/attempts/queries";
+import { collectSelectedAttempts } from "@/features/attempts/client/use-attempt-list";
+import { useDebouncedValue } from "@/components/ui/hooks/use-debounced-value";
 import { CompareView, type CompareReference } from "./compare-view";
 
 const MAX_COMPARE = 4;

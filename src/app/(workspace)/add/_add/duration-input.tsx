@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { durationSeconds } from "@/lib/mock-entry";
+import { durationSeconds } from "@/platform/mock-entry";
 
 function formatParts(value: number | null | undefined): string[] {
   return value == null

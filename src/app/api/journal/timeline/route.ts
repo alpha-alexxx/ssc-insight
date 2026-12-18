@@ -1,7 +1,11 @@
 import { z } from "zod";
-import { defineRoute } from "@/lib/route-handler";
-import { timelineFilterSchema } from "@/lib/journal/core";
-import { loadJournalList, loadJournalExcerpt, loadJournalTimeline } from "@/lib/journal/service";
+import { defineRoute } from "@/platform/route-handler";
+import { timelineFilterSchema } from "@/features/journal/core";
+import {
+  loadJournalList,
+  loadJournalExcerpt,
+  loadJournalTimeline,
+} from "@/features/journal/service";
 export const runtime = "nodejs";
 export const GET = defineRoute({ kind: "read" }, async ({ user, request }) => {
   const params = request.nextUrl.searchParams;

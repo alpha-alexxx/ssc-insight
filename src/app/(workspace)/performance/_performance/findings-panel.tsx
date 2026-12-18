@@ -1,11 +1,11 @@
 "use client";
 import * as React from "react";
 import { Panel } from "./panel";
-import { PlainIcon } from "@/components/icon";
-import { useAiWorkspace } from "@/components/use-ai-workspace";
-import { api, ApiError } from "@/lib/api-client";
-import type { DashboardScope, Filters } from "@/lib/domain";
-import type { Finding } from "@/lib/performance-metrics";
+import { PlainIcon } from "@/components/ui/icon";
+import { useAiWorkspace } from "@/features/ai/client/use-ai-workspace";
+import { api, ApiError } from "@/platform/http/browser-api-client";
+import type { DashboardScope, Filters } from "@/features/attempts/domain";
+import type { Finding } from "@/platform/performance-metrics";
 
 /**
  * The findings panel: what the numbers say, in the app's own voice.
@@ -183,7 +183,7 @@ export function FindingsPanel({
                   Insight
                 </button>
               ) : null}
-              <span className="shrink-0 text-[0.625rem] uppercase tracking-[0.1em] text-muted-foreground">
+              <span className="shrink-0 text-xs uppercase tracking-[0.1em] text-muted-foreground">
                 Observation
               </span>
             </li>

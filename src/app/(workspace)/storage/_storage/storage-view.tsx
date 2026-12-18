@@ -2,44 +2,50 @@
 
 import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ImageViewer } from "@/components/image-viewer";
-import { PageHeader } from "@/components/page-header";
-import { Button } from "@/components/button";
-import { Icon } from "@/components/icon";
+import { ImageViewer } from "@/components/ui/image-viewer";
+import { PageHeader } from "@/components/ui/page-header";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 
-import { toast } from "@/components/toast-stack";
-import { sandAway, undoAway } from "@/components/sand-away";
-import { api } from "@/lib/api-client";
+import { toast } from "@/components/ui/toast-stack";
+import { sandAway, undoAway } from "@/features/storage/client/sand-away";
+import { api } from "@/platform/http/browser-api-client";
 import {
   RECENT_FILE_LIMIT,
   type CloudFileView,
   type LibrarySummary,
-} from "@/lib/storage/file-view";
-import type { StorageUrlState } from "@/lib/storage/view-state";
-import { CloudFileManager } from "@/components/shared/files/cloud-file-manager";
-import { FolderSection } from "@/components/shared/files/folder-section";
-import { useFileDrop } from "@/components/shared/files/use-file-drop";
-import { FileStage } from "@/components/shared/files/file-stage";
-import { ShareDialog } from "@/components/shared/files/share-dialog";
-import type { CloudFilesState } from "@/components/use-cloud-files";
-import { useCloudUploads } from "@/components/shared/files/cloud-upload-provider";
+} from "@/features/storage/file-view";
+import type { StorageUrlState } from "@/features/storage/view-state";
+import { CloudFileManager } from "@/features/storage/client/cloud-file-manager";
+import { FolderSection } from "@/features/storage/client/folder-section";
+import { useFileDrop } from "@/features/storage/client/use-file-drop";
+import { FileStage } from "@/features/storage/client/file-stage";
+import { ShareDialog } from "@/features/storage/client/share-dialog";
+import type { CloudFilesState } from "@/features/storage/client/use-cloud-files";
+import { useCloudUploads } from "@/features/storage/client/cloud-upload-provider";
 import { StoragePanel } from "./storage-panel";
 import { StorageSidebar } from "./storage-sidebar";
 import { StorageToolbar } from "./storage-toolbar";
-import { FolderBreadcrumb } from "@/components/shared/files/storage-folders";
-import { Input } from "@/components/input";
-import { Sheet } from "@/components/sheet";
-import { DropdownMenu } from "@/components/dropdown-menu";
-import { Collapsible } from "@/components/collapsible";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from "@/components/dialog";
-import { DEFAULT_VIEW_QUERY, isNarrowed } from "@/lib/storage/list-query";
+import { FolderBreadcrumb } from "@/features/storage/client/storage-folders";
+import { Input } from "@/components/ui/input";
+import { Sheet } from "@/components/ui/sheet";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
+import { Collapsible } from "@/components/ui/collapsible";
+import { useIsMobile } from "@/components/ui/hooks/use-mobile";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogBody,
+} from "@/components/ui/dialog";
+import { DEFAULT_VIEW_QUERY, isNarrowed } from "@/features/storage/list-query";
 import { StorageFilterBand } from "./storage-filter-band";
 import { StorageRecent } from "./storage-recent";
 import { StorageStatusPill } from "./storage-status";
-import { StorageUsageDialog } from "@/components/storage-usage-dialog";
+import { StorageUsageDialog } from "@/features/storage/client/storage-usage-dialog";
 import { UploadDock, type UploadQueue } from "./upload-dock";
-import { invalidateWorkspaceSummary } from "@/lib/queries/workspace-summary";
+import { invalidateWorkspaceSummary } from "@/features/workspace/summary-queries";
 
 const REASON_TEXT: Record<string, { title: string; body: string }> = {
   unconfigured: {

@@ -6,13 +6,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { Reveal, RevealItem } from "./_lib/motion-presets";
 import { PanelCard } from "./_lib/panel";
-import { examsScopeSchema, type ExamsScopeValues } from "@/components/shared/settings-schema";
-import { PlainIcon } from "@/components/icon";
-import { Button } from "@/components/button";
-import { Checkbox } from "@/components/checkbox";
-import { Input } from "@/components/input";
-import { Accordion } from "@/components/accordion";
-import { Alert } from "@/components/alert";
+import { examsScopeSchema, type ExamsScopeValues } from "@/features/settings/contracts";
+import { PlainIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Accordion } from "@/components/ui/accordion";
+import { Alert } from "@/components/ui/alert";
 import {
   Dialog,
   DialogBody,
@@ -21,9 +21,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/dialog";
-import { toast } from "@/components/toast-stack";
-import { useExamScope } from "@/components/exam-context";
+} from "@/components/ui/dialog";
+import { toast } from "@/components/ui/toast-stack";
+import { useExamScope } from "@/features/exams/client/use-exam-scope";
 import {
   createCustomExamRequest,
   deleteCustomExamRequest,
@@ -33,11 +33,11 @@ import {
   type CustomExamInput,
   type CustomTierInput,
   type ExamsResponse,
-} from "@/lib/queries/exams";
-import { SUBJECTS, type SubjectId } from "@/lib/domain";
-import { trashKeys } from "@/lib/queries/trash";
-import { cn } from "@/lib/utils";
-import { usePanelDraft } from "@/components/shared/settings-guard";
+} from "@/features/exams/queries";
+import { SUBJECTS, type SubjectId } from "@/features/attempts/domain";
+import { trashKeys } from "@/features/recovery/queries";
+import { cn } from "@/components/ui/class-names";
+import { usePanelDraft } from "@/features/settings/client/settings-guard";
 
 /**
  * Exams & tiers: enable the tiers you are preparing for, see each paper's

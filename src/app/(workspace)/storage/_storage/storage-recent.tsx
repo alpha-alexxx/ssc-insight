@@ -1,10 +1,10 @@
 "use client";
 
-import { Icon } from "@/components/icon";
+import { Icon } from "@/components/ui/icon";
 import {
   CloudFileManager,
   type CloudFileManagerProps,
-} from "@/components/shared/files/cloud-file-manager";
+} from "@/features/storage/client/cloud-file-manager";
 
 type StorageRecentProps = Pick<
   CloudFileManagerProps,

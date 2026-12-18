@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { summarizeSidebar } from "../src/lib/workspace/sidebar-summary-types";
+import { summarizeSidebar } from "../src/features/workspace/sidebar-summary-types";
 
 const ROOT = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -101,8 +101,8 @@ test("sidebar storage percentage is bounded and requires a usable quota", () => 
 });
 
 test("sidebar summary queries stay owner-scoped and exclude soft-deleted records", () => {
-  const service = read("src/lib/workspace/sidebar-summary.ts");
-  const repository = read("src/lib/repository.ts");
+  const service = read("src/features/workspace/sidebar-summary.ts");
+  const repository = read("src/features/attempts/server/attempt-repository.ts");
   assert.match(service, /import "server-only"/);
   assert.match(service, /countAttempts\(userId\)/);
   assert.match(
@@ -114,7 +114,7 @@ test("sidebar summary queries stay owner-scoped and exclude soft-deleted records
   assert.match(service, /planTaskProgress\.findMany\(\{\s*where: \{ userId, completed: true \}/);
   assert.match(service, /storageLimits\.enabled \? usageFor\(userId\) : null/);
   assert.match(
-    read("src/lib/storage/store.ts"),
+    read("src/features/storage/server/prisma-file-repository.ts"),
     /cloudFile\.aggregate\(\{\s*where: \{ userId, deletedAt: null \}/,
   );
   assert.doesNotMatch(
@@ -126,7 +126,7 @@ test("sidebar summary queries stay owner-scoped and exclude soft-deleted records
 
 test("the sidebar summary endpoint is private and counts-only", () => {
   const route = read("src/app/api/workspace/sidebar-summary/route.ts");
-  const query = read("src/lib/queries/workspace-summary.ts");
+  const query = read("src/features/workspace/summary-queries.ts");
   assert.match(route, /defineRoute\(\{ kind: "read" \}/);
   assert.match(route, /getSidebarSummary\(user\.id\)/);
   assert.match(route, /maxAgeSec: 0/);
@@ -135,16 +135,16 @@ test("the sidebar summary endpoint is private and counts-only", () => {
 });
 
 test("successful mutations and direct refresh helpers invalidate the live summary", () => {
-  assert.match(read("src/lib/query-client.ts"), /onSuccess:[\s\S]*invalidateWorkspaceSummary/);
+  assert.match(read("src/platform/query-client.ts"), /onSuccess:[\s\S]*invalidateWorkspaceSummary/);
   for (const path of [
-    "src/components/workspace-chrome.tsx",
-    "src/components/use-todos-data.tsx",
-    "src/components/use-plan-data.ts",
-    "src/components/use-plans-data.ts",
+    "src/app/(workspace)/_shell/workspace-chrome.tsx",
+    "src/features/tasks/client/use-todos-data.tsx",
+    "src/features/study-plan/client/use-plan-data.ts",
+    "src/features/plans/client/use-plans-data.ts",
     "src/app/(workspace)/trash/_trash/trash-view.tsx",
     "src/app/(workspace)/storage/_storage/storage-view.tsx",
     "src/app/(workspace)/add/_add/add-route.tsx",
-    "src/components/shared/files/cloud-upload-provider.tsx",
+    "src/features/storage/client/cloud-upload-provider.tsx",
   ]) {
     assert.match(read(path), /invalidateWorkspaceSummary\((?:queryClient|client)\)/, path);
   }

@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { defineRoute } from "@/lib/route-handler";
-import { captureClientError } from "@/lib/error-capture";
-import { ERROR_LOG_SEVERITIES, parseErrorLogQuery } from "@/lib/error-log-core";
-import { loadErrorLogPage } from "@/lib/services/error-log";
+import { defineRoute } from "@/platform/route-handler";
+import { captureClientError } from "@/platform/error-capture";
+import { ERROR_LOG_SEVERITIES, parseErrorLogQuery } from "@/platform/error-log-core";
+import { loadErrorLogPage } from "@/features/diagnostics/server";
 
 export const runtime = "nodejs";
 

@@ -2,17 +2,16 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "@/components/toast-stack";
-import { Skeleton } from "@/components/skeleton";
-import { safeWorkspaceReturnTo } from "@/lib/filters-url";
-import { attemptKeys } from "@/lib/queries/attempts";
-import { planKeys } from "@/lib/queries/plan";
-import { invalidateWorkspaceSummary } from "@/lib/queries/workspace-summary";
-import { analyticsKeys } from "@/lib/queries/analytics";
+import { toast } from "@/components/ui/toast-stack";
+import { Skeleton } from "@/components/ui/skeleton";
+import { safeWorkspaceReturnTo } from "@/platform/filters-url";
+import { planKeys } from "@/features/study-plan/queries";
+import { invalidateWorkspaceSummary } from "@/features/workspace/summary-queries";
+import { analyticsKeys } from "@/features/analytics/queries";
 import { useQuery } from "@tanstack/react-query";
-import { clearMockHandoff, readMockHandoff } from "@/lib/ai/mock-handoff";
-import { useAllAttempts } from "@/components/shared/use-analytics-data";
-import { attemptDetailQueryOptions } from "@/lib/queries/attempts";
+import { clearMockHandoff, readMockHandoff } from "@/features/ai/mock-handoff";
+import { useAllAttempts } from "@/features/analytics/client";
+import { attemptDetailQueryOptions } from "@/features/attempts/queries";
 import { AddMockView } from "./add-mock-view";
 
 /**
@@ -66,10 +65,10 @@ function AddRouteInner() {
         onConsumePrefill={clearMockHandoff}
         onClose={() => router.push("/dashboard")}
         onSaved={async () => {
-          // Every affected family, so the dashboard, history, charts and the
-          // calendar all stop showing the pre-save state.
+          // Attempt keys were invalidated by the mutation before this callback
+          // runs. Refreshing the projections that consume those records keeps
+          // their update rules with their owning features.
           await Promise.all([
-            queryClient.invalidateQueries({ queryKey: attemptKeys.all }),
             queryClient.invalidateQueries({ queryKey: analyticsKeys.all }),
             queryClient.invalidateQueries({ queryKey: planKeys.all }),
             invalidateWorkspaceSummary(queryClient),

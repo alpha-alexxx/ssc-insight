@@ -4,12 +4,12 @@ import {
   parseCalendarState,
   serializeCalendarState,
   type CalendarUrlState,
-} from "../src/lib/calendar-url";
+} from "../src/platform/calendar-url";
 import {
   CALENDAR_LAYERS,
   DEFAULT_LAYERS,
   type CalendarLayer,
-} from "../src/lib/plan/calendar-entries";
+} from "../src/features/study-plan/calendar-entries";
 
 const TODAY = "2026-11-04";
 

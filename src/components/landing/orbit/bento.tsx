@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { animate } from "motion";
-import { PlainIcon } from "@/components/icon";
-import { useInteractionReducedMotion } from "@/components/ui-interaction-motion";
+import { PlainIcon } from "@/components/ui/icon";
+import { useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
 import { moons } from "./orbit";
 import type { Device } from "./timing";
 import "./bento.css";

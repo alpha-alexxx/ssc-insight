@@ -1,13 +1,13 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
-import { toast } from "@/components/toast-stack";
-import { api } from "@/lib/api-client";
+import { toast } from "@/components/ui/toast-stack";
+import { api } from "@/platform/http/browser-api-client";
 import {
   BACKUP_MAX_BYTES,
   type BackupPreview,
   type ImportMode,
   type ImportResult,
-} from "@/lib/backup";
+} from "@/features/backup/backup-plan";
 
 /**
  * Backup preview/import workflow behind the settings page: file selection,

@@ -10,7 +10,7 @@ import {
   searchRequestSchema,
   takeFrom,
   taskPhaseWhere,
-} from "../src/lib/search-core";
+} from "../src/platform/search-core";
 
 /**
  * Pure plumbing of the unified search system: query normalization, request

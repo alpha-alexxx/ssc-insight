@@ -1,13 +1,13 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Panel } from "@/components/dashboard-panels";
-import { PlainIcon } from "@/components/icon";
-import { Button } from "@/components/button";
-import { MetricBand, MetricCell } from "@/components/metric-strip";
-import { CategoryChip } from "@/components/shared/plan/plan-shared";
-import { longDate, shortDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { Panel } from "@/features/analytics/client/dashboard-panels";
+import { PlainIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import { MetricBand, MetricCell } from "@/components/ui/metric-strip";
+import { CategoryChip } from "@/features/study-plan/client/plan-shared";
+import { longDate, shortDate } from "@/platform/format";
+import { cn } from "@/components/ui/class-names";
 import {
   dayAssignmentStats,
   nextRecommendedAction,
@@ -18,7 +18,7 @@ import {
   type PlanDayView,
   type PlanPayload,
   type PlanTaskView,
-} from "@/lib/plan/view-model";
+} from "@/features/study-plan/view-model";
 
 type PlanApi = {
   updateTask: (key: string, patch: { completed: boolean }) => void | Promise<void>;

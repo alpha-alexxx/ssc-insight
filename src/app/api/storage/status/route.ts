@@ -1,8 +1,8 @@
-import { ok } from "@/lib/api";
-import { defineRoute } from "@/lib/route-handler";
-import { database } from "@/lib/db";
-import { storageConfig } from "@/lib/storage/config";
-import { probeStorage } from "@/lib/storage/status";
+import { ok } from "@/platform/http/server-http";
+import { defineRoute } from "@/platform/route-handler";
+import { database } from "@/platform/db";
+import { storageConfig } from "@/features/storage/server";
+import { probeStorage } from "@/features/storage/server";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;

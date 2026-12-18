@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { listingFilter } from "../src/lib/storage/list-query";
-import { folderTotals } from "../src/lib/storage/folders-core";
-import { mergeFilePages } from "../src/lib/storage/file-view";
+import { listingFilter } from "../src/features/storage/list-query";
+import { folderTotals } from "../src/features/storage/folders-core";
+import { mergeFilePages } from "../src/features/storage/file-view";
 
 test("subtree totals preserve direct counts and skip unrelated and missing groups", () => {
   const tree = [

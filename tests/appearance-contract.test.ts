@@ -3,12 +3,12 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AppearancePanel } from "../src/components/appearance-panel";
-import { ThemeStyleProvider } from "../src/components/theme-style-provider";
-import { APPEARANCES, THEMES } from "../src/lib/theme-style";
+import { AppearancePanel } from "../src/features/settings/client/appearance-panel";
+import { ThemeStyleProvider } from "../src/components/ui/theme-style-provider";
+import { APPEARANCES, THEMES } from "../src/platform/theme-style";
 
 const appearanceSource = readFileSync(
-  new URL("../src/components/appearance-panel.tsx", import.meta.url),
+  new URL("../src/features/settings/client/appearance-panel.tsx", import.meta.url),
   "utf8",
 );
 
@@ -28,8 +28,8 @@ function matchCount(source: string, pattern: RegExp) {
 }
 
 test("Appearance consumes canonical palette and surface options", () => {
-  assert.deepEqual(importNames("@/lib/theme-style"), ["APPEARANCES", "THEMES"]);
-  assert.deepEqual(importNames("@/components/theme-style-provider"), ["useThemePrefs"]);
+  assert.deepEqual(importNames("@/platform/theme-style"), ["APPEARANCES", "THEMES"]);
+  assert.deepEqual(importNames("@/components/ui/theme-style-provider"), ["useThemePrefs"]);
 
   assert.equal(THEMES.length, 6);
   assert.deepEqual(

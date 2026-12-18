@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
-import { Button } from "@/components/button";
-import { Icon, PlainIcon } from "@/components/icon";
-import { NumberRoll } from "@/components/number-roll";
-import { ProgressRule } from "@/components/shared/plan/plan-shared";
-import { dayTypeLabel } from "@/lib/plan/view-model";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Icon, PlainIcon } from "@/components/ui/icon";
+import { NumberRoll } from "@/components/ui/number-roll";
+import { ProgressRule } from "@/features/study-plan/client/plan-shared";
+import { dayTypeLabel } from "@/features/study-plan/view-model";
+import { cn } from "@/components/ui/class-names";
 
 /**
  * The day's masthead.

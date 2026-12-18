@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /** Loading skeleton for my-tasks — mirrors the route's real geometry: the page
  * header, the KPI strip, the work column (toolbar, quick-add pill, board

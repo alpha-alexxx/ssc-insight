@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StatusHistorySkeleton } from "./_status/status-skeleton";
 
 /** The same header, totals, dependency strip, bars and table geometry as the loaded route. */

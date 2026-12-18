@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { readBody, RequestError } from "@/lib/api";
-import { emptyTrash } from "@/lib/trash";
-import { defineRoute } from "@/lib/route-handler";
-import { audit } from "@/lib/audit";
+import { readBody, RequestError } from "@/platform/http/server-http";
+import { emptyTrash } from "@/features/recovery/trash-service";
+import { defineRoute } from "@/platform/route-handler";
+import { audit } from "@/platform/audit";
 
 export const runtime = "nodejs";
 

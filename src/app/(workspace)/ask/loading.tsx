@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /** The same bounded reading column and bottom dock as the resolved chat. */
 export default function AskLoading() {

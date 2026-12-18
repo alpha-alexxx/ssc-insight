@@ -1,8 +1,13 @@
-import { defineRoute } from "@/lib/route-handler";
-import { readBody } from "@/lib/api";
-import { database } from "@/lib/db";
-import { createTodo, listTodos, trashTodosById, trashTodosByScope } from "@/lib/todos";
-import { todoBulkTrashSchema } from "@/lib/todos-core";
+import { defineRoute } from "@/platform/route-handler";
+import { readBody } from "@/platform/http/server-http";
+import { database } from "@/platform/db";
+import {
+  createTodo,
+  listTodos,
+  trashTodosById,
+  trashTodosByScope,
+} from "@/features/tasks/server/task-repository";
+import { todoBulkTrashSchema } from "@/features/tasks/domain";
 export const runtime = "nodejs";
 export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => ({
   data: await listTodos(user.id, request.nextUrl.searchParams),

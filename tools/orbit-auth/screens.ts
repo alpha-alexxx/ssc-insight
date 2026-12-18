@@ -1,4 +1,4 @@
-import type { Task } from "@/components/auth/transition";
+import type { Task } from "@/features/auth/client/transition";
 export type Screen =
   | Task
   | "request"

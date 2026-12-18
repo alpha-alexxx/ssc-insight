@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { ok, readBody } from "@/lib/api";
-import { defineRoute } from "@/lib/route-handler";
-import { storageConfig } from "@/lib/storage/config";
-import { StorageError } from "@/lib/storage/errors";
-import { getOwnedFolder, moveFiles } from "@/lib/storage/store";
+import { ok, readBody } from "@/platform/http/server-http";
+import { defineRoute } from "@/platform/route-handler";
+import { storageConfig } from "@/features/storage/server";
+import { StorageError } from "@/features/storage/errors";
+import { getOwnedFolder, moveFiles } from "@/features/storage/server";
 
 export const runtime = "nodejs";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { EmptyState, type EmptyStateScene } from "@/components/empty-state";
+import { EmptyState, type EmptyStateScene } from "@/components/ui/empty-state";
 
 /**
  * Per-view empty states. Words do the work: each one names the situation and

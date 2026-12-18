@@ -1,13 +1,13 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { getQueryClient } from "@/lib/query-client";
-import { prefetchInto } from "@/lib/rsc/prefetch";
-import { requireUser } from "@/lib/auth/require-user";
-import { isStorageEnabled, storageConfig } from "@/lib/storage/config";
-import { getOwnedFolder } from "@/lib/storage/store";
-import { loadLibrarySummary, loadFileList } from "@/lib/storage/listing";
-import { listingScope } from "@/lib/storage/list-query";
-import { resolveStorageUrl } from "@/lib/storage/view-state";
-import { librarySummaryQuery, filesListQuery } from "@/lib/queries/files";
+import { getQueryClient } from "@/platform/query-client";
+import { prefetchInto } from "@/platform/rsc/prefetch";
+import { requireUser } from "@/features/auth/require-user";
+import { isStorageEnabled, storageConfig } from "@/features/storage/server";
+import { getOwnedFolder } from "@/features/storage/server";
+import { loadLibrarySummary, loadFileList } from "@/features/storage/server";
+import { listingScope } from "@/features/storage/list-query";
+import { resolveStorageUrl } from "@/features/storage/view-state";
+import { librarySummaryQuery, filesListQuery } from "@/features/storage/queries";
 import { StorageRoute } from "./_storage/storage-route";
 
 export const dynamic = "force-dynamic";

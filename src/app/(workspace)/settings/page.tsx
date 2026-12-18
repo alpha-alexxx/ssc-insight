@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth/require-user";
-import { SessionError } from "@/lib/auth/session-policy";
+import { requireUser } from "@/features/auth/require-user";
+import { SessionError } from "@/features/auth/session-policy";
 import { SettingsRoute } from "./_settings/settings-route";
 import { resolveSettingsSection } from "./_settings/sections";
 

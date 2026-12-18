@@ -1,10 +1,10 @@
 "use client";
 import { useSearchParams, useRouter } from "next/navigation";
 import { MockFormV2 } from "./mock-form-v2";
-import { safeWorkspaceReturnTo } from "@/lib/filters-url";
-import { isIsoDate } from "@/lib/format";
-import type { LogMockPayload } from "@/components/shared/ai/log-mock-flow";
-import type { Attempt } from "@/lib/domain";
+import { safeWorkspaceReturnTo } from "@/platform/filters-url";
+import { isIsoDate } from "@/platform/format";
+import type { LogMockPayload } from "@/features/ai/client/log-mock-flow";
+import type { Attempt } from "@/features/attempts/domain";
 
 /**
  * Query-aware wrapper for the /add form. Planner actions pass the

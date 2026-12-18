@@ -1,10 +1,10 @@
 "use client";
 import { useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { usePlanData } from "@/components/use-plan-data";
-import { useAiWorkspace } from "@/components/use-ai-workspace";
-import { AiCoachCard } from "@/components/ai-coach-card";
-import { useAnalyticsData } from "@/components/shared/use-analytics-data";
+import { usePlanData } from "@/features/study-plan/client/use-plan-data";
+import { useAiWorkspace } from "@/features/ai/client/use-ai-workspace";
+import { AiCoachCard } from "@/features/ai/client/ai-coach-card";
+import { useAnalyticsData } from "@/features/analytics/client";
 import { useUiStore } from "@/stores/ui-store";
 import { DashboardView } from "./dashboard-view";
 

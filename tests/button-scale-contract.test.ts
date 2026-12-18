@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-const css = readFileSync(new URL("../src/components/button.module.css", import.meta.url), "utf8");
-const source = readFileSync(new URL("../src/components/button.tsx", import.meta.url), "utf8");
+const css = readFileSync(
+  new URL("../src/components/ui/button.module.css", import.meta.url),
+  "utf8",
+);
+const source = readFileSync(new URL("../src/components/ui/button.tsx", import.meta.url), "utf8");
 
 function desktopSize(size: string) {
   const match = css.match(new RegExp(`\\.geometry\\[data-size="${size}"\\] \\{([^}]+)\\}`));

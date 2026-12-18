@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { AiConfig } from "../src/lib/ai/config-core";
-import { AiError } from "../src/lib/ai/errors";
-import { createAiProvider } from "../src/lib/ai/provider";
+import type { AiConfig } from "../src/features/ai/config-core";
+import { AiError } from "../src/features/ai/errors";
+import { createAiProvider } from "../src/features/ai/provider";
 import {
   canonicalizeAiEndpoint,
   generationPathFor,
   joinProviderUrl,
   type AiProtocol,
-} from "../src/lib/ai/protocols";
-import { providerPreset } from "../src/lib/ai/providers";
+} from "../src/features/ai/protocols";
+import { providerPreset } from "../src/features/ai/providers";
 
 const FORMAT = {
   name: "connection_test",

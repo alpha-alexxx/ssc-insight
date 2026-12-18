@@ -5,9 +5,9 @@ import {
   type ErrorLogItem,
   type ErrorLogListParams,
   type ErrorLogSort,
-} from "@/lib/error-log-core";
-import { istTimeLabel, longDate } from "@/lib/format";
-import type { BadgeTone } from "@/components/badge";
+} from "@/platform/error-log-core";
+import { istTimeLabel, longDate } from "@/platform/format";
+import type { BadgeTone } from "@/components/ui/badge";
 
 /** The API owns ordering; controls may emit only these server-supported sorts. */
 const SORT_LABELS: Record<ErrorLogSort, [string, string]> = {

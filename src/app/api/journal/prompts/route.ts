@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { defineRoute } from "@/lib/route-handler";
-import { JOURNAL_PROMPTS } from "@/lib/journal/prompts";
+import { defineRoute } from "@/platform/route-handler";
+import { JOURNAL_PROMPTS } from "@/features/journal/prompts";
 export const runtime = "nodejs";
 export const GET = defineRoute({ kind: "read" }, async ({ request }) => {
   const input = z

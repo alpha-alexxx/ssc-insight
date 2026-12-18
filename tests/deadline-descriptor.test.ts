@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeDeadline } from "../src/lib/deadline-descriptor";
+import { describeDeadline } from "../src/platform/deadline-descriptor";
 
 test("deadline wording follows the Asia/Kolkata date key", () => {
   const today = "2026-12-17";

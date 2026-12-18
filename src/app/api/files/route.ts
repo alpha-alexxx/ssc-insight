@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { ok } from "@/lib/api";
-import { defineRoute } from "@/lib/route-handler";
-import { deleteObject, putObject } from "@/lib/storage/client";
-import { storageConfig } from "@/lib/storage/config";
-import { StorageError } from "@/lib/storage/errors";
-import { contentHash, objectKey } from "@/lib/storage/keys-core";
-import { searchEverywhere, STORAGE_SOURCES } from "@/lib/storage/list-query";
-import { loadLibrarySummary, loadFileList } from "@/lib/storage/listing";
-import { deleteAfterFor, quotaDecision } from "@/lib/storage/lifecycle-core";
+import { ok } from "@/platform/http/server-http";
+import { defineRoute } from "@/platform/route-handler";
+import { deleteObject, putObject } from "@/features/storage/server";
+import { storageConfig } from "@/features/storage/server";
+import { StorageError } from "@/features/storage/errors";
+import { contentHash, objectKey } from "@/features/storage/keys-core";
+import { searchEverywhere, STORAGE_SOURCES } from "@/features/storage/list-query";
+import { loadLibrarySummary, loadFileList } from "@/features/storage/server";
+import { deleteAfterFor, quotaDecision } from "@/features/storage/lifecycle-core";
 import {
   findFileByHash,
   getOwnedFolder,
@@ -16,9 +16,9 @@ import {
   moveFiles,
   quotaErrorFor,
   usageFor,
-} from "@/lib/storage/store";
-import { readUpload } from "@/lib/storage/upload";
-import { toFileView, toUsageView } from "@/lib/storage/view";
+} from "@/features/storage/server";
+import { readUpload } from "@/features/storage/server";
+import { toFileView, toUsageView } from "@/features/storage/server";
 
 export const runtime = "nodejs";
 /** Two 4 MB uploads and the listing in one warm instance is ample. */

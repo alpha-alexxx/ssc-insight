@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { completeDecision, presignDecision } from "../src/lib/storage/presign-core";
-import { objectKeyPrefix } from "../src/lib/storage/keys-core";
+import { completeDecision, presignDecision } from "../src/features/storage/presign-core";
+import { objectKeyPrefix } from "../src/features/storage/keys-core";
 
 /**
  * The presign path's refusals. Everything here is decided BEFORE a byte moves,

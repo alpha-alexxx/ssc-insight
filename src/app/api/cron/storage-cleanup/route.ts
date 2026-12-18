@@ -1,12 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
-import { defineRoute } from "@/lib/route-handler";
-import { RequestError } from "@/lib/api";
-import { audit } from "@/lib/audit";
-import { storageConfig } from "@/lib/storage/config";
-import { reapExpiredIntents, type ReapResult } from "@/lib/storage/intents";
-import { sweepDueFiles, type SweepResult } from "@/lib/storage/sweep";
-import { envTrimmed } from "@/lib/env-core";
-import { serverEnv } from "@/lib/env";
+import { defineRoute } from "@/platform/route-handler";
+import { RequestError } from "@/platform/http/server-http";
+import { audit } from "@/platform/audit";
+import { storageConfig } from "@/features/storage/server";
+import { reapExpiredIntents, type ReapResult } from "@/features/storage/server";
+import { sweepDueFiles, type SweepResult } from "@/features/storage/server";
+import { envTrimmed } from "@/platform/env-core";
+import { serverEnv } from "@/platform/env";
 
 export const runtime = "nodejs";
 /** The loop below is bounded by this, not by the batch count. */

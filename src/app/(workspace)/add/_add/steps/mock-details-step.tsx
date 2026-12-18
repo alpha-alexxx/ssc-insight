@@ -1,9 +1,9 @@
 "use client";
 
-import { Input } from "@/components/input";
-import { Select, type SelectOption } from "@/components/select";
-import { DatePicker } from "@/components/date-picker";
-import { Checkbox } from "@/components/checkbox";
+import { Input } from "@/components/ui/input";
+import { Select, type SelectOption } from "@/components/ui/select";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   SUBJECTS,
   formatNumber,
@@ -12,9 +12,9 @@ import {
   type AttemptInput,
   type PatternShape,
   type SubjectId,
-} from "@/lib/domain";
+} from "@/features/attempts/domain";
 import { meritSubjectIds, blankSubject } from "../form-helpers";
-import { MOCK_PLATFORMS } from "@/lib/mock-entry";
+import { MOCK_PLATFORMS } from "@/platform/mock-entry";
 
 export function MockDetailsStep({
   values,

@@ -10,7 +10,7 @@ import {
   THEMES,
   THEME_PREFS_SCRIPT,
   normalizeTheme,
-} from "../src/lib/theme-style";
+} from "../src/platform/theme-style";
 
 type PrepaintOptions = {
   storage?: Record<string, string>;

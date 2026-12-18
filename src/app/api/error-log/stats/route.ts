@@ -1,5 +1,5 @@
-import { defineRoute } from "@/lib/route-handler";
-import { loadErrorLogStats } from "@/lib/services/error-log";
+import { defineRoute } from "@/platform/route-handler";
+import { loadErrorLogStats } from "@/features/diagnostics/server";
 
 export const runtime = "nodejs";
 

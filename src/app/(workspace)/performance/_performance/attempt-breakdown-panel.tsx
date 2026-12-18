@@ -1,8 +1,8 @@
 "use client";
 
-import { formatNumber as n } from "@/lib/domain";
-import type { Analytics } from "@/lib/analytics";
-import { DonutChart, type DonutSlice } from "@/components/donut-chart";
+import { formatNumber as n } from "@/features/attempts/domain";
+import type { Analytics } from "@/platform/analytics";
+import { DonutChart, type DonutSlice } from "@/components/ui/donut-chart";
 import { InsightCallout } from "./insight-callout";
 import { Panel } from "./panel";
 

@@ -4,27 +4,27 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import QRCode from "qrcode";
-import { cn } from "@/lib/utils";
-import { PlainIcon } from "@/components/icon";
+import { cn } from "@/components/ui/class-names";
+import { PlainIcon } from "@/components/ui/icon";
 import {
   authFailureCopy,
   EmailAuthError,
   requestPasswordResetOtp,
   resetPasswordWithOtp,
-} from "@/lib/auth/email-client";
-import { authClient } from "@/lib/auth/client";
+} from "@/features/auth/email-client";
+import { authClient } from "@/features/auth/client";
 import {
   changePasswordSchema,
   otpResetSchema,
   type ChangePasswordValues,
   type OtpResetValues,
-} from "@/lib/auth/email-schemas";
+} from "@/features/auth/email-schemas";
 import { useAuthSecurity } from "./use-auth-security";
 import { PanelCard } from "./_lib/panel";
-import { Avatar } from "@/components/avatar";
-import { Badge } from "@/components/badge";
-import { Button } from "@/components/button";
-import { CodeInput } from "@/components/code-input";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { CodeInput } from "@/components/ui/code-input";
 import {
   Dialog,
   DialogBody,
@@ -33,12 +33,12 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/dialog";
-import { Input } from "@/components/input";
-import { PasswordInput } from "@/components/password-input";
-import { SegmentedControl } from "@/components/segmented-control";
-import { Switch } from "@/components/switch";
-import { toast } from "@/components/toast-stack";
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Switch } from "@/components/ui/switch";
+import { toast } from "@/components/ui/toast-stack";
 
 /**
  * Sign-in & security: identity, password, two-factor and sessions — every

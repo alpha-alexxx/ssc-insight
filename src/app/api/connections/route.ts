@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { readBody } from "@/lib/api";
-import { audit } from "@/lib/audit";
-import { createMcpToken, listMcpTokens } from "@/lib/mcp/tokens";
-import { defineRoute } from "@/lib/route-handler";
+import { readBody } from "@/platform/http/server-http";
+import { audit } from "@/platform/audit";
+import { createMcpToken, listMcpTokens } from "@/features/mcp/tokens";
+import { defineRoute } from "@/platform/route-handler";
 
 export const runtime = "nodejs";
 

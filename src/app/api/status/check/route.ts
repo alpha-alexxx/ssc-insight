@@ -1,6 +1,6 @@
-import { defineRoute } from "@/lib/route-handler";
-import { recordSweep } from "@/lib/services/status";
-import { runSweep } from "@/lib/status/sweep";
+import { defineRoute } from "@/platform/route-handler";
+import { recordSweep } from "@/features/status/server";
+import { runSweep } from "@/features/status/sweep";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

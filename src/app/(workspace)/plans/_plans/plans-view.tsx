@@ -1,8 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Alert } from "@/components/alert";
-import { Button } from "@/components/button";
-import { DataTable, type DataTableColumn } from "@/components/data-table";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import {
   Dialog,
   DialogBody,
@@ -12,15 +12,15 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/dialog";
-import { EmptyState } from "@/components/empty-state";
-import { PlainIcon } from "@/components/icon";
-import { PageHeader } from "@/components/page-header";
-import { Skeleton } from "@/components/skeleton";
-import { PlanItemEditor } from "@/components/shared/plans/plan-item-editor";
-import { PlanImportDialog } from "@/components/shared/plans/plan-import-dialog";
-import { toast } from "@/components/toast-stack";
-import { longDate, shortDate } from "@/lib/format";
+} from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PlainIcon } from "@/components/ui/icon";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PlanItemEditor } from "@/features/plans/client/plan-item-editor";
+import { PlanImportDialog } from "@/features/plans/client/plan-import-dialog";
+import { toast } from "@/components/ui/toast-stack";
+import { longDate, shortDate } from "@/platform/format";
 import {
   PLAN_KIND_META,
   groupPlanItemsByDate,
@@ -29,10 +29,10 @@ import {
   planSummary,
   type PlanItemView,
   type PlanView,
-} from "@/lib/plans/model";
-import type { PlanItemDraft } from "@/components/shared/plans/plan-item-editor";
-import type { PlanItemPatchInput } from "@/lib/queries/plans";
-import type { usePlansData } from "@/components/use-plans-data";
+} from "@/features/plans/domain";
+import type { PlanItemDraft } from "@/features/plans/client/plan-item-editor";
+import type { PlanItemPatchInput } from "@/features/plans/queries";
+import type { usePlansData } from "@/features/plans/client/use-plans-data";
 import { PlanCreateDialog } from "./plan-create-dialog";
 
 /**

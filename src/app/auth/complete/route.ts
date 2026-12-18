@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { publicUrl } from "@/lib/public-url";
+import { publicUrl } from "@/platform/public-url";
 
 export function GET(request: NextRequest) {
   // OAuth failures land here whenever an error redirect is missing; forward

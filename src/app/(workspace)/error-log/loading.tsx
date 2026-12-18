@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorLedgerSkeleton } from "./_error-log/error-log-skeleton";
 
 /** The same header, three-value summary and ledger geometry as the loaded route. */

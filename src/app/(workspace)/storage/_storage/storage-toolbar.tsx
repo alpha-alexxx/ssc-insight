@@ -1,9 +1,9 @@
 "use client";
-import { Button } from "@/components/button";
-import { SearchInput } from "@/components/search-input";
-import { SegmentedControl } from "@/components/segmented-control";
-import { Icon } from "@/components/icon";
-import type { StorageViewQuery } from "@/lib/storage/list-query";
+import { Button } from "@/components/ui/button";
+import { SearchInput } from "@/components/ui/search-input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Icon } from "@/components/ui/icon";
+import type { StorageViewQuery } from "@/features/storage/list-query";
 
 // Color the Hairline indicator and checked label only inside Storage.
 const activeSegment =

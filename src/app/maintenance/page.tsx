@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Alert } from "@/components/alert";
-import { Badge } from "@/components/badge";
-import { Spinner } from "@/components/spinner";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
 import Link from "next/link";
 
 export const metadata: Metadata = {

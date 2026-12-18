@@ -2,10 +2,18 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
-import { buildAiContext } from "../src/lib/ai/context";
-import { coerceFindingInsight, findingInsightSchema, parseModelJson } from "../src/lib/ai/schemas";
-import { findingMessages } from "../src/lib/ai/prompts";
-import type { AnalyticsAttempt, PatternShape, SubjectResult } from "../src/lib/domain";
+import { buildAiContext } from "../src/features/ai/context";
+import {
+  coerceFindingInsight,
+  findingInsightSchema,
+  parseModelJson,
+} from "../src/features/ai/schemas";
+import { findingMessages } from "../src/features/ai/prompts";
+import type {
+  AnalyticsAttempt,
+  PatternShape,
+  SubjectResult,
+} from "../src/features/attempts/domain";
 import { T2 } from "./fixtures/exam";
 
 /* ---------------- fixtures ---------------- */

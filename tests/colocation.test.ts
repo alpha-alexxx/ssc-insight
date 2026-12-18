@@ -115,11 +115,12 @@ test("a route's private folder is only imported from inside that route", () => {
 });
 
 test("shared components live outside route folders", () => {
-  // A component imported by two different routes belongs in components/shared.
+  // A component imported by two different routes belongs in components/ui or
+  // a feature's public client entry.
   // This asserts the two anchors that already have many consumers are not
   // reached through a route's private folder.
   const privates = privateFiles(APP);
-  const anchors = ["components/shared", "components/ui"];
+  const anchors = ["components/ui"];
   for (const { file } of privates) {
     const rel = relative(SRC, file);
     for (const anchor of anchors) {

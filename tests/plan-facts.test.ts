@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import planJson from "../src/data/study-plan.json";
-import { studyPlanSchema } from "../src/lib/plan/schema";
+import planJson from "../src/features/study-plan/data/study-plan.json";
+import { studyPlanSchema } from "../src/features/study-plan/schema";
 import { buildLandingPlan } from "../src/components/landing/plan-facts";
-import { dayTypeLabel } from "../src/lib/plan/view-model";
+import { dayTypeLabel } from "../src/features/study-plan/view-model";
 
 /**
  * The landing page prints plan counts. They must be the counts the workspace

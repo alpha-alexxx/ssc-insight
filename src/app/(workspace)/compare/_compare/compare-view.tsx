@@ -1,15 +1,15 @@
 "use client";
 import { memo, useMemo, useRef, useState, type ReactNode } from "react";
-import { PlainIcon } from "@/components/icon";
-import { Button } from "@/components/button";
-import { Badge, type BadgeTone } from "@/components/badge";
-import { Alert } from "@/components/alert";
-import { SegmentedControl } from "@/components/segmented-control";
-import { CompareBars, type CompareBarsDatum } from "@/components/compare-bars";
-import { ThresholdLine, type ThresholdLineDatum } from "@/components/threshold-line";
-import { AttemptPagination } from "@/components/attempt-pagination";
-import { MetricBand, MetricCell } from "@/components/metric-strip";
-import { scoreBarTone } from "@/components/attempt-display";
+import { PlainIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Alert } from "@/components/ui/alert";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { CompareBars, type CompareBarsDatum } from "@/features/attempts/client/compare-bars";
+import { ThresholdLine, type ThresholdLineDatum } from "@/components/ui/threshold-line";
+import { AttemptPagination } from "@/features/attempts/client/attempt-pagination";
+import { MetricBand, MetricCell } from "@/components/ui/metric-strip";
+import { scoreBarTone } from "@/features/attempts/client/attempt-display";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   SUBJECTS,
@@ -23,14 +23,14 @@ import {
   type PagedAttempts,
   type PageSize,
   type SectionId,
-} from "@/lib/domain";
-import { sectionsForAttempt } from "@/lib/exams";
-import type { PatternSection } from "@/lib/domain";
-import { mockTypeLabel, shortDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import { AttemptCard, AttemptCardSkeleton } from "@/components/attempt-card";
-import { MasonryGrid } from "@/components/shared/masonry-grid";
-import { useSlowFlag } from "@/components/shared/use-slow-flag";
+} from "@/features/attempts/domain";
+import { sectionsForAttempt } from "@/platform/exams";
+import type { PatternSection } from "@/features/attempts/domain";
+import { mockTypeLabel, shortDate } from "@/platform/format";
+import { cn } from "@/components/ui/class-names";
+import { AttemptCard, AttemptCardSkeleton } from "@/features/attempts/client/attempt-card";
+import { MasonryGrid } from "@/components/ui/masonry-grid";
+import { useSlowFlag } from "@/components/ui/hooks/use-slow-flag";
 
 /**
  * Compare — a slot tray, a card picker, and a read-out.

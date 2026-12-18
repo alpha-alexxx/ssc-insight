@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseStorageConfig, STORAGE_MAX_FILE_BYTES_CAP } from "../src/lib/storage/config-core";
+import {
+  parseStorageConfig,
+  STORAGE_MAX_FILE_BYTES_CAP,
+} from "../src/features/storage/config-core";
 
 /**
  * A half-configured deployment must say so at boot, not at the first upload.

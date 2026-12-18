@@ -5,7 +5,7 @@ import {
   resolveStorageLocation,
   storageLocationParams,
   type StorageLocation,
-} from "../src/lib/storage/view-state";
+} from "../src/features/storage/view-state";
 
 /**
  * `/storage` has four presentations and one filter token, all encoded in the

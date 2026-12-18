@@ -1,7 +1,11 @@
 "use client";
-import { PlainIcon } from "@/components/icon";
-import { cn } from "@/lib/utils";
-import { CALENDAR_LAYERS, type CalendarLayer, type EntryCounts } from "@/lib/plan/calendar-entries";
+import { PlainIcon } from "@/components/ui/icon";
+import { cn } from "@/components/ui/class-names";
+import {
+  CALENDAR_LAYERS,
+  type CalendarLayer,
+  type EntryCounts,
+} from "@/features/study-plan/calendar-entries";
 import { LAYER_META } from "./visuals";
 
 /**

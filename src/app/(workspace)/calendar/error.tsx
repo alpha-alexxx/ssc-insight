@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { Button } from "@/components/button";
-import { describeError } from "@/components/shared/route-error";
+import { Button } from "@/components/ui/button";
+import { describeError } from "@/components/ui/route-error";
 
 /**
  * Route error boundary for calendar.

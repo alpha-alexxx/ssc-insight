@@ -6,7 +6,7 @@ import {
   normalisePlanDraft,
   parsePlanDraft,
   type PlanDraft,
-} from "../src/lib/ai/plan-extraction";
+} from "../src/features/ai/plan-extraction";
 
 /* ---------------- fixtures ---------------- */
 

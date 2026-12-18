@@ -8,7 +8,7 @@ import {
   onFailure,
   onSuccess,
   tickBreaker,
-} from "../src/lib/rate-limit-breaker";
+} from "../src/platform/rate-limit-breaker";
 
 /**
  * Circuit breaker state machine.

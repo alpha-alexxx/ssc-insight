@@ -1,11 +1,15 @@
 import { z } from "zod";
-import { apiError, ok, readBody } from "@/lib/api";
-import { aiNotConfigured, AiError, aiProviderError } from "@/lib/ai/errors";
-import { CONTEXT_TOKEN_ESTIMATE, chargedForAiFailure, reservationTokens } from "@/lib/ai/quota";
-import { coachMessages, findingMessages } from "@/lib/ai/prompts";
-import { createAiProvider } from "@/lib/ai/provider";
-import { resolveAiConfig } from "@/lib/ai/resolve";
-import { outputReserveForSource } from "@/lib/ai/resolve-core";
+import { apiError, ok, readBody } from "@/platform/http/server-http";
+import { aiNotConfigured, AiError, aiProviderError } from "@/features/ai/errors";
+import {
+  CONTEXT_TOKEN_ESTIMATE,
+  chargedForAiFailure,
+  reservationTokens,
+} from "@/features/ai/quota";
+import { coachMessages, findingMessages } from "@/features/ai/prompts";
+import { createAiProvider } from "@/features/ai/provider";
+import { resolveAiConfig } from "@/features/ai/resolve";
+import { outputReserveForSource } from "@/features/ai/resolve-core";
 import {
   coachInsightSchema,
   coerceCoachInsight,
@@ -14,24 +18,24 @@ import {
   parseModelJson,
   structuredFormatFor,
   type FindingInsight,
-} from "@/lib/ai/schemas";
+} from "@/features/ai/schemas";
 import {
   ROUTE_AI_DEADLINE_MS,
   classifyDeadlineError,
   combinedSignal,
-} from "@/lib/ai/route-deadline";
-import { escapeJsonAngleBrackets, stripUnsafeChars } from "@/lib/ai/sanitize-core";
-import { aiLimits, loadAiBundle } from "@/lib/ai/server";
-import { releaseSafely, reserveAiUsage, settleSafely } from "@/lib/ai/usage";
-import { requireUser } from "@/lib/auth/require-user";
-import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
-import { aiRateLimited } from "@/lib/ai/errors";
-import { loadExamContext } from "@/lib/exam-settings";
-import { loadAnalytics, parseScope } from "@/lib/services/analytics";
-import { findings } from "@/lib/performance-metrics";
-import { filtersSchema } from "@/lib/domain";
-import { captureServerError } from "@/lib/error-capture";
-import type { AccountUser } from "@/lib/auth/session-policy";
+} from "@/features/ai/route-deadline";
+import { escapeJsonAngleBrackets, stripUnsafeChars } from "@/features/ai/sanitize-core";
+import { aiLimits, loadAiBundle } from "@/features/ai/server";
+import { releaseSafely, reserveAiUsage, settleSafely } from "@/features/ai/usage";
+import { requireUser } from "@/features/auth/require-user";
+import { consumeRateLimit, requestIdentity } from "@/platform/rate-limit";
+import { aiRateLimited } from "@/features/ai/errors";
+import { loadExamContext } from "@/platform/exam-settings";
+import { loadAnalytics, parseScope } from "@/features/analytics/server";
+import { findings } from "@/platform/performance-metrics";
+import { filtersSchema } from "@/features/attempts/domain";
+import { captureServerError } from "@/platform/error-capture";
+import type { AccountUser } from "@/features/auth/session-policy";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;

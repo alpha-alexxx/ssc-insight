@@ -1,12 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ApiError } from "@/lib/api-client";
+import { ApiError } from "@/platform/http/browser-api-client";
 import { errorSeverityTone, errorSourceLabel } from "./error-log-model";
-import { Accordion } from "@/components/accordion";
-import { Badge } from "@/components/badge";
-import { Button } from "@/components/button";
-import { CopyButton } from "@/components/copy-button";
+import { Accordion } from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import {
   Dialog,
   DialogBody,
@@ -16,9 +16,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/dialog";
-import { PlainIcon } from "@/components/icon";
-import { useErrorLogDetail } from "@/components/shared/use-error-log-data";
+} from "@/components/ui/dialog";
+import { PlainIcon } from "@/components/ui/icon";
+import { useErrorLogDetail } from "./use-error-log-data";
 
 interface ErrorDetailDialogProps {
   errorId: string;

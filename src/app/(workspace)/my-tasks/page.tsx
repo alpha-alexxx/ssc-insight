@@ -1,14 +1,18 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { getQueryClient } from "@/lib/query-client";
-import { prefetchInto } from "@/lib/rsc/prefetch";
-import { requireUser } from "@/lib/auth/require-user";
-import { listTodoGroups, personalCalendar, todoStats } from "@/lib/todos";
-import { istTodayIso, personalMonthRange } from "@/lib/plan/view-model";
+import { getQueryClient } from "@/platform/query-client";
+import { prefetchInto } from "@/platform/rsc/prefetch";
+import { requireUser } from "@/features/auth/require-user";
+import {
+  listTodoGroups,
+  personalCalendar,
+  todoStats,
+} from "@/features/tasks/server/task-repository";
+import { istTodayIso, personalMonthRange } from "@/features/study-plan/view-model";
 import {
   todoCalendarQueryOptions,
   todoGroupsQueryOptions,
   todoStatsQueryOptions,
-} from "@/lib/queries/todos";
+} from "@/features/tasks/queries";
 import { MyTasksRoute } from "./_tasks/my-tasks-route";
 
 export const dynamic = "force-dynamic";

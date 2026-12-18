@@ -1,6 +1,6 @@
-import { audit } from "@/lib/audit";
-import { revokeMcpToken } from "@/lib/mcp/tokens";
-import { defineRoute } from "@/lib/route-handler";
+import { audit } from "@/platform/audit";
+import { revokeMcpToken } from "@/features/mcp/tokens";
+import { defineRoute } from "@/platform/route-handler";
 
 export const runtime = "nodejs";
 

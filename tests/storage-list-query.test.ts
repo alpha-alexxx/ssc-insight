@@ -13,8 +13,8 @@ import {
   sourceTokens,
   viewQueryParams,
   type StorageViewQuery,
-} from "../src/lib/storage/list-query";
-import { resolveStorageUrl } from "../src/lib/storage/view-state";
+} from "../src/features/storage/list-query";
+import { resolveStorageUrl } from "../src/features/storage/view-state";
 
 /**
  * The listing's filter and order language.

@@ -46,14 +46,13 @@ Enforcement: `tests/naming.test.ts` scans `src/` — kebab-case files (allowing 
 ```
 src/
   app/                      # routes ONLY (thin): page/layout/loading/error/not-found + private colocated _folders
-  components/               # cross-route shared UI
-    landing/                # landing compositions
-    hyperblur/, aicanvas/   # MCP-sourced landing blocks (adapted, token-bound)
-    auth/, shared/          # auth surface + shared feature compositions
-  hooks/                    # generic client hooks
-  lib/                      # framework-free logic (the boundary layer)
-    ai/, auth/, plan/, storage/   # feature domains (server + -core pure twins)
-    queries/, services/     # client TanStack factories / server read services
+  features/                 # product capabilities and their domain, client, query, and server boundaries
+    attempts/, journal/, storage/, study-plan/, plans/, tasks/, ai/, auth/, mcp/
+  components/
+    ui/                     # reusable controls, motion, and generic client hooks
+    landing/                # public Orbit Zone marketing composition
+  platform/                 # HTTP, database, environment, date, rate-limit, and diagnostics infrastructure
+  stores/                   # shared client UI state only
   generated/prisma/         # prisma client output (gitignored)
 tests/                      # contract & unit tests (import through @/ alias)
 docs/                       # durable documentation + revamp records
@@ -61,24 +60,31 @@ docs/                       # durable documentation + revamp records
 
 Rules:
 
+The [application architecture](architecture.md) explains feature ownership, the
+request path, provider lifetimes, and comment expectations. [Tests and
+verification](testing.md) maps each contract to its evidence.
+
 - **Route files stay thin.** `page.tsx` authenticates, prefetches, and delegates to its colocated `_folder` route component (pattern: `(workspace)/dashboard/_dashboard/dashboard-route.tsx`). Enforced by `tests/routes.test.ts` + `tests/colocation.test.ts`.
 - **Private `_folders`** (underscore prefix) colocate route components without becoming routes.
 - **`-core.ts` twins**: pure, client-safe, side-effect-free logic lives in `*-core.ts` (e.g. `ssrf-core.ts`, `env-core.ts`); the server wrapper (`ssrf.ts`) adds `import "server-only"` and I/O. Tests import the `-core` twin.
 - **`server-only` boundary**: every module that touches `process.env`, DB, storage, or secrets must import `server-only`. Client code may never import them. `env.ts` is the only `process.env` reader (outside `NODE_ENV` build flags).
 - **No barrels for internal folders** (they defeat tree-shaking and hide cycles); export directly from the defining module. No circular imports — the graph (`graphify`) flags them.
 - Feature domains own their types; no `src/types.ts` dumping ground.
+- **Name the responsibility.** `repository.ts`, `model.ts`, `utils.ts`, and `store.ts` are too broad when owner and technology are not evident. Prefer `attempt-repository.ts`, `journal-templates.ts`, `class-names.ts`, and `prisma-plan-store.ts`.
+- **Role suffixes earn their place.** Use `*-provider`, `*-editor`, `*-sheet`, `*-timeline`, `*-repository`, or `*-mapper` when they distinguish the contract. Inside a feature, omit the feature name unless the module crosses that boundary.
+- **Reachability is explicit.** Routes, package commands, documented review tools, tests, and build entries are declared roots. `npm run reachability` fails on source or tooling that no root can reach.
 
 ## 4. Data access discipline
 
-- One Prisma client (`src/lib/db.ts`, `server-only`, `globalThis`-cached). Use `primaryDb()`; `database` is its current alias.
+- One Prisma client (`src/platform/db.ts`, `server-only`, `globalThis`-cached). Use `primaryDb()`; `database` is its current alias.
 - **Ownership always from the verified session** — never from request bodies or query params. IDOR is a review blocker.
-- `MockAttempt` reads go through `src/lib/repository.ts` (trash filter `deletedAt: null` enforced there) — enforced by the `no-restricted-syntax` ESLint rule.
-- Pages use server `services/*` (never loopback-fetch their own API); client components use `queries/*`.
+- `MockAttempt` reads go through `src/features/attempts/server/attempt-repository.ts` (trash filter `deletedAt: null` enforced there). Saved-attempt writes use the reviewed `src/features/attempts/server/prisma-store.ts` adapter, whose record conditions include the same owner and liveness predicates. Both exceptions to direct model access are enforced by `no-restricted-syntax`.
+- Pages and APIs use their feature's public server entry (never loopback-fetch their own API); client components use feature query factories.
 - Migrations: additive, timestamped, never renamed or deleted; destructive ops require an explicit migration/rollback plan in `docs/data-and-storage.md`.
 
 ## 5. API surface rules
 
-- New route handlers use `defineRoute()` from `src/lib/route-handler.ts` (session, same-origin, rate limit, request-id, normalized errors). Streaming routes follow the existing AI-route pattern.
+- New route handlers use `defineRoute()` from `src/platform/route-handler.ts` (session, same-origin, rate limit, request-id, normalized errors). Streaming routes follow the existing AI-route pattern.
 - Validate at the boundary with zod; return the envelope via `apiError()`; status codes: 400 validation, 401 session, 404 missing (and uniform not-an-oracle 404s), 409 conflict, 413 payload, 429 rate, 503 dependency-down.
 - Sensitive endpoints get rate classes; crons auth with `CRON_SECRET` (fail-closed).
 
@@ -88,7 +94,7 @@ Rules:
 - Three token levels (primitive → semantic → component) are defined in `globals.css`; see [DESIGN.md](../DESIGN.md).
 - Use semantic tokens (`bg-background`, `text-muted-foreground`) in components; raw palette values only inside the token definitions.
 - Motion: house duration/easing tokens; every animation must be reduced-motion aware (global kill-switch + per-component handling).
-- One icon facade: `src/components/icon.tsx` (`@animateicons/react`). Do not import icon packages directly in feature code.
+- One icon facade: `src/components/ui/icon.tsx` (`@animateicons/react`). Do not import icon packages directly in feature code.
 
 ## 7. Review standards (pull-request checklist)
 
@@ -118,7 +124,7 @@ unavailable Figma bridge). Route/state coverage for changed surfaces is tracked 
 
 ## 10. Server state and UI state
 
-TanStack Query owns server state through `src/lib/query-client.ts` and `src/lib/queries/*`.
+TanStack Query owns server state through `src/platform/query-client.ts` and `src/features/*`.
 The browser uses one workspace-scoped client; the server uses a client per request.
 Keep the cache in memory. Logout unmounts it; `ssc:session-ended` also clears it.
 Development query tools stay development-only.
@@ -136,9 +142,9 @@ Development query tools stay development-only.
 `src/stores/ui-store.ts` owns only shared UI state: command visibility, planner date, quick-add request/consume counters, and open attempt ID.
 Use narrow selectors. No server objects or persistence middleware belong in this store.
 Other UI state stays local; durable theme/sidebar/task preferences retain their own documented storage.
-The reviewed AI mock handoff uses `src/lib/ai/mock-handoff.ts`, not Zustand or URL parameters.
+The reviewed AI mock handoff uses `src/features/ai/mock-handoff.ts`, not Zustand or URL parameters.
 
-Use `api()` from `src/lib/api-client.ts` for ordinary JSON calls.
+Use `api()` from `src/platform/http/browser-api-client.ts` for ordinary JSON calls.
 It sets no-store, unwraps the data envelope, safely parses errors, and emits session events.
 `ApiError` carries status, code, and retry delay.
 Reviewed exceptions include `apiStream()` for NDJSON and blob downloads for backups/files; auth uses its provider wire client.

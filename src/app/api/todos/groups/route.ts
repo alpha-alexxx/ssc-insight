@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { defineRoute } from "@/lib/route-handler";
-import { readBody, RequestError } from "@/lib/api";
-import { database } from "@/lib/db";
+import { defineRoute } from "@/platform/route-handler";
+import { readBody, RequestError } from "@/platform/http/server-http";
+import { database } from "@/platform/db";
 export const GET = defineRoute({}, async ({ user }) => ({
   data: await database().todoGroup.findMany({
     where: { userId: user.id, deletedAt: null },

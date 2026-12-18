@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { ChatMessage } from "../src/lib/ai/client-types";
+import type { ChatMessage } from "../src/features/ai/client-types";
 import {
   beginChatRequest,
   invalidateChatRequest,
   isCurrentChatRequest,
   MAX_CHAT_ANSWER_VERSIONS,
   preserveAnswerVersion,
-} from "../src/lib/ai/chat-history";
-import { parseStoredConversations, upsertConversation } from "../src/lib/ai/conversations";
+} from "../src/features/ai/chat-history";
+import { parseStoredConversations, upsertConversation } from "../src/features/ai/conversations";
 
 const answer = (content: string, versions?: ChatMessage["versions"]) => ({
   id: "assistant",

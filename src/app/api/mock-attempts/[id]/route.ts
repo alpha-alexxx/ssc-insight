@@ -1,16 +1,14 @@
-import { z } from "zod";
-import { attemptSchemaFor } from "@/lib/domain";
-import { readBody, RequestError } from "@/lib/api";
-import { deleteAttempt, getAttempt, updateAttempt } from "@/lib/repository";
-import { loadExamContext, requirePattern } from "@/lib/exam-settings";
-import { defineRoute } from "@/lib/route-handler";
-import { audit } from "@/lib/audit";
+import { readBody, RequestError } from "@/platform/http/server-http";
+import { attemptIdSchema } from "@/features/attempts/contracts";
+import { removeAttempt, replaceAttempt } from "@/features/attempts/server";
+import { getAttempt } from "@/features/attempts/server/attempt-repository";
+import { defineRoute } from "@/platform/route-handler";
+import { audit } from "@/platform/audit";
 
-const idSchema = z.uuid();
 export const runtime = "nodejs";
 
 export const GET = defineRoute<{ id: string }>({ kind: "read" }, async ({ params, user }) => {
-  const attempt = await getAttempt(user.id, idSchema.parse(params.id));
+  const attempt = await getAttempt(user.id, attemptIdSchema.parse(params.id));
   return { data: attempt, cache: { maxAgeSec: 0, swrSec: 2 } };
 });
 
@@ -25,19 +23,10 @@ export const PUT = defineRoute<{ id: string }>(
     },
   },
   async ({ request, params, user, startedAt }) => {
-    const id = idSchema.parse(params.id);
     const body = await readBody(request);
-    const claim = body as { examId?: unknown; tierId?: unknown };
-    const ctx = await loadExamContext(user.id);
-    const { shape } = requirePattern(
-      ctx,
-      typeof claim.examId === "string" ? claim.examId : undefined,
-      typeof claim.tierId === "string" ? claim.tierId : undefined,
-    );
-    const input = attemptSchemaFor(shape).parse(body);
-    const attempt = await updateAttempt(user.id, id, input, shape);
+    const attempt = await replaceAttempt(user.id, params.id, body);
     audit("mock.update", user.id, {
-      sid: id,
+      sid: attempt.id,
       ms: Date.now() - startedAt,
       meta: { type: attempt.type },
     });
@@ -56,10 +45,9 @@ export const DELETE = defineRoute<{ id: string }>(
     },
   },
   async ({ request, params, user, startedAt }) => {
-    const id = idSchema.parse(params.id);
     await readBody(request); // CSRF/size checks happen while draining the body
-    const result = await deleteAttempt(user.id, id);
-    audit("mock.delete", user.id, { sid: id, ms: Date.now() - startedAt });
+    const result = await removeAttempt(user.id, params.id);
+    audit("mock.delete", user.id, { sid: result.id, ms: Date.now() - startedAt });
     return { data: result };
   },
 );

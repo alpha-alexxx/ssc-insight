@@ -1,8 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { usePlanData } from "@/components/use-plan-data";
-import { usePlansData } from "@/components/use-plans-data";
-import { useAllAttempts } from "@/components/shared/use-analytics-data";
+import { usePlanData } from "@/features/study-plan/client/use-plan-data";
+import { usePlansData } from "@/features/plans/client/use-plans-data";
+import { useAllAttempts } from "@/features/analytics/client";
 import { useUiStore } from "@/stores/ui-store";
 import { CalendarView } from "./calendar-view";
 

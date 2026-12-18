@@ -1,10 +1,10 @@
-import { AuthLoading } from "@/components/auth/auth-loading";
+import { AuthLoading } from "@/features/auth/client/auth-loading";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { AuthErrorAnnouncer } from "@/components/auth/auth-error-announcer";
-import { ForgotForm } from "@/components/auth/forgot-form";
-import { requireUser } from "@/lib/auth/require-user";
+import { AuthErrorAnnouncer } from "@/features/auth/client/auth-error-announcer";
+import { ForgotForm } from "@/features/auth/client/forgot-form";
+import { requireUser } from "@/features/auth/require-user";
 
 export const dynamic = "force-dynamic";
 

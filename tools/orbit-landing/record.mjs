@@ -1,9 +1,12 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { encode } from "./encoder.mjs";
 import { chromium } from "playwright-core";
 import { bundle, destination } from "./bundle.mjs";
 
 const render = await bundle("capture");
+execFileSync(process.execPath, ["scripts/review/journal/build-preview.mjs"], { stdio: "inherit" });
+const journal = await readFile("output/notebook-studio/index.html", "utf8");
 const media = destination + "/media";
 await mkdir(media, { recursive: true });
 const browser = await chromium.launch({
@@ -18,7 +21,10 @@ async function record(device, width, height) {
   });
   await page.route("**/*", (route) =>
     route.request().isNavigationRequest()
-      ? route.fulfill({ contentType: "text/html", body: render("Recording") })
+      ? route.fulfill({
+          contentType: "text/html",
+          body: device === "tablet" ? journal : render("Recording"),
+        })
       : route.abort(),
   );
   await page.goto("http://preview.local/?scenario=filled&device=" + device);
@@ -59,12 +65,18 @@ async function record(device, width, height) {
       await tap(tasks.nth(2));
       await tap(page.getByRole("button", { name: "Reset demo" }));
     } else if (device === "tablet") {
-      await tap(page.getByRole("button", { name: "Open reflection tools" }));
-      await tap(page.getByRole("button", { name: /^happy$/i }));
-      await page.getByRole("button", { name: /^happy$/i, pressed: true }).waitFor();
-      await tap(page.getByRole("tab", { name: "Prompt" }));
-      await page.keyboard.press("Escape");
-      await page.waitForTimeout(350);
+      await tap(page.getByRole("button", { name: "Continue writing", exact: true }));
+      await page.locator(".writer").waitFor();
+      await tap(page.locator(".checkin-trigger"));
+      const dialog = page.getByRole("dialog", { name: "Daily check-in" });
+      await tap(dialog.locator(".faces label").filter({ hasText: "Calm" }));
+      await tap(dialog.getByRole("radio", { name: "Steady", exact: true }));
+      await tap(
+        dialog.locator(".journal-sheet-footer").getByRole("button", {
+          name: "Close",
+          exact: true,
+        }),
+      );
     } else {
       const pick = (name) => page.getByRole("radio", { name, exact: true });
       await tap(pick("Subject"));

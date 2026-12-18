@@ -1,15 +1,15 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { getQueryClient } from "@/lib/query-client";
-import { prefetchInto, safely } from "@/lib/rsc/prefetch";
-import { requireUser } from "@/lib/auth/require-user";
-import { loadScopedAttemptsOrNull } from "@/lib/services/attempts";
-import { getPlanPayload } from "@/lib/plan/progress";
-import { istTodayIso } from "@/lib/plan/view-model";
-import { loadAnalytics } from "@/lib/services/analytics";
-import { loadExamContext } from "@/lib/exam-settings";
-import { analyticsKeys, serializeAnalyticsParams } from "@/lib/queries/analytics";
-import { attemptKeys } from "@/lib/queries/attempts";
-import { planKeys } from "@/lib/queries/plan";
+import { getQueryClient } from "@/platform/query-client";
+import { prefetchInto, safely } from "@/platform/rsc/prefetch";
+import { requireUser } from "@/features/auth/require-user";
+import { loadScopedAttemptsOrNull } from "@/features/attempts/server/read-attempts";
+import { getPlanPayload } from "@/features/study-plan/progress";
+import { istTodayIso } from "@/features/study-plan/view-model";
+import { loadAnalytics } from "@/features/analytics/server";
+import { loadExamContext } from "@/platform/exam-settings";
+import { analyticsKeys, serializeAnalyticsParams } from "@/features/analytics/queries";
+import { attemptKeys } from "@/features/attempts/queries";
+import { planKeys } from "@/features/study-plan/queries";
 import { DashboardRoute } from "./_dashboard/dashboard-route";
 
 export const dynamic = "force-dynamic";

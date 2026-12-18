@@ -1,8 +1,8 @@
-import { database } from "@/lib/db";
-import { healthSnapshot } from "@/lib/audit";
-import { defineRoute } from "@/lib/route-handler";
-import { featureAvailability, serverEnvReport } from "@/lib/env";
-import { formatEnvReport } from "@/lib/env-core";
+import { database } from "@/platform/db";
+import { healthSnapshot } from "@/platform/audit";
+import { defineRoute } from "@/platform/route-handler";
+import { featureAvailability, serverEnvReport } from "@/platform/env";
+import { formatEnvReport } from "@/platform/env-core";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ type HealthStatus = "ok" | "degraded" | "down";
  * - GET /api/health         — liveness only (process up, version, uptime)
  * - GET /api/health?deep=1  — also pings the database and validates the
  *                             environment against the contract in
- *                             `src/lib/env-core.ts`
+ *                             `src/platform/env-core.ts`
  *
  * Returns 200 on ok/degraded, 503 on down. Public and never rate limited so
  * load balancers and uptime monitors can call it; the proxy also keeps it

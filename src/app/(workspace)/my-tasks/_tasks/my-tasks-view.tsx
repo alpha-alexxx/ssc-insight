@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Button } from "@/components/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogBody,
@@ -11,29 +11,29 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/dialog";
-import { DatePicker } from "@/components/date-picker";
-import { PageHeader } from "@/components/page-header";
-import { Icon, PlainIcon } from "@/components/icon";
-import { Sheet } from "@/components/sheet";
-import { Skeleton } from "@/components/skeleton";
-import { toast } from "@/components/toast-stack";
+} from "@/components/ui/dialog";
+import { DatePicker } from "@/components/ui/date-picker";
+import { PageHeader } from "@/components/ui/page-header";
+import { Icon, PlainIcon } from "@/components/ui/icon";
+import { Sheet } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "@/components/ui/toast-stack";
 import { useUiStore } from "@/stores/ui-store";
 import {
   useInvalidateTodos,
   useTodoList,
   useTodoMutations,
   useTodoTasks,
-} from "@/components/use-todos-data";
+} from "@/features/tasks/client/use-todos-data";
 import {
   todoBoardQueryOptions,
   todoGroupsQueryOptions,
   todoStatsQueryOptions,
-} from "@/lib/queries/todos";
-import { groupColor } from "@/components/shared/tasks/group-color";
-import { addIsoDays, istTodayIso } from "@/lib/plan/view-model";
-import { longDate, weekdayDate } from "@/lib/format";
-import type { Task, TaskDraft, TaskListResponse } from "@/components/shared/tasks/types";
+} from "@/features/tasks/queries";
+import { groupColor } from "@/features/tasks/client/group-color";
+import { addIsoDays, istTodayIso } from "@/features/study-plan/view-model";
+import { longDate, weekdayDate } from "@/platform/format";
+import type { Task, TaskDraft, TaskListResponse } from "@/features/tasks/client/types";
 import { KpiStrip } from "./kpi-strip";
 import { QuickAddBar } from "./quick-add-bar";
 import { TaskToolbar } from "./task-toolbar";
@@ -41,8 +41,8 @@ import { BoardKanban } from "./board-kanban";
 import { DayList } from "./day-list";
 import { CalendarRail, type GroupStat } from "./calendar-rail";
 import { BulkBar } from "./bulk-bar";
-import { TaskEditor } from "@/components/shared/tasks/task-editor";
-import { GroupsManagerDialog } from "@/components/shared/tasks/groups-manager";
+import { TaskEditor } from "@/features/tasks/client/task-editor";
+import { GroupsManagerDialog } from "@/features/tasks/client/groups-manager";
 import { AiTaskDialog } from "./ai-dialog";
 import { TasksEmptyState } from "./tasks-empty-state";
 import {
@@ -51,7 +51,7 @@ import {
   useTasksViewState,
   type TaskFilters,
 } from "./use-tasks-view-state";
-import { useAiWorkspace } from "@/components/use-ai-workspace";
+import { useAiWorkspace } from "@/features/ai/client/use-ai-workspace";
 
 type ApplyOp = {
   type: "update" | "delete" | "restore";

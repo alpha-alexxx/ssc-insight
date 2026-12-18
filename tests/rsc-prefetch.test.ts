@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { QueryClient } from "@tanstack/react-query";
-import { prefetchInto } from "../src/lib/rsc/prefetch";
+import { prefetchInto } from "../src/platform/rsc/prefetch";
 
 /**
  * RSC foundation contracts.
@@ -109,8 +109,15 @@ test("a migrated route page prefetches with a query-key factory, not an inline l
 });
 
 test("the filters hook mirrors state with replaceState, never router navigation", () => {
-  const file = join(process.cwd(), "src", "components", "shared", "use-filters-state.ts");
-  assert.ok(existsSync(file), "use-filters-state.ts must exist");
+  const file = join(
+    process.cwd(),
+    "src",
+    "features",
+    "attempts",
+    "client",
+    "use-attempt-filters.ts",
+  );
+  assert.ok(existsSync(file), "use-attempt-filters.ts must exist");
   // Strip comments: the file legitimately *documents* the rule it must obey.
   const text = readFileSync(file, "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -141,7 +148,7 @@ test("prefetch keys equal the keys the client hooks build", async () => {
   // The failure this prevents: the page seeds ["analytics","request","view=all"]
   // but the hook reads a slightly different key, so the hydrated payload is
   // fetched and then ignored — silently, with no error anywhere.
-  const { attemptKeys, attemptListQueryOptions } = await import("../src/lib/queries/attempts");
+  const { attemptKeys, attemptListQueryOptions } = await import("../src/features/attempts/queries");
   const paging = {
     filters: { search: "" },
     page: 1,
@@ -153,7 +160,7 @@ test("prefetch keys equal the keys the client hooks build", async () => {
   assert.deepEqual(attemptKeys.list(paging), attemptListQueryOptions(paging).queryKey);
 
   const { trashKeys, trashListParams, trashListQueryOptions } =
-    await import("../src/lib/queries/trash");
+    await import("../src/features/recovery/queries");
   const trashParams = trashListParams({
     kind: "all",
     q: "",
@@ -164,7 +171,7 @@ test("prefetch keys equal the keys the client hooks build", async () => {
   assert.deepEqual(trashKeys.list(trashParams), trashListQueryOptions(trashParams).queryKey);
 
   const { analyticsKeys, serializeAnalyticsParams, analyticsQueryOptions } =
-    await import("../src/lib/queries/analytics");
+    await import("../src/features/analytics/queries");
   const params = serializeAnalyticsParams("all", {});
   assert.deepEqual(analyticsKeys.request(params), analyticsQueryOptions("all", {}).queryKey);
 });

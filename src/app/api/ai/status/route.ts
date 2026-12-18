@@ -1,17 +1,17 @@
-import { apiError, ok } from "@/lib/api";
-import { aiConfigOrNull } from "@/lib/ai/config";
-import { aiRateLimited } from "@/lib/ai/errors";
+import { apiError, ok } from "@/platform/http/server-http";
+import { aiConfigOrNull } from "@/features/ai/config";
+import { aiRateLimited } from "@/features/ai/errors";
 import {
   credentialStorageAvailable,
   describeAiCredential,
   getAiCredential,
-} from "@/lib/ai/credentials";
-import { providerLabel } from "@/lib/ai/providers";
-import { USER_KEY_SAFETY_LIMITS } from "@/lib/ai/resolve-core";
-import { aiLimits } from "@/lib/ai/server";
-import { getAiUsageToday } from "@/lib/ai/usage";
-import { requireUser } from "@/lib/auth/require-user";
-import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
+} from "@/features/ai/credentials";
+import { providerLabel } from "@/features/ai/providers";
+import { USER_KEY_SAFETY_LIMITS } from "@/features/ai/resolve-core";
+import { aiLimits } from "@/features/ai/server";
+import { getAiUsageToday } from "@/features/ai/usage";
+import { requireUser } from "@/features/auth/require-user";
+import { consumeRateLimit, requestIdentity } from "@/platform/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
-import { PlainIcon } from "@/components/icon";
-import { Button } from "@/components/button";
-import { EmptyState } from "@/components/empty-state";
-import { ProgressRule } from "@/components/shared/plan/plan-shared";
-import { longDate, shortDate } from "@/lib/format";
-import { dayTypeLabel, isoWeekdayName, type PlanDayView } from "@/lib/plan/view-model";
-import type { CalendarEntry, EntryCounts } from "@/lib/plan/calendar-entries";
+import { PlainIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ProgressRule } from "@/features/study-plan/client/plan-shared";
+import { longDate, shortDate } from "@/platform/format";
+import { dayTypeLabel, isoWeekdayName, type PlanDayView } from "@/features/study-plan/view-model";
+import type { CalendarEntry, EntryCounts } from "@/features/study-plan/calendar-entries";
 import { DaySections, type DayActions } from "./day-sections";
 
 /**

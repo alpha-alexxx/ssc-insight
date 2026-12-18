@@ -1,9 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
-import { defineRoute } from "@/lib/route-handler";
-import { RequestError } from "@/lib/api";
-import { purgeResolvedErrorLogs } from "@/lib/services/error-log";
-import { envTrimmed } from "@/lib/env-core";
-import { serverEnv } from "@/lib/env";
+import { defineRoute } from "@/platform/route-handler";
+import { RequestError } from "@/platform/http/server-http";
+import { purgeResolvedErrorLogs } from "@/features/diagnostics/server";
+import { envTrimmed } from "@/platform/env-core";
+import { serverEnv } from "@/platform/env";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;

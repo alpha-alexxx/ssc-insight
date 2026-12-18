@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { curve, frameAt } from "../src/components/auth/transition";
+import { curve, frameAt } from "../src/features/auth/client/transition";
 import { switchesSides, taskOf } from "../tools/orbit-auth/screens";
 
 test("Orbit preview switches sides for the two account links only", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Icon } from "@/components/icon";
+import { Icon } from "@/components/ui/icon";
 
 /**
  * The shared file's body. Answers exactly one question — "can this kind be

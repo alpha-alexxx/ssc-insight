@@ -3,15 +3,15 @@ import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useUiStore } from "@/stores/ui-store";
 import { useQuery } from "@tanstack/react-query";
-import { PageHeader } from "@/components/page-header";
-import { PlainIcon } from "@/components/icon";
-import { Button } from "@/components/button";
-import { ScopeFilters } from "@/components/scope-filters";
-import { StudyContextControl } from "@/components/study-context-control";
-import { useFiltersState } from "@/components/shared/use-filters-state";
-import { useAnalyticsData } from "@/components/shared/use-analytics-data";
-import { attemptListQueryOptions } from "@/lib/queries/attempts";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { PageHeader } from "@/components/ui/page-header";
+import { PlainIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import { ScopeFilters } from "@/features/attempts/client/scope-filters";
+import { StudyContextControl } from "@/app/(workspace)/_shell/study-context-control";
+import { useFiltersState } from "@/features/attempts/client/use-attempt-filters";
+import { useAnalyticsData } from "@/features/analytics/client";
+import { attemptListQueryOptions } from "@/features/attempts/queries";
+import { useDebouncedValue } from "@/components/ui/hooks/use-debounced-value";
 import { HistoryPanel } from "./history-panel";
 
 /**

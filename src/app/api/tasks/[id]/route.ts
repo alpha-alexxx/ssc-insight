@@ -1,7 +1,11 @@
 import { z } from "zod";
-import { readBody } from "@/lib/api";
-import { defineRoute } from "@/lib/route-handler";
-import { deletePersonalTask, personalTaskUpdate, updatePersonalTask } from "@/lib/plan/progress";
+import { readBody } from "@/platform/http/server-http";
+import { defineRoute } from "@/platform/route-handler";
+import {
+  deletePersonalTask,
+  personalTaskUpdate,
+  updatePersonalTask,
+} from "@/features/study-plan/progress";
 
 const idSchema = z.string().uuid();
 export const runtime = "nodejs";

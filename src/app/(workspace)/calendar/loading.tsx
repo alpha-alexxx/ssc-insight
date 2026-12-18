@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /** Loading skeleton for calendar — mirrors the route's real geometry:
  * a page header, the four-cell metric strip, the year-progress strip, the

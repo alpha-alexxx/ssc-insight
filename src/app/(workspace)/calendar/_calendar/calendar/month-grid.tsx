@@ -1,11 +1,16 @@
 "use client";
 import { memo, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
-import { PlainIcon } from "@/components/icon";
-import { ProgressRing } from "@/components/progress-ring";
-import { cn } from "@/lib/utils";
-import { longDate, monthDate } from "@/lib/format";
-import { addIsoDays, isoWeekdayName, monthGridDays, weekStartIso } from "@/lib/plan/view-model";
+import { PlainIcon } from "@/components/ui/icon";
+import { ProgressRing } from "@/components/ui/progress-ring";
+import { cn } from "@/components/ui/class-names";
+import { longDate, monthDate } from "@/platform/format";
+import {
+  addIsoDays,
+  isoWeekdayName,
+  monthGridDays,
+  weekStartIso,
+} from "@/features/study-plan/view-model";
 import {
   CALENDAR_LAYERS,
   countEntries,
@@ -15,9 +20,9 @@ import {
   type CalendarIndex,
   type CalendarLayer,
   type EntryCounts,
-} from "@/lib/plan/calendar-entries";
-import { progressFraction } from "@/lib/band-color";
-import { planItemTime } from "@/lib/plans/model";
+} from "@/features/study-plan/calendar-entries";
+import { progressFraction } from "@/platform/band-color";
+import { planItemTime } from "@/features/plans/domain";
 import {
   LAYER_META,
   TASK_LEGEND,

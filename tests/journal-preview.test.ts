@@ -12,7 +12,7 @@ import {
   shiftMonth,
   summary,
   week,
-} from "../scripts/journal-preview/sample";
+} from "../scripts/review/journal/sample";
 
 test("review uses the IST day, prevents future entries and aggregates distinct days", () => {
   const { entries } = sample();

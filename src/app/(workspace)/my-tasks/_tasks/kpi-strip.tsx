@@ -1,9 +1,9 @@
 "use client";
 
-import { MetricBand, MetricCell, MetricStripSkeleton } from "@/components/metric-strip";
-import { ProgressRing } from "@/components/progress-ring";
-import { progressFraction } from "@/lib/band-color";
-import type { TodoStats } from "@/lib/queries/todos";
+import { MetricBand, MetricCell, MetricStripSkeleton } from "@/components/ui/metric-strip";
+import { ProgressRing } from "@/components/ui/progress-ring";
+import { progressFraction } from "@/platform/band-color";
+import type { TodoStats } from "@/features/tasks/queries";
 
 /**
  * The tasks overview strip — the same shared metric band every other surface

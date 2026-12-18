@@ -1,6 +1,6 @@
 "use client";
 
-import { RouteError } from "@/components/shared/route-error";
+import { RouteError } from "@/components/ui/route-error";
 
 /**
  * Error boundary for the /status route.

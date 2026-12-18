@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { readBody } from "@/lib/api";
-import { planAppendInput } from "@/lib/plans/schema";
-import { appendItems } from "@/lib/plans/store";
-import { defineRoute } from "@/lib/route-handler";
+import { readBody } from "@/platform/http/server-http";
+import { planAppendInput } from "@/features/plans/contracts";
+import { appendItems } from "@/features/plans/server/prisma-plan-store";
+import { defineRoute } from "@/platform/route-handler";
 
 export const runtime = "nodejs";
 

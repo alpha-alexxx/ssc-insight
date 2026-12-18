@@ -18,7 +18,7 @@ function code(text: string) {
 }
 
 const view = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
-const composer = code(source("src/components/prompt-composer.tsx"));
+const composer = code(source("src/features/ai/client/prompt-composer.tsx"));
 const answer = code(source("src/app/(workspace)/ask/_ask/ask-message.tsx"));
 const page = code(source("src/app/(workspace)/ask/page.tsx"));
 
@@ -182,7 +182,7 @@ test("a tool's output rides the transcript, not a second scroller", () => {
     !/overflow-y-auto/.test(panels),
     "and it owns no scroll region: the transcript scrolls",
   );
-  const flow = code(source("src/components/shared/ai/log-mock-flow.tsx"));
+  const flow = code(source("src/features/ai/client/log-mock-flow.tsx"));
   const stretchRoots = flow.match(/flex min-h-0 flex-1 flex-col/g) ?? [];
   assert.equal(
     stretchRoots.length,
@@ -224,7 +224,7 @@ test("conversation history uses a remembered desktop rail and a narrow left shee
 });
 
 test("the shared textarea measurement layer cannot extend dialog scrolling", () => {
-  const textarea = code(source("src/components/textarea.tsx"));
+  const textarea = code(source("src/components/ui/textarea.tsx"));
   assert.match(textarea, /absolute inset-0 overflow-clip/);
   assert.match(textarea, /ref=\{mirror\}/);
   assert.match(textarea, /el\.offsetHeight/);
@@ -232,12 +232,12 @@ test("the shared textarea measurement layer cannot extend dialog scrolling", () 
 });
 
 test("the tool footers read as sentences, not squeezed slivers", () => {
-  const todos = code(source("src/components/shared/tasks/ai-composer.tsx"));
+  const todos = code(source("src/features/tasks/client/ai-composer.tsx"));
   // The footer row stacks on phones, so the info sentence keeps its measure
   // and the buttons get their own row.
   assert.match(
     todos,
-    /flex flex-col gap-2\.5 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between/,
+    /flex shrink-0 flex-col gap-2\.5 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between/,
     "the todos footer stacks below sm and splits inline from sm",
   );
   assert.ok(
@@ -250,7 +250,7 @@ test("the tool footers read as sentences, not squeezed slivers", () => {
     "the single planning-range control keeps its own visible label",
   );
   // The mock footer's parser note must not truncate mid-word.
-  const flow = code(source("src/components/shared/ai/log-mock-flow.tsx"));
+  const flow = code(source("src/features/ai/client/log-mock-flow.tsx"));
   const note = flow.match(/Cross-checked against your exam pattern\./)?.[0] ?? "";
   assert.ok(note, "the parser note text is present");
   assert.ok(

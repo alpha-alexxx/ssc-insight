@@ -2,9 +2,9 @@
 
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api-client";
-import { statusKeys } from "@/lib/queries/status";
-import type { StatusHistoryPayload, SweepResult } from "@/lib/status/types";
+import { api } from "@/platform/http/browser-api-client";
+import { statusKeys } from "@/features/status/queries";
+import type { StatusHistoryPayload, SweepResult } from "@/features/status/contracts";
 import { StatusView } from "./status-view";
 
 /**

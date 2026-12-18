@@ -195,3 +195,36 @@
 - [/] Complete the remaining spacing migration across shared components, workspace routes, public screens, CSS modules, and all UI states.
 - [ ] Restore and extend `scripts/check-ui-tokens.ts`, add the spacing gate to the normal suite, and document exclusions.
 - [ ] Run final typecheck, lint, formatting, focused contracts, full tests, design verification, and production build.
+
+## Engineering foundation
+
+- [x] Inventory the baseline and configure the approved MStack and ECC workflows
+- [x] Define module boundaries, contracts, and executable dependency rules
+- [x] Migrate saved mock attempts through the reference vertical slice
+- [x] Add isolated database, hook/component, and browser verification
+- [x] Add architecture and testing documentation without replacing existing guides
+- [x] Run the full verification suite and review the completed change
+
+## Journal daily workspace
+
+- [x] Repair the synthetic Journal preview and capture the incumbent daily states
+- [x] Rebuild daily check-in with responsive sheets, optional controls, and save feedback
+- [x] Replace tag, template, and prompt flows with chips, previews, and inline reflection
+- [x] Record design-system coverage and browser evidence
+- [x] Run Journal contracts, accessibility checks, and the full project verification
+
+## Ownership-based naming migration
+
+- [x] Establish the rename manifest, naming rules, and reachability checks
+- [x] Remove superseded implementations, previews, tests, and one-off tools
+- [x] Move shared UI primitives and technical platform modules
+- [x] Migrate workspace, identity, attempts, and Journal ownership
+- [x] Migrate planner, tasks, storage, recovery, AI, MCP, and remaining screens
+- [x] Compare public contracts and run the full verification suite
+
+## Stabilize the fast test suite
+
+- [x] Restore the documented MCP and UI token check scripts and resolve the dangling custom property.
+- [x] Move rendered UI tests into Vitest so CSS modules load through Vite.
+- [x] Align stale Ask, sidebar, and dialog contracts and remove nested tool scroll regions.
+- [x] Raise readable copy to the 12px floor and verify Node, Vitest, design preview, build, integration, and Chromium journeys.

@@ -1,31 +1,31 @@
-import { defineRoute } from "@/lib/route-handler";
-import { readBody } from "@/lib/api";
-import { database } from "@/lib/db";
-import { normalizeSubtasks } from "@/lib/todos-core";
-import { todoBoardStats, todoDayLoad } from "@/lib/todos";
-import { resolveAiConfig } from "@/lib/ai/resolve";
-import { outputReserveForSource } from "@/lib/ai/resolve-core";
-import { createAiProvider } from "@/lib/ai/provider";
-import { aiNotConfigured, aiProviderError, aiRateLimited, AiError } from "@/lib/ai/errors";
-import { aiLimits, loadAiContext } from "@/lib/ai/server";
-import { reservationTokens, chargedForAiFailure } from "@/lib/ai/quota";
+import { defineRoute } from "@/platform/route-handler";
+import { readBody } from "@/platform/http/server-http";
+import { database } from "@/platform/db";
+import { normalizeSubtasks } from "@/features/tasks/domain";
+import { todoBoardStats, todoDayLoad } from "@/features/tasks/server/task-repository";
+import { resolveAiConfig } from "@/features/ai/resolve";
+import { outputReserveForSource } from "@/features/ai/resolve-core";
+import { createAiProvider } from "@/features/ai/provider";
+import { aiNotConfigured, aiProviderError, aiRateLimited, AiError } from "@/features/ai/errors";
+import { aiLimits, loadAiContext } from "@/features/ai/server";
+import { reservationTokens, chargedForAiFailure } from "@/features/ai/quota";
 import {
   TOOL_AI_DEADLINE_MS,
   classifyDeadlineError,
   combinedSignal,
-} from "@/lib/ai/route-deadline";
-import { NDJSON_HEADERS, encodeToolNdjson, type AiToolEvent } from "@/lib/ai/ndjson";
-import { captureServerError } from "@/lib/error-capture";
-import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
-import { reserveAiUsage, settleSafely } from "@/lib/ai/usage";
-import { getPlanDays } from "@/lib/plan/plan";
-import { dayKey } from "@/lib/ai/tokens";
+} from "@/features/ai/route-deadline";
+import { NDJSON_HEADERS, encodeToolNdjson, type AiToolEvent } from "@/features/ai/ndjson";
+import { captureServerError } from "@/platform/error-capture";
+import { consumeRateLimit, requestIdentity } from "@/platform/rate-limit";
+import { reserveAiUsage, settleSafely } from "@/features/ai/usage";
+import { getPlanDays } from "@/features/study-plan/plan";
+import { dayKey } from "@/features/ai/tokens";
 import {
   parseTodoProposals,
   todoDraftMessages,
   todoDraftRequestSchema,
   TODO_DATE_QUESTION,
-} from "@/lib/ai/todos";
+} from "@/features/ai/todos";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;

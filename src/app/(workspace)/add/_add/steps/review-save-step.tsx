@@ -8,7 +8,7 @@ import {
   type AttemptInput,
   type PatternShape,
   type SubjectResult,
-} from "@/lib/domain";
+} from "@/features/attempts/domain";
 
 function scoreColor(percentage: number) {
   return percentage >= 0.7

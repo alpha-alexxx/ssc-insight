@@ -117,7 +117,7 @@ journal, Trash, storage, AI, status, and cron. Conventions:
 - `defineRoute` wraps session auth, origin checks, limits, and uniform errors.
   Raw streaming/file responses can still use the wrapper; inspect each reviewed transport exception.
 - Public session classification does not imply no authentication. MCP resolves its bearer token after the proxy.
-- Keep the authoritative [API-status catalogue](../src/lib/status/api-catalog.ts) synchronized with exported methods.
+- Keep the authoritative [API-status catalogue](../src/features/status/api-catalog.ts) synchronized with exported methods.
 - Public endpoints are the exception and must say so in the matrix: `health`,
   `public/share/[token]`, the auth proxy, and the 404 catch-all.
 
@@ -144,7 +144,7 @@ these three invariants true.
 
 Keep workspace pages as Server Components. They authenticate, prefetch, then render a route-local component.
 Do not restore a single pathname-based client orchestrator.
-Private components live beside the route under `_<segment>/`; move them to `src/components/shared/` when a second route uses them.
+Private components live beside the route under `_<segment>/`. Move reusable UI primitives to `src/components/ui/`; move feature-aware components to the owning feature's `client/` surface when a second route uses them.
 `tests/colocation.test.ts` checks this import boundary.
 
 `(workspace)/layout.tsx` owns authentication and persistent providers.
@@ -152,7 +152,7 @@ Keep query, exam-scope, toast, AI workspace, and upload providers in that lifeti
 `WorkspaceChrome` owns shared shell, command palette, shortcuts, and global attempt details, not every route's content.
 The only AI conversation surface is `/ask`; sidebar and command actions navigate there.
 
-`prefetchInto()` in `src/lib/rsc/prefetch.ts` never throws, stores a rejection, or writes undefined.
+`prefetchInto()` in `src/platform/rsc/prefetch.ts` never throws, stores a rejection, or writes undefined.
 Use `safely()` for pre-page reads that can fail.
 Pages and client hooks use the same query factories, never parallel hand-written keys.
 Page reads call shared server services directly, not loopback HTTP requests.
@@ -164,7 +164,7 @@ The global page 404 remains distinct from the JSON API catch-all.
 
 ## URL and navigation state
 
-`src/components/shared/use-filters-state.ts` and `src/lib/filters-url.ts` mirror analytical filters with `history.replaceState`.
+`src/features/attempts/client/use-attempt-filters.ts` and `src/platform/filters-url.ts` mirror analytical filters with `history.replaceState`.
 Do not trigger an RSC navigation for each search keystroke.
 Compare additionally stores at most four selected IDs in its own `ids` parameter.
 Skip this generic mirror on Add, Calendar, Plan, My Tasks, and Settings so it cannot remove their parameters.
@@ -173,7 +173,7 @@ Use each feature's own URL parser there.
 
 ## Route transitions
 
-`src/components/page-transition.tsx` wraps workspace page content in React
+`src/components/ui/page-transition.tsx` wraps workspace page content in React
 View Transitions. The workspace template sits inside the persistent shell, so
 headers, sidebars and dialogs stay anchored while only the routed page moves.
 Phone forward and explicit back directions use `route-forward` and

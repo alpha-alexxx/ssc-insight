@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { PageHeader } from "@/components/page-header";
-import { PlainIcon } from "@/components/icon";
-import { Button } from "@/components/button";
-import { Skeleton } from "@/components/skeleton";
-import { PlanErrorCard, ProgressRule } from "@/components/shared/plan/plan-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { PlainIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PlanErrorCard, ProgressRule } from "@/features/study-plan/client/plan-shared";
 import {
   addIsoDays,
   dayAssignmentStats,
@@ -16,10 +16,10 @@ import {
   revisionQueue,
   weekRange,
   type PlanDayView,
-} from "@/lib/plan/view-model";
-import { longDate, shortDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import type { usePlanData } from "@/components/use-plan-data";
+} from "@/features/study-plan/view-model";
+import { longDate, shortDate } from "@/platform/format";
+import { cn } from "@/components/ui/class-names";
+import type { usePlanData } from "@/features/study-plan/client/use-plan-data";
 
 /**
  * Weekly planner — the "when do I study it" surface the day page could not

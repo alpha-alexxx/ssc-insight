@@ -1,13 +1,13 @@
-import type { SearchCursors } from "@/lib/search-core";
+import type { SearchCursors } from "@/platform/search-core";
 import {
   decodeSearchCursors,
   encodeSearchCursors,
   normalizeSearchQuery,
   parseSearchTypes,
   searchRequestSchema,
-} from "@/lib/search-core";
-import { runSearch, type SearchResponse } from "@/lib/search";
-import { defineRoute } from "@/lib/route-handler";
+} from "@/platform/search-core";
+import { runSearch, type SearchResponse } from "@/platform/search";
+import { defineRoute } from "@/platform/route-handler";
 
 export const runtime = "nodejs";
 

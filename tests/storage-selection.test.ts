@@ -9,7 +9,7 @@ import {
   selectOnly,
   toggleAll,
   toggleId,
-} from "../src/components/shared/files/file-selection";
+} from "../src/features/storage/client/file-selection";
 
 /**
  * The file manager's selection rules, pinned.

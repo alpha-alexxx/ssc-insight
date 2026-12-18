@@ -3,13 +3,17 @@ import {
   BACKUP_MAX_BYTES,
   BackupError,
   parseImportRequest,
-} from "@/lib/backup";
-import { exportBackup, importBackup, invalidateSettings } from "@/lib/repository";
-import { ok, privateHeaders, readBody, RequestError } from "@/lib/api";
-import { defineRoute } from "@/lib/route-handler";
-import { audit } from "@/lib/audit";
-import { exportJournal } from "@/lib/journal/service";
-import { publishWorkspaceActivity } from "@/lib/workspace/notifications";
+} from "@/features/backup/backup-plan";
+import {
+  exportBackup,
+  importBackup,
+  invalidateSettings,
+} from "@/features/backup/server/backup-repository";
+import { ok, privateHeaders, readBody, RequestError } from "@/platform/http/server-http";
+import { defineRoute } from "@/platform/route-handler";
+import { audit } from "@/platform/audit";
+import { exportJournal } from "@/features/journal/service";
+import { publishWorkspaceActivity } from "@/features/workspace/notifications";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;

@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { redirect } from "next/navigation";
 import { Landing } from "@/components/landing";
-import { requireUser } from "@/lib/auth/require-user";
+import { requireUser } from "@/features/auth/require-user";
 
 export const dynamic = "force-dynamic";
 

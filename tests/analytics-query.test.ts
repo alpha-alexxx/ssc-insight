@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { analyticsKeys, serializeAnalyticsParams } from "../src/lib/queries/analytics";
-import type { Filters } from "../src/lib/domain";
+import { analyticsKeys, serializeAnalyticsParams } from "../src/features/analytics/queries";
+import type { Filters } from "../src/features/attempts/domain";
 
 /**
  * The analytics cache key IS the request.

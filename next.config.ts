@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
-import { formatEnvCheckMessage, shouldCheckEnvForNextPhase, validateEnv } from "./src/lib/env-core";
-import { parseStorageConfig, storageImageHost } from "./src/lib/storage/config-core";
+import {
+  formatEnvCheckMessage,
+  shouldCheckEnvForNextPhase,
+  validateEnv,
+} from "./src/platform/env-core";
+import { parseStorageConfig, storageImageHost } from "./src/features/storage/config-core";
 
 /**
  * Production-grade security headers. Next.js 16 dev mode requires

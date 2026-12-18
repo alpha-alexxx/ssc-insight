@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { defineRoute } from "@/lib/route-handler";
-import { readBody } from "@/lib/api";
-import { assertJournalDate, journalDateSchema } from "@/lib/journal/core";
-import { JOURNAL_PROMPTS } from "@/lib/journal/prompts";
-import { RequestError } from "@/lib/api";
+import { defineRoute } from "@/platform/route-handler";
+import { readBody } from "@/platform/http/server-http";
+import { assertJournalDate, journalDateSchema } from "@/features/journal/core";
+import { JOURNAL_PROMPTS } from "@/features/journal/prompts";
+import { RequestError } from "@/platform/http/server-http";
 export const runtime = "nodejs";
 export const POST = defineRoute({ kind: "write" }, async ({ request }) => {
   const { date } = z

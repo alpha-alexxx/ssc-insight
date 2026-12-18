@@ -7,8 +7,8 @@ See [security](security.md), [study planner](study-planner.md), and [tracker](tr
 
 ## Configuration and credentials
 
-- `src/lib/ai/config-core.ts` parses configuration; `config.ts` supplies the server-only entry.
-- Environment names and validation belong to `src/lib/env-core.ts`; use the sanctioned environment layer for new code.
+- `src/features/ai/config-core.ts` parses configuration; `config.ts` supplies the server-only entry.
+- Environment names and validation belong to `src/platform/env-core.ts`; use the sanctioned environment layer for new code.
 - `resolve.ts` and `resolve-core.ts` select a user's stored configuration before the deployment configuration.
 - A stored invalid credential must not silently switch the user's data to another provider.
 - `/api/ai/status` reports `unconfigured`, `ready`, `personal-invalid`, or `env-ready`.
@@ -69,7 +69,7 @@ Streams start with first-byte grace, then re-arm the stall timer after each chun
 `AI_FIRST_TOKEN_TIMEOUT_MS` defaults to 120 seconds and clamps to 5–300 seconds.
 `AI_TIMEOUT_MS` supplies the provider/stall window. Personal defaults are 120 seconds for both windows.
 
-Use `src/lib/ai/route-deadline.ts`:
+Use `src/features/ai/route-deadline.ts`:
 
 | Constant                     | Window      | Route ceiling                    |
 | ---------------------------- | ----------- | -------------------------------- |
@@ -110,7 +110,7 @@ It never stores prompts, responses, notes, reports, or reasoning, and backups ex
 `errors.ts` distinguishes authentication, endpoint/protocol, model rejection, rate limit, refusal, and incomplete output.
 Upstream 401/403 becomes a provider-configuration error, never browser 401 that signs the user out.
 `apiError` maps AI errors before its database fallback.
-`src/lib/retry-after.ts` parses delta seconds or HTTP dates, ignores past dates, and clamps to its maximum.
+`src/platform/retry-after.ts` parses delta seconds or HTTP dates, ignores past dates, and clamps to its maximum.
 Keep the hint through provider error, `ApiError.retryAfterSeconds`, stream `retryAfter`, and the visible countdown.
 
 ## Context and prompt privacy
@@ -165,7 +165,7 @@ Reuse the installed Hairline chat parts rather than a second conversation system
 
 `ThinkingTrace` reflects actual reasoning and folds to a measured duration.
 `TaskProgress` uses real phases, start time, cancellation, and classified retry, never simulated work.
-`Plan` reflects proposed rows, checked/unchecked rows, in-flight apply, and the final applied set.
+`ReviewLedger` reflects proposed rows, checked/unchecked rows, and in-flight apply. The applied receipt uses `Plan` and shows the final set.
 After successful Apply, show a receipt and View My Tasks, not another approval.
 A chat suggestion opens an editable Todo review card instead of raw fenced code or an immediate write.
 Switching away from an unapplied draft asks Discard or Keep editing in place through `ApprovalCard`.
@@ -192,7 +192,7 @@ Render device-local titles, turns, and the history drawer after mount to prevent
 - Selecting a conversation closes history. New chat and History retain 44 px touch targets.
 - The header shows the conversation title and Study coach subtitle, not the model ID.
 - The context ring and compact daily allowance share one header button. It reports context-window usage and today's requests without swapping metrics.
-- Use a portaled Popover when the Ask header has room and a bottom Sheet in narrow canvases, with one shared `usage-limits.tsx` body.
+- Use a portaled Popover when the Ask header has room and a bottom Sheet in narrow canvases, with one shared `src/components/ui/usage-limits.tsx` body.
 - Keep parts visible and daily limits separate; do not add nested scrolling to that body.
 - Keep the phone field at 16 px and its empty height at 48 px while desktop answers use dense 14px prose and the composer reduces from `sm`.
 - Active mode shows icon plus name; inactive mode icons retain accessible names.
@@ -209,6 +209,6 @@ Markdown with headings, tables, or code keeps its semantic renderer instead of t
 - Provider, timeout, repair, context, config, and NDJSON tests use fake fetch. CI must not call a real provider.
 - `tests/ai.test.ts` covers the core pipeline. Related `tests/ai-*.test.ts` cover credential, endpoint, and prompt boundaries.
 - `tests/ai-ssrf.test.ts` records the DNS-rebinding limitation.
-- Read `src/lib/ai/route-deadline.ts`, `resolve-core.ts`, `quota.ts`, and `errors.ts` before changing their limits or classification.
+- Read `src/features/ai/route-deadline.ts`, `resolve-core.ts`, `quota.ts`, and `errors.ts` before changing their limits or classification.
 - Read the AI routes and API-status catalogue together before adding an endpoint.
 - Verify composer modes, Stop, retry hints, draft-discard cancellation, history reload, and one-scroller behavior in the app.

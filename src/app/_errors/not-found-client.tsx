@@ -1,7 +1,7 @@
 "use client";
 
-import { NotFound, type NotFoundResult } from "@/components/not-found";
-import type { SearchResponse } from "@/lib/search";
+import { NotFound, type NotFoundResult } from "./not-found/not-found-view";
+import type { SearchResponse } from "@/platform/search";
 
 /**
  * The client half of the app 404: Hairline's NotFound (Fetch the puppy + the

@@ -1,7 +1,7 @@
-import { defineRoute } from "@/lib/route-handler";
-import { readBody } from "@/lib/api";
-import { database } from "@/lib/db";
-import { mutateTodo } from "@/lib/todos";
+import { defineRoute } from "@/platform/route-handler";
+import { readBody } from "@/platform/http/server-http";
+import { database } from "@/platform/db";
+import { mutateTodo } from "@/features/tasks/server/task-repository";
 export const runtime = "nodejs";
 export const PATCH = defineRoute<{ id: string }>(
   { kind: "write" },

@@ -3,9 +3,9 @@
 import * as React from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Blockquote } from "@/components/blockquote";
-import { CodeBlock } from "@/components/code-block";
-import { cn } from "@/lib/utils";
+import { Blockquote } from "@/components/ui/blockquote";
+import { CodeBlock } from "@/components/ui/code-block";
+import { cn } from "@/components/ui/class-names";
 
 /**
  * Markdown for the coach's answers, in the app's own voice.

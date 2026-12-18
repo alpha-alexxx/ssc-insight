@@ -1736,7 +1736,7 @@
     box-shadow:
       0 calc(14px * (1 - var(--reveal, 1))) currentColor,
       0 calc(-14px * (1 - var(--reveal, 1))) currentColor;
-    color: color-mix(in oklab, var(--subject) 25%, transparent);
+    color: color-mix(in oklab, var(--subject, var(--chart-1)) 25%, transparent);
   }
   .landing[data-mode="story"] .split .session label {
     transform: translateY(calc(var(--offset, 12px) * (1 - var(--reveal, 1))));

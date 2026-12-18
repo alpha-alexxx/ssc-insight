@@ -11,7 +11,9 @@ import { join } from "node:path";
  * test keeps NEW files from drifting away from the convention.
  */
 
-const ROOT = join(import.meta.dirname, "..", "src");
+const ROOT = join(import.meta.dirname, "..");
+const CODE_ROOTS = ["src", "tests", "scripts", "tools"];
+const LIVE_DOC_ROOTS = ["docs"];
 
 /** Next.js / tooling-reserved filenames (case-sensitive, exact). */
 const RESERVED = new Set([
@@ -33,7 +35,7 @@ const RESERVED = new Set([
 
 /** Kebab-case file stem with optional .module / .test / .stories infix segments: journal.module.css, usage.test.ts. */
 function isKebabFile(name: string): boolean {
-  return /^[a-z0-9]+([.-][a-z0-9]+)*\.(ts|tsx|css)$/.test(name);
+  return /^[a-z0-9]+([.-][a-z0-9]+)*\.(ts|tsx|mts|mjs|cjs|css|md)$/.test(name);
 }
 
 /** Kebab-case folder name (no extension): calendar, error-log. */
@@ -53,23 +55,34 @@ function isAllowedFolder(name: string): boolean {
   return isKebabFolder(name);
 }
 
-function walk(dir: string, files: string[] = []): string[] {
+function walk(dir: string, files: string[] = [], sourceRoot = true): string[] {
   for (const entry of readdirSync(dir)) {
     if (entry === "generated") continue; // Prisma output (gitignored)
     const full = join(dir, entry);
+    const relative = full.slice(ROOT.length + 1).replaceAll("\\", "/");
     const st = statSync(full);
     if (st.isDirectory()) {
+      if (relative === "docs/design" || relative === "docs/revamp") continue;
       if (!isAllowedFolder(entry)) files.push(`FOLDER ${full}`);
-      walk(full, files);
-    } else if (/\.(ts|tsx|css)$/.test(entry)) {
-      if (!RESERVED.has(entry) && !isKebabFile(entry)) files.push(`FILE ${full}`);
+      walk(full, files, sourceRoot);
+    } else if (
+      /\.(ts|tsx|mts|cjs|mjs|css)$/.test(entry) ||
+      (relative.startsWith("docs/") && /\.md$/.test(entry))
+    ) {
+      const reserved =
+        (sourceRoot && RESERVED.has(entry) && relative.startsWith("src/")) ||
+        (!sourceRoot && entry === "README.md");
+      if (!reserved && !isKebabFile(entry)) files.push(`FILE ${full}`);
     }
   }
   return files;
 }
 
-test("source filenames and folders are kebab-case (framework-reserved names exempt)", () => {
-  const violations = walk(ROOT);
+test("live source, tools, tests, and durable docs use kebab-case names", () => {
+  const violations = [
+    ...CODE_ROOTS.flatMap((root) => walk(join(ROOT, root))),
+    ...LIVE_DOC_ROOTS.flatMap((root) => walk(join(ROOT, root), [], false)),
+  ];
   if (violations.length > 0) {
     console.error("Naming violations found (see docs/engineering-playbook.md §2):");
     for (const v of violations) console.error("  " + v);

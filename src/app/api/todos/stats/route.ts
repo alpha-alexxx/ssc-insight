@@ -1,5 +1,5 @@
-import { defineRoute } from "@/lib/route-handler";
-import { todoStats } from "@/lib/todos";
+import { defineRoute } from "@/platform/route-handler";
+import { todoStats } from "@/features/tasks/server/task-repository";
 
 /**
  * Aggregate, privacy-safe board stats for the /my-tasks KPI strip: status

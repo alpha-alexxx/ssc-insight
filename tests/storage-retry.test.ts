@@ -4,7 +4,7 @@ import {
   isRetryableStorageStatus,
   retryDelayMs,
   STORAGE_RETRY_ATTEMPTS,
-} from "../src/lib/storage/s3-error";
+} from "../src/features/storage/s3-error";
 
 /**
  * The bounded retry policy for the four idempotent S3 calls. The rule that

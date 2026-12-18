@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { defineRoute } from "@/lib/route-handler";
-import { readBody } from "@/lib/api";
-import { database } from "@/lib/db";
-import { resetJournalAccount } from "@/lib/journal/reset";
+import { defineRoute } from "@/platform/route-handler";
+import { readBody } from "@/platform/http/server-http";
+import { database } from "@/platform/db";
+import { resetJournalAccount } from "@/features/journal/reset";
 
 export const runtime = "nodejs";
 const resetSchema = z.object({ execute: z.boolean().default(false) }).strict();

@@ -1,4 +1,4 @@
-import type { IconName } from "@/components/icon";
+import type { IconName } from "@/components/ui/icon";
 
 /**
  * The settings section registry — the one list of sections, their labels and

@@ -6,14 +6,14 @@ See [tracker and analytics](tracker-and-analytics.md) for attempt dates and scor
 
 ## Built-in plan
 
-`src/data/study-plan.json` is static source data, validated by `src/lib/plan/schema.ts`.
+`src/features/study-plan/data/study-plan.json` is static source data, validated by `src/features/study-plan/schema.ts`.
 Its header declares 273 tests, but the actual rows contain 262. Derive counts from rows, never the header.
 Completions must not rewrite this schedule or create duplicate schedule rows.
 
-- `src/lib/plan/plan.ts` is the server-only reader.
-- `src/lib/plan/view-model.ts` is the client-safe view and date layer.
+- `src/features/study-plan/plan.ts` is the server-only reader.
+- `src/features/study-plan/view-model.ts` is the client-safe view and date layer.
 - Reuse `planProgressStats`, `nextRecommendedAction`, `upcomingMocks`, `nextMockDay`, `monthGridDays`, and `revisionQueue`.
-- `src/lib/plan/progress.ts` merges source rows with progress and owns mutations.
+- `src/features/study-plan/progress.ts` merges source rows with progress and owns mutations.
 - `PlanTaskProgress` uses deterministic `d{day}:{taskIndex}` keys. `PlanDayProgress` uses the plan day number.
 - `GET /api/plan` returns the merged view. `POST /api/plan/progress` validates task, checklist, revision, or notes writes.
 - Plan scores, wrong counts, and skipped counts remain distinct from tracker `MockAttempt` results.
@@ -43,7 +43,7 @@ The shared masonry grid serves context cards and variable-height attempt cards.
 
 ## Unified calendar
 
-`src/lib/plan/calendar-entries.ts` is the single derived calendar index.
+`src/features/study-plan/calendar-entries.ts` is the single derived calendar index.
 `CALENDAR_LAYERS` is `plan`, `plans`, `tasks`, and `mocks`.
 
 | Layer   | Source                                | Distinction                   |
@@ -106,7 +106,7 @@ A row has a date, optional minutes after IST midnight, duration, kind, subject, 
 Kinds are `mock`, `sectional`, `topic`, `revision`, `practice`, `class`, and `other`.
 `source` is `manual` or `import`; keep the original `sourceLabel`.
 
-- `src/lib/plans/model.ts` owns `comparePlanItems`, `planSummary`, `planRangeFromItems`, `resolveDraftDate`, `partitionNewItems`, and `PLAN_LIMITS`.
+- `src/features/plans/model.ts` owns `comparePlanItems`, `planSummary`, `planRangeFromItems`, `resolveDraftDate`, `partitionNewItems`, and `PLAN_LIMITS`.
 - `schema.ts` owns write validation and reuses the shared safe URL policy.
 - `store.ts` scopes owner and `deletedAt: null`, enforces 10 plans / 500 rows, and returns uniform missing/foreign 404s.
 - Start and end dates derive from rows in the same write transaction. Users do not enter a second date range.
@@ -115,7 +115,7 @@ Kinds are `mock`, `sectional`, `topic`, `revision`, `practice`, `class`, and `ot
 - Keep those parser packages in `serverExternalPackages`. Scanned PDFs and legacy DOC/XLS fail with an actionable message.
 
 `/plans` manages schedules with the house data table and confirmed deletion.
-Shared row/import editors live under `src/components/shared/plans/` because the calendar also uses them.
+Shared row/import editors live under the plans feature's `client/` surface because the calendar also uses them.
 Key each dialog by its parent identity; do not reset form state from an effect.
 `usePlansData` and both server pages use the same `plans` query factory.
 

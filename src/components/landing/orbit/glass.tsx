@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef } from "react";
-import { useInteractionReducedMotion } from "@/components/ui-interaction-motion";
+import { useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
 import { clamp } from "@/components/landing/fibre-story-core";
 
 const MELT_END = 0.115;

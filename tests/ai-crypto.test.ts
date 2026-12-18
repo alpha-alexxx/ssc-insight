@@ -7,7 +7,7 @@ import {
   encryptCredential,
   keyHint,
   secretEquals,
-} from "../src/lib/ai/crypto-core";
+} from "../src/features/ai/crypto-core";
 
 const SECRET_HEX = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 

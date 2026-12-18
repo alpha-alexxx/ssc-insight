@@ -1,14 +1,14 @@
 "use client";
 import type { ReactNode } from "react";
-import { AttemptRecordCard } from "@/components/attempt-outcome-card";
-import type { Attempt } from "@/lib/domain";
+import { AttemptRecordCard } from "@/features/attempts/client/attempt-outcome-card";
+import type { Attempt } from "@/features/attempts/domain";
 import type {
   CalendarEntry,
   EntryCounts,
   PersonalEntry,
   PlanItemEntry,
-} from "@/lib/plan/calendar-entries";
-import type { PlanDayView, PlanTaskView } from "@/lib/plan/view-model";
+} from "@/features/study-plan/calendar-entries";
+import type { PlanDayView, PlanTaskView } from "@/features/study-plan/view-model";
 import {
   AttemptEntryRow,
   PersonalEntryRow,

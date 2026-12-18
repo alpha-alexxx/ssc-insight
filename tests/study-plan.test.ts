@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { studyPlanSchema, planTaskKey, parsePlanTaskKey } from "../src/lib/plan/schema";
+import { studyPlanSchema, planTaskKey, parsePlanTaskKey } from "../src/features/study-plan/schema";
 import {
   addIsoDays,
   dayAssignmentStats,
@@ -16,8 +16,8 @@ import {
   type DayTodo,
   type PlanDayView,
   type PlanTaskView,
-} from "../src/lib/plan/view-model";
-import planJson from "../src/data/study-plan.json";
+} from "../src/features/study-plan/view-model";
+import planJson from "../src/features/study-plan/data/study-plan.json";
 
 /* ---------- source data integrity (the plan is never rewritten) ---------- */
 

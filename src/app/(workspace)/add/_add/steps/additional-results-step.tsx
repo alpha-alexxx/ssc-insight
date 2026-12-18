@@ -1,8 +1,8 @@
 "use client";
 
-import { Input } from "@/components/input";
-import { Textarea } from "@/components/textarea";
-import { formatTime, type AttemptInput } from "@/lib/domain";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { formatTime, type AttemptInput } from "@/features/attempts/domain";
 
 export function AdditionalResultsStep({
   values,

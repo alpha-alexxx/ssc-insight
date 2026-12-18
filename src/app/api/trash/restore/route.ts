@@ -1,9 +1,9 @@
-import { readBody, RequestError } from "@/lib/api";
-import { trashSelectionSchema } from "@/lib/trash-core";
-import { restoreTrash } from "@/lib/trash";
-import { defineRoute } from "@/lib/route-handler";
-import { audit } from "@/lib/audit";
-import { publishWorkspaceActivity } from "@/lib/workspace/notifications";
+import { readBody, RequestError } from "@/platform/http/server-http";
+import { trashSelectionSchema } from "@/features/recovery/retention";
+import { restoreTrash } from "@/features/recovery/trash-service";
+import { defineRoute } from "@/platform/route-handler";
+import { audit } from "@/platform/audit";
+import { publishWorkspaceActivity } from "@/features/workspace/notifications";
 
 export const runtime = "nodejs";
 

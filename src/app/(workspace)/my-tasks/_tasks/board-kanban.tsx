@@ -5,19 +5,19 @@ import {
   ListKanbanGrouped,
   type KanbanGroup,
   type KanbanTask,
-} from "@/components/hyperblur/list-kanban-grouped";
-import { Button } from "@/components/button";
-import { Checkbox } from "@/components/checkbox";
-import { DropdownMenu } from "@/components/dropdown-menu";
-import { PlainIcon } from "@/components/icon";
-import { ProgressRule, statusOf } from "@/components/shared/plan/plan-shared";
-import { addIsoDays, linkHost, safeHttpUrlCore } from "@/lib/plan/view-model";
-import { describeDeadline } from "@/lib/deadline-descriptor";
-import { cn } from "@/lib/utils";
-import { shortDate } from "@/lib/format";
-import { groupColor } from "@/components/shared/tasks/group-color";
-import { toast } from "@/components/toast-stack";
-import type { Task, TaskGroup, TaskStatus } from "@/components/shared/tasks/types";
+} from "@/features/tasks/client/grouped-task-list";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
+import { PlainIcon } from "@/components/ui/icon";
+import { ProgressRule, statusOf } from "@/features/study-plan/client/plan-shared";
+import { addIsoDays, linkHost, safeHttpUrlCore } from "@/features/study-plan/view-model";
+import { describeDeadline } from "@/platform/deadline-descriptor";
+import { cn } from "@/components/ui/class-names";
+import { shortDate } from "@/platform/format";
+import { groupColor } from "@/features/tasks/client/group-color";
+import { toast } from "@/components/ui/toast-stack";
+import type { Task, TaskGroup, TaskStatus } from "@/features/tasks/client/types";
 
 /** The board's fixed sections, in work order. Overdue and Undated are
  * derived states, not statuses — dropping into them snaps back. */
@@ -274,7 +274,7 @@ export function BoardKanban({
                             .catch(() => toast.error("Could not copy the link"));
                         },
                       },
-                    ] satisfies import("@/components/dropdown-menu").MenuEntry[])
+                    ] satisfies import("@/components/ui/dropdown-menu").MenuEntry[])
                   : []),
                 { type: "separator" },
                 {

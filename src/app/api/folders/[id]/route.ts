@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { ok, readBody, RequestError } from "@/lib/api";
-import { defineRoute } from "@/lib/route-handler";
-import { storageConfig } from "@/lib/storage/config";
-import { StorageError } from "@/lib/storage/errors";
+import { ok, readBody, RequestError } from "@/platform/http/server-http";
+import { defineRoute } from "@/platform/route-handler";
+import { storageConfig } from "@/features/storage/server";
+import { StorageError } from "@/features/storage/errors";
 import {
   canMoveFolder,
   descendantIds,
@@ -11,7 +11,7 @@ import {
   sameFolderName,
   sanitiseFolderName,
   type FolderNode,
-} from "@/lib/storage/folders-core";
+} from "@/features/storage/folders-core";
 import {
   folderNamesAt,
   getOwnedFolder,
@@ -19,7 +19,7 @@ import {
   moveFolder,
   renameFolder,
   softDeleteFolderTree,
-} from "@/lib/storage/store";
+} from "@/features/storage/server";
 
 export const runtime = "nodejs";
 

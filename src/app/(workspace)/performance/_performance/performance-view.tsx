@@ -1,13 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { PageHeader } from "@/components/page-header";
-import { PlainIcon } from "@/components/icon";
-import { Button } from "@/components/button";
-import { StudyContextControl } from "@/components/study-context-control";
-import { Spinner } from "@/components/spinner";
-import { Skeleton } from "@/components/skeleton";
-import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { PlainIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import { StudyContextControl } from "@/app/(workspace)/_shell/study-context-control";
+import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ScoreMetrics } from "./score-metrics";
 import { FindingsPanel } from "./findings-panel";
 import { TrendPanel } from "./trend-panel";
@@ -15,11 +15,11 @@ import { RadarPanel } from "./radar-panel";
 import { AttemptBreakdownPanel } from "./attempt-breakdown-panel";
 import { DistributionPanel } from "./distribution-panel";
 import { SubjectDeepDive } from "./subject-deep-dive";
-import { Swap } from "@/components/motion-swap";
-import type { DashboardScope, Filters } from "@/lib/domain";
-import { findings, isSingleResult } from "@/lib/performance-metrics";
-import type { Analytics } from "@/lib/analytics";
-import { cn } from "@/lib/utils";
+import { Swap } from "@/components/ui/motion-swap";
+import type { DashboardScope, Filters } from "@/features/attempts/domain";
+import { findings, isSingleResult } from "@/platform/performance-metrics";
+import type { Analytics } from "@/platform/analytics";
+import { cn } from "@/components/ui/class-names";
 
 /**
  * `/performance` — the dedicated analytical workspace.
@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils";
  * check them against — trend, subject shape, outcome mix, distribution, then
  * the per-subject drill-down. Every figure reads the one analytics payload
  * the shell already holds; the shared derivations live in
- * `@/lib/performance-metrics` so a number shown here and on the dashboard
+ * `@/platform/performance-metrics` so a number shown here and on the dashboard
  * preview cannot diverge.
  */
 

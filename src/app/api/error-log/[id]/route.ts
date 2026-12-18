@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { defineRoute } from "@/lib/route-handler";
-import { RequestError } from "@/lib/api";
-import { deleteErrorLog, loadErrorLog, setErrorLogResolved } from "@/lib/services/error-log";
+import { defineRoute } from "@/platform/route-handler";
+import { RequestError } from "@/platform/http/server-http";
+import { deleteErrorLog, loadErrorLog, setErrorLogResolved } from "@/features/diagnostics/server";
 
 export const runtime = "nodejs";
 

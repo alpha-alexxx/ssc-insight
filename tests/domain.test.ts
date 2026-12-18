@@ -9,9 +9,9 @@ import {
   parseTime,
   type Attempt,
   type AttemptInput,
-} from "../src/lib/domain";
-import { analyze, filterAttempts } from "../src/lib/analytics";
-import { parseReport } from "../src/lib/report-parser";
+} from "../src/features/attempts/domain";
+import { analyze, filterAttempts } from "../src/platform/analytics";
+import { parseReport } from "../src/platform/report-parser";
 import { T2, MARKING } from "./fixtures/exam";
 
 const attemptSchema = attemptSchemaFor(T2);

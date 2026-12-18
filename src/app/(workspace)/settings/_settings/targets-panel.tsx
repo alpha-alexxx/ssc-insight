@@ -6,25 +6,25 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { Reveal, RevealItem } from "./_lib/motion-presets";
 import { PanelCard } from "./_lib/panel";
-import { targetsSchema } from "@/components/shared/settings-schema";
-import { PlainIcon } from "@/components/icon";
-import { Button } from "@/components/button";
-import { Input } from "@/components/input";
-import { Slider } from "@/components/slider";
-import { Progress } from "@/components/progress";
-import { Tabs } from "@/components/tabs";
-import { toast } from "@/components/toast-stack";
-import { useExamScope } from "@/components/exam-context";
+import { targetsSchema } from "@/features/settings/contracts";
+import { PlainIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/ui/slider";
+import { Progress } from "@/components/ui/progress";
+import { Tabs } from "@/components/ui/tabs";
+import { toast } from "@/components/ui/toast-stack";
+import { useExamScope } from "@/features/exams/client/use-exam-scope";
 import {
   examsKeys,
   patchTargetsRequest,
   type EffectiveTargetDto,
   type ExamsResponse,
   type TargetEditInput,
-} from "@/lib/queries/exams";
-import { formatNumber as n } from "@/lib/domain";
-import { cn } from "@/lib/utils";
-import { usePanelDraft } from "@/components/shared/settings-guard";
+} from "@/features/exams/queries";
+import { formatNumber as n } from "@/features/attempts/domain";
+import { cn } from "@/components/ui/class-names";
+import { usePanelDraft } from "@/features/settings/client/settings-guard";
 
 /**
  * Targets — three INDEPENDENT systems, kept visibly distinct:

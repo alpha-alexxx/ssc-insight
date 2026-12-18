@@ -16,10 +16,14 @@ import {
   maskToLayers,
   outOfPlan,
   sortLayers,
-} from "../src/lib/plan/calendar-entries";
-import type { Attempt } from "../src/lib/domain";
-import type { PersonalTaskView, PlanDayView, PlanTaskView } from "../src/lib/plan/view-model";
-import type { PlanItemView, PlanView } from "../src/lib/plans/model";
+} from "../src/features/study-plan/calendar-entries";
+import type { Attempt } from "../src/features/attempts/domain";
+import type {
+  PersonalTaskView,
+  PlanDayView,
+  PlanTaskView,
+} from "../src/features/study-plan/view-model";
+import type { PlanItemView, PlanView } from "../src/features/plans/domain";
 
 const TODAY = "2026-11-04";
 

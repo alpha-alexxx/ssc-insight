@@ -1,5 +1,5 @@
-import { Skeleton } from "@/components/skeleton";
-import { AttemptCardSkeleton } from "@/components/attempt-card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AttemptCardSkeleton } from "@/features/attempts/client/attempt-card";
 
 /** Loading skeleton for history — mirrors the route's real geometry. */
 export default function HistoryLoading() {

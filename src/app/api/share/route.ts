@@ -1,17 +1,17 @@
 import { z } from "zod";
-import { ok } from "@/lib/api";
-import { defineRoute } from "@/lib/route-handler";
-import { publicOrigin } from "@/lib/public-url";
-import { storageConfig } from "@/lib/storage/config";
-import { StorageError } from "@/lib/storage/errors";
-import { deleteShare, getShareForFile, upsertShare } from "@/lib/storage/share";
+import { ok } from "@/platform/http/server-http";
+import { defineRoute } from "@/platform/route-handler";
+import { publicOrigin } from "@/platform/public-url";
+import { storageConfig } from "@/features/storage/server";
+import { StorageError } from "@/features/storage/errors";
+import { deleteShare, getShareForFile, upsertShare } from "@/features/storage/server";
 import {
   expiresAtFor,
   isShareExpiryId,
   SHARE_DEFAULT_EXPIRY,
   shareUrlFor,
-} from "@/lib/storage/share-core";
-import type { CloudShareView } from "@/lib/storage/file-view";
+} from "@/features/storage/share-core";
+import type { CloudShareView } from "@/features/storage/file-view";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;

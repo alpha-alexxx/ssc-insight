@@ -13,7 +13,7 @@ import {
   todoGroupPatchSchema,
   shiftIsoDate,
   boardStatsFromDays,
-} from "../src/lib/todos-core";
+} from "../src/features/tasks/domain";
 
 test("resource labels are bounded, nullable, and optional on partial updates", () => {
   const base = { title: "Algebra", dueDate: "2026-12-12" };

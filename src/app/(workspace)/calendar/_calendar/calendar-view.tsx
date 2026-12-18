@@ -1,29 +1,29 @@
 "use client";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PageHeader } from "@/components/page-header";
-import { PlainIcon } from "@/components/icon";
-import { Button } from "@/components/button";
-import { Skeleton } from "@/components/skeleton";
-import { toast } from "@/components/toast-stack";
-import { Swap } from "@/components/motion-swap";
-import { PlanErrorCard } from "@/components/shared/plan/plan-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { PlainIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "@/components/ui/toast-stack";
+import { Swap } from "@/components/ui/motion-swap";
+import { PlanErrorCard } from "@/features/study-plan/client/plan-shared";
 import { EventDialog } from "./event-dialog";
-import { usePlanData } from "@/components/use-plan-data";
-import { longDate, monthDate, shortDate } from "@/lib/format";
+import { usePlanData } from "@/features/study-plan/client/use-plan-data";
+import { longDate, monthDate, shortDate } from "@/platform/format";
 import {
   parseCalendarState,
   serializeCalendarState,
   type CalendarViewMode,
-} from "@/lib/calendar-url";
-import type { Attempt } from "@/lib/domain";
+} from "@/platform/calendar-url";
+import type { Attempt } from "@/features/attempts/domain";
 import {
   addIsoDays,
   findDayByDate,
   istTodayIso,
   type PlanDayView,
   type PlanTaskView,
-} from "@/lib/plan/view-model";
+} from "@/features/study-plan/view-model";
 import {
   buildCalendarIndex,
   countEntries,
@@ -31,8 +31,8 @@ import {
   entriesFor,
   sortLayers,
   type CalendarLayer,
-} from "@/lib/plan/calendar-entries";
-import type { TaskDraft } from "@/components/shared/tasks/types";
+} from "@/features/study-plan/calendar-entries";
+import type { TaskDraft } from "@/features/tasks/client/types";
 import { CalendarToolbar } from "./calendar/calendar-toolbar";
 import { CalendarMetrics } from "./calendar/calendar-metrics";
 import { CalendarLegend, MonthGrid } from "./calendar/month-grid";
@@ -41,16 +41,16 @@ import { YearHeatmap } from "./calendar/year-heatmap";
 import { DayDrawer } from "./calendar/day-drawer";
 import { PersonalTaskDrawer } from "./calendar/personal-task-drawer";
 import type { DayActions } from "./calendar/day-sections";
-import { PlanItemEditor } from "@/components/shared/plans/plan-item-editor";
-import { usePlansData } from "@/components/use-plans-data";
-import type { PlanItemView } from "@/lib/plans/model";
-import type { PlanItemDraft } from "@/components/shared/plans/plan-item-editor";
-import type { PlanItemPatchInput } from "@/lib/queries/plans";
+import { PlanItemEditor } from "@/features/plans/client/plan-item-editor";
+import { usePlansData } from "@/features/plans/client/use-plans-data";
+import type { PlanItemView } from "@/features/plans/domain";
+import type { PlanItemDraft } from "@/features/plans/client/plan-item-editor";
+import type { PlanItemPatchInput } from "@/features/plans/queries";
 import { stepSize } from "./calendar/period-nav";
 import { CalendarSurface } from "./calendar/calendar-surface";
 import type { CalendarMode } from "./calendar/visuals";
-import { useHorizontalSwipe } from "@/hooks/use-horizontal-swipe";
-import { useTodoMutations } from "@/components/use-todos-data";
+import { useHorizontalSwipe } from "@/components/ui/hooks/use-horizontal-swipe";
+import { useTodoMutations } from "@/features/tasks/client/use-todos-data";
 
 /* The two grids re-render on every plan patch otherwise; memo skips the
    re-renders that belong to unrelated state (the event dialog, the drawers).

@@ -1,14 +1,14 @@
 "use client";
 import { useState, type ComponentProps } from "react";
-import { Button } from "@/components/button";
-import { Icon } from "@/components/icon";
-import { SearchInput } from "@/components/search-input";
-import { Combobox } from "@/components/combobox";
-import { DatePicker } from "@/components/date-picker";
-import { DropdownMenu } from "@/components/dropdown-menu";
-import { istDateKey } from "@/lib/format";
-import { CLOUD_KIND_LABELS } from "@/lib/storage/file-view";
-import { FolderSection } from "@/components/shared/files/folder-section";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { SearchInput } from "@/components/ui/search-input";
+import { Combobox } from "@/components/ui/combobox";
+import { DatePicker } from "@/components/ui/date-picker";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
+import { istDateKey } from "@/platform/format";
+import { CLOUD_KIND_LABELS } from "@/features/storage/file-view";
+import { FolderSection } from "@/features/storage/client/folder-section";
 import { StorageRecent } from "./storage-recent";
 
 const types = [

@@ -15,13 +15,13 @@ import {
   trashQuerySchema,
   trashSelectionSchema,
   uniqueSelection,
-} from "../src/lib/trash-core";
+} from "../src/features/recovery/retention";
 import {
   EMPTY_TARGETS,
   pruneTargetsForExam,
   type TargetSettings,
-} from "../src/lib/target-settings";
-import { BUILT_IN_EXAMS, structureSignature } from "../src/lib/exams";
+} from "../src/platform/target-settings";
+import { BUILT_IN_EXAMS, structureSignature } from "../src/platform/exams";
 
 /**
  * Trash policy.

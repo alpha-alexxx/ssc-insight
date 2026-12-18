@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { toast } from "../src/components/toast-stack";
+import { toast } from "../src/components/ui/toast-stack";
 
 test("updating upload progress never recreates a dismissed notification", () => {
   const id = toast.loading("Uploading", { duration: Infinity });

@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { usePlansData } from "@/components/use-plans-data";
+import { usePlansData } from "@/features/plans/client/use-plans-data";
 import { PlansView } from "./plans-view";
 
 /**

@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /** The ledger switches to labelled cards at the same 46rem container width. */
 export function ErrorLedgerSkeleton() {

@@ -5,7 +5,7 @@ import {
   storageImageHost,
   storageTarget,
   type StorageConfig,
-} from "../src/lib/storage/config-core";
+} from "../src/features/storage/config-core";
 
 /**
  * `next/image` can only optimize a remote image whose host is allow-listed, and

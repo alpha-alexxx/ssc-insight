@@ -1,12 +1,12 @@
-import { filtersFrom } from "@/lib/repository";
-import { loadExamContext } from "@/lib/exam-settings";
-import { defineRoute } from "@/lib/route-handler";
-import { loadAnalytics, parseScope } from "@/lib/services/analytics";
+import { filtersFrom } from "@/features/analytics/filters-from-url";
+import { loadExamContext } from "@/platform/exam-settings";
+import { defineRoute } from "@/platform/route-handler";
+import { loadAnalytics, parseScope } from "@/features/analytics/server";
 
 export const runtime = "nodejs";
 
 /**
- * The read lives in src/lib/services/analytics.ts so this handler and the
+ * The read lives in src/platform/services/analytics.ts so this handler and the
  * /dashboard and /performance Server Component pages share one implementation:
  * the scope projection and the target's paper can never disagree.
  */

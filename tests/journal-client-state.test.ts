@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { journalLocationHref, readJournalLocation } from "../src/lib/journal/location";
+import { journalLocationHref, readJournalLocation } from "../src/features/journal/location";
 
 test("journal links round-trip view, date and collection through browser history", () => {
   const today = "2026-12-09";

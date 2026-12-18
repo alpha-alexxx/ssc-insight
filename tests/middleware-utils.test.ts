@@ -10,7 +10,7 @@ import {
   sameOrigin,
   safeNextPath,
   UNSAFE_METHODS,
-} from "../src/lib/middleware-utils";
+} from "../src/platform/middleware-utils";
 
 test("classifyPath separates pages from APIs and assigns access levels", () => {
   // Public pages — "/" is the landing and the only sign-in surface

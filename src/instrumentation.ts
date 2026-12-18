@@ -6,6 +6,6 @@
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
-  const { initializeServerEnv } = await import("./lib/env");
+  const { initializeServerEnv } = await import("./platform/env");
   initializeServerEnv();
 }

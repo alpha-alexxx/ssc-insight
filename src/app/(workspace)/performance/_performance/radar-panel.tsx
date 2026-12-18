@@ -1,9 +1,9 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
-import { EASE } from "@/lib/motion";
-import { formatNumber as n } from "@/lib/domain";
-import type { Analytics } from "@/lib/analytics";
+import { EASE } from "@/platform/motion";
+import { formatNumber as n } from "@/features/attempts/domain";
+import type { Analytics } from "@/platform/analytics";
 import { Panel, subjectColor } from "./panel";
 import { InsightCallout } from "./insight-callout";
 

@@ -1,7 +1,7 @@
 "use client";
-import { PlainIcon } from "@/components/icon";
-import { SegmentedControl } from "@/components/segmented-control";
-import type { CalendarLayer, EntryCounts } from "@/lib/plan/calendar-entries";
+import { PlainIcon } from "@/components/ui/icon";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import type { CalendarLayer, EntryCounts } from "@/features/study-plan/calendar-entries";
 import type { CalendarMode } from "./visuals";
 import { CALENDAR_MODES } from "./visuals";
 import { LayerToggles } from "./layer-toggles";

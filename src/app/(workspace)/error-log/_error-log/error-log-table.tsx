@@ -1,11 +1,11 @@
 "use client";
 
 import { memo, useMemo } from "react";
-import type { ErrorLogItem, ErrorLogSort } from "@/lib/error-log-core";
-import { Badge } from "@/components/badge";
-import { Button } from "@/components/button";
-import { Checkbox } from "@/components/checkbox";
-import { PlainIcon } from "@/components/icon";
+import type { ErrorLogItem, ErrorLogSort } from "@/platform/error-log-core";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { PlainIcon } from "@/components/ui/icon";
 import {
   TableBody,
   TableCaption,
@@ -21,7 +21,7 @@ import {
   selectedOnPage,
   togglePageSelection,
 } from "./error-log-model";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/ui/class-names";
 
 /**
  * The ledger of captured failures. The server decides order and page contents,

@@ -4,7 +4,7 @@ import {
   authFailureCopy,
   isTwoFactorRedirect,
   mapAuthWireError,
-} from "../src/lib/auth/email-client";
+} from "../src/features/auth/email-client";
 import {
   authOtpSchema,
   authPasswordSchema,
@@ -12,7 +12,7 @@ import {
   changePasswordSchema,
   otpResetSchema,
   registerEmailSchema,
-} from "../src/lib/auth/email-schemas";
+} from "../src/features/auth/email-schemas";
 
 /**
  * The email-auth contracts that hold without a network: the wire-error →

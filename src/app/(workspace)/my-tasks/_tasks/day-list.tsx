@@ -1,10 +1,10 @@
 "use client";
 
-import { TaskRow } from "@/components/shared/tasks/task-row";
-import { groupColor } from "@/components/shared/tasks/group-color";
+import { TaskRow } from "@/features/tasks/client/task-row";
+import { groupColor } from "@/features/tasks/client/group-color";
 import { TasksEmptyState } from "./tasks-empty-state";
-import { longDate } from "@/lib/format";
-import type { Task, TaskGroup, TaskStatus } from "@/components/shared/tasks/types";
+import { longDate } from "@/platform/format";
+import type { Task, TaskGroup, TaskStatus } from "@/features/tasks/client/types";
 
 /**
  * The List view: the selected day's tasks, grouped under their TodoGroup

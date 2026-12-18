@@ -1,8 +1,8 @@
-import { defineRoute } from "@/lib/route-handler";
-import { readBody, RequestError } from "@/lib/api";
-import { aiConnectionSchema } from "@/lib/ai/connection-input";
-import { resolveDraftConnection } from "@/lib/ai/draft-connection";
-import { fetchModelCatalog, ModelDiscoveryError } from "@/lib/ai/models";
+import { defineRoute } from "@/platform/route-handler";
+import { readBody, RequestError } from "@/platform/http/server-http";
+import { aiConnectionSchema } from "@/features/ai/connection-input";
+import { resolveDraftConnection } from "@/features/ai/draft-connection";
+import { fetchModelCatalog, ModelDiscoveryError } from "@/features/ai/models";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;

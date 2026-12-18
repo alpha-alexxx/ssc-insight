@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { safeHttpUrlCore } from "../src/lib/plan/view-model";
+import { safeHttpUrlCore } from "../src/features/study-plan/view-model";
 import {
   effectiveStatus,
   linkHost,
   personalTasksByDate,
   type PersonalTaskView,
-} from "../src/lib/plan/view-model";
-import { parseTaskSuggestions } from "../src/lib/ai/task-suggestion";
+} from "../src/features/study-plan/view-model";
+import { parseTaskSuggestions } from "../src/features/ai/task-suggestion";
 
 const TODAY = "2026-10-28";
 

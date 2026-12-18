@@ -1,9 +1,9 @@
 "use client";
 import { useContext, useState } from "react";
 import { createPortal } from "react-dom";
-import { StorageSlots } from "@/components/workspace-presentation";
-import { Icon } from "@/components/icon";
-import type { LibrarySummary } from "@/lib/storage/file-view";
+import { StorageSlots } from "@/features/workspace/client/workspace-presentation";
+import { Icon } from "@/components/ui/icon";
+import type { LibrarySummary } from "@/features/storage/file-view";
 
 export function StorageSidebar({
   library,

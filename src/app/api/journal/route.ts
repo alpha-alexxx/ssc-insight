@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { defineRoute } from "@/lib/route-handler";
-import { readBody } from "@/lib/api";
-import { istDateKey } from "@/lib/format";
-import { collectionIdSchema, journalDateSchema, journalWriteSchema } from "@/lib/journal/core";
+import { defineRoute } from "@/platform/route-handler";
+import { readBody } from "@/platform/http/server-http";
+import { istDateKey } from "@/platform/format";
+import { collectionIdSchema, journalDateSchema, journalWriteSchema } from "@/features/journal/core";
 import {
   loadJournalActivity,
   loadJournalOverview,
@@ -11,7 +11,7 @@ import {
   loadJournalSummary,
   saveJournalEntry,
   deleteJournalEntry,
-} from "@/lib/journal/service";
+} from "@/features/journal/service";
 export const runtime = "nodejs";
 export const GET = defineRoute({ kind: "read" }, async ({ user, request }) => {
   const params = request.nextUrl.searchParams;

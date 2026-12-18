@@ -1,12 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@/components/button";
-import { Sheet } from "@/components/sheet";
-import { Skeleton } from "@/components/skeleton";
-import { PlainIcon } from "@/components/icon";
-import { TRASH_KIND_META, type TrashKind } from "@/lib/trash-core";
-import { trashDetailQueryOptions } from "@/lib/queries/trash";
+import { Button } from "@/components/ui/button";
+import { Sheet } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PlainIcon } from "@/components/ui/icon";
+import { TRASH_KIND_META, type TrashKind } from "@/features/recovery/retention";
+import { trashDetailQueryOptions } from "@/features/recovery/queries";
 
 /**
  * Read-only record detail for one trashed item.

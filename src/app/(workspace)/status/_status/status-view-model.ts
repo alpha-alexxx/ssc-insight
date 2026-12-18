@@ -7,9 +7,13 @@
  * this out of the components is what lets it be unit-tested without a browser.
  */
 
-import { API_SURFACE_LABEL, RANKED_API_ROUTES, expectedStatuses } from "@/lib/status/api-catalog";
-import type { RiskTier } from "@/lib/status/risk";
-import type { SweepCheckStatus, SweepRouteResult } from "@/lib/status/types";
+import {
+  API_SURFACE_LABEL,
+  RANKED_API_ROUTES,
+  expectedStatuses,
+} from "@/features/status/api-catalog";
+import type { RiskTier } from "@/features/status/risk";
+import type { SweepCheckStatus, SweepRouteResult } from "@/features/status/contracts";
 
 export type StatusRowState = SweepCheckStatus | "unknown";
 

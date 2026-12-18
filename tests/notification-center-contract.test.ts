@@ -6,9 +6,9 @@ function read(path: string) {
   return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 }
 
-const service = read("src/lib/workspace/notifications.ts");
+const service = read("src/features/workspace/notifications.ts");
 const route = read("src/app/api/notifications/route.ts");
-const panel = read("src/components/workspace-notification-center.tsx");
+const panel = read("src/features/workspace/client/workspace-notification-center.tsx");
 const schema = read("prisma/schema.prisma");
 
 test("the notification center has no browser-created activity endpoint", () => {

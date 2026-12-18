@@ -15,11 +15,11 @@ import {
   shouldCheckEnvForNextPhase,
   validateEnv,
   type RawEnv,
-} from "../src/lib/env-core";
-import { AI_THINKING_VALUES } from "../src/lib/ai/config-core";
+} from "../src/platform/env-core";
+import { AI_THINKING_VALUES } from "../src/features/ai/config-core";
 
 /**
- * The env contract (`src/lib/env-core.ts`).
+ * The env contract (`src/platform/env-core.ts`).
  *
  * These tests pin three things the type system cannot:
  *  1. `.env.example` and the contract declare the SAME variables — the
@@ -75,12 +75,10 @@ test("no auth availability flag remains anywhere user-facing", () => {
     "src/app/page.tsx",
     "src/app/(auth)/sign-in/page.tsx",
     "src/app/(auth)/sign-up/page.tsx",
-    "src/components/auth/sign-in-form.tsx",
-    "src/components/auth/sign-up-form.tsx",
-    "src/components/google-sign-in-button.tsx",
+    "src/features/auth/client/sign-in-form.tsx",
+    "src/features/auth/client/sign-up-form.tsx",
+    "src/features/auth/client/google-sign-in-button.tsx",
     "src/components/landing/index.tsx",
-    "src/components/landing/masthead.tsx",
-    "src/components/landing/hero-ctas.tsx",
   ];
   for (const file of files) {
     const text = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
@@ -142,7 +140,7 @@ test("Next checks the environment for development and production builds only", (
 
 const SOURCE_EXTS = [".ts", ".tsx"];
 /** The env layer itself, and the build-time config (NODE_ENV only). */
-const ALLOWED_ENV_READERS = new Set(["src/lib/env-core.ts", "src/lib/env.ts"]);
+const ALLOWED_ENV_READERS = new Set(["src/platform/env-core.ts", "src/platform/env.ts"]);
 
 function walkSources(dir: string): string[] {
   const out: string[] = [];
@@ -175,7 +173,7 @@ test("process.env is read only through the env layer", () => {
   assert.deepEqual(
     offenders,
     [],
-    "every env read must go through src/lib/env.ts (declare it in env-core.ts first)",
+    "every env read must go through src/platform/env.ts (declare it in env-core.ts first)",
   );
 
   const nextConfig = readFileSync(join(repoRoot, "next.config.ts"), "utf8").replace(

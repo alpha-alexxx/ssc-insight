@@ -2,13 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import {
-  FIBRE_CHAPTERS,
-  locateChapter,
-  chapterTime,
-  chapterProgress,
-  assemblyProgress,
-} from "../src/components/landing/fibre-chapters";
-import {
   demoAnalytics,
   demoAttempts,
   toggleDemoItem,
@@ -16,26 +9,10 @@ import {
 } from "../src/components/landing/fibre-demo-model";
 import { LANDING_ATTEMPTS, LANDING_FULL_MOCKS } from "../src/components/landing/fixtures";
 import { buildLandingPlan } from "../src/components/landing/plan-facts";
-import { studyPlanSchema } from "../src/lib/plan/schema";
-import planJson from "../src/data/study-plan.json";
+import { studyPlanSchema } from "../src/features/study-plan/schema";
+import planJson from "../src/features/study-plan/data/study-plan.json";
 const source = studyPlanSchema.parse(planJson);
 const plan = buildLandingPlan(source.daily_targets, source.phases);
-
-test("every chapter has reversible, bounded time and continuous boundaries", () => {
-  const ids = new Set<string>();
-  FIBRE_CHAPTERS.forEach((chapter, i) => {
-    assert.ok(!ids.has(chapter.id));
-    ids.add(chapter.id);
-    assert.ok(chapter.length > 0);
-    assert.equal(chapterTime(i, -1), chapter.from);
-    assert.equal(chapterTime(i, 2), chapter.to);
-    if (i) assert.equal(FIBRE_CHAPTERS[i - 1].to, chapter.from);
-    for (let p = 0; p <= 1; p += 0.05)
-      assert.ok(Math.abs(chapterProgress(i, chapterTime(i, p)) - p) < 1e-10);
-  });
-  assert.equal(assemblyProgress(19), 0);
-  assert.equal(assemblyProgress(22.6), 1);
-});
 
 test("mock filters intersect without altering fixtures", () => {
   const snapshot = JSON.stringify(LANDING_ATTEMPTS);
@@ -81,35 +58,4 @@ test("a sample day completes only when assignments and habits finish", () => {
   assert.equal(demoPlanStats(plan, done).dayCompleted, false);
   assert.equal(demoPlanStats(plan, []).completed, 0);
   assert.equal(JSON.stringify(plan), original);
-});
-
-test("demo islands own no account transport or persistence", () => {
-  for (const file of ["fibre-demo-model.ts", "fibre-demo-interactive.tsx", "fibre-demo.tsx"]) {
-    const text = readFileSync("src/components/landing/" + file, "utf8");
-    for (const forbidden of [
-      "fetch(",
-      "localStorage",
-      "sessionStorage",
-      "usePlanData",
-      "useQuery",
-      "/api/",
-    ])
-      assert.ok(!text.includes(forbidden));
-  }
-  const story = readFileSync("src/components/landing/fibre-story.tsx", "utf8");
-  for (const forbidden of ["paused", "onPause", "story-pause", "Resume motion", "Pause motion"])
-    assert.ok(!story.includes(forbidden));
-  assert.ok(story.includes("prefers-reduced-motion"));
-  assert.ok(story.includes("if (moving) frame = requestAnimationFrame"));
-});
-
-test("chapter jumps account for sticky navigation, landscape and the final short section", () => {
-  const boxes = [
-    { top: -520, bottom: 80, height: 600 },
-    { top: 80, bottom: 580, height: 500 },
-    { top: 580, bottom: 800, height: 220 },
-  ];
-  assert.deepEqual(locateChapter(boxes, 80, false), { index: 1, progress: 0 });
-  assert.equal(locateChapter(boxes, 0, false).index, 0);
-  assert.deepEqual(locateChapter(boxes, 80, true), { index: 2, progress: 1 });
 });

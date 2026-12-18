@@ -1,8 +1,8 @@
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
-import { requireUser } from "@/lib/auth/require-user";
-import { getQueryClient } from "@/lib/query-client";
-import { prefetchInto } from "@/lib/rsc/prefetch";
-import { istDateKey } from "@/lib/format";
+import { requireUser } from "@/features/auth/require-user";
+import { getQueryClient } from "@/platform/query-client";
+import { prefetchInto } from "@/platform/rsc/prefetch";
+import { istDateKey } from "@/platform/format";
 import {
   loadCollections,
   loadJournalDay,
@@ -11,14 +11,14 @@ import {
   loadJournalList,
   loadJournalTrends,
   listCapsules,
-} from "@/lib/journal/service";
-import { journalKeys } from "@/lib/queries/journal";
-import { NotebookStudio } from "./_journal/new/studio";
-import { JOURNAL_PROMPTS } from "@/lib/journal/prompts";
-import { emptyJournalFilters } from "@/lib/journal/core";
-import { shiftMonth } from "@/lib/journal/dates";
-import "./_journal/new/studio.css";
-import { readJournalLocation } from "@/lib/journal/location";
+} from "@/features/journal/service";
+import { journalKeys } from "@/features/journal/queries";
+import { NotebookStudio } from "./_journal/journal-workspace";
+import { JOURNAL_PROMPTS } from "@/features/journal/prompts";
+import { emptyJournalFilters } from "@/features/journal/core";
+import { shiftMonth } from "@/features/journal/dates";
+import "./_journal/journal-workspace.css";
+import { readJournalLocation } from "@/features/journal/location";
 export const dynamic = "force-dynamic";
 
 /** Route metadata: composes with the root layout template. */

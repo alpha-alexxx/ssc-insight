@@ -1,7 +1,7 @@
 import { LANDING_SUMMARY } from "./fixtures";
-import { analyze, filterAttempts } from "@/lib/analytics";
-import type { AnalyticsAttempt, DashboardScope, Filters } from "@/lib/domain";
-import { dayAssignmentStats, type PlanDayView } from "@/lib/plan/view-model";
+import { analyze, filterAttempts } from "@/platform/analytics";
+import type { AnalyticsAttempt, DashboardScope, Filters } from "@/features/attempts/domain";
+import { dayAssignmentStats, type PlanDayView } from "@/features/study-plan/view-model";
 import type { LandingPlanData } from "./plan-facts";
 
 export const DEMO_TARGET = {

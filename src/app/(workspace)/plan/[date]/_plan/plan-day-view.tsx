@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { PlainIcon } from "@/components/icon";
+import { PlainIcon } from "@/components/ui/icon";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/button";
-import { Checkbox } from "@/components/checkbox";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -12,17 +12,17 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/dialog";
-import { Textarea } from "@/components/textarea";
-import { EmptyState } from "@/components/empty-state";
-import { toast } from "@/components/toast-stack";
-import { PlanErrorCard } from "@/components/shared/plan/plan-shared";
-import { ProgressRing } from "@/components/progress-ring";
-import { usePlanData } from "@/components/use-plan-data";
-import { useTodoList, useTodoMutations } from "@/components/use-todos-data";
-import type { Task, TaskListResponse, TaskStatus } from "@/components/shared/tasks/types";
-import { useHorizontalSwipe } from "@/hooks/use-horizontal-swipe";
-import { istDateKey, longDate, shortDate } from "@/lib/format";
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { EmptyState } from "@/components/ui/empty-state";
+import { toast } from "@/components/ui/toast-stack";
+import { PlanErrorCard } from "@/features/study-plan/client/plan-shared";
+import { ProgressRing } from "@/components/ui/progress-ring";
+import { usePlanData } from "@/features/study-plan/client/use-plan-data";
+import { useTodoList, useTodoMutations } from "@/features/tasks/client/use-todos-data";
+import type { Task, TaskListResponse, TaskStatus } from "@/features/tasks/client/types";
+import { useHorizontalSwipe } from "@/components/ui/hooks/use-horizontal-swipe";
+import { istDateKey, longDate, shortDate } from "@/platform/format";
 import {
   dayAssignmentStats,
   dayNeighbours,
@@ -34,8 +34,8 @@ import {
   subtaskWrite,
   type DayTodo,
   type PlanTaskView,
-} from "@/lib/plan/view-model";
-import type { Attempt } from "@/lib/domain";
+} from "@/features/study-plan/view-model";
+import type { Attempt } from "@/features/attempts/domain";
 import { DayMasthead } from "./day/day-masthead";
 import { PlanBlock, TodoBlock, type TodoFilter } from "./day/work-blocks";
 import { ContextRail } from "./day/context-cards";

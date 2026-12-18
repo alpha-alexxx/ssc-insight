@@ -3,11 +3,11 @@
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { invalidateWorkspaceSummary } from "@/lib/queries/workspace-summary";
-import { cn } from "@/lib/utils";
-import { Badge } from "@/components/badge";
-import { Button } from "@/components/button";
-import { DataTable, type DataTableColumn } from "@/components/data-table";
+import { invalidateWorkspaceSummary } from "@/features/workspace/summary-queries";
+import { cn } from "@/components/ui/class-names";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import {
   Dialog,
   DialogBody,
@@ -17,15 +17,15 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/dialog";
-import { DropdownMenu } from "@/components/dropdown-menu";
-import { EmptyState } from "@/components/empty-state";
-import { Pagination } from "@/components/pagination";
-import { Skeleton } from "@/components/skeleton";
-import { useSlowFlag } from "@/components/shared/use-slow-flag";
-import { PlainIcon } from "@/components/icon";
-import { toast } from "@/components/toast-stack";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+} from "@/components/ui/dialog";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Pagination } from "@/components/ui/pagination";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSlowFlag } from "@/components/ui/hooks/use-slow-flag";
+import { PlainIcon } from "@/components/ui/icon";
+import { toast } from "@/components/ui/toast-stack";
+import { useDebouncedValue } from "@/components/ui/hooks/use-debounced-value";
 import { TrashDetailSheet } from "./trash-detail-sheet";
 import { TrashFilterToolbar } from "./trash-filter-toolbar";
 import {
@@ -35,16 +35,36 @@ import {
   type TrashItem,
   type TrashKind,
   type TrashOutcome,
-} from "@/lib/trash-core";
-import { longDate, shortDate } from "@/lib/format";
+} from "@/features/recovery/retention";
+import { longDate, shortDate } from "@/platform/format";
 import {
-  TRASH_INVALIDATE_SCOPES,
   emptyTrashRequest,
   purgeTrashRequest,
   restoreTrashRequest,
   trashListParams,
   trashListQueryOptions,
-} from "@/lib/queries/trash";
+  trashKeys,
+} from "@/features/recovery/queries";
+import { attemptKeys } from "@/features/attempts/queries";
+import { analyticsKeys } from "@/features/analytics/queries";
+import { examsKeys } from "@/features/exams/queries";
+import { planKeys } from "@/features/study-plan/queries";
+import { todoKeys } from "@/features/tasks/queries";
+
+/**
+ * Restoring a mock returns it to history and analytics. Restoring an exam
+ * changes the catalog, and a purge can ungroup live tasks. These projections
+ * cross feature ownership, so the route coordinates their cache invalidation.
+ */
+const TRASH_INVALIDATE_SCOPES = [
+  trashKeys.all,
+  ["journal"],
+  attemptKeys.all,
+  analyticsKeys.all,
+  todoKeys.all,
+  planKeys.all,
+  examsKeys.all,
+] as const;
 
 /**
  * Trash — the one place deleted records recover.

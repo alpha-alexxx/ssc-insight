@@ -1,9 +1,9 @@
 "use client";
-import { Button } from "@/components/button";
-import { PlainIcon } from "@/components/icon";
-import { AttemptRecordCard } from "@/components/attempt-outcome-card";
-import { MasonryGrid } from "@/components/shared/masonry-grid";
-import type { Attempt } from "@/lib/domain";
+import { Button } from "@/components/ui/button";
+import { PlainIcon } from "@/components/ui/icon";
+import { AttemptRecordCard } from "@/features/attempts/client/attempt-outcome-card";
+import { MasonryGrid } from "@/components/ui/masonry-grid";
+import type { Attempt } from "@/features/attempts/domain";
 
 /**
  * The day's logged attempts.

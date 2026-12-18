@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { defineRoute } from "@/lib/route-handler";
-import { readBody } from "@/lib/api";
-import { capsuleWriteSchema } from "@/lib/journal/core";
-import { sealCapsule, openCapsule, deleteCapsule, listCapsules } from "@/lib/journal/service";
+import { defineRoute } from "@/platform/route-handler";
+import { readBody } from "@/platform/http/server-http";
+import { capsuleWriteSchema } from "@/features/journal/core";
+import { sealCapsule, openCapsule, deleteCapsule, listCapsules } from "@/features/journal/service";
 export const runtime = "nodejs";
 export const GET = defineRoute({ kind: "read" }, async ({ user }) => ({
   data: await listCapsules(user.id),

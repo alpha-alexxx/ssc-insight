@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { PlainIcon } from "@/components/icon";
-import { useInteractionReducedMotion } from "@/components/ui-interaction-motion";
-import { createMotionGovernor } from "@/lib/motion-governor";
+import { PlainIcon } from "@/components/ui/icon";
+import { useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
+import { createMotionGovernor } from "@/platform/motion-governor";
 import { createEarth, type Maps } from "./earth";
 import { moons, moonPoint, orbitBounds } from "./orbit";
 

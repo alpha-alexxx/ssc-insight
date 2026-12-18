@@ -35,7 +35,7 @@ client
        └─ CSRF layer 3: readBody re-checks Origin before parsing a body
 ```
 
-- The wrapper lives in `src/lib/route-handler.ts`; `src/lib/api.ts` supplies response/body/error helpers.
+- The wrapper lives in `src/platform/route-handler.ts`; `src/platform/http/server-http.ts` supplies response/body/error helpers.
 - Streaming and custom transports preserve the same auth and origin boundaries. A stream can return a raw `Response` from the wrapper.
 - Read the current route and catalogue before declaring an exception; do not copy an old exception count.
 - `/api/cron/*` authenticates with `CRON_SECRET` (constant-time compare) and
@@ -46,7 +46,7 @@ client
 ## Rate limiting
 
 Two layers with a breaker and a daily budget
-(`src/lib/rate-limit*.ts`, tested in `tests/rate-limit-*.test.ts`):
+(`src/platform/rate-limit*.ts`, tested in `tests/rate-limit-*.test.ts`):
 
 1. L1 is an in-memory token bucket per instance.
 2. L2 is an Upstash sliding window with cross-instance authority when configured.
@@ -83,8 +83,8 @@ does not. Known limitation (below): production keeps `'unsafe-inline'` in
 
 ## Secrets
 
-- One env contract (`src/lib/env-core.ts`) backs the non-blocking dev/build
-  report (`src/lib/env.ts` via instrumentation, then `next.config.ts` during
+- One env contract (`src/platform/env-core.ts`) backs the non-blocking dev/build
+  report (`src/platform/env.ts` via instrumentation, then `next.config.ts` during
   build), plus the per-request health verdict. `.env.example` documents every
   variable. CI builds need **no** database credentials (migrations use a
   secretless placeholder).
@@ -110,7 +110,7 @@ intent ledger (ADR-004) reaps abandoned uploads. Quota is checked BEFORE the
 URL is minted, not after the bytes land.
 
 **AI proxy**: user-supplied provider endpoints pass SSRF guards
-(`src/lib/ai/ssrf*.ts` — protocol/host allowlists, IP-range denials for
+(`src/features/ai/ssrf*.ts` — protocol/host allowlists, IP-range denials for
 private networks, tests in `tests/ai-ssrf.test.ts`); stored provider API keys
 use AES-256-GCM encryption. Protocol and endpoint selection are explicit.
 Model discovery and manual model IDs follow the selected provider contract.
@@ -151,7 +151,7 @@ Missing and foreign IDs return the same 404.
 Never write the managed `neon_auth` schema, store passwords in app tables, or add owner reassignment.
 Each account has its own workspace. Transfer uses a reviewed backup, not a server-side identity change.
 
-`src/components/private-workspace.tsx` rechecks on focus, visibility, page show, and every 60 seconds.
+`src/features/workspace/client/private-workspace.tsx` rechecks on focus, visibility, page show, and every 60 seconds.
 A recheck stays silent while the existing workspace remains visible.
 Only failed verification removes private UI; a transient network failure does not prove sign-out.
 The authoritative server check remains separate from client `useSession()`.
@@ -168,11 +168,11 @@ This does not prohibit token-authenticated non-browser MCP clients.
 `/sign-in`, `/sign-up`, and `/forgot-password` are public auth pages.
 `/` contains links to them, not the retired auth dialog.
 Signed-in visitors redirect to the dashboard. Session failures use `/sign-in?error=…`.
-`OAUTH_ERROR_PATH` in `src/lib/auth/sign-in.ts` is `/sign-in`.
+`OAUTH_ERROR_PATH` in `src/features/auth/sign-in.ts` is `/sign-in`.
 Keep OAuth start in `startGoogleSignIn()` and error-code toast/query removal in the shared announcer.
 Success uses `/dashboard?welcome=1`, with the one-time workspace toast and query cleanup.
 
-`src/lib/auth/email-client.ts` owns the better-auth wire contract through `/api/auth/*`.
+`src/features/auth/email-client.ts` owns the better-auth wire contract through `/api/auth/*`.
 It covers password auth, emailed OTP, TOTP second factor, and sessions.
 The Neon SDK includes email OTP but not the two-factor client; the latter uses reviewed same-origin fetches.
 `signInEmail` returns signed-in or two-factor-required state, not an exception for normal control flow.
@@ -187,7 +187,7 @@ The hosted provider controls method availability.
 
 ## Diagnostic and secret boundaries
 
-`src/lib/env-core.ts` is the env contract and `src/lib/env.ts` is the sanctioned runtime reader for new code.
+`src/platform/env-core.ts` is the env contract and `src/platform/env.ts` is the sanctioned runtime reader for new code.
 Keep `.env.example` and env tests synchronized; the health verdict exposes names, never values.
 Some legacy modules still pass `process.env` to parsers; their presence does not authorize new direct reads.
 Do not repair unrelated source in a documentation change.

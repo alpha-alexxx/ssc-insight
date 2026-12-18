@@ -1,11 +1,11 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { TaskEditorForm } from "@/components/shared/tasks/task-editor";
-import { Sheet } from "@/components/sheet";
-import { Skeleton } from "@/components/skeleton";
-import { todoGroupsQueryOptions } from "@/lib/queries/todos";
-import type { Task, TaskDraft, TaskListResponse } from "@/components/shared/tasks/types";
-import { useTodoList } from "@/components/use-todos-data";
+import { TaskEditorForm } from "@/features/tasks/client/task-editor";
+import { Sheet } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { todoGroupsQueryOptions } from "@/features/tasks/queries";
+import type { Task, TaskDraft, TaskListResponse } from "@/features/tasks/client/types";
+import { useTodoList } from "@/features/tasks/client/use-todos-data";
 
 /**
  * The full personal-task editor as a bottom sheet.

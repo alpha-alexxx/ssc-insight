@@ -1,4 +1,4 @@
-import { PlainIcon } from "@/components/icon";
+import { PlainIcon } from "@/components/ui/icon";
 import { Lines } from "./art";
 import { type Device } from "@/components/landing/orbit/timing";
 

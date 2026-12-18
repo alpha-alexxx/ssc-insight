@@ -1,21 +1,21 @@
 "use client";
 
 import { memo, useMemo } from "react";
-import { Badge, type BadgeTone } from "@/components/badge";
-import { Button } from "@/components/button";
-import { EmptyState } from "@/components/empty-state";
-import { PlainIcon } from "@/components/icon";
-import { PageHeader } from "@/components/page-header";
-import { StatusBars } from "@/components/status-bars";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PlainIcon } from "@/components/ui/icon";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusBars } from "@/components/ui/status-bars";
 import { StatusHistorySkeleton } from "./status-skeleton";
-import { Skeleton } from "@/components/skeleton";
-import { probeKindCounts, API_SURFACES } from "@/lib/status/api-catalog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { probeKindCounts, API_SURFACES } from "@/features/status/api-catalog";
 import type {
   StatusHistoryPayload,
   SweepCheckStatus,
   SweepReport,
   SweepResult,
-} from "@/lib/status/types";
+} from "@/features/status/contracts";
 import { StatusTable } from "./status-table";
 import { buildStatusRows, STATE_TONE } from "./status-view-model";
 

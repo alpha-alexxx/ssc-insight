@@ -1,4 +1,4 @@
-import { PLAN_CATEGORIES, dayTypeLabel } from "@/lib/plan/view-model";
+import { PLAN_CATEGORIES, dayTypeLabel } from "@/features/study-plan/view-model";
 
 /**
  * Pure derivation of the landing page's plan facts. Kept separate from

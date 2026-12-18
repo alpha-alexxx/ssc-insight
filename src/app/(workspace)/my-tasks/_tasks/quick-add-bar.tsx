@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState, type RefObject } from "react";
-import { Button } from "@/components/button";
-import { PlainIcon } from "@/components/icon";
-import { longDate, shortDate } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { PlainIcon } from "@/components/ui/icon";
+import { longDate, shortDate } from "@/platform/format";
 
 /**
  * The always-visible capture bar: type a title, press Enter, and the task is

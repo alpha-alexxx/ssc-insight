@@ -1,5 +1,5 @@
 "use client";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/ui/class-names";
 
 /**
  * Personal-task status mark — adapted from the Hyperblur `micro-status-mark`

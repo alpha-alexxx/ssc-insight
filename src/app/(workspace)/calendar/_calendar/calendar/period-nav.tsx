@@ -1,8 +1,8 @@
 "use client";
-import { PlainIcon } from "@/components/icon";
-import { Button } from "@/components/button";
-import { DatePicker } from "@/components/date-picker";
-import { Tooltip } from "@/components/tooltip";
+import { PlainIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Tooltip } from "@/components/ui/tooltip";
 import type { CalendarMode } from "./visuals";
 
 const UNIT: Record<CalendarMode, string> = {

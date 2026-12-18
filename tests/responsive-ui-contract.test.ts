@@ -13,12 +13,11 @@ function cssBlock(css: string, selector: RegExp, label: string) {
 }
 
 const globalsSource = source("src/app/globals.css");
-const themeToggleSource = source("src/components/theme-toggle.tsx");
-const pageHeaderSource = source("src/components/page-header.tsx");
-const mastheadSource = source("src/components/landing/masthead.tsx");
-const signInSource = source("src/components/auth/sign-in-form.tsx");
-const signUpSource = source("src/components/auth/sign-up-form.tsx");
-const forgotSource = source("src/components/auth/forgot-form.tsx");
+const themeToggleSource = source("src/components/ui/theme-toggle.tsx");
+const pageHeaderSource = source("src/components/ui/page-header.tsx");
+const signInSource = source("src/features/auth/client/sign-in-form.tsx");
+const signUpSource = source("src/features/auth/client/sign-up-form.tsx");
+const forgotSource = source("src/features/auth/client/forgot-form.tsx");
 const examsSource = source("src/app/(workspace)/settings/_settings/exams-panel.tsx");
 const dataPanelSource = source("src/app/(workspace)/settings/_settings/data-panel.tsx");
 const securitySource = source("src/app/(workspace)/settings/_settings/security-panel.tsx");
@@ -102,58 +101,6 @@ function assertDeclarations(block: string, declarations: readonly RegExp[]) {
   for (const declaration of declarations) assert.match(block, declaration);
 }
 
-test("landing mobile menu trigger composes the shared ghost icon Button", () => {
-  const start = mastheadSource.indexOf("MOBILE_NAV_TRIGGER");
-  const trigger = mastheadSource.slice(
-    start,
-    mastheadSource.indexOf("</Button>", start) + "</Button>".length,
-  );
-  assert.match(trigger, /<Button/);
-  assert.match(trigger, /variant="ghost"/);
-  assert.match(trigger, /size="icon"/);
-  assert.match(trigger, /type="button"/);
-  assert.match(trigger, /aria-label="Open navigation"/);
-  assert.match(trigger, /md:hidden/);
-  assert.match(trigger, /<Icon name="menu"/);
-  assert.doesNotMatch(trigger, /\bsize-9\b/);
-  assert.doesNotMatch(trigger, /<button\b/);
-});
-
-/**
- * The phone bar is logo · theme · hamburger. Packing Log in / Sign up beside
- * the trigger pushed it past the viewport (21px clipped at 360px, 61px at
- * 320px, i.e. unreachable), so below `sm` the auth pair moves into the drawer
- * with the section links. The trigger itself must keep `md:hidden` so phones
- * never lose their only route to the sections.
- */
-test("landing phone bar keeps the hamburger reachable and puts auth in the drawer", () => {
-  // The bar's auth wrapper is hidden below `sm` and returns as a flex row.
-  const wrapper = mastheadSource.match(
-    /<div className="hidden items-center gap-3 sm:flex">([\s\S]*?)<\/div>/,
-  );
-  assert.ok(wrapper, "the bar's auth pair must sit in a `hidden … sm:flex` wrapper");
-  assert.match(wrapper[1], /href="\/sign-in"/);
-  assert.match(wrapper[1], /href="\/sign-up"/);
-
-  // The theme toggle and the trigger column never shrink, so nothing can push
-  // the hamburger out of the viewport.
-  assert.match(mastheadSource, /flex shrink-0 items-center/);
-  assert.match(mastheadSource, /className="shrink-0"/);
-
-  // The drawer carries both auth destinations — always rendered, never gated
-  // by a build flag (a method the provider has not enabled fails honestly at
-  // the wire, so there is no disabled fallback to pin).
-  assert.match(mastheadSource, /className=\{cn\(LINK_BUTTON\.primary, "w-full justify-center"\)\}/);
-  assert.match(mastheadSource, /className=\{cn\(LINK_BUTTON\.ghost, "w-full justify-center"\)\}/);
-  assert.match(mastheadSource, /href="\/sign-up"[\s\S]{0,200}Start For Free/);
-  assert.match(mastheadSource, /href="\/sign-in"[\s\S]{0,220}I already have an account/);
-  assert.doesNotMatch(mastheadSource, /Sign-in unavailable/);
-
-  // Section links still close the sheet, and the section list is still shared.
-  assert.match(mastheadSource, /onClick=\{close\}/);
-  assert.match(mastheadSource, /\[\.\.\.NAV, \{ href: "#faq", label: "Questions" \}\]/);
-});
-
 test("auth CTAs inherit Button height while preserving width, states, and labels", () => {
   for (const [name, component, expectedButtons] of [
     ["sign in", signInSource, 5],
@@ -204,11 +151,11 @@ test("auth CTAs inherit Button height while preserving width, states, and labels
 });
 
 test("compact auth preserves the OTP and password controls beneath the decorative header", () => {
-  const stage = source("src/components/auth/stage.tsx");
-  const styles = source("src/components/auth/stage.css");
-  const otp = source("src/components/code-input.tsx");
-  const rails = source("src/components/auth/otp-rail.tsx");
-  const password = source("src/components/password-input.tsx");
+  const stage = source("src/features/auth/client/stage.tsx");
+  const styles = source("src/features/auth/client/stage.css");
+  const otp = source("src/components/ui/code-input.tsx");
+  const rails = source("src/features/auth/client/otp-rail.tsx");
+  const password = source("src/components/ui/password-input.tsx");
   assert.match(stage, /aria-hidden="true" className="oz-scenery"/);
   assert.match(styles, /@container \(width < 700px\)/);
   assert.match(styles, /clip-path: var\(--phone-clip\)/);
@@ -815,13 +762,13 @@ test("Task 5D1 presentation edits preserve route handlers and state contracts", 
 
 /* ---------------- Task 5E: the shared metric-strip family ---------------- */
 
-const metricStripSource = source("src/components/metric-strip.tsx");
+const metricStripSource = source("src/components/ui/metric-strip.tsx");
 const kpiStripSource = source("src/app/(workspace)/my-tasks/_tasks/kpi-strip.tsx");
 const calendarMetricsSource = source(
   "src/app/(workspace)/calendar/_calendar/calendar/calendar-metrics.tsx",
 );
 const scoreMetricsSource = source("src/app/(workspace)/performance/_performance/score-metrics.tsx");
-const previewBandSource = source("src/components/performance-preview.tsx");
+const previewBandSource = source("src/features/analytics/client/performance-preview.tsx");
 const planSectionsSource = source(
   "src/app/(workspace)/dashboard/_dashboard/dashboard-plan-sections.tsx",
 );

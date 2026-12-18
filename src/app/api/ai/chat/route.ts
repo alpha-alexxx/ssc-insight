@@ -1,21 +1,25 @@
 import { z } from "zod";
-import { apiError, readBody } from "@/lib/api";
-import { aiNotConfigured, AiError, aiProviderError } from "@/lib/ai/errors";
-import { encodeNdjson } from "@/lib/ai/ndjson";
-import { chatMessages } from "@/lib/ai/prompts";
-import { AI_VIEWS } from "@/lib/ai/client-types";
-import { CONTEXT_TOKEN_ESTIMATE, chargedForAiFailure, reservationTokens } from "@/lib/ai/quota";
-import { createAiProvider } from "@/lib/ai/provider";
-import { resolveAiConfig } from "@/lib/ai/resolve";
-import { outputReserveForSource } from "@/lib/ai/resolve-core";
-import { aiLimits, loadAiBundle } from "@/lib/ai/server";
-import { releaseSafely, reserveAiUsage, settleSafely } from "@/lib/ai/usage";
-import { requireUser } from "@/lib/auth/require-user";
-import { captureServerError } from "@/lib/error-capture";
-import type { AccountUser } from "@/lib/auth/session-policy";
-import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
-import { aiRateLimited } from "@/lib/ai/errors";
-import { MAX_CLOUD_IMAGES, resolveImageIds } from "@/lib/storage/vision";
+import { apiError, readBody } from "@/platform/http/server-http";
+import { aiNotConfigured, AiError, aiProviderError } from "@/features/ai/errors";
+import { encodeNdjson } from "@/features/ai/ndjson";
+import { chatMessages } from "@/features/ai/prompts";
+import { AI_VIEWS } from "@/features/ai/client-types";
+import {
+  CONTEXT_TOKEN_ESTIMATE,
+  chargedForAiFailure,
+  reservationTokens,
+} from "@/features/ai/quota";
+import { createAiProvider } from "@/features/ai/provider";
+import { resolveAiConfig } from "@/features/ai/resolve";
+import { outputReserveForSource } from "@/features/ai/resolve-core";
+import { aiLimits, loadAiBundle } from "@/features/ai/server";
+import { releaseSafely, reserveAiUsage, settleSafely } from "@/features/ai/usage";
+import { requireUser } from "@/features/auth/require-user";
+import { captureServerError } from "@/platform/error-capture";
+import type { AccountUser } from "@/features/auth/session-policy";
+import { consumeRateLimit, requestIdentity } from "@/platform/rate-limit";
+import { aiRateLimited } from "@/features/ai/errors";
+import { MAX_CLOUD_IMAGES, resolveImageIds } from "@/features/storage/server";
 
 export const runtime = "nodejs";
 // Deep questions on thinking models can run for minutes; the platform clamps

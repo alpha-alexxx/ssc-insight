@@ -5,7 +5,7 @@
 ## Context
 
 The revamp brief asked for "explicit multiple-database support". The audit found exactly one
-database (Neon PostgreSQL, one `PrismaClient` in `src/lib/db.ts`) and no product feature requiring a
+database (Neon PostgreSQL, one `PrismaClient` in `src/platform/db.ts`) and no product feature requiring a
 second one. The repo already ships two Prisma **driver adapters** (`@prisma/adapter-neon` for
 serverless HTTP, `@prisma/adapter-pg` for direct-socket local dev behind `DATABASE_DRIVER=pg`).
 

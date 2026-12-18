@@ -1,11 +1,11 @@
-import { ok } from "@/lib/api";
-import { defineRoute } from "@/lib/route-handler";
-import { signedGetUrl } from "@/lib/storage/client";
-import { storageConfig } from "@/lib/storage/config";
-import { StorageError } from "@/lib/storage/errors";
-import type { CloudSharePublicView } from "@/lib/storage/file-view";
-import { resolvePublicShare } from "@/lib/storage/share";
-import { isValidShareToken } from "@/lib/storage/share-core";
+import { ok } from "@/platform/http/server-http";
+import { defineRoute } from "@/platform/route-handler";
+import { signedGetUrl } from "@/features/storage/server";
+import { storageConfig } from "@/features/storage/server";
+import { StorageError } from "@/features/storage/errors";
+import type { CloudSharePublicView } from "@/features/storage/file-view";
+import { resolvePublicShare } from "@/features/storage/server";
+import { isValidShareToken } from "@/features/storage/share-core";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;

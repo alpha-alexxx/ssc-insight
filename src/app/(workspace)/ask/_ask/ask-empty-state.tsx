@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Icon, type IconName } from "@/components/icon";
-import { MAX_ATTACHED_IMAGES } from "@/components/shared/ai/image";
-import { cn } from "@/lib/utils";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { MAX_ATTACHED_IMAGES } from "@/features/ai/client/image";
+import { cn } from "@/components/ui/class-names";
 
 /**
  * The first screen of each /ask mode — the one place a mode explains itself

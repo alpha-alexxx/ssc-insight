@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fillFromAttempt, matchAttemptForTask, namesMatch } from "../src/lib/plan/attempt-match";
-import type { Attempt } from "../src/lib/domain";
+import {
+  fillFromAttempt,
+  matchAttemptForTask,
+  namesMatch,
+} from "../src/features/study-plan/attempt-match";
+import type { Attempt } from "../src/features/attempts/domain";
 
 function attempt(overrides: Partial<Attempt> & { name: string }): Attempt {
   return {

@@ -1,20 +1,19 @@
-import { attemptSchemaFor } from "@/lib/domain";
-import { readBody, RequestError } from "@/lib/api";
-import { createAttempt } from "@/lib/repository";
-import { loadExamContext, requirePattern } from "@/lib/exam-settings";
+import { readBody, RequestError } from "@/platform/http/server-http";
+import { createAttempt } from "@/features/attempts/server";
+import { loadExamContext } from "@/platform/exam-settings";
 import {
   attemptFiltersFrom,
   loadAttemptList,
   loadAttemptPage,
   parseAttemptListQuery,
-} from "@/lib/services/attempts";
-import { defineRoute } from "@/lib/route-handler";
-import { audit } from "@/lib/audit";
+} from "@/features/attempts/server/read-attempts";
+import { defineRoute } from "@/platform/route-handler";
+import { audit } from "@/platform/audit";
 
 export const runtime = "nodejs";
 
 /**
- * The reads live in src/lib/services/attempts.ts so this handler and the
+ * The reads live in src/platform/services/attempts.ts so this handler and the
  * /history, /compare, /calendar, /dashboard and /plan pages share one
  * implementation — scope, ownership and the trash filter cannot diverge.
  */
@@ -57,25 +56,15 @@ export const POST = defineRoute(
   },
   async ({ request, user, startedAt }) => {
     const body = await readBody(request);
-    // Resolve the claimed exam/tier to its concrete pattern first, then
-    // validate the body against that pattern (counts, marking, sections).
-    const claim = body as { examId?: unknown; tierId?: unknown };
-    const ctx = await loadExamContext(user.id);
-    const { resolved, shape } = requirePattern(
-      ctx,
-      typeof claim.examId === "string" ? claim.examId : undefined,
-      typeof claim.tierId === "string" ? claim.tierId : undefined,
-    );
-    const input = attemptSchemaFor(shape).parse(body);
-    const attempt = await createAttempt(user.id, input, shape);
+    const attempt = await createAttempt(user.id, body);
     audit("mock.create", user.id, {
       sid: attempt.id,
       ms: Date.now() - startedAt,
       meta: {
         type: attempt.type,
         platform: attempt.platform,
-        exam: resolved.examId,
-        tier: resolved.tier.id,
+        exam: attempt.examId,
+        tier: attempt.tierId,
       },
     });
     return { data: attempt, status: 201 };

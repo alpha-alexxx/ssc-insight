@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { validateDropzoneFiles } from "../src/components/hyperblur/dropzone";
+import { validateDropzoneFiles } from "../src/components/ui/dropzone";
 
 function file(name: string, size: number, type: string, lastModified: number) {
   return new File([new Uint8Array(size)], name, { type, lastModified });

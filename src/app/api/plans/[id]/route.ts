@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { readBody } from "@/lib/api";
-import { planUpdateInput } from "@/lib/plans/schema";
-import { ownedPlan, softDeletePlan, updatePlan } from "@/lib/plans/store";
-import { defineRoute } from "@/lib/route-handler";
+import { readBody } from "@/platform/http/server-http";
+import { planUpdateInput } from "@/features/plans/contracts";
+import { ownedPlan, softDeletePlan, updatePlan } from "@/features/plans/server/prisma-plan-store";
+import { defineRoute } from "@/platform/route-handler";
 
 export const runtime = "nodejs";
 

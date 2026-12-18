@@ -1,15 +1,15 @@
 import { z } from "zod";
-import { ok, readBody, RequestError } from "@/lib/api";
-import { defineRoute } from "@/lib/route-handler";
-import { sanitiseFileName } from "@/lib/storage/keys-core";
+import { ok, readBody, RequestError } from "@/platform/http/server-http";
+import { defineRoute } from "@/platform/route-handler";
+import { sanitiseFileName } from "@/features/storage/keys-core";
 import {
   getOwnedFile,
   getOwnedFolder,
   moveFiles,
   renameFile,
   softDeleteFiles,
-} from "@/lib/storage/store";
-import { toFileView } from "@/lib/storage/view";
+} from "@/features/storage/server";
+import { toFileView } from "@/features/storage/server";
 
 export const runtime = "nodejs";
 

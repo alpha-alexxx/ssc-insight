@@ -7,9 +7,9 @@ import { runInNewContext } from "node:vm";
 import { ModuleKind, ScriptTarget, transpileModule } from "typescript";
 import { z } from "zod";
 
-import { RequestError } from "../src/lib/api";
-import { StorageError } from "../src/lib/storage/errors";
-import { canonicalCasePath, classifyPath } from "../src/lib/middleware-utils";
+import { RequestError } from "../src/platform/http/server-http";
+import { StorageError } from "../src/features/storage/errors";
+import { canonicalCasePath, classifyPath } from "../src/platform/middleware-utils";
 import {
   CONFIRM_PHRASE,
   canonicalJson,
@@ -19,9 +19,9 @@ import {
   payloadHash,
   signConfirmation,
   verifyConfirmation,
-} from "../src/lib/mcp/confirm-core";
-import { gateWrite } from "../src/lib/mcp/gate";
-import { toToolError } from "../src/lib/mcp/result";
+} from "../src/features/mcp/confirm-core";
+import { gateWrite } from "../src/features/mcp/gate";
+import { toToolError } from "../src/features/mcp/result";
 import {
   MAX_ACTIVE_MCP_TOKENS,
   bearerToken,
@@ -29,8 +29,8 @@ import {
   isMcpTokenShaped,
   mintMcpToken,
   secretsMatch,
-} from "../src/lib/mcp/token-core";
-import type { ToolContext } from "../src/lib/mcp/types";
+} from "../src/features/mcp/token-core";
+import type { ToolContext } from "../src/features/mcp/contracts";
 
 /**
  * MCP surface contract.
@@ -344,7 +344,7 @@ async function renderWithFakeMcpServer(toolResult: Record<string, unknown>) {
     }
   }
 
-  const source = READ("src/lib/mcp/server.ts");
+  const source = READ("src/features/mcp/server.ts");
   const compiled = transpileModule(source, {
     compilerOptions: {
       module: ModuleKind.CommonJS,
@@ -356,7 +356,7 @@ async function renderWithFakeMcpServer(toolResult: Record<string, unknown>) {
     if (specifier === "server-only") return {};
     if (specifier === "@modelcontextprotocol/sdk/server/mcp.js")
       return { McpServer: FakeMcpServer };
-    if (specifier === "./registry")
+    if (specifier === "@/features/mcp/registry")
       return {
         MCP_TOOLS: [
           {
@@ -368,9 +368,9 @@ async function renderWithFakeMcpServer(toolResult: Record<string, unknown>) {
           },
         ],
       };
-    if (specifier === "./run") return { runTool: async () => toolResult };
+    if (specifier === "@/features/mcp/run") return { runTool: async () => toolResult };
     // The real constant, so the rendered instructions are the shipped ones.
-    if (specifier === "./phrase") return { CONFIRM_PHRASE, matchesConfirmPhrase };
+    if (specifier === "@/features/mcp/phrase") return { CONFIRM_PHRASE, matchesConfirmPhrase };
     throw new Error(`Unexpected server.ts dependency: ${specifier}`);
   };
 
@@ -450,7 +450,7 @@ const TOOL_MODULES = [
   "schedules",
   "settings",
   "tasks",
-].map((name) => `src/lib/mcp/tools/${name}.ts`);
+].map((name) => `src/features/mcp/tools/${name}.ts`);
 
 const EXPECTED_READ_TOOLS = [
   "get_overview",
@@ -489,11 +489,11 @@ test("the tool catalogue is exactly the documented surface", () => {
     .map((match) => match[1]);
   assert.deepEqual(names.sort(), [...EXPECTED_READ_TOOLS, ...EXPECTED_WRITE_TOOLS].sort());
 
-  const index = READ("src/lib/mcp/tools/index.ts");
+  const index = READ("src/features/mcp/tools/tool-catalog.ts");
   for (const name of [...EXPECTED_READ_TOOLS, ...EXPECTED_WRITE_TOOLS])
     assert.ok(
       index.includes(name.replace(/_([a-z])/g, (_, char: string) => char.toUpperCase())),
-      `${name} is not exported through tools/index.ts`,
+      `${name} is not exported through tools/tool-catalog.ts`,
     );
 });
 
@@ -583,13 +583,13 @@ test("the phrase is defined once and every surface derives from it", () => {
     .filter((file) => readFileSync(file, "utf8").includes(CONFIRM_PHRASE))
     .map((file) => file.slice(process.cwd().length + 1).replace(/\\/gu, "/"))
     .sort();
-  assert.deepEqual(carriers, ["src/lib/mcp/phrase.ts"]);
+  assert.deepEqual(carriers, ["src/features/mcp/phrase.ts"]);
 
   // And the surfaces that quote it must interpolate the constant, not omit it.
   for (const file of [
-    "src/lib/mcp/gate.ts",
-    "src/lib/mcp/input.ts",
-    "src/lib/mcp/server.ts",
+    "src/features/mcp/gate.ts",
+    "src/features/mcp/input.ts",
+    "src/features/mcp/server.ts",
     "src/app/(workspace)/settings/_settings/connections-panel.tsx",
   ]) {
     assert.ok(READ(file).includes("CONFIRM_PHRASE"), `${file} must use the constant`);

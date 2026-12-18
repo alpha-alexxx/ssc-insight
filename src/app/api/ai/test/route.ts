@@ -1,13 +1,13 @@
-import { defineRoute } from "@/lib/route-handler";
-import { readBody, RequestError } from "@/lib/api";
-import { resolveAiConfig } from "@/lib/ai/resolve";
-import { createAiProvider } from "@/lib/ai/provider";
-import { AiError } from "@/lib/ai/errors";
-import { SsrfError } from "@/lib/ai/ssrf-core";
-import { aiCredentialSchema } from "@/lib/ai/connection-input";
-import { resolveDraftConnection } from "@/lib/ai/draft-connection";
-import type { AiConfigSource } from "@/lib/ai/resolve-core";
-import type { AiConfig } from "@/lib/ai/config-core";
+import { defineRoute } from "@/platform/route-handler";
+import { readBody, RequestError } from "@/platform/http/server-http";
+import { resolveAiConfig } from "@/features/ai/resolve";
+import { createAiProvider } from "@/features/ai/provider";
+import { AiError } from "@/features/ai/errors";
+import { SsrfError } from "@/features/ai/ssrf-core";
+import { aiCredentialSchema } from "@/features/ai/connection-input";
+import { resolveDraftConnection } from "@/features/ai/draft-connection";
+import type { AiConfigSource } from "@/features/ai/resolve-core";
+import type { AiConfig } from "@/features/ai/config-core";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;

@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { AuthErrorAnnouncer } from "@/components/auth/auth-error-announcer";
-import { SignInForm } from "@/components/auth/sign-in-form";
-import { requireUser } from "@/lib/auth/require-user";
+import { AuthErrorAnnouncer } from "@/features/auth/client/auth-error-announcer";
+import { SignInForm } from "@/features/auth/client/sign-in-form";
+import { requireUser } from "@/features/auth/require-user";
 
 export const dynamic = "force-dynamic";
 

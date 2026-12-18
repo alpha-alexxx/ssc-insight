@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { cn } from "@/lib/utils";
-import { Icon } from "@/components/icon";
-import { Button } from "@/components/button";
+import { cn } from "@/components/ui/class-names";
+import { Icon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -12,9 +12,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/dialog";
-import { LiquidTabs } from "@/components/liquid-tabs";
-import { SettingsGuardProvider, useSettingsGuard } from "@/components/shared/settings-guard";
+} from "@/components/ui/dialog";
+import { LiquidTabs } from "@/components/ui/liquid-tabs";
+import { SettingsGuardProvider, useSettingsGuard } from "@/features/settings/client/settings-guard";
 import { pageEnter, saveBarSpring, tabSwap } from "./_lib/motion-presets";
 import {
   SECTION_GROUPS,
@@ -30,8 +30,8 @@ import { DataPanel } from "./data-panel";
 import { AboutPanel } from "./about-panel";
 import { SecurityPanel } from "./security-panel";
 import { ConnectionsPanel } from "./connections-panel";
-import { AppearancePanel } from "@/components/appearance-panel";
-import { AiSettingsForm } from "@/components/ai-settings-form";
+import { AppearancePanel } from "@/features/settings/client/appearance-panel";
+import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
 
 /* ------------------------------------------------------------------ */
 /*  Section registry                                                  */

@@ -1,9 +1,5 @@
-import { Skeleton } from "@/components/skeleton";
-import {
-  RouteSkeleton,
-  SkeletonHeader,
-  SkeletonFilterRow,
-} from "@/components/shared/route-skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
+import { RouteSkeleton, SkeletonHeader, SkeletonFilterRow } from "@/components/ui/route-skeleton";
 
 /** KPI band and findings lead, followed by the full-width trend evidence. */
 export default function PerformanceLoading() {

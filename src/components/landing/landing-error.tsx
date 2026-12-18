@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { toast } from "@/components/toast-stack";
+import { toast } from "@/components/ui/toast-stack";
 
 /**
  * Failure copy for the `?error=` codes the landing can receive. Unknown values

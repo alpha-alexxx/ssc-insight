@@ -1,10 +1,10 @@
-import type { IconName } from "@/components/icon";
-import { SUBJECTS } from "@/lib/domain";
-import type { CalendarViewMode } from "@/lib/calendar-url";
-import type { PlanTaskType } from "@/lib/plan/schema";
-import type { CalendarLayer } from "@/lib/plan/calendar-entries";
-import { isMockType } from "@/lib/plan/view-model";
-import { planKindHue, type PlanItemView, type PlanKind } from "@/lib/plans/model";
+import type { IconName } from "@/components/ui/icon";
+import { SUBJECTS } from "@/features/attempts/domain";
+import type { CalendarViewMode } from "@/platform/calendar-url";
+import type { PlanTaskType } from "@/features/study-plan/schema";
+import type { CalendarLayer } from "@/features/study-plan/calendar-entries";
+import { isMockType } from "@/features/study-plan/view-model";
+import { planKindHue, type PlanItemView, type PlanKind } from "@/features/plans/domain";
 
 /**
  * Calendar presentation helpers. Pure class/data functions with no JSX, so the

@@ -1,11 +1,11 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { getQueryClient } from "@/lib/query-client";
-import { prefetchInto, safely } from "@/lib/rsc/prefetch";
-import { requireUser } from "@/lib/auth/require-user";
-import { loadScopedAttemptsOrNull } from "@/lib/services/attempts";
-import { loadExamContext } from "@/lib/exam-settings";
-import { getAttempt } from "@/lib/repository";
-import { attemptDetailQueryOptions, attemptKeys } from "@/lib/queries/attempts";
+import { getQueryClient } from "@/platform/query-client";
+import { prefetchInto, safely } from "@/platform/rsc/prefetch";
+import { requireUser } from "@/features/auth/require-user";
+import { loadScopedAttemptsOrNull } from "@/features/attempts/server/read-attempts";
+import { loadExamContext } from "@/platform/exam-settings";
+import { getAttempt } from "@/features/attempts/server/attempt-repository";
+import { attemptDetailQueryOptions, attemptKeys } from "@/features/attempts/queries";
 import { AddRoute } from "./_add/add-route";
 
 export const dynamic = "force-dynamic";

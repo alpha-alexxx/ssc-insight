@@ -1,27 +1,27 @@
 import { z } from "zod";
-import { apiError, readBody } from "@/lib/api";
-import { aiNotConfigured, AiError, aiProviderError } from "@/lib/ai/errors";
-import { parseExtraction } from "@/lib/ai/extraction";
-import { MAX_EXTRACT_CHARS, extractionMessages, sanitizeReport } from "@/lib/ai/prompts";
-import { reservationTokens, chargedForAiFailure } from "@/lib/ai/quota";
+import { apiError, readBody } from "@/platform/http/server-http";
+import { aiNotConfigured, AiError, aiProviderError } from "@/features/ai/errors";
+import { parseExtraction } from "@/features/ai/extraction";
+import { MAX_EXTRACT_CHARS, extractionMessages, sanitizeReport } from "@/features/ai/prompts";
+import { reservationTokens, chargedForAiFailure } from "@/features/ai/quota";
 import {
   TOOL_AI_DEADLINE_MS,
   classifyDeadlineError,
   combinedSignal,
-} from "@/lib/ai/route-deadline";
-import { NDJSON_HEADERS, encodeToolNdjson, type AiToolEvent } from "@/lib/ai/ndjson";
-import { createAiProvider, messageText } from "@/lib/ai/provider";
-import { resolveAiConfig } from "@/lib/ai/resolve";
-import { outputReserveForSource } from "@/lib/ai/resolve-core";
-import { aiLimits } from "@/lib/ai/server";
-import { loadExamContext, requirePattern } from "@/lib/exam-settings";
-import { reserveAiUsage, settleSafely } from "@/lib/ai/usage";
-import { requireUser } from "@/lib/auth/require-user";
-import { consumeRateLimit, requestIdentity } from "@/lib/rate-limit";
-import { aiRateLimited } from "@/lib/ai/errors";
-import { captureServerError } from "@/lib/error-capture";
-import type { AccountUser } from "@/lib/auth/session-policy";
-import { MAX_CLOUD_IMAGES, resolveImageIds } from "@/lib/storage/vision";
+} from "@/features/ai/route-deadline";
+import { NDJSON_HEADERS, encodeToolNdjson, type AiToolEvent } from "@/features/ai/ndjson";
+import { createAiProvider, messageText } from "@/features/ai/provider";
+import { resolveAiConfig } from "@/features/ai/resolve";
+import { outputReserveForSource } from "@/features/ai/resolve-core";
+import { aiLimits } from "@/features/ai/server";
+import { loadExamContext, requirePattern } from "@/platform/exam-settings";
+import { reserveAiUsage, settleSafely } from "@/features/ai/usage";
+import { requireUser } from "@/features/auth/require-user";
+import { consumeRateLimit, requestIdentity } from "@/platform/rate-limit";
+import { aiRateLimited } from "@/features/ai/errors";
+import { captureServerError } from "@/platform/error-capture";
+import type { AccountUser } from "@/features/auth/session-policy";
+import { MAX_CLOUD_IMAGES, resolveImageIds } from "@/features/storage/server";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;

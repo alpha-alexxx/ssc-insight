@@ -9,7 +9,8 @@ export default defineConfig([
   // A new query written directly here would silently resurrect deleted mocks
   // in charts, search, or the AI context. `search.ts` is a reviewed exception:
   // its keyset pagination cannot go through the list builders, and it applies
-  // the filter itself.
+  // the filter itself. The attempt write adapter is also reviewed: owner,
+  // liveness, and record id participate in each same-statement write predicate.
   {
     files: ["src/**/*.{ts,tsx}"],
     rules: {
@@ -18,7 +19,7 @@ export default defineConfig([
         {
           selector: "MemberExpression[property.name='mockAttempt']",
           message:
-            "Query mock attempts through src/lib/repository.ts so the trash filter (deletedAt: null) is applied.",
+            "Keep mock-attempt access inside its reviewed attempt/backup/recovery repositories so owner and deletedAt predicates cannot drift.",
         },
       ],
       // Console debug output never ships: production bundles strip
@@ -28,7 +29,13 @@ export default defineConfig([
     },
   },
   {
-    files: ["src/lib/repository.ts", "src/lib/trash.ts", "src/lib/search.ts"],
+    files: [
+      "src/features/attempts/server/attempt-repository.ts",
+      "src/features/backup/server/backup-repository.ts",
+      "src/features/recovery/trash-service.ts",
+      "src/features/attempts/server/prisma-store.ts",
+      "src/platform/search.ts",
+    ],
     rules: { "no-restricted-syntax": "off" },
   },
   globalIgnores([

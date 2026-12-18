@@ -1,10 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
-import { defineRoute } from "@/lib/route-handler";
-import { RequestError } from "@/lib/api";
-import { audit } from "@/lib/audit";
-import { purgeExpiredTrash, type CleanupResult } from "@/lib/trash";
-import { envTrimmed } from "@/lib/env-core";
-import { serverEnv } from "@/lib/env";
+import { defineRoute } from "@/platform/route-handler";
+import { RequestError } from "@/platform/http/server-http";
+import { audit } from "@/platform/audit";
+import { purgeExpiredTrash, type CleanupResult } from "@/features/recovery/trash-service";
+import { envTrimmed } from "@/platform/env-core";
+import { serverEnv } from "@/platform/env";
 
 export const runtime = "nodejs";
 /** The loop below is bounded by this, not by the batch count. */

@@ -8,9 +8,9 @@ See [backup and recovery](backup-and-recovery.md) for explicit export/import cho
 ## Current model and sources
 
 - `/journal` is a Server Component workspace route with safe prefetch. Private UI lives in `journal/_journal/`.
-- `src/lib/journal/service.ts` is the owner-scoped service layer.
-- `src/lib/journal/core.ts` owns client-safe schemas, check-ins and trend calculations. `dates.ts` and `location.ts` handle calendar arithmetic and view links.
-- `src/lib/queries/journal.ts` owns query keys and options. Content stays in memory, with immediate unused-cache collection.
+- `src/features/journal/service.ts` is the owner-scoped service layer.
+- `src/features/journal/core.ts` owns client-safe schemas, check-ins and trend calculations. `dates.ts` and `location.ts` handle calendar arithmetic and view links.
+- `src/features/journal/queries.ts` owns query keys and options. Content stays in memory, with immediate unused-cache collection.
 - `JournalEntry` is unique on owner, collection, and IST date, not owner/date alone.
 - Collections group entries. A daily check-in is shared across collections for that date.
 - Letters have independent identities. Do not restore the old one-letter-per-entry/day restriction.
@@ -86,7 +86,7 @@ Do not expose a future letter because a backup field or client flag claims it is
 
 ## Save queue and navigation
 
-`src/lib/journal/save-queue.ts` exports `JournalSaveQueue`.
+`src/features/journal/save-queue.ts` exports `JournalSaveQueue`.
 Serialize writes and keep edits made while an earlier request is pending.
 Use optimistic versions; a conflict stops the queue rather than overwrite another tab's work.
 A failed save retains the latest draft in memory and reports the true state.
@@ -114,7 +114,7 @@ The page prefetches collections plus the active view using the same query keys a
 Notebook Studio uses the workspace sidebar, Hairline controls, semantic tokens and fonts. [Design coverage](design/coverage.md) records the review scope.
 
 - Keep the document editor mounted across tab changes. Do not duplicate or unmount it for an animation.
-- The route-local `_journal/new/writing.tsx` dynamically imports OverType and owns one editor instance for the active document identity.
+- The route-local `_journal/journal-editor.tsx` dynamically imports OverType and owns one editor instance for the active document identity.
 - Destroy that instance when its document changes or the adapter unmounts.
 - Persist only Markdown source through the save queue, not rendered HTML.
 - Disable uploads, remote media, editor persistence, and custom processors.
@@ -123,6 +123,10 @@ Notebook Studio uses the workspace sidebar, Hairline controls, semantic tokens a
 - The toolbar supports bold, italic, headings, lists, quotes, and explicit source mode.
 - Keep unsealed letter drafts in the mounted workspace when the dialog closes or the selected day changes.
 - Native mood choices use one radio group and an explicit clear action.
+- Daily check-in opens beside the writing page on larger screens and as a bottom sheet on phones. Every field is optional. Rating uses whole steps from 0–10, sleep uses half-hour steps, and energy has an explicit unset choice. The sheet reports the check-in queue's own save state and preserves the existing conflict flow.
+- Entry tags use a staged chip editor. Starter suggestions are Study, Reflection, Wins, Challenges and Rest. They are fixed client vocabulary and do not read other entries. Applying tags updates the page draft through the normal save queue, while closing the editor discards its staged changes.
+- Templates show their exact Markdown before insertion. Applying one preserves existing prose, adds only the required line breaks, records one undo step, and focuses the first blank answer.
+- A suggested prompt is offered on Today. Choosing it attaches the prompt and opens its answer inline. Once an answer exists, the prompt stays attached. Rotation only changes an unanswered suggestion and does not call an AI provider with Journal content.
 - Insights uses real saved data, a fixed 0–10 rating scale, gaps for missing values, and categorical mood counts.
 - The spiral binding and page rules remain decorative. The paper uses the editor line height and compact binding on phones.
 

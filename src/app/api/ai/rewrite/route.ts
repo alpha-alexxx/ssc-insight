@@ -1,20 +1,20 @@
 import { z } from "zod";
-import { readBody, ok } from "@/lib/api";
-import { defineRoute } from "@/lib/route-handler";
-import { resolveAiConfig } from "@/lib/ai/resolve";
-import { outputReserveForSource } from "@/lib/ai/resolve-core";
-import { createAiProvider } from "@/lib/ai/provider";
-import { aiNotConfigured, AiError, aiProviderError } from "@/lib/ai/errors";
-import { aiLimits } from "@/lib/ai/server";
-import { chargedForAiFailure, reservationTokens } from "@/lib/ai/quota";
+import { readBody, ok } from "@/platform/http/server-http";
+import { defineRoute } from "@/platform/route-handler";
+import { resolveAiConfig } from "@/features/ai/resolve";
+import { outputReserveForSource } from "@/features/ai/resolve-core";
+import { createAiProvider } from "@/features/ai/provider";
+import { aiNotConfigured, AiError, aiProviderError } from "@/features/ai/errors";
+import { aiLimits } from "@/features/ai/server";
+import { chargedForAiFailure, reservationTokens } from "@/features/ai/quota";
 import {
   ROUTE_AI_DEADLINE_MS,
   classifyDeadlineError,
   combinedSignal,
-} from "@/lib/ai/route-deadline";
-import { reserveAiUsage, settleSafely } from "@/lib/ai/usage";
-import { stripUnsafeChars } from "@/lib/ai/sanitize-core";
-import { rewriteMessages } from "@/lib/ai/prompts";
+} from "@/features/ai/route-deadline";
+import { reserveAiUsage, settleSafely } from "@/features/ai/usage";
+import { stripUnsafeChars } from "@/features/ai/sanitize-core";
+import { rewriteMessages } from "@/features/ai/prompts";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;

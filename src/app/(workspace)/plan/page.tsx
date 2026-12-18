@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth/require-user";
-import { istTodayIso } from "@/lib/plan/view-model";
+import { requireUser } from "@/features/auth/require-user";
+import { istTodayIso } from "@/features/study-plan/view-model";
 
 export const dynamic = "force-dynamic";
 

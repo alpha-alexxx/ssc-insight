@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Button } from "@/components/button";
-import { DatePicker } from "@/components/date-picker";
+import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Dialog,
   DialogBody,
@@ -11,19 +11,19 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/dialog";
-import { Input } from "@/components/input";
-import { Select } from "@/components/select";
-import { subjectIds, SUBJECTS, type SubjectId } from "@/lib/domain";
-import { timeOfDayShort } from "@/lib/format";
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { subjectIds, SUBJECTS, type SubjectId } from "@/features/attempts/domain";
+import { timeOfDayShort } from "@/platform/format";
 import {
   PLAN_KINDS,
   PLAN_KIND_META,
   PLAN_LIMITS,
   type PlanKind,
   type PlanView,
-} from "@/lib/plans/model";
-import type { PlanCreateRequest, PlanItemCreateInput } from "@/lib/queries/plans";
+} from "@/features/plans/domain";
+import type { PlanCreateRequest, PlanItemCreateInput } from "@/features/plans/queries";
 
 /**
  * Start a schedule by hand: a name and its first row.

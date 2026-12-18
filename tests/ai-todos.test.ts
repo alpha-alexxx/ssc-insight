@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseTodoProposals, todoDraftMessages, todoDraftRequestSchema } from "../src/lib/ai/todos";
-import { MAX_TODO_PROMPT_CHARS } from "../src/lib/ai/client-types";
+import {
+  parseTodoProposals,
+  todoDraftMessages,
+  todoDraftRequestSchema,
+} from "../src/features/ai/todos";
+import { MAX_TODO_PROMPT_CHARS } from "../src/features/ai/client-types";
 const create = {
   type: "create",
   data: { title: "Revise algebra", dueDate: "2026-10-28" },

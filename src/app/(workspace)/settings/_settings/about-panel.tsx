@@ -1,10 +1,10 @@
 "use client";
 
 import { PanelCard } from "./_lib/panel";
-import { Avatar } from "@/components/avatar";
-import { Badge } from "@/components/badge";
-import { useExamScope } from "@/components/exam-context";
-import { CATALOG_VERSION } from "@/lib/exams";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { useExamScope } from "@/features/exams/client/use-exam-scope";
+import { CATALOG_VERSION } from "@/platform/exams";
 
 /**
  * About & account — describes the workspace from the ACTIVE catalog entry

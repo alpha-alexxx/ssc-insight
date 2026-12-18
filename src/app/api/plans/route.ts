@@ -1,7 +1,7 @@
-import { readBody } from "@/lib/api";
-import { planCreateInput } from "@/lib/plans/schema";
-import { createPlan, listPlans } from "@/lib/plans/store";
-import { defineRoute } from "@/lib/route-handler";
+import { readBody } from "@/platform/http/server-http";
+import { planCreateInput } from "@/features/plans/contracts";
+import { createPlan, listPlans } from "@/features/plans/server/prisma-plan-store";
+import { defineRoute } from "@/platform/route-handler";
 
 export const runtime = "nodejs";
 

@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  applyMockSetup,
-  type MockReviewSetup,
-} from "../src/components/shared/ai/mock-review-setup";
-import type { ExtractionDraft } from "../src/lib/ai/extraction";
+import { applyMockSetup, type MockReviewSetup } from "../src/features/ai/client/mock-review-setup";
+import type { ExtractionDraft } from "../src/features/ai/extraction";
 
 const setup: MockReviewSetup = {
   name: "Saved form name",

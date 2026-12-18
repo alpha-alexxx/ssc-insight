@@ -1,7 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { analyze } from "../src/lib/analytics";
-import { attemptSchemaFor, totals, type Attempt, type SubjectResult } from "../src/lib/domain";
+import { analyze } from "../src/platform/analytics";
+import {
+  attemptSchemaFor,
+  totals,
+  type Attempt,
+  type SubjectResult,
+} from "../src/features/attempts/domain";
 import { MARKING, T2 } from "./fixtures/exam";
 
 /**

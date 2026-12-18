@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { verifiedUser, SessionError } from "../src/lib/auth/session-policy";
-import { apiError, ok } from "../src/lib/api";
-import { attemptSchemaFor } from "../src/lib/domain";
+import { verifiedUser, SessionError } from "../src/features/auth/session-policy";
+import { apiError, ok } from "../src/platform/http/server-http";
+import { attemptSchemaFor } from "../src/features/attempts/domain";
 import { T2 } from "./fixtures/exam";
 
 const attemptSchema = attemptSchemaFor(T2);

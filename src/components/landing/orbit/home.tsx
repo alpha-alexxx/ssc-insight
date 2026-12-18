@@ -4,7 +4,7 @@ import { useRef, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
 import { MotionConfig, useInView } from "motion/react";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import type { LandingPlanData } from "../plan-facts";
 import { OrbitLanding } from "./landing";
 import "@fontsource/anton/latin-400.css";

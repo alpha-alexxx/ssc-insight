@@ -6,14 +6,14 @@ import "@fontsource/poppins/500.css";
 import "@fontsource/poppins/600.css";
 import "@fontsource/poppins/700.css";
 import "./globals.css";
-import { ThemeProvider } from "@/components/theme-provider";
-import { ThemeStyleProvider } from "@/components/theme-style-provider";
-import { THEME_PREFS_SCRIPT } from "@/lib/theme-style";
-import { Toaster } from "@/components/toast-stack";
-import { ErrorBoundary } from "@/components/error-boundary";
+import { ThemeProvider } from "@/components/ui/theme-provider";
+import { ThemeStyleProvider } from "@/components/ui/theme-style-provider";
+import { THEME_PREFS_SCRIPT } from "@/platform/theme-style";
+import { Toaster } from "@/components/ui/toast-stack";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { siteOrigin } from "@/lib/site-metadata";
+import { siteOrigin } from "@/platform/site-metadata";
 
 export const metadata: Metadata = {
   metadataBase: siteOrigin(),

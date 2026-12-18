@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { TRASH_KINDS } from "@/lib/trash-core";
-import { getTrashDetail } from "@/lib/trash";
-import { defineRoute } from "@/lib/route-handler";
+import { TRASH_KINDS } from "@/features/recovery/retention";
+import { getTrashDetail } from "@/features/recovery/trash-service";
+import { defineRoute } from "@/platform/route-handler";
 
 const kindSchema = z.enum(TRASH_KINDS);
 const idSchema = z.uuid();

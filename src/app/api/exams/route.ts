@@ -1,18 +1,23 @@
 import { z } from "zod";
-import { readBody, RequestError } from "@/lib/api";
+import { readBody, RequestError } from "@/platform/http/server-http";
 import {
   invalidateSettings,
   loadExamContext,
   saveTrackerSettings,
   tierKeyResolves,
-} from "@/lib/exam-settings";
-import { BUILT_IN_EXAMS, CUSTOM_FIRST_TIER_ID, parseTierKey, patternMaxScore } from "@/lib/exams";
-import { resolveWorkspaceTargets } from "@/lib/target-settings";
-import { markingSchema } from "@/lib/domain";
-import { database } from "@/lib/db";
+} from "@/platform/exam-settings";
+import {
+  BUILT_IN_EXAMS,
+  CUSTOM_FIRST_TIER_ID,
+  parseTierKey,
+  patternMaxScore,
+} from "@/platform/exams";
+import { resolveWorkspaceTargets } from "@/platform/target-settings";
+import { markingSchema } from "@/features/attempts/domain";
+import { database } from "@/platform/db";
 import type { Prisma } from "@/generated/prisma/client";
-import { defineRoute } from "@/lib/route-handler";
-import { audit } from "@/lib/audit";
+import { defineRoute } from "@/platform/route-handler";
+import { audit } from "@/platform/audit";
 
 export const runtime = "nodejs";
 

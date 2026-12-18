@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/ui/class-names";
 
 /**
  * Work-list filter — adapted from the Hyperblur `micro-rubber-segment`

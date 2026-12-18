@@ -1,51 +1,51 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apiError } from "../src/lib/api";
-import { AiError, aiAborted, aiProviderRateLimit, aiTimeout } from "../src/lib/ai/errors";
-import { readAiConfig, type AiConfig } from "../src/lib/ai/config-core";
+import { apiError } from "../src/platform/http/server-http";
+import { AiError, aiAborted, aiProviderRateLimit, aiTimeout } from "../src/features/ai/errors";
+import { readAiConfig, type AiConfig } from "../src/features/ai/config-core";
 import {
   CONTEXT_TOKEN_ESTIMATE,
   chargedOnFailure,
   planReservation,
   reservationTokens,
-} from "../src/lib/ai/quota";
+} from "../src/features/ai/quota";
 import {
   dayKey,
   estimateTokens,
   nextIstMidnight,
   secondsUntilIstMidnight,
-} from "../src/lib/ai/tokens";
-import { buildAiContext } from "../src/lib/ai/context";
+} from "../src/features/ai/tokens";
+import { buildAiContext } from "../src/features/ai/context";
 import {
   extractionToAttempt,
   normaliseExtraction,
   parseExtraction,
   type ExtractionDraft,
-} from "../src/lib/ai/extraction";
+} from "../src/features/ai/extraction";
 import {
   coachInsightSchema,
   coerceCoachInsight,
   extractJsonText,
   parseModelJson,
-} from "../src/lib/ai/schemas";
-import { createAiProvider } from "../src/lib/ai/provider";
-import { chatMessages, extractionMessages, sanitizeReport } from "../src/lib/ai/prompts";
+} from "../src/features/ai/schemas";
+import { createAiProvider } from "../src/features/ai/provider";
+import { chatMessages, extractionMessages, sanitizeReport } from "../src/features/ai/prompts";
 import {
   NdjsonDecoder,
   encodeNdjson,
   encodeToolNdjson,
   parseChatEvent,
   parseToolEvent,
-} from "../src/lib/ai/ndjson";
-import { parseRetryAfterSeconds, retryAfterFromHeaders } from "../src/lib/retry-after";
+} from "../src/features/ai/ndjson";
+import { parseRetryAfterSeconds, retryAfterFromHeaders } from "../src/platform/retry-after";
 import {
   PLAN_IMPORT_AI_DEADLINE_MS,
   ROUTE_AI_DEADLINE_MS,
   TOOL_AI_DEADLINE_MS,
   classifyDeadlineError,
   combinedSignal,
-} from "../src/lib/ai/route-deadline";
-import type { AnalyticsAttempt, SubjectResult } from "../src/lib/domain";
+} from "../src/features/ai/route-deadline";
+import type { AnalyticsAttempt, SubjectResult } from "../src/features/attempts/domain";
 import { aiExtractionFixtures } from "./fixtures/ai-extraction";
 import { T2 } from "./fixtures/exam";
 

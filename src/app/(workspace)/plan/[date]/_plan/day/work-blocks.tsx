@@ -1,17 +1,17 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { Button } from "@/components/button";
-import { Icon, PlainIcon } from "@/components/icon";
+import { Button } from "@/components/ui/button";
+import { Icon, PlainIcon } from "@/components/ui/icon";
 import {
   CategoryChip,
   ResultLine,
   STATUS_META,
   statusOf,
-} from "@/components/shared/plan/plan-shared";
-import { taskIcon, taskTile } from "@/components/shared/plan/plan-task-row";
-import { TaskStatusButton } from "@/components/shared/tasks/task-status-button";
-import type { TaskStatus } from "@/components/shared/tasks/types";
+} from "@/features/study-plan/client/plan-shared";
+import { taskIcon, taskTile } from "@/features/study-plan/client/plan-task-row";
+import { TaskStatusButton } from "@/features/tasks/client/task-status-button";
+import type { TaskStatus } from "@/features/tasks/client/types";
 import { WorkTree, type WorkNode } from "./work-tree";
 import { FilterSegment } from "./filter-segment";
 import { StatusMark } from "./status-mark";
@@ -22,8 +22,8 @@ import {
   type DayTodo,
   type DayWorkStats,
   type PlanTaskView,
-} from "@/lib/plan/view-model";
-import { cn } from "@/lib/utils";
+} from "@/features/study-plan/view-model";
+import { cn } from "@/components/ui/class-names";
 
 /**
  * The two record kinds this page serves, built into one tree grammar.

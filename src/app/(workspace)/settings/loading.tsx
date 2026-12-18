@@ -1,5 +1,5 @@
-import { Skeleton } from "@/components/skeleton";
-import { RouteSkeleton } from "@/components/shared/route-skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
+import { RouteSkeleton } from "@/components/ui/route-skeleton";
 
 /** Loading skeleton for settings — mirrors the route's real geometry. */
 export default function SettingsLoading() {

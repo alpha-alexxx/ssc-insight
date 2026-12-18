@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
-import { PlainIcon } from "@/components/icon";
-import { cn } from "@/lib/utils";
+import { PlainIcon } from "@/components/ui/icon";
+import { cn } from "@/components/ui/class-names";
 
 /**
  * Swipe-to-act row — adapted from the Hyperblur `micro-swipe-row` registry

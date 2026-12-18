@@ -1,15 +1,15 @@
 import { z } from "zod";
-import { ok, readBody } from "@/lib/api";
-import { defineRoute } from "@/lib/route-handler";
-import { deleteObject, headObjectSize } from "@/lib/storage/client";
-import { storageConfig } from "@/lib/storage/config";
-import { StorageError } from "@/lib/storage/errors";
-import { completePresignIntent } from "@/lib/storage/intents";
-import { deleteAfterFor } from "@/lib/storage/lifecycle-core";
-import { completeDecision } from "@/lib/storage/presign-core";
-import { kindForMime, objectKeyPrefix, sanitiseFileName } from "@/lib/storage/keys-core";
-import { insertFile, getOwnedFolder } from "@/lib/storage/store";
-import { toFileView, toUsageView } from "@/lib/storage/view";
+import { ok, readBody } from "@/platform/http/server-http";
+import { defineRoute } from "@/platform/route-handler";
+import { deleteObject, headObjectSize } from "@/features/storage/server";
+import { storageConfig } from "@/features/storage/server";
+import { StorageError } from "@/features/storage/errors";
+import { completePresignIntent } from "@/features/storage/server";
+import { deleteAfterFor } from "@/features/storage/lifecycle-core";
+import { completeDecision } from "@/features/storage/presign-core";
+import { kindForMime, objectKeyPrefix, sanitiseFileName } from "@/features/storage/keys-core";
+import { insertFile, getOwnedFolder } from "@/features/storage/server";
+import { toFileView, toUsageView } from "@/features/storage/server";
 
 export const runtime = "nodejs";
 

@@ -2,8 +2,8 @@
 
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge } from "@/components/badge";
-import { Button } from "@/components/button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogBody,
@@ -12,19 +12,19 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/dialog";
-import { Icon } from "@/components/icon";
-import { Input } from "@/components/input";
-import { toast } from "@/components/toast-stack";
+} from "@/components/ui/dialog";
+import { Icon } from "@/components/ui/icon";
+import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast-stack";
 import {
   connectionKeys,
   connectionsQueryOptions,
   createConnectionRequest,
   revokeConnectionRequest,
   type McpTokenDto,
-} from "@/lib/queries/connections";
-import { CONFIRM_PHRASE } from "@/lib/mcp/phrase";
-import { cn } from "@/lib/utils";
+} from "@/features/ai/connection-queries";
+import { CONFIRM_PHRASE } from "@/features/mcp/phrase";
+import { cn } from "@/components/ui/class-names";
 import { PanelCard } from "./_lib/panel";
 
 /* ──────────────────────────────────────────────────────────────────

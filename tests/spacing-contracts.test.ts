@@ -2,20 +2,20 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { cn } from "../src/lib/utils";
+import { cn } from "../src/components/ui/class-names";
 
 const ROOT = join(import.meta.dirname, "..");
 const css = readFileSync(join(ROOT, "src/app/globals.css"), "utf8");
 
 const REFINED_PRIMITIVES = [
-  "src/components/button.tsx",
-  "src/components/button.module.css",
-  "src/components/badge.tsx",
-  "src/components/alert.tsx",
-  "src/components/field.tsx",
-  "src/components/input.tsx",
-  "src/components/textarea.tsx",
-  "src/components/dialog.tsx",
+  "src/components/ui/button.tsx",
+  "src/components/ui/button.module.css",
+  "src/components/ui/badge.tsx",
+  "src/components/ui/alert.tsx",
+  "src/components/ui/field.tsx",
+  "src/components/ui/input.tsx",
+  "src/components/ui/textarea.tsx",
+  "src/components/ui/dialog.tsx",
   "src/components/ui/table.tsx",
 ] as const;
 
@@ -27,21 +27,21 @@ function filesUnder(directory: string): string[] {
 }
 
 const AUTH_ROUTE_SOURCES = [
-  ...filesUnder(join(ROOT, "src/components/auth")),
+  ...filesUnder(join(ROOT, "src/features/auth/client")),
   ...filesUnder(join(ROOT, "src/app/(auth)")),
-  join(ROOT, "src/components/theme-toggle.tsx"),
+  join(ROOT, "src/components/ui/theme-toggle.tsx"),
 ]
   .filter((path) => path.endsWith(".ts") || path.endsWith(".tsx"))
   .filter((path) => !path.endsWith(".test.ts"));
 
 const DASHBOARD_SLICE_SOURCES = [
   ...filesUnder(join(ROOT, "src/app/(workspace)/dashboard")),
-  join(ROOT, "src/components/dashboard-overview.tsx"),
-  join(ROOT, "src/components/dashboard-panels.tsx"),
-  join(ROOT, "src/components/performance-preview.tsx"),
-  join(ROOT, "src/components/ai-coach-card.tsx"),
-  join(ROOT, "src/components/metric-strip.tsx"),
-  join(ROOT, "src/components/attempt-outcome-card.tsx"),
+  join(ROOT, "src/features/analytics/client/dashboard-overview.tsx"),
+  join(ROOT, "src/features/analytics/client/dashboard-panels.tsx"),
+  join(ROOT, "src/features/analytics/client/performance-preview.tsx"),
+  join(ROOT, "src/features/ai/client/ai-coach-card.tsx"),
+  join(ROOT, "src/components/ui/metric-strip.tsx"),
+  join(ROOT, "src/features/attempts/client/attempt-outcome-card.tsx"),
 ].filter((path) => path.endsWith(".tsx"));
 
 test("spacing primitives use consistent 4px steps", () => {
@@ -115,7 +115,7 @@ test("refined primitives do not add fractional or arbitrary spacing utilities", 
 });
 
 test("button spacing stays on the token scale", () => {
-  const source = readFileSync(join(ROOT, "src/components/button.module.css"), "utf8");
+  const source = readFileSync(join(ROOT, "src/components/ui/button.module.css"), "utf8");
   const spacing = [...source.matchAll(/--button-(?:height|pad-x|icon-gap):\s*([^;]+);/g)].map(
     (match) => match[1].trim(),
   );
@@ -146,7 +146,7 @@ test("authentication route code uses no fractional or arbitrary spacing utilitie
 });
 
 test("authentication stage margins, padding, and gaps resolve through spacing tokens", () => {
-  const source = readFileSync(join(ROOT, "src/components/auth/stage.css"), "utf8");
+  const source = readFileSync(join(ROOT, "src/features/auth/client/stage.css"), "utf8");
   const declarations = [
     ...source.matchAll(/^\s*(?:margin(?:-[a-z]+)?|padding(?:-[a-z]+)?|gap)\s*:\s*([^;]+);/gm),
   ];
@@ -166,8 +166,8 @@ test("authentication stage margins, padding, and gaps resolve through spacing to
 });
 
 test("auth interaction atoms use relationship tokens without changing their motion", () => {
-  const theme = readFileSync(join(ROOT, "src/components/theme-toggle.tsx"), "utf8");
-  const otp = readFileSync(join(ROOT, "src/components/auth/otp-rail.tsx"), "utf8");
+  const theme = readFileSync(join(ROOT, "src/components/ui/theme-toggle.tsx"), "utf8");
+  const otp = readFileSync(join(ROOT, "src/features/auth/client/otp-rail.tsx"), "utf8");
 
   assert.match(theme, /h-10 items-center rounded-full bg-muted p-attached/);
   assert.match(theme, /gap-related pl-related pr-region/);
@@ -198,7 +198,7 @@ test("dashboard slice preserves its existing motion contracts", () => {
     join(ROOT, "src/app/(workspace)/dashboard/_dashboard/week-strip.tsx"),
     "utf8",
   );
-  const metrics = readFileSync(join(ROOT, "src/components/metric-strip.tsx"), "utf8");
+  const metrics = readFileSync(join(ROOT, "src/components/ui/metric-strip.tsx"), "utf8");
   const plan = readFileSync(
     join(ROOT, "src/app/(workspace)/dashboard/_dashboard/dashboard-plan-sections.tsx"),
     "utf8",

@@ -5,8 +5,8 @@ import {
   type PatternShape,
   type SubjectId,
   type SubjectResult,
-} from "@/lib/domain";
-import type { ExamDef } from "@/lib/exams";
+} from "@/features/attempts/domain";
+import type { ExamDef } from "@/platform/exams";
 
 /** Merit-bearing (non-qualifying) subject ids of a pattern, in order. */
 export function meritSubjectIds(shape: PatternShape): SubjectId[] {

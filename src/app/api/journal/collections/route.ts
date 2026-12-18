@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { defineRoute } from "@/lib/route-handler";
-import { readBody } from "@/lib/api";
-import { collectionContentSchema, collectionIdSchema } from "@/lib/journal/core";
-import { loadCollections, createCollection, updateCollection } from "@/lib/journal/service";
+import { defineRoute } from "@/platform/route-handler";
+import { readBody } from "@/platform/http/server-http";
+import { collectionContentSchema, collectionIdSchema } from "@/features/journal/core";
+import { loadCollections, createCollection, updateCollection } from "@/features/journal/service";
 export const runtime = "nodejs";
 export const GET = defineRoute({ kind: "read" }, async ({ user }) => ({
   data: await loadCollections(user.id),

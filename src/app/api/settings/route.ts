@@ -4,25 +4,25 @@ import {
   saveTrackerSettings,
   tierKeyResolves,
   type ReminderPreferences,
-} from "@/lib/exam-settings";
+} from "@/platform/exam-settings";
 import {
   ALL_TIERS_ID,
   BUILT_IN_EXAMS,
   isValidExamId,
   parseTierKey,
   resolvePattern,
-} from "@/lib/exams";
+} from "@/platform/exams";
 import {
   buildSignatureIndex,
   resolveWorkspaceTargets,
   applyTargetEdits,
   type TargetEdit,
-} from "@/lib/target-settings";
-import { targetPatchSchema } from "@/lib/target-edits";
-import { readBody, RequestError } from "@/lib/api";
-import { database } from "@/lib/db";
-import { defineRoute } from "@/lib/route-handler";
-import { audit } from "@/lib/audit";
+} from "@/platform/target-settings";
+import { targetPatchSchema } from "@/platform/target-edits";
+import { readBody, RequestError } from "@/platform/http/server-http";
+import { database } from "@/platform/db";
+import { defineRoute } from "@/platform/route-handler";
+import { audit } from "@/platform/audit";
 
 /**
  * Workspace settings.

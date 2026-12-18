@@ -1,9 +1,9 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { getQueryClient } from "@/lib/query-client";
-import { prefetchInto, safely } from "@/lib/rsc/prefetch";
-import { requireUser } from "@/lib/auth/require-user";
-import { listPlans } from "@/lib/plans/store";
-import { planCollectionKeys } from "@/lib/queries/plans";
+import { getQueryClient } from "@/platform/query-client";
+import { prefetchInto, safely } from "@/platform/rsc/prefetch";
+import { requireUser } from "@/features/auth/require-user";
+import { listPlans } from "@/features/plans/server/prisma-plan-store";
+import { planCollectionKeys } from "@/features/plans/queries";
 import { PlansRoute } from "./_plans/plans-route";
 
 export const dynamic = "force-dynamic";

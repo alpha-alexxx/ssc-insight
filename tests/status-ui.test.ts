@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "node:test";
-import { StatusBars } from "../src/components/status-bars";
+import { StatusBars } from "../src/components/ui/status-bars";
 
 test("recorded status history can show its time window without repeating the live verdict", () => {
   const html = renderToStaticMarkup(

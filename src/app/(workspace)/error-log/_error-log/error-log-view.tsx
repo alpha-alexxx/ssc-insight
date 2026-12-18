@@ -7,19 +7,19 @@ import type {
   ErrorLogPageResult,
   ErrorLogSort,
   ErrorLogStats,
-} from "@/lib/error-log-core";
-import { Button } from "@/components/button";
-import { EmptyState } from "@/components/empty-state";
-import { Pagination } from "@/components/pagination";
-import { PageHeader } from "@/components/page-header";
-import { PlainIcon } from "@/components/icon";
+} from "@/platform/error-log-core";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Pagination } from "@/components/ui/pagination";
+import { PageHeader } from "@/components/ui/page-header";
+import { PlainIcon } from "@/components/ui/icon";
 import { ErrorLedgerSkeleton } from "./error-log-skeleton";
-import { Skeleton } from "@/components/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorFilters } from "./error-filters";
 import { ErrorDetailDialog } from "./error-detail-dialog";
 import { ErrorLogTable } from "./error-log-table";
 import { formatErrorStamp } from "./error-log-model";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/ui/class-names";
 
 export interface ErrorLogViewProps {
   pageData: ErrorLogPageResult | undefined;

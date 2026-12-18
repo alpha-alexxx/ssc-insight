@@ -4,7 +4,7 @@ import {
   createMotionGovernor,
   MOTION_FRAME_BUDGET_MS,
   MOTION_FPS_FLOOR,
-} from "../src/lib/motion-governor";
+} from "../src/platform/motion-governor";
 
 test("the motion floor is 24fps", () => {
   assert.equal(MOTION_FPS_FLOOR, 24);

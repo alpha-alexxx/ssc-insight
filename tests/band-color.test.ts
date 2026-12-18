@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bandColor, progressFraction } from "../src/lib/band-color";
+import { bandColor, progressFraction } from "../src/platform/band-color";
 
 test("the band scale anchors exactly at the five pinned colors", () => {
   assert.equal(bandColor(0), "var(--destructive)");

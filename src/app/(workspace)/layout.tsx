@@ -1,15 +1,15 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { PrivateWorkspace } from "@/components/private-workspace";
-import { WorkspaceChrome } from "@/components/workspace-chrome";
-import { QueryProvider } from "@/components/query-provider";
-import { CloudUploadProvider } from "@/components/shared/files/cloud-upload-provider";
-import { ExamScopeProvider } from "@/components/exam-context";
-import { AiWorkspaceProvider } from "@/components/use-ai-workspace";
-import { requireUser } from "@/lib/auth/require-user";
-import { devAuthBypassActive } from "@/lib/auth/dev-bypass";
-import { SessionError } from "@/lib/auth/session-policy";
+import { PrivateWorkspace } from "@/features/workspace/client/private-workspace";
+import { WorkspaceChrome } from "@/app/(workspace)/_shell/workspace-chrome";
+import { QueryProvider } from "@/components/ui/query-provider";
+import { CloudUploadProvider } from "@/features/storage/client/cloud-upload-provider";
+import { ExamScopeProvider } from "@/features/exams/client/exam-scope-provider";
+import { AiWorkspaceProvider } from "@/features/ai/client/ai-workspace-provider";
+import { requireUser } from "@/features/auth/require-user";
+import { devAuthBypassActive } from "@/features/auth/dev-bypass";
+import { SessionError } from "@/features/auth/session-policy";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {

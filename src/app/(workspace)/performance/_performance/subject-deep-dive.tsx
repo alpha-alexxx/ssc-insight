@@ -2,16 +2,16 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { EASE } from "@/lib/motion";
-import { formatNumber as n } from "@/lib/domain";
-import { shortDate } from "@/lib/format";
-import type { Analytics } from "@/lib/analytics";
-import type { DeepDiveSubject } from "@/lib/analytics";
-import { Sparkline } from "@/components/sparkline";
-import { Badge, type BadgeTone } from "@/components/badge";
+import { EASE } from "@/platform/motion";
+import { formatNumber as n } from "@/features/attempts/domain";
+import { shortDate } from "@/platform/format";
+import type { Analytics } from "@/platform/analytics";
+import type { DeepDiveSubject } from "@/platform/analytics";
+import { Sparkline } from "@/components/ui/sparkline";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Panel, subjectColor, subjectColorClass } from "./panel";
 import { useSize, smoothPath } from "./use-size";
-import { cn } from "@/lib/utils";
+import { cn } from "@/components/ui/class-names";
 
 /**
  * Per-subject deep-dive: one expandable card per series in scope.

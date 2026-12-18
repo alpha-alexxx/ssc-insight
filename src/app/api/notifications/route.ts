@@ -1,10 +1,10 @@
-import { readBody } from "@/lib/api";
-import { defineRoute } from "@/lib/route-handler";
+import { readBody } from "@/platform/http/server-http";
+import { defineRoute } from "@/platform/route-handler";
 import {
   getNotificationCenter,
   mutateNotificationCenter,
   notificationMutationSchema,
-} from "@/lib/workspace/notifications";
+} from "@/features/workspace/notifications";
 
 export const runtime = "nodejs";
 

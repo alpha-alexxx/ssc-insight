@@ -1,8 +1,12 @@
-import { sameCredentialTarget } from "../src/lib/ai/connection-target";
+import { sameCredentialTarget } from "../src/features/ai/connection-target";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aiConnectionSchema, aiCredentialSchema } from "../src/lib/ai/connection-input";
-import { fetchModelCatalog, ModelDiscoveryError, parseModelCatalog } from "../src/lib/ai/models";
+import { aiConnectionSchema, aiCredentialSchema } from "../src/features/ai/connection-input";
+import {
+  fetchModelCatalog,
+  ModelDiscoveryError,
+  parseModelCatalog,
+} from "../src/features/ai/models";
 
 test("model catalogs normalize, deduplicate and sort while exposing only labels and IDs", () => {
   assert.deepEqual(

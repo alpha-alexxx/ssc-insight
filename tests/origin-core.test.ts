@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isSameOrigin, VARY_ORIGIN } from "../src/lib/origin-core";
+import { isSameOrigin, VARY_ORIGIN } from "../src/platform/origin-core";
 
 /**
  * The same-origin verdict must be identical at both enforcement points —

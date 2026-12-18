@@ -1,11 +1,11 @@
 "use client";
 import { memo, useEffect, useMemo, useState } from "react";
-import { PlainIcon } from "@/components/icon";
-import { ProgressRing } from "@/components/progress-ring";
-import { StatusDot } from "@/components/shared/plan/plan-shared";
-import { cn } from "@/lib/utils";
-import { istTimeLabel, shortDate } from "@/lib/format";
-import { addIsoDays, isoWeekdayShort, weekRange } from "@/lib/plan/view-model";
+import { PlainIcon } from "@/components/ui/icon";
+import { ProgressRing } from "@/components/ui/progress-ring";
+import { StatusDot } from "@/features/study-plan/client/plan-shared";
+import { cn } from "@/components/ui/class-names";
+import { istTimeLabel, shortDate } from "@/platform/format";
+import { addIsoDays, isoWeekdayShort, weekRange } from "@/features/study-plan/view-model";
 import {
   countEntries,
   dayUnits,
@@ -14,9 +14,9 @@ import {
   type CalendarIndex,
   type CalendarLayer,
   type EntryCounts,
-} from "@/lib/plan/calendar-entries";
-import { progressFraction } from "@/lib/band-color";
-import { planItemTime } from "@/lib/plans/model";
+} from "@/features/study-plan/calendar-entries";
+import { progressFraction } from "@/platform/band-color";
+import { planItemTime } from "@/features/plans/domain";
 import { planItemRowClass, planItemTickClass, planRowClass, planTickClass } from "./visuals";
 import { categoryLabel } from "./entry-rows";
 

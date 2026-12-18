@@ -6,13 +6,13 @@ import {
   errorLogSearchParams,
   parseErrorLogQuery,
   type ErrorLogListParams,
-} from "../src/lib/error-log-core";
+} from "../src/platform/error-log-core";
 import {
   errorFingerprint,
   normalizeErrorMessage,
   severityForError,
-} from "../src/lib/error-log-fingerprint";
-import { serializeErrorLogParams } from "../src/lib/queries/error-log";
+} from "../src/platform/error-log-fingerprint";
+import { serializeErrorLogParams } from "../src/features/diagnostics/queries";
 
 /**
  * Error-log contract tests.

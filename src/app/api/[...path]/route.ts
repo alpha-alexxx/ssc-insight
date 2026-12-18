@@ -1,5 +1,5 @@
-import { defineRoute } from "@/lib/route-handler";
-import { RequestError } from "@/lib/api";
+import { defineRoute } from "@/platform/route-handler";
+import { RequestError } from "@/platform/http/server-http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

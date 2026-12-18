@@ -1,19 +1,19 @@
 "use client";
 import { memo, useMemo, useState } from "react";
-import { PlainIcon } from "@/components/icon";
-import { Button } from "@/components/button";
-import { Input } from "@/components/input";
-import { Select } from "@/components/select";
-import { Spinner } from "@/components/spinner";
-import { SegmentedControl } from "@/components/segmented-control";
-import { Panel } from "@/components/dashboard-panels";
-import { DataTable, type DataTableColumn, type DataTableSort } from "@/components/data-table";
-import { AttemptPagination } from "@/components/attempt-pagination";
-import { AttemptCard, AttemptCardSkeleton } from "@/components/attempt-card";
-import { MasonryGrid } from "@/components/shared/masonry-grid";
-import { useSlowFlag } from "@/components/shared/use-slow-flag";
-import { MetricBand, MetricCell } from "@/components/metric-strip";
-import { accuracyTone, scoreBarTone, typeChip } from "@/components/attempt-display";
+import { PlainIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Panel } from "@/features/analytics/client/dashboard-panels";
+import { DataTable, type DataTableColumn, type DataTableSort } from "@/components/ui/data-table";
+import { AttemptPagination } from "@/features/attempts/client/attempt-pagination";
+import { AttemptCard, AttemptCardSkeleton } from "@/features/attempts/client/attempt-card";
+import { MasonryGrid } from "@/components/ui/masonry-grid";
+import { useSlowFlag } from "@/components/ui/hooks/use-slow-flag";
+import { MetricBand, MetricCell } from "@/components/ui/metric-strip";
+import { accuracyTone, scoreBarTone, typeChip } from "@/features/attempts/client/attempt-display";
 import {
   totals,
   formatNumber as n,
@@ -23,10 +23,10 @@ import {
   type PagedAttempts,
   type PageSize,
   type SortKey,
-} from "@/lib/domain";
-import { mockTypeLabel, shortDate } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import EmptyState from "@/components/empty-state";
+} from "@/features/attempts/domain";
+import { mockTypeLabel, shortDate } from "@/platform/format";
+import { cn } from "@/components/ui/class-names";
+import EmptyState from "@/components/ui/empty-state";
 
 /**
  * Mock history — a server-paged record list you can actually search.

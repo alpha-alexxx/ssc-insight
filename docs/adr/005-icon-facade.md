@@ -5,7 +5,7 @@
 ## Context
 
 The repo standardized on animated Hugeicons via `@animateicons/react` behind a single facade
-(`src/components/icon.tsx`, 123 semantic names, `Icon`/`PlainIcon`, stroke-width CSS override,
+(`src/components/ui/icon.tsx`, 123 semantic names, `Icon`/`PlainIcon`, stroke-width CSS override,
 reduced-motion no-op). The audit found leaks: `lucide-react` imported directly in 11 files (the
 facade itself uses exactly one lucide glyph, `LinkIcon`), one direct `@animateicons` import bypassing
 the facade, and self-declared "TEMPORARY" compat exports (`DuotoneIcon`, `DuotoneTile`, legacy tone

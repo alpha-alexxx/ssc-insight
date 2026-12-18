@@ -34,13 +34,13 @@ function code(text: string) {
 }
 
 const view = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
-const panel = code(source("src/components/usage-limits.tsx"));
+const panel = code(source("src/components/ui/usage-limits.tsx"));
 const answer = code(source("src/app/(workspace)/ask/_ask/ask-message.tsx"));
 
 test("the panel is a Hairline Popover (desktop) and Sheet (below lg), not an absolute div", () => {
   assert.match(
     view,
-    /import \{ Popover \} from "@\/components\/popover"/,
+    /import \{ Popover \} from "@\/components\/ui\/popover"/,
     "the panel must use the Hairline Popover",
   );
   assert.match(view, /<Popover\b/, "the panel renders a Popover");

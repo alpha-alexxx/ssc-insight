@@ -1,10 +1,10 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { getQueryClient } from "@/lib/query-client";
-import { prefetchInto, safely } from "@/lib/rsc/prefetch";
-import { requireUser } from "@/lib/auth/require-user";
-import { parseErrorLogQuery } from "@/lib/error-log-core";
-import { loadErrorLogPage, loadErrorLogStats } from "@/lib/services/error-log";
-import { errorLogKeys, serializeErrorLogParams } from "@/lib/queries/error-log";
+import { getQueryClient } from "@/platform/query-client";
+import { prefetchInto, safely } from "@/platform/rsc/prefetch";
+import { requireUser } from "@/features/auth/require-user";
+import { parseErrorLogQuery } from "@/platform/error-log-core";
+import { loadErrorLogPage, loadErrorLogStats } from "@/features/diagnostics/server";
+import { errorLogKeys, serializeErrorLogParams } from "@/features/diagnostics/queries";
 import { ErrorLogRoute } from "./_error-log/error-log-route";
 
 export const dynamic = "force-dynamic";

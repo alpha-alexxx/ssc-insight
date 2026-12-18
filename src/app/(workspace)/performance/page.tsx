@@ -1,13 +1,13 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { getQueryClient } from "@/lib/query-client";
-import { prefetchInto, safely } from "@/lib/rsc/prefetch";
-import { requireUser } from "@/lib/auth/require-user";
-import { loadScopedAttemptsOrNull } from "@/lib/services/attempts";
-import { loadExamContext } from "@/lib/exam-settings";
-import { loadAnalytics, parseScope } from "@/lib/services/analytics";
-import { analyticsKeys, serializeAnalyticsParams } from "@/lib/queries/analytics";
-import { allAttemptsQueryOptions } from "@/lib/queries/attempts";
-import { filtersSchema } from "@/lib/domain";
+import { getQueryClient } from "@/platform/query-client";
+import { prefetchInto, safely } from "@/platform/rsc/prefetch";
+import { requireUser } from "@/features/auth/require-user";
+import { loadScopedAttemptsOrNull } from "@/features/attempts/server/read-attempts";
+import { loadExamContext } from "@/platform/exam-settings";
+import { loadAnalytics, parseScope } from "@/features/analytics/server";
+import { analyticsKeys, serializeAnalyticsParams } from "@/features/analytics/queries";
+import { allAttemptsQueryOptions } from "@/features/attempts/queries";
+import { filtersSchema } from "@/features/attempts/domain";
 import { PerformanceRoute } from "./_performance/performance-route";
 
 export const dynamic = "force-dynamic";

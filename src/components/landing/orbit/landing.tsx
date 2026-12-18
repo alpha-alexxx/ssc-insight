@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { PlainIcon } from "@/components/icon";
-import { PageTransition } from "@/components/page-transition";
-import { useInteractionReducedMotion } from "@/components/ui-interaction-motion";
+import { PlainIcon } from "@/components/ui/icon";
+import { PageTransition } from "@/components/ui/page-transition";
+import { useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
 import { LINK_BUTTON } from "../atoms";
 import { Sky } from "./sky";
 import { Gravity } from "./gravity";

@@ -7,8 +7,8 @@ import {
   parseWorkspaceState,
   safeWorkspaceReturnTo,
   serializeWorkspaceState,
-} from "../src/lib/filters-url";
-import { filtersSchema } from "../src/lib/domain";
+} from "../src/platform/filters-url";
+import { filtersSchema } from "../src/features/attempts/domain";
 
 test("workspace url state round-trips through serialize and parse", () => {
   const state = {

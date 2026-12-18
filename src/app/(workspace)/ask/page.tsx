@@ -1,6 +1,6 @@
 import type { Viewport } from "next";
-import { requireUser } from "@/lib/auth/require-user";
-import { isStorageEnabled } from "@/lib/storage/config";
+import { requireUser } from "@/features/auth/require-user";
+import { isStorageEnabled } from "@/features/storage/server";
 import { AskRoute } from "./_ask/ask-route";
 
 export const dynamic = "force-dynamic";

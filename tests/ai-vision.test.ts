@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { AiConfig } from "../src/lib/ai/config-core";
-import { createAiProvider } from "../src/lib/ai/provider";
-import { chatMessages, extractionMessages, sanitizeReport } from "../src/lib/ai/prompts";
-import { buildAiContext } from "../src/lib/ai/context";
+import type { AiConfig } from "../src/features/ai/config-core";
+import { createAiProvider } from "../src/features/ai/provider";
+import { chatMessages, extractionMessages, sanitizeReport } from "../src/features/ai/prompts";
+import { buildAiContext } from "../src/features/ai/context";
 import { T2 } from "./fixtures/exam";
 
 const PNG =

@@ -1,17 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { TextMorph } from "@/components/text-morph";
-import { Button } from "@/components/button";
-import { PlainIcon } from "@/components/icon";
-import { StatusDot, statusOf } from "@/components/shared/plan/plan-shared";
-import { useTodoCalendar, useTodoList } from "@/components/use-todos-data";
-import type { TaskListResponse } from "@/components/shared/tasks/types";
-import { addIsoDays, istTodayIso, personalMonthRange } from "@/lib/plan/view-model";
-import { longDate, monthDate, shortDate } from "@/lib/format";
-import { bandColor, progressFraction } from "@/lib/band-color";
-import { cn } from "@/lib/utils";
-import { ProgressRing } from "@/components/progress-ring";
+import { TextMorph } from "@/components/ui/text-morph";
+import { Button } from "@/components/ui/button";
+import { PlainIcon } from "@/components/ui/icon";
+import { StatusDot, statusOf } from "@/features/study-plan/client/plan-shared";
+import { useTodoCalendar, useTodoList } from "@/features/tasks/client/use-todos-data";
+import type { TaskListResponse } from "@/features/tasks/client/types";
+import { addIsoDays, istTodayIso, personalMonthRange } from "@/features/study-plan/view-model";
+import { longDate, monthDate, shortDate } from "@/platform/format";
+import { bandColor, progressFraction } from "@/platform/band-color";
+import { cn } from "@/components/ui/class-names";
+import { ProgressRing } from "@/components/ui/progress-ring";
 
 export type CalendarUnits = Record<string, { done: number; total: number }>;
 export type GroupStat = {

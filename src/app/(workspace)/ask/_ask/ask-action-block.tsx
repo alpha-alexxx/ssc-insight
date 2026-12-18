@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Icon, type IconName } from "@/components/icon";
-import { cn } from "@/lib/utils";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { cn } from "@/components/ui/class-names";
 
 export type AskActionKind = "proposal" | "confirmation" | "receipt" | "blocked";
 

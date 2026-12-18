@@ -41,13 +41,13 @@ function code(text: string) {
 
 const view = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
 const panels = code(source("src/app/(workspace)/ask/_ask/ask-tool-panels.tsx"));
-const composer = code(source("src/components/prompt-composer.tsx"));
-const todos = code(source("src/components/shared/tasks/ai-composer.tsx"));
-const mock = code(source("src/components/shared/ai/log-mock-flow.tsx"));
+const composer = code(source("src/features/ai/client/prompt-composer.tsx"));
+const todos = code(source("src/features/tasks/client/ai-composer.tsx"));
+const mock = code(source("src/features/ai/client/log-mock-flow.tsx"));
 const answer = code(source("src/app/(workspace)/ask/_ask/ask-message.tsx"));
 const rewrite = code(source("src/app/api/ai/rewrite/route.ts"));
-const datePicker = code(source("src/components/date-picker.tsx"));
-const floating = code(source("src/components/floating.ts"));
+const datePicker = code(source("src/components/ui/date-picker.tsx"));
+const floating = code(source("src/components/ui/floating.ts"));
 
 test("one composer, one field, one Send, for every mode", () => {
   // The field is never swapped for a tool: a command adds a removable chip and
@@ -138,7 +138,7 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
     "inline and cloud images can send outside Todos",
   );
   // The chips are the Hairline attachment chip, not a bespoke row.
-  assert.match(view, /import \{ AttachmentChip \} from "@\/components\/attachment-chip"/);
+  assert.match(view, /import \{ AttachmentChip \} from "@\/components\/ui\/attachment-chip"/);
   assert.match(view, /<AttachmentChip/, "selected files render as Hairline chips");
   assert.match(view, /attachments=\{attachmentsSlot\}/, "and ride the composer slot");
   // Todos keeps the paperclip visible in an unavailable state with a reason.
@@ -188,7 +188,7 @@ test("Plan Todo adds only a plain date range; Mock adds nothing", () => {
 
 test("switching away from unapplied work asks in place, with the ApprovalCard", () => {
   assert.match(view, /if \(toolDirty\) \{\s*setPendingMode\(next\);/, "the switch is held");
-  assert.match(view, /import \{ ApprovalCard \} from "@\/components\/approval-card"/);
+  assert.match(view, /import \{ ApprovalCard \} from "@\/components\/ui\/approval-card"/);
   assert.match(view, /<ApprovalCard/, "the confirmation is the Hairline approval card");
   assert.match(view, /approveLabel="Discard"/, "Discard is the sensitive action");
   assert.match(view, /denyLabel="Keep editing"/, "and the safe path keeps the draft");
@@ -215,7 +215,12 @@ test("the agent lifecycle parts are fed live state, not decoration", () => {
   // A missing date is a question with answers, not a warning paragraph.
   assert.match(todos, /import \{ ClarifyingQuestion \}/);
   assert.match(todos, /<ClarifyingQuestion/, "the model asks; the options answer");
-  assert.match(todos, /onAnswer=\{\(chosen\) => \{/, "picking a range re-asks");
+  assert.match(todos, /onAnswer=\{answer\}/, "the question receives the live answer handler");
+  assert.match(
+    todos,
+    /const answer = \(chosen: \{ ids: string\[\] \}\) => \{[\s\S]{0,600}?void generate\(\{ date: nextDate, endDate: nextEnd \}\);/,
+    "picking a range re-asks with the chosen window",
+  );
   assert.match(todos, /skippedText="Using today"/, "skipping states the default it uses");
   assert.match(
     todos,
@@ -224,7 +229,8 @@ test("the agent lifecycle parts are fed live state, not decoration", () => {
   );
   // A long generation is a timed, cancellable progress card.
   assert.match(todos, /import \{ TaskProgress \}/);
-  assert.match(todos, /phases=\{\["Reading your request", "Drafting changes"\]\}/);
+  assert.match(todos, /const phases = \["Reading your request", "Drafting changes"\]/);
+  assert.match(todos, /phases=\{phases\}/);
   assert.match(todos, /startedAt=\{startedAt \?\? undefined\}/, "the timer is a real start time");
   assert.match(
     todos,
@@ -232,9 +238,9 @@ test("the agent lifecycle parts are fed live state, not decoration", () => {
     "Cancel aborts the request",
   );
   assert.match(mock, /<TaskProgress/, "the extraction reports real phases too");
-  // The proposal is a plan; the applied receipt is the same plan, settled.
-  assert.match(todos, /<Plan/, "the ledger summarises the proposal as a plan");
-  assert.match(todos, /title="Proposed changes"/);
+  // The proposal is an editable review ledger; the applied receipt is a plan.
+  assert.match(todos, /function ReviewLedger\(/, "the ledger summarises the proposal");
+  assert.match(todos, /aria-label="Review proposed todos"/);
   assert.match(view, /title="Applied to My Tasks"/, "and the transcript shows what landed");
   assert.match(view, /appliedPlan\.tasks/, "fed the labels the tool applied");
 });

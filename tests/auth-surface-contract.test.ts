@@ -9,18 +9,18 @@ function code(text: string) {
   return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 }
 
-const shell = source("src/components/auth/auth-shell.tsx");
+const shell = source("src/features/auth/client/auth-shell.tsx");
 const layout = source("src/app/(auth)/layout.tsx");
-const stage = source("src/components/auth/stage.tsx");
-const artwork = source("src/components/auth/orbit-art.tsx");
-const styles = source("src/components/auth/stage.css");
-const rail = source("src/components/auth/otp-rail.tsx");
-const successPanel = source("src/components/auth/success-panel.tsx");
-const light = source("src/components/auth/afterglow-light.ts");
-const timeoutHelper = source("src/components/auth/with-auth-timeout.ts");
-const signIn = source("src/components/auth/sign-in-form.tsx");
-const signUp = source("src/components/auth/sign-up-form.tsx");
-const forgot = source("src/components/auth/forgot-form.tsx");
+const stage = source("src/features/auth/client/stage.tsx");
+const artwork = source("src/features/auth/client/orbit-art.tsx");
+const styles = source("src/features/auth/client/stage.css");
+const rail = source("src/features/auth/client/otp-rail.tsx");
+const successPanel = source("src/features/auth/client/success-panel.tsx");
+const light = source("src/features/auth/client/afterglow-light.ts");
+const timeoutHelper = source("src/features/auth/client/with-auth-timeout.ts");
+const signIn = source("src/features/auth/client/sign-in-form.tsx");
+const signUp = source("src/features/auth/client/sign-up-form.tsx");
+const forgot = source("src/features/auth/client/forgot-form.tsx");
 const landing = source("src/components/landing/orbit/landing.tsx");
 const pages = [
   "src/app/(auth)/sign-in/page.tsx",
@@ -48,8 +48,8 @@ test("one persistent layout hosts the public auth pages and leaves session check
     assert.doesNotMatch(text, /tools\/orbit-auth|SampleForm|brand-panel|auth-card/);
   }
   // The rail is the forms' control, not the shell's chrome.
-  assert.match(signIn, /@\/components\/auth\/otp-rail/);
-  assert.match(forgot, /@\/components\/auth\/otp-rail/);
+  assert.match(signIn, /@\/features\/auth\/client\/otp-rail/);
+  assert.match(forgot, /@\/features\/auth\/client\/otp-rail/);
 });
 
 test("route failures retain the shared composition and offer a public exit", () => {
@@ -59,7 +59,7 @@ test("route failures retain the shared composition and offer a public exit", () 
     assert.match(boundary, /retry=\{retry\}/);
     assert.match(source(path.replace("page.tsx", "loading.tsx")), /<AuthLoading task=/);
   }
-  const failure = source("src/components/auth/auth-route-error.tsx");
+  const failure = source("src/features/auth/client/auth-route-error.tsx");
   assert.match(failure, /role="alert"/);
   assert.match(failure, /onClick=\{retry\}/);
   assert.match(failure, /href="\/"/);

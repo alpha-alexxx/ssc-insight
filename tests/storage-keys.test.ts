@@ -7,7 +7,7 @@ import {
   objectKey,
   sanitiseFileName,
   sniffMime,
-} from "../src/lib/storage/keys-core";
+} from "../src/features/storage/keys-core";
 
 /**
  * Upload guards. Every one of these runs before a byte is written, so a wrong

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createUploadQueue, type UploadTransfer } from "../src/lib/storage/upload-queue";
-import type { CloudFileUploadResult } from "../src/lib/storage/file-view";
+import { createUploadQueue, type UploadTransfer } from "../src/features/storage/upload-queue";
+import type { CloudFileUploadResult } from "../src/features/storage/file-view";
 
 const stored = (id: string): CloudFileUploadResult => ({
   file: {

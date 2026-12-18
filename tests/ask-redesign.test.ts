@@ -9,9 +9,9 @@ function source(path: string) {
 const view = source("src/app/(workspace)/ask/_ask/ask-view.tsx");
 const message = source("src/app/(workspace)/ask/_ask/ask-message.tsx");
 const action = source("src/app/(workspace)/ask/_ask/ask-action-block.tsx");
-const history = source("src/components/chat-history.tsx");
+const history = source("src/features/ai/client/chat-history.tsx");
 const markdown = source("src/app/(workspace)/ask/_ask/ask-markdown.tsx");
-const composer = source("src/components/prompt-composer.tsx");
+const composer = source("src/features/ai/client/prompt-composer.tsx");
 
 test("the history rail follows the Ask canvas and remembers collapse locally", () => {
   assert.match(view, /ASK_RAIL_MIN_WIDTH = 960/);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 /**
- * Contract for the client session guard (`src/components/private-workspace.tsx`).
+ * Contract for the client session guard (`src/features/workspace/client/private-workspace.tsx`).
  *
  * The guard re-verifies the session on focus, visibility, pageshow and every
  * 60 seconds. Two bugs this pins shut:
@@ -22,11 +22,11 @@ import { readFileSync } from "node:fs";
  */
 
 const guard = readFileSync(
-  new URL("../src/components/private-workspace.tsx", import.meta.url),
+  new URL("../src/features/workspace/client/private-workspace.tsx", import.meta.url),
   "utf8",
 );
 const splash = readFileSync(
-  new URL("../src/components/workspace-splash.tsx", import.meta.url),
+  new URL("../src/features/workspace/client/workspace-splash.tsx", import.meta.url),
   "utf8",
 );
 

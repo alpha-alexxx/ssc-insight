@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readBody, apiError, RequestError } from "../src/lib/api";
+import { readBody, apiError, RequestError } from "../src/platform/http/server-http";
 function req(body: string, origin = "http://localhost:3000") {
   return new Request("http://0.0.0.0:3000/api/mock-attempts", {
     method: "POST",

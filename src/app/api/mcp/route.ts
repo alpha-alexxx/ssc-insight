@@ -1,12 +1,12 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { RequestError } from "@/lib/api";
-import { audit } from "@/lib/audit";
-import { McpAuthError, resolveMcpToken } from "@/lib/mcp/auth";
-import { MCP_TOOL_SCOPES } from "@/lib/mcp/registry";
-import { createMcpServer } from "@/lib/mcp/server";
-import { consumeRateLimit, rateLimitHeadersForDecision, rateLimitKey } from "@/lib/rate-limit";
-import type { LimitDecision } from "@/lib/rate-limit-core";
-import { defineRoute } from "@/lib/route-handler";
+import { RequestError } from "@/platform/http/server-http";
+import { audit } from "@/platform/audit";
+import { McpAuthError, resolveMcpToken } from "@/features/mcp/auth";
+import { MCP_TOOL_SCOPES } from "@/features/mcp/registry";
+import { createMcpServer } from "@/features/mcp/server";
+import { consumeRateLimit, rateLimitHeadersForDecision, rateLimitKey } from "@/platform/rate-limit";
+import type { LimitDecision } from "@/platform/rate-limit-core";
+import { defineRoute } from "@/platform/route-handler";
 
 export const runtime = "nodejs";
 /** Writes are single round trips; nothing here streams for minutes. */

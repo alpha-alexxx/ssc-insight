@@ -13,12 +13,12 @@ When a resolved error recurs, clear its resolution fields and reopen the same ro
 
 Sources:
 
-- `src/lib/services/error-log.ts`: shared server reads and writes for page prefetch and API.
-- `src/lib/error-log-core.ts`: client-safe types and lenient query parsing.
-- `src/lib/queries/error-log.ts`: query keys and canonical sorted multi-value serialization.
-- `src/lib/error-log-fingerprint.ts`: pure Node crypto implementation, imported only on the server.
-- `src/lib/error-capture.ts`: server-only capture wrapper.
-- `src/lib/client-error-capture.ts`: best-effort client queue.
+- `src/features/error-log.ts`: shared server reads and writes for page prefetch and API.
+- `src/platform/error-log-core.ts`: client-safe types and lenient query parsing.
+- `src/features/error-log.ts`: query keys and canonical sorted multi-value serialization.
+- `src/platform/error-log-fingerprint.ts`: pure Node crypto implementation, imported only on the server.
+- `src/platform/error-capture.ts`: server-only capture wrapper.
+- `src/platform/client-error-capture.ts`: best-effort client queue.
 
 The fingerprint masks UUIDs, timestamps, IP addresses, and long numbers before hashing type, code, message, and path.
 Do not import the fingerprint module into client bundles merely because unit tests load it without `server-only`.
@@ -53,7 +53,7 @@ Use the common composed dialog with one body scroller and reachable actions.
 
 ## API catalogue and safe probes
 
-`src/lib/status/api-catalog.ts` declares every API route exactly once, including methods, probe plan, auth mode, and risk factors.
+`src/features/status/api-catalog.ts` declares every API route exactly once, including methods, probe plan, auth mode, and risk factors.
 `tests/api-status-catalog.test.ts` compares filesystem and catalogue in both directions and checks exported methods.
 When a route changes, update its entry and tests in the same change.
 Use `defineRoute` or the explicitly reviewed transport exception; a custom response does not remove auth/origin obligations.
@@ -68,7 +68,7 @@ Never issue an exported mutating method merely to prove a route is healthy.
 A skipped optional feature counts as neither failure nor uptime.
 The MCP route is method-checked; a 405 does not prove a token works.
 
-`src/lib/status/risk.ts` derives weights and tiers, not hand-assigned route scores.
+`src/features/status/risk.ts` derives weights and tiers, not hand-assigned route scores.
 The weights are destructive 50, mutating 20, billable 20, core-read 18, privileged 16, external-dependency 12, fanout 10, and public 8.
 Tier floors are critical 68, high 45, and medium 20.
 Add a structured factor, not a bespoke number. Detail rows explain the factors.
@@ -81,7 +81,7 @@ Do not replace that path with an in-process shortcut.
 Do not use a shared singleton cache for personalized reports.
 The current cache is keyed by owner with a 30-second TTL.
 
-`src/lib/status/probes.ts` checks database, environment, session, and owned-data separately.
+`src/features/status/probes.ts` checks database, environment, session, and owned-data separately.
 Storage, shared rate limit, and AI configuration can report skipped when absent.
 The AI check resolves configuration and endpoint policy, but makes no billable provider call.
 A sweep uses the read rate class, not the shared write/AI budget.
@@ -94,7 +94,7 @@ The current window is 90 days; no second history cron is needed.
 
 - Unobserved days are none, not fabricated successful checks.
 - Omit a surface with no observations. Calculate uptime only from real checks.
-- `src/lib/status/history.ts` derives the display bars from stored rows.
+- `src/features/status/history.ts` derives the display bars from stored rows.
 - Incidents come from unresolved API `ErrorLog` rows, matched by longest catalogue path.
 - Do not introduce a separate incident store.
 

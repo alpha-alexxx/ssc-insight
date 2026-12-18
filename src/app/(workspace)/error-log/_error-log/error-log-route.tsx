@@ -8,16 +8,16 @@ import {
   type ErrorLogItem,
   type ErrorLogListParams,
   type ErrorLogSort,
-} from "@/lib/error-log-core";
-import { errorLogKeys } from "@/lib/queries/error-log";
+} from "@/platform/error-log-core";
+import { errorLogKeys } from "@/features/diagnostics/queries";
 import {
   useBulkResolveErrors,
   useDeleteError,
   useErrorLogPage,
   useErrorLogStats,
   useResolveError,
-} from "@/components/shared/use-error-log-data";
-import { Alert } from "@/components/alert";
+} from "./use-error-log-data";
+import { Alert } from "@/components/ui/alert";
 import {
   Dialog,
   DialogBody,
@@ -27,9 +27,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/dialog";
-import { Button } from "@/components/button";
-import { PlainIcon } from "@/components/icon";
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { PlainIcon } from "@/components/ui/icon";
 import { ErrorLogView } from "./error-log-view";
 import { buildErrorLogUrl, selectedOnPage } from "./error-log-model";
 

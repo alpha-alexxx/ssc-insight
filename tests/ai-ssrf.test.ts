@@ -5,7 +5,7 @@ import {
   assertSafeBaseUrlShape,
   isBlockedAddress,
   parseBaseUrl,
-} from "../src/lib/ai/ssrf-core";
+} from "../src/features/ai/ssrf-core";
 
 test("loopback and private IPv4 addresses are blocked", () => {
   for (const address of [

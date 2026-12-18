@@ -12,10 +12,10 @@ import {
   parseImportRequest,
   planImport,
   type BackupPlanner,
-} from "../src/lib/backup";
-import { migrateLegacyExamTargets } from "../src/lib/target-settings";
-import { clampImportedDeletedAt, isTrashExpired } from "../src/lib/trash-core";
-import type { Attempt, AttemptInput, SubjectResult } from "../src/lib/domain";
+} from "../src/features/backup/backup-plan";
+import { migrateLegacyExamTargets } from "../src/platform/target-settings";
+import { clampImportedDeletedAt, isTrashExpired } from "../src/features/recovery/retention";
+import type { Attempt, AttemptInput, SubjectResult } from "../src/features/attempts/domain";
 
 const quant: SubjectResult = {
   subjectId: "quant",

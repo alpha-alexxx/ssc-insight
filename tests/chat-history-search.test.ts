@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { chatMatchesQuery, type ChatSummary } from "../src/components/chat-history";
+import { chatMatchesQuery, type ChatSummary } from "../src/features/ai/client/chat-history";
 
 function chat(overrides: Partial<ChatSummary> = {}): ChatSummary {
   return {

@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Badge, type BadgeTone } from "@/components/badge";
-import { Icon, type IconName } from "@/components/icon";
-import { cn } from "@/lib/utils";
-import type { StorageConnectionState } from "@/lib/storage/status";
-import { useStorageStatus } from "@/components/use-storage-status";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { cn } from "@/components/ui/class-names";
+import type { StorageConnectionState } from "@/features/storage/file-view";
+import { useStorageStatus } from "@/features/storage/client/use-storage-status";
 
 /**
  * "Is the storage backend working right now?"

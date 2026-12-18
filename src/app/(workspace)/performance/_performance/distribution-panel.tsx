@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { EASE } from "@/lib/motion";
-import { formatNumber as n } from "@/lib/domain";
-import type { Analytics } from "@/lib/analytics";
-import { distributionBuckets } from "@/lib/performance-metrics";
+import { EASE } from "@/platform/motion";
+import { formatNumber as n } from "@/features/attempts/domain";
+import type { Analytics } from "@/platform/analytics";
+import { distributionBuckets } from "@/platform/performance-metrics";
 import { Panel } from "./panel";
 import { useSize } from "./use-size";
 

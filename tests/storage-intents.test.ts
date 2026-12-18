@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { INTENT_GRACE_MS, intentDueForReap, reapActionFor } from "../src/lib/storage/intents-core";
+import {
+  INTENT_GRACE_MS,
+  intentDueForReap,
+  reapActionFor,
+} from "../src/features/storage/intents-core";
 
 /**
  * The presign-intent ledger's rules (ADR-004), which exist so an abandoned

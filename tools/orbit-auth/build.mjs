@@ -9,6 +9,7 @@ import tailwind from "@tailwindcss/postcss";
 
 const dir = "tools/orbit-auth";
 const destination = "output/orbit-auth";
+const bundleDir = resolve(destination, ".bundle");
 const read = (file) => readFile(file, "utf8");
 const data = async (file, type) =>
   `data:${type};base64,${(await readFile(file)).toString("base64")}`;
@@ -31,17 +32,28 @@ const bundle = await build({
   bundle: true,
   minify: true,
   write: false,
+  outdir: bundleDir,
   metafile: true,
   jsx: "automatic",
   define: { "process.env.NODE_ENV": '"production"' },
 });
 const inputs = Object.keys(bundle.metafile.inputs);
 if (
-  inputs.some((name) => /src\/lib\/auth\/(?!email-schemas)|@neondatabase|src\/app\//.test(name))
+  inputs.some((name) =>
+    /@neondatabase|src\/app\/|src\/features\/auth\/server|src\/platform\/(db|env|route-handler)/.test(
+      name,
+    ),
+  )
 ) {
   throw new Error("Unexpected live authentication or route dependency in prototype");
 }
-const script = bundle.outputFiles[0].text.replaceAll(/<\/script/gi, "<\\/script");
+const scriptFile = bundle.outputFiles.find((file) => file.path.endsWith(".js"));
+if (!scriptFile) throw new Error("Authentication review did not produce a browser script");
+const script = scriptFile.text.replaceAll(/<\/script/gi, "<\\/script");
+const componentCss = bundle.outputFiles
+  .filter((file) => file.path.endsWith(".css"))
+  .map((file) => file.text)
+  .join("\n");
 new Script(script);
 const from = resolve("src/app/globals.css");
 const sources = inputs
@@ -53,7 +65,7 @@ const globals = (await read(from)).replace(
   '@import "tailwindcss" source(none);\n' + sources,
 );
 const { css } = await postcss([tailwind({ optimize: true })]).process(globals, { from });
-let stage = await read("src/components/auth/stage.css");
+let stage = await read("src/features/auth/client/stage.css");
 for (const [name, url] of Object.entries(assets)) {
   stage = stage.replaceAll(`/orbit-zone/${name}.svg`, url);
 }
@@ -62,7 +74,7 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'">
 <title>Orbit Zone · Authentication preview</title>
-<style>${fonts.join("")}${css}${stage}${await read(`${dir}/review.css`)}</style></head>
+<style>${fonts.join("")}${css}${componentCss}${stage}${await read(`${dir}/review.css`)}</style></head>
 <body><div id="root"></div><script>${script}</script></body></html>`;
 await mkdir(destination, { recursive: true });
 await writeFile(`${destination}/index.html`, html);

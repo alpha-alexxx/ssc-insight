@@ -1,15 +1,19 @@
 "use client";
 import type { ReactNode } from "react";
-import { PlainIcon } from "@/components/icon";
-import { cn } from "@/lib/utils";
-import { CategoryChip, CompleteToggle, ResultLine } from "@/components/shared/plan/plan-shared";
-import { PlanTaskRow } from "@/components/shared/plan/plan-task-row";
-import { PLAN_CATEGORIES, isMockType, type PlanTaskView } from "@/lib/plan/view-model";
-import { PLAN_KIND_META, planItemTime, type PlanItemView } from "@/lib/plans/model";
-import { istDateKey, mockTypeLabel } from "@/lib/format";
-import { describeDeadline } from "@/lib/deadline-descriptor";
-import type { Attempt } from "@/lib/domain";
-import type { CalendarEntry, PersonalEntry, PlanItemEntry } from "@/lib/plan/calendar-entries";
+import { PlainIcon } from "@/components/ui/icon";
+import { cn } from "@/components/ui/class-names";
+import { CategoryChip, CompleteToggle, ResultLine } from "@/features/study-plan/client/plan-shared";
+import { PlanTaskRow } from "@/features/study-plan/client/plan-task-row";
+import { PLAN_CATEGORIES, isMockType, type PlanTaskView } from "@/features/study-plan/view-model";
+import { PLAN_KIND_META, planItemTime, type PlanItemView } from "@/features/plans/domain";
+import { istDateKey, mockTypeLabel } from "@/platform/format";
+import { describeDeadline } from "@/platform/deadline-descriptor";
+import type { Attempt } from "@/features/attempts/domain";
+import type {
+  CalendarEntry,
+  PersonalEntry,
+  PlanItemEntry,
+} from "@/features/study-plan/calendar-entries";
 import { planItemRowClass, planRowClass } from "./visuals";
 
 /**

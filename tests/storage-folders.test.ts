@@ -12,7 +12,7 @@ import {
   sameFolderName,
   sanitiseFolderName,
   type FolderNode,
-} from "../src/lib/storage/folders-core";
+} from "../src/features/storage/folders-core";
 
 /**
  * The folder tree's pure rules.

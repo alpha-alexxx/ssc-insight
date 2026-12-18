@@ -1,5 +1,5 @@
-import { RECENT_FILE_LIMIT } from "@/lib/storage/file-view";
-import { Skeleton } from "@/components/skeleton";
+import { RECENT_FILE_LIMIT } from "@/features/storage/file-view";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function FilesLoading() {
   return (

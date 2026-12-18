@@ -1,7 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { attemptData, attemptWhere, toAttempt } from "../src/lib/attempt-persistence";
-import { attemptSchemaFor, totals } from "../src/lib/domain";
+import {
+  attemptData,
+  attemptWhere,
+  toAttempt,
+} from "../src/features/attempts/server/attempt-persistence";
+import { attemptSchemaFor, totals } from "../src/features/attempts/domain";
 import { T2 } from "./fixtures/exam";
 
 const attemptSchema = attemptSchemaFor(T2);

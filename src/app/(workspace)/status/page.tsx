@@ -1,9 +1,9 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { requireUser } from "@/lib/auth/require-user";
-import { getQueryClient } from "@/lib/query-client";
-import { statusKeys } from "@/lib/queries/status";
-import { prefetchInto, safely } from "@/lib/rsc/prefetch";
-import { loadStatusHistory } from "@/lib/services/status";
+import { requireUser } from "@/features/auth/require-user";
+import { getQueryClient } from "@/platform/query-client";
+import { statusKeys } from "@/features/status/queries";
+import { prefetchInto, safely } from "@/platform/rsc/prefetch";
+import { loadStatusHistory } from "@/features/status/server";
 import { StatusRoute } from "./_status/status-route";
 
 export const dynamic = "force-dynamic";

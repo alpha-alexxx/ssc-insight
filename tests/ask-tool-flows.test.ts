@@ -14,9 +14,9 @@ function code(text: string) {
     .join("\n");
 }
 
-const todos = code(source("src/components/shared/tasks/ai-composer.tsx"));
-const mock = code(source("src/components/shared/ai/log-mock-flow.tsx"));
-const dialog = code(source("src/components/dialog.tsx"));
+const todos = code(source("src/features/tasks/client/ai-composer.tsx"));
+const mock = code(source("src/features/ai/client/log-mock-flow.tsx"));
+const dialog = code(source("src/components/ui/dialog.tsx"));
 const panels = code(source("src/app/(workspace)/ask/_ask/ask-tool-panels.tsx"));
 const parent = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
 
@@ -58,7 +58,8 @@ test("todo dirty state follows unapplied review work and clears on reset", () =>
   for (const field of ["Prompt", "Window", "Draft", "Reviewing", "Selected"]) {
     assert.match(reset, new RegExp(`set${field}\\(`));
   }
-  assert.match(todos, /onClick=\{reset\}/, "Discard uses the clean reset");
+  assert.match(todos, /onDiscard=\{reset\}/, "Discard uses the clean reset");
+  assert.match(todos, /onClick=\{onDiscard\}/, "the ledger invokes the discard callback");
 });
 
 test("AI todo planning uses a timezone-safe Hairline range without changing the API", () => {
@@ -79,7 +80,9 @@ test("AI todo planning uses a timezone-safe Hairline range without changing the 
   assert.match(todos, /endDate: calendarDateToIso\(picked\.end\)/);
   assert.match(todos, /onRangeChange\?\.\(next\)/);
   assert.match(todos, /const date = range\?\.date \|\| ownWindow\.date/);
-  assert.match(todos, /Planning dates \(optional\)/);
+  assert.match(todos, /Planning window/, "the standalone planner labels its range");
+  assert.match(parent, /placeholder="Plan dates"/);
+  assert.match(parent, /presets=\{PLANNING_DATE_PRESETS\}/);
   assert.match(todos, /disabled=\{busy\}/);
   assert.match(todos, /portal/);
   // A clarifying answer re-asks with the range it just picked, so the request
@@ -148,8 +151,8 @@ test("the transcript is the only scroller; the tools own none", () => {
   );
   assert.equal(
     (parent.match(/\{toolCard\}/g) ?? []).length,
-    2,
-    "the same card serves an empty transcript and a thread with messages",
+    1,
+    "one transcript card serves empty and populated conversations",
   );
 });
 
@@ -200,7 +203,7 @@ test("the reviewed mock draft crosses through device storage, not the flow", () 
   );
   assert.match(
     parent,
-    /import \{ writeMockHandoff \} from "@\/lib\/ai\/mock-handoff"/,
+    /import \{ writeMockHandoff \} from "@\/features\/ai\/mock-handoff"/,
     "through the one hand-off module",
   );
   assert.ok(!/requestMockPrefill/.test(parent), "the in-memory store hand-off is retired");
@@ -215,7 +218,7 @@ test("the page-side hand-off is read once and cleared only after the merge", () 
   const addRoute = code(source("src/app/(workspace)/add/_add/add-route.tsx"));
   assert.match(
     addRoute,
-    /import \{ clearMockHandoff, readMockHandoff \} from "@\/lib\/ai\/mock-handoff"/,
+    /import \{ clearMockHandoff, readMockHandoff \} from "@\/features\/ai\/mock-handoff"/,
     "the page reads the same module the view wrote",
   );
   assert.match(
@@ -254,16 +257,16 @@ test("both tool runs show a live reasoning trace while the model thinks", () => 
 });
 
 test("the extraction review edits through house controls, never raw fields", () => {
-  const review = code(source("src/components/shared/add/extraction-review.tsx"));
+  const review = code(source("src/features/attempts/client/extraction-review.tsx"));
   // One surface for every control: raw inputs/selects/labels would each
   // re-implement the focus ring, hint, error and shake by hand.
   for (const raw of ["<input", "<select", "<textarea", "<label", "<details"]) {
     assert.ok(!review.includes(raw), `extraction review uses no ${raw}`);
   }
-  assert.match(review, /import \{ Input \} from "@\/components\/input"/);
-  assert.match(review, /import \{ Select \} from "@\/components\/select"/);
-  assert.match(review, /import \{ Collapsible \} from "@\/components\/collapsible"/);
-  assert.match(review, /import \{ Badge \} from "@\/components\/badge"/);
+  assert.match(review, /import \{ Input \} from "@\/components\/ui\/input"/);
+  assert.match(review, /import \{ Select \} from "@\/components\/ui\/select"/);
+  assert.match(review, /import \{ Collapsible \} from "@\/components\/ui\/collapsible"/);
+  assert.match(review, /import \{ Badge \} from "@\/components\/ui\/badge"/);
   // Wrapping a control that already owns its Field double-labels it and points
   // the outer <label> at an id the inner input never receives.
   assert.ok(

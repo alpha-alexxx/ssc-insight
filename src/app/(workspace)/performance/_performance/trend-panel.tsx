@@ -2,12 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { drawPath } from "@/lib/motion";
-import { shortDate, istDateKey } from "@/lib/format";
-import { formatNumber as n } from "@/lib/domain";
-import type { Analytics, PerformancePoint } from "@/lib/analytics";
-import { attemptDayBucket } from "@/lib/performance-metrics";
-import { TrendChart } from "@/components/trend-chart";
+import { drawPath } from "@/platform/motion";
+import { shortDate, istDateKey } from "@/platform/format";
+import { formatNumber as n } from "@/features/attempts/domain";
+import type { Analytics, PerformancePoint } from "@/platform/analytics";
+import { attemptDayBucket } from "@/platform/performance-metrics";
+import { TrendChart } from "@/components/ui/trend-chart";
 import { Panel, subjectColor } from "./panel";
 import { useSize, smoothPath, niceDomain } from "./use-size";
 

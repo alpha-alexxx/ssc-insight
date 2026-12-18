@@ -1,16 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button } from "@/components/button";
-import { Checkbox } from "@/components/checkbox";
-import { Input } from "@/components/input";
-import { PlainIcon } from "@/components/icon";
-import { Textarea } from "@/components/textarea";
-import { toast } from "@/components/toast-stack";
-import { totals, type Attempt } from "@/lib/domain";
-import type { usePlanData } from "@/components/use-plan-data";
-import { fillFromAttempt, matchAttemptForTask } from "@/lib/plan/attempt-match";
-import type { PlanTaskView } from "@/lib/plan/view-model";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { PlainIcon } from "@/components/ui/icon";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast-stack";
+import { totals, type Attempt } from "@/features/attempts/domain";
+import type { usePlanData } from "@/features/study-plan/client/use-plan-data";
+import { fillFromAttempt, matchAttemptForTask } from "@/features/study-plan/attempt-match";
+import type { PlanTaskView } from "@/features/study-plan/view-model";
 
 type NumberField = "score" | "wrong" | "unattempted" | "percentile";
 

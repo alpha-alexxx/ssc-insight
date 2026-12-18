@@ -1,11 +1,12 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "@/components/button";
-import { PlainIcon } from "@/components/icon";
-import { Textarea } from "@/components/textarea";
-import { SegmentedControl } from "@/components/segmented-control";
-import { Alert } from "@/components/alert";
-import { StepsForm, type Step } from "@/components/steps-form";
+import { useSaveAttempt } from "@/features/attempts/client";
+import { Button } from "@/components/ui/button";
+import { PlainIcon } from "@/components/ui/icon";
+import { Textarea } from "@/components/ui/textarea";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Alert } from "@/components/ui/alert";
+import { StepsForm, type Step } from "@/components/ui/steps-form";
 import {
   attemptSchemaFor,
   sectionForSubjects,
@@ -17,27 +18,31 @@ import {
   type SubjectId,
   type SubjectResult,
   formatTime,
-} from "@/lib/domain";
-import { useExamScope } from "@/components/exam-context";
-import { StudyContextControl } from "@/components/study-context-control";
+} from "@/features/attempts/domain";
+import { useExamScope } from "@/features/exams/client/use-exam-scope";
+import { StudyContextControl } from "@/app/(workspace)/_shell/study-context-control";
 import {
   calculatedEntry,
   completionDate,
   completionTimestamp,
   platformSelection,
-} from "@/lib/mock-entry";
-import { istTodayIso } from "@/lib/plan/view-model";
-import { isIsoDate } from "@/lib/format";
-import { api } from "@/lib/api-client";
-import { parseReport } from "@/lib/report-parser";
-import type { AiStatus, ExtractResponse } from "@/lib/ai/client-types";
-import { extractionToAttempt, MAX_EXTRACT_CHARS, type ExtractionDraft } from "@/lib/ai/extraction";
+} from "@/platform/mock-entry";
+import { istTodayIso } from "@/features/study-plan/view-model";
+import { isIsoDate } from "@/platform/format";
+import { api } from "@/platform/http/browser-api-client";
+import { parseReport } from "@/platform/report-parser";
+import type { AiStatus, ExtractResponse } from "@/features/ai/client-types";
+import {
+  extractionToAttempt,
+  MAX_EXTRACT_CHARS,
+  type ExtractionDraft,
+} from "@/features/ai/extraction";
 import {
   readMockFormDraft,
   writeMockFormDraft,
   type MockFormDraft as StoredDraft,
-} from "@/lib/mock-form-draft";
-import { ExtractionReview } from "@/components/shared/add/extraction-review";
+} from "@/platform/mock-form-draft";
+import { ExtractionReview } from "@/features/attempts/client/extraction-review";
 import { SideSummaryPanel } from "./side-summary-panel";
 import { MockDetailsStep } from "./steps/mock-details-step";
 import { SubjectResultsStep } from "./steps/subject-results-step";
@@ -76,6 +81,7 @@ export function MockFormV2({
   onClose: () => void;
   onSaved: (returnTo?: string | null) => void | Promise<void>;
 }) {
+  const saveAttemptMutation = useSaveAttempt();
   const scope = useExamScope();
   const editShape = attempt ? scope.resolveShape(attempt.examId, attempt.tierId) : null;
   const activeExam = scope.exams
@@ -300,9 +306,10 @@ export function MockFormV2({
           );
         }
       }
-      await api(`/api/mock-attempts${attempt ? `/${attempt.id}` : ""}`, {
-        method: attempt ? "PUT" : "POST",
-        body: JSON.stringify(input),
+      await saveAttemptMutation.mutateAsync({
+        attemptId: attempt?.id,
+        input,
+        pattern: shape,
       });
       writeMockFormDraft(null); // the draft is now a saved record
       await onSaved();

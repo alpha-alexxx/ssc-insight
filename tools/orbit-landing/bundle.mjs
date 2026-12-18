@@ -71,7 +71,7 @@ export async function bundle(entry) {
   const paths = Object.keys(output.metafile.inputs);
   if (
     paths.some((path) =>
-      /src\/lib\/(auth|db|env|repository)|@neondatabase|generated\/prisma|src\/app\/.*(page|route)\.tsx?$/.test(
+      /src\/platform\/(db|env|route-handler)|src\/features\/auth\/server|@neondatabase|generated\/prisma|src\/app\/.*(page|route)\.tsx?$/.test(
         path,
       ),
     )

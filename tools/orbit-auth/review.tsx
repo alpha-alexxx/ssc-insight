@@ -1,18 +1,18 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { playSweep } from "@/components/auth/play-sweep";
+import { playSweep } from "@/features/auth/client/play-sweep";
 import { MotionConfig } from "motion/react";
-import { Button } from "@/components/button";
-import { PlainIcon } from "@/components/icon";
-import { SegmentedControl } from "@/components/segmented-control";
-import { Afterglow, type AfterglowHandle } from "@/components/afterglow";
-import { useAfterglowColors } from "@/components/auth/afterglow-light";
-import { THEMES, DEFAULT_THEME, type ThemeId } from "@/lib/theme-style";
-import { useInteractionReducedMotion } from "@/components/ui-interaction-motion";
+import { Button } from "@/components/ui/button";
+import { PlainIcon } from "@/components/ui/icon";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Afterglow, type AfterglowHandle } from "@/features/auth/client/afterglow";
+import { useAfterglowColors } from "@/features/auth/client/afterglow-light";
+import { THEMES, DEFAULT_THEME, type ThemeId } from "@/platform/theme-style";
+import { useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
 import { SampleForm, screens, type Navigate } from "./sample-forms";
-import { Stage } from "@/components/auth/stage";
+import { Stage } from "@/features/auth/client/stage";
 import { switchesSides, taskOf, type Screen } from "./screens";
-import type { Layout, Task } from "@/components/auth/transition";
+import type { Layout, Task } from "@/features/auth/client/transition";
 
 const layouts = [
   { value: "desktop", label: "Desktop" },

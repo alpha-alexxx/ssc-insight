@@ -1,6 +1,6 @@
 "use client";
 
-import { RouteError } from "@/components/shared/route-error";
+import { RouteError } from "@/components/ui/route-error";
 
 /**
  * Boundary for the public share viewer. All known failure modes render as

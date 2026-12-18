@@ -6,8 +6,8 @@ import { test } from "node:test";
  * Structural contract for the workspace shell.
  *
  * The panel is the hand-rolled `<aside>` + phone `Sheet` in
- * `src/components/app-shell.tsx`, composed by
- * `src/components/workspace-sidebar.tsx`. A Hairline `@hairline/sidebar` build
+ * `src/features/workspace/client/app-shell.tsx`, composed by
+ * `src/features/workspace/client/workspace-sidebar.tsx`. A Hairline `@hairline/sidebar` build
  * briefly replaced it and was reverted (its vendored file is gone for good
  * unless that becomes a deliberate product decision), so these assertions pin
  * what the restored shell must keep:
@@ -32,16 +32,17 @@ function code(text: string) {
     .join("\n");
 }
 
-const shell = code(source("src/components/app-shell.tsx"));
-const sidebar = code(source("src/components/workspace-sidebar.tsx"));
-const chrome = code(source("src/components/workspace-chrome.tsx"));
+const shell = code(source("src/features/workspace/client/app-shell.tsx"));
+const sidebar = code(source("src/features/workspace/client/workspace-sidebar.tsx"));
+const navigation = code(source("src/features/workspace-shell/navigation.ts"));
+const chrome = code(source("src/app/(workspace)/_shell/workspace-chrome.tsx"));
 const layout = code(source("src/app/(workspace)/layout.tsx"));
-const palette = code(source("src/components/command-palette.tsx"));
-const adapter = code(source("src/components/workspace-command-palette.tsx"));
-const nav = code(source("src/components/liquid-nav.tsx"));
-const sheet = code(source("src/components/sheet.tsx"));
-const tabs = code(source("src/components/liquid-tabs.tsx"));
-const breadcrumb = code(source("src/components/breadcrumb.tsx"));
+const palette = code(source("src/features/workspace/client/command-palette.tsx"));
+const adapter = code(source("src/features/workspace/client/workspace-command-palette.tsx"));
+const nav = code(source("src/components/ui/liquid-nav.tsx"));
+const sheet = code(source("src/components/ui/sheet.tsx"));
+const tabs = code(source("src/components/ui/liquid-tabs.tsx"));
+const breadcrumb = code(source("src/components/ui/breadcrumb.tsx"));
 const storageSidebar = code(source("src/app/(workspace)/storage/_storage/storage-sidebar.tsx"));
 
 /** Just `NavItem` — the footer's Settings/Trash pair is a different surface and keeps its own fill. */
@@ -179,14 +180,14 @@ test("the compact sidebar keeps touch targets usable on mobile", () => {
 test("the active nav row defers its fill to the liquid drop", () => {
   assert.match(
     sidebar,
-    /import \{ LiquidNav \} from "@\/components\/liquid-nav"/,
+    /import \{ LiquidNav \} from "@\/components\/ui\/liquid-nav"/,
     "the sidebar must render the liquid nav",
   );
   assert.match(sidebar, /<LiquidNav\b/, "the nav must be wrapped in LiquidNav");
   assert.match(sidebar, /<LiquidNav\s+active=\{activeRow\}/, "the drop follows the active row");
   assert.match(
     sidebar,
-    /<LiquidNav[\s\S]{0,160}?color="color-mix\(in oklch, var\(--primary\) 12%, var\(--sidebar\)\)"/,
+    /<LiquidNav[\s\S]{0,160}?color="color-mix\(in oklch, var\(--primary\) 13%, var\(--sidebar\)\)"/,
     "the active drop uses the palette-aware primary surface",
   );
   assert.match(
@@ -195,7 +196,7 @@ test("the active nav row defers its fill to the liquid drop", () => {
     "only expanded Journal links override the active view",
   );
   assert.match(
-    source("src/components/journal-navigation.tsx"),
+    source("src/features/workspace/client/journal-navigation.tsx"),
     /data-liquid-nav=\{expanded \? "journal-" \+ view : undefined\}/,
     "the child row uses the same key as the indicator",
   );
@@ -232,7 +233,11 @@ test("primary destinations, live counts and lower utilities follow the new hiera
   assert.match(sidebar, /data-sidebar-primary-row/);
   assert.match(sidebar, /data-sidebar-primary-destination=\{item\.view\}/);
   assert.match(sidebar, /expanded \? "grid-cols-2"/);
-  assert.match(sidebar, /ui-border-orbit_3\.2s_linear_infinite/);
+  assert.match(
+    sidebar,
+    /\[animation:spin_3\.2s_linear_infinite\][\s\S]{0,120}?motion-reduce:animate-none/,
+    "the active coach border spins slowly and stops under reduced motion",
+  );
   assert.match(sidebar, /motion-reduce:animate-none/);
   assert.match(sidebar, /<AddMockRow\s+active=\{view === "add"\}/);
   assert.match(sidebar, /function AddMockRow[\s\S]*?Log a mock/);
@@ -247,14 +252,14 @@ test("primary destinations, live counts and lower utilities follow the new hiera
   assert.match(sidebar, /label: "Shortcuts"/);
   assert.match(sidebar, /label: "Settings"/);
   assert.match(sidebar, /<NumberRoll/);
-  assert.match(code(source("src/components/dropdown-menu.tsx")), /<Progress/);
+  assert.match(code(source("src/components/ui/dropdown-menu.tsx")), /<Progress/);
   assert.match(shell, /useQuery\(workspaceSummaryQueryOptions\)/);
   assert.doesNotMatch(sidebar, /Documentation|Support/, "utility rows use real destinations only");
 });
 
 test("sidebar rows share their visual sizes, touch target and collapsed icon track", () => {
-  const rowLayout = source("src/components/sidebar-navigation-layout.ts");
-  const journal = code(source("src/components/journal-navigation.tsx"));
+  const rowLayout = source("src/features/workspace/client/sidebar-navigation-layout.ts");
+  const journal = code(source("src/features/workspace/client/journal-navigation.tsx"));
 
   assert.match(rowLayout, /desktopRowHeight: "h-6"/);
   assert.match(rowLayout, /mobileRowHeight: "h-8"/);
@@ -263,7 +268,12 @@ test("sidebar rows share their visual sizes, touch target and collapsed icon tra
   assert.match(rowLayout, /railSlot: "grid w-full place-items-center"/);
   assert.match(rowLayout, /iconSlot: "grid size-3\.5 shrink-0 place-items-center"/);
   assert.equal(
-    existsSync(new URL("../src/components/sidebar-navigation-layout.module.css", import.meta.url)),
+    existsSync(
+      new URL(
+        "../src/features/workspace/client/sidebar-navigation-layout.module.css",
+        import.meta.url,
+      ),
+    ),
     false,
     "sidebar geometry stays in Tailwind utility strings",
   );
@@ -287,7 +297,7 @@ test("the summary-first footer owns one trigger and one complete overview", () =
   assert.doesNotMatch(sidebar, /data-sidebar-usage-slot="storage"/);
   assert.doesNotMatch(storageSidebar, /<Progress|formatBytes\(usedBytes\)|meter/);
   assert.doesNotMatch(sidebar, /meter:\s*\(node/);
-  const dropdown = code(source("src/components/dropdown-menu.tsx"));
+  const dropdown = code(source("src/components/ui/dropdown-menu.tsx"));
   assert.match(dropdown, /function DropdownMenuSummaryView/);
   assert.match(dropdown, /data-dropdown-summary/);
   assert.match(dropdown, /summary \? <DropdownMenuSummaryView summary=\{summary\} \/> : null/);
@@ -296,11 +306,11 @@ test("the summary-first footer owns one trigger and one complete overview", () =
 test("Storage is a keyboard action that opens the shared usage dialog", () => {
   assert.match(sidebar, /id: "storage"[\s\S]*?onSelect:[\s\S]*?setStorageOpen\(true\)/);
   assert.match(sidebar, /<StorageUsageDialog open=\{storageOpen\}/);
-  const menu = code(source("src/components/menu-list.tsx"));
+  const menu = code(source("src/components/ui/menu-list.tsx"));
   assert.match(menu, /description\?: React\.ReactNode/);
   assert.match(menu, /progress\?: \{/);
   assert.match(menu, /<Progress[\s\S]*?row\.progress\.value/);
-  const dialog = code(source("src/components/storage-usage-dialog.tsx"));
+  const dialog = code(source("src/features/storage/client/storage-usage-dialog.tsx"));
   assert.match(dialog, /librarySummaryQuery\(\)/);
   assert.match(dialog, /\/api\/trash\/purge/);
   assert.match(dialog, /invalidateWorkspaceSummary\(queryClient\)/);
@@ -315,7 +325,7 @@ test("Custom schedules is a demoted child row of Study calendar", () => {
   // (the user's own imported/written plans) renders beneath "Study calendar"
   // as a compact, indented text row, never as another full-height icon row.
   assert.match(
-    sidebar,
+    navigation,
     /view: "plans",\s*\n\s*label: "Custom schedules",\s*\n\s*href: VIEW_HREF\.plans,\s*\n\s*subtle: true,/,
     "the plans entry opts into the subtle row",
   );
@@ -387,7 +397,7 @@ test("the phone nav sheet mirrors the floating rounded desktop panel", () => {
   );
   assert.match(
     sidebar,
-    /rounded-\[var\(--radius-2xl\)\] border border-sidebar-border bg-sidebar[\s\S]{0,120}shadow-\[var\(--elev-pop\)\]/,
+    /rounded-\[var\(--radius-2xl\)\] border border-primary\/15 bg-sidebar[\s\S]{0,120}shadow-\[var\(--elev-pop\)\]/,
     "the shared body owns the floating panel surface",
   );
 });
@@ -395,7 +405,7 @@ test("the phone nav sheet mirrors the floating rounded desktop panel", () => {
 test("the sheet's floating close button clears the wordmark", () => {
   assert.match(
     sidebar,
-    /expanded && variant === "mobile" && "pr-12"/,
+    /expanded && variant === "mobile" && "pr-11"/,
     "the mobile brand row must keep clear of the sheet's close button",
   );
 });

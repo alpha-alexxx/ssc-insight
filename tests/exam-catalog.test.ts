@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { patternMaxScore, sameStructure, structureSignature } from "../src/lib/exam-pattern";
+import { patternMaxScore, sameStructure, structureSignature } from "../src/platform/exam-pattern";
 import {
   BUILT_IN_EXAMS,
   builtInExam,
@@ -9,7 +9,7 @@ import {
   stagesForExam,
   tierLabelFor,
   validateCatalog,
-} from "../src/lib/exams";
+} from "../src/platform/exams";
 
 /**
  * The catalog is a transcription of official SSC notices, so these tests are

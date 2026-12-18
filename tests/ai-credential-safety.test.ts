@@ -15,19 +15,19 @@ const root = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 test("the backup layer never reads the credential table", () => {
-  const backup = read("src/lib/backup.ts");
-  const repository = read("src/lib/repository.ts");
+  const backup = read("src/features/backup/backup-plan.ts");
+  const repository = read("src/features/backup/server/backup-repository.ts");
   // Backups are assembled from attempts + settings only.
   assert.equal(/aiCredential/i.test(backup), false, "backup.ts must not mention AiCredential");
   assert.equal(
     /aiCredential/i.test(repository),
     false,
-    "repository.ts must not mention AiCredential",
+    "the backup repository must not mention AiCredential",
   );
 });
 
 test("the client-facing credential type cannot carry a plaintext key", () => {
-  const types = read("src/lib/ai/client-types.ts");
+  const types = read("src/features/ai/client-types.ts");
   // Find the AiCredentialSummary block and prove it has no apiKey field.
   const start = types.indexOf("export type AiCredentialSummary");
   assert.notEqual(start, -1, "AiCredentialSummary must exist");
@@ -43,8 +43,8 @@ test("the client-facing credential type cannot carry a plaintext key", () => {
 
 test("only the credential module marks its encryption output as server-only", () => {
   // crypto.ts is the guarded entry point; crypto-core.ts stays testable.
-  assert.match(read("src/lib/ai/crypto.ts"), /server-only/);
-  assert.equal(/^import "server-only"/m.test(read("src/lib/ai/crypto-core.ts")), false);
+  assert.match(read("src/features/ai/crypto.ts"), /server-only/);
+  assert.equal(/^import "server-only"/m.test(read("src/features/ai/crypto-core.ts")), false);
 });
 
 test("AI routes resolve per-user config instead of reading env directly", () => {
@@ -65,7 +65,7 @@ test("AI routes resolve per-user config instead of reading env directly", () => 
 });
 
 test("the provider pins redirects and never echoes the key in errors", () => {
-  const provider = read("src/lib/ai/provider.ts");
+  const provider = read("src/features/ai/provider.ts");
   assert.match(provider, /redirect:\s*"error"/, "redirects must be refused");
   // Authentication headers are selected from the typed auth mode and are never logged.
   assert.match(provider, /headers\.Authorization = `Bearer \$\{config\.apiKey\}`/);
@@ -78,7 +78,7 @@ test("the provider pins redirects and never echoes the key in errors", () => {
 });
 
 test("SSRF validation runs at request time, not only on save", () => {
-  const resolver = read("src/lib/ai/resolve.ts");
+  const resolver = read("src/features/ai/resolve.ts");
   assert.match(
     resolver,
     /assertSafeBaseUrl\(/,

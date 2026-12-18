@@ -1,5 +1,5 @@
-import { defineRoute } from "@/lib/route-handler";
-import { listRecentAiUsage } from "@/lib/ai/usage";
+import { defineRoute } from "@/platform/route-handler";
+import { listRecentAiUsage } from "@/features/ai/usage";
 
 export const runtime = "nodejs";
 

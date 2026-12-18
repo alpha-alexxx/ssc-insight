@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { PanelCard } from "./_lib/panel";
-import { PlainIcon } from "@/components/icon";
-import { Button } from "@/components/button";
-import { Checkbox } from "@/components/checkbox";
-import { SegmentedControl } from "@/components/segmented-control";
-import { longDate } from "@/lib/format";
-import type { BackupPreview, ImportMode } from "@/lib/backup";
+import { PlainIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { longDate } from "@/platform/format";
+import type { BackupPreview, ImportMode } from "@/features/backup/backup-plan";
 
 /**
  * Data & backup. The JSON export is the account's whole study record — mocks

@@ -1,6 +1,6 @@
 "use client";
 
-import { StepperInput } from "@/components/stepper-input";
+import { StepperInput } from "@/components/ui/stepper-input";
 import { DurationInput } from "../duration-input";
 import {
   SUBJECTS,
@@ -8,7 +8,7 @@ import {
   type AttemptInput,
   type PatternShape,
   type SubjectResult,
-} from "@/lib/domain";
+} from "@/features/attempts/domain";
 import { Labeled, fullMockSectionHeading } from "../form-helpers";
 
 export function SubjectResultsStep({

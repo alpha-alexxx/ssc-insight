@@ -1,5 +1,5 @@
 "use client";
-import { RouteError } from "@/components/shared/route-error";
+import { RouteError } from "@/components/ui/route-error";
 export default function ErrorBoundary({
   error,
   retry,

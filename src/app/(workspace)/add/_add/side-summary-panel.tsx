@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Sheet } from "@/components/sheet";
-import { PlainIcon } from "@/components/icon";
+import { Sheet } from "@/components/ui/sheet";
+import { PlainIcon } from "@/components/ui/icon";
 import {
   SUBJECTS,
   formatNumber,
@@ -11,7 +11,7 @@ import {
   type AttemptInput,
   type PatternShape,
   type SubjectResult,
-} from "@/lib/domain";
+} from "@/features/attempts/domain";
 
 function scoreColor(percentage: number) {
   return percentage >= 0.7

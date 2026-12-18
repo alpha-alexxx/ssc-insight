@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apiError } from "../src/lib/api";
+import { apiError } from "../src/platform/http/server-http";
 
 test("Prisma record errors return safe status codes without ORM details", async () => {
   for (const [code, status] of [

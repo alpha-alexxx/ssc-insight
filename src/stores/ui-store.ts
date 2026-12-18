@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { istTodayIso } from "@/lib/plan/view-model";
+import { istTodayIso } from "@/platform/format";
 
 /**
  * Global shell UI state, on Zustand.

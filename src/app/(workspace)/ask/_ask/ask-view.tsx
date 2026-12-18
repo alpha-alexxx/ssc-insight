@@ -8,44 +8,44 @@ import {
   type ComposerStatus,
   type PromptComposerCommand,
   type PromptComposerContextChip,
-} from "@/components/prompt-composer";
-import { ChatScroll } from "@/components/chat-scroll";
-import { ChatNotice } from "@/components/chat-notice";
-import { ChatHistory } from "@/components/chat-history";
-import { UsageMeter } from "@/components/usage-meter";
-import { UsageLimits, type ContextPart, type PlanLimit } from "@/components/usage-limits";
-import { ApprovalCard } from "@/components/approval-card";
-import { AttachmentChip } from "@/components/attachment-chip";
-import { Plan } from "@/components/plan";
-import { Button } from "@/components/button";
-import { PageHeader } from "@/components/page-header";
-import { Tooltip } from "@/components/tooltip";
-import { Icon } from "@/components/icon";
-import { Popover } from "@/components/popover";
-import { Sheet } from "@/components/sheet";
-import { DateRangePicker } from "@/components/date-range-picker";
-import { useExamScope } from "@/components/exam-context";
+} from "@/features/ai/client/prompt-composer";
+import { ChatScroll } from "@/features/ai/client/chat-scroll";
+import { ChatNotice } from "@/features/ai/client/chat-notice";
+import { ChatHistory } from "@/features/ai/client/chat-history";
+import { UsageMeter } from "@/components/ui/usage-meter";
+import { UsageLimits, type ContextPart, type PlanLimit } from "@/components/ui/usage-limits";
+import { ApprovalCard } from "@/components/ui/approval-card";
+import { AttachmentChip } from "@/components/ui/attachment-chip";
+import { Plan } from "@/components/ui/plan";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { Tooltip } from "@/components/ui/tooltip";
+import { Icon } from "@/components/ui/icon";
+import { Popover } from "@/components/ui/popover";
+import { Sheet } from "@/components/ui/sheet";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { useExamScope } from "@/features/exams/client/use-exam-scope";
 import {
   defaultMockReviewSetup,
   mockReviewSetupFromDraft,
-} from "@/components/shared/ai/mock-review-setup";
-import { useAiWorkspace } from "@/components/use-ai-workspace";
-import { usePlanData } from "@/components/use-plan-data";
-import { prepareImages, MAX_ATTACHED_IMAGES } from "@/components/shared/ai/image";
-import { CloudPickerSheet } from "@/components/shared/files/cloud-picker-sheet";
-import { useCloudUploads, useUploadSurface } from "@/components/shared/files/cloud-upload-provider";
+} from "@/features/ai/client/mock-review-setup";
+import { useAiWorkspace } from "@/features/ai/client/use-ai-workspace";
+import { usePlanData } from "@/features/study-plan/client/use-plan-data";
+import { prepareImages, MAX_ATTACHED_IMAGES } from "@/features/ai/client/image";
+import { CloudPickerSheet } from "@/features/storage/client/cloud-picker-sheet";
+import { useCloudUploads, useUploadSurface } from "@/features/storage/client/cloud-upload-provider";
 import {
   PLANNING_DATE_PRESETS,
   calendarDateToIso,
   isoToCalendarDate,
-} from "@/components/shared/tasks/ai-composer";
-import { MAX_TODO_PROMPT_CHARS } from "@/lib/ai/client-types";
-import { MAX_EXTRACT_CHARS } from "@/lib/ai/extraction";
-import { writeMockHandoff } from "@/lib/ai/mock-handoff";
-import { readMockFormDraft } from "@/lib/mock-form-draft";
-import type { TaskSuggestion } from "@/lib/ai/task-suggestion";
-import { cn } from "@/lib/utils";
-import { istTodayIso } from "@/lib/plan/view-model";
+} from "@/features/tasks/client/ai-composer";
+import { MAX_TODO_PROMPT_CHARS } from "@/features/ai/client-types";
+import { MAX_EXTRACT_CHARS } from "@/features/ai/extraction";
+import { writeMockHandoff } from "@/features/ai/mock-handoff";
+import { readMockFormDraft } from "@/platform/mock-form-draft";
+import type { TaskSuggestion } from "@/features/ai/task-suggestion";
+import { cn } from "@/components/ui/class-names";
+import { istTodayIso } from "@/features/study-plan/view-model";
 import { AskMessage } from "./ask-message";
 import { AskEmptyState, MockWorkspace, TodoWorkspace } from "./ask-empty-state";
 import {

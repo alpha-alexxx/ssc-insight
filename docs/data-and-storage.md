@@ -17,7 +17,7 @@ adding one is at the bottom and deliberately boring.
 | Engine     | PostgreSQL (Neon in production)                                                                                                                                     |
 | ORM        | Prisma 7 (`prisma-client` generator → `src/generated/prisma`, not in git)                                                                                           |
 | Schema     | Single pg schema `ssc_insight` — every model is `@@schema("ssc_insight")`                                                                                           |
-| Client     | `src/lib/db.ts` → `primaryDb()` — lazy singleton on `globalThis`, `import "server-only"`                                                                            |
+| Client     | `src/platform/db.ts` → `primaryDb()` — lazy singleton on `globalThis`, `import "server-only"`                                                                       |
 | Migrations | `prisma/migrations/` is the append-only PostgreSQL history. Never delete or edit an applied migration.                                                              |
 
 ### Runtime adapters
@@ -38,9 +38,9 @@ interactive queries over the pooled connection string.
 
 ### Environment contract
 
-Reported during Next.js development (`src/lib/env.ts` via instrumentation) and
+Reported during Next.js development (`src/platform/env.ts` via instrumentation) and
 production builds (`next.config.ts`), and exposed per-request through health
-checks, all backed by `src/lib/env-core.ts` (see `.env.example` for the
+checks, all backed by `src/platform/env-core.ts` (see `.env.example` for the
 annotated list):
 
 | Variable                | Level       | Meaning                                         |
@@ -66,7 +66,7 @@ npx prisma studio          # browse data (never against production)
 - Applied migrations are immutable. Never run `prisma migrate reset`, target `neon_auth`, or apply migrations automatically during a build.
 - Migrations use the unpooled URL; deployed runtime reads use the pooled URL.
 - `src/generated/prisma` is generated. Change schemas and regenerate; do not edit the client by hand.
-- Every env variable belongs in `src/lib/env-core.ts`, `.env.example`, and the env tests. New runtime readers use `src/lib/env.ts`.
+- Every env variable belongs in `src/platform/env-core.ts`, `.env.example`, and the env tests. New runtime readers use `src/platform/env.ts`.
 - `.neon` is local and ignored. `neon.ts` declares services; `neon deploy` reconciles them and pulls configuration.
 - Backups are manual. Do not add scheduled backups or out-of-app reminders.
 - **Creating a migration:** edit `prisma/schema.prisma`, run
@@ -217,7 +217,10 @@ real-bucket behavior is not covered by automated tests. What exists:
 
 ## Storage contracts and shared UI
 
-`src/lib/storage/` owns configuration, SigV4 signing, object keys, folders, listings, and retention.
+`src/features/storage/` owns configuration, SigV4 signing, object keys, folders, listings, and retention.
+`server.ts` is the public server boundary. File and folder persistence live in separate
+Prisma repositories under `server/`, while `server/share-repository.ts` owns share links.
+Routes and other features import the public boundary rather than reaching into `server/`.
 There is no S3 SDK. `sigv4-core.ts` is checked against the published AWS signing-key vector.
 The five variables are endpoint, region, bucket, key ID, and application key.
 Absent configuration hides storage; partial configuration reports incomplete; `STORAGE_DISABLED=true` overrides both.
@@ -378,9 +381,9 @@ Bucket CORS must cover the browser's actual PUT/GET/HEAD operations and media in
 
 ## Adding a second database (the recipe, for when it's real)
 
-1. New client module `src/lib/<name>-db.ts`, same shape as `db.ts`:
+1. New client module `src/platform/<name>-db.ts`, same shape as `db.ts`:
    `server-only`, lazy singleton, its own adapter.
-2. Its own env vars in `src/lib/env-core.ts` with validators + `.env.example`
+2. Its own env vars in `src/platform/env-core.ts` with validators + `.env.example`
    entries — never reuse `DATABASE_URL`.
 3. Its own `prisma/<name>/schema.prisma` + `migrations/` dir.
 4. No hidden cross-database joins. If two stores must agree, do it in an

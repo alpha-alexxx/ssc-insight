@@ -5,15 +5,15 @@ import { createRequire } from "node:module";
 import vm from "node:vm";
 import ts from "typescript";
 import { z } from "zod";
-import * as core from "../src/lib/journal/core";
-import * as crypto from "../src/lib/journal/crypto-core";
-import * as format from "../src/lib/format";
+import * as core from "../src/features/journal/core";
+import * as crypto from "../src/features/journal/crypto-core";
+import * as format from "../src/platform/format";
 import {
   journalBackupSchema,
   legacyJournalBackupSchema,
   migrateLegacyJournal,
-} from "../src/lib/journal/backup-core";
-import { resetJournalAccount } from "../src/lib/journal/reset";
+} from "../src/features/journal/backup-core";
+import { resetJournalAccount } from "../src/features/journal/reset";
 
 test("v8 accepts API bounds and separates collection/date, shared check-in and letter identities", () => {
   const data = {
@@ -194,8 +194,8 @@ function harness() {
     "server-only": {},
     "node:crypto": createRequire(import.meta.url)("node:crypto"),
     zod: { z },
-    "../db": { database: () => db },
-    "../api": {
+    "@/platform/db": { database: () => db },
+    "@/platform/http/server-http": {
       RequestError: class extends Error {
         constructor(
           message: string,
@@ -205,12 +205,15 @@ function harness() {
         }
       },
     },
-    "../format": format,
+    "@/platform/format": format,
+    "@/features/journal/core": core,
+    "@/features/journal/crypto-core": crypto,
+    "@/features/journal/service": service,
     "./core": core,
     "./crypto-core": crypto,
     "./service": service,
   };
-  const output = ts.transpileModule(readFileSync("src/lib/journal/backup.ts", "utf8"), {
+  const output = ts.transpileModule(readFileSync("src/features/journal/backup.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const compiled = { exports: {} };
@@ -227,7 +230,7 @@ function harness() {
     tables,
     service,
     ring,
-    backup: compiled.exports as typeof import("../src/lib/journal/backup"),
+    backup: compiled.exports as typeof import("../src/features/journal/backup"),
   };
 }
 
@@ -374,7 +377,7 @@ test("journal merge preserves existing and trashed records across dates and coll
 });
 
 test("shared Trash represents journal rows with generic labels and excludes decryption", () => {
-  const source = readFileSync("src/lib/trash.ts", "utf8");
+  const source = readFileSync("src/features/recovery/trash-service.ts", "utf8");
   assert.equal(
     source.includes('const label = kind === "journal" ? "Journal entry" : "Sealed letter"'),
     true,

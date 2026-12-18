@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CLOUD_FILE_KINDS } from "../src/lib/storage/keys-core";
+import { CLOUD_FILE_KINDS } from "../src/features/storage/keys-core";
 import {
   BUCKETED_KINDS,
   BUCKET_KINDS,
@@ -12,7 +12,7 @@ import {
   isKind,
   kindFilterKinds,
   summariseKinds,
-} from "../src/lib/storage/kind-buckets";
+} from "../src/features/storage/kind-buckets";
 
 /**
  * The bucket map is a contract between a tile's count and the list it opens.

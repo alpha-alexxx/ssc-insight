@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * Loading skeleton for the dashboard — it mirrors the route's real geometry:

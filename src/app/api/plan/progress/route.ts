@@ -1,14 +1,14 @@
 import { z } from "zod";
-import { readBody } from "@/lib/api";
-import { defineRoute } from "@/lib/route-handler";
+import { readBody } from "@/platform/http/server-http";
+import { defineRoute } from "@/platform/route-handler";
 import {
   setChecklistItem,
   setDayNotes,
   setDayRevision,
   updateTaskProgress,
   TASK_PATCH,
-} from "@/lib/plan/progress";
-import { audit } from "@/lib/audit";
+} from "@/features/study-plan/progress";
+import { audit } from "@/platform/audit";
 
 export const runtime = "nodejs";
 

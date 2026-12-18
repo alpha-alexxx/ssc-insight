@@ -5,7 +5,7 @@ import {
   masonryColumnCount,
   masonryColumnWidth,
   remToPx,
-} from "../src/lib/masonry-core";
+} from "../src/platform/masonry-core";
 
 /* ---------- column count parity with the CSS grid it replaced ---------- */
 

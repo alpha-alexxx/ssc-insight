@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { publicOrigin, publicUrl } from "../src/lib/public-url";
+import { publicOrigin, publicUrl } from "../src/platform/public-url";
 
 function request(url: string, headers: Record<string, string> = {}) {
   return new Request(url, { headers });

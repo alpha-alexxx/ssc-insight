@@ -1,8 +1,8 @@
-import { readBody, RequestError } from "@/lib/api";
-import { trashSelectionSchema } from "@/lib/trash-core";
-import { purgeTrash } from "@/lib/trash";
-import { defineRoute } from "@/lib/route-handler";
-import { audit } from "@/lib/audit";
+import { readBody, RequestError } from "@/platform/http/server-http";
+import { trashSelectionSchema } from "@/features/recovery/retention";
+import { purgeTrash } from "@/features/recovery/trash-service";
+import { defineRoute } from "@/platform/route-handler";
+import { audit } from "@/platform/audit";
 
 export const runtime = "nodejs";
 

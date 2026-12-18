@@ -1,20 +1,20 @@
 "use client";
-import { MetricBand, MetricCell } from "@/components/metric-strip";
-import { shortDate } from "@/lib/format";
+import { MetricBand, MetricCell } from "@/components/ui/metric-strip";
+import { shortDate } from "@/platform/format";
 import {
   isMockType,
   nextMockDay,
   weekRange,
   type PlanDayView,
   type PlanTaskView,
-} from "@/lib/plan/view-model";
+} from "@/features/study-plan/view-model";
 import {
   countEntries,
   datesBetween,
   entriesFor,
   type CalendarIndex,
   type CalendarLayer,
-} from "@/lib/plan/calendar-entries";
+} from "@/features/study-plan/calendar-entries";
 
 /**
  * The calendar's divided metric strip: next mock, plan completion, this week's

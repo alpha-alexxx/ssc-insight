@@ -1,10 +1,10 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { librarySummaryQuery } from "@/lib/queries/files";
+import { librarySummaryQuery } from "@/features/storage/queries";
 import * as React from "react";
-import { useCloudFiles } from "@/components/use-cloud-files";
-import { listingScope } from "@/lib/storage/list-query";
-import { storageUrlParams, type StorageUrlState } from "@/lib/storage/view-state";
+import { useCloudFiles } from "@/features/storage/client/use-cloud-files";
+import { listingScope } from "@/features/storage/list-query";
+import { storageUrlParams, type StorageUrlState } from "@/features/storage/view-state";
 import { StorageView } from "./storage-view";
 
 function newestRecent(location: StorageUrlState): StorageUrlState {

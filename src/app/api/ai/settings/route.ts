@@ -1,16 +1,16 @@
-import { defineRoute } from "@/lib/route-handler";
-import { readBody, RequestError } from "@/lib/api";
-import { audit } from "@/lib/audit";
+import { defineRoute } from "@/platform/route-handler";
+import { readBody, RequestError } from "@/platform/http/server-http";
+import { audit } from "@/platform/audit";
 import {
   credentialStorageAvailable,
   deleteAiCredential,
   describeAiCredential,
   saveAiCredential,
-} from "@/lib/ai/credentials";
-import { aiCredentialSchema } from "@/lib/ai/connection-input";
-import { sameCredentialTarget } from "@/lib/ai/connection-target";
-import { SsrfError } from "@/lib/ai/ssrf-core";
-import { CredentialCryptoError } from "@/lib/ai/crypto";
+} from "@/features/ai/credentials";
+import { aiCredentialSchema } from "@/features/ai/connection-input";
+import { sameCredentialTarget } from "@/features/ai/connection-target";
+import { SsrfError } from "@/features/ai/ssrf-core";
+import { CredentialCryptoError } from "@/features/ai/crypto";
 
 export const runtime = "nodejs";
 

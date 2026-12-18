@@ -9,7 +9,7 @@ import {
   noteCommand,
   resetBudgetForTests,
   spendCommand,
-} from "../src/lib/rate-limit-budget";
+} from "../src/platform/rate-limit-budget";
 
 /**
  * Daily Redis-command budget.

@@ -2,9 +2,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { AI_VIEWS } from "../src/lib/ai/client-types";
-import { AI_COACH_ITEM, NAV_GROUPS, VIEW_META } from "../src/components/app-shell";
-import { APP_VIEWS, PATH_VIEW, VIEW_HREF, viewForPathname, type AppView } from "../src/lib/routes";
+import { AI_VIEWS } from "../src/features/ai/client-types";
+import { AI_COACH_ITEM, NAV_GROUPS, VIEW_META } from "../src/features/workspace-shell/navigation";
+import {
+  APP_VIEWS,
+  PATH_VIEW,
+  VIEW_HREF,
+  viewForPathname,
+  type AppView,
+} from "../src/features/workspace-shell/navigation";
 
 /**
  * Route-registry guards.
@@ -55,7 +61,7 @@ test("every view has display metadata", () => {
 test("sidebar navigation separates planner, results, system, and the pinned AI coach", () => {
   assert.deepEqual(
     NAV_GROUPS.map(({ label }) => label),
-    ["Study planner", "Results", "System"],
+    ["Planner", "Results", "System"],
   );
   assert.deepEqual(
     NAV_GROUPS.map(({ items }) => items.map(({ view }) => view)),

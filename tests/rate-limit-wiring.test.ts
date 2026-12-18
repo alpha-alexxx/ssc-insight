@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { apiError, RequestError } from "../src/lib/api";
+import { apiError, RequestError } from "../src/platform/http/server-http";
 import {
   AI_L2_COST,
   AI_RATE_LIMIT,
@@ -14,7 +14,7 @@ import {
   rateLimitHeadersFor,
   resolveLimiterOutcome,
   type LimitDecision,
-} from "../src/lib/rate-limit-core";
+} from "../src/platform/rate-limit-core";
 
 /**
  * The request-path contract of the two-layer limiter.
@@ -139,7 +139,7 @@ test("a page prefetch survives an unreachable database", async () => {
   // Regression: every page awaited loadExamContext() outside prefetchInto, so an
   // unreachable database threw there and 500'd the page — the exact failure
   // prefetchInto exists to prevent. `safely` is what makes that survivable.
-  const { safely } = await import("../src/lib/rsc/prefetch");
+  const { safely } = await import("../src/platform/rsc/prefetch");
   const failed = await safely(async () => {
     throw new Error("DATABASE_NOT_CONFIGURED");
   });
@@ -155,14 +155,17 @@ test("a null scope source is documented as tolerated, not thrown on", () => {
   // import `server-only`, which this runner cannot resolve, so the contract is
   // asserted from source rather than by import — a weaker check, recorded in the
   // ledger as such.
-  const source = readFileSync(join(process.cwd(), "src", "lib", "services", "attempts.ts"), "utf8");
+  const source = readFileSync(
+    join(process.cwd(), "src", "features", "attempts", "server", "read-attempts.ts"),
+    "utf8",
+  );
   assert.ok(
     /ctx:\s*Awaited<ReturnType<typeof loadExamContext>> \| null/.test(source),
     "attemptFiltersFrom must accept a null ctx",
   );
   assert.ok(source.includes("ctx?.activeExamId"), "must not deref a null ctx");
   const analytics = readFileSync(
-    join(process.cwd(), "src", "lib", "services", "analytics.ts"),
+    join(process.cwd(), "src", "features", "analytics", "server.ts"),
     "utf8",
   );
   assert.ok(analytics.includes("if (!ctx)"), "loadAnalytics must handle an unresolved scope");

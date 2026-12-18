@@ -439,3 +439,28 @@ The user approved `mockup-ideas/storage-ui/image.png` and the Hairline implement
 Chromium rendered the workspace shell and Storage client route in an isolated Next.js app with synthetic study files and API responses. Widths of 320, 390, 768, 1024, 1280, 1440 and 1920px showed no horizontal overflow in the main pane, table or sidebars. Checks included keyboard navigation, touch controls, reduced motion, all six palettes in dark mode, nested folders, local panel filters, grid and list views, preview, dragging a file, picker selection and 128 distinct files across three pages.
 
 Mock requests verified upload progress and the different destinations for the open folder and the library root. Empty, unavailable, full-quota and failed-request states were exercised. This review did not exercise live authentication, database reads or bucket writes.
+
+## Journal daily tools — 18 December 2026
+
+The user approved the writing-first interaction plan and requested direct
+implementation. The existing Notebook Studio paper, binding, ink and restrained
+motion remain the visual authority. Check-in and template tools now use
+responsive companion sheets, tags use the shared chip input, and prompt
+reflection remains on the page after the editor on compact layouts.
+
+`npm run verify:studio` rebuilt the previously broken CSS-module preview and
+passed its in-memory interactions at 320, 390, 768, 1280 and 1440px in light,
+dark and reduced-motion contexts. The review exercised check-in controls,
+duplicate tags, template preview and Undo, prompt selection, focus return,
+all journal views and mobile versions of the check-in, tag and template
+sheets. Captures are generated under `output/notebook-studio/`, including
+`today-390-light.png`, `today-checkin-390-dark.png`,
+`today-templates-390-light.png` and `today-tags-390-dark.png`. They are local
+review artifacts.
+
+The Chromium browser suite used a disposable PostgreSQL database and server-only
+test encryption key. It saved and reloaded an encrypted check-in, tags, a
+template insertion and a prompt answer, verified Undo and editor focus, and
+found no WCAG A/AA violations in the check-in sheet through axe. This proves the
+local route, save queue and browser behavior. Hosted authentication, a deployed
+encryption key ring and production data remain outside this check.

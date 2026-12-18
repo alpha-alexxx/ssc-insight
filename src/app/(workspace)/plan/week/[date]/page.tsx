@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { getQueryClient } from "@/lib/query-client";
-import { prefetchInto } from "@/lib/rsc/prefetch";
-import { requireUser } from "@/lib/auth/require-user";
-import { getPlanPayload } from "@/lib/plan/progress";
-import { istTodayIso } from "@/lib/plan/view-model";
-import { isIsoDate } from "@/lib/format";
-import { planKeys } from "@/lib/queries/plan";
+import { getQueryClient } from "@/platform/query-client";
+import { prefetchInto } from "@/platform/rsc/prefetch";
+import { requireUser } from "@/features/auth/require-user";
+import { getPlanPayload } from "@/features/study-plan/progress";
+import { istTodayIso } from "@/features/study-plan/view-model";
+import { isIsoDate } from "@/platform/format";
+import { planKeys } from "@/features/study-plan/queries";
 import { PlanWeekRoute } from "./_plan-week/plan-week-route";
 
 export const dynamic = "force-dynamic";

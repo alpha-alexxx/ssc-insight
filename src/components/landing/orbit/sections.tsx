@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { FaqAccordion } from "@/components/faq-accordion";
-import { PlainIcon } from "@/components/icon";
+import { FaqAccordion } from "@/components/ui/faq-accordion";
+import { PlainIcon } from "@/components/ui/icon";
 import { FAQ_GROUPS } from "../faq-data";
 
 const [start, , privacy, backups] = FAQ_GROUPS;

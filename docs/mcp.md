@@ -11,7 +11,7 @@ Keep the transport stateless: `sessionIdGenerator: undefined`, `enableJsonRespon
 Only POST is exported. Other methods return 405 before tool dispatch.
 Use the installed `@modelcontextprotocol/sdk` and its compatible Zod contract.
 
-`resolveMcpToken` in `src/lib/mcp/auth.ts` validates the `Bearer ssc_mcp_…` shape before any database query.
+`resolveMcpToken` in `src/features/mcp/auth.ts` validates the `Bearer ssc_mcp_…` shape before any database query.
 It resolves the SHA-256 digest against `McpToken.tokenHash`.
 `ToolContext.userId` is the token owner's verified ID, never a tool argument.
 Unknown, revoked, and expired tokens share one 401 response.
@@ -38,10 +38,10 @@ A changed payload, different tool, different owner, or expired token must fail v
 An identical replay inside the window is allowed: stateless confirmation is not single-use.
 Do not claim replay prevention or idempotent domain writes from confirmation alone.
 
-`src/lib/mcp/phrase.ts` supplies `I CONFIRM` to every schema, prompt, initialization instruction, and settings view.
+`src/features/mcp/phrase.ts` supplies `I CONFIRM` to every schema, prompt, initialization instruction, and settings view.
 Match case exactly, trim outer whitespace, and collapse internal runs.
 A supplied wrong phrase returns `CONFIRMATION_PHRASE_MISMATCH`; it must not silently become another prompt.
-`writeInput(shape)` in `src/lib/mcp/input.ts` is the only write-schema builder.
+`writeInput(shape)` in `src/features/mcp/input.ts` is the only write-schema builder.
 Every write schema therefore includes `confirm` and `confirmationToken` structurally.
 
 ## Tool adapters

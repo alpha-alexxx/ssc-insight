@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { PlainIcon } from "@/components/icon";
-import { SegmentedControl } from "@/components/segmented-control";
+import { PlainIcon } from "@/components/ui/icon";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { deviceAt, devices, type Device } from "./timing";
 import { moons } from "./orbit";
 

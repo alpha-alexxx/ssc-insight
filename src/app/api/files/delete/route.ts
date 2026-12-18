@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { ok, readBody } from "@/lib/api";
-import { defineRoute } from "@/lib/route-handler";
-import { TRASH_BULK_MAX } from "@/lib/trash-core";
-import { softDeleteFiles } from "@/lib/storage/store";
+import { ok, readBody } from "@/platform/http/server-http";
+import { defineRoute } from "@/platform/route-handler";
+import { TRASH_BULK_MAX } from "@/features/recovery/retention";
+import { softDeleteFiles } from "@/features/storage/server";
 
 export const runtime = "nodejs";
 

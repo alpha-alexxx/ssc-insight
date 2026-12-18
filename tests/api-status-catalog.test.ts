@@ -7,7 +7,7 @@ import {
   RANKED_API_ROUTES,
   expectedStatuses,
   probeKindCounts,
-} from "../src/lib/status/api-catalog";
+} from "../src/features/status/api-catalog";
 import {
   buildApiIncidents,
   buildStatusHistory,
@@ -15,8 +15,8 @@ import {
   istDayKey,
   matchCataloguePath,
   type ApiCheckDayRow,
-} from "../src/lib/status/history";
-import { RISK_FACTORS, riskScore, riskTier } from "../src/lib/status/risk";
+} from "../src/features/status/history";
+import { RISK_FACTORS, riskScore, riskTier } from "../src/features/status/risk";
 
 /**
  * API catalogue guards.

@@ -1,21 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Button } from "@/components/button";
-import { PlainIcon } from "@/components/icon";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { PlainIcon } from "@/components/ui/icon";
 import {
   Dialog,
   DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/dialog";
-import { toast } from "@/components/toast-stack";
-import { TodoAiComposer, type TodoWindow } from "@/components/shared/tasks/ai-composer";
-import { useAiWorkspace } from "@/components/use-ai-workspace";
-import { useInvalidateTodos } from "@/components/use-todos-data";
-import { shortDate } from "@/lib/format";
+} from "@/components/ui/dialog";
+import { toast } from "@/components/ui/toast-stack";
+import { TodoAiComposer, type TodoWindow } from "@/features/tasks/client/ai-composer";
+import { useAiWorkspace } from "@/features/ai/client/use-ai-workspace";
+import { useInvalidateTodos } from "@/features/tasks/client/use-todos-data";
+import { shortDate } from "@/platform/format";
 
 /**
  * AI task planner for /my-tasks.
@@ -27,9 +28,9 @@ import { shortDate } from "@/lib/format";
  *     composer's `onRangeChange`) so it can display it in the header during
  *     review, alongside the step indicator. The composer's own picker (now at
  *     the top of its compose step) is the source of truth.
- *  3. Dirty guard — an in-dialog confirmation overlay when a close is
- *     attempted with an unapplied draft. Only the explicit "Discard draft"
- *     button can throw work away; Esc, backdrop click and the X bounce back.
+ *  3. Dirty guard — closing with an unapplied draft switches this same dialog
+ *     to its confirmation step: the header asks and the footer answers. Only
+ *     the explicit "Discard draft" button can throw work away.
  *  4. Draft lifecycle — every real close remounts the composer, so a
  *     discarded or applied draft can never resurface.
  */
@@ -71,10 +72,6 @@ function AiTaskDialogInner({
   const [draftKey, setDraftKey] = useState(0);
 
   const keepEditingRef = useRef<HTMLButtonElement>(null);
-  const discardRef = useRef<HTMLButtonElement>(null);
-
-  const titleId = useId();
-  const descId = useId();
 
   const reallyClose = useCallback(() => {
     setConfirming(false);
@@ -129,27 +126,6 @@ function AiTaskDialogInner({
     [invalidateTodos],
   );
 
-  // Two-button focus trap + Escape-to-dismiss for the overlay card.
-  const onOverlayKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      keepEditing();
-      return;
-    }
-    if (event.key !== "Tab") return;
-    const first = keepEditingRef.current;
-    const last = discardRef.current;
-    if (!first || !last) return;
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
-
   const step: Step = reviewing ? 2 : 1;
   const windowLabel = formatWindow(planningWindow);
 
@@ -160,100 +136,77 @@ function AiTaskDialogInner({
         if (!next) requestClose();
       }}
     >
-      <DialogContent size="lg" className="relative overflow-hidden">
-        <DialogHeader>
-          <div className="flex items-center gap-3">
-            <span
-              className="hidden size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:flex"
-              aria-hidden="true"
-            >
-              <PlainIcon name="calendar" size={24} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <DialogTitle className="text-xl font-semibold sm:text-[1.375rem]">
-                Plan tasks with AI
-              </DialogTitle>
-              <DialogDescription>
-                {reviewing
-                  ? "Review the proposed changes. Nothing is saved until you apply."
-                  : "Describe the work. Every draft is reviewed before anything is applied."}
-              </DialogDescription>
-            </div>
-            <div className="flex shrink-0 flex-col items-end gap-1.5 self-start">
-              <StepIndicator current={step} />
-              {reviewing && windowLabel && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                  <PlainIcon name="calendar" size={10} />
-                  {windowLabel}
-                </span>
-              )}
-            </div>
-          </div>
-        </DialogHeader>
-
-        {/* DialogBody is a non-scrolling flex column: the composer owns
-            scrolling so its action rows can pin. */}
-        <DialogBody scrollable={false} className="flex min-h-0 flex-1 flex-col">
-          <TodoAiComposer
-            key={draftKey}
-            variant="page"
-            configured
-            range={planningWindow ?? undefined}
-            onRangeChange={setPlanningWindow}
-            onDirtyChange={handleDirtyChange}
-            onTakeoverChange={setReviewing}
-            onChanged={invalidateTodos}
-            onApplied={handleApplied}
-          />
-        </DialogBody>
-
-        {confirming && (
-          <div
-            className="absolute inset-0 z-50 flex items-center justify-center bg-background/70 px-4 backdrop-blur-sm"
-            onClick={(event) => {
-              if (event.target === event.currentTarget) keepEditing();
-            }}
-            onKeyDown={onOverlayKeyDown}
-          >
-            <div
-              role="alertdialog"
-              aria-modal="true"
-              aria-labelledby={titleId}
-              aria-describedby={descId}
-              className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-2xl"
-            >
-              <div className="flex items-start gap-3">
-                <span
-                  className="flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-sm font-bold text-destructive"
-                  aria-hidden="true"
-                >
-                  !
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h2
-                    id={titleId}
-                    className="font-serif text-base font-medium leading-snug text-foreground"
-                  >
-                    Discard this draft?
-                  </h2>
-                  <p id={descId} className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                    The draft and any edits you made will be lost. Nothing has been saved yet.
-                  </p>
-                </div>
+      {confirming ? (
+        <DialogContent size="md">
+          <DialogHeader>
+            <DialogTitle>Discard this unapplied draft?</DialogTitle>
+            <DialogDescription>
+              The draft and any edits you made will be lost. Nothing has been saved yet.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Keep editing to return to your draft, or discard it and close this dialog.
+            </p>
+          </DialogBody>
+          <DialogFooter>
+            <Button ref={keepEditingRef} type="button" variant="ghost" onClick={keepEditing}>
+              Keep editing
+            </Button>
+            <Button type="button" variant="destructive" onClick={reallyClose}>
+              Discard draft
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      ) : (
+        <DialogContent size="lg">
+          <DialogHeader>
+            <div className="flex items-center gap-3">
+              <span
+                className="hidden size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:flex"
+                aria-hidden="true"
+              >
+                <PlainIcon name="calendar" size={24} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <DialogTitle className="text-xl font-semibold sm:text-[1.375rem]">
+                  Plan tasks with AI
+                </DialogTitle>
+                <DialogDescription>
+                  {reviewing
+                    ? "Review the proposed changes. Nothing is saved until you apply."
+                    : "Describe the work. Every draft is reviewed before anything is applied."}
+                </DialogDescription>
               </div>
-
-              <div className="mt-5 flex justify-end gap-2">
-                <Button ref={keepEditingRef} type="button" variant="ghost" onClick={keepEditing}>
-                  Keep editing
-                </Button>
-                <Button ref={discardRef} type="button" variant="destructive" onClick={reallyClose}>
-                  Discard draft
-                </Button>
+              <div className="flex shrink-0 flex-col items-end gap-1.5 self-start">
+                <StepIndicator current={step} />
+                {reviewing && windowLabel && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                    <PlainIcon name="calendar" size={10} />
+                    {windowLabel}
+                  </span>
+                )}
               </div>
             </div>
-          </div>
-        )}
-      </DialogContent>
+          </DialogHeader>
+
+          {/* The dialog body is the single scroll region; the composer grows
+              naturally so Ask and My Tasks share one scrolling contract. */}
+          <DialogBody>
+            <TodoAiComposer
+              key={draftKey}
+              variant="page"
+              configured
+              range={planningWindow ?? undefined}
+              onRangeChange={setPlanningWindow}
+              onDirtyChange={handleDirtyChange}
+              onTakeoverChange={setReviewing}
+              onChanged={invalidateTodos}
+              onApplied={handleApplied}
+            />
+          </DialogBody>
+        </DialogContent>
+      )}
     </Dialog>
   );
 }

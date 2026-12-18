@@ -1,6 +1,6 @@
 import "server-only";
-import planJson from "@/data/study-plan.json";
-import { studyPlanSchema } from "@/lib/plan/schema";
+import planJson from "@/features/study-plan/data/study-plan.json";
+import { studyPlanSchema } from "@/features/study-plan/schema";
 import { buildLandingPlan, type LandingPlanData } from "./plan-facts";
 
 /**

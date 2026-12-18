@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Dropzone, type DropzoneHandle } from "@/components/hyperblur/dropzone";
-import { Icon } from "@/components/icon";
-import { useCloudUploads, useUploadSurface } from "@/components/shared/files/cloud-upload-provider";
-import { isUploadActive } from "@/lib/storage/upload-queue";
-import { formatBytes } from "@/lib/storage/file-view";
-import { cn } from "@/lib/utils";
+import { Dropzone, type DropzoneHandle } from "@/components/ui/dropzone";
+import { Icon } from "@/components/ui/icon";
+import { useCloudUploads, useUploadSurface } from "@/features/storage/client/cloud-upload-provider";
+import { isUploadActive } from "@/features/storage/upload-queue";
+import { formatBytes } from "@/features/storage/file-view";
+import { cn } from "@/components/ui/class-names";
 
 export interface UploadQueue {
   browse: () => void;

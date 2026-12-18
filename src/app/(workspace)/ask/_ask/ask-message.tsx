@@ -1,17 +1,21 @@
 "use client";
 
-import { StreamingText, AnswerActions, type AnswerSource } from "@/components/streaming-answer";
-import type { AiScreenContext, ChatAnswerVersion } from "@/lib/ai/client-types";
-import { parseTaskSuggestions, type TaskSuggestion } from "@/lib/ai/task-suggestion";
-import { ResponseVersions } from "@/components/response-versions";
-import { SelectionActions, type SelectionRequest } from "@/components/selection-actions";
-import { Button } from "@/components/button";
-import { ThinkingTrace } from "@/components/thinking-trace";
-import { ThinkingIndicator } from "@/components/thinking-indicator";
-import { MessageEdit } from "@/components/message-edit";
-import { api } from "@/lib/api-client";
-import { cn } from "@/lib/utils";
-import { shortDate } from "@/lib/format";
+import {
+  StreamingText,
+  AnswerActions,
+  type AnswerSource,
+} from "@/features/ai/client/streaming-answer";
+import type { AiScreenContext, ChatAnswerVersion } from "@/features/ai/client-types";
+import { parseTaskSuggestions, type TaskSuggestion } from "@/features/ai/task-suggestion";
+import { ResponseVersions } from "@/features/ai/client/response-versions";
+import { SelectionActions, type SelectionRequest } from "@/components/ui/selection-actions";
+import { Button } from "@/components/ui/button";
+import { ThinkingTrace } from "@/features/ai/client/thinking-trace";
+import { ThinkingIndicator } from "@/features/ai/client/thinking-indicator";
+import { MessageEdit } from "@/components/ui/message-edit";
+import { api } from "@/platform/http/browser-api-client";
+import { cn } from "@/components/ui/class-names";
+import { shortDate } from "@/platform/format";
 import { AskMarkdown, markdownColumnClass } from "./ask-markdown";
 import { AskActionBlock } from "./ask-action-block";
 

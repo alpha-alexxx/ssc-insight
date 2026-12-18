@@ -1,17 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { FilterBar, type Filter, type FilterField } from "@/components/filter-bar";
-import { Select } from "@/components/select";
-import { BUCKET_META, CLOUD_BUCKETS } from "@/lib/storage/kind-buckets";
-import { CLOUD_KIND_LABELS } from "@/lib/storage/file-view";
+import { FilterBar, type Filter, type FilterField } from "@/components/ui/filter-bar";
+import { Select } from "@/components/ui/select";
+import { BUCKET_META, CLOUD_BUCKETS } from "@/features/storage/kind-buckets";
+import { CLOUD_KIND_LABELS } from "@/features/storage/file-view";
 import {
   SORT_LABELS,
   STORAGE_SORTS,
   type StorageSort,
   type StorageSource,
   type StorageViewQuery,
-} from "@/lib/storage/list-query";
+} from "@/features/storage/list-query";
 
 /**
  * The listing's filter band: Hairline's FilterBar over the page's query state,

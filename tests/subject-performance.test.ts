@@ -6,8 +6,12 @@ import {
   filterAttempts,
   targetMarks,
   targetPercentage,
-} from "../src/lib/analytics";
-import { attemptSchemaFor, type Attempt, type SubjectResult } from "../src/lib/domain";
+} from "../src/platform/analytics";
+import {
+  attemptSchemaFor,
+  type Attempt,
+  type SubjectResult,
+} from "../src/features/attempts/domain";
 import { T2, MARKING } from "./fixtures/exam";
 
 const attemptSchema = attemptSchemaFor(T2);

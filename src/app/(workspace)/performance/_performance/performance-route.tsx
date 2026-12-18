@@ -1,8 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { ScopeFilters } from "@/components/scope-filters";
-import { useFiltersState } from "@/components/shared/use-filters-state";
-import { useAnalyticsData } from "@/components/shared/use-analytics-data";
+import { ScopeFilters } from "@/features/attempts/client/scope-filters";
+import { useFiltersState } from "@/features/attempts/client/use-attempt-filters";
+import { useAnalyticsData } from "@/features/analytics/client";
 import { PerformanceView } from "./performance-view";
 
 /**

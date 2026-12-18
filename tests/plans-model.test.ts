@@ -16,7 +16,7 @@ import {
   resolveDraftDate,
   sortPlanItems,
   type PlanItemView,
-} from "../src/lib/plans/model";
+} from "../src/features/plans/domain";
 
 /**
  * User-plan derivations. These are the functions every surface shares, so a

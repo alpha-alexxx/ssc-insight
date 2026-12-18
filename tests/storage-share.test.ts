@@ -11,7 +11,7 @@ import {
   SHARE_DEFAULT_EXPIRY,
   SHARE_EXPIRY_OPTIONS,
   isShareExpiryId,
-} from "../src/lib/storage/share-core";
+} from "../src/features/storage/share-core";
 
 /**
  * The share-link rules, tested as pure functions.

@@ -1,25 +1,25 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { Panel } from "@/components/dashboard-panels";
-import { Icon, PlainIcon } from "@/components/icon";
-import { Button } from "@/components/button";
-import { Skeleton } from "@/components/skeleton";
-import { SegmentedControl } from "@/components/segmented-control";
-import { Swap } from "@/components/motion-swap";
-import { DashboardOverview } from "@/components/dashboard-overview";
-import { AttemptRecordCard } from "@/components/attempt-outcome-card";
-import { PerformancePreview } from "@/components/performance-preview";
-import { PlanErrorCard } from "@/components/shared/plan/plan-shared";
+import { Panel } from "@/features/analytics/client/dashboard-panels";
+import { Icon, PlainIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Swap } from "@/components/ui/motion-swap";
+import { DashboardOverview } from "@/features/analytics/client/dashboard-overview";
+import { AttemptRecordCard } from "@/features/attempts/client/attempt-outcome-card";
+import { PerformancePreview } from "@/features/analytics/client/performance-preview";
+import { PlanErrorCard } from "@/features/study-plan/client/plan-shared";
 import { StudyPipelinePanel, TodayFocusPanel, type PlanWithToday } from "./dashboard-plan-sections";
 import { DashboardLead } from "./dashboard-lead";
 import { WeekStripPanel, WeekStripSkeleton } from "./week-strip";
-import type { usePlanData } from "@/components/use-plan-data";
-import type { Analytics } from "@/lib/analytics";
-import type { Attempt } from "@/lib/domain";
-import { PersonalTodos } from "@/components/shared/tasks/personal-todos";
-import { addIsoDays, istTodayIso } from "@/lib/plan/view-model";
-import { cn } from "@/lib/utils";
-import { StudyContextControl } from "@/components/study-context-control";
+import type { usePlanData } from "@/features/study-plan/client/use-plan-data";
+import type { Analytics } from "@/platform/analytics";
+import type { Attempt } from "@/features/attempts/domain";
+import { PersonalTodos } from "@/features/tasks/client/personal-todos";
+import { addIsoDays, istTodayIso } from "@/features/study-plan/view-model";
+import { cn } from "@/components/ui/class-names";
+import { StudyContextControl } from "@/app/(workspace)/_shell/study-context-control";
 
 /**
  * Dashboard composition, ranked from the screen's question downward:

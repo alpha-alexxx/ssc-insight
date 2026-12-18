@@ -1,20 +1,28 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildAiContext } from "../src/lib/ai/context";
-import { parseModelJson, coachInsightSchema } from "../src/lib/ai/schemas";
+import { buildAiContext } from "../src/features/ai/context";
+import { parseModelJson, coachInsightSchema } from "../src/features/ai/schemas";
 import {
   chatMessages,
   coachMessages,
   extractionMessages,
   sanitizeReport,
   sscRulesFor,
-} from "../src/lib/ai/prompts";
-import { parseTaskSuggestions } from "../src/lib/ai/task-suggestion";
-import { todoDraftMessages } from "../src/lib/ai/todos";
-import { escapeJsonAngleBrackets, safeLabel, stripUnsafeChars } from "../src/lib/ai/sanitize-core";
-import type { AiMessage } from "../src/lib/ai/provider";
-import type { AnalyticsAttempt, PatternShape, SubjectResult } from "../src/lib/domain";
+} from "../src/features/ai/prompts";
+import { parseTaskSuggestions } from "../src/features/ai/task-suggestion";
+import { todoDraftMessages } from "../src/features/ai/todos";
+import {
+  escapeJsonAngleBrackets,
+  safeLabel,
+  stripUnsafeChars,
+} from "../src/features/ai/sanitize-core";
+import type { AiMessage } from "../src/features/ai/provider";
+import type {
+  AnalyticsAttempt,
+  PatternShape,
+  SubjectResult,
+} from "../src/features/attempts/domain";
 import { aiExtractionFixtures } from "./fixtures/ai-extraction";
 import { T2 } from "./fixtures/exam";
 
@@ -400,7 +408,7 @@ test("todo proposals keep their data block and pinned rules", () => {
 /* ---------------- 11. client-safety ---------------- */
 
 test("the shared sanitizer stays dependency-free for the client bundle", () => {
-  const source = readFileSync("src/lib/ai/sanitize-core.ts", "utf8");
+  const source = readFileSync("src/features/ai/sanitize-core.ts", "utf8");
   // No module imports and no server-only marker: the chat sheet reaches this
   // file through task-suggestion.ts, which ships in the browser bundle.
   const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");

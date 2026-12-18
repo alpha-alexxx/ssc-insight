@@ -1,8 +1,8 @@
 "use client";
-import { Sheet } from "@/components/sheet";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { Sheet } from "@/components/ui/sheet";
+import { useIsMobile } from "@/components/ui/hooks/use-mobile";
 import { DayLedger, type DayLedgerProps } from "./day-ledger";
-import { longDate } from "@/lib/format";
+import { longDate } from "@/platform/format";
 
 /**
  * The day panel — the calendar's one day detail, opened by clicking any day

@@ -1,16 +1,16 @@
 "use client";
 
 import { useState, type RefObject } from "react";
-import { Button } from "@/components/button";
-import { DropdownMenu, type MenuEntry } from "@/components/dropdown-menu";
-import { Input } from "@/components/input";
-import { PlainIcon } from "@/components/icon";
-import { Select } from "@/components/select";
-import { SegmentedControl } from "@/components/segmented-control";
-import { Sheet } from "@/components/sheet";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, type MenuEntry } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { PlainIcon } from "@/components/ui/icon";
+import { Select } from "@/components/ui/select";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Sheet } from "@/components/ui/sheet";
 import type { TaskFilters, TaskSort, TaskView } from "./use-tasks-view-state";
 import { filterCount } from "./use-tasks-view-state";
-import type { TaskGroup } from "@/components/shared/tasks/types";
+import type { TaskGroup } from "@/features/tasks/client/types";
 
 const SORT_LABELS: Record<TaskSort, string> = {
   priority: "Priority",

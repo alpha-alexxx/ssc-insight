@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import vm from "node:vm";
 import ts from "typescript";
 import { z } from "zod";
-import { JournalSaveQueue } from "../src/lib/journal/save-queue";
+import { JournalSaveQueue } from "../src/features/journal/save-queue";
 import {
   EMPTY_JOURNAL,
   assertJournalDate,
@@ -16,18 +16,18 @@ import {
   normalizeQuestion,
   questionTooSimilar,
   summarizeJournal,
-} from "../src/lib/journal/core";
-import { legacyJournalBackupSchema } from "../src/lib/journal/backup-core";
-import * as dates from "../src/lib/journal/dates";
-import * as core from "../src/lib/journal/core";
-import * as crypto from "../src/lib/journal/crypto-core";
-import { JOURNAL_PROMPTS } from "../src/lib/journal/prompts";
-import { istDateKey } from "../src/lib/format";
-import * as format from "../src/lib/format";
-import * as trash from "../src/lib/trash-core";
-import { buildBackup, parseBackup, parseImportRequest } from "../src/lib/backup";
-import { EMPTY_TARGETS } from "../src/lib/target-settings";
-import type { JournalEntry as EntryView } from "../src/lib/journal/core";
+} from "../src/features/journal/core";
+import { legacyJournalBackupSchema } from "../src/features/journal/backup-core";
+import * as dates from "../src/features/journal/dates";
+import * as core from "../src/features/journal/core";
+import * as crypto from "../src/features/journal/crypto-core";
+import { JOURNAL_PROMPTS } from "../src/features/journal/prompts";
+import { istDateKey } from "../src/platform/format";
+import * as format from "../src/platform/format";
+import * as trash from "../src/features/recovery/retention";
+import { buildBackup, parseBackup, parseImportRequest } from "../src/features/backup/backup-plan";
+import { EMPTY_TARGETS } from "../src/platform/target-settings";
+import type { JournalEntry as EntryView } from "../src/features/journal/core";
 
 const ring = { active: "a", keys: { a: randomBytes(32).toString("hex") } };
 const ctx = ["alice", "entry", JSON.stringify(["record", "2000-01-01"])] as const;
@@ -357,7 +357,7 @@ class RequestError extends Error {
 }
 function serviceHarness(metrics = { reads: 0, decryptions: 0 }) {
   const { tables, db } = fakeDatabase(metrics);
-  const code = ts.transpileModule(readFileSync("src/lib/journal/service.ts", "utf8"), {
+  const code = ts.transpileModule(readFileSync("src/features/journal/service.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const compiled = { exports: {} };
@@ -366,10 +366,21 @@ function serviceHarness(metrics = { reads: 0, decryptions: 0 }) {
     "server-only": {},
     "node:crypto": createRequire(import.meta.url)("node:crypto"),
     zod: { z },
-    "../db": { database: () => db },
-    "../env": { serverEnv: () => ({ JOURNAL_ENCRYPTION_KEYS: JSON.stringify(ring) }) },
-    "../api": { RequestError },
-    "../format": format,
+    "@/platform/db": { database: () => db },
+    "@/platform/env": { serverEnv: () => ({ JOURNAL_ENCRYPTION_KEYS: JSON.stringify(ring) }) },
+    "@/platform/http/server-http": { RequestError },
+    "@/platform/format": format,
+    "@/features/journal/core": core,
+    "@/features/journal/dates": dates,
+    "@/features/journal/crypto-core": {
+      ...crypto,
+      decryptJournal(...args: Parameters<typeof crypto.decryptJournal>) {
+        metrics.decryptions++;
+        return crypto.decryptJournal(...args);
+      },
+    },
+    "@/features/journal/service": compiled.exports,
+    "@/features/journal/backup": backupModule.exports,
     "../trash-core": trash,
     "./dates": dates,
     "./core": core,
@@ -392,7 +403,7 @@ function serviceHarness(metrics = { reads: 0, decryptions: 0 }) {
     compiled,
     compiled.exports,
   );
-  const backupCode = ts.transpileModule(readFileSync("src/lib/journal/backup.ts", "utf8"), {
+  const backupCode = ts.transpileModule(readFileSync("src/features/journal/backup.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   vm.runInThisContext("(function(require,module,exports){" + backupCode + "\n})")(
@@ -404,7 +415,11 @@ function serviceHarness(metrics = { reads: 0, decryptions: 0 }) {
     backupModule.exports,
   );
   // Source is compiled in memory; no production provider, credentials, or DB is used.
-  return { tables, db, service: compiled.exports as typeof import("../src/lib/journal/service") };
+  return {
+    tables,
+    db,
+    service: compiled.exports as typeof import("../src/features/journal/service"),
+  };
 }
 test("writing-only prefetch preserves the day and collections on a 90-day fixture", async (context) => {
   const metrics = { reads: 0, decryptions: 0 };
@@ -638,193 +653,6 @@ test("v7 journal backup is opt-in, validates fields, preserves v6 compatibility 
       entries: [withJournal.journal.entries[0], withJournal.journal.entries[0]],
     }).success,
     false,
-  );
-});
-
-function questionHarness(options: { fail?: boolean; configured?: boolean; block?: boolean } = {}) {
-  const { tables, db: base } = fakeDatabase();
-  let tail = Promise.resolve(),
-    calls = 0;
-  let release: (() => void) | undefined;
-  const gate = options.block
-    ? new Promise<void>((resolve) => {
-        release = resolve;
-      })
-    : Promise.resolve();
-  const inputs: unknown[] = [];
-  const questionTable = {
-    ...base.journalQuestion,
-    create: async ({ data }: { data: Row }) =>
-      base.journalQuestion.create({
-        data: { status: "pending", source: "library", assignedAt: new Date(), ...data },
-      }),
-    findMany: async ({ where }: { where: Row }) =>
-      tables.questions
-        .filter(
-          (q) =>
-            q.userId === where.userId &&
-            (!where.assignedAt ||
-              new Date(q.assignedAt as string).getTime() >=
-                new Date((where.assignedAt as Row).gte as string).getTime()),
-        )
-        .map((q) => ({ ...q })),
-    update: async ({ where, data }: { where: Row; data: Row }) => {
-      await base.journalQuestion.updateMany({ where, data });
-      return base.journalQuestion.findUnique({ where });
-    },
-    findUniqueOrThrow: async ({ where }: { where: Row }) => {
-      const row = await base.journalQuestion.findUnique({ where });
-      if (!row) throw new Error("missing");
-      return row;
-    },
-  };
-  const tx = { journalQuestion: questionTable, $executeRaw: async () => 0 };
-  const db = {
-    ...tx,
-    $transaction: async (fn: (transaction: typeof tx) => Promise<unknown>) => {
-      const result = tail.then(() => fn(tx));
-      tail = result.then(
-        () => {},
-        () => {},
-      );
-      return result;
-    },
-  };
-  const code = ts.transpileModule(readFileSync("src/lib/journal/questions.ts", "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
-  const compiled = { exports: {} };
-  const dependencies: Record<string, unknown> = {
-    "server-only": {},
-    "node:crypto": createRequire(import.meta.url)("node:crypto"),
-    "../db": { database: () => db },
-    "../api": { RequestError },
-    "../ai/resolve": {
-      resolveAiConfig: async () =>
-        options.configured === false
-          ? null
-          : {
-              source: "user",
-              config: { model: "fixture", provider: "fixture", protocol: "fixture" },
-            },
-    },
-    "../ai/provider": {
-      createAiProvider: () => ({
-        complete: async (input: { messages: { content: string }[] }) => {
-          calls++;
-          inputs.push(input);
-          await gate;
-          if (options.fail) throw new Error("provider failed");
-          return {
-            text: input.messages[1].content,
-            usage: { inputTokens: 12, outputTokens: 15, totalTokens: 27, estimated: false },
-            providerCalls: 1,
-          };
-        },
-      }),
-    },
-    "../ai/server": { aiLimits: () => ({}) },
-    "../ai/usage": {
-      reserveAiUsage: async () => ({ id: "usage", reservedTokens: 800 }),
-      settleSafely: async () => true,
-    },
-    "../rate-limit": {
-      consumeRateLimit: async () => ({ outcome: "allowed" }),
-      requestIdentity: () => ({}),
-    },
-    "./prompts": { JOURNAL_PROMPTS },
-    "./core": core,
-    "./service": { journalKeys: () => ring },
-  };
-  const wrapper = vm.runInThisContext("(function(require,module,exports){" + code + "\n})");
-  wrapper(
-    (name: string) => {
-      if (!(name in dependencies)) throw new Error("Unexpected dependency " + name);
-      return dependencies[name];
-    },
-    compiled,
-    compiled.exports,
-  );
-  return {
-    service: compiled.exports as typeof import("../src/lib/journal/questions"),
-    tables,
-    inputs,
-    get calls() {
-      return calls;
-    },
-    release: () => release?.(),
-  };
-}
-test("concurrent question requests share one reservation and one provider call", async () => {
-  const h = questionHarness({ block: true }),
-    request = new Request("https://example.test/api/journal/question");
-  const pending = h.service.assignJournalQuestion("alice", "2000-01-01", request);
-  await new Promise((resolve) => setImmediate(resolve));
-  const other = await h.service.assignJournalQuestion("alice", "2000-01-01", request);
-  assert.equal(other.pending, true);
-  assert.equal(other.question, null);
-  assert.equal(h.calls, 1);
-  h.release();
-  const ready = await pending;
-  const again = await h.service.assignJournalQuestion("alice", "2000-01-01", request);
-  assert.deepEqual(again.question, ready.question);
-  assert.equal(h.calls, 1);
-  assert.equal(JSON.stringify(h.inputs).includes("thoughts"), false);
-});
-test("question generation falls back honestly and provider input contains only the generic intent", async () => {
-  const h = questionHarness({ fail: true }),
-    request = new Request("https://example.test/api/journal/question");
-  const result = await h.service.assignJournalQuestion("alice", "2000-01-01", request);
-  assert.equal(result.question?.source, "library");
-  assert.equal(h.calls, 1);
-  const json = JSON.stringify(h.inputs);
-  assert.equal(json.includes("alice"), false);
-  assert.equal(json.includes("2000-01-01"), false);
-  assert.equal(json.includes("rating"), false);
-  assert.equal(json.includes("mood"), false);
-  const none = questionHarness({ configured: false });
-  assert.equal(
-    (await none.service.assignJournalQuestion("bob", "2000-01-01", request)).question?.source,
-    "library",
-  );
-  assert.equal(none.calls, 0);
-});
-test("365-day exclusions survive backfill; exhaustion leaves writing available", async () => {
-  const h = questionHarness({ configured: false });
-  for (let i = 0; i < JOURNAL_PROMPTS.length; i++) {
-    const p = JOURNAL_PROMPTS[i];
-    h.tables.questions.push({
-      id: "used-" + i,
-      userId: "alice",
-      date: "1999-" + i,
-      intentId: p.id,
-      text: p.question,
-      source: "library",
-      status: "ready",
-      assignedAt: new Date(),
-    });
-  }
-  const request = new Request("https://example.test/api/journal/question");
-  const result = await h.service.assignJournalQuestion("alice", "2000-01-01", request);
-  assert.equal(result.exhausted, true);
-  assert.equal(result.question, null);
-  h.tables.questions[0].assignedAt = new Date(Date.now() - 366 * 86_400_000);
-  const next = await h.service.assignJournalQuestion("alice", "2000-01-01", request);
-  assert.equal(next.question?.intentId, JOURNAL_PROMPTS[0].id);
-});
-test("generated questions reject repeated wording, unsafe markup, advice, and off-topic output", () => {
-  const { service: s } = questionHarness(),
-    fallback = "Which small comfort helped you recharge?";
-  assert.equal(s.validGeneratedQuestion(fallback, fallback, [fallback]), false);
-  assert.equal(s.validGeneratedQuestion("<script>comfort?</script>", fallback, []), false);
-  assert.equal(s.validGeneratedQuestion("What is the capital of France?", fallback, []), false);
-  assert.equal(
-    s.validGeneratedQuestion("Should you seek a diagnosis for your comfort?", fallback, []),
-    false,
-  );
-  assert.equal(
-    s.validGeneratedQuestion("Which comfort made a pause feel restorative?", fallback, []),
-    true,
   );
 });
 

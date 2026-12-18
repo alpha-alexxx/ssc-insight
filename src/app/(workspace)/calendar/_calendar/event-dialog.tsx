@@ -1,7 +1,7 @@
 "use client";
-import { Button } from "@/components/button";
-import { Checkbox } from "@/components/checkbox";
-import { Badge } from "@/components/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogBody,
@@ -10,11 +10,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/dialog";
-import { PlainIcon } from "@/components/icon";
-import { CategoryChip, ResultLine } from "@/components/shared/plan/plan-shared";
-import { longDate } from "@/lib/format";
-import type { PlanDayView, PlanTaskView } from "@/lib/plan/view-model";
+} from "@/components/ui/dialog";
+import { PlainIcon } from "@/components/ui/icon";
+import { CategoryChip, ResultLine } from "@/features/study-plan/client/plan-shared";
+import { longDate } from "@/platform/format";
+import type { PlanDayView, PlanTaskView } from "@/features/study-plan/view-model";
 
 /**
  * Plan-event detail dialog, shared by the calendar, My Tasks, and the

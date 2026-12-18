@@ -8,7 +8,7 @@ import {
   shouldPromote,
   SCHEDULE_DOC_TTL_MS,
   type CloudFileLifecycle,
-} from "../src/lib/storage/lifecycle-core";
+} from "../src/features/storage/lifecycle-core";
 
 /**
  * The retention contract, which is the part of this feature a user can be

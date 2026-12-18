@@ -1,7 +1,7 @@
 "use client";
 
-import { PlainIcon } from "@/components/icon";
-import { cn } from "@/lib/utils";
+import { PlainIcon } from "@/components/ui/icon";
+import { cn } from "@/components/ui/class-names";
 
 /**
  * A presentational accent callout — "findings state, callouts suggest."

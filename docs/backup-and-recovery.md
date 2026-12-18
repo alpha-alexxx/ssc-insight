@@ -1,7 +1,7 @@
 # Backup and recovery
 
-`src/lib/backup.ts` is the browser-safe format and import-planning layer.
-`src/lib/repository.ts` owns database export/import.
+`src/features/backup/backup-plan.ts` is the browser-safe format and import-planning layer.
+`src/platform/repository.ts` owns database export/import.
 See [journal](journal.md) for encrypted letter envelopes and [data and storage](data-and-storage.md) for object cleanup.
 
 ## Format and privacy
@@ -83,8 +83,8 @@ Do not add owner reassignment, provider-table writes, scheduled backups, or auto
 
 ## Trash policy
 
-`src/lib/trash-core.ts` supplies client-safe policy, kinds, types, and retention calculations.
-`src/lib/trash.ts` supplies the owner-scoped service.
+`src/features/recovery/retention.ts` supplies client-safe policy, kinds, types, and retention calculations.
+`src/features/recovery/trash-service.ts` supplies the owner-scoped service.
 The seven kinds are `attempt`, `task`, `exam`, `group`, `file`, `journal`, and `capsule`.
 `/trash` is the shared recovery surface. My Tasks and the dashboard do not host separate Trash lists.
 

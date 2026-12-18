@@ -1,10 +1,10 @@
 "use client";
 
 import { memo, useMemo } from "react";
-import { Badge } from "@/components/badge";
-import { DataTable, type DataTableColumn, type DataTableSort } from "@/components/data-table";
-import { riskBreakdown, RISK_TIER_LABEL, RISK_TIER_TONE } from "@/lib/status/risk";
-import type { RiskFactor } from "@/lib/status/risk";
+import { Badge } from "@/components/ui/badge";
+import { DataTable, type DataTableColumn, type DataTableSort } from "@/components/ui/data-table";
+import { riskBreakdown, RISK_TIER_LABEL, RISK_TIER_TONE } from "@/features/status/risk";
+import type { RiskFactor } from "@/features/status/risk";
 import { PROBE_MEANING, STATE_LABEL, STATE_TONE, type StatusRow } from "./status-view-model";
 
 /**

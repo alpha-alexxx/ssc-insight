@@ -1,18 +1,18 @@
 "use client";
 import { Fragment, useMemo, useState, useRef } from "react";
-import { Panel } from "@/components/dashboard-panels";
-import { Button } from "@/components/button";
-import { SegmentedControl } from "@/components/segmented-control";
-import { TrendChart } from "@/components/trend-chart";
+import { Panel } from "@/features/analytics/client/dashboard-panels";
+import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { TrendChart } from "@/components/ui/trend-chart";
 import {
   SUBJECTS,
   subjectStats,
   totals,
   type AnalyticsAttempt,
   type DashboardScope,
-} from "@/lib/domain";
+} from "@/features/attempts/domain";
 
-import { shortDate } from "@/lib/format";
+import { shortDate } from "@/platform/format";
 import {
   DEMO_TARGET,
   demoAnalytics,

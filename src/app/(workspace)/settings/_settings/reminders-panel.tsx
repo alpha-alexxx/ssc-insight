@@ -7,19 +7,19 @@ import { motion, useReducedMotion } from "motion/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Reveal, RevealItem, switchBounce } from "./_lib/motion-presets";
 import { PanelCard } from "./_lib/panel";
-import { remindersSchema, type ReminderValues } from "@/components/shared/settings-schema";
-import { Badge } from "@/components/badge";
-import { Input } from "@/components/input";
-import { Switch } from "@/components/switch";
-import { toast } from "@/components/toast-stack";
-import { useExamScope } from "@/components/exam-context";
+import { remindersSchema, type ReminderValues } from "@/features/settings/contracts";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { toast } from "@/components/ui/toast-stack";
+import { useExamScope } from "@/features/exams/client/use-exam-scope";
 import {
   examsKeys,
   putScopeRequest,
   type ExamsResponse,
   type PreferencesDto,
-} from "@/lib/queries/exams";
-import { usePanelDraft } from "@/components/shared/settings-guard";
+} from "@/features/exams/queries";
+import { usePanelDraft } from "@/features/settings/client/settings-guard";
 
 /**
  * Reminders — IN-APP ONLY.

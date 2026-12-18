@@ -1,19 +1,19 @@
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Button } from "@/components/button";
-import { Input } from "@/components/input";
-import { PasswordInput } from "@/components/password-input";
-import { GoogleGlyph } from "@/components/google-glyph";
-import { PlainIcon } from "@/components/icon";
-import { AuthLoading } from "@/components/auth/auth-loading";
-import { AuthFieldError } from "@/components/auth/auth-field-error";
-import { OtpRail } from "@/components/auth/otp-rail";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
+import { GoogleGlyph } from "@/features/auth/client/google-glyph";
+import { PlainIcon } from "@/components/ui/icon";
+import { AuthLoading } from "@/features/auth/client/auth-loading";
+import { AuthFieldError } from "@/features/auth/client/auth-field-error";
+import { OtpRail } from "@/features/auth/client/otp-rail";
 import {
   otpRequestSchema,
   otpResetSchema,
   registerEmailSchema,
   signInEmailSchema,
-} from "@/lib/auth/email-schemas";
-import { OrbitLogo } from "@/components/auth/orbit-art";
+} from "@/features/auth/email-schemas";
+import { OrbitLogo } from "@/features/auth/client/orbit-art";
 import { type Screen } from "./screens";
 
 export const screens: Record<Screen, string> = {

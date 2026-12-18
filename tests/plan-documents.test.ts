@@ -7,7 +7,7 @@ import {
   documentKind,
   htmlToRows,
   normaliseDocumentText,
-} from "../src/lib/plans/documents-core";
+} from "../src/features/plans/documents-core";
 
 /**
  * The parser wrappers in `documents.ts` carry `server-only`, so they cannot be

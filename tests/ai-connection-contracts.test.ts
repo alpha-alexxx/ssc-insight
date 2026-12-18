@@ -2,16 +2,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { readAiConfig } from "../src/lib/ai/config-core";
-import { aiConnectionSchema, aiCredentialSchema } from "../src/lib/ai/connection-input";
-import { sameCredentialTarget } from "../src/lib/ai/connection-target";
-import { aiEndpointError, aiTimeout } from "../src/lib/ai/errors";
-import { chargedForAiFailure } from "../src/lib/ai/quota";
+import { readAiConfig } from "../src/features/ai/config-core";
+import { aiConnectionSchema, aiCredentialSchema } from "../src/features/ai/connection-input";
+import { sameCredentialTarget } from "../src/features/ai/connection-target";
+import { aiEndpointError, aiTimeout } from "../src/features/ai/errors";
+import { chargedForAiFailure } from "../src/features/ai/quota";
 import {
   quotaLimitsForSource,
   resolveSourcePolicy,
   userReplyCaps,
-} from "../src/lib/ai/resolve-core";
+} from "../src/features/ai/resolve-core";
 
 const root = join(import.meta.dirname, "..");
 

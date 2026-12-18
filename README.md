@@ -124,9 +124,9 @@ Copy `.env.example` or use Neon's environment pull. **Never commit real values t
 
 ### The env contract
 
-`src/lib/env-core.ts` is the single authoritative list of every variable this app reads — required vs optional, the shape each value must have, and which feature each one configures. Three surfaces verify a deployment against it:
+`src/platform/env-core.ts` is the single authoritative list of every variable this app reads — required vs optional, the shape each value must have, and which feature each one configures. Three surfaces verify a deployment against it:
 
-- `npm run dev` / `npm run build` — development runs `initializeServerEnv()` from `src/lib/env.ts` through Next instrumentation; the production build runs the same contract from `next.config.ts`. Both print the report when findings exist and stay non-blocking so a fresh clone and secretless CI builds can still run. `npm run start` only serves the build and does not repeat the check.
+- `npm run dev` / `npm run build` — development runs `initializeServerEnv()` from `src/platform/env.ts` through Next instrumentation; the production build runs the same contract from `next.config.ts`. Both print the report when findings exist and stay non-blocking so a fresh clone and secretless CI builds can still run. `npm run start` only serves the build and does not repeat the check.
 - `GET /api/health?deep=1` — includes an `env` section (names, statuses, warnings, feature availability — never values) and reports `degraded` while a required variable is missing.
 - `npm test` — keeps `.env.example` and the contract in sync and refuses any direct `process.env` read outside the env layer.
 
@@ -339,7 +339,7 @@ The phrase is matched **exactly, capitals included**: `I confirm`, `i confirm` a
 
 - **TanStack Query**: All server state goes through a single in-memory cache per session (nothing persisted to storage). `stale-while-revalidate` headers remain for non-app consumers, but the client always fetches `no-store` at the HTTP layer.
 - **Zustand**: `src/stores/ui-store.ts` carries command visibility, planner date, quick-add counters, and the open attempt ID. Ask has no global drawer state.
-- **Architecture**: Query keys and cache options live in `src/lib/queries/`. See [the engineering playbook](docs/engineering-playbook.md). The reviewed mock draft uses device-local handoff storage, not Zustand or a URL.
+- **Architecture**: Query keys and cache options live in `src/features/`. See [the engineering playbook](docs/engineering-playbook.md). The reviewed mock draft uses device-local handoff storage, not Zustand or a URL.
 
 ---
 
@@ -467,7 +467,7 @@ The journal editor uses the npm dependency `overtype` (bundled locally, no CDN).
 
 Notebook Studio R2 renders at `/journal`. Run `npm run preview:studio` and open `output/notebook-studio/index.html` for an offline workspace with synthetic data. Preview settings lets you try different palettes, slow saves, errors, conflicts and empty states. Writes stay in memory and reset on reload. The preview needs no session, database or encryption key.
 
-Run `npm run verify:studio` with Chromium installed at `/usr/bin/chromium` to exercise the screens and produce desktop and phone screenshots. See the [review report](docs/design/journal-review.md) for the measured workloads. The original five-option comparison remains available through `npm run preview:journal` at `output/journal-review/index.html`.
+Run `npm run verify:studio` to exercise the active Notebook Studio screens and produce desktop and phone screenshots in `output/notebook-studio`. The verifier uses Chromium from the Playwright cache, with `/usr/bin/chromium` as the local fallback. See the [review report](docs/design/journal-review.md) for the measured workloads.
 
 Before deploying the new journal services, apply `20261210000000_journal_collections_checkins` after the original private-journal migration. It adds collections and shared daily check-ins, changes entry uniqueness to owner/collection/date, and permits independent letters. It preserves existing ciphertext and other accounts. Test migrations against a disposable QA branch first. R2 requires no additional migration.
 

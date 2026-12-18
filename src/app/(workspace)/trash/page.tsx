@@ -1,10 +1,10 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
-import { getQueryClient } from "@/lib/query-client";
-import { prefetchInto } from "@/lib/rsc/prefetch";
-import { requireUser } from "@/lib/auth/require-user";
-import { loadTrashPage } from "@/lib/services/trash";
-import { trashKeys, trashListParams } from "@/lib/queries/trash";
-import { PageHeader } from "@/components/page-header";
+import { getQueryClient } from "@/platform/query-client";
+import { prefetchInto } from "@/platform/rsc/prefetch";
+import { requireUser } from "@/features/auth/require-user";
+import { loadTrashPage } from "@/features/recovery/server";
+import { trashKeys, trashListParams } from "@/features/recovery/queries";
+import { PageHeader } from "@/components/ui/page-header";
 import { TrashView } from "./_trash/trash-view";
 
 export const dynamic = "force-dynamic";

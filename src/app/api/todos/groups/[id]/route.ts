@@ -1,7 +1,7 @@
-import { defineRoute } from "@/lib/route-handler";
-import { readBody, RequestError } from "@/lib/api";
-import { database } from "@/lib/db";
-import { todoGroupPatchSchema } from "@/lib/todos-core";
+import { defineRoute } from "@/platform/route-handler";
+import { readBody, RequestError } from "@/platform/http/server-http";
+import { database } from "@/platform/db";
+import { todoGroupPatchSchema } from "@/features/tasks/domain";
 export const PATCH = defineRoute<{ id: string }>(
   { kind: "write" },
   async ({ request, user, params }) => {

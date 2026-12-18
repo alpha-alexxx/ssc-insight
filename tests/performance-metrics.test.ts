@@ -10,9 +10,13 @@ import {
   isSingleResult,
   sparklinePoints,
   subjectRanking,
-} from "../src/lib/performance-metrics";
-import { analyze } from "../src/lib/analytics";
-import { attemptSchemaFor, type Attempt, type SubjectResult } from "../src/lib/domain";
+} from "../src/platform/performance-metrics";
+import { analyze } from "../src/platform/analytics";
+import {
+  attemptSchemaFor,
+  type Attempt,
+  type SubjectResult,
+} from "../src/features/attempts/domain";
 import { MARKING, T2 } from "./fixtures/exam";
 
 const attemptSchema = attemptSchemaFor(T2);

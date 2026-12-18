@@ -7,10 +7,15 @@ import {
   durationSeconds,
   MOCK_PLATFORMS,
   platformSelection,
-} from "../src/lib/mock-entry";
-import { attemptSchemaFor, totals, type Attempt, type AttemptInput } from "../src/lib/domain";
-import { analyze } from "../src/lib/analytics";
-import { parseReport } from "../src/lib/report-parser";
+} from "../src/platform/mock-entry";
+import {
+  attemptSchemaFor,
+  totals,
+  type Attempt,
+  type AttemptInput,
+} from "../src/features/attempts/domain";
+import { analyze } from "../src/platform/analytics";
+import { parseReport } from "../src/platform/report-parser";
 import { T2, MARKING } from "./fixtures/exam";
 
 const attemptSchema = attemptSchemaFor(T2);

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
-import { PlainIcon, type IconName } from "@/components/icon";
+import { cn } from "@/components/ui/class-names";
+import { PlainIcon, type IconName } from "@/components/ui/icon";
 
 /**
  * Settings panel card — the Card pattern from MIGRATION.md composed from

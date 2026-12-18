@@ -1,8 +1,8 @@
 import { NextFetchEvent, NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth/server";
-import { devAuthBypassActive } from "@/lib/auth/dev-bypass";
-import { accessLog } from "@/lib/access-log";
-import { publicOrigin } from "@/lib/public-url";
+import { auth } from "@/features/auth/server";
+import { devAuthBypassActive } from "@/features/auth/dev-bypass";
+import { accessLog } from "@/platform/access-log";
+import { publicOrigin } from "@/platform/public-url";
 import {
   bypassesMaintenance,
   canonicalCasePath,
@@ -12,7 +12,7 @@ import {
   maintenanceRetryAfter,
   newRequestId,
   sameOrigin,
-} from "@/lib/middleware-utils";
+} from "@/platform/middleware-utils";
 
 /**
  * Edge-of-app proxy (Next.js 16 middleware, Node.js runtime).
@@ -94,7 +94,7 @@ function withPublicLocation(response: NextResponse, request: NextRequest) {
   return response;
 }
 
-/** JSON error envelope that matches the route layer's shape (src/lib/api.ts). */
+/** JSON error envelope that matches the route layer's shape (src/platform/api.ts). */
 function jsonError(
   status: number,
   code: string,

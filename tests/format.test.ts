@@ -7,7 +7,7 @@ import {
   shortDate,
   timeOfDayLabel,
   timeOfDayShort,
-} from "../src/lib/format";
+} from "../src/platform/format";
 
 test("IST attempt date is stable across UTC midnight", () => {
   assert.equal(istDateKey("2026-10-23T18:30:00.000Z"), "2026-10-24");

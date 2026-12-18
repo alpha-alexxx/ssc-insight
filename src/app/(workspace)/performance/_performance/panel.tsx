@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { PlainIcon, type IconName } from "@/components/icon";
-import { cn } from "@/lib/utils";
+import { PlainIcon, type IconName } from "@/components/ui/icon";
+import { cn } from "@/components/ui/class-names";
 
 /**
  * Hairline panel composition for the /performance views.

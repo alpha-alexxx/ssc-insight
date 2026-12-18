@@ -21,22 +21,23 @@ Read the relevant linked document before changing its area. Do not load every do
 When documents conflict, verify current source and tests, then correct the affected documents.
 Historical notes do not override current source, safety rules, or explicit user instructions.
 
-| Area                                              | Detailed rules                                         |
-| ------------------------------------------------- | ------------------------------------------------------ |
-| Naming, modules, state, review, graph use         | [Engineering playbook](docs/engineering-playbook.md)   |
-| Pages, providers, prefetch, URLs, shell, Settings | [Routing](docs/routing.md)                             |
-| Auth, ownership, origins, rate limits, secrets    | [Security](docs/security.md)                           |
-| Database, migrations, files, folders, uploads     | [Data and storage](docs/data-and-storage.md)           |
-| Exams, scores, targets, projections, dates        | [Tracker and analytics](docs/tracker-and-analytics.md) |
-| Built-in plan, tasks, schedules, calendar         | [Study planner](docs/study-planner.md)                 |
-| Providers, quotas, privacy, streams, Ask UI       | [AI](docs/ai.md)                                       |
-| Journal keys, collections, questions, letters     | [Journal](docs/journal.md)                             |
-| MCP tokens, tools, scopes, confirmation           | [MCP](docs/mcp.md)                                     |
-| Backup versions, transfer, Trash, restore         | [Backup and recovery](docs/backup-and-recovery.md)     |
-| Error capture, status catalogue, safe probes      | [Diagnostics](docs/diagnostics.md)                     |
-| Tokens, themes, controls, motion, charts          | [Design system](DESIGN.md)                             |
-| Screen approval and recorded exceptions           | [Design workflow](docs/design-workflow.md)             |
-| Product behavior / setup and operations           | [Product](PRODUCT.md) / [README](README.md)            |
+| Area                                                      | Detailed rules                                                    |
+| --------------------------------------------------------- | ----------------------------------------------------------------- |
+| Naming, modules, state, review, graph use                 | [Engineering playbook](docs/engineering-playbook.md)              |
+| Pages, providers, prefetch, URLs, shell, Settings         | [Routing](docs/routing.md)                                        |
+| Auth, ownership, origins, rate limits, secrets            | [Security](docs/security.md)                                      |
+| Database, migrations, files, folders, uploads             | [Data and storage](docs/data-and-storage.md)                      |
+| Exams, scores, targets, projections, dates                | [Tracker and analytics](docs/tracker-and-analytics.md)            |
+| Built-in plan, tasks, schedules, calendar                 | [Study planner](docs/study-planner.md)                            |
+| Providers, quotas, privacy, streams, Ask UI               | [AI](docs/ai.md)                                                  |
+| Journal keys, collections, questions, letters             | [Journal](docs/journal.md)                                        |
+| MCP tokens, tools, scopes, confirmation                   | [MCP](docs/mcp.md)                                                |
+| Backup versions, transfer, Trash, restore                 | [Backup and recovery](docs/backup-and-recovery.md)                |
+| Error capture, status catalogue, safe probes              | [Diagnostics](docs/diagnostics.md)                                |
+| Tokens, themes, controls, motion, charts                  | [Design system](DESIGN.md)                                        |
+| Screen approval and recorded exceptions                   | [Design workflow](docs/design-workflow.md)                        |
+| Feature ownership, requests, providers, and test evidence | [Architecture](docs/architecture.md) / [Testing](docs/testing.md) |
+| Product behavior / setup and operations                   | [Product](PRODUCT.md) / [README](README.md)                       |
 
 ## Commands
 
@@ -49,7 +50,10 @@ Historical notes do not override current source, safety rules, or explicit user 
 | `npm run typecheck`                   | Check TypeScript.                                          |
 | `npm run lint`                        | Check ESLint.                                              |
 | `npm run format:check`                | Check formatting without edits.                            |
-| `npm test`                            | Run `tests/*.test.ts` through tsx and Node's test runner.  |
+| `npm test`                            | Run fast Node contract checks and Vitest feature tests.    |
+| `npm run architecture`                | Enforce feature direction, cycles, and server-only access. |
+| `npm run test:integration`            | Verify adapters against an explicit disposable database.   |
+| `npm run test:browser`                | Run user journeys in Chromium and a disposable stack.      |
 | `npx tsx --test tests/backup.test.ts` | Run one test file.                                         |
 | `npm run db:generate`                 | Generate the Prisma client.                                |
 | `npm run db:migrate`                  | Apply reviewed migrations to the selected database.        |
@@ -60,11 +64,11 @@ Historical notes do not override current source, safety rules, or explicit user 
 - Ownership comes from verified `requireUser()` or the MCP token owner, never client-supplied IDs.
 - Foreign and missing record IDs return the same 404. Every data query keeps its owner scope.
 - Never write `neon_auth`, store app passwords, or add owner reassignment. Account transfer uses reviewed backups.
-- API handlers authenticate independently from page guards. Use `defineRoute` in `src/lib/route-handler.ts`.
-- Reuse `src/lib/api.ts` for envelopes, body limits, and safe errors. Preserve origin checks and `Vary: Origin`.
+- API handlers authenticate independently from page guards. Use `defineRoute` in `src/platform/route-handler.ts`.
+- Reuse `src/platform/http/server-http.ts` for envelopes, body limits, and safe errors. Preserve origin checks and `Vary: Origin`.
 - Account APIs default to `private, no-store`. Do not add shared caching for private data.
 - Secrets and decrypted content stay server-only. Never log keys, prompts, journal content, or signed URLs.
-- Declare variables in `src/lib/env-core.ts`; runtime readers use `src/lib/env.ts`, and Next reports the contract during dev/build.
+- Declare variables in `src/platform/env-core.ts`; runtime readers use `src/platform/env.ts`, and Next reports the contract during dev/build.
 - Keep `.env.example` and env tests synchronized. Never commit real credentials or local secret files.
 - Never run `prisma migrate reset`, edit applied migrations, or apply migrations automatically during a build.
 - Use the unpooled URL for reviewed migrations and the pooled URL for deployed runtime reads.
@@ -96,7 +100,7 @@ Historical notes do not override current source, safety rules, or explicit user 
 - Keep routes as thin Server Components. Route-private components live beside them; cross-route components move to shared.
 - Keep query, scope, toast, AI, and upload providers in the workspace layout so navigation preserves their lifetime.
 - Pages and APIs reuse server services. Prefetch uses `prefetchInto`, `safely`, and the client's query factories.
-- TanStack Query owns server state in memory. Query keys/options live in `src/lib/queries/*`.
+- TanStack Query owns server state in memory. Feature query factories own keys/options; existing `src/features/*` stay until migrated.
 - Mutations invalidate narrow prefixes. Snapshot and roll back optimistic writes; never persist the query cache.
 - Zustand holds shared UI state only, with narrow selectors. Other UI state stays local.
 - Ordinary JSON calls use `api()`; streams use `apiStream()`. Keep documented auth/blob exceptions.

@@ -5,18 +5,18 @@ import { resolve } from "node:path";
 import { test } from "node:test";
 import { runInThisContext } from "node:vm";
 import ts from "typescript";
-import * as domain from "../src/lib/domain";
-import * as calendar from "../src/lib/plan/calendar-entries";
-import * as viewModel from "../src/lib/plan/view-model";
-import { RequestError } from "../src/lib/api";
-import { writeInput } from "../src/lib/mcp/input";
-import type { ToolContext } from "../src/lib/mcp/types";
-import type { PlanDayView, PlanTaskView } from "../src/lib/plan/view-model";
+import * as domain from "../src/features/attempts/domain";
+import * as calendar from "../src/features/study-plan/calendar-entries";
+import * as viewModel from "../src/features/study-plan/view-model";
+import { RequestError } from "../src/platform/http/server-http";
+import { writeInput } from "../src/features/mcp/input";
+import type { ToolContext } from "../src/features/mcp/contracts";
+import type { PlanDayView, PlanTaskView } from "../src/features/study-plan/view-model";
 
 // Execute the real adapter with only server I/O replaced. Pure calendar, scoring,
 // date and plan derivations remain real; no database or account is contacted.
 function adapter<T>(name: string, dependencies: Record<string, unknown>): T {
-  const filename = resolve(`src/lib/mcp/tools/${name}.ts`);
+  const filename = resolve(`src/features/mcp/tools/${name}.ts`);
   const output = ts.transpileModule(readFileSync(filename, "utf8"), {
     fileName: filename,
     compilerOptions: {
@@ -126,25 +126,32 @@ const attempts = [
   attempt("next-day-ist", "2026-12-02T18:30:00.000Z"),
 ];
 const common = {
-  "@/lib/api": { RequestError },
-  "@/lib/plan/view-model": { ...viewModel, istTodayIso: () => today },
-  "@/lib/plan/progress": {
+  "@/platform/http/server-http": { RequestError },
+  "@/features/study-plan/view-model": { ...viewModel, istTodayIso: () => today },
+  "@/features/study-plan/progress": {
     getPlanPayload: async () => payload,
     listPersonalTasks: async () => [],
+  },
+  "@/features/mcp/input": { writeInput },
+  "@/features/mcp/tools/shared": {
+    tail: <T>(items: readonly T[], max: number) => ({
+      items: items.slice(-max),
+      truncated: items.length > max,
+    }),
   },
   "../input": { writeInput },
 };
 function calendarTool(sourceDays = days) {
-  return adapter<typeof import("../src/lib/mcp/tools/calendar")>("calendar", {
+  return adapter<typeof import("../src/features/mcp/tools/calendar")>("calendar", {
     ...common,
-    "@/lib/exam-settings": { loadExamContext: async () => ({}) },
-    "@/lib/plans/store": { listPlans: async () => [] },
-    "@/lib/plan/calendar-entries": calendar,
-    "@/lib/plan/progress": {
+    "@/platform/exam-settings": { loadExamContext: async () => ({}) },
+    "@/features/plans/server/prisma-plan-store": { listPlans: async () => [] },
+    "@/features/study-plan/calendar-entries": calendar,
+    "@/features/study-plan/progress": {
       getPlanPayload: async () => ({ ...payload, days: sourceDays }),
       listPersonalTasks: async () => [],
     },
-    "@/lib/services/attempts": {
+    "@/features/attempts/server/read-attempts": {
       loadScopedAttemptsOrNull: async () => attempts,
     },
   }).getCalendar;
@@ -207,9 +214,9 @@ test("MCP week details fit the text fallback without repeating a whole day per a
 });
 
 function planTool() {
-  return adapter<typeof import("../src/lib/mcp/tools/plan")>("plan", {
+  return adapter<typeof import("../src/features/mcp/tools/plan")>("plan", {
     ...common,
-    "./shared": {
+    "@/features/mcp/tools/shared": {
       tail: <T>(items: readonly T[], max: number) => ({
         items: items.slice(-max),
         truncated: items.length > max,
@@ -235,9 +242,9 @@ test("MCP plan progress defaults to the actual IST day", async () => {
 test("MCP plan progress builds the revision queue for the requested date's week", async () => {
   const earlier = day(30, "2026-11-25");
   earlier.tasks = [{ ...earlier.tasks[0]!, completed: true }];
-  const progressTool = adapter<typeof import("../src/lib/mcp/tools/plan")>("plan", {
+  const progressTool = adapter<typeof import("../src/features/mcp/tools/plan")>("plan", {
     ...common,
-    "@/lib/plan/progress": {
+    "@/features/study-plan/progress": {
       getPlanPayload: async () => ({
         ...payload,
         startDate: "2026-11-25",
@@ -263,10 +270,10 @@ test("MCP plan progress builds the revision queue for the requested date's week"
 });
 
 function attemptTool() {
-  return adapter<typeof import("../src/lib/mcp/tools/attempts")>("attempts", {
+  return adapter<typeof import("../src/features/mcp/tools/attempts")>("attempts", {
     ...common,
-    "@/lib/domain": domain,
-    "@/lib/exam-settings": {
+    "@/features/attempts/domain": domain,
+    "@/platform/exam-settings": {
       loadExamContext: async () => ({}),
       requirePattern: () => ({
         resolved: { examId: "cgl", tier: { id: "tier2" } },
@@ -279,7 +286,7 @@ function attemptTool() {
         },
       }),
     },
-    "@/lib/repository": {
+    "@/features/attempts/server": {
       createAttempt: async (_owner: string, input: domain.AttemptInput) => ({
         ...input,
         id: "saved",
@@ -288,7 +295,10 @@ function attemptTool() {
         updatedAt: input.completedAt,
       }),
     },
-    "@/lib/services/attempts": {},
+    "@/features/attempts/server/attempt-repository": {
+      getAttempt: async () => null,
+    },
+    "@/features/attempts/server/read-attempts": {},
   }).logMockAttempt;
 }
 

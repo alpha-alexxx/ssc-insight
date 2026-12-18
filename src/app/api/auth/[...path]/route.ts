@@ -1,7 +1,7 @@
-import { auth } from "@/lib/auth/server";
-import { devAuthBypassActive, devSessionPayload } from "@/lib/auth/dev-bypass";
-import { RequestError, readBody, apiError } from "@/lib/api";
-import { serverEnv } from "@/lib/env";
+import { auth } from "@/features/auth/server";
+import { devAuthBypassActive, devSessionPayload } from "@/features/auth/dev-bypass";
+import { RequestError, readBody, apiError } from "@/platform/http/server-http";
+import { serverEnv } from "@/platform/env";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ path: string[] }> };

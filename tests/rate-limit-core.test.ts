@@ -11,7 +11,7 @@ import {
   rateLimitHeadersFor,
   describeDecision,
   type BudgetState,
-} from "../src/lib/rate-limit-core";
+} from "../src/platform/rate-limit-core";
 
 /**
  * Rate-limit policy table.
