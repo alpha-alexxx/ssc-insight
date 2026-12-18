@@ -3,7 +3,14 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { Field, fieldSurface, useFieldIds, useShake } from "./field";
-import { enterStyle, themeVars, useDismiss, useFloating, usePresence } from "./floating";
+import {
+  enterStyle,
+  findFloatingPortal,
+  themeVars,
+  useDismiss,
+  useFloating,
+  usePresence,
+} from "./floating";
 import { TextMorph } from "./text-morph";
 import {
   EASE_OUT,
@@ -178,8 +185,12 @@ export function DatePicker({
   const surface = React.useRef<HTMLDivElement>(null);
   const grid = React.useRef<HTMLDivElement>(null);
   const { mounted, shown } = usePresence(open, 180);
+  const [portalEl, setPortalEl] = React.useState<Element | null>(null);
+  React.useLayoutEffect(() => {
+    setPortalEl(mounted ? findFloatingPortal(anchor.current) : null);
+  }, [mounted]);
   const place = useFloating({
-    open: mounted,
+    open: mounted && !!portalEl,
     anchor,
     floating: surface,
     side: "bottom",
@@ -429,6 +440,7 @@ export function DatePicker({
         </div>
       </div>
       {mounted &&
+        portalEl &&
         createPortal(
           <div
             ref={surface}
@@ -550,7 +562,7 @@ export function DatePicker({
               )}
             </div>
           </div>,
-          document.body,
+          portalEl,
         )}
     </Field>
   );

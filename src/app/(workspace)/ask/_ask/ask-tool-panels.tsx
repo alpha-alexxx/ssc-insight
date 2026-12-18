@@ -23,9 +23,8 @@ import type { TaskSuggestion } from "@/lib/ai/task-suggestion";
  * run it submitted and take their reports back.
  *
  * Presentation only, and deliberately so:
- *   - neither engine owns a scroller, and neither does this file:
- *     the tool surface renders inside the transcript, which is the
- *     page's one scroll region;
+ *   - progress and retained results render inside the transcript. The
+ *     Add Mock draft editor uses the shared Dialog for its own body;
  *   - closing a tool with unapplied work is the host's question to
  *     ask (an ApprovalCard above the composer), never the panel's;
  *   - nothing here writes, approves, or navigates. The engines keep

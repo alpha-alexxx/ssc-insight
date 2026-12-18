@@ -45,7 +45,8 @@ test("the root fills the viewport below the app header", () => {
 test("tools use the same slash-command composer on phones", () => {
   assert.doesNotMatch(view, /LiquidTabs/, "the tool tabs are removed on every breakpoint");
   assert.match(view, /label: "Plan Todo"/);
-  assert.match(view, /label: "Review Mock"/);
+  assert.match(view, /label: "Add Mock"/);
+  assert.doesNotMatch(view, /Review Mock/);
   assert.match(view, /commands=\{composerCommands\}/);
   assert.match(view, /contextChip=\{contextChip\}/);
   assert.match(composer, /commandMenuOpen/);
@@ -53,7 +54,7 @@ test("tools use the same slash-command composer on phones", () => {
   assert.match(
     view,
     /onSelect: \(\) => requestModeChange\("mock"\)/,
-    "picking Review Mock uses the same mode seam",
+    "picking Add Mock uses the same mode seam",
   );
 });
 
@@ -117,16 +118,19 @@ test("the composer field and send button clear the touch minimum on phones", () 
     /type=\{action === "send" \? "submit" : "button"\}[\s\S]{0,600}?className=\{`([^`]*)`\}/,
   );
   assert.ok(send, "the send button class is found");
-  assert.match(send[1], /h-10 min-w-10/, "the phone send target is 40px");
-  assert.match(send[1], /sm:h-9 sm:min-w-0 sm:px-3\.5/, "desktop uses a labelled 36px Send");
+  assert.match(send[1], /size-10/, "the phone send target is 40px");
+  assert.match(send[1], /rounded-full/, "the action control is circular");
+  assert.match(send[1], /sm:size-9/, "desktop uses a compact 36px icon button");
+  assert.match(send[1], /pointer-coarse:size-11/, "coarse pointers retain the 44px floor");
   assert.match(
     composer,
-    /\{action === "stop" \? "Stop" : action === "wait" \? "Sending" : "Send"\}/,
-    "the wider control names its action",
+    /aria-label=\{action === "stop" \? "Stop" : action === "wait" \? "Sending" : "Send"\}/,
+    "the icon button keeps its accessible action name",
   );
+  assert.doesNotMatch(composer, /text-\[13px\] font-medium sm:inline/, "no visible Send label");
   assert.match(
     composer,
-    /flex min-h-12 items-center[\s\S]{0,80}?sm:min-h-11/,
+    /flex min-h-12 flex-wrap items-end[\s\S]{0,100}?sm:min-h-11/,
     "the action row is a 48px touch row on phones and 44px from desktop",
   );
 });
@@ -167,8 +171,8 @@ test("a tool's output rides the transcript, not a second scroller", () => {
   assert.ok(!/panel=\{panel\}/.test(view), "no mode takes the composer's field");
   assert.match(
     view,
-    /leading=\{todoWindowSlot\}/,
-    "a mode's own controls ride the composer's leading slot",
+    /controls=\{composerControls\}/,
+    "a mode's own controls ride the composer's bottom control slot",
   );
   assert.ok(
     !/max-h-\[min\(calc\(100dvh-24rem\),520px\)\]/.test(panels),
@@ -185,6 +189,7 @@ test("a tool's output rides the transcript, not a second scroller", () => {
     0,
     "LogMockFlow step roots hug their content; the transcript owns scrolling",
   );
+  assert.match(flow, /<Dialog\b/, "a completed draft opens in the shared responsive dialog");
 });
 
 test("the composer dock sits at the screen edge with safe-area padding", () => {

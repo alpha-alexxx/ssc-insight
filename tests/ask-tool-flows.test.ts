@@ -115,7 +115,7 @@ test("LogMockFlow reports its unapplied draft until clean handoff or discard", (
   assert.match(mock, /onDirtyChange\?\.\(dirty\)/);
   const reset = mock.match(/function reset\(\) \{([\s\S]*?)\n  \}/)?.[1];
   assert.ok(reset, "the clean reset exists");
-  for (const field of ["Draft", "Reviewing"]) {
+  for (const field of ["Draft", "EditorOpen", "DetailView"]) {
     assert.match(reset, new RegExp(`set${field}\\(`));
   }
   assert.match(mock, /onDiscard=\{reset\}/);

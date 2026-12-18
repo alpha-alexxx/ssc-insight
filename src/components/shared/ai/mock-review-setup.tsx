@@ -4,6 +4,7 @@ import { DatePicker } from "@/components/date-picker";
 import { Input } from "@/components/input";
 import { Select } from "@/components/select";
 import type { AttemptInput } from "@/lib/domain";
+import type { ExtractionDraft } from "@/lib/ai/extraction";
 import { MOCK_PLATFORMS, platformSelection } from "@/lib/mock-entry";
 import type { MockFormDraft } from "@/lib/mock-form-draft";
 
@@ -48,6 +49,26 @@ export function mockReviewSetupFromDraft(
   };
 }
 
+function cleanText(value: string | null | undefined) {
+  const next = value?.trim();
+  return next ? next : null;
+}
+
+/** AI values lead; saved setup and active scope only fill fields the model left empty. */
+export function applyMockSetup(
+  draft: ExtractionDraft,
+  setup: MockReviewSetup | undefined,
+): ExtractionDraft {
+  if (!setup) return draft;
+  return {
+    ...draft,
+    name: cleanText(draft.name) ?? cleanText(setup.name),
+    platform: cleanText(draft.platform) ?? cleanText(setup.platform),
+    date: cleanText(draft.date) ?? cleanText(setup.date),
+    type: draft.type ?? setup.type,
+  };
+}
+
 export function MockReviewSetupFields({
   value,
   onChange,
@@ -61,13 +82,13 @@ export function MockReviewSetupFields({
     onChange({ ...value, [key]: next });
 
   return (
-    <div className="@container flex min-w-0 flex-wrap items-end gap-related">
+    <div className="grid min-w-0 grid-cols-2 gap-related max-sm:grid-cols-1">
       <DatePicker
         label="Date"
         value={value.date || null}
         onValueChange={(date) => set("date", date ?? "")}
         disabled={disabled}
-        className="w-[10.5rem]"
+        className="min-w-0"
       />
       <Select
         label="Platform"
@@ -85,7 +106,7 @@ export function MockReviewSetupFields({
           });
         }}
         disabled={disabled}
-        className="w-[10rem]"
+        className="min-w-0"
       />
       {value.platformChoice === "other" ? (
         <Input
@@ -94,7 +115,7 @@ export function MockReviewSetupFields({
           value={value.platform}
           onValueChange={(platform) => set("platform", platform)}
           disabled={disabled}
-          className="w-[10rem]"
+          className="min-w-0"
         />
       ) : null}
       <Input
@@ -104,7 +125,7 @@ export function MockReviewSetupFields({
         onValueChange={(name) => set("name", name)}
         disabled={disabled}
         maxLength={150}
-        className="w-[11rem]"
+        className="min-w-0"
       />
       <Select
         label="Type"
@@ -116,7 +137,7 @@ export function MockReviewSetupFields({
         ]}
         onValueChange={(type) => set("type", type as AttemptInput["type"])}
         disabled={disabled}
-        className="w-[8.5rem]"
+        className="min-w-0"
       />
     </div>
   );

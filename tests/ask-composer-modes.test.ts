@@ -46,20 +46,25 @@ const todos = code(source("src/components/shared/tasks/ai-composer.tsx"));
 const mock = code(source("src/components/shared/ai/log-mock-flow.tsx"));
 const answer = code(source("src/app/(workspace)/ask/_ask/ask-message.tsx"));
 const rewrite = code(source("src/app/api/ai/rewrite/route.ts"));
+const datePicker = code(source("src/components/date-picker.tsx"));
+const floating = code(source("src/components/floating.ts"));
 
 test("one composer, one field, one Send, for every mode", () => {
   // The field is never swapped for a tool: a command adds a removable chip and
   // reports its run in the transcript.
-  assert.match(composer, /leading\?: React\.ReactNode/, "the composer takes a leading slot");
+  assert.match(composer, /controls\?: React\.ReactNode/, "the composer takes one control slot");
+  assert.doesNotMatch(composer, /\bleading\?:/, "the old leading slot is gone");
+  assert.doesNotMatch(composer, /\btoolbar\?:/, "the old responsive toolbar hack is gone");
   assert.match(composer, /commands\?: readonly PromptComposerCommand\[\]/);
   assert.match(composer, /contextChip\?: PromptComposerContextChip/);
-  assert.equal(
-    (composer.match(/\{toolbar \? \(/g) ?? []).length,
-    1,
-    "the composer renders one toolbar and moves that element responsively",
+  assert.match(
+    composer,
+    /label="Composer tools"/,
+    "the command button opens the shared tools menu",
   );
+  assert.match(composer, /absolute right-grouped top-related/, "Expand sits at the top right");
+  assert.match(composer, /px-grouped pb-grouped pt-related/, "the bottom row uses shared spacing");
   assert.match(composer, /@container relative/, "the composer adapts to its own width");
-  assert.match(composer, /@\[30rem\]:row-start-1/, "a narrow toolbar moves above the field");
   assert.ok(
     !/panel\?: React\.ReactNode/.test(composer),
     "no tool panel slot: it replaced the field",
@@ -67,9 +72,15 @@ test("one composer, one field, one Send, for every mode", () => {
   assert.ok(!/\bhasPanel\b/.test(composer), "the panel's guards left with it");
   assert.ok(!/\bStage\b/.test(composer), "the panel's fold is gone");
   assert.match(view, /value=\{text\}/, "the view owns the one field's value");
-  assert.match(view, /toolbar=\{todoWindowSlot\}/, "Todo keeps the one tool-owned toolbar control");
+  assert.match(view, /controls=\{composerControls\}/, "Todo keeps the one tool-owned control");
   assert.match(view, /commands=\{composerCommands\}/, "the composer receives its slash tools");
   assert.match(view, /contextChip=\{contextChip\}/, "the active tool rides as a removable chip");
+  assert.match(
+    view,
+    /placeholder=\{ASK_COMPOSER_PLACEHOLDER\}/,
+    "one guide placeholder serves every tool",
+  );
+  assert.match(view, /Ask the agent, \/ for commands, @ for files/);
   assert.equal(
     (view.match(/<PromptComposer/g) ?? []).length,
     1,
@@ -84,7 +95,8 @@ test("one composer, one field, one Send, for every mode", () => {
 test("tools are summoned with slash commands and removed with their chips", () => {
   assert.doesNotMatch(view, /LiquidTabs/, "the tool tabs are retired");
   assert.match(view, /label: "Plan Todo"/);
-  assert.match(view, /label: "Review Mock"/);
+  assert.match(view, /label: "Add Mock"/);
+  assert.doesNotMatch(view, /Review Mock/);
   assert.match(view, /commands=\{composerCommands\}/);
   assert.match(view, /contextChip=\{contextChip\}/);
   assert.match(composer, /commandMatch\.trigger === "\/"/);
@@ -94,6 +106,11 @@ test("tools are summoned with slash commands and removed with their chips", () =
     view,
     /onSelect: \(\) => requestModeChange\("todos"\)/,
     "picking Plan Todo asks the one mode seam before switching",
+  );
+  assert.match(
+    view,
+    /id: "add-mock"[\s\S]{0,500}?onSelect: \(\) => requestModeChange\("mock"\)/,
+    "Add Mock uses the same mode seam",
   );
   assert.match(view, /const requestModeChange = /, "a mode change goes through one seam");
 });
@@ -124,12 +141,17 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
   assert.match(view, /import \{ AttachmentChip \} from "@\/components\/attachment-chip"/);
   assert.match(view, /<AttachmentChip/, "selected files render as Hairline chips");
   assert.match(view, /attachments=\{attachmentsSlot\}/, "and ride the composer slot");
-  // Todos: no handler, so the composer renders no paperclip, no paste, no drop.
+  // Todos keeps the paperclip visible in an unavailable state with a reason.
   assert.match(
     composer,
-    /\{onFilesSelected && \(/,
-    "the paperclip only exists when a mode hands over a file handler",
+    /fileControlVisible = Boolean\(onFilesSelected \|\| filesDisabledReason\)/,
   );
+  assert.match(composer, /fileControlUnavailable \? \(/);
+  assert.match(composer, /aria-disabled="true"/, "the Plan Todo paperclip stays discoverable");
+  assert.match(composer, /<Icon name="paperclip"/, "the attachment trigger uses a paperclip");
+  assert.match(composer, /label: "Local Files"/);
+  assert.match(composer, /label: "Cloud Storage"/);
+  assert.match(view, /filesDisabledReason=\{/);
   // Mock: the same list is the run's screenshots — one place to attach.
   assert.match(view, /images: readyImages,/, "the mock run reads the composer's images");
   assert.match(panels, /run=\{run\}/, "the panel is handed the run, not a file picker");
@@ -137,10 +159,13 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
 
 test("Plan Todo adds only a plain date range; Mock adds nothing", () => {
   assert.match(view, /placeholder="Plan dates"/, "the date picker uses a short placeholder");
-  assert.match(view, /toolbar=\{todoWindowSlot\}/, "the date picker occupies the old tool slot");
+  assert.match(view, /const composerControls = mode === "todos" \? todoWindowSlot : undefined/);
+  assert.match(view, /controls=\{composerControls\}/);
   assert.doesNotMatch(view, /Todo window/, "no extra label is rendered beside the date picker");
   assert.doesNotMatch(view, /id="todo-window-label"/);
   assert.match(view, /presets=\{PLANNING_DATE_PRESETS\}/, "it offers the planning presets");
+  assert.doesNotMatch(view, /MockReviewSetupFields/, "mock setup fields leave the composer");
+  assert.match(mock, /MockReviewSetupFields/, "the AI draft dialog owns mock details");
   assert.ok(!/label="Default priority"/.test(todos), "the priority default select is gone");
   assert.ok(!/label="Default status"/.test(todos), "the status default select is gone");
   assert.ok(!/priority: defaultPriority/.test(todos), "the model picks a new todo's priority");
@@ -225,6 +250,34 @@ test("a run is one object the host submits and can abort", () => {
   // The host owns Stop: it aborts the controller the run carries.
   assert.match(view, /toolAbort\.current = controller/, "the view creates the run's abort");
   assert.match(view, /toolBusy[\s\S]{0,120}?toolAbort\.current\?\.abort\(\)/, "and Stop aborts it");
+});
+
+test("Add Mock keeps its editable setup inside the AI draft dialog", () => {
+  assert.match(mock, /<Dialog\b/, "a completed extraction opens the shared responsive dialog");
+  assert.match(mock, /<DialogContent size="lg"/);
+  assert.match(mock, /<DialogHeader>/);
+  assert.match(mock, /<DialogBody/);
+  assert.match(mock, /<DialogFooter>/);
+  assert.match(mock, /<MockReviewSetupFields/, "date, platform, name, and type live in the window");
+  assert.match(mock, /Edit all details/);
+  assert.match(mock, /Back to summary/);
+  assert.match(mock, /applyMockSetup\(result\.draft, next\.setup\)/);
+  assert.match(mock, /data-mock-draft-card/, "closing the window leaves a persistent draft card");
+  assert.match(mock, /Open draft/, "the retained draft can be reopened");
+  assert.match(mock, /returnFocus\.current = true/);
+  assert.match(mock, /openDraftRef\.current\?\.focus\(\)/);
+  assert.match(mock, /Continue to Add Mock/);
+  assert.match(mock, /onLogMock\(reviewed\)/, "the reviewed draft uses the existing handoff");
+});
+
+test("floating pickers stay in the dialog top layer and consume Escape", () => {
+  assert.match(datePicker, /findFloatingPortal\(anchor\.current\)/);
+  assert.match(datePicker, /createPortal\([\s\S]*?portalEl,\s*\)/);
+  assert.match(
+    floating,
+    /if \(e\.key !== "Escape"\) return;[\s\S]{0,220}?e\.preventDefault\(\);[\s\S]{0,80}?e\.stopPropagation\(\);/,
+    "closing a nested picker must not cancel its parent dialog",
+  );
 });
 
 test("selection actions rewrite one passage through a real route", () => {

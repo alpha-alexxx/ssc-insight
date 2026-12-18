@@ -26,10 +26,8 @@ import { Sheet } from "@/components/sheet";
 import { DateRangePicker } from "@/components/date-range-picker";
 import { useExamScope } from "@/components/exam-context";
 import {
-  MockReviewSetupFields,
   defaultMockReviewSetup,
   mockReviewSetupFromDraft,
-  type MockReviewSetup,
 } from "@/components/shared/ai/mock-review-setup";
 import { useAiWorkspace } from "@/components/use-ai-workspace";
 import { usePlanData } from "@/components/use-plan-data";
@@ -119,24 +117,23 @@ const MODES = [
   {
     id: "chat",
     label: "Chat",
-    placeholder: "Ask about your results or study plan",
     maxLength: 4000,
   },
   {
     id: "todos",
     label: "Todo",
-    placeholder: "Describe the work and when it is due",
     maxLength: MAX_TODO_PROMPT_CHARS,
   },
   {
     id: "mock",
     label: "Mock",
-    placeholder: "Paste a scorecard or attach a screenshot",
     maxLength: MAX_EXTRACT_CHARS,
   },
 ] as const;
 
 type ComposerMode = (typeof MODES)[number]["id"];
+
+const ASK_COMPOSER_PLACEHOLDER = "Ask the agent, / for commands, @ for files";
 
 /** One attachment the composer prepared, rendered as a Hairline chip. */
 type ChatAttachment = {
@@ -248,8 +245,6 @@ export function AskView({
   );
   const railOpen = mounted && wideCanvas && !railCollapsed;
   const [mode, setMode] = React.useState<ComposerMode>("chat");
-  /** The real Add-form setup that extraction merges into its reviewed draft. */
-  const [mockReviewSetup, setMockReviewSetup] = React.useState<MockReviewSetup | null>(null);
   /** The one field every mode shares. */
   const [text, setText] = React.useState("");
   /** The Todo date range shown beside the composer (the only Todo input). */
@@ -408,6 +403,25 @@ export function AskView({
   const readyDisplayImages = attachments.flatMap((item) =>
     item.previewUrl && !item.error ? [item.previewUrl] : [],
   );
+  /**
+   * Hidden defaults for Add Mock. Explicit setup fields live in the draft
+   * dialog, so these values only fill what extraction leaves blank.
+   */
+  const mockDefaults = React.useCallback(() => {
+    const fallback = defaultMockReviewSetup(
+      {
+        examId:
+          examScope.activeShape?.examId ??
+          (examScope.activeExamId === "all" ? "cgl" : examScope.activeExamId),
+        tierId:
+          examScope.activeShape?.tierId ??
+          (examScope.activeTierId === "all" ? "tier2" : examScope.activeTierId),
+      },
+      istTodayIso(),
+    );
+    const draft = readMockFormDraft();
+    return draft ? mockReviewSetupFromDraft(draft, fallback) : fallback;
+  }, [examScope]);
 
   /**
    * One submit path for all three modes. Chat sends the turn; Todo and Mock
@@ -437,7 +451,7 @@ export function AskView({
           text: value,
           images: readyImages,
           imageIds: readyImageIds.length ? readyImageIds : undefined,
-          setup: mockReviewSetup ?? ensureMockReviewSetup(),
+          setup: mockDefaults(),
           signal: controller.signal,
         });
         // The screenshots belong to the run now, not to the next field state.
@@ -470,7 +484,7 @@ export function AskView({
       readyDisplayImages,
       mode,
       todoWindow,
-      mockReviewSetup,
+      mockDefaults,
     ],
   );
 
@@ -575,7 +589,6 @@ export function AskView({
       setToolDirty(false);
       setTodoWindow({ date: "", endDate: "" });
     }
-    if (next !== "mock") setMockReviewSetup(null);
     setPendingMode(null);
     setMode(next);
   };
@@ -740,25 +753,6 @@ export function AskView({
 
   const activeMode = MODES.find((item) => item.id === mode) ?? MODES[0];
 
-  const ensureMockReviewSetup = () => {
-    if (mockReviewSetup) return mockReviewSetup;
-    const fallback = defaultMockReviewSetup(
-      {
-        examId:
-          examScope.activeShape?.examId ??
-          (examScope.activeExamId === "all" ? "cgl" : examScope.activeExamId),
-        tierId:
-          examScope.activeShape?.tierId ??
-          (examScope.activeTierId === "all" ? "tier2" : examScope.activeTierId),
-      },
-      istTodayIso(),
-    );
-    const draft = readMockFormDraft();
-    const next = draft ? mockReviewSetupFromDraft(draft, fallback) : fallback;
-    setMockReviewSetup(next);
-    return next;
-  };
-
   const composerCommands: PromptComposerCommand[] = [
     {
       id: "plan-todo",
@@ -769,15 +763,12 @@ export function AskView({
       onSelect: () => requestModeChange("todos"),
     },
     {
-      id: "review-mock",
-      label: "Review Mock",
-      description: "Arrange scores or screenshots into a mock review.",
-      keywords: ["mock", "score", "scorecard", "arrange", "review"],
-      icon: <Icon name="quant" size={15} active={mode === "mock"} />,
-      onSelect: () => {
-        ensureMockReviewSetup();
-        requestModeChange("mock");
-      },
+      id: "add-mock",
+      label: "Add Mock",
+      description: "Read a scorecard or screenshots into an editable mock draft.",
+      keywords: ["mock", "score", "scorecard", "add", "log", "arrange"],
+      icon: <Icon name="quant" size={15} tone="success" active={mode === "mock"} />,
+      onSelect: () => requestModeChange("mock"),
     },
   ];
 
@@ -790,8 +781,8 @@ export function AskView({
         }
       : mode === "mock"
         ? {
-            id: "review-mock",
-            label: "Review Mock",
+            id: "add-mock",
+            label: "Add Mock",
             onRemove: () => requestModeChange("chat"),
           }
         : undefined;
@@ -823,20 +814,11 @@ export function AskView({
         placeholder="Plan dates"
         disabled={toolBusy}
         portal
-        className="min-w-0"
+        className="min-w-0 max-w-full"
       />
     ) : undefined;
 
-  const mockReviewToolbar =
-    mode === "mock" && mockReviewSetup ? (
-      <MockReviewSetupFields
-        value={mockReviewSetup}
-        onChange={setMockReviewSetup}
-        disabled={toolBusy}
-      />
-    ) : undefined;
-
-  const composerToolbar = mode === "todos" ? todoWindowSlot : mockReviewToolbar;
+  const composerControls = mode === "todos" ? todoWindowSlot : undefined;
 
   /** The tool run's output: progress, the review ledger, the roster. */
   const toolSurface =
@@ -1230,7 +1212,7 @@ export function AskView({
               status={status}
               onSubmit={(value) => void send(value)}
               onStop={toolBusy ? () => toolAbort.current?.abort() : ai.chat.stop}
-              placeholder={activeMode.placeholder}
+              placeholder={ASK_COMPOSER_PLACEHOLDER}
               disabled={!enabled || limitHit}
               disabledReason={
                 !enabled
@@ -1239,10 +1221,15 @@ export function AskView({
                     ? "Today's limit is reached. It resets soon."
                     : undefined
               }
-              toolbar={composerToolbar}
+              controls={composerControls}
               commands={composerCommands}
               contextChip={contextChip}
               onFilesSelected={mode === "todos" ? undefined : (files) => void acceptFiles(files)}
+              filesDisabledReason={
+                mode === "todos"
+                  ? "Plan Todo uses text and dates. Attachments are available in Chat and Add Mock."
+                  : undefined
+              }
               onOpenCloud={storageEnabled ? () => setCloudPickerOpen(true) : undefined}
               cloudDisabledReason={
                 storageEnabled ? undefined : "Cloud storage isn't set up on this deployment"

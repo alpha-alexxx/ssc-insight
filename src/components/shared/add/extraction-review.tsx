@@ -136,6 +136,8 @@ export function ExtractionReview({
   reasoning,
   startedAt,
   status,
+  showMockDetails = true,
+  embedded = false,
 }: {
   draft: ExtractionDraft;
   /** The tier pattern the extraction targets — validates counts/sections. */
@@ -147,6 +149,10 @@ export function ExtractionReview({
   reasoning?: string;
   startedAt?: number | null;
   status?: "running" | "done" | "error";
+  /** Hide the metadata block when the host renders those controls once above both views. */
+  showMockDetails?: boolean;
+  /** Drop the inner sticky action bar when the shared Dialog footer owns the actions. */
+  embedded?: boolean;
 }) {
   const blockers = draft.issues.filter((entry) => entry.severity === "blocker");
   const warnings = draft.issues.filter((entry) => entry.severity === "warning");
@@ -231,71 +237,79 @@ export function ExtractionReview({
         )}
       </div>
 
-      <div className="border-b border-border py-4">
-        <h4 className="font-serif text-base">Mock details</h4>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Input
-            id="extraction-mock-name"
-            label="Mock name"
-            error={
-              hasBlocker("name") ? draft.issues.find((e) => e.path === "name")?.message : undefined
-            }
-            maxLength={150}
-            value={draft.name ?? ""}
-            onChange={(event) => update({ name: event.target.value || null })}
-          />
-          <Input
-            id="extraction-platform"
-            label="Platform"
-            error={
-              hasBlocker("platform")
-                ? draft.issues.find((e) => e.path === "platform")?.message
-                : undefined
-            }
-            maxLength={80}
-            value={draft.platform ?? ""}
-            onChange={(event) => update({ platform: event.target.value || null })}
-          />
-          <Input
-            id="extraction-date"
-            label="Completed on"
-            error={
-              hasBlocker("date") ? draft.issues.find((e) => e.path === "date")?.message : undefined
-            }
-            type="date"
-            value={draft.date ?? ""}
-            onChange={(event) => update({ date: event.target.value || null })}
-          />
-          <Select
-            label="Mock type"
-            error={
-              hasBlocker("type") ? draft.issues.find((e) => e.path === "type")?.message : undefined
-            }
-            value={draft.type ?? ""}
-            onValueChange={(type) => {
-              update({
-                type: type as AttemptInput["type"] | null,
-                subjects:
-                  type === "full"
-                    ? draft.subjects.map((subject) =>
-                        subject.questions == null
-                          ? {
-                              ...subject,
-                              questions: SUBJECTS[subject.subjectId].questions,
-                              derivedFields: [
-                                ...new Set([...subject.derivedFields, "questions" as const]),
-                              ],
-                            }
-                          : subject,
-                      )
-                    : draft.subjects,
-              });
-            }}
-            options={MOCK_TYPE_OPTIONS}
-            placeholder="Choose type"
-          />
+      {showMockDetails ? (
+        <div className="border-b border-border py-4">
+          <h4 className="font-serif text-base">Mock details</h4>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Input
+              id="extraction-mock-name"
+              label="Mock name"
+              error={
+                hasBlocker("name")
+                  ? draft.issues.find((e) => e.path === "name")?.message
+                  : undefined
+              }
+              maxLength={150}
+              value={draft.name ?? ""}
+              onChange={(event) => update({ name: event.target.value || null })}
+            />
+            <Input
+              id="extraction-platform"
+              label="Platform"
+              error={
+                hasBlocker("platform")
+                  ? draft.issues.find((e) => e.path === "platform")?.message
+                  : undefined
+              }
+              maxLength={80}
+              value={draft.platform ?? ""}
+              onChange={(event) => update({ platform: event.target.value || null })}
+            />
+            <Input
+              id="extraction-date"
+              label="Completed on"
+              error={
+                hasBlocker("date")
+                  ? draft.issues.find((e) => e.path === "date")?.message
+                  : undefined
+              }
+              type="date"
+              value={draft.date ?? ""}
+              onChange={(event) => update({ date: event.target.value || null })}
+            />
+            <Select
+              label="Mock type"
+              error={
+                hasBlocker("type")
+                  ? draft.issues.find((e) => e.path === "type")?.message
+                  : undefined
+              }
+              value={draft.type ?? ""}
+              onValueChange={(type) => {
+                update({
+                  type: type as AttemptInput["type"] | null,
+                  subjects:
+                    type === "full"
+                      ? draft.subjects.map((subject) =>
+                          subject.questions == null
+                            ? {
+                                ...subject,
+                                questions: SUBJECTS[subject.subjectId].questions,
+                                derivedFields: [
+                                  ...new Set([...subject.derivedFields, "questions" as const]),
+                                ],
+                              }
+                            : subject,
+                        )
+                      : draft.subjects,
+                });
+              }}
+              options={MOCK_TYPE_OPTIONS}
+              placeholder="Choose type"
+            />
+          </div>
         </div>
-      </div>
+      ) : null}
 
       <div className="border-b border-border py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -462,22 +476,24 @@ export function ExtractionReview({
 
       {/* The one ruled sticky bar: solid paper over the scrolling fields, no
           blur or z-index elevation. */}
-      <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-2 border-t border-border bg-card px-4 py-3 sm:-mx-5 sm:px-5">
-        <Button disabled={blockers.length > 0} onClick={onUse}>
-          {blockers.length > 0
-            ? `Complete ${blockers.length} required field${blockers.length === 1 ? "" : "s"}`
-            : "Use reviewed values"}
-        </Button>
-        <Button variant="outline" onClick={onBack}>
-          Back to report
-        </Button>
-        <Button variant="ghost" onClick={onDiscard}>
-          Discard AI draft
-        </Button>
-        <span className="ml-auto text-xs text-muted-foreground">
-          Copies to form · does not save
-        </span>
-      </div>
+      {!embedded ? (
+        <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-2 border-t border-border bg-card px-4 py-3 sm:-mx-5 sm:px-5">
+          <Button disabled={blockers.length > 0} onClick={onUse}>
+            {blockers.length > 0
+              ? `Complete ${blockers.length} required field${blockers.length === 1 ? "" : "s"}`
+              : "Use reviewed values"}
+          </Button>
+          <Button variant="outline" onClick={onBack}>
+            Back to report
+          </Button>
+          <Button variant="ghost" onClick={onDiscard}>
+            Discard AI draft
+          </Button>
+          <span className="ml-auto text-xs text-muted-foreground">
+            Copies to form · does not save
+          </span>
+        </div>
+      ) : null}
     </section>
   );
 }

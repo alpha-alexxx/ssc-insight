@@ -6,6 +6,15 @@ import { Button } from "@/components/button";
 import { Input } from "@/components/input";
 import { TaskProgress } from "@/components/task-progress";
 import { ThinkingTrace } from "@/components/thinking-trace";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/dialog";
 import { cn } from "@/lib/utils";
 import { apiStream } from "@/lib/api-client";
 import { AiSettingsForm } from "@/components/ai-settings-form";
@@ -19,9 +28,14 @@ import {
 } from "@/lib/ai/extraction";
 import { SUBJECTS } from "@/lib/domain";
 import { mockTypeLabel } from "@/lib/format";
+import { platformSelection } from "@/lib/mock-entry";
 import type { AttemptInput, PatternShape } from "@/lib/domain";
 import type { AiCredentialSummary } from "@/lib/ai/client-types";
-import type { MockReviewSetup } from "@/components/shared/ai/mock-review-setup";
+import {
+  applyMockSetup,
+  MockReviewSetupFields,
+  type MockReviewSetup,
+} from "@/components/shared/ai/mock-review-setup";
 
 /** One row per sentence of live reasoning; empty text renders nothing. */
 function reasoningSteps(text: string) {
@@ -63,17 +77,18 @@ function isSubjectIncomplete(subject: ExtractedSubjectDraft) {
   return subject.questions == null || subject.correct == null || subject.incorrect == null;
 }
 
-function applyMockSetup(
-  draft: ExtractionDraft,
-  setup: MockReviewSetup | undefined,
-): ExtractionDraft {
-  if (!setup) return draft;
+function keepFullQuestions(draft: ExtractionDraft): ExtractionDraft {
   return {
     ...draft,
-    name: setup.name.trim() || draft.name,
-    platform: setup.platform.trim() || draft.platform,
-    date: setup.date || draft.date,
-    type: setup.type ?? draft.type,
+    subjects: draft.subjects.map((subject) =>
+      subject.questions == null
+        ? {
+            ...subject,
+            questions: SUBJECTS[subject.subjectId].questions,
+            derivedFields: [...new Set([...subject.derivedFields, "questions" as const])],
+          }
+        : subject,
+    ),
   };
 }
 
@@ -93,6 +108,7 @@ function SubjectRoster({
   reasoning,
   startedAt,
   status,
+  embedded = false,
 }: {
   draft: ExtractionDraft;
   shape: PatternShape;
@@ -104,6 +120,7 @@ function SubjectRoster({
   reasoning?: string;
   startedAt?: number | null;
   status?: "running" | "done" | "error";
+  embedded?: boolean;
 }) {
   const blockers = draft.issues.filter((issue) => issue.severity === "blocker");
   const warnings = draft.issues.filter((issue) => issue.severity === "warning");
@@ -185,17 +202,19 @@ function SubjectRoster({
       <div className="shrink-0 border-b border-border/60 pb-3.5 pt-1">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-2.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-label="Back to scorecard input"
-              title="Back to scorecard input"
-              onClick={onBack}
-              className="mt-0.5 shrink-0"
-            >
-              <Icon name="arrowLeft" size={14} />
-            </Button>
+            {!embedded ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Back to scorecard input"
+                title="Back to scorecard input"
+                onClick={onBack}
+                className="mt-0.5 shrink-0"
+              >
+                <Icon name="arrowLeft" size={14} />
+              </Button>
+            ) : null}
             <div className="min-w-0">
               <h3 className="break-words font-serif text-[1.1875rem] font-medium leading-tight text-foreground sm:text-[1.25rem]">
                 {draft.name?.trim() || "Parsed scorecard"}
@@ -376,28 +395,29 @@ function SubjectRoster({
         )}
       </div>
 
-      {/* ── Roster Footer Actions ── */}
-      <div className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
-        <div className="flex items-center gap-1.5">
-          {/* There is no field to go back to: the composer keeps it. */}
-          <Button type="button" variant="ghost" size="sm" onClick={onBack}>
-            Discard
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={onOpenDetails}>
-            Edit all details
+      {!embedded ? (
+        <div className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+          <div className="flex items-center gap-1.5">
+            {/* There is no field to go back to: the composer keeps it. */}
+            <Button type="button" variant="ghost" size="sm" onClick={onBack}>
+              Discard
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={onOpenDetails}>
+              Edit all details
+            </Button>
+          </div>
+
+          <Button
+            type="button"
+            size="sm"
+            onClick={onContinue}
+            disabled={!ready}
+            trailingIcon={<Icon name="chevronRight" size={13} />}
+          >
+            Continue to form
           </Button>
         </div>
-
-        <Button
-          type="button"
-          size="sm"
-          onClick={onContinue}
-          disabled={!ready}
-          trailingIcon={<Icon name="chevronRight" size={13} />}
-        >
-          Continue to form
-        </Button>
-      </div>
+      ) : null}
     </div>
   );
 }
@@ -408,8 +428,9 @@ function SubjectRoster({
  * The /ask composer owns the prompt and the Send, so this never renders a
  * field, a paperclip or a parser choice: it takes a `run` (the composer's text
  * plus the screenshots already attached there), extracts with the AI parser
- * only, and renders the roster / details review. It never saves: `/add` is the
- * sole save path, and `onLogMock` is the only way out of here.
+ * only, and opens the shared responsive editor for the parsed draft. It never
+ * saves: `/add` is the sole save path, and `onLogMock` is the only way out of
+ * here.
  */
 export function LogMockFlow({
   configured,
@@ -446,7 +467,10 @@ export function LogMockFlow({
   };
 
   const [draft, setDraft] = useState<ExtractionDraft | null>(null);
-  const [reviewing, setReviewing] = useState<false | "roster" | "details">(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [detailView, setDetailView] = useState(false);
+  const [platformChoice, setPlatformChoice] = useState("");
+  const [reviewedSetup, setReviewedSetup] = useState<MockReviewSetup | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   /** A real start time, so the progress card can time the extraction. */
@@ -460,6 +484,8 @@ export function LogMockFlow({
   const lastRun = useRef<string | null>(null);
   /** The last payload, so Retry re-runs the same run instead of asking again. */
   const lastPayload = useRef<MockToolRun | null>(null);
+  const openDraftRef = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(false);
 
   const dirty = Boolean(draft);
 
@@ -473,14 +499,32 @@ export function LogMockFlow({
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  useEffect(() => {
+    if (editorOpen || !returnFocus.current || !draft) return;
+    returnFocus.current = false;
+    // The shared modal restores focus to its opener after its 220ms exit.
+    // Move focus to the retained draft after that handoff completes.
+    const timer = window.setTimeout(() => openDraftRef.current?.focus(), 260);
+    return () => window.clearTimeout(timer);
+  }, [draft, editorOpen]);
+
   function reset() {
     abortRef.current?.abort();
     setDraft(null);
-    setReviewing(false);
+    setEditorOpen(false);
+    setDetailView(false);
+    setPlatformChoice("");
+    setReviewedSetup(null);
+    returnFocus.current = false;
     setError("");
     setAiFailed(false);
     setReasoning("");
     setStartedAt(null);
+  }
+
+  function closeEditor() {
+    returnFocus.current = true;
+    setEditorOpen(false);
   }
 
   /**
@@ -503,6 +547,9 @@ export function LogMockFlow({
     setError("");
     setAiFailed(false);
     setDraft(null);
+    setEditorOpen(false);
+    setDetailView(false);
+    setReviewedSetup(next.setup ?? null);
     setReasoning("");
     setStartedAt(Date.now());
     try {
@@ -522,8 +569,13 @@ export function LogMockFlow({
       );
       if (controller.signal.aborted) return;
       if (!result.draft) throw new Error("Could not arrange this report.");
-      setDraft(applyMockSetup(result.draft, next.setup));
-      setReviewing("roster");
+      const nextShape =
+        (next.setup ? scope.resolveShape(next.setup.examId, next.setup.tierId) : null) ?? shape;
+      const completed = applyMockSetup(result.draft, next.setup);
+      setDraft(validateExtractionDraft(nextShape, completed));
+      setPlatformChoice(platformSelection(completed.platform ?? ""));
+      setEditorOpen(true);
+      setDetailView(false);
     } catch (cause) {
       if (controller.signal.aborted) return;
       setAiFailed(true);
@@ -543,10 +595,43 @@ export function LogMockFlow({
     // Keyed on the run object alone: extract reads the run it is handed.
   }, [run]);
 
-  const reviewedSetup = lastPayload.current?.setup;
   const reviewShape =
     (reviewedSetup ? scope.resolveShape(reviewedSetup.examId, reviewedSetup.tierId) : null) ??
     shape;
+
+  const updateDraft = (next: ExtractionDraft) => {
+    if (error) setError("");
+    setDraft(validateExtractionDraft(reviewShape, next));
+  };
+
+  const setupForDraft = (current: ExtractionDraft): MockReviewSetup => ({
+    name: current.name ?? "",
+    platform: current.platform ?? "",
+    platformChoice: platformChoice || platformSelection(current.platform ?? ""),
+    date: current.date ?? "",
+    type: current.type ?? "full",
+    examId: reviewedSetup?.examId ?? reviewShape.examId,
+    tierId: reviewedSetup?.tierId ?? reviewShape.tierId,
+  });
+
+  const updateSetup = (next: MockReviewSetup) => {
+    if (error) setError("");
+    setPlatformChoice(next.platformChoice);
+    setDraft((current) => {
+      if (!current) return current;
+      const updated: ExtractionDraft = {
+        ...current,
+        name: next.name.length ? next.name : null,
+        platform: next.platform.length ? next.platform : null,
+        date: next.date.length ? next.date : null,
+        type: next.type,
+      };
+      return validateExtractionDraft(
+        reviewShape,
+        next.type === "full" ? keepFullQuestions(updated) : updated,
+      );
+    });
+  };
 
   const useReviewed = () => {
     if (!draft) return;
@@ -563,65 +648,173 @@ export function LogMockFlow({
     }
   };
 
-  // ── 1. Full Details Editor View ──
-  if (reviewing === "details" && draft) {
+  // ── 1. Draft card + responsive editor ──
+  if (draft) {
+    const blockers = draft.issues.filter((issue) => issue.severity === "blocker");
+    const ready = blockers.length === 0 && draft.subjects.length > 0;
+    const metaItems = [
+      draft.platform?.trim(),
+      draft.date,
+      draft.type ? mockTypeLabel(draft.type) : null,
+    ].filter(Boolean);
+
     return (
-      <div className="flex flex-col">
-        <header className="mb-3 flex shrink-0 items-center gap-2.5 border-b border-border/60 pb-3 pt-1">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label="Back to the roster"
-            title="Back to the roster"
-            onClick={() => setReviewing("roster")}
-          >
-            <Icon name="arrowLeft" size={14} />
-          </Button>
-          <div className="min-w-0">
-            <p className="font-serif text-[1.125rem] font-medium leading-tight text-foreground">
-              Edit details
-            </p>
-            <p className={fieldLabel}>Every field of the parsed draft</p>
+      <>
+        <section
+          data-mock-draft-card=""
+          aria-label="Mock draft ready"
+          className="rounded-[var(--radius-panel)] bg-card p-grouped shadow-[inset_0_0_0_1px_var(--border)]"
+        >
+          <div className="flex items-start gap-grouped">
+            <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-control)] bg-success/10 text-success">
+              <Icon name="fileCheck" size={16} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-serif text-base font-medium leading-tight text-foreground">
+                {draft.name?.trim() || "Mock draft ready"}
+              </p>
+              <p className="mt-attached text-xs leading-relaxed text-muted-foreground">
+                {metaItems.length
+                  ? metaItems.join(" · ")
+                  : "AI arranged the scorecard. Review the values before continuing."}
+              </p>
+              <p
+                className={cn(
+                  "mt-related text-xs font-medium",
+                  ready ? "text-success" : "text-warning",
+                )}
+              >
+                {ready
+                  ? "Ready to continue to Add Mock."
+                  : `${blockers.length} required field${blockers.length === 1 ? "" : "s"} need attention.`}
+              </p>
+            </div>
           </div>
-        </header>
+          <div className="mt-grouped flex flex-wrap items-center gap-related">
+            <Button
+              ref={openDraftRef}
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setEditorOpen(true)}
+              icon={<Icon name="edit" size={13} />}
+            >
+              Open draft
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={reset}>
+              Discard
+            </Button>
+          </div>
+        </section>
 
-        <div>
-          <ExtractionReview
-            draft={draft}
-            shape={reviewShape}
-            onChange={setDraft}
-            onUse={useReviewed}
-            onBack={() => setReviewing("roster")}
-            onDiscard={reset}
-            reasoning={reasoning}
-            startedAt={startedAt}
-            status={busy ? "running" : aiFailed ? "error" : "done"}
-          />
-        </div>
-      </div>
+        <Dialog
+          open={editorOpen}
+          onOpenChange={(open) => {
+            if (open) setEditorOpen(true);
+            else closeEditor();
+          }}
+        >
+          <DialogContent size="lg" dismissible>
+            <DialogHeader>
+              <DialogTitle>Edit mock draft</DialogTitle>
+              <DialogDescription>
+                AI prepared these values. Edit anything before continuing to Add Mock. Nothing is
+                saved until you save it there.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody className="space-y-grouped">
+              <MockReviewSetupFields value={setupForDraft(draft)} onChange={updateSetup} />
+
+              <div className="flex flex-wrap items-center justify-between gap-related border-t border-border pt-grouped">
+                <div className="min-w-0">
+                  <h3 className="font-serif text-base font-medium leading-tight text-foreground">
+                    {detailView ? "All draft fields" : "Extracted results"}
+                  </h3>
+                  <p className="mt-attached text-xs text-muted-foreground">
+                    {detailView
+                      ? "Edit any subject, timing, or additional result."
+                      : "Review the subject totals, then open every field if needed."}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setDetailView((current) => !current)}
+                  icon={
+                    detailView ? (
+                      <Icon name="arrowLeft" size={13} />
+                    ) : (
+                      <Icon name="edit" size={13} />
+                    )
+                  }
+                >
+                  {detailView ? "Back to summary" : "Edit all details"}
+                </Button>
+              </div>
+
+              {detailView ? (
+                <ExtractionReview
+                  draft={draft}
+                  shape={reviewShape}
+                  onChange={updateDraft}
+                  onUse={useReviewed}
+                  onBack={() => setDetailView(false)}
+                  onDiscard={reset}
+                  reasoning={reasoning}
+                  startedAt={startedAt}
+                  status="done"
+                  showMockDetails={false}
+                  embedded
+                />
+              ) : (
+                <SubjectRoster
+                  embedded
+                  draft={draft}
+                  shape={reviewShape}
+                  onChange={updateDraft}
+                  onOpenDetails={() => setDetailView(true)}
+                  onBack={reset}
+                  onContinue={useReviewed}
+                  error={error}
+                  reasoning={reasoning}
+                  startedAt={startedAt}
+                  status="done"
+                />
+              )}
+
+              {error && detailView ? (
+                <p
+                  role="alert"
+                  className="rounded-[var(--radius-control)] bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                >
+                  {error}
+                </p>
+              ) : null}
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={reset}>
+                Discard
+              </Button>
+              <Button type="button" variant="outline" onClick={closeEditor}>
+                Close
+              </Button>
+              <Button
+                type="button"
+                onClick={useReviewed}
+                disabled={!ready}
+                trailingIcon={<Icon name="chevronRight" size={13} />}
+              >
+                Continue to Add Mock
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </>
     );
   }
 
-  // ── 2. Subject Roster Review View ──
-  if (reviewing && draft) {
-    return (
-      <SubjectRoster
-        draft={draft}
-        shape={reviewShape}
-        onChange={setDraft}
-        onOpenDetails={() => setReviewing("details")}
-        onBack={reset}
-        onContinue={useReviewed}
-        error={error}
-        reasoning={reasoning}
-        startedAt={startedAt}
-        status={busy ? "running" : aiFailed ? "error" : "done"}
-      />
-    );
-  }
-
-  // ── 3. Run state ──
+  // ── 2. Run state ──
   // The composer owns the prompt, the paperclip and the Send, so this section
   // only reports what the run is doing. Idle means there is nothing to say.
 

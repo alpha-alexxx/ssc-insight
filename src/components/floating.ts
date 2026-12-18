@@ -227,6 +227,9 @@ export function useDismiss(
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      // A floating surface inside a native <dialog> must consume the key so
+      // its own top-layer dialog does not also receive the cancel action.
+      e.preventDefault();
       e.stopPropagation();
       latest.current.onDismiss("escape");
     };

@@ -152,9 +152,10 @@ Reuse the installed Hairline chat parts rather than a second conversation system
 - One 46rem conversation sits below a 44px Ask header. The empty state centers its lead, composer, and starter guidance; the first turn moves that same keyed composer into a bottom dock with 16px plus the safe-area inset below it.
 - A 240px history rail opens by default when the Ask canvas is at least 960px wide. Its collapsed preference is stored only on this device. Narrower canvases use a flush left sheet without changing the remembered desktop preference.
 - Chat, Todo, and Mock share one `PromptComposer` field, paperclip, Send/Stop button, and draft value.
-- Mode controls use the `leading` slot above the field, never replace it.
+- `/` and the command button open the same tool menu. The tool menu contains Plan Todo and Add Mock, and each selected tool appears as a removable chip at the top-left of the composer.
+- The paperclip opens Local Files and Cloud Storage, while `@` continues to target cloud files. Expand sits at the top-right and Send at the bottom-right. One guide placeholder serves every mode: `Ask the agent, / for commands, @ for files`.
 - Todo's only extra input is its date range. The model chooses priority; new tasks start `todo`.
-- Todo accepts no files. Enable paperclip, paste, and drop only when a file handler exists.
+- Todo accepts no files. Keep the paperclip visible but disabled with its written reason, and disable paste and drop.
 - Chat and Mock share `prepareImages`: at most two PNG/JPEG/WebP screenshots, downscaled before upload.
 - Invalid type or disabled vision produces an error chip rather than an invalid send.
 - A run has a unique ID and abort signal. Engines report real busy/dirty state; Stop aborts that run.
@@ -170,7 +171,8 @@ A chat suggestion opens an editable Todo review card instead of raw fenced code 
 Switching away from an unapplied draft asks Discard or Keep editing in place through `ApprovalCard`.
 Cancel keeps the draft. A confirmed discard aborts the old mode and clears its draft.
 
-Mock mode calls extraction only. It has no second field, attach control, or deterministic-parser picker.
+Add Mock calls extraction with the composer prompt and its screenshots. It adds no setup controls to the composer. A completed extraction opens the shared responsive dialog with editable date, platform (including Others), name, type, subject results, and additional results. AI-extracted values take precedence; saved `/add` setup values and active scope only fill missing fields.
+Closing the dialog keeps the draft in a transcript card that can reopen it with edits intact. Discard clears it, Continue is blocked by validation blockers, and Continue hands the final draft through the existing device handoff to `/add`.
 `writeMockHandoff` stores a reviewed draft under `ssc.add.prefill.v1` for 30 minutes before navigation to `/add`.
 Consume it once and clear it only after the form merges it. Never put the draft in a URL or logs.
 
