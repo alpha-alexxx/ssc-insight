@@ -257,16 +257,33 @@ test("primary destinations, live counts and lower utilities follow the new hiera
   assert.doesNotMatch(sidebar, /Documentation|Support/, "utility rows use real destinations only");
 });
 
-test("sidebar rows share their visual sizes, touch target and collapsed icon track", () => {
+test("sidebar navigation uses shared grid tracks in expanded and collapsed states", () => {
   const rowLayout = source("src/features/workspace/client/sidebar-navigation-layout.ts");
   const journal = code(source("src/features/workspace/client/journal-navigation.tsx"));
 
   assert.match(rowLayout, /desktopRowHeight: "h-8"/);
   assert.match(rowLayout, /mobileRowHeight: "h-8"/);
-  assert.match(rowLayout, /collapsedControl: "size-8"/);
+  assert.match(rowLayout, /collapsedControl: "grid size-8 place-items-center p-0"/);
   assert.match(rowLayout, /before:h-11/, "mobile activation reaches 44px");
   assert.match(rowLayout, /railSlot: "grid w-full place-items-center"/);
+  assert.match(rowLayout, /railCell: "grid size-8 place-items-center"/);
   assert.match(rowLayout, /iconSlot: "grid size-3\.5 shrink-0 place-items-center"/);
+  assert.match(
+    rowLayout,
+    /expandedRow:[^]*grid-cols-\[0\.875rem_minmax\(0,1fr\)_auto\][^]*gap-x-2 px-2/,
+  );
+  assert.match(
+    rowLayout,
+    /expandedRowBorderInset: "pl-\[calc\(0\.5rem_-_1px\)\] pr-\[calc\(0\.5rem_-_1px\)\]"/,
+  );
+  assert.match(
+    rowLayout,
+    /expandedNestedRow:[^]*grid-cols-\[0\.875rem_minmax\(0,1fr\)\][^]*gap-x-2 px-related/,
+  );
+  assert.match(
+    rowLayout,
+    /primaryContents: "inline-flex min-w-0 items-center justify-center gap-2"/,
+  );
   assert.equal(
     existsSync(
       new URL(
@@ -284,8 +301,13 @@ test("sidebar rows share their visual sizes, touch target and collapsed icon tra
     assert.match(component, /SIDEBAR_NAVIGATION\.mobileTouchTarget/);
     assert.match(component, /SIDEBAR_NAVIGATION\.iconSlot/);
   }
-  assert.match(sidebar, /SIDEBAR_NAVIGATION\.railSlot/);
-  assert.match(journal, /SIDEBAR_NAVIGATION\.railSlot/);
+  assert.match(sidebar, /function SidebarRailControl[^]*SIDEBAR_NAVIGATION\.railCell/);
+  assert.match(sidebar, /function NavItem[^]*expanded && SIDEBAR_NAVIGATION\.expandedRow/);
+  assert.match(sidebar, /function AddMockRow[^]*SIDEBAR_NAVIGATION\.expandedRowBorderInset/);
+  assert.match(sidebar, /SIDEBAR_NAVIGATION\.primaryContents/);
+  assert.match(journal, /SIDEBAR_NAVIGATION\.expandedNestedRow/);
+  assert.match(journal, /SIDEBAR_NAVIGATION\.railCell/);
+  assert.match(journal, /SIDEBAR_NAVIGATION\.expandedRow/);
 });
 
 test("the summary-first footer owns one trigger and one complete overview", () => {
@@ -331,12 +353,12 @@ test("Custom schedules is a demoted child row of Study calendar", () => {
   );
   assert.match(
     sidebar,
-    /isSubtleRow[\s\S]{0,400}pl-8 pr-related text-xs/,
-    "the subtle row is indented under the parent label and one step smaller",
+    /expanded && item\.subtle \?[\s\S]{0,120}aria-hidden="true" className=\{SIDEBAR_NAVIGATION\.iconSlot\}/,
+    "an empty leading slot keeps the subtle label on the navigation text track",
   );
   assert.match(
     sidebar,
-    /\{\s*\(!expanded \|\| !item\.subtle\) && \(/,
+    /\) : \([\s\S]{0,400}<PlainIcon name=\{VIEW_META\[item\.view\]\.icon\}/,
     "the subtle row drops its icon only while expanded",
   );
   // The folded rail is icon-only, so the demotion must not hide the link.

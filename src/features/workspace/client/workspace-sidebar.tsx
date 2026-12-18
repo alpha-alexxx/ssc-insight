@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { ROUTE_FORWARD } from "@/components/ui/page-transition";
 import { usePathname } from "next/navigation";
-import { useRef, useState, type RefObject } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -180,6 +180,14 @@ function ItemMeta({ item, summary }: { item: NavItemView; summary: SidebarSummar
   return null;
 }
 
+function SidebarRailControl({ children }: { children: ReactNode }) {
+  return (
+    <span className={SIDEBAR_NAVIGATION.railSlot}>
+      <span className={SIDEBAR_NAVIGATION.railCell}>{children}</span>
+    </span>
+  );
+}
+
 function NavItem({
   item,
   active,
@@ -214,20 +222,14 @@ function NavItem({
         data-liquid-nav={item.view}
         style={active ? { color: "var(--primary)" } : undefined}
         className={cn(
-          "focus-ring group relative flex items-center rounded-[var(--radius-control)] transition-[color,background-color] duration-200 motion-reduce:transition-none",
+          "focus-ring group relative rounded-[var(--radius-control)] transition-[color,background-color] duration-200 motion-reduce:transition-none",
           isMobile
             ? SIDEBAR_NAVIGATION.mobileRowHeight
             : expanded
               ? SIDEBAR_NAVIGATION.desktopRowHeight
               : SIDEBAR_NAVIGATION.collapsedControl,
           isMobile && SIDEBAR_NAVIGATION.mobileTouchTarget,
-          isSubtleRow
-            ? "w-full justify-start gap-1.5 pl-8 pr-related text-xs"
-            : isMobile
-              ? "w-full justify-start gap-1.5 px-2 text-xs"
-              : expanded
-                ? "w-full justify-start gap-1.5 px-2 text-xs"
-                : "justify-center px-0",
+          expanded && SIDEBAR_NAVIGATION.expandedRow,
           active
             ? "font-semibold text-primary"
             : isSubtleRow
@@ -235,7 +237,9 @@ function NavItem({
               : "font-medium text-muted-foreground hover:bg-primary/[0.06] hover:text-foreground",
         )}
       >
-        {(!expanded || !item.subtle) && (
+        {expanded && item.subtle ? (
+          <span aria-hidden="true" className={SIDEBAR_NAVIGATION.iconSlot} />
+        ) : (
           <span
             className={cn(
               "shrink-0 transition-transform duration-150 group-hover:scale-105",
@@ -258,11 +262,11 @@ function NavItem({
 
   if (expanded) return link;
   return (
-    <span className={SIDEBAR_NAVIGATION.railSlot}>
+    <SidebarRailControl>
       <Tooltip content={itemTooltip(item, summary)} side="right">
         {link}
       </Tooltip>
-    </span>
+    </SidebarRailControl>
   );
 }
 
@@ -292,18 +296,14 @@ function AddMockRow({
         data-liquid-nav="add"
         style={active ? { color: "var(--primary)" } : undefined}
         className={cn(
-          "focus-ring group relative flex items-center rounded-[var(--radius-control)] border font-semibold transition-[color,background-color,border-color] duration-200 motion-reduce:transition-none",
+          "focus-ring group relative rounded-[var(--radius-control)] border font-semibold transition-[color,background-color,border-color] duration-200 motion-reduce:transition-none",
           isMobile
             ? SIDEBAR_NAVIGATION.mobileRowHeight
             : expanded
               ? SIDEBAR_NAVIGATION.desktopRowHeight
               : SIDEBAR_NAVIGATION.collapsedControl,
           isMobile && SIDEBAR_NAVIGATION.mobileTouchTarget,
-          isMobile
-            ? "w-full justify-start gap-1.5 px-2 text-xs"
-            : expanded
-              ? "w-full justify-start gap-1.5 px-2 text-xs"
-              : "justify-center px-0",
+          expanded && cn(SIDEBAR_NAVIGATION.expandedRow, SIDEBAR_NAVIGATION.expandedRowBorderInset),
           active
             ? "border-primary/45 bg-transparent text-primary"
             : "border-primary/30 bg-transparent text-primary hover:border-primary/55 hover:bg-primary/[0.06]",
@@ -324,11 +324,11 @@ function AddMockRow({
 
   if (expanded) return button;
   return (
-    <span className={SIDEBAR_NAVIGATION.railSlot}>
+    <SidebarRailControl>
       <Tooltip content="Log a mock" side="right">
         {button}
       </Tooltip>
-    </span>
+    </SidebarRailControl>
   );
 }
 
@@ -360,14 +360,14 @@ function PrimaryDestination({
           onNavigate();
         }}
         className={cn(
-          "focus-ring relative isolate flex shrink-0 items-center justify-center rounded-[var(--radius-control)] border font-semibold transition-[color,background-color,border-color,transform] duration-200 motion-reduce:transition-none",
+          "focus-ring relative isolate shrink-0 rounded-[var(--radius-control)] border font-semibold transition-[color,background-color,border-color,transform] duration-200 motion-reduce:transition-none",
           isMobile
             ? SIDEBAR_NAVIGATION.mobileRowHeight
             : expanded
               ? SIDEBAR_NAVIGATION.desktopRowHeight
               : SIDEBAR_NAVIGATION.collapsedControl,
           isMobile && SIDEBAR_NAVIGATION.mobileTouchTarget,
-          expanded ? "min-w-0 flex-1 gap-1.5 px-2 text-xs" : "p-0",
+          expanded && "flex min-w-0 flex-1 items-center justify-center px-2 text-xs",
           coach
             ? active
               ? "border-transparent bg-primary/[0.05] text-primary"
@@ -399,7 +399,7 @@ function PrimaryDestination({
           </span>
         ) : null}
 
-        <span className="relative z-10 inline-flex items-center gap-attached">
+        <span className={cn("relative z-10", SIDEBAR_NAVIGATION.primaryContents)}>
           <span className={cn(SIDEBAR_NAVIGATION.iconSlot, SIDEBAR_ICON_TONE[item.view])}>
             <PlainIcon name={VIEW_META[item.view].icon} size={14} tone="current" />
           </span>
@@ -412,11 +412,11 @@ function PrimaryDestination({
   if (expanded) return link;
 
   return (
-    <span className={SIDEBAR_NAVIGATION.railSlot}>
+    <SidebarRailControl>
       <Tooltip content={item.label} side="right">
         {link}
       </Tooltip>
-    </span>
+    </SidebarRailControl>
   );
 }
 

@@ -1,5 +1,11 @@
 # TODO
 
+## Sidebar navigation alignment
+
+- [x] Give collapsed navigation controls a fixed rail cell and expanded rows shared icon and label tracks.
+- [x] Update the sidebar geometry contracts.
+- [x] Verify desktop, mobile, focus, motion, and fractional-size layout in a browser.
+
 ## Storage details from the account menu
 
 - [x] Make the Storage summary a keyboard-operable rich dropdown action.

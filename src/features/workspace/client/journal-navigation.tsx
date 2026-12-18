@@ -75,8 +75,9 @@ export function JournalNavigationRow({
                 aria-current={current ? "page" : undefined}
                 data-liquid-nav={expanded ? "journal-" + view : undefined}
                 className={cn(
-                  "focus-ring flex items-center gap-attached rounded-[var(--radius-control)] px-related font-medium",
+                  "focus-ring group relative rounded-[var(--radius-control)] font-medium",
                   childRow,
+                  SIDEBAR_NAVIGATION.expandedNestedRow,
                   current
                     ? expanded
                       ? "text-foreground"
@@ -98,37 +99,39 @@ export function JournalNavigationRow({
   if (!expanded)
     return (
       <div className={SIDEBAR_NAVIGATION.railSlot}>
-        <Popover
-          side="right"
-          width={180}
-          label="Journal"
-          className="p-2"
-          trigger={
-            <button
-              type="button"
-              aria-label="Journal"
-              title="Journal"
-              data-liquid-nav="journal"
-              className={cn(
-                "focus-ring grid place-items-center rounded-[var(--radius-control)]",
-                mobile
-                  ? cn(
-                      SIDEBAR_NAVIGATION.mobileRowHeight,
-                      "w-8",
-                      SIDEBAR_NAVIGATION.mobileTouchTarget,
-                    )
-                  : SIDEBAR_NAVIGATION.collapsedControl,
-                active
-                  ? "text-foreground"
-                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
-              )}
-            >
-              <PlainIcon name="book" size={14} tone="current" className="text-chart-1" />
-            </button>
-          }
-        >
-          {({ close }) => children(close)}
-        </Popover>
+        <span className={SIDEBAR_NAVIGATION.railCell}>
+          <Popover
+            side="right"
+            width={180}
+            label="Journal"
+            className="p-2"
+            trigger={
+              <button
+                type="button"
+                aria-label="Journal"
+                title="Journal"
+                data-liquid-nav="journal"
+                className={cn(
+                  "focus-ring grid place-items-center rounded-[var(--radius-control)]",
+                  mobile
+                    ? cn(
+                        SIDEBAR_NAVIGATION.mobileRowHeight,
+                        "w-8",
+                        SIDEBAR_NAVIGATION.mobileTouchTarget,
+                      )
+                    : SIDEBAR_NAVIGATION.collapsedControl,
+                  active
+                    ? "text-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                )}
+              >
+                <PlainIcon name="book" size={14} tone="current" className="text-chart-1" />
+              </button>
+            }
+          >
+            {({ close }) => children(close)}
+          </Popover>
+        </span>
       </div>
     );
   return (
@@ -145,7 +148,7 @@ export function JournalNavigationRow({
         </span>
       }
       buttonClassName={cn(
-        "w-full justify-start gap-attached",
+        SIDEBAR_NAVIGATION.expandedRow,
         mobile
           ? cn(SIDEBAR_NAVIGATION.mobileRowHeight, SIDEBAR_NAVIGATION.mobileTouchTarget)
           : SIDEBAR_NAVIGATION.desktopRowHeight,
