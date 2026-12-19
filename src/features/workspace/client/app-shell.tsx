@@ -291,7 +291,7 @@ export function AppHeader({
     <header
       className={cn(
         "sticky inset-x-0 top-0 z-20 flex h-[var(--app-header-h)] w-full shrink-0 items-center gap-1 border-b border-border bg-background/95 px-2 backdrop-blur-sm sm:gap-2 sm:px-4",
-        framed ? "lg:static lg:border-y lg:border-border lg:bg-card/95 lg:px-0" : undefined,
+        framed ? "lg:static lg:border-y lg:border-border lg:bg-card/95 lg:px-4" : undefined,
         className,
       )}
     >
