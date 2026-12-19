@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="200" viewBox="0 0 750 200" role="img" aria-label="Orbit Zone"><title>Orbit Zone</title><defs>
+    <linearGradient id="oz-text-o" gradientUnits="userSpaceOnUse" x1="48" y1="315" x2="128" y2="235">
+      <stop offset="0" stop-color="#e5e8ec"/>
+      <stop offset="0.35" stop-color="#dcdee2"/>
+      <stop offset="0.7" stop-color="#d4d8dd"/>
+      <stop offset="1" stop-color="#95989f"/>
+    </linearGradient>
+    <linearGradient id="oz-text-word" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="712" y2="0">
+      <stop offset="0" stop-color="#95989f"/>
+      <stop offset="0.25" stop-color="#d4d8dd"/>
+      <stop offset="0.55" stop-color="#d4d8dd"/>
+      <stop offset="0.82" stop-color="#d4d8dd"/>
+      <stop offset="1" stop-color="#e5e8ec"/>
+    </linearGradient>
+    <linearGradient id="oz-text-dot" gradientUnits="userSpaceOnUse" x1="286" y1="247" x2="298" y2="237">
+      <stop offset="0" stop-color="#95989f"/>
+      <stop offset="0.5" stop-color="#d4d8dd"/>
+      <stop offset="1" stop-color="#e5e8ec"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(2 -183.75)">
+    <circle cx="88" cy="275" r="48" fill="none" stroke="url(#oz-text-o)" stroke-width="12"/>
+    <g fill="none" stroke="url(#oz-text-word)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M158 323 V293 Q158 263 188 263"/>
+      <path d="M210 227 V323"/>
+      <circle cx="240" cy="293" r="30"/>
+      <path d="M292 263 V323"/>
+      <path d="M322 240 V311 Q322 323 334 323 H356"/>
+      <path d="M310 263 H354"/>
+      <path d="M404 227 H464 L404 323 H466"/>
+      <circle cx="518" cy="293" r="30"/>
+      <path d="M570 323 V292 Q570 263 596 263 Q622 263 622 292 V323"/>
+      <path d="M644 293 H704 A30 30 0 1 0 695.2 314.2"/>
+    </g>
+    <circle cx="292" cy="242" r="7" fill="url(#oz-text-dot)"/>
+    <path fill="url(#oz-text-word)"
+          d="M40,341 C80,340.5 120,341.5 160,342 C200,341.2 250,341.8 300,342.5 C340,341.8 390,341.4 440,341.5 C480,340.5 530,339 580,338 C620,336.5 670,334 712,332 C690,334.5 660,338 640,340 C600,341.3 560,343 520,344 C460,345.2 400,346.3 340,346.5 C240,345.3 140,342.7 40,341 Z"/>
+  </g></svg>

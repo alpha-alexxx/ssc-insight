@@ -1,0 +1,10 @@
+ALTER TYPE "ssc_insight"."AiFeature" ADD VALUE IF NOT EXISTS 'journal';
+CREATE TABLE "ssc_insight"."JournalEntry" ("id" TEXT NOT NULL, "userId" TEXT NOT NULL, "date" VARCHAR(10) NOT NULL, "ciphertext" TEXT NOT NULL ,"version" INTEGER NOT NULL DEFAULT 1,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" TIMESTAMP(3) NOT NULL ,"deletedAt" TIMESTAMP(3)  , CONSTRAINT "JournalEntry_pkey" PRIMARY KEY ("id"));
+CREATE UNIQUE INDEX "JournalEntry_userId_date_key" ON "ssc_insight"."JournalEntry"("userId","date");
+CREATE INDEX "JournalEntry_userId_date_idx" ON "ssc_insight"."JournalEntry"("userId","date");
+CREATE TABLE "ssc_insight"."JournalQuestion" ("id" TEXT NOT NULL, "userId" TEXT NOT NULL, "date" VARCHAR(10) NOT NULL, "intentId" VARCHAR(100) NOT NULL ,"text" VARCHAR(240) NOT NULL ,"source" VARCHAR(10) NOT NULL DEFAULT 'library',"status" VARCHAR(10) NOT NULL DEFAULT 'pending',"assignedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, CONSTRAINT "JournalQuestion_pkey" PRIMARY KEY ("id"));
+CREATE UNIQUE INDEX "JournalQuestion_userId_date_key" ON "ssc_insight"."JournalQuestion"("userId","date");
+CREATE INDEX "JournalQuestion_userId_assignedAt_idx" ON "ssc_insight"."JournalQuestion"("userId","assignedAt");
+CREATE TABLE "ssc_insight"."JournalCapsule" ("id" TEXT NOT NULL, "userId" TEXT NOT NULL, "date" VARCHAR(10) NOT NULL, "opensOn" VARCHAR(10) NOT NULL ,"ciphertext" TEXT NOT NULL ,"openedAt" TIMESTAMP(3)  ,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,"deletedAt" TIMESTAMP(3)  , CONSTRAINT "JournalCapsule_pkey" PRIMARY KEY ("id"));
+CREATE UNIQUE INDEX "JournalCapsule_userId_date_key" ON "ssc_insight"."JournalCapsule"("userId","date");
+CREATE INDEX "JournalCapsule_userId_opensOn_idx" ON "ssc_insight"."JournalCapsule"("userId","opensOn");

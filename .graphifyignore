@@ -1,0 +1,9 @@
+# Files the graphify pipeline must not treat as source material.
+# .gitignore already covers node_modules/, .next/, .graphify-venv/ and .uv-cache/.
+
+graphify-out/
+tools/graphify/
+
+# Vendored agent-skill toolboxes, not SSC Insight application material (scoped 2026-11-24).
+skills/
+.superpowers/

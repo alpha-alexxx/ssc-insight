@@ -1,0 +1,257 @@
+.review {
+  background: linear-gradient(
+    157deg,
+    color-mix(in oklab, var(--primary) 8%, var(--background)),
+    var(--background) 50%,
+    color-mix(in oklab, var(--primary) 12%, var(--background))
+  );
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.review-bar,
+.review-options,
+.review-nav,
+.swatches,
+.reduced,
+.review-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.review-bar {
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  gap: 12px clamp(14px, 3.2vw, 56px);
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.review-options,
+.review-nav {
+  gap: 10px;
+}
+.review-bar .layouts {
+  flex-shrink: 0;
+}
+.review-bar .layouts button {
+  font-size: 13px;
+}
+.review-options {
+  gap: 18px;
+}
+.screen-select {
+  position: relative;
+}
+.screen-select > :last-child {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.screen-select select {
+  appearance: none;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  font-size: 13px;
+  font-weight: 500;
+  height: 34px;
+  cursor: pointer;
+  padding: 0 29px 0 12px;
+  width: 157px;
+}
+.review-nav button {
+  min-width: 128px;
+  min-height: 34px;
+}
+.reduced {
+  gap: 7px;
+  font-size: 13px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.reduced input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+.swatches button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  width: 28px;
+  height: 34px;
+  border-radius: 8px;
+}
+.swatches span {
+  display: grid;
+  place-items: center;
+  color: var(--primary-foreground);
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.swatches [aria-pressed="true"] > span {
+  outline: 1.5px solid var(--primary);
+  outline-offset: 2px;
+}
+.review-canvas {
+  --page-inset: 72px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(20px, 4vh, 68px) 3.8vw 22px;
+  overflow-x: clip;
+}
+.review-frame {
+  width: min(100%, 398px);
+  container-type: inline-size;
+  margin-inline: auto;
+}
+.review-frame[data-preview="desktop"] {
+  width: min(100%, 1112px);
+}
+.review-canvas .oz-card {
+  min-height: 0;
+}
+.review-note {
+  gap: 5px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  padding: 0 18px 19px;
+}
+.review[data-clean="true"] .review-note {
+  position: fixed;
+  bottom: 4px;
+  right: 4px;
+  padding: 0;
+}
+@media (max-width: 1100px) {
+  .review-bar {
+    column-gap: 18px;
+  }
+  .review-options {
+    gap: 11px;
+  }
+  .swatches button {
+    width: 26px;
+  }
+  .review-bar .layouts button {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 1000px) {
+  .review-canvas {
+    padding-inline: 18px;
+  }
+  .review-bar {
+    padding: 10px;
+  }
+  .review-options {
+    gap: 13px;
+  }
+}
+@media (max-width: 759px) {
+  .review-bar {
+    gap: 6px 12px;
+  }
+  .review-bar .layouts {
+    max-width: 100%;
+  }
+  .review-bar .layouts button {
+    font-size: 12px;
+    padding-inline: clamp(4px, 1.95vw, 10px);
+  }
+  .review-options {
+    gap: 7px;
+  }
+  .reduced {
+    font-size: 12px;
+  }
+  .review-nav button,
+  .review-options > button {
+    height: 38px;
+  }
+  .screen-select select {
+    height: 38px;
+  }
+  .review-options > button {
+    width: 32px;
+  }
+  .review-canvas {
+    padding: 18px 10px;
+  }
+  .review-canvas:has([data-preview="desktop"]) {
+    overflow-x: auto;
+    justify-content: start;
+  }
+  .review-frame[data-preview="desktop"] {
+    min-width: 790px;
+  }
+  .review-note {
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .review-bar {
+    padding: 8px 4px;
+  }
+  .review-bar .layouts button {
+    padding-inline: 4px;
+  }
+  .swatches button {
+    width: 24px;
+  }
+  .review-options {
+    gap: 6px;
+  }
+}
+
+.review-bar button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+[data-reduced="true"] *,
+[data-reduced="true"] *::before,
+[data-reduced="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+.oz-card[data-layout="vertical"] {
+  --top: 202px;
+}
+.oz-card[data-layout="minimal"] {
+  --top: 84px;
+}
+[data-layout="vertical"] .oz-space {
+  width: 274px;
+  top: 34px;
+  left: auto;
+  right: 3%;
+  bottom: auto;
+}
+[data-layout="vertical"] .oz-panel {
+  height: 714px;
+}
+[data-layout="vertical"][data-side="right"] .oz-space {
+  right: 1%;
+  top: 36px;
+}
+[data-layout="minimal"] .oz-brand {
+  color: var(--foreground);
+}
+@container (max-width:345px) {
+  [data-layout="vertical"] .oz-space {
+    width: 230px;
+    top: 42px;
+  }
+  [data-layout="vertical"][data-side="right"] .oz-space {
+    top: 46px;
+  }
+}

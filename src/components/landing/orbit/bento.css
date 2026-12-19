@@ -1,0 +1,131 @@
+:where(.orbit-zone) .gravity .bento {
+  display: grid;
+  gap: clamp(12px, 1.2vw, 22px);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  text-align: left;
+}
+:where(.orbit-zone) .bento article {
+  --panel: color-mix(in oklab, var(--space) 68%, var(--card));
+  --tint: color-mix(in oklab, var(--tone) 13%, transparent);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: radial-gradient(ellipse 63% 63% at 50% 28%, var(--tint), transparent), var(--panel);
+  padding: 14px clamp(20px, 2.1vw, 36px) clamp(21px, 1.9vw, 34px);
+  grid-column: span 4;
+}
+:where(.orbit-zone) .bento article:first-child {
+  grid-column: span 7;
+}
+:where(.orbit-zone) .bento article:nth-child(2) {
+  grid-column: span 5;
+}
+:where(.orbit-zone) .bento article::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle, var(--line) 1px, transparent 1.2px) center/16px 16px;
+  mask-image: radial-gradient(ellipse 63% 46% at 50% 25%, black 38%, transparent 100%);
+}
+:where(.orbit-zone) .bento h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: -0.035em;
+  font-size: clamp(20px, 1.65vw, 26px);
+  margin: 10px 0 6px;
+}
+:where(.orbit-zone) .bento h3 > :first-child,
+:where(.orbit-zone) .bento-art {
+  color: var(--tone);
+}
+:where(.orbit-zone) .bento article p {
+  font-size: clamp(15px, 1.08vw, 17px);
+  line-height: 1.5;
+  margin: 0;
+  text-wrap: pretty;
+}
+:where(.orbit-zone) .bento .round {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: var(--secondary-text);
+  background: var(--panel);
+}
+:where(.orbit-zone) .bento .round:hover {
+  color: var(--tone);
+}
+:where(.orbit-zone) .bento-art[data-scene] {
+  --ink: min(var(--replay, 1), var(--seen));
+  translate: none;
+  opacity: 1;
+  height: clamp(140px, 11.8vw, 202px);
+}
+:where(.orbit-zone) .bento-art svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+:where(.orbit-zone) .bento-art .tint {
+  fill: var(--tint);
+  stroke: var(--tint);
+}
+:where(.orbit-zone) .bento-art .guide {
+  opacity: 0.23;
+  stroke-width: 1;
+}
+:where(.orbit-zone) .beam {
+  --progress: clamp(0, (var(--ink) - var(--from)) / var(--duration), 1);
+}
+:where(.orbit-zone) .beam .lit {
+  fill: currentColor;
+  opacity: calc(0.48 * var(--progress));
+}
+:where(.orbit-zone) .trace {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: calc(1 - var(--progress));
+}
+:where(.orbit-zone) .trail,
+:where(.orbit-zone) .tip {
+  opacity: clamp(0, min(var(--progress), 1 - var(--progress)) * 12, 1);
+  filter: drop-shadow(0 0 4px currentColor);
+}
+:where(.orbit-zone) .trail {
+  stroke-dasharray: 0.09 1.02;
+  stroke-dashoffset: calc(0.09 - var(--progress));
+  stroke-width: 3.5;
+}
+:where(.orbit-zone) .tip {
+  stroke-dasharray: 0.005 1.02;
+  stroke-dashoffset: calc(0.005 - var(--progress));
+  stroke-width: 4;
+  stroke: white;
+}
+:where(.orbit-zone) .paper-slip {
+  translate: 0 calc(19px * clamp(0, (var(--ink) - 0.58) * 2.4, 1));
+}
+@media (max-width: 940px) {
+  :where(.orbit-zone) .gravity .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :where(.orbit-zone) .gravity .bento article {
+    grid-column: auto;
+  }
+  :where(.orbit-zone) .gravity .bento article:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 639px) {
+  :where(.orbit-zone) .gravity .bento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :where(.orbit-zone) .bento-art[data-scene] {
+    height: 126px;
+  }
+  :where(.orbit-zone) .bento h3 {
+    margin-top: 5px;
+  }
+}

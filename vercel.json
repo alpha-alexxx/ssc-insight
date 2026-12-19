@@ -1,0 +1,16 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/trash-cleanup",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/error-log-cleanup",
+      "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/storage-cleanup",
+      "schedule": "0 5 * * *"
+    }
+  ]
+}

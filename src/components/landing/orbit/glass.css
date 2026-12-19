@@ -1,0 +1,297 @@
+:where(.orbit-zone) .gravity .notch {
+  background: none;
+  box-shadow: none;
+  --pane: color-mix(in oklab, var(--card) 80%, transparent);
+}
+:where(.orbit-zone) .gravity .notch .join {
+  min-height: 44px;
+}
+:where(.orbit-zone) .gravity .notch::before,
+:where(.orbit-zone) .gravity .notch::after {
+  display: none;
+}
+:where(.orbit-zone) .glass-film {
+  position: absolute;
+  inset: 0 calc(-1 * var(--shoulder));
+  z-index: -1;
+  pointer-events: none;
+  color: color-mix(in oklab, var(--foreground) 20%, transparent);
+  backdrop-filter: blur(24px) saturate(165%);
+  background:
+    linear-gradient(
+      118deg,
+      color-mix(in oklab, white 12%, transparent),
+      transparent 28% 65%,
+      var(--aura)
+    ),
+    linear-gradient(180deg, transparent 68%, color-mix(in oklab, var(--primary) 7%, transparent)),
+    var(--pane);
+}
+:where(.orbit-zone) .glass-film::after {
+  content: "";
+  position: absolute;
+  inset: 0 var(--shoulder);
+  border-radius: inherit;
+  border-bottom-left-radius: 32px;
+  border-bottom-right-radius: 32px;
+  box-shadow: inset 0 -2px 4px color-mix(in oklab, white 7%, transparent);
+  background: linear-gradient(
+      95deg,
+      transparent 10%,
+      color-mix(in oklab, white 44%, transparent),
+      transparent 60%
+    )
+    bottom center / 100% 1px no-repeat;
+  mask-image: linear-gradient(black 0%, transparent 24%, black 46%);
+}
+:where(.orbit-zone) .gravity nav.desktop {
+  position: relative;
+  isolation: isolate;
+}
+:where(.orbit-zone) .gravity nav.desktop::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: calc(var(--spot, 0px) - 12px);
+  width: calc(var(--spot-width, 0px) + 24px);
+  height: 36px;
+  border-radius: var(--radius-pill);
+  opacity: 0;
+  background:
+    linear-gradient(120deg, var(--aura), transparent),
+    color-mix(in oklab, var(--primary) 8%, transparent);
+  border: 1px solid color-mix(in oklab, var(--primary) 20%, transparent);
+  box-shadow: inset 0 1px 1px color-mix(in oklab, white 25%, transparent);
+  transition:
+    opacity 0.18s,
+    left 0.38s var(--ease-spring),
+    width 0.28s var(--ease-out-soft);
+}
+:where(.orbit-zone) .gravity nav.desktop:has([aria-current])::before {
+  opacity: 1;
+}
+:where(.orbit-zone) .gravity nav.desktop [aria-current] {
+  color: var(--text);
+}
+:where(.orbit-zone) .gravity .notch > :is(.brand, nav.desktop, .account) {
+  position: relative;
+  z-index: 4;
+}
+:where(.orbit-zone) .pour-liquid,
+:where(.orbit-zone) .pour-drop {
+  display: none;
+}
+:where(.orbit-zone) .pour-burger {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+:where(.orbit-zone) .pour-face {
+  position: absolute;
+  inset: 3px;
+  z-index: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 34% 26%,
+      color-mix(in oklab, white 38%, transparent),
+      transparent 48%
+    ),
+    color-mix(in oklab, var(--foreground) 7%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 38%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+    inset 0 -6px 10px color-mix(in oklab, var(--foreground) 8%, transparent);
+  transform-origin: center;
+  will-change: transform;
+}
+:where(.orbit-zone) .pour-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 4px 8px color-mix(in oklab, var(--foreground) 26%, transparent);
+  opacity: var(--dip, 0);
+  pointer-events: none;
+}
+:where(.orbit-zone) .pour-bar {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 18px;
+  height: 2.4px;
+  margin: -1.2px 0 0 -9px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+:where(.orbit-zone) .pour-liquid {
+  position: absolute;
+  top: calc(100% + 16px);
+  inset-inline: 0;
+  z-index: 2;
+  border-radius: 26px;
+  background:
+    radial-gradient(
+      circle at 28% 10%,
+      color-mix(in oklab, white 82%, transparent),
+      transparent 32%
+    ),
+    radial-gradient(
+      ellipse 88% 70% at 82% 18%,
+      color-mix(in oklab, var(--primary) 46%, transparent),
+      transparent 64%
+    ),
+    linear-gradient(
+      138deg,
+      color-mix(in oklab, white 30%, transparent),
+      color-mix(in oklab, var(--primary) 34%, transparent) 42%,
+      color-mix(in oklab, var(--aura) 84%, transparent) 76%,
+      color-mix(in oklab, white 16%, transparent)
+    );
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  isolation: isolate;
+  will-change: clip-path, transform, opacity;
+}
+:where(.orbit-zone) .pour-liquid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, color-mix(in oklab, white 20%, transparent), transparent 40%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 76%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, white 26%, transparent),
+    inset 0 -18px 30px color-mix(in oklab, var(--primary) 22%, transparent);
+}
+:where(.orbit-zone) .pour-drop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  filter: drop-shadow(0 5px 9px color-mix(in oklab, var(--primary) 44%, transparent))
+    drop-shadow(0 1px 1px color-mix(in oklab, var(--foreground) 18%, transparent));
+  will-change: opacity;
+}
+:where(.orbit-zone) .pour-drop-rim {
+  stroke-width: 1.35;
+}
+:where(.orbit-zone) .pour-drop-chroma {
+  stroke: color-mix(in oklab, var(--primary) 72%, cyan);
+  stroke-width: 2.6;
+  opacity: 0.42;
+  filter: blur(0.7px);
+}
+:where(.orbit-zone) .pour-drop-chroma-alt {
+  stroke: color-mix(in oklab, var(--primary) 48%, #ff7ad9);
+  stroke-width: 2.2;
+  opacity: 0.22;
+  filter: blur(0.8px);
+}
+:where(.orbit-zone) .pour-drop-spot {
+  filter: blur(0.15px);
+}
+@media (max-width: 940px) {
+  :where(.orbit-zone) .glass-film::after {
+    border-radius: 0 0 25px 25px;
+  }
+  :where(.orbit-zone) .pour-liquid,
+  :where(.orbit-zone) .pour-drop {
+    display: block;
+  }
+  :where(.orbit-zone) .gravity .notch #menu {
+    top: calc(100% + 16px);
+    z-index: 3;
+    padding: 14px;
+    visibility: hidden;
+    isolation: isolate;
+    max-height: calc(100svh - 105px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    color: var(--foreground);
+    background:
+      linear-gradient(135deg, color-mix(in oklab, white 14%, transparent), transparent 42%),
+      color-mix(in oklab, var(--card) 68%, transparent);
+    border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent);
+    border-radius: 26px;
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, white 30%, transparent),
+      0 20px 44px -18px color-mix(in oklab, var(--space) 70%, transparent);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    opacity: 0;
+    will-change: clip-path, transform, opacity;
+  }
+  :where(.orbit-zone) .gravity .notch #menu::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      circle 118px at var(--glint-x, 72%) var(--glint-y, 18%),
+      color-mix(in oklab, white 52%, transparent),
+      color-mix(in oklab, white 14%, transparent) 42%,
+      transparent 72%
+    );
+    opacity: var(--glint, 0);
+    pointer-events: none;
+  }
+  :where(.orbit-zone) .gravity .notch #menu > a {
+    position: relative;
+    z-index: 1;
+  }
+  :where(.orbit-zone):is(.dark, .dark *) .gravity .notch #menu {
+    background:
+      linear-gradient(135deg, color-mix(in oklab, white 8%, transparent), transparent 42%),
+      color-mix(in oklab, var(--card) 62%, transparent);
+    border-color: color-mix(in oklab, white 12%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, white 14%, transparent),
+      0 22px 48px -18px color-mix(in oklab, black 65%, transparent);
+  }
+  :where(.orbit-zone) .gravity #menu a {
+    --v: clamp(0, var(--item, 0), 1);
+    opacity: var(--v);
+    transform: translateY(calc(10px * (1 - var(--v)))) scale(calc(0.92 + 0.08 * var(--v)));
+    min-height: 48px;
+    will-change: transform, opacity;
+  }
+  :where(.orbit-zone) .gravity #menu a:focus-visible {
+    --item: 1 !important;
+    opacity: 1;
+    transform: none;
+  }
+  :where(.orbit-zone) .gravity #menu a[href^="#"] {
+    border-radius: var(--radius-2xl);
+  }
+  :where(.orbit-zone) .gravity #menu a[href^="#"]:hover {
+    background: var(--aura);
+  }
+  :where(.orbit-zone) .gravity #menu a[href="/sign-in"] {
+    margin-block: 8px;
+  }
+  :where(.orbit-zone) .gravity #menu .join {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  :where(.orbit-zone) .gravity .glass-film,
+  :where(.orbit-zone) .gravity .pour-liquid,
+  :where(.orbit-zone) .gravity .notch #menu {
+    background: var(--chrome);
+  }
+}

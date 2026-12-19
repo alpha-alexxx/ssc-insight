@@ -1,0 +1,77 @@
+node_modules/
+.next/
+.env*
+!.env.example
+*.tsbuildinfo
+firebase-debug.log
+firestore-debug.log
+.local/
+output/
+.playwright-cli/
+.impeccable/review/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+next-env.d.ts
+.vercel/
+src/generated/prisma/
+.neon
+
+.vercel
+.env*
+
+# graphify: local toolchain and rebuild caches (sent to graphify server)
+.graphify-venv/
+.uv-cache/
+graphify-out/
+
+videos/*
+# agent scratch (worktrees are local checkouts) — the packed skill library IS committed
+.agents/*
+
+# local Windows ACL-repair backups and reports
+.acl-recovery/
+
+# local visual-QA screenshots (tools/shot.mjs output)
+.impeccable/refine/
+.impeccable/graphite/
+.impeccable/ask-mobile/
+.impeccable/ask-final/
+.impeccable/ask-composer-probe/
+.impeccable/auth-redesign/
+.tmp-verify/*
+
+# sandbox-only infrastructure (preview gateway + dev scripts) — not part of the app
+Caddyfile
+.zscripts/
+dev.pid
+upload/
+tool-results/
+
+# ignoring videos and claude skills
+/videos
+/.claude
+/.taste-skill
+/playwright-report
+/test-results
+/.zcode
+/.dsh-plugin
+
+# sandbox-only artifacts: npm is canonical (package-lock.json), and skills/ is
+# harness-synced assistant content — installs are recorded in skills-lock.json
+bun.lock
+/skills
+/output
+/mockup-ideas
+/Development Docs
+/tools
+
+# husky internals (hook files themselves are committed)
+.husky/_/
+
+# sandbox agent runtime state
+.superpowers/
+
+*storybook.log
+storybook-static

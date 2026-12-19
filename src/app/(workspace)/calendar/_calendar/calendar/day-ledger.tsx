@@ -1,0 +1,254 @@
+"use client";
+import Link from "next/link";
+import { PlainIcon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ProgressRule } from "@/features/study-plan/client/plan-shared";
+import { longDate, shortDate } from "@/platform/format";
+import { dayTypeLabel, isoWeekdayName, type PlanDayView } from "@/features/study-plan/view-model";
+import type { CalendarEntry, EntryCounts } from "@/features/study-plan/calendar-entries";
+import { DaySections, type DayActions } from "./day-sections";
+
+/**
+ * The day ledger — the calendar's most characteristic surface, and since the
+ * redesign its **one** day detail: the panel that opens when any day is
+ * clicked, on every breakpoint (right-hand peek on desktop, bottom sheet on
+ * phones).
+ *
+ * A printed timetable has a **margin**: the date sits in a narrow gutter with
+ * a vertical rule, and the day's work runs beside it as ruled rows. That is
+ * the structure here, rather than a stack of cards. The margin carries what
+ * identifies the day (numeral, weekday, plan position); the body carries a
+ * single load line and the four ruled sections — completed work, today's
+ * outstanding work, and everything still ahead all read in one order.
+ *
+ * Hairline rebuild: the ledger is the drawer's body — the Sheet owns the
+ * surface (background, corners, ring), so the ledger paints no card of its
+ * own. Its margin header **is the drawer's header**: the Sheet runs
+ * headerless and floats the ✕ over this row, which reserves right padding
+ * for it. The ruled sections are the drawer's content, and an empty day (a
+ * rest day, or a date outside the plan with nothing on it) is the Hairline
+ * EmptyState with the same two actions the ledger footer offers.
+ */
+
+export type DayLedgerProps = {
+  date: string;
+  day: PlanDayView | undefined;
+  entries: readonly CalendarEntry[];
+  counts: EntryCounts;
+  today: string;
+  planLength: number;
+  planStart: string;
+  planEnd: string;
+  actions: DayActions;
+  onAddMock: (date: string) => void;
+  onAddPersonal: (date: string) => void;
+  /** Present when the account owns at least one plan: add a row to it. */
+  onAddPlanItem?: (date: string) => void;
+  onMarkAllDone?: () => void;
+  onGoToToday?: () => void;
+  onGoToPlanStart?: () => void;
+};
+
+export function DayLedger({
+  date,
+  day,
+  entries,
+  counts,
+  today,
+  planLength,
+  planStart,
+  planEnd,
+  actions,
+  onAddMock,
+  onAddPersonal,
+  onAddPlanItem,
+  onMarkAllDone,
+  onGoToToday,
+  onGoToPlanStart,
+}: DayLedgerProps) {
+  const inPlan = Boolean(day);
+  const isToday = date === today;
+
+  return (
+    <section aria-label={`Schedule for ${longDate(date)}`}>
+      <div className="flex gap-4 border-b border-border px-4 py-4 sm:px-6">
+        {/* ---- margin: the date as a ledger entry ---- */}
+        <div className="hidden w-16 shrink-0 border-r border-border pr-3 text-center sm:block">
+          <span className="block font-serif text-[1.375rem] tabular-nums leading-none text-foreground">
+            {Number(date.slice(8))}
+          </span>
+          <span className="mt-1 block text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            {isoWeekdayName(date).slice(0, 3)}
+          </span>
+        </div>
+
+        {/* ---- body ---- */}
+        <div className="min-w-0 flex-1">
+          {/* pr-10 keeps the Today pill clear of the Sheet's floating ✕,
+              which hovers in this row's top-right band (headerless Sheet). */}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pr-10">
+            <h2 className="font-serif text-[1.375rem] font-medium leading-tight tracking-[-0.02em] text-foreground">
+              {isoWeekdayName(date)}, {longDate(date)}
+            </h2>
+            {isToday && (
+              <span className="rounded-full bg-foreground px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-background">
+                Today
+              </span>
+            )}
+          </div>
+
+          <p className="mt-1 text-[12px] text-muted-foreground">
+            {day ? (
+              <>
+                Day {day.day} of {planLength} · Phase {day.phase} · {dayTypeLabel(day.dayType)}
+              </>
+            ) : (
+              <>
+                Outside the plan window · {shortDate(planStart)} – {shortDate(planEnd)}
+              </>
+            )}
+          </p>
+
+          {day && (
+            <div className="mt-3 flex items-center gap-2">
+              <ProgressRule
+                done={counts.plan.done}
+                total={counts.plan.total}
+                label={`Day ${day.day}`}
+                className="mt-0 flex-1"
+              />
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                {counts.plan.done}/{counts.plan.total} scheduled
+              </span>
+              {onMarkAllDone && counts.plan.done < counts.plan.total && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="shrink-0 text-primary"
+                  onClick={onMarkAllDone}
+                >
+                  Mark all done
+                </Button>
+              )}
+            </div>
+          )}
+
+          <LoadLine counts={counts} />
+        </div>
+      </div>
+
+      <DaySections
+        entries={entries}
+        counts={counts}
+        actions={actions}
+        attemptStyle="stamp"
+        dense
+        emptyHint={
+          <EmptyActions
+            date={date}
+            inPlan={inPlan}
+            onAddMock={onAddMock}
+            onAddPersonal={onAddPersonal}
+          />
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3">
+        <Button variant="outline" size="sm" onClick={() => onAddPersonal(date)}>
+          <PlainIcon name="plus" size={13} /> Add task
+        </Button>
+        {onAddPlanItem && (
+          <Button variant="outline" size="sm" onClick={() => onAddPlanItem(date)}>
+            <PlainIcon name="plus" size={13} /> Add plan item
+          </Button>
+        )}
+        <Button variant="outline" size="sm" onClick={() => onAddMock(date)}>
+          <PlainIcon name="plus" size={13} /> Log mock
+        </Button>
+        {inPlan ? (
+          <Link
+            href={`/plan/${date}`}
+            className="text-xs font-medium text-primary transition-colors hover:text-primary/80"
+          >
+            Open daily workspace →
+          </Link>
+        ) : (
+          <span className="flex flex-wrap items-center gap-3 text-xs">
+            {onGoToToday && (
+              <button
+                type="button"
+                onClick={onGoToToday}
+                className="font-medium text-primary hover:text-primary/80"
+              >
+                Go to today
+              </button>
+            )}
+            {onGoToPlanStart && (
+              <button
+                type="button"
+                onClick={onGoToPlanStart}
+                className="font-medium text-muted-foreground hover:text-foreground"
+              >
+                Day 1 · {shortDate(planStart)}
+              </button>
+            )}
+          </span>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** The one quiet load line: what the day holds, in words. */
+function LoadLine({ counts }: { counts: EntryCounts }) {
+  const parts: string[] = [];
+  if (counts.plans.total) parts.push(`${counts.plans.done}/${counts.plans.total} in my plans`);
+  if (counts.rev.total) parts.push(`${counts.rev.done}/${counts.rev.total} revised`);
+  if (counts.tasks.total)
+    parts.push(
+      `${counts.tasks.total} personal${counts.tasks.overdue ? ` (${counts.tasks.overdue} overdue)` : ""}`,
+    );
+  if (counts.mocks) parts.push(`${counts.mocks} logged`);
+  if (!parts.length) return null;
+  return (
+    <p className="mt-2 border-t border-border pt-2 text-[12px] text-muted-foreground">
+      {parts.join(" · ")}
+    </p>
+  );
+}
+
+function EmptyActions({
+  date,
+  inPlan,
+  onAddMock,
+  onAddPersonal,
+}: {
+  date: string;
+  inPlan: boolean;
+  onAddMock: (date: string) => void;
+  onAddPersonal: (date: string) => void;
+}) {
+  return (
+    <EmptyState
+      scene="inbox"
+      title={inPlan ? "Nothing scheduled" : "Nothing on this date"}
+      description={
+        inPlan
+          ? "The plan marks this a rest day — add a task or log a mock."
+          : "Personal tasks and logged mocks work outside the plan window too."
+      }
+    >
+      <Button variant="outline" size="sm" onClick={() => onAddPersonal(date)}>
+        <PlainIcon name="plus" size={13} /> Add task
+      </Button>
+      <Button variant="outline" size="sm" onClick={() => onAddMock(date)}>
+        <PlainIcon name="plus" size={13} /> Log mock
+      </Button>
+      <span className="sr-only">
+        {inPlan ? "Rest day in the plan" : "No plan work on this date"}
+      </span>
+    </EmptyState>
+  );
+}

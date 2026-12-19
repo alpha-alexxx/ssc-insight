@@ -1,0 +1,520 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { cn } from "@/components/ui/class-names";
+import { Icon } from "@/components/ui/icon";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { LiquidTabs } from "@/components/ui/liquid-tabs";
+import { SettingsGuardProvider, useSettingsGuard } from "@/features/settings/client/settings-guard";
+import { pageEnter, saveBarSpring, tabSwap } from "./_lib/motion-presets";
+import {
+  SECTION_GROUPS,
+  SETTINGS_SECTIONS as SETTINGS_SECTION_LIST,
+  isSettingsSection,
+  type SettingsSection as SettingsSectionId,
+} from "./sections";
+import { PanelCard } from "./_lib/panel";
+import { ExamsPanel } from "./exams-panel";
+import { TargetsPanel } from "./targets-panel";
+import { RemindersPanel } from "./reminders-panel";
+import { DataPanel } from "./data-panel";
+import { AboutPanel } from "./about-panel";
+import { SecurityPanel } from "./security-panel";
+import { ConnectionsPanel } from "./connections-panel";
+import { AppearancePanel } from "@/features/settings/client/appearance-panel";
+import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
+
+/* ------------------------------------------------------------------ */
+/*  Section registry                                                  */
+/* ------------------------------------------------------------------ */
+
+export const SETTINGS_SECTIONS = SETTINGS_SECTION_LIST;
+export type SettingsSection = SettingsSectionId;
+
+function getInitials(name: string, email: string): string {
+  const source = name?.trim() || email?.trim() || "U";
+  const parts = source.split(/[\s._-]+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return source.slice(0, 2).toUpperCase();
+}
+
+/* ------------------------------------------------------------------ */
+/*  Root view                                                         */
+/* ------------------------------------------------------------------ */
+
+export interface SettingsViewProps {
+  userName: string;
+  userEmail: string;
+  onDownload: (format: "json" | "csv", includeJournal?: boolean) => void;
+  fileInput: React.ReactNode;
+  backup: Omit<ReturnType<typeof import("./use-backup-import").useBackupImport>, "busy">;
+  onOpenReplace: () => void;
+  saveTarget: () => Promise<boolean>;
+  busy: boolean;
+  initialSectionOverride?: SettingsSection;
+}
+
+export function SettingsView({
+  userName,
+  userEmail,
+  onDownload,
+  fileInput,
+  backup,
+  onOpenReplace,
+  saveTarget,
+  busy,
+  initialSectionOverride,
+}: SettingsViewProps) {
+  // The initial tab is decided by the Server Component page from the request's
+  // own query string and passed down. Reading `window.location` here instead
+  // would be a server/client branch — the server has no query string, so it
+  // painted "exams" and the client hydrated "security", a hydration mismatch.
+  const [section, setSection] = useState<SettingsSection>(initialSectionOverride ?? "exams");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (section === "exams") url.searchParams.delete("section");
+    else url.searchParams.set("section", section);
+    window.history.replaceState(null, "", url);
+  }, [section]);
+
+  const changeSection = useCallback((next: string) => {
+    if (isSettingsSection(next)) setSection(next);
+  }, []);
+
+  return (
+    <SettingsGuardProvider section={section} onSectionChange={changeSection}>
+      <SettingsBody
+        section={section}
+        userName={userName}
+        userEmail={userEmail}
+        onDownload={onDownload}
+        fileInput={fileInput}
+        backup={backup}
+        onOpenReplace={onOpenReplace}
+        saveTarget={saveTarget}
+        busy={busy}
+      />
+      <SettingsDiscardDialog />
+    </SettingsGuardProvider>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Body layout                                                       */
+/* ------------------------------------------------------------------ */
+
+function SettingsBody({
+  section,
+  userName,
+  userEmail,
+  onDownload,
+  fileInput,
+  backup,
+  onOpenReplace,
+  saveTarget,
+  busy,
+}: {
+  section: SettingsSection;
+  userName: string;
+  userEmail: string;
+  onDownload: (format: "json" | "csv", includeJournal?: boolean) => void;
+  fileInput: React.ReactNode;
+  backup: Omit<ReturnType<typeof import("./use-backup-import").useBackupImport>, "busy">;
+  onOpenReplace: () => void;
+  saveTarget: () => Promise<boolean>;
+  busy: boolean;
+}) {
+  const reduce = useReducedMotion();
+
+  const activeMeta = useMemo(
+    () => SETTINGS_SECTIONS.find((s) => s.id === section) ?? SETTINGS_SECTIONS[0],
+    [section],
+  );
+
+  return (
+    <motion.div
+      {...(reduce ? {} : pageEnter)}
+      className={cn(
+        "grid w-full min-w-0 max-w-full grid-cols-[minmax(0,1fr)] items-start gap-4",
+        "lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-5",
+        "xl:grid-cols-[220px_minmax(0,1fr)] xl:gap-6",
+      )}
+    >
+      {/* ── Sidebar / Mobile ScrollArea tabs ── */}
+      <SettingsNav section={section} userName={userName} userEmail={userEmail} />
+
+      {/* ── Content column ── */}
+      <div className={cn("min-w-0 max-w-full space-y-4")}>
+        {/* Where-you-are is the app header's universal trail; the save bar
+            below carries the dirty state, so no local pill. */}
+
+        {/* Active panel */}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={section}
+            {...(reduce ? {} : tabSwap)}
+            className={cn("min-w-0 max-w-full")}
+          >
+            {section === "exams" && <ExamsPanel />}
+            {section === "targets" && <TargetsPanel saveTarget={saveTarget} busy={busy} />}
+            {section === "reminders" && <RemindersPanel />}
+            {section === "appearance" && <AppearancePanel />}
+            {section === "ai" && (
+              <PanelCard
+                icon="sparkles"
+                title="AI provider"
+                description="Optional. The tracker stays fully usable without it."
+              >
+                <AiSettingsForm showHeading={false} />
+              </PanelCard>
+            )}
+            {section === "security" && <SecurityPanel userName={userName} userEmail={userEmail} />}
+            {section === "connections" && <ConnectionsPanel />}
+            {section === "data" && (
+              <DataPanel
+                onDownload={onDownload}
+                fileInput={fileInput}
+                backup={backup}
+                busy={busy}
+                onOpenReplace={onOpenReplace}
+              />
+            )}
+            {section === "about" && <AboutPanel userName={userName} userEmail={userEmail} />}
+          </motion.div>
+        </AnimatePresence>
+
+        <SaveBar activeSectionLabel={activeMeta.label} />
+      </div>
+    </motion.div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Navigation rail (desktop) + mobile liquid tab strip               */
+/* ------------------------------------------------------------------ */
+
+function SettingsNav({
+  section,
+  userName,
+  userEmail,
+}: {
+  section: SettingsSection;
+  userName: string;
+  userEmail: string;
+}) {
+  const guard = useSettingsGuard();
+  const reduce = useReducedMotion();
+  const isDirty = Boolean(guard.activeDraft?.isDirty);
+
+  const sectionMap = useMemo(() => new Map(SETTINGS_SECTIONS.map((item) => [item.id, item])), []);
+
+  const initials = useMemo(() => getInitials(userName, userEmail), [userName, userEmail]);
+
+  return (
+    <>
+      {/* ── Mobile: liquid tab strip (Hairline UI) ── */}
+      <div
+        className={cn(
+          "w-full min-w-0 max-w-full",
+          "border-b border-border/80 bg-background/95 pb-2 backdrop-blur-md lg:hidden",
+        )}
+      >
+        <LiquidTabs
+          label="Settings sections"
+          size="sm"
+          value={section}
+          onValueChange={(next) => guard.requestSection(next)}
+          tabs={SETTINGS_SECTIONS.map((item) => ({
+            value: item.id,
+            label: item.label,
+            icon: <Icon name={item.icon} size={14} />,
+            ariaLabel: item.label,
+          }))}
+        />
+      </div>
+
+      {/* ── Desktop: grouped sticky rail ── */}
+      <aside className={cn("hidden h-fit lg:sticky lg:top-20 lg:block")}>
+        <div
+          className={cn(
+            "rounded-2xl border border-border/70 bg-card/60 p-2 shadow-xs backdrop-blur-sm",
+          )}
+        >
+          {/* User identity card */}
+          <div
+            className={cn(
+              "mb-3 flex items-center gap-2 rounded-xl border border-border/40 bg-muted/30 px-2.5 py-2",
+            )}
+          >
+            <div
+              className={cn(
+                "flex size-8 shrink-0 items-center justify-center rounded-lg",
+                "bg-primary/10 text-xs font-semibold text-primary ring-1 ring-primary/20",
+              )}
+            >
+              {initials}
+            </div>
+            <div className={cn("min-w-0 flex-1")}>
+              <p className={cn("truncate text-xs font-semibold text-foreground")}>
+                {userName || "Workspace Member"}
+              </p>
+              <p className={cn("truncate text-xs text-muted-foreground")}>
+                {userEmail || "Personal workspace"}
+              </p>
+            </div>
+            <Icon name="settings" size={13} tone="muted" />
+          </div>
+
+          {/* Grouped nav */}
+          <nav aria-label="Settings sections" className={cn("space-y-3")}>
+            {SECTION_GROUPS.map((group) => (
+              <div key={group.title} className={cn("space-y-0.5")}>
+                <p
+                  className={cn(
+                    "px-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground/60",
+                  )}
+                >
+                  {group.title}
+                </p>
+                <ul className={cn("flex flex-col gap-0.5")}>
+                  {group.items.map((id) => {
+                    const item = sectionMap.get(id);
+                    if (!item) return null;
+                    const active = section === item.id;
+
+                    return (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          aria-current={active ? "page" : undefined}
+                          onClick={() => guard.requestSection(item.id)}
+                          className={cn(
+                            "group relative flex w-full items-start gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors",
+                            active
+                              ? "text-foreground"
+                              : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                          )}
+                        >
+                          {/* Animated active background */}
+                          {active && (
+                            <motion.span
+                              layoutId={reduce ? undefined : "settings-desktop-active"}
+                              transition={{
+                                type: "spring",
+                                stiffness: 420,
+                                damping: 32,
+                              }}
+                              className={cn(
+                                "absolute inset-0 rounded-xl border border-border/80 bg-accent/90 shadow-2xs",
+                              )}
+                            />
+                          )}
+
+                          {/* Left accent bar */}
+                          {active && (
+                            <motion.span
+                              layoutId={reduce ? undefined : "settings-desktop-bar"}
+                              className={cn(
+                                "absolute bottom-2 left-0 top-2 w-0.75 rounded-r-full bg-primary",
+                              )}
+                            />
+                          )}
+
+                          {/* Icon tile */}
+                          <span
+                            className={cn(
+                              "relative z-10 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border transition-colors",
+                              active
+                                ? "border-primary/20 bg-primary/10 text-primary"
+                                : "border-transparent bg-muted/50 text-muted-foreground group-hover:border-border/60 group-hover:bg-background group-hover:text-foreground",
+                            )}
+                          >
+                            <Icon
+                              name={item.icon}
+                              size={13}
+                              tone={active ? "primary" : "current"}
+                            />
+                          </span>
+
+                          {/* Label + hint */}
+                          <span className={cn("relative z-10 min-w-0 flex-1")}>
+                            <span className={cn("flex items-center justify-between gap-1")}>
+                              <span
+                                className={cn(
+                                  "truncate text-[12.5px] leading-tight",
+                                  active ? "font-semibold" : "font-medium",
+                                )}
+                              >
+                                {item.label}
+                              </span>
+                              {active && isDirty && (
+                                <span
+                                  className={cn("size-1.5 shrink-0 rounded-full bg-warning")}
+                                  title="Unsaved changes"
+                                />
+                              )}
+                            </span>
+                            <span
+                              className={cn(
+                                "mt-0.5 block truncate text-xs leading-snug text-muted-foreground",
+                              )}
+                            >
+                              {item.hint}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Sticky save bar                                                   */
+/* ------------------------------------------------------------------ */
+
+function SaveBar({ activeSectionLabel }: { activeSectionLabel: string }) {
+  const guard = useSettingsGuard();
+  const reduce = useReducedMotion();
+  const draft = guard.activeDraft;
+  const [saving, setSaving] = useState(false);
+
+  const save = useCallback(async () => {
+    if (!draft?.save || saving) return;
+    setSaving(true);
+    try {
+      await draft.save();
+    } finally {
+      setSaving(false);
+    }
+  }, [draft, saving]);
+
+  // ⌘S / Ctrl+S shortcut
+  useEffect(() => {
+    if (!draft?.isDirty) return;
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        void save();
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [draft?.isDirty, save]);
+
+  return (
+    <AnimatePresence initial={false}>
+      {draft?.isDirty && (
+        <motion.div
+          key="settings-save-bar"
+          initial={reduce ? false : { y: 80, opacity: 0, scale: 0.98 }}
+          animate={{ y: 0, opacity: 1, scale: 1 }}
+          exit={reduce ? undefined : { y: 80, opacity: 0, scale: 0.98 }}
+          transition={saveBarSpring}
+          className={cn("sticky bottom-4 z-30 mx-auto mt-6 max-w-3xl")}
+        >
+          <div
+            role="status"
+            aria-live="polite"
+            className={cn(
+              "flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-2xl",
+              "border border-border/80 bg-card/90 px-4 py-3 text-card-foreground shadow-lg",
+              "ring-1 ring-black/5 backdrop-blur-xl supports-backdrop-filter:bg-card/80 dark:ring-white/10",
+            )}
+          >
+            <div className={cn("flex items-center gap-3")}>
+              <span className={cn("relative flex size-2.5 shrink-0")}>
+                <span
+                  className={cn(
+                    "absolute inline-flex h-full w-full animate-ping rounded-full bg-warning opacity-75",
+                  )}
+                />
+                <span className={cn("relative inline-flex size-2.5 rounded-full bg-warning")} />
+              </span>
+              <div className={cn("text-sm")}>
+                <span className={cn("font-medium text-foreground")}>Unsaved changes</span>
+                <span className={cn("hidden text-muted-foreground sm:inline")}>
+                  {" "}
+                  in {activeSectionLabel}
+                </span>
+              </div>
+            </div>
+
+            <div className={cn("ml-auto flex items-center gap-2")}>
+              <kbd
+                className={cn(
+                  "hidden rounded border border-border bg-muted/60 px-1.5 py-0.5",
+                  "font-mono text-xs font-medium text-muted-foreground sm:inline-block",
+                )}
+              >
+                ⌘S
+              </kbd>
+              <Button variant="ghost" size="sm" disabled={saving} onClick={() => draft.reset()}>
+                Discard
+              </Button>
+              <Button
+                size="sm"
+                loading={saving}
+                disabled={saving}
+                icon={<Icon name="settings" size={14} />}
+                onClick={() => void save()}
+              >
+                Save changes
+              </Button>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Discard confirmation dialog                                       */
+/* ------------------------------------------------------------------ */
+
+function SettingsDiscardDialog() {
+  const guard = useSettingsGuard();
+  const label =
+    SETTINGS_SECTIONS.find((s) => s.id === guard.pendingSection)?.label ?? "another section";
+
+  return (
+    <Dialog open={guard.confirming} onOpenChange={(open) => !open && guard.cancelDiscard()}>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>Discard unsaved changes?</DialogTitle>
+          <DialogDescription>
+            You have edits in this section that have not been saved. Moving to {label} will discard
+            them.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={guard.cancelDiscard}>
+            Keep editing
+          </Button>
+          <Button variant="destructive" onClick={guard.confirmDiscard}>
+            Discard and continue
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

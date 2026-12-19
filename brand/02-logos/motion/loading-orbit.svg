@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%" role="img" aria-label="Loading">
+  <title>Loading</title>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --background: oklch(0.985 0.002 260);
+      --foreground: oklch(0.235 0.012 260);
+      --primary: oklch(0.42 0.012 260);
+      --progress: oklch(0.58 0.14 45);
+      --success: oklch(0.52 0.12 150);
+      --chart-2: oklch(0.55 0.16 255);
+      --chart-3: oklch(0.6 0.14 150);
+      --ring-2: oklch(0.31 0.04 260);
+      --sphere-1: oklch(0.76 0.13 155);
+      --sphere-4: oklch(0.32 0.06 260);
+      --sphere-5: var(--foreground);
+      --orbit-2: oklch(0.57 0.13 215);
+      --orbit-5: oklch(0.74 0.14 150);
+    }
+    .dark {
+      color-scheme: dark;
+      --background: oklch(0.165 0.005 260);
+      --foreground: oklch(0.93 0.006 260);
+      --primary: oklch(0.88 0.008 260);
+      --progress: oklch(0.72 0.14 45);
+      --success: oklch(0.7 0.13 150);
+      --chart-2: oklch(0.7 0.15 255);
+      --chart-3: oklch(0.72 0.14 150);
+      --ring-2: oklch(0.35 0.04 260);
+      --sphere-1: oklch(0.84 0.12 152);
+      --sphere-4: oklch(0.34 0.06 260);
+      --sphere-5: oklch(0.22 0.02 260);
+      --orbit-2: oklch(0.71 0.13 210);
+      --orbit-5: oklch(0.83 0.13 150);
+    }
+  </style>
+
+  <defs>
+    <radialGradient id="sphereGrad" gradientUnits="userSpaceOnUse" cx="100" cy="100" r="72" fx="100" fy="86">
+      <stop offset="0" style="stop-color: var(--sphere-1)"/>
+      <stop offset="0.24" style="stop-color: var(--chart-3)"/>
+      <stop offset="0.55" style="stop-color: var(--chart-2)"/>
+      <stop offset="0.82" style="stop-color: var(--sphere-4)"/>
+      <stop offset="1" style="stop-color: var(--sphere-5)"/>
+    </radialGradient>
+    <linearGradient id="swooshGrad" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="170" y2="0">
+      <stop offset="0" style="stop-color: var(--chart-2)"/>
+      <stop offset="0.25" style="stop-color: var(--orbit-2)"/>
+      <stop offset="0.55" style="stop-color: var(--success)"/>
+      <stop offset="0.82" style="stop-color: var(--chart-3)"/>
+      <stop offset="1" style="stop-color: var(--orbit-5)"/>
+    </linearGradient>
+    <linearGradient id="satGrad" gradientUnits="userSpaceOnUse" x1="100" y1="38" x2="100" y2="22">
+      <stop offset="0" style="stop-color: var(--chart-2)"/>
+      <stop offset="0.5" style="stop-color: var(--chart-3)"/>
+      <stop offset="1" style="stop-color: var(--orbit-5)"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="200" height="200" style="fill: var(--background)"/>
+
+  <!-- Orbit track -->
+  <circle cx="100" cy="100" r="70" fill="none" style="stroke: var(--foreground)" stroke-opacity="0.08" stroke-width="8"/>
+
+  <!-- Breathing halo -->
+  <circle cx="100" cy="100" r="36" fill="none" style="stroke: var(--chart-3)" stroke-width="2" opacity="0.2">
+    <animate attributeName="r" values="36;42;36" keyTimes="0;0.5;1" dur="2.4s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.15;0.35;0.15" keyTimes="0;0.5;1" dur="2.4s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Core sphere -->
+  <circle cx="100" cy="100" r="34" fill="url(#sphereGrad)"/>
+
+  <!-- Indeterminate progress arc (chasing swoosh) -->
+  <g>
+    <animateTransform attributeName="transform" type="rotate" from="0 100 100" to="360 100 100" dur="2.4s" repeatCount="indefinite"/>
+    <circle cx="100" cy="100" r="70" fill="none" stroke="url(#swooshGrad)" stroke-width="8" stroke-linecap="round"
+            pathLength="100" stroke-dasharray="12 88" stroke-dashoffset="0">
+      <animate attributeName="stroke-dasharray" values="12 88;70 30;12 88" keyTimes="0;0.5;1" dur="1.8s" repeatCount="indefinite"/>
+      <animate attributeName="stroke-dashoffset" values="0;-100" dur="1.8s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Counter-orbiting satellite -->
+  <g>
+    <animateTransform attributeName="transform" type="rotate" from="0 100 100" to="-360 100 100" dur="3.6s" repeatCount="indefinite"/>
+    <circle cx="100" cy="30" r="7.5" fill="url(#satGrad)" style="stroke: var(--background)" stroke-width="2"/>
+  </g>
+
+  <text x="100" y="190" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif"
+        font-size="11" letter-spacing="4" style="fill: var(--foreground)" opacity="0.6">LOADING
+    <animate attributeName="opacity" values="0.35;0.8;0.35" keyTimes="0;0.5;1" dur="1.8s" repeatCount="indefinite"/>
+  </text>
+</svg>

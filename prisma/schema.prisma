@@ -1,0 +1,748 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["ssc_insight"]
+}
+
+enum MockType {
+  full
+  subject
+  sectional
+
+  @@schema("ssc_insight")
+}
+
+enum SubjectId {
+  quant
+  reasoning
+  english
+  ga
+  computer
+
+  @@schema("ssc_insight")
+}
+
+enum ImportSource {
+  manual
+  paste
+  backup
+
+  @@schema("ssc_insight")
+}
+
+enum AiFeature {
+  journal
+  todos
+  coach
+  chat
+  extract
+  // Document → plan-draft extraction (/api/ai/plan-import). Read-only: the
+  // route returns a draft and never writes a plan or an item.
+  plan
+  test
+
+  @@schema("ssc_insight")
+}
+
+enum AiUsageStatus {
+  pending
+  success
+  error
+  aborted
+
+  @@schema("ssc_insight")
+}
+
+model MockAttempt {
+  id                 String          @id @default(uuid())
+  userId             String
+  name               String          @db.VarChar(150)
+  platform           String          @db.VarChar(80)
+  completedAt        DateTime        @db.Timestamptz(3)
+  type               MockType
+  // Which exam and tier/paper this attempt belongs to ("cgl"/"chsl"/"cpo"
+  // or a CustomExam id; tier "tier1"/"tier2"/"paper1"/"paper2"/"main").
+  examId             String          @default("cgl") @db.VarChar(40)
+  tierId             String          @default("tier2") @db.VarChar(40)
+  // Marking scheme snapshot of the tier pattern at entry time — the record
+  // stays self-contained if the catalog or a custom exam changes later.
+  markingCorrect     Float           @default(3)
+  markingIncorrect   Float           @default(1)
+  scoreOverride      Float?
+  overallTimeSeconds Int?
+  rank               Int?
+  participants       Int?
+  percentile         Float?
+  notes              String          @default("") @db.VarChar(5000)
+  source             ImportSource    @default(manual)
+  schemaVersion      Int             @default(2)
+  // Soft delete: a non-null value moves the attempt to Trash for 15 days.
+  // Every normal read filters `deletedAt: null` (attemptWhere owns that), and
+  // the value is never exported in a backup.
+  deletedAt          DateTime?       @db.Timestamptz(3)
+  createdAt          DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @db.Timestamptz(3)
+  subjects           SubjectResult[]
+
+  @@index([userId, completedAt])
+  @@index([userId, platform, completedAt])
+  @@index([userId, type, completedAt])
+  @@index([userId, examId, completedAt])
+  @@index([userId, deletedAt])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "MockAttempt_name_trgm_idx")
+  @@index([notes(ops: raw("gin_trgm_ops"))], type: Gin, map: "MockAttempt_notes_trgm_idx")
+  @@schema("ssc_insight")
+}
+
+model SubjectResult {
+  attemptId     String
+  subjectId     SubjectId
+  position      Int
+  questions     Int
+  correct       Int
+  incorrect     Int
+  // Qualifying subjects are excluded from a full mock's merit total
+  // (e.g. Computer Knowledge in CGL Tier 2).
+  qualifying    Boolean @default(false)
+  scoreOverride Float?
+  timeSeconds   Int?
+  attempt       MockAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@id([attemptId, subjectId])
+  @@unique([attemptId, position])
+  @@index([subjectId, attemptId])
+  @@schema("ssc_insight")
+}
+
+// User-defined exams: named tiers, each with its own pattern (subject
+// slots from the canonical SubjectIds, question counts, marking scheme).
+// The first tier keeps the id "main" so pre-multi-tier attempts stay valid.
+// Attempts reference the row id as their examId.
+model CustomExam {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String   @db.VarChar(80)
+  tiers     Json
+  // Soft delete: hidden from the catalog while set. Attempts can never
+  // reference a trashed exam (the delete guard counts trashed attempts too).
+  deletedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([userId, deletedAt])
+  @@schema("ssc_insight")
+}
+
+// Per-user workspace scope, at TIER level: enabled tiers as
+// "examId:tierId" keys, the active exam+tier ("all" = combined view of the
+// exam's enabled tiers). One row per user.
+//
+// `targets` is the versioned target envelope (version 2): per-exam percentile
+// goals, structure-signature tier defaults, and per-tier overrides. It
+// replaced the pre-v2 `examTargets` map of one marks value per exam.
+// `preferences` carries in-app-only settings such as reminder toggles.
+model TrackerSettings {
+  userId       String @id
+  activeExamId String @default("cgl") @db.VarChar(40)
+  activeTierId String @default("tier2") @db.VarChar(40)
+  enabledTiers Json   @default("[]")
+  targets      Json   @default("{}")
+  preferences  Json   @default("{}")
+
+  @@schema("ssc_insight")
+}
+
+// Durable outcomes that happened inside the workspace. Attention derived from
+// current data is intentionally kept out of this table: it is assembled by
+// the notification read model so fixing the underlying item also clears it.
+//
+// `sourceKey` belongs to the operation that produced the outcome. The compound
+// unique key makes retries idempotent without exposing that operation's id.
+// Title, detail and destination are server-authored presentation metadata;
+// private record content and signed URLs never belong here.
+model WorkspaceNotification {
+  id           String    @id @default(uuid())
+  userId       String
+  sourceKey    String    @db.VarChar(200)
+  kind         String    @db.VarChar(32)
+  outcome      String    @db.VarChar(16)
+  title        String    @db.VarChar(160)
+  detail       String?   @db.VarChar(320)
+  contextLabel String?   @db.VarChar(120)
+  href         String?   @db.VarChar(240)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  readAt       DateTime? @db.Timestamptz(3)
+  dismissedAt  DateTime? @db.Timestamptz(3)
+
+  @@unique([userId, sourceKey])
+  @@index([userId, dismissedAt, createdAt])
+  @@schema("ssc_insight")
+}
+
+// AI usage is an app-owned audit/quota ledger. It contains no prompts,
+// responses, or attempt content, and is never included in JSON backups.
+model AiUsage {
+  id             String        @id @default(uuid())
+  userId         String
+  day            String        @db.VarChar(10)
+  feature        AiFeature
+  // Provider identity and protocol are safe metadata: they never identify a
+  // private endpoint URL and help attribute quota and failures per protocol.
+  provider       String?       @db.VarChar(40)
+  protocol       String?       @db.VarChar(40)
+  model          String        @db.VarChar(120)
+  status         AiUsageStatus @default(pending)
+  providerCalls  Int           @default(0)
+  inputTokens    Int           @default(0)
+  outputTokens   Int           @default(0)
+  tokensCharged  Int
+  contextVersion String?       @db.VarChar(64)
+  errorCode      String?       @db.VarChar(64)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  settledAt      DateTime?     @db.Timestamptz(3)
+
+  @@index([userId, day])
+  @@index([userId, status, createdAt])
+  @@schema("ssc_insight")
+}
+
+// Per-user AI provider credentials. The API key is encrypted with
+// AES-256-GCM under AI_CREDENTIAL_SECRET before it is written here, so a
+// database-only leak yields ciphertext. Rows are excluded from JSON backups
+// and are never returned to a client in plaintext.
+model AiCredential {
+  userId         String   @id
+  provider       String   @db.VarChar(40)
+  // Which wire protocol this credential speaks. Defaults reproduce the
+  // pre-protocol behavior (OpenAI-compatible Chat Completions via Bearer).
+  protocol       String   @default("openai-chat") @db.VarChar(40)
+  authMode       String   @default("bearer") @db.VarChar(20)
+  baseUrl        String   @db.VarChar(300)
+  // Optional same-origin relative path overrides; null uses the protocol
+  // default (e.g. "chat/completions", "responses", "messages").
+  generationPath String?  @db.VarChar(200)
+  modelsPath     String?  @db.VarChar(200)
+  model          String   @db.VarChar(120)
+  apiKeyEnc      String   @db.Text
+  keyHint        String   @default("") @db.VarChar(8)
+  jsonMode       Boolean  @default(true)
+  allowHttp      Boolean  @default(false)
+  allowPrivate   Boolean  @default(false)
+  // Per-user model behavior. `thinking` maps to per-protocol reasoning
+  // request params (see src/lib/ai/provider.ts); null overrides mean
+  // "inherit" — the deployment env value, then the built-in default.
+  thinking        String   @default("default") @db.VarChar(20)
+  maxOutputTokens Int?
+  historyTurns    Int?
+  visionEnabled   Boolean  @default(false)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  @@schema("ssc_insight")
+}
+
+// Error log — captures server and client errors for debugging and monitoring.
+// Retention: resolved errors older than 90 days are purged by a cron job.
+// Unresolved errors are kept indefinitely.
+model ErrorLog {
+  id              String   @id @default(uuid())
+  userId          String
+  // Error classification
+  type            String   @db.VarChar(40)  // "server" | "client" | "api"
+  severity        String   @db.VarChar(20)  // "error" | "warning" | "fatal"
+  code            String?  @db.VarChar(64)  // e.g., "DATABASE_UNAVAILABLE", "VALIDATION_ERROR"
+  message         String   @db.Text
+  // Context
+  stackTrace      String?  @db.Text
+  requestPath     String?  @db.VarChar(500)
+  requestMethod   String?  @db.VarChar(10)
+  userAgent       String?  @db.VarChar(500)
+  // Grouping (for deduplication)
+  fingerprint     String   @db.VarChar(64)  // SHA-256 of normalized error signature
+  occurrenceCount Int      @default(1)
+  firstSeenAt     DateTime @default(now()) @db.Timestamptz(3)
+  lastSeenAt      DateTime @updatedAt @db.Timestamptz(3)
+  // Resolution
+  resolved        Boolean  @default(false)
+  resolvedAt      DateTime? @db.Timestamptz(3)
+  resolvedBy      String?  @db.VarChar(40)
+
+  // One row per (owner, signature): an error seen again is an occurrence
+  // increment on the same row, never a new one. This is what makes the log a
+  // grouped list instead of a firehose.
+  @@unique([userId, fingerprint])
+  @@index([userId, lastSeenAt])
+  @@index([userId, type, severity])
+  @@index([userId, resolved, lastSeenAt])
+  @@index([resolved, resolvedAt])
+  @@schema("ssc_insight")
+}
+
+// Study-planner progress. The 50-day plan itself is static source data
+// (src/data/study-plan.json); these rows hold ONLY user progress, keyed by
+// deterministic plan identities (taskKey "d{day}:{taskIndex}", plan day
+// number) so completing work never rewrites the schedule.
+model PlanTaskProgress {
+  id          String   @id @default(uuid())
+  userId      String
+  taskKey     String   @db.VarChar(20)
+  completed   Boolean  @default(false)
+  score       Int?
+  percentile  Float?
+  wrong       Int?
+  unattempted Int?
+  rev1        Boolean  @default(false)
+  rev2        Boolean  @default(false)
+  rev3        Boolean  @default(false)
+  notes       String?  @db.VarChar(2000)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, taskKey])
+  @@index([userId])
+  @@schema("ssc_insight")
+}
+
+model PlanDayProgress {
+  id            String   @id @default(uuid())
+  userId        String
+  day           Int
+  checklistDone String[] @default([])
+  revisionDone  String[] @default([])
+  dayNotes      String?  @db.VarChar(2000)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, day])
+  @@index([userId])
+  @@schema("ssc_insight")
+}
+
+// User-created tasks, independent of the plan. Plan-derived work is NOT
+// duplicated here — it is derived from plan + progress at read time.
+model PersonalTask {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String   @db.VarChar(200)
+  notes     String?  @db.VarChar(2000)
+  dueDate   String?  @db.VarChar(10)
+  url       String?  @db.VarChar(2048)
+  resourceLabel String? @db.VarChar(120)
+  category  String   @db.VarChar(40)
+  priority  String   @db.VarChar(20)
+  status    String   @db.VarChar(20)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  groupId String?
+  group TodoGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  subtasks Json @default("[]")
+  deletedAt DateTime? @db.Timestamptz(3)
+  version Int @default(1)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, status])
+  @@index([userId, dueDate])
+  @@index([userId, deletedAt, dueDate])
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "PersonalTask_title_trgm_idx")
+  @@index([notes(ops: raw("gin_trgm_ops"))], type: Gin, map: "PersonalTask_notes_trgm_idx")
+  @@schema("ssc_insight")
+}
+
+model TodoGroup {
+ id String @id @default(uuid())
+ userId String
+ name String @db.VarChar(80)
+ // Persisted drag order for the group manager. 0 keeps pre-existing rows in
+ // their createdAt order, so old clients and app rollbacks behave unchanged.
+ orderIndex Int @default(0)
+ // Soft delete: tasks keep their groupId so restoring the group restores
+ // membership. The unique name stays taken while trashed, which is what makes
+ // restore conflict-free.
+ deletedAt DateTime? @db.Timestamptz(3)
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ tasks PersonalTask[]
+ @@unique([userId,name])
+ @@index([userId, deletedAt])
+ @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "TodoGroup_name_trgm_idx")
+ @@schema("ssc_insight")
+}
+model TodoMutation {
+ id String @id @default(uuid())
+ userId String
+ key String @db.VarChar(100)
+ payloadHash String
+ result Json
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@unique([userId,key])
+ @@schema("ssc_insight")
+}
+
+// A user-authored or imported schedule — the calendar's fourth kind of record.
+//
+// Deliberately NOT the built-in 50-day plan (that is static source data in
+// src/data/study-plan.json, and its progress lives in PlanTaskProgress) and
+// NOT PersonalTask. A plan is a multi-day schedule document: it owns dated
+// items, and several plans coexist. `startDate`/`endDate` are derived from the
+// items on every write, never entered by the user.
+//
+// Soft delete: a non-null value hides the plan (and therefore its items) from
+// every read, from the calendar and from a backup. It is not a Trash surface.
+model StudyPlan {
+  id          String     @id @default(uuid())
+  userId      String
+  title       String     @db.VarChar(120)
+  notes       String?    @db.VarChar(2000)
+  // "manual" (built in the UI) or "import" (committed from an AI draft).
+  source      String     @default("manual") @db.VarChar(20)
+  // The original file name, shown so an imported plan says where it came from.
+  sourceLabel String?    @db.VarChar(200)
+  startDate   String     @db.VarChar(10)
+  endDate     String     @db.VarChar(10)
+  deletedAt   DateTime?  @db.Timestamptz(3)
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @db.Timestamptz(3)
+  items       PlanItem[]
+
+  @@index([userId, deletedAt])
+  @@schema("ssc_insight")
+}
+
+// One dated row of a StudyPlan.
+//
+// `date` is an IST calendar date string (identical convention to
+// PersonalTask.dueDate). `startMinute` is minutes after IST midnight (0–1439)
+// so ordering and comparison never build a Date in a component;
+// `durationMinutes` is optional. `userId` is duplicated from the plan so every
+// read can scope by owner without a join, exactly like the attempt/subject
+// pattern — ownership always cascades from the verified session, never from a
+// client-supplied id.
+model PlanItem {
+  id              String    @id @default(uuid())
+  userId          String
+  planId          String
+  plan            StudyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  date            String    @db.VarChar(10)
+  startMinute     Int?
+  durationMinutes Int?
+  title           String    @db.VarChar(200)
+  // mock | sectional | topic | revision | practice | class | other
+  kind            String    @db.VarChar(20)
+  // quant | reasoning | english | ga | computer (optional: a plan row is not
+  // always subject work). Carries the chart hue on every surface.
+  subject         String?   @db.VarChar(20)
+  url             String?   @db.VarChar(2048)
+  notes           String?   @db.VarChar(2000)
+  completed       Boolean   @default(false)
+  position        Int       @default(0)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, date])
+  @@index([planId, date])
+  @@schema("ssc_insight")
+}
+
+enum CloudFileSource {
+  // An image attached in /ask. Storage: lives until the user deletes it.
+  chat
+  // A document uploaded for the custom-schedule importer. Staging: one day.
+  schedule
+  // Uploaded on /files itself — any kind this app can name, kept until deleted.
+  library
+
+  @@schema("ssc_insight")
+}
+
+enum CloudFileExtraction {
+  // Not a document — a chat image is never extracted.
+  not_applicable
+  // The importer is mid-parse. The sweep must not delete its source.
+  pending
+  extracted
+  failed
+
+  @@schema("ssc_insight")
+}
+
+// One row per unique object, owned by one account. The bytes live in an
+// S3-compatible bucket (Backblaze B2 by default); this table is the index, the
+// quota ledger and the retention clock.
+//
+// `sha256` is the dedupe identity: uploading the same screenshot twice stores
+// one object and returns the same id, so a re-pick costs nothing and the quota
+// counts each file once. `deleteAfter` is written ONCE at upload and only for
+// schedule staging: a chat attachment has no expiry, because re-picking a
+// weeks-old screenshot is the feature's reason to exist.
+model CloudFile {
+  id              String              @id @default(uuid())
+  userId          String
+  // Hex SHA-256 of the bytes. Unique per owner, never global: two accounts
+  // uploading the same screenshot still get their own row and their own object.
+  sha256          String              @db.VarChar(64)
+  // Bucket key: v1/<hash of userId>/<id>. No user id, email or file name.
+  objectKey       String              @db.VarChar(200)
+  // Display name, user-renameable, sanitised on write.
+  name            String              @db.VarChar(200)
+  contentType     String              @db.VarChar(120)
+  // image | pdf | doc | sheet | text | other (drives the icon and thumbnail).
+  kind            String              @db.VarChar(20)
+  byteSize        Int
+  source          CloudFileSource     @default(chat)
+  extractionState CloudFileExtraction @default(not_applicable)
+  // Null for chat attachments (kept until deleted). Set for schedule staging.
+  deleteAfter     DateTime?           @db.Timestamptz(3)
+  // The virtual folder this row sits in; null is the root, which is where chat
+  // attachments and schedule staging documents always live (they are not
+  // organization targets). Purely a tree pointer — never part of `objectKey`.
+  folderId        String?
+  folder          CloudFolder?        @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  // The public view link, if one exists. Zero or one, never many.
+  share           CloudShare?
+  // Soft delete: a non-null value moves the file to Trash for 15 days, where
+  // the ordinary Trash purge removes the row AND its object.
+  deletedAt       DateTime?           @db.Timestamptz(3)
+  createdAt       DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime            @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, sha256])
+  @@index([userId, deletedAt, createdAt])
+  @@index([userId, source])
+  @@index([deleteAfter])
+  // One folder's contents, newest first — the only listing the manager opens.
+  @@index([userId, folderId, deletedAt, createdAt])
+  @@schema("ssc_insight")
+}
+
+// A public view link for one file.
+//
+// One live link per file: `@@unique([fileId])` is what makes revoking and
+// re-sharing a single well-defined operation — a new token can never sit beside
+// an old one, and "is this file shared?" is one lookup rather than a list. The
+// link is not a session: possession of the token IS the authorisation, scoped to
+// one object and (optionally) one expiry instant.
+//
+// `token` is random, not derived from the file: it is safe to paste anywhere and
+// leaking it never reveals an id, a name or an object key. `expiresAt` null
+// means the link lives until revoked. A share NEVER grants write access — the
+// public surface reads bytes and nothing else.
+//
+// A trashed or purged file hides its link automatically because every public
+// read joins through `CloudFile.deletedAt: null`; a file that goes to Trash and
+// comes back has its link back, which is the behaviour Undo promises.
+model CloudShare {
+  id        String    @id @default(uuid())
+  // One link per file, and deleting the file deletes its link with it.
+  fileId    String    @unique
+  file      CloudFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  // Denormalised owner, so a public read never needs the file's userId and an
+  // account-wide revoke is one UPDATE.
+  userId    String
+  // URL-safe random token (never the uuid): the only thing a link carries.
+  token     String    @unique @db.VarChar(64)
+  expiresAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@schema("ssc_insight")
+}
+
+// A virtual folder. The tree exists ONLY here; bucket keys stay flat
+// (`v1/<hash of userId>/<uuid>`), so moving a file or a folder is one UPDATE
+// instead of a copy, and dedupe, quota, retention, presign and the sweep keep
+// working exactly as they are. A folder holds no bytes and no count of its own:
+// usage is always derived from `CloudFile`.
+//
+// `parentId` null means the root. Deleting a folder soft-deletes the whole
+// subtree (same 15-day Trash as files) and moves its files to Trash, so Undo
+// restores the shape of the tree, not just a pile of files.
+model CloudFolder {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String   @db.VarChar(80)
+  parentId  String?
+  parent    CloudFolder?  @relation("FolderTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children  CloudFolder[] @relation("FolderTree")
+  files     CloudFile[]
+  deletedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  // Both a scope and the level listing: one account's live folder at a level.
+  @@index([userId, parentId, deletedAt])
+  @@index([userId, deletedAt])
+  @@schema("ssc_insight")
+}
+
+// One presigned large upload, from URL mint to claim (ADR-004).
+//
+// The presign flow hands the browser a signed PUT URL before any file row
+// exists; an upload abandoned after the PUT would leave an object in the
+// bucket forever with no row pointing at it — the sweep walks rows only. This
+// ledger closes that leak: presign inserts a pending intent, complete marks it
+// claimed, and the storage-cleanup cron reaps intents whose URL expired long
+// ago — deleting the orphaned object first, then the row. State is derived,
+// not stored: `completedAt` null means pending, a set value means claimed.
+model CloudFileUploadIntent {
+  id String @id @default(uuid())
+  userId String
+  // The server-minted key the URL was signed for; complete claims this exact key.
+  objectKey String @db.VarChar(200)
+  // When the presigned URL stops working. The reaper only considers intents
+  // past this plus a grace window, so a slow-but-live upload is never reaped.
+  expiresAt DateTime @db.Timestamptz(3)
+  // Null while pending; set by /api/files/complete when the file row is claimed.
+  completedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  // The reaper's query: pending intents past their TTL.
+  @@index([completedAt, expiresAt])
+  @@schema("ssc_insight")
+}
+
+// API status history — a DAILY AGGREGATE, not a firehose.
+//
+// The /status panel sweeps every route on demand. Storing one row per check
+// would grow by (routes × checks) and buy nothing: the panel only ever draws
+// ninety days a route, so one row per (owner, route, IST day) is the whole
+// requirement. Counters are incremented by the sweep in a single transaction
+// and the row older than the retention window is pruned there too, so this
+// table's size is bounded by routes × 90 with no extra cron.
+model ApiCheckDay {
+  id         String   @id @default(uuid())
+  userId     String
+  /// "<METHOD> <path>" from src/lib/status/api-catalog.ts.
+  routeKey   String   @db.VarChar(120)
+  /// IST calendar day, "YYYY-MM-DD" — the same day key AiUsage uses.
+  day        String   @db.VarChar(10)
+  checks     Int      @default(0)
+  ok         Int      @default(0)
+  degraded   Int      @default(0)
+  failed     Int      @default(0)
+  lastStatus String   @db.VarChar(20)
+  lastNote   String?  @db.VarChar(300)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  // One row per route per day: the upsert identity.
+  @@unique([userId, routeKey, day])
+  // The history read: one account, a window of days.
+  @@index([userId, day])
+  @@schema("ssc_insight")
+}
+
+// Remote MCP access: how a bot authenticates without a browser session.
+//
+// `/api/mcp` is the one API surface that cannot use the Neon Auth cookie —
+// an MCP client is not a browser. A token is therefore the whole authorisation
+// for that endpoint, and it is stored as a SHA-256 digest: the secret itself is
+// shown once at creation and never again, so a leaked database cannot be
+// replayed against the API. `hint` keeps the last four characters only, enough
+// for a person to tell two tokens apart in the list.
+//
+// `scope` is the first of the three control layers: a `read` token is refused
+// on every write tool before a handler runs. Revoking sets `revokedAt` rather
+// than deleting, so an audit line referencing the token always resolves to a
+// real row.
+enum McpTokenScope {
+  read
+  write
+
+  @@schema("ssc_insight")
+}
+
+model McpToken {
+  id         String        @id @default(uuid())
+  userId     String
+  /// Human label — "Claude Desktop", "study bot".
+  name       String        @db.VarChar(80)
+  /// SHA-256 hex of the secret. The plaintext is shown once, at creation.
+  tokenHash  String        @unique @db.VarChar(64)
+  /// Last four characters, for display only.
+  hint       String        @db.VarChar(8)
+  scope      McpTokenScope @default(read)
+  lastUsedAt DateTime?     @db.Timestamptz(3)
+  revokedAt  DateTime?     @db.Timestamptz(3)
+  /// Optional expiry; null means "until revoked".
+  expiresAt  DateTime?     @db.Timestamptz(3)
+  createdAt  DateTime      @default(now()) @db.Timestamptz(3)
+
+  // The owner's list, and the live-token count behind the ten-token cap.
+  @@index([userId, revokedAt])
+  @@schema("ssc_insight")
+}
+
+
+
+model JournalEntry {
+ collectionId String @default("personal")
+ id String @id @default(uuid())
+ userId String
+ date String @db.VarChar(10)
+ ciphertext String @db.Text
+version Int @default(1)
+createdAt DateTime @default(now())
+updatedAt DateTime @updatedAt
+deletedAt DateTime?
+ @@unique([userId, collectionId, date])
+ @@index([userId, date])
+ @@schema("ssc_insight")
+}
+
+model JournalQuestion {
+ id String @id @default(uuid())
+ userId String
+ date String @db.VarChar(10)
+ intentId String @db.VarChar(100)
+text String @db.VarChar(240)
+source String @default("library") @db.VarChar(10)
+status String @default("pending") @db.VarChar(10)
+assignedAt DateTime @default(now())
+ @@unique([userId, date])
+ @@index([userId, assignedAt])
+ @@schema("ssc_insight")
+}
+
+model JournalCapsule {
+ titleCiphertext String? @db.Text
+ portableId String?
+ id String @id @default(uuid())
+ userId String
+ date String @db.VarChar(10)
+ opensOn String @db.VarChar(10)
+ciphertext String @db.Text
+openedAt DateTime?
+createdAt DateTime @default(now())
+deletedAt DateTime?
+ @@unique([userId, portableId])
+ @@index([userId, opensOn])
+ @@schema("ssc_insight")
+}
+
+model JournalCollection {
+ id String
+ userId String
+ ciphertext String @db.Text
+ archivedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@id([userId, id])
+ @@schema("ssc_insight")
+}
+model JournalCheckin {
+ id String @id @default(uuid())
+ userId String
+ date String @db.VarChar(10)
+ ciphertext String @db.Text
+ version Int @default(1)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ @@unique([userId, date])
+ @@index([userId, date])
+ @@schema("ssc_insight")
+}

@@ -1,0 +1,492 @@
+# Design coverage
+
+## Workspace access splash — 18 December 2026
+
+The initial private-workspace check now renders a full-screen splash instead of
+the verification ledger. The canonical Orbit Zone sketch-to-wordmark animation
+was copied into runtime assets under `public/orbit-zone` in light and dark
+variants. It keeps its native 12-second loop, with four reassuring captions
+rotating every three seconds. The workspace still opens automatically, and the
+existing Access denied screen retains its Retry action. The runtime SVGs omit
+their original canvas and background-coloured knockout, and the logo has no
+card, border or shadow.
+
+The real `WorkspaceSplash` component rendered in an isolated production-style
+harness at 1440px and 390px without horizontal overflow. Both SVG variants
+loaded and advanced their own animation clocks. The desktop composition reached
+352px and the phone composition 350px. A dark-mode switch selected the dark
+runtime asset. Reduced motion hid the animated canvas, showed the static symbol
+and kept the first caption after the normal rotation interval. Both SVG corners
+sampled at zero alpha. The accessible status remains static while the decorative
+captions rotate.
+
+Type checking, changed-file lint, the focused session-guard contract and the
+production build passed. The live signed-in verification still depends on the
+real authentication service and was not exercised with account data.
+
+## Sidebar row sizing and rail alignment — 18 December 2026
+
+The shared sidebar now uses 24px controls on desktop and inside the folded
+rail. The phone sheet keeps a 32px visual control inside a separate 44px
+activation target. Dashboard, AI Coach, Log a mock, grouped destinations and
+Journal rows use the same sizing and icon geometry.
+
+The synthetic design review covered six sidebar samples across Graphite,
+Terracotta, Blue, Lime, Rose and Violet, with light, dark, expanded, folded,
+loading, unavailable and mobile states. Chromium measured every desktop row at
+24px and every mobile row at 32px with a 44px target. All 15 folded-rail icons
+shared the same 660px page center. Adjacent mobile targets did not overlap.
+Hit testing reached both edges of the expanded target at 390px and at 320px
+with reduced motion. Focus did not alter the folded icon axis, and the dark
+rail retained the same geometry without horizontal overflow.
+
+Type checking, formatting, the production build, changed-file lint and the
+focused sidebar contracts passed. The full design audit stops first on the
+existing sub-12px text rule. Full-project lint also stops on existing render
+reads in `log-mock-flow.tsx`, and the full 1,095-test run has unrelated and
+stale contract failures outside this change. The review used synthetic
+sidebar data and required no authenticated account or live database.
+
+## Summary first sidebar footer — 17 December 2026
+
+The selected Summary first direction replaces the separate study-plan meter
+and avatar control with one account trigger. Plan completion leads, storage
+and open todos support it, and the avatar keeps its menu cue. The open menu
+starts with signed-in identity and a read-only overview before Notifications,
+Shortcuts, Settings and Log out. The shared dropdown owns that overview's row,
+progress, separator and alignment treatment; the sidebar passes structured
+identity and figures into it. Storage now travels in the owner-scoped workspace
+summary so every route receives the same figure without mounting a second
+meter.
+
+The synthetic design review rendered the real sidebar body and dropdown in
+expanded desktop, collapsed desktop, and the 256px phone sheet. It exercised
+ready, warning, storage-unavailable, loading, and fully unavailable summaries;
+all six palettes in light and dark appearance; and 320, 390, 768 and 1440px
+layouts. The 18rem popup stayed in the viewport above every trigger. The
+expanded footer was 246px wide inside the 256px panel, the mobile trigger used
+its 56px minimum, and the collapsed rail kept a 32px avatar target with the
+full summary in its tooltip and accessible name. The tooltip yielded when the
+menu opened.
+
+The warning state used the shared warning token for the storage rail and
+written copy, while a configured zero stayed zero and missing storage remained
+unavailable. Changed figures rolled without replaying on ordinary renders.
+Reduced motion removed the number and menu travel. Keyboard opening focused
+only four real commands, Escape returned to the complete trigger, and closing
+notifications restored focus to the same control on desktop and in the phone
+sheet.
+
+Type checking, formatting, lint, the production build and the 25 focused
+sidebar tests passed. Lint retained 15 existing warnings. The full suite ran
+1,093 tests: 1,082 passed and the same 11 unrelated route, token, MCP and
+shared-tool contracts remained failed. The live browser review used synthetic
+QueryClient data. The owner-filtered cloud-file aggregate and configured quota
+contracts passed without a live database or enabled storage bucket.
+
+Captures: [desktop light](sidebar-summary/desktop-light.png) and
+[phone dark](sidebar-summary/mobile-dark.png).
+
+## Compact workspace sidebar — 17 December 2026
+
+The approved plan moves exam and tier context out of the account menu and
+beside records and analysis. It reduces the desktop sidebar to 16rem expanded
+and 3rem folded, uses 32px desktop rows and the 44px phone floor, and gives
+the active row a soft primary surface.
+
+The synthetic browser review covered six summary states, all six palettes in
+both modes, expanded and folded desktop navigation, the phone sheet, keyboard
+focus and reduced motion. It opened the account menu with mouse and keyboard,
+confirmed that Notifications, Shortcuts, Settings and Log out remain while
+exam and study scope do not, and exercised the separate Study attention and
+Recent activity groups. Escape in the phone notification panel returned to
+the account trigger without closing the navigation sheet. No synthetic task
+text, prompt or signed storage destination enters an activity receipt.
+
+Chromium checked 320, 390, 768 and 1440px widths. The shared review reported no
+sidebar or phone page errors, no horizontal overflow, 32px desktop rows, a
+44px phone row, a 256px expanded panel and a 48px folded rail. The palette
+audit resolved 12 distinct light/dark sidebar surfaces. Type checking, lint,
+the production build and focused route, sidebar, notification and study
+context contracts passed. The full suite ran 1,091 tests: 1,080 passed and
+the same 11 unrelated shared-tool, route, token and MCP contracts remained
+failed.
+
+The schema migration and server-backed notification mutations require a
+disposable database branch. This machine had no configured live database, so
+the browser run used the synthetic QueryClient data and live migration,
+authentication, ownership and retry behavior remain an integration check.
+
+## Warm Ask workspace — 17 December 2026
+
+The approved plan replaces the open-canvas Ask shell with a responsive history rail, a 44px conversation header, and one keyed composer that starts in the empty-state composition and moves to the bottom dock after a conversation begins. The transcript uses 14px prose, compact assistant metadata, right-aligned user bubbles, an open Markdown editor, and one proposal/confirmation/receipt/blocked action grammar. Context and daily limits share one header trigger while retaining their separate bodies. Notices, attachments, approvals, task plans, and message history use the same semantic surfaces as the rest of the workspace.
+
+The live `/ask` route ran under the existing local development auth bypass. Synthetic device-local conversations exercised empty, populated, task-proposal, history, mode, usage and collapsed-rail states without writing to a database or sending model requests. Chromium checked 320, 390, 768, 1024, 1280 and 1440px widths with no document horizontal overflow. The 240px rail opened at 1440 and 1280 and gave way to the left sheet when the Ask canvas fell below 960px. Collapse and expansion survived reload. Chat and both Todo/Mock empty screens kept the one composer field, with short-height mobile content remaining scrollable from its first line. A populated phone layout measured one vertical scroller, a 48px input with 16px text, and 44px header actions.
+
+The rail remained 240px beside the 46rem conversation on wide canvases. The empty composer measured 131px high on desktop and 186px on a 390px phone; the docked composer occupied the same centered column with the transcript above. A parsed task suggestion produced a controlled proposal block at 736/488/342/272px across the tested containers, with no action-block overflow. A 320×568 empty view kept the heading in view and scrolled to the remaining guidance rather than centering content above the scroll origin. Reduced-motion emulation removed the transition. All six palettes in light and dark mode resolved distinct background, card, primary and foreground values without overflow.
+
+The redesigned metadata follows the product-wide 12px readable-type floor introduced on `main`. The production build, type checking and formatting passed. Lint completed with zero errors and 15 existing warnings, including the unchanged attachment thumbnail warning. The full suite ran 1,067 tests: 1,056 passed and the same 11 unrelated route, token, MCP and shared tool-composer contracts remained failing. Untouched `main` ran 1,062 tests with the same 11 failures and 1,051 passes. All five new Ask redesign contracts and the updated mobile/history/context/tab checks passed.
+
+Captures: [empty desktop](ask/redesign-empty-desktop-light.png),
+[active desktop](ask/redesign-active-desktop-light.png),
+[empty phone](ask/redesign-empty-phone-light.png) and
+[active phone dark](ask/redesign-active-phone-dark.png).
+
+The local environment has no configured provider or database, so live model streaming, attachment upload, quota responses, task Apply and server-backed history were not exercised. Those paths retain their existing callbacks, validation and confirmation gates.
+
+## Responsive Ask tool tabs — 17 December 2026
+
+The composer now keeps one toolbar element and moves it with a query on the
+composer’s own width. Below 30rem the toolbar sits above the text area. At
+wider container sizes it joins the footer controls. The previous two copies
+and their viewport breakpoints are gone, and `LiquidTabs` supplies the native
+40px `md` strip without Ask-side height or descendant overrides. The context
+control stays outside the tablist and matches the compact row at 40px.
+
+The generated sentence beneath the composer is removed. The dock retains its
+20px bottom padding plus the safe-area inset. The input, mode behavior,
+attachment controls, date range, file menu and sending states are unchanged.
+
+Chromium checked `/ask` at 320, 375, 390, 640, 895 and 1440px without page
+overflow, clipped tabs, out-of-bounds controls or overlapping actions. Each
+layout had one tablist, three tab controls and a 40px native strip. The narrow
+layout placed the toolbar above the field and preserved all controls through a
+four-line draft and Todo’s date row. Coarse-pointer and reduced-motion checks
+also kept the toolbar inside the composer. Changing only the composer width
+inside a wide viewport moved it above the field below 480px of content width
+and into the footer above that size without changing the viewport.
+
+Arrow-key changes selected and focused Todo and Mock while retaining one tab
+list. Light, dark, disabled-provider, mode and multiline states were reviewed.
+The local deployment had no provider or database, so a live Send-to-Stop run
+and uploaded attachment were not available. Captures are
+[895px light](ask/composer-895-light.png),
+[phone light](ask/composer-390-light.png) and
+[phone dark](ask/composer-390-dark.png).
+
+Type checking, formatting, lint with no errors and the production build
+passed. The updated Ask contracts passed. The full suite remained at 1,039 of
+1,050 passing; its 11 failures are the unrelated existing route, token, MCP and
+shared tool-composer contracts.
+
+## Product-wide UI quality pass — 17 December 2026
+
+The approved plan was implemented through shared tokens and primitives, with a
+synthetic browser board at `output/design-review/index.html`
+(`npm run preview:design`, `npm run verify:design`). Chromium covered all six
+palettes in light and dark modes, the Flat/Subtle/Expressive appearance
+controls, 320/390/768/1440 widths, keyboard focus, 12px readable text,
+single-line button labels, eased same-hue gradients, tinted elevation,
+multi-line highlight bleed, gutter-painted quotation marks, tabular slashed
+zeros, isolated overlay fades, `100svh` shells and zero document-level
+horizontal overflow. Captures are in `output/design-review/`.
+
+The cloud viewer tests opened the dialog, toggled guides by keyboard, zoomed
+the image plane, confirmed the guide strokes followed it, closed and reopened
+with guides off, and checked the 320px toolbar fit. A fixed-header route demo
+exercised forward, back and unknown-history fade motion on phones, verified no
+route animation on desktop and reduced motion, and confirmed the live header
+did not move. The motion governor uses injected frame histories to prove the
+24fps floor, quality reduction and static fallback; a local landing run held
+an average and p95 frame interval near 16.7ms at 390×844 (DPR 2) and 1440×900
+(DPR 1).
+
+The production landing emitted its canonical URL, 1200×630 Open Graph/Twitter
+share image and dimensions from the configured site origin. Sign-in,
+registration and password recovery showed no horizontal overflow or readable
+text below 12px at 320, 390 and 1440 widths. Workspace metadata is `noindex`
+and carries no preview image. Physical phones, Firefox and Safari View
+Transitions remain manual checks; the unsupported-browser path is ordinary
+navigation.
+
+## Floating workspace sidebar and live summary — 17 December 2026
+
+The approved close-match sidebar uses one shared body in a floating 17rem
+desktop panel and the matching left Sheet. The shell keeps SSC Insight’s six
+palettes, dark mode, routes, account menu and reduced-motion behavior. The
+expanded desktop rail uses 36px rows, the collapsed rail uses 64px, and mobile
+rows use the 44px touch height. The panel retains its 12px viewport inset, 16px
+radius, single border and tinted elevation.
+
+`npm run verify:design` exercises the expanded, zero-data, collapsed, loading,
+unavailable and mobile states. It checks all six palettes in both modes,
+keyboard focus, no horizontal overflow, the live-summary query contract and
+the real mobile Sheet at 390px. The normal LiquidNav spring produced 55
+distinct path frames during navigation; forced reduced motion placed the
+selection in 2 frames. The mobile Sheet measured 272px wide with a 12px inset
+on every edge. The design-review build renders synthetic data only;
+authenticated workspace routes still redirect to sign-in without database and
+auth configuration.
+
+## Ask study workspace — 16 December 2026
+
+The approved refinement gives the tracker-backed conversation more reading
+space and reduces the number of badges, filled tiles and repeated notices. The
+synthetic browser study used the real empty screens, Markdown renderer, message
+editor, streaming response, answer actions, composer, notice and task plan. It
+covered empty, answer, streaming, stopped, attachment, error, quota, task
+review and applied-receipt states.
+
+Chromium checked 320, 375, 390 and 1440px widths with no page or composer
+horizontal overflow. The first geometry pass exposed overlapping mode,
+context, expand and Send controls on phones. The mode row now occupies its own
+line below the attachment area, while desktop keeps it beside the composer
+actions. Coarse-pointer checks measured 44px mode, context and answer-action
+targets, a 40px phone Send target and the required 48px empty field. Long
+Markdown uses a 68-character prose measure while tables keep the full 46rem
+column and their own horizontal scrolling. Light, dark and reduced-motion
+checks covered the visible transitions and controls.
+
+The temporary story route was removed after review. The integrated `/ask` route
+also rendered its new empty state and shared composer through the local dev
+auth bypass at desktop and phone widths. No database or AI credentials were
+configured, so live generation, upload, history persistence, quota responses
+and task application were not exercised.
+
+Type checking, formatting, lint with no errors, and the production build
+passed. The full test command ran 1,050 tests: 1,039 passed and 11 unrelated
+contracts failed. Those failures cover missing route/token fixtures, MCP tools
+and older shared tool-composer assertions. The updated Ask presentation
+contracts passed; the two remaining failures in that focused file group are
+the older shared tool-composer assertions also present in the full run.
+
+Captures: [empty desktop](ask/empty-desktop-light.png),
+[empty phone](ask/empty-phone-light.png),
+[answer desktop](ask/answer-desktop-light.png),
+[answer phone](ask/answer-phone-light.png),
+[empty dark](ask/empty-desktop-dark.png),
+[answer dark](ask/answer-phone-dark.png),
+[error](ask/error-phone-light.png) and
+[task review](ask/review-phone-light.png).
+
+## Shared button em scale — 16 December 2026
+
+The approved plan moved the shared `Button` from global control heights and
+fixed icon dimensions to a local type-relative scale. Type roles use `rem`;
+height, inline padding, icon boxes and gaps, spinner strokes and error movement
+use `em`. Variants, size names, press motion, status morphs, focus treatment
+and reduced-motion behavior are unchanged.
+
+The synthetic component sheet and an isolated route using the real client
+component were checked in Chromium at 1280 and 390 widths. Computed desktop
+heights were 24, 32, 36, 40 and 36px for `xs/sm/md/lg/icon`; phone heights were
+44, 44, 44, 48 and 44px. Both layouts had no horizontal overflow. Increasing
+the root type size from 16 to 20px enlarged the `md` button from 36 to 45px and
+its glyph from 14 to 17.5px. Keyboard activation, the pending live region and
+the static pending state remained intact, and reduced motion removed the
+error-shake animation.
+
+The regression contract in `tests/button-scale-contract.test.ts` protects the
+em ratios, phone targets and animated icon geometry. The temporary route was
+removed after verification.
+
+## Orbit Zone liquid menu, scroll and auth fit — 16 December 2026
+
+The user requested a spring-driven liquid-pour hamburger menu, smoother landing scroll and authentication motion, and a full-window authentication layout without the rounded bordered card. The mobile menu now melts its bars into a bead, hangs, falls and fuses into the spreading glass panel, then reverses on close; reduced motion swaps immediately and Escape restores focus. Desktop and phone captures in `output/orbit-landing/screenshots/` and the deterministic frame review covered open and close states in light and dark modes.
+
+The landing Earth canvas now renders at a capped ratio and suspends while scrolling; story bounds are cached with `ResizeObserver`. A 1280×800 desktop scroll benchmark improved the 0–900px hero scroll from roughly 32ms average and 50ms p95 to 17.2ms average, 16.8ms p95, with 6 of 175 frames above 33ms; phone scrolling stayed at 16.6ms average with no dropped frames. `node tools/orbit-landing/verify.mjs` and `node tools/orbit-landing/verify-gravity.mjs` passed.
+
+The authentication composition fills the viewport with no border radius or shadow (`1440×900` card at `0,0,1440,900`), keeps the curved sweep clipped to the window, and centers the constrained preview layouts. Offline checks on all three routes at 1024×600, 1280×660, 1366×768, 1440×900, 1920×1080, 760×600, 390×844 and 320×568 found no horizontal overflow, no clipping, no corner-control overlap and 44px compact targets; 320×568 scrolls vertically only where the form requires it. The desktop and phone sweeps held 16.7ms average / 16.8ms max frames with zero frames over 20ms at DPR1 and phone DPR2. Deterministic frames, light/dark, reduced motion and all four preview layouts were checked in `output/orbit-auth/index.html`.
+
+## Mobile menu and Timeline follow-up — 15 December 2026
+
+The screenshot review covered the [mobile Sign in link](../../src/components/landing/orbit/landing.tsx) and [Timeline filters](<../../src/app/(workspace)/journal/_journal/new/trail.tsx>). Sign in uses the landing ghost button. Timeline keeps the search field and rounded Filters button on a transparent sticky strip. The shorter “Search entries” placeholder fits at 320px.
+
+Chromium checked 320px and 390px in both themes with reduced motion. The local production homepage reached the sign-in form by touch and showed rounded hover and keyboard focus states. The synthetic Journal preview covered sticky scrolling, applying and removing a mood, empty results and keyboard reset. Screenshots are in `output/mobile-polish/`.
+
+## Orbit Zone homepage — 15 December 2026
+
+The user selected Gravity R2 for the public `/` route and approved integration on desktop and mobile. [GravityHome](../../src/components/landing/orbit/home.tsx) supplies the production assets and theme toggle to the [shared landing](../../src/components/landing/orbit/landing.tsx). Sign in and Get started free open the existing account pages. The offline comparison alone displays review controls and simulates those links.
+
+Chromium checked the local production build in both themes at 320, 390, 430, 768, 1024, 1440 and 1920px. Checks covered all five moon targets and pins, the running Earth clock, pause and resume, the 16px mobile menu gap, keyboard navigation, scroll reversal, laser replay, signup contrast, responsive video playback, the sample task and mock views, reset, and FAQ expansion. The browser reached the sign-in and registration forms and verified error toast cleanup. Separate checks covered reduced motion, missing WebGL2 and script-free FAQ and signup links. Live account operations and physical devices were outside this run.
+
+Local captures in `output/gravity-home/` include `desktop.png`, `mobile.png`, `light.png`, `gravity-mobile-menu.png`, `gravity-desktop-lasers.png`, `showcase.png`, `workspace.png` and `footer.png`.
+
+## Journal · Notebook Studio R2 — 15 December 2026
+
+The user selected **B · Notebook Studio** and requested the R2 sidebar, spiral diary, Timeline and Letters revisions. The offline browser review used the shared workspace sidebar and synthetic data before integration. The authenticated Journal route now renders `NotebookStudio` alone. The Journal link opens Overview, its chevron toggles the section links and the collapsed rail opens a submenu. The page header keeps notebook selection and privacy available.
+
+Run `npm run verify:studio` for the [browser review and performance checks](journal-review.md). The 50 Chromium layouts covered five views in both modes at 320, 390, 768, 1280 and 1440 pixels. The 20 desktop and phone captures are in `output/notebook-studio/`. Mobile touch, keyboard navigation, six palettes, reduced motion, multiline rule spacing, draft recovery and letter access were exercised separately. Local integration checks used a disposable PostgreSQL database. Hosted authentication and network timings remain unverified.
+
+## Journal workspace comparison — 15 December 2026
+
+**Original comparison.** Run `npm run preview:journal` to build `output/journal-review/index.html`. The five options share synthetic data, the workspace sidebar, Hairline controls, the active Markdown editor and the versioned save queue. The standalone page keeps its changes in memory. The user selected Notebook Studio from these five designs.
+
+`npm run verify:journal` generates desktop and phone comparison sheets and individual light and dark screenshots. Chromium passed 126 checks across five widths, including touch, palette switching and reduced-motion cases. See the [review guide, benchmark and integration specification](journal-review.md) for measurements, scenarios and outstanding live QA.
+
+## Orbit Zone landing review · Gravity R2 — 14 December 2026
+
+**Offline comparison.** Open `output/orbit-landing/index.html` to compare A · Eclipse, B · Gravity R2 and C · Trajectory. Each also opens independently as `eclipse.html`, `gravity.html` or `trajectory.html`. The comparison starts in dark mode on Gravity R2. Its bottom bar switches variants, replays the entrance and collapses for review. The notch switches themes.
+
+Gravity uses local [Solar System Scope maps](../../tools/orbit-landing/maps/README.md) under CC BY 4.0. WebGL2 renders a rotating Earth, cloud cover, city lights and ring. A static map serves as the fallback. Hover or focus a moon to pause all five tools while Earth keeps turning. Click or tap to pin a description, switch tools or dismiss it. Escape and outside clicks also dismiss. The separate pause control stops both the Earth and the moons.
+
+Planner, Mock tracker, Journal, AI coach and Cloud files share names, icons and colors across the orbit and feature grid. Scrolling draws the illustrations in either direction. Hover or focus replays each drawing within its fixed card. The first three cards select the corresponding recording. Privacy and data covers manual backups.
+
+These self-contained pages embed the original Orbit Zone vectors, licensed fonts and three silent recordings. The study demo and journal recordings use synthetic data. Interactive changes stay in memory. Account actions open a preview dialog. The supplied inspiration clip stays outside the bundle.
+
+To rebuild from the repository root after `npm ci`, run these commands in order. Set `CHROMIUM_PATH` if Chromium is outside `/usr/bin/chromium` and `FFMPEG` if the FFmpeg executable with libx264 is outside the command path.
+
+1. `node tools/orbit-landing/record.mjs` captures the phone study plan, tablet journal check-in and computer performance chart in `output/orbit-landing/media/` with matching PNGs.
+2. `node tools/orbit-landing/build.mjs` creates the four offline pages. Repeat this step after preview-only edits.
+3. `node tools/orbit-landing/verify.mjs` exercises the pages and saves desktop and phone screenshots in `output/orbit-landing/screenshots/`.
+4. `node tools/orbit-landing/motion.mjs` records the orbital interactions, mobile droplet menu and bento scroll and replay in `output/orbit-landing/motion/`.
+
+R2 checks cover individual 44px targets at 1,441 positions around a complete orbit at each width, pointer and touch selection, keyboard pinning, Earth movement during hover, the global pause control, offscreen suspension, comparison toolbar clearance, rapid menu toggles, the 16px menu gap, independent laser replay, stationary card borders and reduced motion. Browser captures include the pinned explanations, open menu, laser trails and WebGL fallback.
+
+Chromium covered all three layouts at 320, 390, 430, 768, 1024, 1440 and 1920 CSS pixels. At 390 and 1440 the checks captured both hero themes, the player, feature cards, interactive sample, closing action and footer. Primary signup text cleared 4.5 to 1 in both themes. A touch simulation at 390 × 844 checked menu navigation and control spacing with 47px top and 34px bottom safe areas. Checks also exercised keyboard navigation, menu dismissal, the account dialog, scroll reversal, device selection across resize, pause and replay, offscreen pausing, invalid media recovery, sample tasks and results, FAQ, reduced motion, SVG fallback and a sandboxed iframe. Physical phones and Safari remain unverified.
+
+## Orbit Zone authentication — 15 December 2026
+
+The user approved the R2 desktop and Compact A phone screens in the offline review before integration. The approved captures are `preview-registration.png` and `preview-phone.png` under `output/orbit-auth/fit/`. Hide preview controls to compare the full window with the app. [AuthShell](../../src/components/auth/auth-shell.tsx) handles page navigation and [Stage](../../src/components/auth/stage.tsx) keeps Back and the theme toggle in opposite corners across all three routes.
+
+In a local production build, Chromium measured zero extra scroll on each standard form at 1024×600, 1280×660, 1366×768 and 1440×900. The 78 layout checks covered widths from 320 to 1920px. Keyboard and theme checks covered visible focus, light and dark modes, reduced motion, short windows and expanded field errors. Both compact corner targets measured 44px. Integrated examples in the same folder include `sign-in.png`, `create-account.png`, `reset-dark.png` and `compact.png`.
+
+Back returned to the landing page and between auth routes. Direct entry returned home, including after navigating back to the first entry with a page still in Forward history. Local verification and reset controls were checked separately with simulated responses. No live sign-in, email or account changes were required.
+
+To repeat the layout and navigation checks, start a local signed-out build and run `node scripts/verify-auth-layout.mjs 3000 /usr/bin/chromium` with the server port and Chromium executable for your machine.
+
+## Orbit Zone authentication — 14 December 2026
+
+The user reviewed browser prototype R1 and explicitly selected **Desktop** for wide screens and **A · Compact** for phones. Both are integrated in `src/app/(auth)/layout.tsx` with the shared [auth components](../../src/components/auth/). The landing and workspace keep their existing branding. Vertical B and Minimal C remain comparison options in the prototype only.
+
+Run `node tools/orbit-auth/build.mjs` to regenerate the standalone review at `output/orbit-auth/index.html`. The review uses synthetic data, blocks network requests and imports no live authentication client. It shares the artwork, controls, curves and motion timing with the integrated pages. The supplied Orbis clip informed the curved expansion, full cover and mirrored reveal. Compact A keeps that movement inside the header.
+
+Local production Chromium checks covered `/sign-in`, `/sign-up` and `/forgot-password` at 13 widths from 320 to 1536 CSS pixels, with no horizontal overflow. Checks at 375 and 1280 covered all six palettes in light and dark modes. The lowest sampled contrast for primary action text was 6.17 to 1. The review files include `desktop.png`, `create-account.png` and `compact.png` in the same output folder.
+
+Browser checks covered keyboard order, focus restoration, password visibility, OTP paste, reduced motion, interrupted transitions, resize, Back and Forward, and a delayed route response. Simulated responses exercised Google failure, password and email code sign-in, authenticator verification, registration, reset errors, success and dashboard navigation. Live OAuth, email delivery and account changes remain unverified.
+
+## Workspace appearance and Blue landing — 14 December 2026
+
+The user selected all three workspace options from the synthetic browser comparison (A Current, B Subtle, C Expressive) and specified a fixed Blue gradient for the public landing. The implementation uses Flat as the workspace default and Subtle for the landing. See [Workspace appearance](../../DESIGN.md#workspace-appearance).
+
+The user approved the 14 December Settings revision with three selectable miniatures in the separate browser review. In the integrated AppearancePanel, each AppearancePreview uses the same gradient tokens as the workspace. Browser checks compared all six swatches and all three previews against the selected palette and surface in both modes. They also covered the focus outline, arrow keys, live system mode changes and the stacked layout at phone widths.
+
+Chromium exercised the integrated Appearance panel, dashboard header, LiquidNav, buttons, progress bars and providers in a synthetic workspace at 320, 375, 768 and 1280 CSS pixels. Checks covered all 36 resolved combinations, reduced motion, collapsed navigation, keyboard selection, reload and inaccessible storage. The lowest measured normal or hover contrast across the two primary gradients was 4.66 to 1. The signed-in routes were not tested with a live account.
+
+On the local production build, the landing stayed Blue with Rose and Expressive saved. Checks covered the light/dark toggle, mobile menu, demo navigation, reduced motion, WebGL and SVG fallback.
+
+## SSC fibre landing — 13 December 2026
+
+Gravity R2 supersedes the [nine chapters](fibre-landing.md). These checks describe the earlier release.
+Production Chromium checks covered ten layouts from 320 to 1920 CSS pixels,
+six palettes in both modes, keyboard entry, inline breakdowns, direct demo views,
+reset, the compact menu and FAQ. A separate run covered unavailable WebGL2,
+context recovery, reduced motion, idle rendering and script-free reading.
+
+The [verification record](<../../Development Docs/landing-verification.md>) includes
+local performance observations, the baseline test comparison and limits. These
+checks leave final visual approval with the user.
+
+## Task editor — 12 December 2026
+
+The user requested direct code changes instead of Figma. The selected scope keeps essential fields above Notes, Subtasks, and Resources tabs. It removes section descriptions, nested cards, and Save & add another. It adds tinted tabs, priority marks, subtask progress, and a named study resource. The dialog and calendar sheet share the form. Check create, edit, old links, errors, busy state, and the drawer form in the app. Browser verification is pending.
+
+## Dialogs — 11 December 2026
+
+Design source: the composed `src/components/dialog.tsx` (header, one scrolling body, footer; a bottom sheet on phones). Review surface: the running app, at the user's direction — Figma was unreachable this session. Scope was fixed in the chat plan; the three presentation decisions below were answered by the user there.
+
+| Surface or state                                                              | Design status            | Integration status                       |
+| ----------------------------------------------------------------------------- | ------------------------ | ---------------------------------------- |
+| Dialog shell: sizes, phone sheet, scroll hairlines, primary-first footer      | User-authored primitive  | Integrated; browser verification pending |
+| AI tasks, plan event, share file, new schedule, mock detail (+ trash confirm) | Plan approved 2026-12-11 | Integrated; browser verification pending |
+| Error details, import schedule                                                | Plan approved 2026-12-11 | Integrated; browser verification pending |
+| Confirm dialogs across tasks, plans, trash, settings, journal, error log      | Plan approved 2026-12-11 | Integrated; browser verification pending |
+| Form dialogs whose form owns the footer (task editor, password, two-factor)   | Plan approved 2026-12-11 | Integrated; browser verification pending |
+| Folder "Move to…" and "Delete folder", moved off the hand-rolled `<dialog>`   | Plan approved 2026-12-11 | Integrated; browser verification pending |
+
+Decisions: review directly in the app; phones stack the primary action first (`flex-col-reverse`); share-dialog's Create / Revoke / Replace live in the footer. Out of scope: `Sheet` drawers, the command palette, the `file-stage.tsx` preview, popovers. No dialog changed its props, copy, confirm flow or API calls.
+
+## Journal redesign — 9 December 2026
+
+Design reference: the user-provided `online_viewer_net.htm`. Review surface: local browser preview using synthetic data; Figma is excluded from this task at the user's request.
+
+| Surface or state                             | Design status | Integration status                       |
+| -------------------------------------------- | ------------- | ---------------------------------------- |
+| Today, formatting, templates and focus       | R1 approved   | Integrated; live data QA pending         |
+| Shared check-in, prompt browser and calendar | R1 approved   | Integrated; live data QA pending         |
+| Timeline, search and collection management   | R1 approved   | Integrated; live data QA pending         |
+| Insights, sparse data and empty states       | R1 approved   | Integrated; live data QA pending         |
+| Letters, compose, sealed, due and opened     | R1 approved   | Integrated; live data QA pending         |
+| Loading, save error and conflict             | R1 approved   | Integrated; live data QA pending         |
+| Desktop, tablet and phone; light/dark        | R1 approved   | Integrated; prior preview evidence below |
+
+Functional decisions were approved in the chat plan. The R1 browser preview was subsequently approved on 10 December 2026; see the integration record below.
+
+## Browser review revision R1 — 10 December 2026
+
+The historical R1 review used a local server on port 4174 with `AppFrame` around `JournalPreview` and synthetic in-memory fixtures. The current `npm run preview:journal` command generates the offline comparison described in the 15 December entry.
+
+Available scenarios: default, `filled`, `empty`, `letter-due`, `loading`, `error`, `save-error`, `conflict` via the `scenario` query parameter. Save-error and conflict scenarios activate on editing and saving.
+
+Observed verification:
+
+- Desktop at 1440px, phone at 390px and 320px, and tablet at 768px. No document horizontal overflow at 320, 390 or 768px. Light and dark captures inspected; phone tools open as a drawer.
+- Edited title and Markdown, saved, then found the saved entry in Timeline. Insights, Letters and letter composition render. Failed saves retain the draft and offer Retry save; conflicts retain the draft and offer Copy drafts. Load-error Retry returns to the default fixture.
+- Screenshots in `output/journal-preview/`: `desktop-light.png`, `phone-light.png`, `phone-dark.png`, `phone-320.png`, `tablet-dark.png`, `phone-tools-dark.png`, `insights-desktop.png`, `save-error.png`, `conflict.png`. These are local evidence, not committed production assets.
+- No JavaScript page errors reported in the exercised flows. Axe found one contrast failure on the existing sidebar's `.text-[8px]` brand caption, with additional incomplete checks requiring manual review. This is not a full accessibility pass.
+- Typecheck passed; all 1,023 tests passed; lint completed with zero errors and 14 existing warnings outside the preview. The Impeccable detector returned no findings for the preview entry and scenario fixture. Code graph updated.
+
+Approval status: **R1 explicitly approved by the user on 10 December 2026** ("i approve", following the request to integrate R1 into `/journal`). Scope: the existing R1 journal screens and workspace presentation.
+
+The earlier R1 route rendered `JournalRouteV2` and prefetched the selected day, collections, letters and both summary ranges. Notebook Studio R2 supersedes that integration. `workspace-chrome.tsx` enables the existing immersive `AppFrame` for Journal and removes its ordinary width wrapper. Journal is exempt from exam selection gating. Its route loading boundary follows the new canvas geometry. Preview fixture data is never mounted in the authenticated route.
+
+Remaining verification includes all six palettes, full keyboard/reduced-motion coverage, collection CRUD, complete letter lifecycle, and authenticated service/migration checks on a disposable QA branch. The configured Neon database was unreachable during integration verification (`prisma migrate status`: P1001), so no migration or data change was applied. Local browser requests without a session redirected to sign-in. These environment limits do not imply live data verification or deployment.
+
+## Storage file manager — 14 December 2026
+
+The user approved `mockup-ideas/storage-ui/image.png` and the Hairline implementation plan. Review the integrated screen in [desktop](storage/desktop.png), [mobile](storage/mobile.png) and [dark mode](storage/dark.png).
+
+Chromium rendered the workspace shell and Storage client route in an isolated Next.js app with synthetic study files and API responses. Widths of 320, 390, 768, 1024, 1280, 1440 and 1920px showed no horizontal overflow in the main pane, table or sidebars. Checks included keyboard navigation, touch controls, reduced motion, all six palettes in dark mode, nested folders, local panel filters, grid and list views, preview, dragging a file, picker selection and 128 distinct files across three pages.
+
+Mock requests verified upload progress and the different destinations for the open folder and the library root. Empty, unavailable, full-quota and failed-request states were exercised. This review did not exercise live authentication, database reads or bucket writes.
+
+## Journal daily tools — 18 December 2026
+
+The user approved the writing-first interaction plan and requested direct
+implementation. The existing Notebook Studio paper, binding, ink and restrained
+motion remain the visual authority. Check-in and template tools now use
+responsive companion sheets, tags use the shared chip input, and prompt
+reflection remains on the page after the editor on compact layouts.
+
+`npm run verify:studio` rebuilt the previously broken CSS-module preview and
+passed its in-memory interactions at 320, 390, 768, 1280 and 1440px in light,
+dark and reduced-motion contexts. The review exercised check-in controls,
+duplicate tags, template preview and Undo, prompt selection, focus return,
+all journal views and mobile versions of the check-in, tag and template
+sheets. Captures are generated under `output/notebook-studio/`, including
+`today-390-light.png`, `today-checkin-390-dark.png`,
+`today-templates-390-light.png` and `today-tags-390-dark.png`. They are local
+review artifacts.
+
+The Chromium browser suite used a disposable PostgreSQL database and server-only
+test encryption key. It saved and reloaded an encrypted check-in, tags, a
+template insertion and a prompt answer, verified Undo and editor focus, and
+found no WCAG A/AA violations in the check-in sheet through axe. This proves the
+local route, save queue and browser behavior. Hosted authentication, a deployed
+encryption key ring and production data remain outside this check.
+
+## Rounded workspace around the floating sidebar — 19 December 2026
+
+The user approved the two-surface workspace, then clarified that the rounded
+frame belongs to the desktop shell only. `AppFrame` gives ordinary desktop
+routes one framed surface from `lg` upward. Phones and tablets retain the
+full-width header, unrounded document flow and native page scrolling. Journal
+and Storage keep their existing dedicated canvas presentation.
+
+Chromium checked 320, 375, 390, 639, 640, 768, 1023, 1024, 1280 and 1440px.
+At and below 1023px the header and workspace filled the available width, with
+no frame border, radius or inset, and the window owned vertical scrolling. At
+1024px upward the workspace kept a 12px outside inset, the header above the
+scrolling main region, and exactly one 12px gap to either desktop sidebar
+width. All six palettes in light and dark, flat, subtle and expressive
+appearance modes retained a distinct canvas, panel surface, border and 12px
+radius with no workspace shadow on the desktop frame.
+
+The exercise covered pointer scrolling, collapse and expansion, route changes,
+back and forward restoration, reload restoration, responsive breakpoint
+changes, fragment targets, programmatic focus targets, reduced motion and a
+portalled command palette while the workspace was scrolled. The synthetic
+Journal journey also passed at 320, 390, 768, 1280 and 1440px, including its
+full-canvas focus mode. The local shell run used development identity with an
+intentionally unavailable database URL, so it did not read or write study
+data. Hosted authentication and production data were outside this review.

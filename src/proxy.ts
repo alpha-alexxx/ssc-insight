@@ -1,0 +1,274 @@
+import { NextFetchEvent, NextRequest, NextResponse } from "next/server";
+import { auth } from "@/features/auth/server";
+import { devAuthBypassActive } from "@/features/auth/dev-bypass";
+import { accessLog } from "@/platform/access-log";
+import { publicOrigin } from "@/platform/public-url";
+import {
+  bypassesMaintenance,
+  canonicalCasePath,
+  classifyPath,
+  isCronPath,
+  maintenanceActive,
+  maintenanceRetryAfter,
+  newRequestId,
+  sameOrigin,
+} from "@/platform/middleware-utils";
+
+/**
+ * Edge-of-app proxy (Next.js 16 middleware, Node.js runtime).
+ *
+ * Runs before every page and API route (static assets are excluded in the
+ * matcher) and provides the cross-cutting concerns a real-world deployment
+ * needs:
+ *
+ *  1. Request correlation — every request gets an `x-request-id`, forwarded
+ *     downstream to route handlers and echoed on the response, so proxy
+ *     logs, route logs and audit events can be tied together.
+ *  2. Maintenance mode — MAINTENANCE_MODE=1 answers API calls with 503 and
+ *     sends browsers to /maintenance, while keeping /api/health, the auth
+ *     flow and the landing (the only sign-in surface) reachable.
+ *  3. CSRF defense in depth — any API call carrying a cross-origin Origin
+ *     header is rejected at the edge, whatever the method (route handlers
+ *     re-check in defineRoute and when they read bodies).
+ *  4. Authentication — private pages go through the Neon Auth middleware;
+ *     anonymous visitors are sent to the landing (the only sign-in surface).
+ *  5. Structured access logging — gate decisions are logged via waitUntil
+ *     so they never delay the response.
+ *
+ * Dev binding: `next dev --hostname 0.0.0.0` makes the middleware request
+ * URL and OAuth exchange resolve to 0.0.0.0; every request is re-written
+ * onto the public origin first (see withPublicUrl) so redirects and the
+ * auth flow keep working in local development.
+ *
+ * API routes keep their own session checks (proxy coverage must never be
+ * the only line of defense — Server Functions and direct handler calls can
+ * bypass the matcher).
+ */
+
+/**
+ * The dedicated auth pages (/sign-in, /sign-up, /forgot-password) are the
+ * sign-in surface, so /sign-in is also the Neon Auth login URL. The SDK
+ * matches the login path exactly (not as a prefix), so private routes stay
+ * protected while the auth pages pass through.
+ */
+const LOGIN_URL = "/sign-in";
+
+/**
+ * Next dev binds to 0.0.0.0, so the middleware's request URL and OAuth
+ * exchange can otherwise redirect the browser to http://0.0.0.0:3000.
+ */
+function withPublicUrl(request: NextRequest) {
+  const origin = publicOrigin(request);
+  const internal = new URL(request.url);
+  if (origin === internal.origin) return request;
+  const url = new URL(request.url);
+  const publicBase = new URL(origin);
+  url.protocol = publicBase.protocol;
+  url.host = publicBase.host;
+  return new NextRequest(url, {
+    method: request.method,
+    headers: request.headers,
+    signal: request.signal,
+  });
+}
+
+function withPublicLocation(response: NextResponse, request: NextRequest) {
+  const location = response.headers.get("location");
+  if (!location) return response;
+  try {
+    const target = new URL(location, request.url);
+    const internal = new URL(request.url);
+    const rewrite =
+      target.origin === internal.origin ||
+      target.hostname === "0.0.0.0" ||
+      target.hostname === "[::]" ||
+      target.hostname === "::";
+    if (!rewrite) return response;
+    response.headers.set(
+      "location",
+      new URL(`${target.pathname}${target.search}${target.hash}`, publicOrigin(request)).toString(),
+    );
+  } catch {
+    // Leave malformed or external redirects untouched.
+  }
+  return response;
+}
+
+/** JSON error envelope that matches the route layer's shape (src/platform/api.ts). */
+function jsonError(
+  status: number,
+  code: string,
+  message: string,
+  extraHeaders?: Record<string, string>,
+): NextResponse {
+  return NextResponse.json(
+    { error: { code, message } },
+    {
+      status,
+      headers: {
+        "Cache-Control": "private, no-store",
+        Vary: "Origin",
+        ...extraHeaders,
+      },
+    },
+  );
+}
+
+export async function proxy(request: NextRequest, event: NextFetchEvent) {
+  const forwarded = withPublicUrl(request);
+  const requestId = forwarded.headers.get("x-request-id") ?? newRequestId();
+  const started = Date.now();
+  const { pathname } = forwarded.nextUrl;
+  const method = forwarded.method;
+  const cls = classifyPath(pathname);
+
+  // Forward the correlation id to route handlers; echo it on the response.
+  const downstreamHeaders = new Headers(forwarded.headers);
+  downstreamHeaders.set("x-request-id", requestId);
+
+  const finish = (response: NextResponse, note?: string): NextResponse => {
+    response.headers.set("x-request-id", requestId);
+    const ms = Date.now() - started;
+    const evt = {
+      method,
+      path: pathname,
+      status: response.status,
+      ms,
+      rid: requestId,
+      where: "proxy" as const,
+      ...(note ? { note } : {}),
+      cls,
+    };
+    event.waitUntil(Promise.resolve(accessLog(evt)));
+    return response;
+  };
+
+  /** Terminal gate decision (redirect/maintenance/403) — stamps proxy
+   *  timing. Pass-through responses deliberately DON'T set Server-Timing:
+   *  Next applies proxy response headers after the route handler runs, so
+   *  it would clobber the handler's `app;dur` entry. */
+  const gate = (response: NextResponse, note: string): NextResponse => {
+    response.headers.set("Server-Timing", `proxy;dur=${Date.now() - started}`);
+    return finish(response, note);
+  };
+
+  const passThrough = (note?: string) =>
+    finish(NextResponse.next({ request: { headers: downstreamHeaders } }), note);
+
+  // ── 0. Case slips on a verbatim route ──────────────────────────────────
+  // `/api/MCP` matches no route, so it falls through to the app shell and
+  // answers `200 text/html`. To an MCP client that is indistinguishable from
+  // the server being down. 308 (not 307) preserves the method AND the body, so
+  // the client's own POST reaches the real endpoint.
+  const canonical = canonicalCasePath(pathname);
+  if (canonical) {
+    const target = new URL(canonical, forwarded.url);
+    target.search = forwarded.nextUrl.search;
+    return gate(NextResponse.redirect(target, 308), "case-canonical");
+  }
+
+  // ── 1. Maintenance gate ────────────────────────────────────────────────
+  if (maintenanceActive() && !bypassesMaintenance(pathname)) {
+    const retryAfter = String(maintenanceRetryAfter());
+    if (cls.area === "api") {
+      return gate(
+        jsonError(
+          503,
+          "MAINTENANCE_MODE",
+          "The tracker is briefly offline for scheduled maintenance. Your data is safe — try again shortly.",
+          { "Retry-After": retryAfter },
+        ),
+        "maintenance",
+      );
+    }
+    const target = new URL("/maintenance", forwarded.url);
+    target.searchParams.set("retryAfter", retryAfter);
+    return gate(NextResponse.redirect(target, 307), "maintenance");
+  }
+
+  // ── 2. Same-origin enforcement for every API call ──────────────────────
+  // Any /api/* request carrying an Origin header must match the host,
+  // whatever the method. State-changing verbs were always checked; GET/HEAD
+  // are now too, so a cross-site fetch never reaches a handler at all
+  // (CORS already kept the browser from reading such a response — this
+  // closes the reach). Auth endpoints are excluded: the Neon Auth handler
+  // validates its own requests, and blocking it at the edge could break
+  // callback flows. Non-browser clients (no Origin header) pass.
+  if (cls.area === "api" && cls.route !== "auth" && cls.route !== "health") {
+    const origin = forwarded.headers.get("origin");
+    const host = forwarded.headers.get("host") ?? forwarded.nextUrl.host;
+    if (!sameOrigin(origin, host)) {
+      return gate(
+        jsonError(403, "CROSS_ORIGIN_BLOCKED", "Cross-origin changes are not allowed"),
+        "csrf",
+      );
+    }
+  }
+
+  // ── 3. Local development bypass ───────────────────────────────────────
+  // Same contract as require-user.ts: the flag is only honored outside
+  // production. Route handlers still enforce their own auth, so API
+  // behavior matches production minus the network round-trips.
+  if (devAuthBypassActive()) return passThrough("dev-bypass");
+
+  // ── 4. Ungated endpoints ──────────────────────────────────────────────
+  // Health probes and the auth API own their complete request lifecycle.
+  // Scheduled jobs authenticate with a shared secret instead of a browser
+  // session, so the session guard below would redirect them to the landing
+  // and the platform would record every run as a failure. The route compares
+  // the token itself; passing through here grants nothing.
+  if (
+    cls.area === "api" &&
+    (cls.route === "health" || cls.route === "auth" || isCronPath(pathname))
+  ) {
+    return passThrough();
+  }
+
+  // ── 5. Auth flow page: always through the Neon Auth middleware ────────
+  if (cls.route === "auth") {
+    try {
+      return finish(
+        withPublicLocation(await auth().middleware({ loginUrl: LOGIN_URL })(forwarded), forwarded),
+      );
+    } catch {
+      return gate(
+        NextResponse.redirect(new URL(`${LOGIN_URL}?error=unavailable`, forwarded.url)),
+        "auth-flow-unavailable",
+      );
+    }
+  }
+
+  // ── 6. Public pages: always reachable ──────────────────────────────────
+  // The landing, /maintenance, and the three auth pages (/sign-in, /sign-up,
+  // /forgot-password — one of which IS the login URL). Each page verifies
+  // the session server-side (requireUser) and bounces signed-in visitors to
+  // "/dashboard" itself, so the proxy never needs to probe here. Neon Auth's
+  // middleware special-cases only the login path, so probing a public page
+  // through the gate below would redirect anonymous visitors to /sign-in —
+  // the landing must render for them instead. Keep this pass-through ABOVE
+  // the private-page gate.
+  if (cls.route === "public") return passThrough("public-page");
+
+  // ── 7. Private pages: session guard ───────────────────────────────────
+  try {
+    return finish(
+      withPublicLocation(await auth().middleware({ loginUrl: LOGIN_URL })(forwarded), forwarded),
+    );
+  } catch {
+    return gate(
+      NextResponse.redirect(new URL(`${LOGIN_URL}?error=unavailable`, forwarded.url)),
+      "auth-unavailable",
+    );
+  }
+}
+
+/**
+ * Run on everything except Next.js internals and static assets.
+ * `_next/data` is intentionally NOT excluded: the proxy keeps covering it
+ * so a protected page can never be bypassed via its data route.
+ */
+export const config = {
+  matcher: [
+    "/((?!_next/static|_next/image|_next/webpack-hmr|favicon\\.ico|robots\\.txt|sitemap\\.xml|orbit-zone/landing/(?:phone|tablet|computer)\\.mp4$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|css|js|map|txt|xml|woff2?|ttf|otf|eot|zip)$).*)",
+  ],
+};

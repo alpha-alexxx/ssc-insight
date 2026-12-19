@@ -1,0 +1,82 @@
+/*
+ * Type establishes the glyph unit. Height, padding, and icon gaps resolve
+ * through the global spacing scale; the inline motion still reads these
+ * custom properties, so status transitions remain unchanged.
+ */
+.geometry {
+  --button-icon-size: 1em;
+
+  block-size: var(--button-height);
+  padding-inline: var(--button-pad-x);
+  font-size: var(--button-font-size);
+}
+
+.geometry[data-size="xs"] {
+  --button-font-size: 0.75rem;
+  --button-height: var(--space-6);
+  --button-pad-x: var(--space-2);
+  --button-icon-gap: var(--space-1);
+}
+
+.geometry[data-size="sm"] {
+  --button-font-size: 0.75rem;
+  --button-height: var(--space-8);
+  --button-pad-x: var(--space-3);
+  --button-icon-gap: var(--space-2);
+}
+
+.geometry[data-size="md"] {
+  --button-font-size: 0.875rem;
+  --button-height: var(--space-9);
+  --button-pad-x: var(--space-4);
+  --button-icon-gap: var(--space-2);
+}
+
+.geometry[data-size="lg"] {
+  --button-font-size: 0.875rem;
+  --button-height: var(--space-10);
+  --button-pad-x: var(--space-6);
+  --button-icon-gap: var(--space-2);
+}
+
+.geometry[data-size="icon"] {
+  --button-font-size: 0.875rem;
+  --button-height: var(--space-9);
+  --button-pad-x: 0;
+  --button-icon-gap: 0;
+}
+
+.geometry.iconOnly {
+  inline-size: var(--button-height);
+  padding: 0;
+}
+
+.geometry.link {
+  block-size: auto;
+  padding: 0;
+}
+
+.glyph {
+  block-size: var(--button-icon-size);
+  inline-size: var(--button-icon-size);
+}
+
+/*
+ * Phone heights resolve to the same touch floor as --tap-min without
+ * changing glyph size or inline padding.
+ */
+@media (max-width: 39.9375rem) {
+  .geometry[data-size="xs"],
+  .geometry[data-size="sm"] {
+    --button-height: var(--space-11);
+  }
+
+  .geometry[data-size="md"],
+  .geometry[data-size="icon"] {
+    --button-height: var(--space-11);
+  }
+
+  .geometry[data-size="lg"] {
+    --button-height: var(--space-12);
+  }
+}

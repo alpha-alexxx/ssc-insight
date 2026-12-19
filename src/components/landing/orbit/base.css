@@ -1,0 +1,493 @@
+html:has(.orbit-zone) {
+  scroll-padding-top: calc(82px + env(safe-area-inset-top));
+  scroll-padding-bottom: calc(78px + env(safe-area-inset-bottom));
+}
+:where(.orbit-zone) .story {
+  --space: var(--background);
+  --text: var(--foreground);
+  --secondary-text: color-mix(in oklab, var(--foreground) 75%, var(--background));
+  --line: color-mix(in oklab, var(--foreground) 16%, transparent);
+  --aura: color-mix(in oklab, var(--primary) 18%, transparent);
+  --highlight: var(--primary);
+  --chrome: color-mix(in oklab, var(--card) 90%, var(--primary));
+  --spacing-y: clamp(80px, 10vw, 175px);
+  color: var(--text);
+  background: var(--space);
+  isolation: isolate;
+  overflow: clip;
+}
+:where(.orbit-zone):is(.dark, .dark *) .story {
+  --space: color-mix(in oklab, var(--background) 68%, black);
+  --text: color-mix(in oklab, var(--foreground) 32%, white);
+  --highlight: color-mix(in oklab, var(--primary) 82%, blue);
+  --chrome: color-mix(in oklab, var(--background) 86%, var(--primary));
+}
+:where(.orbit-zone) .story button {
+  cursor: pointer;
+}
+:where(.orbit-zone) .story :is(button, a):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+:where(.orbit-zone) .story section:focus,
+:where(.orbit-zone) .viewer:focus {
+  outline: none;
+}
+:where(.orbit-zone) .skip {
+  position: fixed;
+  z-index: var(--z-overlay);
+  transform: translateY(-110%);
+  padding: 12px;
+  background: var(--card);
+}
+:where(.orbit-zone) .skip:focus {
+  transform: none;
+}
+:where(.orbit-zone) .wrap {
+  width: min(86%, 1480px);
+  margin-inline: auto;
+}
+:where(.orbit-zone) .story main > .wrap {
+  margin-block: var(--spacing-y);
+}
+:where(.orbit-zone) .notch,
+:where(.orbit-zone) .notch .desktop,
+:where(.orbit-zone) .account,
+:where(.orbit-zone) .actions,
+:where(.orbit-zone) .actions a,
+:where(.orbit-zone) .join,
+:where(.orbit-zone) .round,
+:where(.orbit-zone) .foot-links,
+:where(.orbit-zone) .foot-links nav,
+:where(.orbit-zone) .foot-links div,
+:where(.orbit-zone) .transport,
+:where(.orbit-zone) .transport button,
+:where(.orbit-zone) .toggle-demo,
+:where(.orbit-zone) .scroll {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+:where(.orbit-zone) .notch {
+  --shoulder: 22px;
+  position: fixed;
+  inset: 0 0 auto;
+  margin: auto;
+  width: 80%;
+  padding: env(safe-area-inset-top) clamp(20px, 2.7vw, 60px) 0;
+  min-height: calc(68px + env(safe-area-inset-top));
+  justify-content: space-between;
+  z-index: var(--z-header);
+  border-radius: 0 0 32px 32px;
+  background: var(--chrome);
+  color: var(--foreground);
+  box-shadow:
+    0 12px 44px -12px color-mix(in oklab, var(--space) 50%, transparent),
+    inset 0 -1px var(--line);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+:where(.orbit-zone) .notch::before,
+:where(.orbit-zone) .notch::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 100%;
+  width: var(--shoulder);
+  height: var(--shoulder);
+  background: radial-gradient(
+    circle at bottom left,
+    transparent calc(var(--shoulder) - 0.75px),
+    var(--chrome) var(--shoulder)
+  );
+}
+:where(.orbit-zone) .notch::after {
+  right: auto;
+  left: 100%;
+  transform: scaleX(-1);
+}
+:where(.orbit-zone) .brand {
+  width: clamp(130px, 10vw, 162px);
+  min-height: 44px;
+  aspect-ratio: 985/280;
+  background: var(--horizontal) center/contain no-repeat;
+}
+:where(.orbit-zone) .notch .desktop,
+:where(.orbit-zone) .foot-links nav,
+:where(.orbit-zone) .foot-links div {
+  gap: clamp(14px, 2vw, 40px);
+}
+:where(.orbit-zone) .notch .desktop a:not(.join),
+:where(.orbit-zone) .foot-links a:not(.round) {
+  padding-block: 13px;
+}
+:where(.orbit-zone) .notch a:not(.join):hover,
+:where(.orbit-zone) .foot-links a:hover {
+  color: var(--primary);
+}
+:where(.orbit-zone) .account {
+  gap: 1.3vw;
+}
+:where(.orbit-zone) .round,
+:where(.orbit-zone) .transport button,
+:where(.orbit-zone) .scroll {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+}
+:where(.orbit-zone) .round:hover,
+:where(.orbit-zone) .transport button:hover {
+  background: var(--aura);
+}
+:where(.orbit-zone) .notch .mobile {
+  display: none;
+}
+:where(.orbit-zone) .join,
+:where(.orbit-zone) .actions a {
+  font-weight: 500;
+  gap: 12px;
+  min-height: 52px;
+  border-radius: var(--radius-pill);
+  padding: 0 25px;
+  transition:
+    background 0.22s,
+    box-shadow 0.22s;
+}
+:where(.orbit-zone) .join {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+:where(.orbit-zone):is(.dark, .dark *) .join {
+  background: color-mix(in oklab, var(--primary) 42%, blue);
+  color: white;
+}
+:where(.orbit-zone):is(.dark, .dark *) .actions .join:hover {
+  background: color-mix(in oklab, var(--primary) 34%, blue);
+}
+:where(.orbit-zone) .notch .join {
+  padding: 0 19px;
+  min-height: 39px;
+  background: var(--foreground);
+  color: var(--background);
+}
+:where(.orbit-zone) .join:hover {
+  box-shadow: 0 0 0 5px var(--aura);
+  background: color-mix(in oklab, var(--primary) 55%, blue);
+}
+:where(.orbit-zone) .notch .join:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+:where(.orbit-zone) .actions {
+  justify-content: flex-start;
+  gap: 12px;
+  font-size: 16px;
+}
+:where(.orbit-zone) .actions a:last-child {
+  border: 1px solid color-mix(in oklab, var(--foreground) 27%, transparent);
+  background: color-mix(in oklab, var(--space) 28%, transparent);
+}
+:where(.orbit-zone) .actions a:last-child:hover {
+  background: var(--aura);
+}
+:where(.orbit-zone) .play-icon {
+  width: 12px;
+  height: 14px;
+  clip-path: polygon(8% 4%, 100% 50%, 8% 96%);
+  background: currentColor;
+}
+:where(.orbit-zone) .display {
+  font:
+    400 clamp(54px, 6.7vw, 108px)/1.04 "Anton",
+    Impact,
+    sans-serif;
+  letter-spacing: -0.022em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+:where(.orbit-zone) .opening,
+:where(.orbit-zone) .closing {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  overflow: clip;
+}
+:where(.orbit-zone) .opening {
+  --intro: 1;
+  --leaving: 0;
+  min-height: max(740px, 100svh);
+  padding: calc(114px + env(safe-area-inset-top)) 0 84px;
+  background:
+    radial-gradient(ellipse 62% 65% at 79% 44%, var(--aura), transparent 80%),
+    radial-gradient(ellipse 60% 60% at 5% 97%, var(--aura), transparent 70%);
+  mask-image: linear-gradient(black 92%, transparent 100%);
+}
+:where(.orbit-zone) .stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -2;
+  fill: var(--primary);
+  opacity: 0.47;
+}
+:where(.orbit-zone):is(.dark, .dark *) .stars {
+  fill: var(--foreground);
+  opacity: 0.65;
+}
+:where(.orbit-zone) .oz-satellite {
+  transform: translate(187px, 29px);
+}
+:where(.orbit-zone) .lead {
+  transform: translateY(calc(var(--leaving) * -13%));
+  opacity: clamp(0, 2 - var(--leaving) * 2.9, 1);
+}
+:where(.orbit-zone) .lead .display {
+  font-size: clamp(88px, min(9.3vw, 15svh), 166px);
+  line-height: 1.03;
+}
+:where(.orbit-zone) .lead .display > span {
+  display: block;
+  overflow: hidden;
+  padding-block: 0.048em;
+  margin-block: -0.048em;
+}
+:where(.orbit-zone) .lead .display > span > span {
+  display: block;
+  transform: translateY(
+    calc(115% * (1 - clamp(0, (var(--intro) - 0.26 - var(--line-index) * 0.09) * 1.86, 1)))
+  );
+}
+:where(.orbit-zone) .gravity h1 > span:last-child {
+  color: var(--highlight);
+}
+:where(.orbit-zone) .lead p,
+:where(.orbit-zone) .split-title p,
+:where(.orbit-zone) .aside p {
+  color: var(--secondary-text);
+  font-size: clamp(16px, 1.32vw, 21px);
+  line-height: 1.56;
+  text-wrap: pretty;
+}
+:where(.orbit-zone) .lead p {
+  max-width: 25em;
+  margin: clamp(20px, 3.2vh, 38px) 0 clamp(25px, 4vh, 42px);
+}
+:where(.orbit-zone) .lead :is(p, .actions) {
+  --stage: clamp(0, (var(--intro) - 0.53) * 2.14, 1);
+  opacity: var(--stage);
+  transform: translateY(calc(24px * (1 - var(--stage))));
+}
+:where(.orbit-zone) .lead:focus-within .actions {
+  --stage: 1;
+}
+:where(.orbit-zone) .scroll {
+  position: absolute;
+  bottom: 7%;
+  right: 7%;
+  border: 1px solid var(--line);
+  color: var(--secondary-text);
+  opacity: var(--intro);
+}
+:where(.orbit-zone) .scroll:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+:where(.orbit-zone) .gravity .actions,
+:where(.orbit-zone) .closing .actions {
+  justify-content: center;
+}
+:where(.orbit-zone) [data-scene] {
+  --seen: 1;
+  --shift: 0;
+  opacity: var(--seen);
+  translate: 0 calc(var(--shift) * 42px);
+}
+:where(.orbit-zone) [data-scene]:focus-within {
+  opacity: 1;
+  translate: none;
+}
+:where(.orbit-zone) .show-title,
+:where(.orbit-zone) .split-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+  margin-bottom: clamp(40px, 6vw, 96px);
+}
+:where(.orbit-zone) .gravity :is(.show-title, .split-title) {
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+}
+:where(.orbit-zone) .show-title {
+  margin-bottom: clamp(28px, 3vw, 54px);
+}
+:where(.orbit-zone) .viewer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  grid-area: 1/2;
+  width: 100%;
+  gap: 22px;
+  --available-height: max(
+    300px,
+    100svh - 325px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+}
+:where(.orbit-zone) .viewer [role="radiogroup"] {
+  height: 54px;
+}
+:where(.orbit-zone) .showcase .viewer [role="radio"] {
+  min-height: 44px;
+  flex: 1;
+}
+:where(.orbit-zone) .showcase {
+  position: relative;
+}
+:where(.orbit-zone) .studio {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  grid-template-columns: 1fr minmax(0, 56%) 1fr;
+  gap: 5%;
+  min-height: min(42vw, 580px);
+  position: relative;
+  isolation: isolate;
+}
+:where(.orbit-zone) .studio:before {
+  content: "";
+  position: absolute;
+  inset: -38% -18%;
+  background: radial-gradient(closest-side, var(--aura), transparent);
+  z-index: -2;
+  pointer-events: none;
+}
+:where(.orbit-zone) .tracks {
+  position: absolute;
+  inset: 12% -10%;
+  z-index: -1;
+  rotate: -13deg;
+  scale: calc(0.7 + var(--seen) * 0.3);
+  pointer-events: none;
+  opacity: calc(0.52 * var(--seen));
+}
+:where(.orbit-zone) .tracks span {
+  position: absolute;
+  inset: 6% 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+:where(.orbit-zone) .tracks span:nth-child(2) {
+  inset: 10% -7%;
+}
+:where(.orbit-zone) .tracks span:nth-child(3) {
+  inset: 15% -12%;
+}
+:where(.orbit-zone) .screen-box {
+  width: 100%;
+  translate: 0 calc(var(--shift) * 110px);
+  scale: calc(1 - 0.09 * var(--shift));
+  perspective: 1000px;
+}
+:where(.orbit-zone) [data-device="computer"] .frame {
+  max-width: calc(var(--available-height) * 1.55);
+}
+:where(.orbit-zone) .frame {
+  width: 100%;
+  margin: auto;
+  padding: 1.1%;
+  border-radius: 4% / 6%;
+  background: linear-gradient(
+    130deg,
+    var(--muted-foreground) 0%,
+    var(--chrome) 12%,
+    var(--space) 56%,
+    var(--muted-foreground)
+  );
+  box-shadow:
+    inset 0 0 0 2px var(--line),
+    0 38px 78px -32px color-mix(in oklab, black 60%, transparent);
+  position: relative;
+}
+:where(.orbit-zone) .frame video {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1440/900;
+  display: block;
+  border-radius: 3% / 4%;
+  background: var(--space);
+  object-fit: contain;
+}
+:where(.orbit-zone) [data-device="computer"] .frame::after {
+  content: "";
+  position: absolute;
+  bottom: -2%;
+  height: 3.4%;
+  inset-inline: -7%;
+  background: linear-gradient(
+    var(--muted-foreground),
+    color-mix(in oklab, var(--muted-foreground), black 43%) 48%,
+    var(--space)
+  );
+  border-radius: 2px 2px 40% 40%/2px 2px 90% 90%;
+  box-shadow: 0 6px 12px color-mix(in oklab, black 27%, transparent);
+}
+:where(.orbit-zone) [data-device="tablet"] .frame {
+  max-width: min(780px, var(--available-height) * 1.3);
+  border-radius: 6%/8%;
+  padding: 2%;
+}
+:where(.orbit-zone) [data-device="tablet"] video {
+  aspect-ratio: 4/3;
+  border-radius: 4%/5%;
+}
+:where(.orbit-zone) [data-device="phone"] .frame {
+  width: min(256px, 100%, var(--available-height) * 0.46 + 8px);
+  padding: 8px;
+  border-radius: 15%/7%;
+}
+:where(.orbit-zone) [data-device="phone"] video {
+  aspect-ratio: 390/844;
+  border-radius: 12%/6%;
+}
+:where(.orbit-zone) .aside {
+  max-width: 216px;
+  align-self: start;
+  margin-top: 24%;
+  translate: 0 calc(var(--shift) * -38px);
+}
+:where(.orbit-zone) .aside.last {
+  align-self: end;
+  margin: 0 0 24%;
+}
+:where(.orbit-zone) .aside > span,
+:where(.orbit-zone) .aside > svg {
+  color: var(--highlight);
+}
+:where(.orbit-zone) .aside h3 {
+  font-size: clamp(17px, 1.4vw, 22px);
+}
+:where(.orbit-zone) .aside h3 {
+  margin: 16px 0 6px;
+}
+:where(.orbit-zone) .aside p {
+  font-size: 16px;
+}
+:where(.orbit-zone) .transport {
+  gap: 2px;
+}
+:where(.orbit-zone) .transport small {
+  padding-left: 12px;
+  color: var(--secondary-text);
+  font-size: 14px;
+}
+:where(.orbit-zone) .gravity .tracks {
+  scale: calc(0.38 + var(--seen) * 0.62);
+}
+:where(.orbit-zone) .gravity .aside {
+  align-self: center;
+  margin: 0;
+}

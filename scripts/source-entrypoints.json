@@ -1,0 +1,27 @@
+{
+  "framework": ["src/instrumentation.ts", "src/proxy.ts"],
+  "review": [
+    "scripts/review/design/preview.tsx",
+    "scripts/review/design/preview.css",
+    "scripts/review/journal/preview-entry.tsx",
+    "scripts/review/journal/preview-offline.tsx",
+    "tools/orbit-auth/build.mjs",
+    "tools/orbit-auth/review.css",
+    "tools/orbit-auth/review.tsx",
+    "tools/orbit-auth/sample-forms.tsx",
+    "tools/orbit-landing/build.mjs",
+    "tools/orbit-landing/bundle.mjs",
+    "tools/orbit-landing/capture.tsx",
+    "tools/orbit-landing/encoder.mjs",
+    "tools/orbit-landing/motion.mjs",
+    "tools/orbit-landing/record.mjs",
+    "tools/orbit-landing/renderer.ts",
+    "tools/orbit-landing/review.tsx",
+    "tools/orbit-landing/shader.d.ts",
+    "tools/orbit-landing/sections.tsx",
+    "tools/orbit-landing/story.ts",
+    "tools/orbit-landing/verify-gravity.mjs",
+    "tools/orbit-landing/verify.mjs"
+  ],
+  "tests": ["tests/setup/server-only.ts", "tests/setup/vitest.ts"]
+}

@@ -1,0 +1,10 @@
+html,
+body {
+  margin: 0;
+  min-width: 0;
+  background: var(--background);
+}
+
+mark.text-highlight {
+  white-space: normal;
+}

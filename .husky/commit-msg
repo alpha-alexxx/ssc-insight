@@ -1,0 +1,2 @@
+# Conventional Commits are the repo standard (see docs/engineering-playbook.md §8).
+npx --no -- commitlint --edit "$1"
