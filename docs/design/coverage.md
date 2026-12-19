@@ -464,3 +464,29 @@ template insertion and a prompt answer, verified Undo and editor focus, and
 found no WCAG A/AA violations in the check-in sheet through axe. This proves the
 local route, save queue and browser behavior. Hosted authentication, a deployed
 encryption key ring and production data remain outside this check.
+
+## Rounded workspace around the floating sidebar — 19 December 2026
+
+The user approved the two-surface workspace, then clarified that the rounded
+frame belongs to the desktop shell only. `AppFrame` gives ordinary desktop
+routes one framed surface from `lg` upward. Phones and tablets retain the
+full-width header, unrounded document flow and native page scrolling. Journal
+and Storage keep their existing dedicated canvas presentation.
+
+Chromium checked 320, 375, 390, 639, 640, 768, 1023, 1024, 1280 and 1440px.
+At and below 1023px the header and workspace filled the available width, with
+no frame border, radius or inset, and the window owned vertical scrolling. At
+1024px upward the workspace kept a 12px outside inset, the header above the
+scrolling main region, and exactly one 12px gap to either desktop sidebar
+width. All six palettes in light and dark, flat, subtle and expressive
+appearance modes retained a distinct canvas, panel surface, border and 12px
+radius with no workspace shadow on the desktop frame.
+
+The exercise covered pointer scrolling, collapse and expansion, route changes,
+back and forward restoration, reload restoration, responsive breakpoint
+changes, fragment targets, programmatic focus targets, reduced motion and a
+portalled command palette while the workspace was scrolled. The synthetic
+Journal journey also passed at 320, 390, 768, 1280 and 1440px, including its
+full-canvas focus mode. The local shell run used development identity with an
+intentionally unavailable database URL, so it did not read or write study
+data. Hosted authentication and production data were outside this review.

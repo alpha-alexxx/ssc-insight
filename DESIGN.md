@@ -354,6 +354,13 @@ Check shared controls in the app with keyboard input, phone widths, and light an
   glyph is outside the text flow and never appears in copied or assistive text.
 - Overlapping layers fade through an isolated parent group. Dialogs, sheets
   and route snapshots use `fade-group`; children keep their own opacity.
+- The desktop workspace and sidebar are separate surfaces on the tonal
+  canvas. They use `--radius-panel`; the workspace has a quiet `--border`
+  outline, a card surface and no added shadow. Its header shares the top
+  corners and supplies the one bottom rule. The 12px inset belongs to that
+  desktop shell. Below `lg`, both the header and workspace remain full-width,
+  without rounding or an outside inset, and the document keeps natural
+  scrolling.
 - Phone shells use `100svh` with safe-area insets. Ordinary pages keep a
   minimum height; immersive pages and overlays use bounded `svh` heights.
 

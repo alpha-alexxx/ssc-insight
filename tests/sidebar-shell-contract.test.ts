@@ -33,6 +33,7 @@ function code(text: string) {
 }
 
 const shell = code(source("src/features/workspace/client/app-shell.tsx"));
+const workspaceScroll = code(source("src/features/workspace/client/use-workspace-scroll.ts"));
 const sidebar = code(source("src/features/workspace/client/workspace-sidebar.tsx"));
 const navigation = code(source("src/features/workspace-shell/navigation.ts"));
 const chrome = code(source("src/app/(workspace)/_shell/workspace-chrome.tsx"));
@@ -419,8 +420,58 @@ test("the phone nav sheet mirrors the floating rounded desktop panel", () => {
   );
   assert.match(
     sidebar,
-    /rounded-\[var\(--radius-2xl\)\] border border-primary\/15 bg-sidebar[\s\S]{0,120}shadow-\[var\(--elev-pop\)\]/,
+    /rounded-\[var\(--radius-panel\)\] border border-primary\/15 bg-sidebar[\s\S]{0,120}shadow-\[var\(--elev-pop\)\]/,
     "the shared body owns the floating panel surface",
+  );
+});
+
+test("ordinary routes share one framed workspace and one active scroller", () => {
+  assert.match(
+    shell,
+    /const frameVisible = !immersive && !focused/,
+    "Journal and Storage retain their dedicated unframed canvases",
+  );
+  assert.match(
+    shell,
+    /contents lg:flex[\s\S]*lg:rounded-\[var\(--radius-panel\)\] lg:border lg:border-border lg:bg-card/,
+    "only the desktop workspace becomes a bordered surface",
+  );
+  assert.match(
+    shell,
+    /data-workspace-scroll=\{frameVisible \? "responsive" : undefined\}/,
+    "ordinary framed routes identify the responsive workspace scroller",
+  );
+  assert.match(
+    shell,
+    /lg:min-h-0 lg:overflow-x-clip lg:overflow-y-auto lg:overscroll-y-contain/,
+    "the desktop scrolls the content area below the fixed header",
+  );
+
+  const header = shell.slice(shell.indexOf("export function AppHeader("));
+  assert.match(
+    header,
+    /sticky inset-x-0 top-0[\s\S]*border-b border-border bg-background[\s\S]*framed[\s\S]*lg:static[\s\S]*lg:bg-card/,
+    "compact layouts keep the full-width header while desktop integrates it into the frame",
+  );
+  assert.match(
+    workspaceScroll,
+    /`\$\{Date\.now\(\)\.toString\(36\)\}-\$\{Math\.random\(\)\.toString\(36\)\.slice\(2\)\}`/,
+    "history entries receive a tab-local key when the Navigation API is unavailable",
+  );
+  assert.match(
+    workspaceScroll,
+    /window\.addEventListener\("popstate", onPopState\)/,
+    "history traversal restores the active workspace scroller",
+  );
+  assert.match(
+    workspaceScroll,
+    /const WORKSPACE_FRAME_QUERY = "\(min-width: 64rem\)"/,
+    "the same desktop breakpoint selects the workspace as the active scroller",
+  );
+  assert.match(
+    workspaceScroll,
+    /window\.sessionStorage\.setItem\(STORAGE_KEY/,
+    "reload keeps scroll positions with their history entries",
   );
 });
 

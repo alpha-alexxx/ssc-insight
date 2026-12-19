@@ -1,5 +1,12 @@
 # TODO
 
+## Rounded workspace around the floating sidebar
+
+- [x] Give ordinary workspace routes a shared framed surface with an integrated header.
+- [x] Keep desktop and tablet scrolling inside the workspace while phones retain document scrolling.
+- [x] Preserve route, history, focus, and overlay behavior with the framed scroll area.
+- [x] Verify responsive geometry, themes, appearance modes, motion, and keyboard behavior.
+
 ## Sidebar navigation alignment
 
 - [x] Give collapsed navigation controls a fixed rail cell and expanded rows shared icon and label tracks.

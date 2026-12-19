@@ -970,7 +970,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
     <>
       <div
         data-sidebar-body={variant}
-        className="flex h-full min-h-0 flex-col overflow-hidden rounded-[var(--radius-2xl)] border border-primary/15 bg-sidebar text-sidebar-foreground shadow-[var(--elev-pop)] select-none"
+        className="flex h-full min-h-0 flex-col overflow-hidden rounded-[var(--radius-panel)] border border-primary/15 bg-sidebar text-sidebar-foreground shadow-[var(--elev-pop)] select-none"
       >
         <div
           className={cn(

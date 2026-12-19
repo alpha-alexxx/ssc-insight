@@ -68,7 +68,10 @@ test("public metadata includes a 1200x630 preview image and private routes stay 
 
 test("mobile shells use svh and shared overlays fade as isolated groups", () => {
   assert.match(read("src/features/workspace/client/app-shell.tsx"), /min-h-svh/);
-  assert.match(read("src/features/workspace/client/app-shell.tsx"), /h-svh overflow-hidden/);
+  assert.match(
+    read("src/features/workspace/client/app-shell.tsx"),
+    /lg:fixed lg:inset-0 lg:h-svh lg:overflow-clip/,
+  );
   assert.doesNotMatch(read("src/features/workspace/client/app-shell.tsx"), /\bdvh\b/);
   assert.match(read("src/components/ui/page-transition.tsx"), /ViewTransition/);
   assert.match(read("src/app/(workspace)/template.tsx"), /<PageTransition>/);

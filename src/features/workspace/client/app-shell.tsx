@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { guardedPush } from "@/platform/navigation-guard";
 import { useRouter } from "next/navigation";
@@ -22,6 +22,7 @@ import {
   StorageSlots,
   WorkspacePresentationContext,
 } from "@/features/workspace/client/workspace-presentation";
+import { useWorkspaceScroll } from "@/features/workspace/client/use-workspace-scroll";
 
 export {
   PATH_VIEW,
@@ -99,6 +100,12 @@ export function AppFrame({
     data: summaryQuery.data ?? null,
   };
   const focused = immersive && focusOwner === view;
+  const frameVisible = !immersive && !focused;
+  const sidebarOffset = expanded
+    ? "lg:pl-[calc(var(--sidebar-width-expanded)+var(--sidebar-inset)+var(--sidebar-gap))]"
+    : "lg:pl-[calc(var(--sidebar-width-collapsed)+var(--sidebar-inset)+var(--sidebar-gap))]";
+  const workspaceScroll = useRef<HTMLElement>(null);
+  useWorkspaceScroll(workspaceScroll, frameVisible);
   const setFocused = useCallback((next: boolean) => setFocusOwner(next ? view : null), [view]);
   const presentation = useMemo(
     () => ({ immersive, focused, setFocused }),
@@ -144,7 +151,13 @@ export function AppFrame({
     // the URL bar is shown (the /ask composer floated above it). vh and svh
     // are identical on desktop, so nothing else moves.
     <WorkspacePresentationContext value={presentation}>
-      <div className={cn("min-h-svh tonal-page", immersive && "h-svh overflow-hidden")}>
+      <div
+        className={cn(
+          "min-h-svh tonal-page",
+          frameVisible && "lg:fixed lg:inset-0 lg:h-svh lg:overflow-clip",
+          immersive && "h-svh overflow-hidden",
+        )}
+      >
         {/* Desktop sidebar */}
         <aside
           className={cn(
@@ -206,34 +219,46 @@ export function AppFrame({
         <div
           className={cn(
             "flex min-h-svh flex-col transition-[padding] duration-200 motion-reduce:transition-none",
-            !focused &&
-              (expanded
-                ? "lg:pl-[calc(var(--sidebar-width-expanded)+var(--sidebar-inset)+var(--sidebar-gap))]"
-                : "lg:pl-[calc(var(--sidebar-width-collapsed)+var(--sidebar-inset)+var(--sidebar-gap))]"),
-            immersive && "h-svh min-h-0",
+            frameVisible
+              ? cn("lg:h-full lg:min-h-0 lg:p-3", sidebarOffset)
+              : focused
+                ? "h-svh min-h-0"
+                : cn("h-svh min-h-0", sidebarOffset),
+            immersive && "min-h-0",
           )}
         >
-          <AppHeader
-            className={focused ? "hidden" : undefined}
-            crumbs={crumbs}
-            onOpenSearch={onOpenSearch}
-            onOpenMobileNav={() => setMobileOpen(true)}
-            searchSlot={searchSlot}
-          />
-          <main
-            id="main-content"
-            tabIndex={-1}
+          <div
             className={cn(
-              "w-full flex-1 focus:outline-none",
-              immersive
-                ? "flex min-h-0 min-w-0 flex-col overflow-hidden"
-                : "mx-auto max-w-[1560px] px-3 py-4 sm:px-5 md:py-5",
+              frameVisible
+                ? "contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col lg:overflow-clip lg:rounded-[var(--radius-panel)] lg:border lg:border-border lg:bg-card"
+                : "contents",
             )}
           >
-            <StorageSlots value={{ links, close: () => setMobileOpen(false) }}>
-              <JournalNavigationContext value={setJournal}>{children}</JournalNavigationContext>
-            </StorageSlots>
-          </main>
+            <AppHeader
+              className={focused ? "hidden" : undefined}
+              framed={frameVisible}
+              crumbs={crumbs}
+              onOpenSearch={onOpenSearch}
+              onOpenMobileNav={() => setMobileOpen(true)}
+              searchSlot={searchSlot}
+            />
+            <main
+              ref={workspaceScroll}
+              id="main-content"
+              tabIndex={-1}
+              data-workspace-scroll={frameVisible ? "responsive" : undefined}
+              className={cn(
+                "w-full flex-1 focus:outline-none",
+                immersive
+                  ? "flex min-h-0 min-w-0 flex-col overflow-hidden"
+                  : "mx-auto max-w-[1560px] px-3 py-4 sm:px-5 md:py-5 lg:min-h-0 lg:overflow-x-clip lg:overflow-y-auto lg:overscroll-y-contain",
+              )}
+            >
+              <StorageSlots value={{ links, close: () => setMobileOpen(false) }}>
+                <JournalNavigationContext value={setJournal}>{children}</JournalNavigationContext>
+              </StorageSlots>
+            </main>
+          </div>
         </div>
       </div>
     </WorkspacePresentationContext>
@@ -241,20 +266,21 @@ export function AppFrame({
 }
 
 /**
- * Top-of-app navigation bar. Full-bleed: pinned to the top, left, and right
- * of the viewport. Only the bottom edge carries a hairline — the other three
- * edges are the viewport itself. It also owns the where-you-are trail: the
- * trail sits in the header row, after the nav trigger, so there is no second
- * band between the chrome and `<main>`.
+ * The workspace header is the top band of the framed surface. On phones it
+ * keeps its rounded top while sticking below the compact page inset. Tablet
+ * and desktop space sits above the scrolling `<main>`, so the band stays put
+ * without becoming a second surface.
  */
 export function AppHeader({
   className,
+  framed = true,
   crumbs,
   onOpenSearch,
   onOpenMobileNav,
   searchSlot,
 }: {
   className?: string;
+  framed?: boolean;
   /** The workspace trail — root link then the page (`aria-current`). */
   crumbs: Crumb[];
   onOpenSearch: () => void;
@@ -265,6 +291,7 @@ export function AppHeader({
     <header
       className={cn(
         "sticky inset-x-0 top-0 z-20 flex h-[var(--app-header-h)] w-full shrink-0 items-center gap-1 border-b border-border bg-background/95 px-2 backdrop-blur-sm sm:gap-2 sm:px-4",
+        framed ? "lg:static lg:border-y lg:border-border lg:bg-card/95 lg:px-0" : undefined,
         className,
       )}
     >

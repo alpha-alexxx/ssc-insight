@@ -189,8 +189,29 @@ Date-bearing sidebar links resolve at render time so today's IST date does not f
 
 ## Workspace shell and Settings
 
-`app-shell.tsx` owns the frame; `workspace-sidebar.tsx` composes the existing panel.
-Keep the custom composition rather than reintroduce the reverted registry Sidebar without a product decision.
+`app-shell.tsx` owns the frame; `workspace-sidebar.tsx` composes the existing
+sidebar. At the desktop breakpoint, ordinary routes render the sidebar and
+workspace as two surfaces on the tonal canvas. Both use `--radius-panel`; the
+workspace has one quiet border and no shadow, and its header is the enclosed
+surface's top band. Keep the custom composition rather than reintroduce the
+reverted registry Sidebar without a product decision.
+
+The shell has two scrolling modes. Below `lg`, the workspace and header remain
+full-width and the document keeps its natural scrolling. The rounded inset
+belongs to the desktop shell with its floating rail. From `lg`, the fixed shell
+leaves 12px around the workspace and the content `<main>` below the
+non-scrolling header owns vertical scrolling. Rail expansion changes the
+available workspace width without changing the 12px gap. Use `overflow-clip`
+on non-scrolling shell ancestors so fragment navigation or focus cannot
+scroll the header out of place.
+
+`use-workspace-scroll.ts` keys history entries and restores the active source:
+`<main>` from `lg` upward and the window below it. It owns scroll-to-top after
+route commits, resume after reload, breakpoint changes, and history
+restoration for both sources.
+Explicit focus and immersive views leave the frame and restore the full canvas.
+They do not mount this ordinary-route scroll controller.
+
 The desktop panel folds between 15rem and a 3.5rem icon rail.
 `sidebar_state` stores whether it is open; the server layout uses it for the first paint.
 Legacy collapsed/width cookie forms still parse; a toggle rewrites the current boolean form.
