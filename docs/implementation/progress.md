@@ -21,37 +21,37 @@ related: [task-tracker.md]
 
 ## Phase Overview
 
-| Phase | Name | Status | Report |
-|---|---|---|---|
-| 1 | Project Establishment & Architecture Audit | ✅ Complete — awaiting approval | [phase-01](phase-reports/phase-01-project-establishment.md) |
-| 2 | Core Engineering Foundation | Not started (requires approval) | — |
-| 3–14 | See [roadmap](../architecture/implementation-roadmap.md) | Not started | — |
+| Phase | Name                                                     | Status                          | Report                                                      |
+| ----- | -------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------- |
+| 1     | Project Establishment & Architecture Audit               | ✅ Complete — awaiting approval | [phase-01](phase-reports/phase-01-project-establishment.md) |
+| 2     | Core Engineering Foundation                              | Not started (requires approval) | —                                                           |
+| 3–14  | See [roadmap](../architecture/implementation-roadmap.md) | Not started                     | —                                                           |
 
 ## Current Phase Tasks
 
-| Task | Title | Status | Branch | Commit |
-|---|---|---|---|---|
-| 1a | Repository initialization and skill assessment | Completed | chore/project-establishment | (see tracker) |
-| 1b | Complete codebase and feature audit | Completed | chore/project-establishment | (see tracker) |
-| 1c | Baseline development and production verification | Completed | chore/project-establishment | (see tracker) |
-| 1d | Technical debt and dependency assessment | Completed | chore/project-establishment | (see tracker) |
-| 1e | Target application architecture | Completed | chore/project-establishment | (see tracker) |
-| 1f | Design-system architecture and visual audit | Completed | chore/project-establishment | (see tracker) |
-| 1g | Development infrastructure planning | Completed | chore/project-establishment | (see tracker) |
-| 1h | Final roadmap, risk assessment and closeout | Completed | chore/project-establishment | (see tracker) |
+| Task | Title                                            | Status    | Branch                      | Commit        |
+| ---- | ------------------------------------------------ | --------- | --------------------------- | ------------- |
+| 1a   | Repository initialization and skill assessment   | Completed | chore/project-establishment | (see tracker) |
+| 1b   | Complete codebase and feature audit              | Completed | chore/project-establishment | (see tracker) |
+| 1c   | Baseline development and production verification | Completed | chore/project-establishment | (see tracker) |
+| 1d   | Technical debt and dependency assessment         | Completed | chore/project-establishment | (see tracker) |
+| 1e   | Target application architecture                  | Completed | chore/project-establishment | (see tracker) |
+| 1f   | Design-system architecture and visual audit      | Completed | chore/project-establishment | (see tracker) |
+| 1g   | Development infrastructure planning              | Completed | chore/project-establishment | (see tracker) |
+| 1h   | Final roadmap, risk assessment and closeout      | Completed | chore/project-establishment | (see tracker) |
 
 ## Latest Verification
 
-| Check | Command | Result | Date | Revision |
-|---|---|---|---|---|
-| Install | `npm ci` | Passed | 2026-12-20 | 2032079 |
-| Types | `npm run typecheck` | Passed | 2026-12-20 | 2032079 |
-| Lint | `npm run lint` | Passed | 2026-12-20 | 2032079 |
-| Fast tests | `npm test` | 1,107 tests passed | 2026-12-20 | 2032079 |
-| Build | `npm run build` | Passed (99 routes) | 2026-12-20 | 2032079 |
-| Dev probes | `npm run dev` + curl | 200s on /sign-in, /dashboard, /api/health | 2026-12-20 | 2032079 |
-| Integration tests | `npm run test:integration` | Blocked — no PostgreSQL service | 2026-12-20 | 2032079 |
-| Browser tests | `npm run test:browser` | Blocked — no DB service/Chromium | 2026-12-20 | 2032079 |
+| Check             | Command                    | Result                                    | Date       | Revision |
+| ----------------- | -------------------------- | ----------------------------------------- | ---------- | -------- |
+| Install           | `npm ci`                   | Passed                                    | 2026-12-20 | 2032079  |
+| Types             | `npm run typecheck`        | Passed                                    | 2026-12-20 | 2032079  |
+| Lint              | `npm run lint`             | Passed                                    | 2026-12-20 | 2032079  |
+| Fast tests        | `npm test`                 | 1,107 tests passed                        | 2026-12-20 | 2032079  |
+| Build             | `npm run build`            | Passed (99 routes)                        | 2026-12-20 | 2032079  |
+| Dev probes        | `npm run dev` + curl       | 200s on /sign-in, /dashboard, /api/health | 2026-12-20 | 2032079  |
+| Integration tests | `npm run test:integration` | Blocked — no PostgreSQL service           | 2026-12-20 | 2032079  |
+| Browser tests     | `npm run test:browser`     | Blocked — no DB service/Chromium          | 2026-12-20 | 2032079  |
 
 ## Active Branches
 
@@ -70,7 +70,7 @@ See [technical-debt register](../architecture/technical-debt.md) (TD-001…TD-01
 ## Pending Decisions
 
 - Phase 2 approval (user).
-- ADR-R006 (density + rem migration specifics) finalized at Phase 3 kickoff.
+- ADR-6 (density + rem migration specifics) finalized at Phase 3 kickoff.
 
 ## Next Steps
 

@@ -38,17 +38,17 @@ network for skill sources (verified). No other preconditions.
 
 ## 4. Skills Applied
 
-| Skill | Status | Contribution |
-|---|---|---|
-| using-superpowers | Available (vendored, reused) | Phase discipline: plan → verify → report |
-| impeccable | Available (vendored, reused) | Critique lens for design-system audit (Task 1f) |
-| design-taste-frontend | Available (vendored, reused) | Anti-slop framing for visual audit; workspace-density priority respected |
-| better-auth-best-practices | Installed (project) | Auth architecture assessment — guidance mapped to managed Neon Auth surface; limitations recorded |
-| improve-codebase-architecture | Installed (project) | Debt assessment structure (Task 1d) |
-| codebase-design | Installed (project) | Module-boundary evaluation (Task 1b/1e) |
-| vercel-react-best-practices | Installed (project) | React 19/Next 16 compatibility review |
-| emil-design-eng | Installed (project) | Motion-responsibility review (Task 1f) |
-| Vercel React Kit / shadcn Tokens UI / Rust Axum Kit (surge.sh) | Unverified — not installed | Provenance unverifiable; recorded in skills registry |
+| Skill                                                          | Status                       | Contribution                                                                                      |
+| -------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| using-superpowers                                              | Available (vendored, reused) | Phase discipline: plan → verify → report                                                          |
+| impeccable                                                     | Available (vendored, reused) | Critique lens for design-system audit (Task 1f)                                                   |
+| design-taste-frontend                                          | Available (vendored, reused) | Anti-slop framing for visual audit; workspace-density priority respected                          |
+| better-auth-best-practices                                     | Installed (project)          | Auth architecture assessment — guidance mapped to managed Neon Auth surface; limitations recorded |
+| improve-codebase-architecture                                  | Installed (project)          | Debt assessment structure (Task 1d)                                                               |
+| codebase-design                                                | Installed (project)          | Module-boundary evaluation (Task 1b/1e)                                                           |
+| vercel-react-best-practices                                    | Installed (project)          | React 19/Next 16 compatibility review                                                             |
+| emil-design-eng                                                | Installed (project)          | Motion-responsibility review (Task 1f)                                                            |
+| Vercel React Kit / shadcn Tokens UI / Rust Axum Kit (surge.sh) | Unverified — not installed   | Provenance unverifiable; recorded in skills registry                                              |
 
 ## 5. Branches and Integration
 
@@ -59,23 +59,23 @@ network for skill sources (verified). No other preconditions.
 
 ## 6. Task Results
 
-| Task | Outcome | Notes |
-|---|---|---|
-| 1a Repository init + skills | Completed | 5 skills installed project-scoped; 4 reused from repo; 3 surge sources honestly unverified |
-| 1b Codebase/feature audit | Completed | 3 parallel read-only audits; every claim evidence-cited |
-| 1c Baseline verification | Completed | All runnable checks green; DB-dependent suites honestly blocked |
-| 1d Debt + dependency assessment | Completed | TD-001…TD-015; full dependency classification |
-| 1e Target architecture | Completed | ADR-R001…R005; compatibility matrix |
-| 1f Design-system audit | Completed | px inventory + conversion strategy + token deltas |
-| 1g Infrastructure planning | Completed | 4 planning drafts, all cross-referenced to verified facts |
-| 1h Roadmap + closeout | Completed | 14-phase reconciled roadmap; risk register R-01…R-08 |
+| Task                            | Outcome   | Notes                                                                                      |
+| ------------------------------- | --------- | ------------------------------------------------------------------------------------------ |
+| 1a Repository init + skills     | Completed | 5 skills installed project-scoped; 4 reused from repo; 3 surge sources honestly unverified |
+| 1b Codebase/feature audit       | Completed | 3 parallel read-only audits; every claim evidence-cited                                    |
+| 1c Baseline verification        | Completed | All runnable checks green; DB-dependent suites honestly blocked                            |
+| 1d Debt + dependency assessment | Completed | TD-001…TD-015; full dependency classification                                              |
+| 1e Target architecture          | Completed | ADR-1…R005; compatibility matrix                                                           |
+| 1f Design-system audit          | Completed | px inventory + conversion strategy + token deltas                                          |
+| 1g Infrastructure planning      | Completed | 4 planning drafts, all cross-referenced to verified facts                                  |
+| 1h Roadmap + closeout           | Completed | 14-phase reconciled roadmap; risk register R-01…R-08                                       |
 
 ## 7. Architecture Outcomes
 
 Decisions: no separate backend/Rust (R001); keep PostgreSQL/Prisma/Neon
 (R002); keep Neon Auth, no local better-auth (R003); keep house component
 kit, Base UI selective (R004); GSAP deferred (R005). Density axis +
-px migration proposed as ADR-R006 at Phase 3.
+px migration proposed as ADR-6 at Phase 3.
 
 ## 8. Implementation Summary
 
@@ -85,16 +85,16 @@ No application source modified. Changes: 18 documentation files under
 
 ## 9. Verification Evidence
 
-| Check | Command | Result | Notes |
-|---|---|---|---|
-| Install | `npm ci` | Passed (exit 0) | Lockfile-respecting; prisma client generated |
-| Types | `npm run typecheck` | Passed (exit 0) | tsc --noEmit, zero errors |
-| Lint | `npm run lint` | Passed (exit 0) | eslint . |
-| Unit/domain | `npm test` | Passed — 1,087 node:test + 20 Vitest | node summary `ℹ tests 1087 / pass 1087 / fail 0` + Vitest `Test Files 5 passed, Tests 20 passed` |
-| Production build | `npm run build` | Passed (exit 0) | Turbopack; 99 routes; 59 static pages; BUILD_ID `jFL3_Svp83NkZ5wHt4cet`; env warnings informational |
-| Dev server | `npm run dev` (port 3457, DEV_AUTH_BYPASS) | Passed | Ready 267ms; `/sign-in` 200, `/dashboard` 200, `/api/health` 200, `/` 307→(authed dashboard redirect) |
-| Integration | `npm run test:integration` | **Blocked** | Requires disposable PostgreSQL (`TEST_DATABASE_URL`); no DB service in sandbox |
-| Browser | `npm run test:browser` | **Blocked** | Requires TEST_DATABASE_URL or provisioned base URL + Chromium; unavailable |
+| Check            | Command                                    | Result                               | Notes                                                                                                 |
+| ---------------- | ------------------------------------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Install          | `npm ci`                                   | Passed (exit 0)                      | Lockfile-respecting; prisma client generated                                                          |
+| Types            | `npm run typecheck`                        | Passed (exit 0)                      | tsc --noEmit, zero errors                                                                             |
+| Lint             | `npm run lint`                             | Passed (exit 0)                      | eslint .                                                                                              |
+| Unit/domain      | `npm test`                                 | Passed — 1,087 node:test + 20 Vitest | node summary `ℹ tests 1087 / pass 1087 / fail 0` + Vitest `Test Files 5 passed, Tests 20 passed`      |
+| Production build | `npm run build`                            | Passed (exit 0)                      | Turbopack; 99 routes; 59 static pages; BUILD_ID `jFL3_Svp83NkZ5wHt4cet`; env warnings informational   |
+| Dev server       | `npm run dev` (port 3457, DEV_AUTH_BYPASS) | Passed                               | Ready 267ms; `/sign-in` 200, `/dashboard` 200, `/api/health` 200, `/` 307→(authed dashboard redirect) |
+| Integration      | `npm run test:integration`                 | **Blocked**                          | Requires disposable PostgreSQL (`TEST_DATABASE_URL`); no DB service in sandbox                        |
+| Browser          | `npm run test:browser`                     | **Blocked**                          | Requires TEST_DATABASE_URL or provisioned base URL + Chromium; unavailable                            |
 
 ## 10. Responsive Review
 
@@ -119,10 +119,10 @@ Not applicable (no code changed). Baseline build metrics recorded (§9).
 
 ## 14. Dependency Changes
 
-| Package | Version | Reason | ADR |
-|---|---|---|---|
-| (app deps) | — | **None changed** | — |
-| Skills: better-auth-best-practices, codebase-design, improve-codebase-architecture, vercel-react-best-practices, emil-design-eng | project-scoped `.agents/skills/` | Engineering guidance per programme §2 | — |
+| Package                                                                                                                          | Version                          | Reason                                | ADR |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------- | --- |
+| (app deps)                                                                                                                       | —                                | **None changed**                      | —   |
+| Skills: better-auth-best-practices, codebase-design, improve-codebase-architecture, vercel-react-best-practices, emil-design-eng | project-scoped `.agents/skills/` | Engineering guidance per programme §2 | —   |
 
 ## 15. Documentation Changes
 
@@ -130,7 +130,7 @@ Created: `docs/README.md`, `development/git-workflow.md`,
 `development/skills-registry.md`, `architecture/codebase-audit.md`,
 `architecture/feature-parity.md`, `architecture/technical-debt.md`,
 `architecture/target-architecture.md`, `architecture/implementation-roadmap.md`,
-`architecture/decisions/{README, ADR-R001…R005}`,
+`architecture/decisions/{README, ADR-1…R005}`,
 `design-system/{css-audit, design-tokens, design-guidelines}.md`,
 `planning/{coding-standards, testing-strategy, environment-setup, dependency-policy}.md`,
 `implementation/{progress, task-tracker}.md`, this report.

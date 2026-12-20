@@ -81,7 +81,7 @@
   --progress: clamp(0, (var(--ink) - var(--from)) / var(--duration), 1);
 }
 :where(.orbit-zone) .beam .lit {
-  fill: currentColor;
+  fill: currentcolor;
   opacity: calc(0.48 * var(--progress));
 }
 :where(.orbit-zone) .trace {
@@ -91,7 +91,7 @@
 :where(.orbit-zone) .trail,
 :where(.orbit-zone) .tip {
   opacity: clamp(0, min(var(--progress), 1 - var(--progress)) * 12, 1);
-  filter: drop-shadow(0 0 4px currentColor);
+  filter: drop-shadow(0 0 4px currentcolor);
 }
 :where(.orbit-zone) .trail {
   stroke-dasharray: 0.09 1.02;
@@ -107,6 +107,7 @@
 :where(.orbit-zone) .paper-slip {
   translate: 0 calc(19px * clamp(0, (var(--ink) - 0.58) * 2.4, 1));
 }
+
 @media (max-width: 940px) {
   :where(.orbit-zone) .gravity .bento {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -118,6 +119,7 @@
     grid-column: 1/-1;
   }
 }
+
 @media (max-width: 639px) {
   :where(.orbit-zone) .gravity .bento {
     grid-template-columns: minmax(0, 1fr);

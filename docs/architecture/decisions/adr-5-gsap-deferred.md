@@ -1,4 +1,4 @@
-# ADR-R005: GSAP deferred — CSS + Motion cover current needs
+# ADR-5: GSAP deferred — CSS + Motion cover current needs
 
 - Status: Accepted
 - Date: 2026-12-20
@@ -25,10 +25,10 @@ Decide whether to introduce GSAP in the rewrite.
 
 ## Alternatives Considered
 
-| Option | Advantages | Disadvantages | Decision |
-|---|---|---|---|
-| Defer GSAP (CSS + Motion only) | Zero bundle cost; current animations verified; reduced-motion coverage exists | Complex SVG timelines would need Motion workarounds | ✅ Chosen |
-| Add GSAP now | Timeline power for future hero/SVG work | ~70KB+ for no current use; competing animation systems risk (§11.1 forbids animating same property with two libraries) | Rejected |
+| Option                         | Advantages                                                                    | Disadvantages                                                                                                          | Decision  |
+| ------------------------------ | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | --------- |
+| Defer GSAP (CSS + Motion only) | Zero bundle cost; current animations verified; reduced-motion coverage exists | Complex SVG timelines would need Motion workarounds                                                                    | ✅ Chosen |
+| Add GSAP now                   | Timeline power for future hero/SVG work                                       | ~70KB+ for no current use; competing animation systems risk (§11.1 forbids animating same property with two libraries) | Rejected  |
 
 ## Decision
 

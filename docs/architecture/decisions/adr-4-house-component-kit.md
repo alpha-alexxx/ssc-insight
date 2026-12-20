@@ -1,4 +1,4 @@
-# ADR-R004: Keep the house component kit; Base UI only for new primitives
+# ADR-4: Keep the house component kit; Base UI only for new primitives
 
 - Status: Accepted
 - Date: 2026-12-20
@@ -28,11 +28,11 @@ component responsibility.
 
 ## Alternatives Considered
 
-| Option | Advantages | Disadvantages | Decision |
-|---|---|---|---|
-| Keep house kit; adopt Base UI selectively for *new* primitives where the kit lacks behavior | Zero regression risk; preserves craft investment; Base UI available for genuinely missing behaviors | Two foundations coexist (bounded by rule below) | ✅ Chosen |
-| Rebuild all 87 components on Base UI | Single primitive foundation | Massive churn, weeks of re-verification, no user-visible gain; high regression risk | Rejected |
-| Keep kit; forbid Base UI entirely | Simplest rule | Loses escape hatch for complex primitives (combobox virtualization, tree views) | Rejected |
+| Option                                                                                      | Advantages                                                                                          | Disadvantages                                                                       | Decision  |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------- |
+| Keep house kit; adopt Base UI selectively for _new_ primitives where the kit lacks behavior | Zero regression risk; preserves craft investment; Base UI available for genuinely missing behaviors | Two foundations coexist (bounded by rule below)                                     | ✅ Chosen |
+| Rebuild all 87 components on Base UI                                                        | Single primitive foundation                                                                         | Massive churn, weeks of re-verification, no user-visible gain; high regression risk | Rejected  |
+| Keep kit; forbid Base UI entirely                                                           | Simplest rule                                                                                       | Loses escape hatch for complex primitives (combobox virtualization, tree views)     | Rejected  |
 
 ## Decision
 

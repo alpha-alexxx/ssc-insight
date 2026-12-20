@@ -1,4 +1,4 @@
-# ADR-R002: Keep PostgreSQL via Prisma + Neon
+# ADR-2: Keep PostgreSQL via Prisma + Neon
 
 - Status: Accepted
 - Date: 2026-12-20
@@ -27,11 +27,11 @@ Confirm or replace the database engine and query layer for the rewrite.
 
 ## Alternatives Considered
 
-| Option | Advantages | Disadvantages | Decision |
-|---|---|---|---|
-| Keep PostgreSQL + Prisma + Neon | Zero data migration; 28 migrations authoritative; trigram search (PG-specific) already used; integration test exists | Prisma 7 driver-adapter surface still maturing | ✅ Chosen |
-| Migrate to Drizzle | Lighter SQL-first ORM | Full rewrite of 25 models + repositories for no functional gain | Rejected |
-| Migrate engine (e.g. MySQL/SQLite) | — | Loses trigram search, schema namespacing, Neon branching; massive data migration risk | Rejected |
+| Option                             | Advantages                                                                                                           | Disadvantages                                                                         | Decision  |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------- |
+| Keep PostgreSQL + Prisma + Neon    | Zero data migration; 28 migrations authoritative; trigram search (PG-specific) already used; integration test exists | Prisma 7 driver-adapter surface still maturing                                        | ✅ Chosen |
+| Migrate to Drizzle                 | Lighter SQL-first ORM                                                                                                | Full rewrite of 25 models + repositories for no functional gain                       | Rejected  |
+| Migrate engine (e.g. MySQL/SQLite) | —                                                                                                                    | Loses trigram search, schema namespacing, Neon branching; massive data migration risk | Rejected  |
 
 ## Decision
 

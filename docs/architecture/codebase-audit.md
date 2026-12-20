@@ -21,21 +21,21 @@ subject analytics, personal tasks, study plans, a unified calendar, an
 encrypted journal, cloud file storage, an AI coach with BYO-key providers,
 and operational surfaces (error log, API status, trash/recovery).
 
-| Aspect | Verified state |
-|---|---|
-| Framework | Next.js 16.4.6 App Router (Turbopack, ADR-001), React 19.2 |
-| Language | TypeScript 5.9, strict |
-| Styling | Tailwind CSS v4 (`@tailwindcss/postcss`), CSS custom properties, CSS Modules for component geometry |
+| Aspect         | Verified state                                                                                                                                                                                                                                                                           |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework      | Next.js 16.4.6 App Router (Turbopack, ADR-001), React 19.2                                                                                                                                                                                                                               |
+| Language       | TypeScript 5.9, strict                                                                                                                                                                                                                                                                   |
+| Styling        | Tailwind CSS v4 (`@tailwindcss/postcss`), CSS custom properties, CSS Modules for component geometry                                                                                                                                                                                      |
 | Component base | Hand-rolled shadcn-style kit (87 components in `src/components/ui/`), CVA variants; **not Radix** — Radix was deliberately replaced with native elements (`<dialog>`, house components); Base UI (`@base-ui/react` 1.9) used in exactly one file (`src/components/ui/scroll-area.tsx:4`) |
-| Database | PostgreSQL via Prisma 7.10.1, Neon serverless adapter (default) or `pg` adapter (`DATABASE_DRIVER=pg`), single schema `ssc_insight`, 25 models, 28 migrations |
-| Auth | **Neon Auth** (`@neondatabase/auth` 0.7.0-beta) — a managed Better Auth-based service; no local `better-auth` package |
-| Server state | TanStack Query 5, workspace-scoped provider, server-prefetched via `HydrationBoundary` |
-| Client state | Zustand — exactly one store (`src/stores/ui-store.ts`), shell-UI only |
-| Forms | React Hook Form 7.92 + zod 4 resolvers (9 form files) |
-| Animation | `motion/react` (13 files), `@animateicons/react` behind one icon facade (ADR-005); **GSAP not installed and not used** |
-| Fonts | Roboto Variable (body), Poppins (headings), Roboto Mono (code) via @fontsource; Anton (landing display only) |
-| Testing | node:test (112 files), Vitest unit (5 colocated), 1 Prisma integration test (disposable PostgreSQL), Playwright browser (2 journeys) + axe-core |
-| Tooling | ESLint 9 flat config, Prettier 3.10, Husky 9 + lint-staged 17 + commitlint 21, dependency-cruiser 18 with two custom architecture scripts |
+| Database       | PostgreSQL via Prisma 7.10.1, Neon serverless adapter (default) or `pg` adapter (`DATABASE_DRIVER=pg`), single schema `ssc_insight`, 25 models, 28 migrations                                                                                                                            |
+| Auth           | **Neon Auth** (`@neondatabase/auth` 0.7.0-beta) — a managed Better Auth-based service; no local `better-auth` package                                                                                                                                                                    |
+| Server state   | TanStack Query 5, workspace-scoped provider, server-prefetched via `HydrationBoundary`                                                                                                                                                                                                   |
+| Client state   | Zustand — exactly one store (`src/stores/ui-store.ts`), shell-UI only                                                                                                                                                                                                                    |
+| Forms          | React Hook Form 7.92 + zod 4 resolvers (9 form files)                                                                                                                                                                                                                                    |
+| Animation      | `motion/react` (13 files), `@animateicons/react` behind one icon facade (ADR-005); **GSAP not installed and not used**                                                                                                                                                                   |
+| Fonts          | Roboto Variable (body), Poppins (headings), Roboto Mono (code) via @fontsource; Anton (landing display only)                                                                                                                                                                             |
+| Testing        | node:test (112 files), Vitest unit (5 colocated), 1 Prisma integration test (disposable PostgreSQL), Playwright browser (2 journeys) + axe-core                                                                                                                                          |
+| Tooling        | ESLint 9 flat config, Prettier 3.10, Husky 9 + lint-staged 17 + commitlint 21, dependency-cruiser 18 with two custom architecture scripts                                                                                                                                                |
 
 Scale: 766 source files (398 `.tsx`, 368 `.ts`), ~155,000 LOC in `src/`,
 plus 120 test files, 18 legacy docs, 6 existing ADRs (`docs/adr/`).
@@ -132,15 +132,15 @@ isolation is implemented.
 
 ### 2.6 State ownership (verified)
 
-| State | Owner | Evidence |
-|---|---|---|
-| Server records | TanStack Query (workspace-scoped provider unmounted on sign-out) | `src/platform/query-client.ts`, `query-provider.tsx` |
-| Shell UI (command palette, planner date, quick-add handoff) | Zustand `ui-store` (no server data allowed by header contract) | `src/stores/ui-store.ts:7-19` |
-| Forms | React Hook Form (9 files: auth ×3, AI settings, settings panels ×5) | `src/features/*/client/*` |
-| Theme mode | next-themes (`attribute="class"`, key `ssc.theme`) | `src/app/layout.tsx` |
-| Palette + appearance | custom `ThemeStyleProvider` with pre-paint script (FOUC prevention) | `src/platform/theme-style.ts`, `src/components/ui/theme-style-provider.tsx` |
-| Sidebar state | `sidebar_state` cookie, read server-side for first paint | `(workspace)/layout.tsx` |
-| URL | filters/scope (performance `?scope=`, compare `?ids=`, history paging) | feature views |
+| State                                                       | Owner                                                                  | Evidence                                                                    |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Server records                                              | TanStack Query (workspace-scoped provider unmounted on sign-out)       | `src/platform/query-client.ts`, `query-provider.tsx`                        |
+| Shell UI (command palette, planner date, quick-add handoff) | Zustand `ui-store` (no server data allowed by header contract)         | `src/stores/ui-store.ts:7-19`                                               |
+| Forms                                                       | React Hook Form (9 files: auth ×3, AI settings, settings panels ×5)    | `src/features/*/client/*`                                                   |
+| Theme mode                                                  | next-themes (`attribute="class"`, key `ssc.theme`)                     | `src/app/layout.tsx`                                                        |
+| Palette + appearance                                        | custom `ThemeStyleProvider` with pre-paint script (FOUC prevention)    | `src/platform/theme-style.ts`, `src/components/ui/theme-style-provider.tsx` |
+| Sidebar state                                               | `sidebar_state` cookie, read server-side for first paint               | `(workspace)/layout.tsx`                                                    |
+| URL                                                         | filters/scope (performance `?scope=`, compare `?ids=`, history paging) | feature views                                                               |
 
 ### 2.7 Frontend and design system
 
@@ -155,16 +155,16 @@ isolation is implemented.
 - Appearance axis: `data-appearance="flat|subtle|expressive"` implemented
   (globals.css:674-793). **Density axis (`data-density`) does not exist** —
   compactness is delivered by token values; the programme spec's
-  compact/roomy density switch is a *new* requirement.
+  compact/roomy density switch is a _new_ requirement.
 - Tailwind v4 bridge via `@theme inline` (globals.css:814-871); spacing
   derives from `--space-1`.
 - Typography: no separate type-scale token set; sizes via Tailwind utilities
-  + component-level tokens; inputs pinned to `1rem` under 640px to prevent
-  iOS focus zoom (globals.css:797-809).
+  - component-level tokens; inputs pinned to `1rem` under 640px to prevent
+    iOS focus zoom (globals.css:797-809).
 - Animation: CSS-first (24 `ui-*` keyframes), Motion for component/
   layout transitions (`src/platform/motion.ts` centralizes house easing
   `EASE=[0.22,1,0.36,1]` and duration presets), `MotionConfig
-  reducedMotion="user"`, mobile View Transitions gated on
+reducedMotion="user"`, mobile View Transitions gated on
   `prefers-reduced-motion: no-preference`.
 - Accessibility: extensive aria usage (40+ attributes in combobox/data-table),
   focus-visible rings, reduced-motion at three layers, 44px touch floor —
@@ -196,16 +196,16 @@ Environment: Node v24.23.0 (repo requires ≥22.20; `.nvmrc` pins 22 — Node 24
 used because it is the sandbox default; both satisfy `engines`), npm 11.21.3,
 Linux x64. Full command log: `docs/implementation/phase-reports/phase-01-project-establishment.md`.
 
-| Check | Command | Result | Notes |
-|---|---|---|---|
-| Dependency install | `npm ci` | **Passed** (exit 0) | Lockfile-respecting; 1.5 GB; `postinstall: prisma generate` produced `src/generated/prisma` |
-| Type checking | `npm run typecheck` (`tsc --noEmit`) | **Passed** (exit 0) | Clean output, no errors |
-| Lint | `npm run lint` (`eslint .`) | See phase report | Result recorded after completion |
-| Fast tests | `npm test` (node:test 112 files + Vitest unit 5) | See phase report | Result recorded after completion |
-| Production build | `npm run build` | See phase report | Requires `DATABASE_URL`-independent static analysis phase; result recorded after completion |
-| Dev server startup | `npm run dev` | See phase report | Dev auth bypass available; result recorded after completion |
-| Integration tests | `npm run test:integration` | **Blocked — no PostgreSQL server** | Requires disposable local PostgreSQL (`TEST_DATABASE_URL`); sandbox has no database service. Not run; not faked. |
-| Browser tests | `npm run test:browser` | **Blocked — no PostgreSQL server** | Playwright config requires `TEST_DATABASE_URL` or a provisioned `PLAYWRIGHT_BASE_URL`. Chromium not installed in sandbox. Not run; not faked. |
+| Check              | Command                                          | Result                             | Notes                                                                                                                                         |
+| ------------------ | ------------------------------------------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependency install | `npm ci`                                         | **Passed** (exit 0)                | Lockfile-respecting; 1.5 GB; `postinstall: prisma generate` produced `src/generated/prisma`                                                   |
+| Type checking      | `npm run typecheck` (`tsc --noEmit`)             | **Passed** (exit 0)                | Clean output, no errors                                                                                                                       |
+| Lint               | `npm run lint` (`eslint .`)                      | See phase report                   | Result recorded after completion                                                                                                              |
+| Fast tests         | `npm test` (node:test 112 files + Vitest unit 5) | See phase report                   | Result recorded after completion                                                                                                              |
+| Production build   | `npm run build`                                  | See phase report                   | Requires `DATABASE_URL`-independent static analysis phase; result recorded after completion                                                   |
+| Dev server startup | `npm run dev`                                    | See phase report                   | Dev auth bypass available; result recorded after completion                                                                                   |
+| Integration tests  | `npm run test:integration`                       | **Blocked — no PostgreSQL server** | Requires disposable local PostgreSQL (`TEST_DATABASE_URL`); sandbox has no database service. Not run; not faked.                              |
+| Browser tests      | `npm run test:browser`                           | **Blocked — no PostgreSQL server** | Playwright config requires `TEST_DATABASE_URL` or a provisioned `PLAYWRIGHT_BASE_URL`. Chromium not installed in sandbox. Not run; not faked. |
 
 No application code was modified to produce these results.
 

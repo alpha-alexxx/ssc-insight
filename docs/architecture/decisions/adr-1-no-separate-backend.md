@@ -1,4 +1,4 @@
-# ADR-R001: No separate backend service; Rust/Axum deferred
+# ADR-1: No separate backend service; Rust/Axum deferred
 
 - Status: Accepted
 - Date: 2026-12-20
@@ -31,11 +31,11 @@ Next.js architecture cannot reasonably satisfy.
 
 ## Alternatives Considered
 
-| Option | Advantages | Disadvantages | Decision |
-|---|---|---|---|
-| Keep Next.js modular monolith | Zero migration risk; uniform tooling; enforced boundaries already work; 1,107 passing tests | Single runtime for UI and API | ✅ Chosen |
-| Separate Rust/Axum API service | Performance headroom; strong typing | Duplicates auth integration (Neon Auth SDK is TS); second deploy target; second dependency tree; no audited bottleneck to solve; MCP/AI layers are already TS SDKs | Rejected |
-| Node/TS separate service (e.g. Fastify) | Shared language | Same duplication costs; no bottleneck; violates simplest-solution rule | Rejected |
+| Option                                  | Advantages                                                                                  | Disadvantages                                                                                                                                                      | Decision  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| Keep Next.js modular monolith           | Zero migration risk; uniform tooling; enforced boundaries already work; 1,107 passing tests | Single runtime for UI and API                                                                                                                                      | ✅ Chosen |
+| Separate Rust/Axum API service          | Performance headroom; strong typing                                                         | Duplicates auth integration (Neon Auth SDK is TS); second deploy target; second dependency tree; no audited bottleneck to solve; MCP/AI layers are already TS SDKs | Rejected  |
+| Node/TS separate service (e.g. Fastify) | Shared language                                                                             | Same duplication costs; no bottleneck; violates simplest-solution rule                                                                                             | Rejected  |
 
 ## Decision
 

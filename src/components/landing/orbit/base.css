@@ -196,11 +196,11 @@ html:has(.orbit-zone) {
   width: 12px;
   height: 14px;
   clip-path: polygon(8% 4%, 100% 50%, 8% 96%);
-  background: currentColor;
+  background: currentcolor;
 }
 :where(.orbit-zone) .display {
   font:
-    400 clamp(54px, 6.7vw, 108px)/1.04 "Anton",
+    400 clamp(54px, 6.7vw, 108px)/1.04 Anton,
     Impact,
     sans-serif;
   letter-spacing: -0.022em;
@@ -349,15 +349,14 @@ html:has(.orbit-zone) {
 }
 :where(.orbit-zone) .studio {
   display: grid;
-  align-items: center;
-  justify-items: center;
+  place-items: center center;
   grid-template-columns: 1fr minmax(0, 56%) 1fr;
   gap: 5%;
   min-height: min(42vw, 580px);
   position: relative;
   isolation: isolate;
 }
-:where(.orbit-zone) .studio:before {
+:where(.orbit-zone) .studio::before {
   content: "";
   position: absolute;
   inset: -38% -18%;
@@ -432,26 +431,26 @@ html:has(.orbit-zone) {
     color-mix(in oklab, var(--muted-foreground), black 43%) 48%,
     var(--space)
   );
-  border-radius: 2px 2px 40% 40%/2px 2px 90% 90%;
+  border-radius: 2px 2px 40% 40% / 2px 2px 90% 90%;
   box-shadow: 0 6px 12px color-mix(in oklab, black 27%, transparent);
 }
 :where(.orbit-zone) [data-device="tablet"] .frame {
   max-width: min(780px, var(--available-height) * 1.3);
-  border-radius: 6%/8%;
+  border-radius: 6% / 8%;
   padding: 2%;
 }
 :where(.orbit-zone) [data-device="tablet"] video {
   aspect-ratio: 4/3;
-  border-radius: 4%/5%;
+  border-radius: 4% / 5%;
 }
 :where(.orbit-zone) [data-device="phone"] .frame {
   width: min(256px, 100%, var(--available-height) * 0.46 + 8px);
   padding: 8px;
-  border-radius: 15%/7%;
+  border-radius: 15% / 7%;
 }
 :where(.orbit-zone) [data-device="phone"] video {
   aspect-ratio: 390/844;
-  border-radius: 12%/6%;
+  border-radius: 12% / 6%;
 }
 :where(.orbit-zone) .aside {
   max-width: 216px;

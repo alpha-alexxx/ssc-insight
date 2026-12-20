@@ -104,7 +104,7 @@
 
   /* Technical type: Roboto Mono's zero feature is part of the house scale. */
   --font-code:
-    "Roboto Mono Variable", "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    "Roboto Mono Variable", "Roboto Mono", ui-monospace, sfmono-regular, menlo, consolas, monospace;
 
   /* Readable inline decoration and tonal elevation */
   --highlight-bleed: 0.24em;
@@ -884,6 +884,7 @@
       opacity: 1;
     }
   }
+
   @keyframes ui-blink {
     0%,
     100% {
@@ -893,6 +894,7 @@
       opacity: 0;
     }
   }
+
   @keyframes ui-skeleton {
     from {
       transform: translateX(-100%);
@@ -901,6 +903,7 @@
       transform: translateX(100%);
     }
   }
+
   @keyframes ui-col-in {
     from {
       max-width: 0;
@@ -911,6 +914,7 @@
       opacity: 1;
     }
   }
+
   @keyframes ui-col-out {
     from {
       max-width: 1em;
@@ -921,6 +925,7 @@
       opacity: 0;
     }
   }
+
   @keyframes ui-ping {
     from {
       transform: scale(1);
@@ -931,6 +936,7 @@
       opacity: 0;
     }
   }
+
   @keyframes ui-indeterminate {
     from {
       transform: translateX(-100%);
@@ -939,6 +945,7 @@
       transform: translateX(340%);
     }
   }
+
   @keyframes ui-scan {
     from {
       transform: translateX(-100%);
@@ -947,6 +954,7 @@
       transform: translateX(250%);
     }
   }
+
   @keyframes ui-fade-in {
     from {
       opacity: 0;
@@ -955,6 +963,7 @@
       opacity: 1;
     }
   }
+
   @keyframes ui-pop-in {
     from {
       opacity: 0;
@@ -965,6 +974,7 @@
       transform: none;
     }
   }
+
   @keyframes ui-empty-in {
     from {
       opacity: 0;
@@ -977,6 +987,7 @@
       filter: none;
     }
   }
+
   @keyframes ui-empty-out {
     from {
       opacity: 1;
@@ -989,6 +1000,7 @@
       filter: blur(4px);
     }
   }
+
   @keyframes ui-sheen {
     from {
       mask-position: 150% 0;
@@ -997,6 +1009,7 @@
       mask-position: -50% 0;
     }
   }
+
   @keyframes ui-fade-up {
     from {
       opacity: 0;
@@ -1007,6 +1020,7 @@
       transform: none;
     }
   }
+
   @keyframes ui-progress {
     from {
       transform: scaleX(0);
@@ -1015,6 +1029,7 @@
       transform: scaleX(1);
     }
   }
+
   @keyframes ui-shimmer {
     0% {
       background-position: 150% 0;
@@ -1023,6 +1038,7 @@
       background-position: -50% 0;
     }
   }
+
   @keyframes ui-breathe {
     0%,
     100% {
@@ -1034,6 +1050,7 @@
       opacity: 1;
     }
   }
+
   @keyframes ui-drain {
     from {
       stroke-dashoffset: 0;
@@ -1042,6 +1059,7 @@
       stroke-dashoffset: var(--ui-ring);
     }
   }
+
   @keyframes ui-drop-in {
     from {
       opacity: 0;
@@ -1052,6 +1070,7 @@
       transform: none;
     }
   }
+
   @keyframes ui-ring-fill {
     from {
       stroke-dashoffset: var(--ui-ring);
@@ -1060,6 +1079,7 @@
       stroke-dashoffset: 0;
     }
   }
+
   @keyframes ui-track-pulse {
     from {
       transform: scaleY(1);
@@ -1081,7 +1101,7 @@
   }
 
   html {
-    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
@@ -1089,7 +1109,7 @@
     color: var(--foreground);
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
+    text-rendering: optimizelegibility;
   }
 
   :where(code, kbd, samp, pre, .font-mono) {
@@ -1169,7 +1189,7 @@
   border-radius: var(--radius-sm);
   padding-inline: var(--highlight-bleed);
   margin-inline: calc(var(--highlight-bleed) * -1);
-  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   box-decoration-break: clone;
 }
 
@@ -1216,29 +1236,34 @@
       transform: translate3d(-12px, 0, 0);
     }
   }
+
   @keyframes route-in-forward {
     from {
       opacity: 0;
       transform: translate3d(12px, 0, 0);
     }
   }
+
   @keyframes route-out-back {
     to {
       opacity: 0;
       transform: translate3d(12px, 0, 0);
     }
   }
+
   @keyframes route-in-back {
     from {
       opacity: 0;
       transform: translate3d(-12px, 0, 0);
     }
   }
+
   @keyframes route-fade-out {
     to {
       opacity: 0;
     }
   }
+
   @keyframes route-fade-in {
     from {
       opacity: 0;
