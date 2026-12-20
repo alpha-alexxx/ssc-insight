@@ -234,6 +234,16 @@ export function AppFrame({
                 : "contents",
             )}
           >
+            {/*
+              Skip-to-content: first focusable element of the workspace. The
+              link is visually hidden until focused (`.workspace-skip` in
+              globals.css) and jumps keyboard users past the sidebar and
+              header to the scrolling main landmark, which is focusable
+              (tabIndex -1) so the skip target receives focus.
+            */}
+            <a className="workspace-skip" href="#main-content">
+              Skip to content
+            </a>
             <AppHeader
               className={focused ? "hidden" : undefined}
               framed={frameVisible}

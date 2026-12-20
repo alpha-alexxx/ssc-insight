@@ -98,3 +98,17 @@ test("readable product copy does not use sub-12px inline sizes", () => {
     });
   assert.deepEqual(violations, []);
 });
+
+test("workspace shell exposes a skip-to-content link to the main landmark", () => {
+  const shell = read("src/features/workspace/client/app-shell.tsx");
+  // The link is the first focusable element of the framed surface and
+  // targets the scrolling main landmark.
+  assert.match(shell, /className="workspace-skip" href="#main-content"/);
+  // The target must exist and be focusable so the browser moves focus.
+  assert.match(shell, /id="main-content"/);
+  assert.match(shell, /tabIndex=\{-1\}/);
+  // The visually-hidden-until-focused pattern is styled on workspace tokens.
+  const css = read("src/app/globals.css");
+  assert.match(css, /\.workspace-skip\s*{[^}]*position:\s*fixed/s);
+  assert.match(css, /\.workspace-skip:focus\s*{[^}]*transform:\s*translate\(-50%,\s*0\)/s);
+});
