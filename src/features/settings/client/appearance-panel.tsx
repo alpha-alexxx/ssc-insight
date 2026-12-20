@@ -4,7 +4,7 @@ import { useTheme } from "next-themes";
 import { Icon, PlainIcon } from "@/components/ui/icon";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { AppearancePreview } from "@/features/settings/client/appearance-preview";
-import { APPEARANCES, THEMES } from "@/platform/theme-style";
+import { APPEARANCES, DENSITIES, THEMES } from "@/platform/theme-style";
 import { useThemePrefs } from "@/components/ui/theme-style-provider";
 
 const modes = [
@@ -16,7 +16,7 @@ const subscribe = () => () => {};
 
 /** Wait for hydration before drawing the selection restored from device storage. */
 function AppearanceControls() {
-  const { theme, setTheme, appearance, setAppearance } = useThemePrefs();
+  const { theme, setTheme, appearance, setAppearance, density, setDensity } = useThemePrefs();
   const { theme: mode, setTheme: setMode } = useTheme();
   const mounted = useSyncExternalStore(
     subscribe,
@@ -108,6 +108,20 @@ function AppearanceControls() {
           value={mounted ? (mode ?? "system") : "system"}
           onValueChange={setMode}
         />
+      </div>
+      <div>
+        <p className="mb-2 font-medium">Density</p>
+        <SegmentedControl
+          block
+          className={size}
+          label="Density"
+          options={DENSITIES.map(({ value, label }) => ({ value, label }))}
+          value={mounted ? density : "compact"}
+          onValueChange={(next) => setDensity(next as typeof density)}
+        />
+        <p className="mt-2 text-xs text-muted-foreground">
+          Compact is the workspace default. Roomy raises controls, panels and table spacing.
+        </p>
       </div>
     </div>
   );

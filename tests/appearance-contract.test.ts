@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AppearancePanel } from "../src/features/settings/client/appearance-panel";
 import { ThemeStyleProvider } from "../src/components/ui/theme-style-provider";
-import { APPEARANCES, THEMES } from "../src/platform/theme-style";
+import { APPEARANCES, DENSITIES, THEMES } from "../src/platform/theme-style";
 
 const appearanceSource = readFileSync(
   new URL("../src/features/settings/client/appearance-panel.tsx", import.meta.url),
@@ -28,7 +28,7 @@ function matchCount(source: string, pattern: RegExp) {
 }
 
 test("Appearance consumes canonical palette and surface options", () => {
-  assert.deepEqual(importNames("@/platform/theme-style"), ["APPEARANCES", "THEMES"]);
+  assert.deepEqual(importNames("@/platform/theme-style"), ["APPEARANCES", "DENSITIES", "THEMES"]);
   assert.deepEqual(importNames("@/components/ui/theme-style-provider"), ["useThemePrefs"]);
 
   assert.equal(THEMES.length, 6);
@@ -47,7 +47,7 @@ test("appearance does not revive the obsolete style axis", () => {
 test("palette and appearance choices route through the provider (never localStorage direct)", () => {
   assert.match(
     appearanceSource,
-    /\{\s*theme,\s*setTheme,\s*appearance,\s*setAppearance\s*\}\s*=\s*useThemePrefs\(\)/,
+    /\{\s*theme,\s*setTheme,\s*appearance,\s*setAppearance,\s*density,\s*setDensity\s*\}\s*=\s*useThemePrefs\(\)/,
   );
   assert.doesNotMatch(appearanceSource, /localStorage\.setItem/);
 });
@@ -76,11 +76,22 @@ test("the two native radio groups expose the six palette swatches and three work
 });
 
 test("the Hairline color mode control retains Light, System and Dark", () => {
-  assert.equal(matchCount(markup, /role="radiogroup"/g), 1);
+  // Color mode + density are both segmented radiogroups.
+  assert.equal(matchCount(markup, /role="radiogroup"/g), 2);
   for (const mode of ["light", "system", "dark"])
     assert.ok(markup.includes('data-segment="' + mode + '"'));
   assert.match(appearanceSource, /onValueChange=\{setMode\}/);
   assert.match(appearanceSource, /setAppearance\(value\)/);
+});
+
+test("the density control offers compact and roomy through the provider", () => {
+  assert.deepEqual(
+    DENSITIES.map((d) => d.value),
+    ["compact", "roomy"],
+  );
+  assert.match(appearanceSource, /setDensity\(next as typeof density\)/);
+  assert.ok(markup.includes('data-segment="compact"'));
+  assert.ok(markup.includes('data-segment="roomy"'));
 });
 
 test("the public landing scopes Blue and Subtle locally and retains its mode toggle", () => {
