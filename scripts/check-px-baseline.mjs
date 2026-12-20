@@ -100,10 +100,15 @@ function run() {
     if (hits.length === 0) continue;
     const rel = path.relative(ROOT, file);
     const entries = baseline[rel] ?? [];
+    // Match by declaration TEXT, not line number: pre-existing entries stay
+    // baselined when surrounding lines shift (insertions above them), while
+    // a *new* px declaration (text not seen before) still fails. Line
+    // numbers are kept in the baseline only for reporting.
+    const entryTexts = new Set(entries.map((e) => e.replace(/^\d+:/, "")));
     const kept = [];
     for (const hit of hits) {
       const key = `${hit.lineNo}:${hit.text}`;
-      if (entries.includes(key)) {
+      if (entryTexts.has(hit.text)) {
         kept.push(key);
         baselined += 1;
         continue;
