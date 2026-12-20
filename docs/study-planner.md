@@ -7,7 +7,7 @@ See [tracker and analytics](tracker-and-analytics.md) for attempt dates and scor
 ## Built-in plan
 
 `src/features/study-plan/data/study-plan.json` is static source data, validated by `src/features/study-plan/schema.ts`.
-Its header declares 273 tests, but the actual rows contain 262. Derive counts from rows, never the header.
+The header and rows agree: `planned_tests_total` is 262 and the 50 daily targets contain exactly 262 task rows (asserted by `tests/study-plan.test.ts`). The historical 273-vs-262 discrepancy was an upstream data bug, since fixed — the earlier warning to "derive counts from rows, never the header" remains good practice and the schema still validates both against each other.
 Completions must not rewrite this schedule or create duplicate schedule rows.
 
 - `src/features/study-plan/plan.ts` is the server-only reader.
