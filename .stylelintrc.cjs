@@ -41,6 +41,8 @@ module.exports = {
       { ignoreFunctions: ["light-dark", "color-mix", "oklch", "theme"] },
     ],
     "import-notation": null,
+    // rem conversion of px values needs full precision (0.03125rem = 0.5px)
+    "number-max-precision": 5,
     // The token system uses oklch() with plain numbers (l c h) — the legacy
     // ADR-002 token format — so require modern notation off:
     "lightness-notation": null,

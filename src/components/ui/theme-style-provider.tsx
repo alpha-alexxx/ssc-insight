@@ -5,6 +5,9 @@ import {
   normalizeAppearance,
   type AppearanceMode,
   DEFAULT_THEME,
+  DENSITY_STORAGE_KEY,
+  normalizeDensity,
+  type DensityMode,
   PALETTE_STORAGE_KEY,
   normalizeTheme,
   type ThemeId,
@@ -36,6 +39,8 @@ function persist(key: string, value: string) {
 type ThemePrefs = {
   appearance: AppearanceMode;
   setAppearance: (appearance: AppearanceMode) => void;
+  density: DensityMode;
+  setDensity: (density: DensityMode) => void;
   theme: ThemeId;
   setTheme: (theme: ThemeId) => void;
 };
@@ -57,6 +62,17 @@ export function ThemeStyleProvider({ children }: { children: ReactNode }) {
       typeof document === "undefined" ? null : document.documentElement.dataset.appearance,
     ),
   );
+
+  const [density, setDensityState] = useState<DensityMode>(() =>
+    normalizeDensity(
+      typeof document === "undefined" ? null : document.documentElement.dataset.density,
+    ),
+  );
+  const setDensity = useCallback((next: DensityMode) => {
+    setDensityState(next);
+    document.documentElement.dataset.density = next;
+    persist(DENSITY_STORAGE_KEY, next);
+  }, []);
   const setAppearance = useCallback((next: AppearanceMode) => {
     setAppearanceState(next);
     document.documentElement.dataset.appearance = next;
@@ -70,8 +86,8 @@ export function ThemeStyleProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ theme, setTheme, appearance, setAppearance }),
-    [theme, setTheme, appearance, setAppearance],
+    () => ({ theme, setTheme, appearance, setAppearance, density, setDensity }),
+    [theme, setTheme, appearance, setAppearance, density, setDensity],
   );
 
   return <ThemePrefsContext.Provider value={value}>{children}</ThemePrefsContext.Provider>;

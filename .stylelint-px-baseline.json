@@ -1,8 +1,4 @@
 {
-  "src/platform/calendar-url.ts": ["31:/** null = automatic (agenda under 768px, month above). */"],
-  "src/platform/masonry-core.ts": [
-    "22:/** Convert a rem token to px against the root font size (16px by default). */"
-  ],
   "src/components/landing/fibre-journey.module.css": [
     "6:height: 38px;",
     "7:background: var(--horizontal) 8px center / auto 100% no-repeat;",
@@ -607,7 +603,9 @@
     "375:@media (max-width: 430px) and (max-height: 790px) {",
     "380:margin-block: 14px 18px;"
   ],
-  "src/components/landing/orbit/brand.css": ["14:min-height: min(520px, 72svh);"],
+  "src/components/landing/orbit/brand.css": [
+    "14:min-height: min(520px, 72svh);"
+  ],
   "src/components/landing/orbit/home.tsx": [
     "36:const nearby = useInView(host, { once: true, margin: \"800px 0px\" });"
   ],
@@ -745,14 +743,6 @@
   "src/components/ui/blockquote.tsx": [
     "20:<blockquote className={cn(\"relative min-w-0 pl-7 text-[14px] text-foreground/85\", className)}>"
   ],
-  "src/components/ui/sheet.tsx": [
-    "44:/** Space around a floating side sheet in px. Defaults to the compact 8px gutter. */",
-    "229:? `max-h-[85svh] max-w-[640px] ${flush ? \"\" : \"rounded-[22px]\"}`",
-    "230:: `h-full ${flush ? \"\" : \"rounded-[20px]\"}`,",
-    "274:className=\"text-[16px] font-semibold tracking-[-0.01em] text-foreground sr-only\"",
-    "279:<p className=\"text-[13.5px] leading-relaxed text-muted-foreground\">",
-    "304:\"min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 text-[13.5px] leading-relaxed text-foreground\""
-  ],
   "src/components/ui/collapsible.tsx": [
     "79:: \"-ml-3 h-8 gap-1.5 rounded-full px-3 text-[13px]\","
   ],
@@ -763,15 +753,12 @@
     "150:transform: isOpen ? \"none\" : \"translateY(-6px)\","
   ],
   "src/components/ui/sparkline.tsx": [
-    "33:/** Stroke line width. Defaults to 1.35px hairline. */",
-    "270:{/* 1px Vertical Guide Hairline */}",
     "313:<span className=\"mt-0.5 text-[9.5px] text-muted-foreground leading-none\">"
   ],
   "src/components/ui/popover.tsx": [
     "112:className={`fixed left-0 top-0 z-[55] max-w-[calc(100vw_-_16px)] rounded-[16px] bg-popover p-4 text-[13.5px] text-popover-foreground shadow-[0_0_0_1px_var(--border)] outline-none ${className}`}"
   ],
   "src/components/ui/threshold-line.tsx": [
-    "77:/** The mark: 2px hairlines every 4px, counted up from the baseline. */",
     "78:const RULE = \"repeating-linear-gradient(to top, #000 0 2px, transparent 2px 4px)\";",
     "272:{ rootMargin: \"0px 0px -10% 0px\" },",
     "383:className={`w-full rounded-[22px] bg-background shadow-[0_0_0_1px_var(--border)] ${className}`}",
@@ -784,7 +771,6 @@
     "420:style={{ width: \"calc(var(--gutter) - 8px)\" }}",
     "447:{/* The mark: one column of 2px hairlines (a mask counted up from the baseline). Its empty part is the",
     "450:className=\"absolute inset-y-0 left-1/2 w-[min(18px,64%)] -translate-x-1/2\"",
-    "500:{/* The line and its tag: a wide grab band with a 1px line through it. */}",
     "532:className={`flex h-[24px] shrink-0 cursor-ns-resize items-center gap-1.5 rounded-full bg-background pl-2 pr-2.5 text-xs font-medium tabular-nums text-foreground shadow-[0_0_0_1px_var(--border)] transition-[scale,box-shadow] duration-200 ${FOCUS} ${",
     "565:className=\"absolute top-[5px] size-[5px] -translate-x-1/2 rounded-full bg-destructive\"",
     "583:style={{ left: `clamp(14px, ${(i + 0.5) * slot}%, calc(100% - 14px))` }}"
@@ -815,7 +801,6 @@
     "299:className={`cursor-pointer h-9 rounded-lg px-3.5 text-[12px] font-medium transition-[background-color,transform] active:scale-[0.98] [@media(pointer:coarse)]:h-11 ${FOCUS} ${"
   ],
   "src/components/ui/status-button.tsx": [
-    "30:/** \"sm\" is 28px tall, for toolbars and headers. */",
     "116:{ transform: \"translateX(-4px)\" },",
     "117:{ transform: \"translateX(4px)\" },",
     "118:{ transform: \"translateX(-2px)\" },",
@@ -824,7 +809,6 @@
     "184:filter: s === status ? \"none\" : \"blur(3px)\","
   ],
   "src/components/ui/floating.ts": [
-    "250:/** The entry pose for a surface on `side`: it comes 6px from the anchor, 0.96 and blurred. */",
     "270:filter: shown || reduced ? \"blur(0px)\" : \"blur(4px)\","
   ],
   "src/components/ui/plan.tsx": [
@@ -911,10 +895,6 @@
     "271:<span aria-hidden=\"true\" className=\"text-[13px]\">",
     "285:<div className=\"flex items-baseline justify-between gap-3 text-[12px]\">"
   ],
-  "src/components/ui/spinner.tsx": ["19:/** 12, 16, 20 or 28px. */"],
-  "src/components/ui/time-brush.tsx": [
-    "94:// Transforms only: a 1px fill scaled to the span, and two hairline edges moved into place."
-  ],
   "src/components/ui/image-viewer.tsx": [
     "330:{ transform: \"none\", clipPath: \"inset(0px round 0px)\" },",
     "400:: { transform: \"scale(0.92)\", clipPath: \"inset(0px round 0px)\", opacity: 0 };",
@@ -932,8 +912,6 @@
     "16:*            being sliced, and a 3px thumb inside the padding",
     "26:* Text is 16px on phones so iOS never zooms the page on focus.",
     "52:const TYPE = \"px-region py-related text-[16px] leading-[1.5] sm:text-[13.5px] sm:leading-[1.55]\";",
-    "100:// the 16px phone type and the 13.5px desktop type both measure right).",
-    "247:{/* Our scroll thumb: 3px, inside the padding, shown while scrolling; a wider strip takes the drag. */}",
     "280:className=\"absolute right-related top-0 w-[3px] rounded-full bg-foreground/25 transition-[opacity,width] duration-300 hover:w-[5px] hover:bg-foreground/35\"",
     "298:filter: canSend || reduced ? \"none\" : \"blur(3px)\","
   ],
@@ -953,75 +931,13 @@
     "6:* In-place content swap: a short fade + 4px rise when `swapKey` changes."
   ],
   "src/components/ui/checkbox.tsx": [
-    "33:/** 14px or 16px box. */",
     "65:const box = size === \"sm\" ? \"size-3.5 rounded-[4px]\" : \"size-4 rounded-[5px]\";",
     "74:<span className={`relative mt-[2px] inline-flex shrink-0 ${box}`}>",
     "135:transformOrigin: \"8px 8px\",",
     "145:<span className=\"text-[13.5px] font-medium leading-5 text-foreground\">{label}</span>",
     "148:<span className=\"text-[12.5px] leading-snug text-muted-foreground\">{description}</span>"
   ],
-  "src/components/ui/dropzone.tsx": [
-    "71:gap: 8px;",
-    "84:gap: 10px;",
-    "86:min-height: 148px;",
-    "87:padding: 24px 20px;",
-    "89:border-radius: 16px;",
-    "101:gap: 12px;",
-    "103:padding: 12px 14px;",
-    "114:outline-offset: 3px;",
-    "119:width: calc(100% - 1.5px);",
-    "120:height: calc(100% - 1.5px);",
-    "143:width: 40px;",
-    "144:height: 40px;",
-    "146:border-radius: 12px;",
-    "151:.hb-drz[data-size=\"sm\"] .hb-drz-icon { width: 34px; height: 34px; border-radius: 10px; }",
-    "152:.hb-drz-icon svg { width: 20px; height: 20px; }",
-    "156:transform: translateY(-3px);",
-    "159:.hb-drz-title { margin: 0; color: var(--foreground); font-size: 14px; font-weight: 500; line-height: 1.35; }",
-    "160:.hb-drz[data-size=\"sm\"] .hb-drz-title { font-size: 13px; }",
-    "162:.hb-drz-hint { margin: 2px 0 0; color: var(--muted-foreground); font-size: 12px; line-height: 1.4; }",
-    "166:gap: 4px;",
-    "174:gap: 6px;",
-    "176:font-size: 12px;",
-    "180:.hb-drz-error svg { flex: none; width: 13px; height: 13px; margin-top: 1px; }",
-    "181:.hb-drz-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }",
-    "184:grid-template-columns: 30px minmax(0, 1fr) auto;",
-    "186:gap: 10px;",
-    "187:padding: 8px 8px 8px 10px;",
-    "189:border-radius: 12px;",
-    "197:width: 30px;",
-    "198:height: 30px;",
-    "199:border-radius: 8px;",
-    "203:font-size: 9px;",
-    "208:.hb-drz-main { display: flex; flex-direction: column; gap: 5px; min-width: 0; }",
-    "209:.hb-drz-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }",
-    "210:.hb-drz-name { flex: 1; min-width: 0; overflow: hidden; color: var(--foreground); font-size: 12.5px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }",
-    "211:.hb-drz-meta { display: flex; flex: none; align-items: baseline; gap: 8px; }",
-    "212:.hb-drz-size, .hb-drz-state { color: var(--muted-foreground); font-size: 11.5px; white-space: nowrap; }",
-    "216:.hb-drz-progress-row { display: flex; align-items: center; gap: 8px; min-width: 0; }",
-    "222:height: 4px;",
-    "223:min-width: 24px;",
-    "226:border-radius: 999px;",
-    "231:border-radius: 999px;",
-    "241:border-radius: 999px;",
-    "250:.hb-drz-pct { flex: none; min-width: 32px; color: var(--muted-foreground); font-size: 11.5px; font-variant-numeric: tabular-nums; text-align: right; }",
-    "251:.hb-drz-check { width: 18px; height: 18px; margin-right: 6px; color: var(--success); }",
-    "254:.hb-drz-side { display: flex; align-items: center; gap: 2px; }",
-    "255:.hb-drz-actions { display: flex; align-items: center; gap: 2px; }",
-    "260:width: 26px;",
-    "261:height: 26px;",
-    "262:min-width: 26px;",
-    "266:border-radius: 8px;",
-    "273:.hb-drz-rm:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }",
-    "274:.hb-drz-rm svg { width: 13px; height: 13px; }",
-    "275:.hb-drz-retry { width: auto; padding: 0 7px; color: var(--primary); font-size: 11px; }",
-    "276:.hb-drz-error-message { margin: 0; color: var(--destructive); font-size: 11px; line-height: 1.4; }",
-    "277:.hb-drz-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }",
-    "284:@keyframes hb-drz-rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }",
-    "294:.hb-drz-zone:focus-visible, .hb-drz-rm:focus-visible { outline: 2px solid CanvasText; }"
-  ],
   "src/components/ui/pill-select.tsx": [
-    "61:/** \"sm\" is the 28px pill for toolbars; \"md\" is 36px, the height of the other form fields. */",
     "71:const PILL_SIZE = { sm: \"h-7 px-2.5 text-[12px]\", md: \"h-9 pl-4 pr-3.5 text-[13.5px]\" };",
     "437:boxShadow: \"inset 0 0 0 1px var(--border)\",",
     "485:className=\"pointer-events-none absolute inset-x-0 top-0 rounded-[12px] bg-accent\"",
@@ -1052,7 +968,6 @@
     "389:className={`h-7 rounded-full bg-primary px-3 text-[12.5px] font-medium text-primary-foreground cursor-pointer hover:bg-primary/90 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}"
   ],
   "src/components/ui/data-table.tsx": [
-    "46:/** A grid track, e.g. \"minmax(0,1.6fr)\" or \"120px\". */",
     "132:filter: on ? \"none\" : \"blur(4px)\",",
     "163:className=\"relative flex size-4 items-center justify-center rounded-[5px] transition-[background-color,box-shadow] duration-200\"",
     "168:? \"inset 0 0 0 1px color-mix(in oklab, var(--foreground) 28%, transparent)\"",
@@ -1086,7 +1001,6 @@
     "1234:<div className=\"mt-2.5 flex items-center justify-between gap-2 px-1 text-[12px] tabular-nums text-muted-foreground\">"
   ],
   "src/components/ui/switch.tsx": [
-    "33:/** 16px or 20px tall. */",
     "87:{ transform: \"translateX(-3px)\" },",
     "88:{ transform: \"translateX(3px)\" },",
     "145:className={`size-[60%] rounded-full border-[1.5px] border-current border-t-transparent ${pending ? \"animate-spin\" : \"\"}`}",
@@ -1142,7 +1056,6 @@
     "142:className={`inline-flex items-center justify-center rounded-[6px] bg-background font-medium text-muted-foreground transition-[translate,box-shadow,color] duration-100 ${",
     "143:size === \"sm\" ? \"h-5 min-w-5 px-1 text-xs\" : \"h-6 min-w-6 px-1.5 text-[12px]\""
   ],
-  "src/components/ui/badge.tsx": ["35:/** 20px or 24px tall. */"],
   "src/components/ui/message-edit.tsx": [
     "62:filter: on ? \"none\" : \"blur(3px)\",",
     "109:{ opacity: 1, filter: \"blur(0px)\", transform: \"none\" },",
@@ -1166,7 +1079,6 @@
     "369:variant === \"pill\" ? \"gap-related pl-related pr-region text-[13px] font-medium\" : \"w-9\""
   ],
   "src/components/ui/copy-button.tsx": [
-    "47:/** xs 24px, sm 28px, md 36px tall. */",
     "54:xs: { square: \"size-6\", pill: \"h-6 pl-2 pr-2.5 text-[12px]\", icon: 12, gap: 5 },",
     "55:sm: { square: \"size-7\", pill: \"h-7 pl-2.5 pr-3 text-[12px]\", icon: 13, gap: 6 },",
     "56:md: { square: \"size-9\", pill: \"h-9 pl-3.5 pr-4 text-[13px]\", icon: 15, gap: 7 },",
@@ -1277,126 +1189,12 @@
   "src/components/ui/route-skeleton.tsx": [
     "15:<div aria-busy=\"true\" aria-live=\"polite\" className=\"mx-auto w-full max-w-[1560px]\">"
   ],
-  "src/components/ui/hooks/use-row-motion.ts": [
-    "90:{ transform: \"translateY(0px)\", opacity: 1, filter: \"blur(0px)\" },",
-    "91:{ transform: `translateY(${dy}px)`, opacity: 0, filter: \"blur(3px)\" },",
-    "94:{ opacity: 1, transform: \"none\", filter: \"blur(0px)\" },",
-    "95:{ opacity: 0, transform: \"scale(0.985)\", filter: \"blur(4px)\" },",
-    "136:{ transform: \"translateY(0px)\", zIndex: 1 },",
-    "151:filter: \"blur(3px)\",",
-    "153:{ transform: \"translateY(0px)\", opacity: 1, filter: \"blur(0px)\" },",
-    "161:{ opacity: 0, filter: \"blur(4px)\" },",
-    "162:{ opacity: 1, filter: \"blur(0px)\" },"
-  ],
-  "src/components/ui/hooks/use-token-flip.ts": [
-    "74:el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: \"translate(0px, 0px)\" }], {",
-    "99:filter: \"blur(4px)\",",
-    "101:{ transform: \"none\", opacity: 1, filter: \"blur(0px)\" },",
-    "130:{ transform: \"none\", opacity: 1, filter: \"blur(0px)\" },",
-    "207:{ clipPath: `inset(4px ${right}px 4px ${left}px round 999px)`, opacity: 0 },",
-    "208:{ clipPath: `inset(0px 0px 0px 0px round 999px)`, opacity: 1 },",
-    "215:{ opacity: 0, transform: \"scale(0.6)\", filter: \"blur(3px)\" },",
-    "216:{ opacity: 1, transform: \"none\", filter: \"blur(0px)\" },",
-    "248:{ boxShadow: \"inset 0 0 0 1px var(--ring)\" },",
-    "249:{ boxShadow: \"inset 0 0 0 1px var(--ring)\", offset: 0.4 },",
-    "250:{ boxShadow: \"inset 0 0 0 1px var(--border)\" },",
-    "262:{ transform: \"translateX(-4px)\" },",
-    "263:{ transform: \"translateX(4px)\" },",
-    "264:{ transform: \"translateX(-2px)\" },",
-    "273:{ opacity: 1, transform: \"none\", filter: \"blur(0px)\" },",
-    "274:{ opacity: 0, transform: \"scale(0.86)\", filter: \"blur(4px)\" },",
-    "296:{ transform: \"scale(0.86)\", opacity: 0, filter: \"blur(4px)\" },",
-    "297:{ transform: \"none\", opacity: 1, filter: \"blur(0px)\", offset: 0.24 },",
-    "299:: [{ transform: \"none\", opacity: 1, filter: \"blur(0px)\" }]),",
-    "303:filter: \"blur(0px)\",",
-    "306:{ transform: `translate(${dx}px, ${dy}px) scale(0.92)`, opacity: 0, filter: \"blur(3px)\" },"
-  ],
-  "src/components/ui/trend-chart.tsx": [
-    "285:{ opacity: 0, transform: \"translateY(0.3em)\", filter: \"blur(4px)\" },",
-    "286:{ opacity: 1, transform: \"none\", filter: \"blur(0px)\" },",
-    "304:{ opacity: 1, filter: \"blur(0px)\" },",
-    "305:{ opacity: 0, transform: \"translateY(-0.3em)\", filter: \"blur(4px)\" },",
-    "626:className={`@container relative [--gutter:34px] [--plot:170px] @[560px]:[--gutter:44px] @[560px]:[--plot:232px] ${className}`}",
-    "639:style={{ width: \"calc(var(--gutter) - 10px)\" }}",
-    "686:? \"inset(-12px -12px -12px -12px)\"",
-    "687:: \"inset(-12px 100% -12px -12px)\",",
-    "739:? \"inset(-12px -12px -12px -12px)\"",
-    "740:: \"inset(-12px 100% -12px -12px)\",",
-    "792:className=\"pointer-events-none absolute left-0 top-1 z-10 w-max min-w-[148px] max-w-[240px] rounded-[12px] bg-popover px-3 py-2.5 text-popover-foreground shadow-[0_0_0_1px_var(--border)]\"",
-    "807:className=\"text-[19px] font-semibold leading-none tracking-[-0.03em] tabular-nums\"",
-    "824:<span className=\"text-[12px] text-muted-foreground\">{unit}</span>"
-  ],
-  "src/components/ui/segmented-control.tsx": [
-    "37:/** 28px, 34px, or 40px tall (matches tactile sliders). */",
-    "120:? \"rounded-[13px]\"",
-    "122:? \"rounded-[9px]\"",
-    "123:: \"rounded-[11px]\";",
-    "127:? \"rounded-[9px]\"",
-    "129:? \"rounded-[7px]\"",
-    "130:: \"rounded-[9px]\";",
-    "132:// Proportional sizing: \"md\" is compact 34px, \"lg\" is 40px, \"sm\" is 28px",
-    "137:? \"h-8 px-3 text-[13px]\"",
-    "140:: \"h-[30px] px-2.5 text-[12px]\";"
-  ],
-  "src/components/ui/breadcrumb.tsx": [
-    "16:*   original): a 12px chevron between crumbs, muted links whose label",
-    "18:*   (shrinking under a 359px container), and the last crumb as the page —",
-    "54:className=\"inline-grid w-[22px] flex-none place-items-center text-muted-foreground/60 select-none @max-[359px]:w-[18px]\"",
-    "72:.brc-root { --brc-mw: 160px; container-type: inline-size; }",
-    "87:height: 1px;",
-    "94:@container (max-width: 359px) {",
-    "95:.brc-label { max-width: min(var(--brc-mw), 96px); }",
-    "96:.brc-root { --brc-mw: 96px; }",
-    "122:<ol className=\"flex flex-nowrap items-center text-[13px]\">"
-  ],
-  "src/components/ui/input.tsx": [
-    "23:*   focus    the line turns to the ring with a 3px halo",
-    "41:/** 28px or 36px tall. */",
-    "116:className={`${fieldSurface({ invalid: !!error, disabled })} ${sm ? \"h-7 text-[16px] sm:text-[12.5px]\" : \"h-[var(--control-height)] text-[16px] sm:text-[13.5px]\"}`}"
-  ],
-  "src/components/ui/attachment-chip.tsx": [
-    "64:filter: on ? \"none\" : \"blur(3px)\",",
-    "92:<span className=\"flex min-w-0 items-baseline whitespace-nowrap [clip-path:inset(-4px_-2px)]\">",
-    "158:className={`group relative inline-flex h-10 max-w-[220px] items-center gap-2 rounded-[10px] border bg-card/80 pl-1 pr-2.5 animate-[ui-fade-up_260ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none sm:max-w-[260px] sm:pl-1.5 sm:pr-3 ${",
-    "210:<span className=\"block truncate text-[12px] font-medium leading-4 text-foreground\">"
-  ],
-  "src/components/ui/code-block.tsx": [
-    "48:const ACTION = `cursor-pointer inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-3.5 ${FOCUS}`;",
-    "208:className={`w-full overflow-hidden rounded-[16px] border border-border bg-background ${className}`}",
-    "286:className={`py-3 font-mono text-[12.5px] leading-[21px] text-foreground/90 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] ${wrap ? \"whitespace-pre-wrap break-words\" : \"overflow-x-auto\"}`}",
-    "309:className=\"ml-px inline-block h-[15px] w-[7px] translate-y-[3px] bg-foreground/60 animate-[ui-blink_1s_steps(1)_infinite]\""
-  ],
-  "src/components/ui/icon-morph.tsx": [
-    "15:*   blur     the old icon shrinks into a 3px blur while the new",
-    "48:const SHOWN: Pose = { opacity: \"1\", transform: \"none\", filter: \"blur(0px)\" };",
-    "54:return { opacity: \"0\", transform: `rotate(${90 * side}deg) scale(0.5)`, filter: \"blur(2px)\" };",
-    "56:return { opacity: \"0\", transform: `rotateY(${90 * side}deg)`, filter: \"blur(0px)\" };",
-    "57:if (mode === \"draw\") return { opacity: \"0\", transform: \"scale(0.85)\", filter: \"blur(3px)\" };",
-    "58:return { opacity: \"0\", transform: \"scale(0.6)\", filter: \"blur(3px)\" };",
-    "71:filter: style.filter === \"none\" ? \"blur(0px)\" : style.filter,",
-    "127:{ opacity: \"1\", filter: \"blur(0px)\" },",
-    "233:/** sm 28px, md 36px, lg 40px. */"
-  ],
-  "src/components/ui/dialog.tsx": [
-    "131:/** 400, 520 or 680px wide. */",
-    "168:\"sm:data-[shown=false]:[filter:blur(4px)]\",",
-    "199:\"sm:max-h-[min(85svh,760px)] sm:rounded-3xl\",",
-    "309:\"text-pretty text-[13.5px] leading-relaxed text-muted-foreground\",",
-    "365:\"min-h-0 px-6 py-region text-[13.5px] leading-relaxed text-foreground\","
-  ],
-  "src/components/ui/tooltip.tsx": [
-    "142:className=\"pointer-events-none fixed left-0 top-0 z-[60] flex items-center gap-2 whitespace-nowrap rounded-full bg-foreground px-2.5 py-1 text-[12px] font-medium text-background\""
-  ],
-  "src/components/ui/liquid-tabs.tsx": [
-    "57:/** 32px, 40px or 48px tall. */",
-    "66:row: \"h-8 p-[3px]\",",
-    "67:tab: \"px-3 text-[12.5px] gap-1.5 [&_svg]:size-3.5\",",
-    "69:md: { row: \"h-10 p-1\", tab: \"px-4 text-[13.5px] gap-2 [&_svg]:size-4\" },",
-    "71:row: \"h-12 p-[5px]\",",
-    "72:tab: \"px-5 text-[15px] gap-2 [&_svg]:size-[18px]\","
-  ],
-  "src/components/ui/dropdown-menu.tsx": [
-    "285:className=\"fixed left-0 top-0 z-[55] overflow-hidden rounded-[14px] bg-popover text-popover-foreground shadow-[0_0_0_1px_var(--border)]\""
+  "src/components/ui/sheet.tsx": [
+    "229:? `max-h-[85svh] max-w-[640px] ${flush ? \"\" : \"rounded-[22px]\"}`",
+    "230:: `h-full ${flush ? \"\" : \"rounded-[20px]\"}`,",
+    "274:className=\"text-[16px] font-semibold tracking-[-0.01em] text-foreground sr-only\"",
+    "279:<p className=\"text-[13.5px] leading-relaxed text-muted-foreground\">",
+    "304:\"min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 text-[13.5px] leading-relaxed text-foreground\""
   ],
   "src/components/ui/field.tsx": [
     "66:{ transform: \"translateX(-4px)\" },",
@@ -1409,7 +1207,6 @@
     "168:className=\"text-[12px] tabular-nums text-muted-foreground\""
   ],
   "src/components/ui/toast-stack.tsx": [
-    "77:const CARD_RADIUS = TILE_RADIUS + PADDING; // 21px for concentric corner curvature",
     "302:className=\"size-[18px] animate-spin motion-reduce:animate-none\"",
     "317:className=\"size-[18px]\"",
     "546:{ transform: \"translateX(-5px)\" },",
@@ -1417,7 +1214,6 @@
     "548:{ transform: \"translateX(-3px)\" },",
     "549:{ transform: \"translateX(2px)\" },",
     "633:filter: !mounted || (leaving && !exitX) ? \"blur(6px)\" : \"none\",",
-    "656:{/* Concentric squircle 1px hairline border & specular highlight */}",
     "672:<div className=\"pointer-events-none absolute inset-0 rounded-[21px] shadow-[inset_0_0_0_1px_var(--border)]\" />",
     "687:<div className=\"text-[13.5px] font-semibold leading-5 tracking-[-0.01em] text-foreground\">",
     "695:<div className=\"mt-0.5 text-[12.5px] font-medium leading-[18px] text-muted-foreground\">",
@@ -1473,7 +1269,6 @@
     "320:className=\"w-full bg-transparent text-center font-mono text-[13px] text-foreground outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none\""
   ],
   "src/components/ui/combobox.tsx": [
-    "82:/** \"field\" is a 38px form field; \"pill\" a 28px pill for sidebars and toolbars. */",
     "314:{ opacity: 1, transform: \"none\", filter: \"blur(0px)\" },",
     "315:{ opacity: 0, transform: \"scale(0.6)\", filter: \"blur(3px)\" },",
     "333:{ opacity: 0, transform: \"scale(0.6)\", filter: \"blur(3px)\" },",
@@ -1528,1106 +1323,123 @@
     "192:<span className=\"text-[12.5px] text-muted-foreground\">{item.subtitle}</span>",
     "200:className={`text-[13.5px] leading-relaxed text-muted-foreground ${cards ? \"px-4 pb-4\" : \"pb-4\"}`}"
   ],
-  "src/components/ui/ui-interaction-motion.ts": ["56:filter: on ? \"blur(0px)\" : \"blur(3px)\","],
-  "src/app/(workspace)/calendar/error.tsx": [
-    "38:<p className=\"mt-4 rounded-[10px] bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/calendar/loading.tsx": [
-    "8:<div className=\"mx-auto w-full max-w-[1560px]\" aria-busy=\"true\" aria-live=\"polite\">"
-  ],
-  "src/app/(workspace)/calendar/_calendar/calendar/entry-rows.tsx": [
-    "104:\"block break-words text-[13px] font-medium leading-snug\",",
-    "110:<span className=\"mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground\">",
-    "189:\"block break-words text-[13px] font-medium leading-snug\",",
-    "195:<span className=\"mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground\">",
-    "250:<span className=\"block truncate text-[13px] font-medium leading-snug text-foreground\">",
-    "253:<span className=\"mt-0.5 block truncate text-[12px] text-muted-foreground\">",
-    "292:\"min-w-0 flex-1 break-words text-[12px] leading-snug\",",
-    "360:<p className=\"flex items-center justify-center gap-2 border-y border-border/60 py-2 text-[12px] text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/calendar/_calendar/calendar/month-grid.tsx": [
-    "57:* Cells switch on **container width**, not viewport width (768px with the",
-    "58:* 15rem sidebar leaves ~488px of content): above 560px of container the chips",
-    "59:* read as ruled rows; below, each entry collapses to a 6px hue bar plus a",
-    "60:* count, which keeps the 7-column grid usable at 320px.",
-    "148:@keyframes cal-month-in-r { from { opacity: 0; transform: translateX(24px); } }",
-    "149:@keyframes cal-month-in-l { from { opacity: 0; transform: translateX(-24px); } }",
-    "164:<span className=\"@max-[559px]:hidden\">{name}</span>",
-    "165:<span className=\"hidden @max-[559px]:inline\">{name[0]}</span>",
-    "265:\"flex min-h-16 min-w-0 flex-col gap-1 p-1.5 text-left transition-colors sm:min-h-[88px]\",",
-    "279:? \"bg-primary text-[13px] font-semibold text-primary-foreground shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_16%,transparent)]\"",
-    "281:\"text-[13px]\",",
-    "303:<span className=\"mt-auto hidden flex-col gap-0.5 @min-[560px]:flex\">",
-    "315:{/* Narrow cell: each entry collapses to a 6px hue bar, plus a count. */}",
-    "317:<span className=\"mt-auto flex items-center gap-1 @min-[560px]:hidden\">",
-    "321:className={cn(\"h-1.5 w-1.5 rounded-[1px]\", entryTickClass(entry))}",
-    "340:\"flex items-center gap-1 truncate rounded-[2px] py-0.5 pl-1 pr-1 text-xs font-medium leading-tight\",",
-    "346:className={cn(\"h-3 w-0.5 shrink-0 rounded-[1px]\", planTickClass(entry.task))}",
-    "356:\"flex items-center gap-1 truncate rounded-[2px] border-l-2 border-dashed py-0.5 pl-1 pr-1 text-xs font-medium leading-tight\",",
-    "363:className={cn(\"h-3 w-0.5 shrink-0 rounded-[1px]\", planItemTickClass(entry.item))}",
-    "376:<span className=\"flex items-center gap-1 truncate rounded-[2px] py-0.5 pl-1 pr-1 text-xs leading-tight text-muted-foreground\">",
-    "377:<span className=\"h-3 w-0.5 shrink-0 rounded-[1px] bg-border\" aria-hidden=\"true\" />",
-    "385:\"flex items-center gap-1 truncate rounded-[2px] bg-background px-1 py-0.5 text-xs leading-tight shadow-[inset_0_0_0_1px_var(--border)]\",",
-    "393:<span className=\"flex items-center gap-1 truncate rounded-[2px] border-l-2 border-l-foreground/60 bg-muted px-1 py-0.5 text-xs leading-tight text-foreground\">",
-    "400:/** The solid 6px bar standing in for one entry in a narrow cell. */",
-    "430:className={cn(\"inline-block h-2.5 w-3.5 rounded-[1px]\", LAYER_META[layer].swatch)}",
-    "460:className={cn(\"inline-block h-2.5 w-3.5 rounded-[1px]\", item.swatch)}"
-  ],
-  "src/app/(workspace)/calendar/_calendar/calendar/year-heatmap.tsx": [
-    "50:padding: 6px 9px;",
-    "51:border-radius: 8px;",
-    "59:transform: translate(-50%, calc(-100% - 8px));",
-    "63:.cal-hm-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; color: var(--muted-foreground); }",
-    "66:.cal-hm-legend { display: flex; align-items: center; gap: 4px; margin-left: auto; flex: none; }",
-    "67:.cal-hm-sw { width: 10px; height: 10px; border-radius: 3px; }",
-    "69:@keyframes cal-hm-in { from { opacity: 0; transform: translateY(6px); } }"
-  ],
-  "src/app/(workspace)/calendar/_calendar/calendar/calendar-toolbar.tsx": [
-    "87:<span className=\"max-[359px]:hidden\">{entry.label}</span>",
-    "88:<span className=\"hidden max-[359px]:inline\">{entry.short}</span>",
-    "92:<span className=\"max-[359px]:hidden\">"
-  ],
-  "src/app/(workspace)/calendar/_calendar/calendar/layer-toggles.tsx": [
-    "24:* fit one 375px row, so they fold to a 2×2 block below 420px of toolbar width",
-    "52:className=\"grid w-full grid-cols-2 gap-1 @min-[420px]:grid-cols-4 @lg/cal-toolbar:inline-flex @lg/cal-toolbar:w-auto @lg/cal-toolbar:flex-none [&>button]:min-w-0 [&>button]:flex-1 @lg/cal-toolbar:[&>button]:flex-none\"",
-    "67:\"inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium transition-colors duration-200\","
-  ],
-  "src/app/(workspace)/calendar/_calendar/calendar/day-drawer.tsx": [
-    "36:contentClassName=\"min-h-0 flex-1 overflow-y-auto overscroll-contain text-[13.5px] leading-relaxed text-foreground\""
-  ],
-  "src/app/(workspace)/calendar/_calendar/calendar/calendar-surface.tsx": [
-    "38:{meta && <p className=\"text-[13px] text-muted-foreground\">{meta}</p>}"
-  ],
-  "src/app/(workspace)/calendar/_calendar/calendar/day-ledger.tsx": [
-    "101:<p className=\"mt-1 text-[12px] text-muted-foreground\">",
-    "216:<p className=\"mt-2 border-t border-border pt-2 text-[12px] text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/calendar/_calendar/calendar/visuals.ts": [
-    "14:* scheduled work is printed (a tinted row with a 2px category rule), the",
-    "15:* user's own plans are written in pencil (a **dashed** 2px rule on the paper,",
-    "126:/** Category → row tint plus the 2px left rule that carries the subject hue. */",
-    "135:/** The solid fill for the 2px rule and the <sm compact marker. */"
-  ],
-  "src/app/(workspace)/calendar/_calendar/calendar/week-view.tsx": [
-    "41:* opens the day panel. Below the 560px container the columns fold to a",
-    "64:className=\"hidden grid-cols-7 gap-1.5 @min-[560px]:grid\"",
-    "82:<ul className=\"flex flex-col @min-[560px]:hidden\" aria-label={`Week of ${shortDate(from)}`}>",
-    "174:\"inline-grid h-6 min-w-7 place-items-center rounded-full px-1.5 font-serif text-[13px] tabular-nums leading-none\",",
-    "201:<span className=\"px-1 py-1 text-[12.5px] text-muted-foreground\">Nothing</span>",
-    "251:\"inline-grid h-6 min-w-7 place-items-center rounded-full px-1 font-serif text-[13px] tabular-nums leading-none\",",
-    "273:<span className=\"py-0.5 text-[12.5px] text-muted-foreground\">No assignments</span>",
-    "297:\"block overflow-hidden rounded-[6px] py-1 pl-1.5 pr-1 text-xs leading-tight\",",
-    "303:className={cn(\"h-3 w-0.5 shrink-0 rounded-[1px]\", planTickClass(entry.task))}",
-    "317:\"block overflow-hidden rounded-[6px] border-l-2 border-dashed py-1 pl-1.5 pr-1 text-xs leading-tight\",",
-    "323:className={cn(\"h-3 w-0.5 shrink-0 rounded-[1px]\", planItemTickClass(entry.item))}",
-    "340:<span className=\"block truncate rounded-[6px] border-l-2 border-l-border bg-muted/60 py-1 pl-1.5 pr-1 text-xs leading-tight text-muted-foreground\">",
-    "348:\"flex items-center gap-1.5 rounded-[6px] bg-background px-1.5 py-1 text-xs leading-tight shadow-[inset_0_0_0_1px_var(--border)]\",",
-    "357:<span className=\"flex items-center gap-1 rounded-[6px] border-l-2 border-l-foreground/60 bg-muted px-1.5 py-1 text-xs leading-tight text-foreground\">"
-  ],
-  "src/app/(workspace)/calendar/_calendar/calendar-route.tsx": [
-    "26:<div className=\"mx-auto w-full max-w-[1560px]\">"
-  ],
-  "src/app/(workspace)/calendar/_calendar/event-dialog.tsx": [
-    "115:className=\"mt-0.5 size-4 shrink-0 rounded-[5px] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_22%,var(--border))]\"",
-    "151:className=\"size-4 shrink-0 rounded-[5px] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_22%,var(--border))]\"",
-    "176:className=\"inline-flex h-[var(--control-height)] items-center justify-center gap-[7px] rounded-xl px-4 text-[13px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40\"",
-    "213:<dd className=\"text-[12px]\">{done ? \"Done\" : \"Pending\"}</dd>"
-  ],
-  "src/app/(workspace)/plan/week/[date]/_plan-week/plan-week-view.tsx": [
-    "117:className=\"inline-flex h-7 items-center gap-1 rounded-full px-3 text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent\"",
-    "123:className=\"inline-flex h-7 items-center rounded-full px-3 text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent\"",
-    "130:className=\"inline-flex h-7 items-center gap-1 rounded-full px-3 text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent\"",
-    "149:<p className=\"mt-0.5 text-[13px] text-muted-foreground\">",
-    "180:<p className=\"mt-0.5 text-[13px] text-muted-foreground\">",
-    "253:<li key={task.key} className=\"flex items-baseline gap-2 text-[13px]\">",
-    "292:<p className=\"text-[13px] text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/plan/week/[date]/_plan-week/plan-week-route.tsx": [
-    "18:<div className=\"mx-auto w-full max-w-[1560px]\">"
-  ],
-  "src/app/(workspace)/plan/week/[date]/error.tsx": [
-    "37:<p className=\"mt-4 rounded-[10px] bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/plan/week/[date]/loading.tsx": [
-    "8:<div className=\"mx-auto w-full max-w-[1560px]\" aria-busy=\"true\" aria-live=\"polite\">"
-  ],
-  "src/app/(workspace)/plan/[date]/error.tsx": [
-    "38:<p className=\"mt-4 rounded-[10px] bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/plan/[date]/_plan/plan-day-view.tsx": [
-    "314:<div className=\"grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]\">",
-    "390:<h3 className=\"min-w-0 break-words text-[13px] font-medium text-foreground\">",
-    "494:<p className=\"mt-1.5 text-[12px] leading-relaxed text-muted-foreground\">",
-    "623:<p className=\"mt-1.5 max-w-lg text-[12px] leading-relaxed text-muted-foreground\">",
-    "639:className=\"h-9 min-w-0 flex-1 rounded-full bg-background px-3 text-[13px] text-foreground shadow-[inset_0_0_0_1px_var(--border)] outline-none placeholder:text-muted-foreground/70 focus-visible:shadow-[inset_0_0_0_1px_var(--ring)] sm:h-8 sm:text-[12px]\"",
-    "651:className=\"inline-flex min-h-9 items-center rounded-full px-3 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:min-h-8\"",
-    "692:className=\"inline-flex h-9 items-center rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90\"",
-    "701:className=\"inline-flex h-9 items-center rounded-full px-4 text-[13px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent\""
-  ],
-  "src/app/(workspace)/plan/[date]/_plan/day/swipe-row.tsx": [
-    "123:className=\"pointer-events-none absolute inset-y-0 left-0 flex w-[88px] items-center gap-1 bg-success/12 pl-3 text-xs font-semibold text-success\"",
-    "133:className=\"pointer-events-none absolute inset-y-0 right-0 flex w-[88px] items-center justify-end gap-1 bg-primary/10 pr-3 text-xs font-semibold text-primary\""
-  ],
-  "src/app/(workspace)/plan/[date]/_plan/day/context-cards.tsx": [
-    "92:className=\"mt-3 inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-[12px] font-medium text-primary shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent sm:min-h-8\"",
-    "106:<h2 className=\"text-[13px] font-medium text-foreground\">Plan context</h2>",
-    "110:<p className=\"text-[12px] text-foreground\">",
-    "126:<p className=\"text-[12px] text-foreground\">{context.phaseName}</p>",
-    "142:<p className=\"text-[12px] text-foreground\">Whole plan · {context.planPct}%</p>",
-    "159:className=\"inline-flex min-h-8 items-center rounded-full px-3 text-[12px] font-medium text-primary shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent\"",
-    "166:className=\"inline-flex min-h-8 items-center rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground\"",
-    "178:<h2 className=\"text-[13px] font-medium text-foreground\">Links for this day</h2>",
-    "195:<span className=\"block truncate text-[12px] text-foreground group-hover/link:text-primary\">",
-    "212:<p className=\"mt-2 text-[12px] text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/plan/[date]/_plan/day/attempts-band.tsx": [
-    "50:<p className=\"text-[12px] leading-relaxed text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/plan/[date]/_plan/day/filter-segment.tsx": [
-    "224:\"relative z-1 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition-colors sm:min-h-7\","
-  ],
-  "src/app/(workspace)/plan/[date]/_plan/day/result-editor.tsx": [
-    "130:<div className=\"mt-3 ml-0 rounded-2xl bg-muted/40 p-4 shadow-[inset_0_0_0_1px_var(--border)] sm:ml-[52px]\">"
-  ],
-  "src/app/(workspace)/plan/[date]/_plan/day/work-blocks.tsx": [
-    "141:<p className=\"px-2 py-3 text-[13px] text-muted-foreground\">",
-    "289:className=\"h-9 min-w-0 flex-1 rounded-full bg-background px-3 text-[13px] text-foreground shadow-[inset_0_0_0_1px_var(--border)] outline-none placeholder:text-muted-foreground/70 focus-visible:shadow-[inset_0_0_0_1px_var(--ring)] sm:h-8 sm:max-w-72 sm:text-[12px]\"",
-    "308:className=\"mx-2 mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-warning/10 px-3 py-2 text-[12px] text-foreground\"",
-    "321:<p className=\"px-2 py-3 text-[13px] text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/plan/[date]/_plan/day/day-masthead.tsx": [
-    "66:className=\"inline-flex min-h-9 items-center gap-1 px-3 text-[12px] font-medium text-foreground transition-colors hover:bg-accent sm:min-h-8\"",
-    "75:className=\"inline-flex min-h-9 items-center gap-1 px-3 text-[12px] font-medium text-muted-foreground opacity-45 sm:min-h-8\"",
-    "85:className=\"inline-flex min-h-9 items-center gap-1 px-3 text-[12px] font-medium text-foreground transition-colors hover:bg-accent sm:min-h-8\"",
-    "94:className=\"inline-flex min-h-9 items-center gap-1 px-3 text-[12px] font-medium text-muted-foreground opacity-45 sm:min-h-8\"",
-    "104:className=\"inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:min-h-8\"",
-    "110:className=\"inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:min-h-8\"",
-    "126:<p className=\"mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground\">",
-    "174:<span className=\"text-[13px] text-muted-foreground\">/{total}</span>"
-  ],
-  "src/app/(workspace)/plan/[date]/_plan/day/work-tree.tsx": [
-    "68:.hw-sub { position: relative; margin: 0 0 0 14px; padding: 0 0 0 18px; list-style: none; }",
-    "71:content: \"\"; position: absolute; left: -18px; top: 0; bottom: 0; width: 1px;",
-    "77:.hw-sub > .hw-it:last-child::before { bottom: auto; height: 15px; }",
-    "79:content: \"\"; position: absolute; left: -18px; top: 15px; width: 13px; height: 1px;",
-    "265:\"min-w-0 break-words text-[14px] font-medium leading-snug\",",
-    "413:\"size-4 cursor-pointer appearance-none rounded-[5px] border transition-colors\","
-  ],
-  "src/app/(workspace)/plan/[date]/_plan/day-skeleton.tsx": [
-    "41:<div className=\"mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]\">"
-  ],
-  "src/app/(workspace)/plan/[date]/_plan/plan-day-route.tsx": [
-    "30:<div className=\"mx-auto w-full max-w-[1560px]\">"
-  ],
-  "src/app/(workspace)/compare/_compare/compare-view.tsx": [
-    "164:<h2 className=\"text-[15px] font-semibold tracking-[-0.01em] text-foreground\">{title}</h2>",
-    "166:<p className=\"mt-0.5 text-[12.5px] leading-snug text-muted-foreground\">{description}</p>",
-    "243:<p className=\"mt-0.5 text-[13px] leading-snug text-muted-foreground\">",
-    "382:<p className=\"text-[12.5px] font-medium text-foreground\" aria-live=\"polite\">",
-    "412:className=\"grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 lg:grid-cols-4\"",
-    "424:<span className=\"block truncate text-[12px] font-medium leading-tight text-foreground\">",
-    "451:<span className=\"truncate text-[12px]\">",
-    "474:<p className=\"mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed text-muted-foreground\">",
-    "504:<span className=\"block text-[12.5px] font-medium text-foreground\">{item.title}</span>",
-    "810:<h3 className=\"mb-2.5 text-[12px] font-semibold uppercase tracking-widest text-muted-foreground\">",
-    "821:<h3 className=\"mb-2.5 text-[12px] font-semibold uppercase tracking-widest text-muted-foreground\">",
-    "833:<h3 className=\"mb-2.5 text-[12px] font-semibold uppercase tracking-widest text-muted-foreground\">",
-    "947:<span className=\"text-[13px] font-medium text-foreground\">",
-    "1077:<h4 className=\"text-[12.5px] font-semibold text-foreground\">{row.label}</h4>",
-    "1102:\"shrink-0 text-right text-[13px] font-semibold tabular-nums\",",
-    "1124:className=\"shrink-0 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-success\"",
-    "1168:className=\"size-2.5 shrink-0 rounded-[3px]\"",
-    "1171:<h4 className=\"min-w-0 flex-1 truncate text-[12.5px] font-semibold text-foreground\">",
-    "1175:<span className=\"shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[9.5px] font-medium uppercase tracking-wide text-muted-foreground\">",
-    "1196:\"shrink-0 text-[13px] font-semibold tabular-nums\",",
-    "1239:<h4 className=\"text-[12.5px] font-semibold text-foreground\">{row.label}</h4>",
-    "1253:\"shrink-0 text-[13px] font-semibold tabular-nums\",",
-    "1357:<td key={attempts[i]!.id} className=\"px-3 py-2.5 text-[13px] text-foreground\">"
-  ],
-  "src/app/(workspace)/compare/_compare/compare-route.tsx": [
-    "125:<div className=\"mx-auto w-full max-w-[1560px]\">"
-  ],
-  "src/app/(workspace)/compare/loading.tsx": [
-    "12:<div className=\"mt-3 grid gap-2 min-[480px]:grid-cols-2 lg:grid-cols-4\">"
-  ],
-  "src/app/(workspace)/error-log/_error-log/error-detail-dialog.tsx": [
-    "38:<dd className=\"mt-1 min-w-0 break-words text-[13px] text-foreground [overflow-wrap:anywhere]\">",
-    "140:className=\"rounded-[var(--radius-card)] bg-destructive/10 px-3 py-2.5 text-[13px] leading-relaxed text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_25%,transparent)]\"",
-    "165:<p className=\"mt-2 min-w-0 whitespace-pre-wrap break-words rounded-[var(--radius-card)] bg-muted/60 px-3.5 py-3 font-mono text-[12.5px] leading-relaxed text-foreground [overflow-wrap:anywhere]\">",
-    "180:<code className=\"font-mono text-[12px]\">{row.requestMethod}</code>",
-    "187:<code className=\"font-mono text-[12px]\">{row.requestPath}</code>",
-    "253:<span className=\"text-[12px] text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/error-log/_error-log/error-log-view.tsx": [
-    "124:<dt className=\"text-[12px] font-medium text-muted-foreground\">{cell.label}</dt>",
-    "166:<span className=\"mr-auto text-[13px] font-medium text-foreground\">",
-    "201:className=\"rounded-[var(--radius-panel)] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13px] leading-relaxed text-destructive\"",
-    "210:className=\"flex flex-wrap items-center gap-2 rounded-[var(--radius-panel)] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13px] text-destructive\"",
-    "231:className=\"flex items-center gap-2 text-[12px] text-muted-foreground\"",
-    "246:<p className=\"text-[13px] font-medium text-foreground\">",
-    "249:<p className=\"mx-auto mt-1 max-w-[48ch] text-[13px] leading-relaxed text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/error-log/_error-log/error-filters.tsx": [
-    "160:className=\"min-h-11 pl-9 text-base sm:min-h-9 sm:text-[13px]\""
-  ],
-  "src/app/(workspace)/error-log/_error-log/error-log-table.tsx": [
-    "134:<table className=\"w-full min-w-[54rem] text-[13px] @max-[46rem]:block @max-[46rem]:min-w-0\">",
-    "264:className={cn(\"px-3 py-3 text-[12px] text-foreground\", CARD_CELL)}",
-    "286:className=\"block whitespace-nowrap text-[12px] text-muted-foreground\""
-  ],
-  "src/app/(workspace)/error-log/loading.tsx": [
-    "8:className=\"@container mx-auto flex w-full max-w-[1560px] flex-col gap-5\""
-  ],
-  "src/app/(workspace)/ask/_ask/ask-markdown.tsx": [
-    "18:* Ask reads like a compact study note: 14px body copy, clear display headings",
-    "28:<h3 className=\"text-balance font-serif text-[18px] font-semibold leading-[1.28] tracking-[-0.022em] text-foreground\">",
-    "33:<h3 className=\"text-balance font-serif text-[16.5px] font-semibold leading-[1.32] tracking-[-0.018em] text-foreground\">",
-    "38:<h4 className=\"text-balance font-serif text-[15px] font-semibold leading-snug text-foreground\">",
-    "43:<h5 className=\"text-balance text-[14px] font-semibold leading-snug text-foreground\">",
-    "48:<p className=\"max-w-[72ch] text-[14px] leading-[1.55] text-pretty break-words\">{children}</p>",
-    "63:<li className=\"text-[14px] leading-[1.55] text-pretty break-words [&>ol]:mt-1 [&>ul]:mt-1\">",
-    "80:className=\"break-words font-medium text-primary decoration-primary/35 underline decoration-1 underline-offset-[3px] transition-colors hover:decoration-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40\"",
-    "96:<table className=\"w-full min-w-max border-collapse text-[12.5px] leading-5 tabular-nums\">",
-    "144:\"[&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:ml-0.5 [&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:inline-block [&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:h-[1.05em] [&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:w-[2px] [&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:translate-y-[0.18em] [&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:bg-foreground [&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:content-[''] [&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:animate-[ui-blink_1s_steps(2,start)_infinite] motion-reduce:[&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:animate-none\";"
-  ],
-  "src/app/(workspace)/ask/_ask/ask-route.tsx": [
-    "19:<div className=\"mx-auto w-full max-w-[1560px]\">"
-  ],
-  "src/app/(workspace)/ask/_ask/ask-message.tsx": [
-    "178:className={cn(\"text-[15px] leading-[1.72] text-foreground\", markdownColumnClass)}",
-    "197:<h3 className=\"text-[13px] font-semibold leading-5 text-foreground\">",
-    "287:<p className=\"mt-2.5 border-t border-border pt-2.5 text-[12.5px] leading-5 text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/ask/_ask/ask-empty-state.tsx": [
-    "151:<div className=\"mb-2 flex items-center justify-center gap-2 text-[12px] font-medium text-primary\">",
-    "158:\"max-w-[26ch] text-balance font-serif text-[24px] font-semibold leading-[1.18] tracking-[-0.025em] text-foreground sm:text-[27px]\",",
-    "166:\"mt-2.5 max-w-[60ch] text-[13px] leading-[1.55] text-muted-foreground\",",
-    "184:<h3 id=\"how-it-works\" className=\"mb-2 text-[13px] font-medium text-foreground\">",
-    "196:className=\"pt-px text-[12px] font-medium tabular-nums text-primary\"",
-    "201:<span className=\"block text-[13px] font-medium leading-5 text-foreground\">",
-    "204:<span className=\"mt-0.5 block text-[12px] leading-[1.55] text-muted-foreground\">",
-    "225:<h3 id=\"ask-scope\" className=\"text-[12px] font-medium text-foreground\">",
-    "234:<Icon name={fact.icon} size={12} tone=\"primary\" className=\"mt-[3px] shrink-0\" />",
-    "266:<h3 id=\"starting-points\" className=\"mb-2 text-[13px] font-medium text-foreground\">",
-    "285:<span className=\"block text-[12.5px] font-medium leading-4 text-foreground\">"
-  ],
-  "src/app/(workspace)/my-tasks/_tasks/day-list.tsx": [
-    "59:<h3 className=\"flex min-w-0 items-center gap-2 font-serif text-[15px] text-foreground\">"
-  ],
-  "src/app/(workspace)/my-tasks/_tasks/board-kanban.tsx": [
-    "155:className=\"flex size-5 shrink-0 items-center justify-center rounded-[4px] bg-muted text-xs font-semibold uppercase\"",
-    "338:{ rootMargin: \"320px 0px\" },"
-  ],
-  "src/app/(workspace)/my-tasks/_tasks/my-tasks-route.tsx": [
-    "11:<div className=\"mx-auto w-full max-w-[1560px]\">"
-  ],
-  "src/app/(workspace)/my-tasks/_tasks/my-tasks-view.tsx": [
-    "682:<div className=\"mt-5 grid min-w-0 items-start gap-5 @5xl/mt-page:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]\">"
-  ],
-  "src/app/(workspace)/my-tasks/_tasks/calendar-rail.tsx": [
-    "26:/** Direction-aware month entrance: the grid slides 12px out of a blur while",
-    "31:from { opacity: 0; transform: translateX(var(--slide-from, 12px)); filter: blur(2px); }",
-    "152:style={{ [\"--slide-from\" as string]: dir === 1 ? \"12px\" : \"-12px\" }}",
-    "195:? { borderColor: edgeColor, boxShadow: `inset 0 0 0 1px ${edgeColor}` }",
-    "273:<li key={group.id} className=\"flex min-w-0 items-center gap-2 text-[12px]\">"
-  ],
-  "src/app/(workspace)/my-tasks/_tasks/quick-add-bar.tsx": [
-    "70:className=\"min-w-0 flex-1 border-0 bg-transparent px-1.5 text-[13px] text-foreground outline-none placeholder:text-muted-foreground/70\""
-  ],
-  "src/app/(workspace)/my-tasks/loading.tsx": [
-    "9:className=\"mx-auto w-full max-w-[1560px] @container/mt-page\"",
-    "45:<div className=\"mt-5 grid items-start gap-5 @5xl/mt-page:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]\">"
-  ],
-  "src/app/(workspace)/ask/_ask/ask-view.tsx": [
-    "74:* composer's left edge: a visible bar reserves ~5px inside the reading column,",
-    "911:<span className=\"font-serif text-[13px] font-semibold tracking-tight text-foreground\">",
-    "922:icon={<Icon name=\"panelLeft\" size={15} className=\"size-[15px]\" />}",
-    "956:icon={<Icon name=\"plus\" size={15} className=\"size-[15px]\" />}",
-    "970:icon={<Icon name=\"panelLeft\" size={15} className=\"size-[15px]\" />}",
-    "984:icon={<Icon name=\"history\" size={15} className=\"size-[15px]\" />}",
-    "1085:className=\"cursor-pointer rounded-sm font-medium text-primary underline decoration-primary/30 underline-offset-[3px] outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-ring/45\"",
-    "1104:? \"relative shrink-0 border-t border-border/60 bg-gradient-to-t from-background via-background to-background/88 px-3 pb-[calc(16px+env(safe-area-inset-bottom,0px))] pt-2.5 sm:px-6\"",
-    "1105:: \"relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(16px+env(safe-area-inset-bottom,0px))] pt-5 sm:px-6\"",
-    "1166:className=\"flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-card/80 px-3 py-2.5 text-[12px] text-foreground\"",
-    "1174:className=\"rounded-sm font-medium text-primary underline decoration-primary/30 underline-offset-[3px] outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-ring/45\""
-  ],
-  "src/app/(workspace)/ask/_ask/ask-action-block.tsx": [
-    "56:<Icon name={glyph} size={15} className=\"size-[15px]\" />",
-    "59:<span className=\"block text-[13px] font-semibold leading-5 text-foreground\">{title}</span>",
-    "61:<span className=\"mt-0.5 block text-[12px] leading-[1.45] text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/ask/loading.tsx": [
-    "32:<div className=\"shrink-0 px-3 pb-[calc(20px+env(safe-area-inset-bottom,0px))] sm:px-6\">"
-  ],
-  "src/app/(workspace)/_shell/workspace-chrome.tsx": [
-    "180:: \"workspace-content mx-auto w-full max-w-[1560px]\""
-  ],
-  "src/app/(workspace)/add/_add/form-helpers.tsx": [
-    "67:<p className=\"px-3 pb-1.5 text-[13px] font-medium text-foreground\">{label}</p>"
-  ],
-  "src/app/(workspace)/settings/_settings/settings-view.tsx": [
-    "355:\"truncate text-[12.5px] leading-tight\","
-  ],
-  "src/app/(workspace)/settings/_settings/connections-panel.tsx": [
-    "82:<code className=\"min-w-0 flex-1 truncate rounded-lg bg-muted/50 px-3 py-2 font-mono text-[12.5px] text-foreground ring-1 ring-inset ring-border\">",
-    "96:<summary className=\"cursor-pointer select-none text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground\">",
-    "100:<div className=\"mt-3 space-y-3 rounded-xl border border-border/60 bg-muted/20 p-4 text-[12px] leading-relaxed text-muted-foreground\">",
-    "142:<span className=\"truncate text-[13px] font-medium text-foreground\">{token.name}</span>",
-    "193:<div role=\"status\" className=\"flex items-center gap-2 py-8 text-[13px] text-muted-foreground\">",
-    "203:<p className=\"flex-1 text-[13px] text-destructive\">",
-    "219:<p className=\"max-w-xs text-[13px] text-muted-foreground\">",
-    "312:<legend className=\"text-[12px] font-medium text-foreground\">Access</legend>",
-    "319:\"rounded-md px-4 py-1.5 text-[12.5px] font-medium transition-colors\",",
-    "340:<legend className=\"text-[12px] font-medium text-foreground\">Expiry</legend>",
-    "347:\"rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors\",",
-    "400:<code className=\"block break-all font-mono text-[13px] leading-relaxed text-background\">",
-    "414:<p className=\"text-[12px] leading-relaxed text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/settings/_settings/backup-import-ui.test.ts": [
-    "17:assert.match(explicit, /width:144px/);",
-    "18:assert.match(explicit, /height:60px/);"
-  ],
-  "src/app/(workspace)/settings/_settings/exams-panel.tsx": [
-    "208:className=\"h-16 animate-pulse rounded-[14px] bg-muted\"",
-    "479:{cycle && <span className=\"text-[13px] text-muted-foreground\">Pattern: {cycle}</span>}",
-    "546:<ul className=\"space-y-1 text-[13px] leading-relaxed text-muted-foreground\">",
-    "687:className=\"rounded-[14px] border border-border p-3\"",
-    "831:<p className=\"text-[13px] text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/settings/_settings/targets-panel.tsx": [
-    "176:<div className=\"h-24 animate-pulse rounded-[14px] bg-muted\" />",
-    "201:<p className=\"text-[13px] leading-relaxed text-muted-foreground\">",
-    "206:<p className=\"mt-3 rounded-[14px] bg-muted p-3 text-xs leading-relaxed text-muted-foreground\">",
-    "264:<p className=\"text-[13px] leading-relaxed text-muted-foreground\">",
-    "446:<p className=\"text-[13px] text-muted-foreground\">",
-    "460:<p className=\"mt-1 text-[13px] leading-relaxed text-warning\">",
-    "505:<span className=\"text-[13px] tabular-nums text-muted-foreground\">",
-    "544:<p className=\"text-[13px] text-muted-foreground\">",
-    "548:<ul className=\"mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted-foreground\">",
-    "625:<p className=\"text-[13px] text-muted-foreground\">Goal percentile</p>",
-    "663:<div className=\"rounded-[14px] border border-border bg-muted p-3\">",
-    "665:<ul className=\"mt-1 grid gap-0.5 text-[13px] leading-relaxed text-muted-foreground sm:grid-cols-2\">",
-    "671:<p className=\"mt-1.5 text-[13px] leading-relaxed text-muted-foreground\">",
-    "712:<p className=\"mt-1 text-[13px] text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/settings/_settings/data-panel.tsx": [
-    "52:<h1 className=\"font-serif text-[24px] font-semibold tracking-tight\">Data &amp; backup</h1>",
-    "53:<p className=\"mt-1 text-[13px] leading-relaxed text-muted-foreground\">",
-    "65:<p className=\"mt-1 max-w-[70ch] text-[13px] leading-relaxed text-muted-foreground\">",
-    "92:<p className=\"mt-1 text-[13px] leading-relaxed text-muted-foreground\">",
-    "106:<p className=\"mt-3 text-[13px] leading-relaxed text-muted-foreground\">",
-    "132:<details className=\"border-t border-border pt-4 text-[13px]\">",
-    "197:<p className=\"mt-1 text-[13px] text-muted-foreground\">",
-    "202:<span className=\"text-[13px] tabular-nums text-muted-foreground\">",
-    "231:<p className=\"mt-0.5 text-[13px] leading-relaxed text-muted-foreground\">",
-    "242:<p className=\"mt-4 rounded-xl bg-destructive/10 p-3.5 text-[13px] leading-relaxed text-foreground\">",
-    "292:<p className=\"text-[13px] text-muted-foreground\">This backup has no settings to apply.</p>",
-    "297:<p className=\"mt-3 text-[13px] leading-relaxed\">",
-    "305:<ul className=\"mt-3 space-y-1 text-[13px]\">",
-    "349:<div className=\"mt-2 flex items-center gap-1.5 text-[13px] text-success\">"
-  ],
-  "src/app/(workspace)/settings/_settings/reminders-panel.tsx": [
-    "123:<div className=\"h-32 animate-pulse rounded-[14px] bg-muted\" />",
-    "135:<div className=\"rounded-[14px] border border-border bg-muted p-3\">",
-    "142:<p className=\"mt-1 text-[13px] leading-relaxed text-muted-foreground\">",
-    "260:<p className=\"text-[13px] text-muted-foreground\">All times are India Standard Time.</p>",
-    "294:<p className=\"text-[13.5px] font-medium leading-5 text-foreground\">{title}</p>",
-    "295:<p className=\"mt-0.5 text-[12.5px] leading-snug text-muted-foreground\">{description}</p>"
-  ],
-  "src/app/(workspace)/add/_add/steps/subject-results-step.tsx": [
-    "48:leaves ~490px, and five ~78px columns wrap the labels"
-  ],
-  "src/app/(workspace)/settings/_settings/_lib/panel.tsx": [
-    "52:<p className=\"mt-0.5 text-[13px] leading-relaxed text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/add/_add/side-summary-panel.tsx": [
-    "262:{/* Desktop rail: 2px accent hairline on the inner (left) edge */}",
-    "281:className=\"tone-surface fixed right-5 bottom-5 z-30 flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground shadow-[0_0_0_1px_var(--border),0_4px_16px_-4px_color-mix(in_oklch,var(--shadow-tint)_32%,transparent)] transition-transform active:scale-[0.97]\""
-  ],
-  "src/app/(workspace)/add/_add/add-route.tsx": [
-    "59:<div className=\"mx-auto w-full max-w-[1560px]\">"
-  ],
-  "src/app/(workspace)/add/_add/duration-input.tsx": [
-    "37:<legend className=\"mb-[7px] text-xs font-medium text-muted-foreground\">",
-    "56:className=\"h-8 w-11 rounded-[10px] bg-card text-center text-[13px] text-foreground tabular-nums shadow-[inset_0_0_0_1px_var(--border)] outline-none placeholder:text-muted-foreground/70 focus-visible:shadow-[inset_0_0_0_1px_var(--ring),0_0_0_3px_color-mix(in_oklab,var(--ring)_20%,transparent)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none\""
-  ],
-  "src/app/(workspace)/settings/_settings/about-panel.tsx": [
-    "42:<div className=\"flex items-center gap-3 rounded-[14px] border border-border bg-muted p-3\">"
-  ],
-  "src/app/(workspace)/settings/page.tsx": ["39:<div className=\"mx-auto w-full max-w-[1560px]\">"],
-  "src/app/(workspace)/performance/_performance/performance-view.tsx": [
-    "180:<p className=\"text-[12.5px] font-semibold leading-snug text-foreground\">",
-    "183:<p className=\"mt-0.5 text-[12px] leading-relaxed text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/performance/_performance/performance-route.tsx": [
-    "26:<div className=\"mx-auto w-full max-w-[1560px]\">"
-  ],
-  "src/app/(workspace)/performance/_performance/insight-callout.tsx": [
-    "32:<div className=\"text-[13px] leading-relaxed text-foreground\">{children}</div>"
-  ],
-  "src/app/(workspace)/performance/_performance/distribution-panel.tsx": [
-    "95:<p className=\"px-1 py-8 text-[13px] leading-relaxed text-muted-foreground\">",
-    "228:<p className=\"mt-2 text-[12.5px] leading-relaxed text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/performance/_performance/panel.tsx": [
-    "56:<p className=\"mt-1 text-[13px] leading-snug text-muted-foreground\">{description}</p>"
-  ],
-  "src/app/(workspace)/performance/_performance/trend-panel.tsx": [
-    "234:className=\"inline-block size-2 rounded-[2px] shrink-0\"",
-    "389:className=\"inline-block size-2 rounded-[2px]\""
-  ],
-  "src/app/(workspace)/performance/_performance/findings-panel.tsx": [
-    "141:className={`mt-[3px] shrink-0 ${TONE_TEXT[finding.tone]}`}",
-    "151:<p className=\"text-[12.5px] leading-relaxed text-foreground\">{insight.text}</p>"
-  ],
-  "src/app/(workspace)/performance/_performance/subject-deep-dive.tsx": [
-    "86:isOpen ? { boxShadow: `inset 0 0 0 1.5px ${subjectColor(subject.id)}` } : undefined",
-    "99:className=\"mt-1 inline-block size-2.5 shrink-0 rounded-[2px]\""
-  ],
-  "src/app/(workspace)/performance/_performance/radar-panel.tsx": [
-    "214:<div className=\"flex items-center gap-2 text-[12.5px]\">",
-    "220:className=\"size-2 shrink-0 rounded-[2px]\""
-  ],
-  "src/app/(workspace)/status/_status/status-table.tsx": [
-    "48:<span className=\"shrink-0 rounded-[4px] bg-muted px-1 py-0.5 text-xs font-semibold tracking-wide text-muted-foreground\">",
-    "51:<span className=\"truncate font-mono text-[12.5px] text-foreground\">{row.path}</span>",
-    "72:width: \"92px\",",
-    "76:<span className=\"text-[12px] tabular-nums text-muted-foreground\">",
-    "85:width: \"100px\",",
-    "89:<span className=\"text-[12px] tabular-nums text-muted-foreground\">",
-    "102:cell: (row) => <span className=\"truncate text-[12px] text-muted-foreground\">{row.lane}</span>,",
-    "120:<dt className=\"w-11 shrink-0 text-right text-[12px] tabular-nums text-muted-foreground\">",
-    "123:<dd className=\"min-w-0 text-[12.5px] leading-relaxed text-foreground\">",
-    "131:<p className=\"mt-2 text-[12.5px] leading-relaxed text-muted-foreground\">",
-    "143:<p className=\"mt-1 text-[12.5px] leading-relaxed text-foreground\">{row.purpose}</p>",
-    "149:<p className=\"mt-1 text-[12.5px] leading-relaxed text-muted-foreground\">",
-    "153:<p className=\"mt-1 text-[12.5px] leading-relaxed text-foreground\">",
-    "159:<p className=\"mt-2 rounded-[var(--radius-panel)] border border-border px-2.5 py-2 text-[12.5px] leading-relaxed text-foreground\">"
-  ],
-  "src/app/(workspace)/history/error.tsx": [
-    "36:<p className=\"mt-4 rounded-[10px] bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/status/_status/status-view.tsx": [
-    "146:<h2 className=\"mb-3 text-[14px] font-semibold text-foreground\">Live check</h2>",
-    "150:<dt className=\"text-[12px] font-medium text-muted-foreground\">{cell.label}</dt>",
-    "187:className=\"flex flex-wrap items-center gap-2 rounded-[var(--radius-panel)] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13px] text-destructive\"",
-    "204:<h2 className=\"text-[14px] font-semibold text-foreground\">Dependencies</h2>",
-    "218:<span className=\"min-w-0 flex-1 truncate text-[13px] font-medium text-foreground\">",
-    "237:<p className=\"text-[13px] font-medium text-foreground\">",
-    "240:<p className=\"mx-auto mt-1 max-w-[46ch] text-[13px] leading-relaxed text-muted-foreground\">",
-    "275:<h2 className=\"text-[14px] font-semibold text-foreground\">Route diagnostics</h2>",
-    "276:<p className=\"text-[12px] text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/status/loading.tsx": [
-    "8:className=\"@container mx-auto flex w-full max-w-[1560px] flex-col gap-5\""
-  ],
-  "src/app/globals.css": [
-    "35:--radius-xs: 0.125rem; /* 2px — hairline chips */",
-    "36:--radius-sm: 0.25rem; /* 4px — inline marks */",
-    "37:--radius-md: 0.375rem; /* 6px — small controls */",
-    "38:--radius-lg: 0.5rem; /* 8px — controls (default) */",
-    "39:--radius-xl: 0.75rem; /* 12px — panels, floating */",
-    "40:--radius-2xl: 1rem; /* 16px — large surfaces */",
-    "43:/* Spacing primitives: every stop is a multiple of 4px. The suffix is",
-    "44:the number of 4px steps, so --space-3 is 0.75rem (12px). Tailwind",
-    "47:--space-1: 0.25rem; /* 4px */",
-    "48:--space-2: 0.5rem; /* 8px */",
-    "49:--space-3: 0.75rem; /* 12px */",
-    "50:--space-4: 1rem; /* 16px */",
-    "51:--space-5: 1.25rem; /* 20px */",
-    "52:--space-6: 1.5rem; /* 24px */",
-    "53:--space-7: 1.75rem; /* 28px */",
-    "54:--space-8: 2rem; /* 32px */",
-    "55:--space-9: 2.25rem; /* 36px */",
-    "56:--space-10: 2.5rem; /* 40px */",
-    "57:--space-11: 2.75rem; /* 44px */",
-    "58:--space-12: 3rem; /* 48px */",
-    "59:--space-13: 3.25rem; /* 52px */",
-    "60:--space-14: 3.5rem; /* 56px */",
-    "61:--space-15: 3.75rem; /* 60px */",
-    "62:--space-16: 4rem; /* 64px */",
-    "63:--space-20: 5rem; /* 80px */",
-    "64:--space-24: 6rem; /* 96px */",
-    "65:--space-28: 7rem; /* 112px */",
-    "66:--space-32: 8rem; /* 128px */",
-    "71:--space-attached: var(--space-1); /* 4px — icon + label, title + support */",
-    "72:--space-related: var(--space-2); /* 8px — peer controls in one cluster */",
-    "73:--space-grouped: var(--space-3); /* 12px — icon/content rows in a group */",
-    "74:--space-region: var(--space-4); /* 16px — surface inset or cluster gap */",
-    "75:--space-section: var(--space-8); /* 32px — gap between page regions */",
-    "114:@media (min-width: 768px) {",
-    "613:--radius-control: var(--radius-lg); /* 8px — buttons, inputs */",
-    "614:--radius-card: 0.625rem; /* 10px — cards, tiles */",
-    "615:--radius-panel: var(--radius-xl); /* 12px — panels, sheets */",
-    "616:--radius-floating: var(--radius-xl); /* 12px — popovers, menus */",
-    "617:--radius-segment: var(--radius-lg); /* 8px — segmented controls */",
-    "621:--control-height: var(--space-8); /* 32px default */",
-    "622:--control-height-sm: var(--space-7); /* 28px compact */",
-    "623:--control-height-lg: var(--space-9); /* 36px large */",
-    "624:--control-pad-x: var(--space-grouped); /* 12px */",
-    "625:--control-pad-y: var(--space-attached); /* 4px */",
-    "626:--control-gap: var(--space-related); /* 8px */",
-    "627:--label-gap: var(--space-attached); /* 4px */",
-    "629:/* Touch floor — phones never drop below 44px targets */",
-    "633:--panel-border-width: 1px;",
-    "637:--stat-rule-width: 1px;",
-    "644:--sidebar-rule-w: 1px;",
-    "656:--app-header-h: var(--space-12); /* 48px (was 56px — density) */",
-    "662:--focus-ring-width: 2px;",
-    "666:0 1px 2px color-mix(in oklch, var(--shadow-tint) 5%, transparent),",
-    "667:0 8px 20px -7px color-mix(in oklch, var(--shadow-tint) 18%, transparent);",
-    "669:0 1px 2px color-mix(in oklch, var(--shadow-tint) 6%, transparent),",
-    "670:0 16px 40px -12px color-mix(in oklch, var(--shadow-tint) 25%, transparent);",
-    "723:min(42px, 5.3vh),",
-    "725:min(638px, 80vh),",
-    "726:transparent min(680px, 85vh)",
-    "796:iOS zoom guard pins form controls to 16px so focus never zooms. */",
-    "797:@media (max-width: 639px) {",
-    "819:/* Spacing bridge: numeric utilities stay on the 4px grid, and named",
-    "883:transform: translateY(-3px);",
-    "970:transform: translateY(-4px) scale(0.96);",
-    "981:transform: translateY(4px);",
-    "982:filter: blur(4px);",
-    "999:transform: translateY(-4px);",
-    "1000:filter: blur(4px);",
-    "1016:transform: translateY(4px);",
-    "1066:transform: translateY(-8px) scale(0.6);",
-    "1199:@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {",
-    "1236:transform: translate3d(-12px, 0, 0);",
-    "1243:transform: translate3d(12px, 0, 0);",
-    "1250:transform: translate3d(12px, 0, 0);",
-    "1257:transform: translate3d(-12px, 0, 0);"
-  ],
-  "src/app/(workspace)/history/_history/history-route.tsx": [
-    "71:<div className=\"mx-auto w-full max-w-[1560px]\">"
-  ],
-  "src/app/(workspace)/history/_history/history-panel.tsx": [
-    "125:\"flex size-9 shrink-0 items-center justify-center rounded-[10px]\",",
-    "133:<span className=\"block max-w-56 truncate text-[13px] font-medium\">{a.name}</span>",
-    "149:<span className=\"rounded-[8px] bg-muted px-2 py-1 text-xs text-muted-foreground\">",
-    "161:<span className=\"text-[12px] tabular-nums text-muted-foreground\">",
-    "180:<span className=\"text-[13px] font-medium tabular-nums text-foreground\">",
-    "205:\"rounded-[8px] px-2 py-1 text-[12px] tabular-nums\",",
-    "221:<span className=\"text-[12px] tabular-nums text-muted-foreground\">",
-    "233:<span className=\"text-[12px] tabular-nums text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/history/loading.tsx": [
-    "7:<div className=\"mx-auto w-full max-w-[1560px]\" aria-busy=\"true\" aria-live=\"polite\">"
-  ],
-  "src/app/(workspace)/dashboard/error.tsx": [
-    "37:<p className=\"mt-region rounded-[10px] bg-muted/60 px-grouped py-related text-xs leading-5 text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/dashboard/loading.tsx": [
-    "11:<div className=\"mx-auto w-full max-w-[1560px]\" aria-busy=\"true\" aria-live=\"polite\">"
-  ],
-  "src/app/(workspace)/dashboard/_dashboard/dashboard-lead.tsx": [
-    "97:className=\"flex h-9 shrink-0 items-stretch divide-x divide-border overflow-hidden rounded-[10px] border border-border bg-card\"",
-    "112:\"flex items-center justify-center gap-attached px-grouped font-serif text-[14px] font-medium tabular-nums tracking-[-0.01em]\",",
-    "142:<h1 className=\"font-serif text-[26px] font-semibold leading-none tracking-[-0.02em] text-foreground sm:text-[30px]\">",
-    "149:className=\"text-xs font-medium text-primary underline decoration-primary/40 underline-offset-[3px] transition-colors hover:decoration-primary motion-reduce:transition-none\"",
-    "155:<p className=\"mt-related max-w-2xl text-[13px] leading-relaxed text-muted-foreground\">",
-    "284:<p className=\"text-[12px] text-muted-foreground\">{label}</p>",
-    "286:className=\"mt-attached flex items-baseline gap-attached font-serif text-[24px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-foreground\"",
-    "291:<span className=\"text-[13px] font-normal text-muted-foreground\">/{of}</span>"
-  ],
-  "src/app/_errors/not-found/not-found-view.tsx": [
-    "54:boxShadow: `0 0 0 1px var(--border), inset 0 1px 0 ${mix(\"var(--background)\", 85)}`,",
-    "62:boxShadow: `inset 0 1px 0 ${mix(PF, 36)}, inset 0 0 0 1px ${mix(PF, 12)}`,",
-    "154:className={`relative w-full max-w-[380px] rounded-[28px] p-2 text-card-foreground ${className}`}",
-    "162:style={{ gridTemplateColumns: \"minmax(0, 380px)\" }}",
-    "166:className=\"relative overflow-clip rounded-[22px] text-primary-foreground\"",
-    "179:WebkitTextStroke: `1px ${mix(PF, 34)}`,",
-    "191:<p className=\"absolute left-3.5 top-3 z-10 text-[12.5px] font-medium text-primary-foreground/85\">",
-    "197:<h2 id={`${baseId}-title`} className=\"text-[15px] font-medium tracking-[-0.01em]\">",
-    "200:<p className=\"mt-0.5 text-[12.5px] text-muted-foreground\">",
-    "204:<span className=\"font-mono text-[12px] text-foreground\">{path}</span>.{\" \"}",
-    "240:className=\"group flex min-h-10 items-center gap-2 rounded-[10px] px-2 py-1.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40\"",
-    "243:<span className=\"block truncate text-[13px] font-medium\">{r.title}</span>",
-    "264:className=\"mt-2 inline-block px-1 text-[12.5px] text-muted-foreground underline decoration-border underline-offset-2 hover:text-foreground\""
-  ],
-  "src/app/(workspace)/dashboard/_dashboard/week-strip.tsx": [
-    "58:className=\"inline-flex min-h-9 items-center gap-attached whitespace-nowrap rounded-full px-grouped text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent\"",
-    "122:/* A ruled cell: no inner card, so seven columns breathe at 375px.",
-    "123:Today is marked by a 2px accent rule and an accent date. */",
-    "142:\"font-serif text-[17px] leading-none tabular-nums sm:text-[20px]\",",
-    "181:<span className=\"font-serif text-[17px] leading-none tabular-nums sm:text-[20px]\">",
-    "212:<div key={index} className=\"h-[68px] px-attached py-related\">"
-  ],
-  "src/app/(workspace)/dashboard/_dashboard/dashboard-route.tsx": [
-    "75:<div className=\"mx-auto w-full max-w-[1560px]\">"
-  ],
-  "src/app/(workspace)/dashboard/_dashboard/dashboard-view.tsx": [
-    "229:className=\"inline-flex shrink-0 items-center gap-attached whitespace-nowrap text-[12px] font-medium text-primary transition-colors hover:text-primary/80\"",
-    "245:<div className=\"rounded-[14px] bg-background px-region py-region text-center shadow-[inset_0_0_0_1px_var(--border)]\">"
-  ],
-  "src/app/(workspace)/dashboard/_dashboard/dashboard-plan-sections.tsx": [
-    "96:<ul className=\"divide-y divide-border overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)]\">",
-    "112:className={`flex size-4.5 shrink-0 items-center justify-center rounded-[3px] border transition-colors ${",
-    "165:<div className=\"mt-grouped flex flex-wrap items-center gap-related rounded-[10px] bg-primary/10 px-grouped py-related\">",
-    "293:className=\"mt-grouped flex flex-col divide-y divide-border rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)] sm:hidden\"",
-    "350:? \"polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%)\"",
-    "352:? \"polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%)\"",
-    "353:: \"polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%)\",",
-    "388:<div className=\"mt-grouped flex flex-wrap items-center gap-related rounded-[10px] bg-primary/10 px-grouped py-related\">",
-    "447:<ul className=\"divide-y divide-border overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)]\">",
-    "536:<ul className=\"divide-y divide-border overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)]\">"
-  ],
-  "src/app/_errors/not-found/cast-sprite.ts": [
-    "42:el.style.backgroundPosition = `${rest}px 0px`;",
-    "50:? [{ backgroundPosition: `${end}px 0px` }, { backgroundPosition: \"0px 0px\" }]",
-    "51:: [{ backgroundPosition: \"0px 0px\" }, { backgroundPosition: `${loop ? -width : end}px 0px` }];"
-  ],
-  "src/app/(workspace)/plans/_plans/plans-view.tsx": [
-    "118:width: \"190px\",",
-    "131:width: \"92px\",",
-    "332:<p className=\"text-[13px] text-muted-foreground\">",
-    "393:<p className=\"text-[12px] text-muted-foreground\">",
-    "433:? \"block truncate text-[13px] text-muted-foreground line-through\"",
-    "434:: \"block truncate text-[13px] font-medium\""
-  ],
-  "src/app/(workspace)/plans/_plans/plans-route.tsx": [
-    "17:<div className=\"mx-auto w-full max-w-[1200px]\">"
-  ],
-  "src/app/(workspace)/storage/_storage/storage-recent.tsx": [
-    "50:className=\"inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-[12px] font-medium text-primary transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40\""
-  ],
-  "src/app/(workspace)/storage/_storage/storage-toolbar.tsx": [
-    "63:<div className=\"ml-auto flex min-w-0 flex-1 basis-[310px] items-center gap-2 md:max-w-[420px]\">",
-    "71:className=\"[&_input]:text-base md:[&_input]:text-[13px]\""
-  ],
-  "src/app/(workspace)/storage/_storage/upload-dock.tsx": [
-    "79:<h2 className=\"flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-foreground\">",
-    "92:className=\"cursor-pointer rounded px-2 py-1 text-[12px] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring\""
-  ],
-  "src/app/(workspace)/storage/_storage/storage-view.tsx": [
-    "343:<p className=\"text-[15px] font-medium text-foreground\">{reason.title}</p>",
-    "344:<p className=\"max-w-[52ch] text-[13px] leading-relaxed text-muted-foreground\">",
-    "458:<div className=\"@container mx-auto max-w-[1320px]\">",
-    "474:<div className=\"flex items-center overflow-hidden rounded-[10px] tonal-action bg-primary text-primary-foreground shadow-sm\">",
-    "641:className=\"hidden w-[clamp(300px,23vw,340px)] shrink-0 overflow-y-auto border-l border-sidebar-border tonal-sidebar bg-sidebar text-sidebar-foreground p-4 xl:block\"",
-    "700:<p className=\"text-[14px] font-medium text-foreground\">Drop to upload</p>",
-    "701:<p className=\"text-[12px] text-muted-foreground\">"
-  ],
-  "src/app/(workspace)/storage/_storage/storage-filter-band.tsx": [
-    "203:One 8px gutter on both axes, at every breakpoint. The bar's own box",
-    "206:lines; every item on the row shares the same 28px chip height.",
-    "223:<span className=\"flex h-7 max-w-full items-center gap-1.5 rounded-full bg-primary/10 px-3 text-[12px] text-foreground\">",
-    "246:className=\"h-7 shrink-0 cursor-pointer whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40\""
-  ],
-  "src/app/(workspace)/storage/loading.tsx": [
-    "21:<div className=\"hidden grid-cols-[repeat(5,minmax(0,132px))] gap-2 md:grid\">",
-    "34:<div className=\"hidden w-[clamp(300px,23vw,340px)] space-y-4 tonal-sidebar border-l border-sidebar-border bg-sidebar p-4 xl:block\">"
-  ],
-  "src/app/(workspace)/journal/_journal/journal-editor.tsx": [
-    "82:fontSize: \"16px\",",
-    "84:padding: \"0px\",",
-    "209:className=\"flex min-w-0 flex-wrap items-center gap-0.5 border-y border-border bg-card px-2 py-1.5 @min-[640px]/journal:px-4\"",
-    "261:<div className=\"relative min-h-96 px-5 py-7 @min-[640px]/journal:px-10 [&_.overtype-container]:!min-w-0 [&_.overtype-wrapper]:!min-w-0 [&_textarea]:!caret-primary [&_textarea]:!selection:bg-accent [&_.overtype-preview]:!break-words\">"
-  ],
-  "src/app/(workspace)/journal/_journal/journal-workspace.css": [
-    "3:--desk-gap: 18px;",
-    "5:--line: 1px solid var(--border);",
-    "18:outline-offset: 2px;",
-    "49:gap: 8px;",
-    "54:gap: 7px;",
-    "56:font-size: 13px;",
-    "60:padding: 6px 10px;",
-    "83:max-width: 1216px;",
-    "85:padding: 26px clamp(20px, 2.7vw, 48px) 60px;",
-    "104:gap: 9px;",
-    "109:font: 600 clamp(22px, 2vw, 30px)/1.25 var(--font-heading);",
-    "114:font-size: 16px;",
-    "122:font-size: 12px;",
-    "126:padding: 22px 0;",
-    "145:grid-template-columns: minmax(0, 2.1fr) minmax(308px, 1fr);",
-    "148:padding: 16px 20px;",
-    "163:margin-bottom: 22px;",
-    "166:min-height: 30px;",
-    "167:padding-bottom: 11px;",
-    "169:margin-bottom: 13px;",
-    "176:margin-right: -7px;",
-    "182:width: 8px;",
-    "183:height: 8px;",
-    "185:margin-right: 3px;",
-    "188:gap: 14px;",
-    "195:filter: drop-shadow(0 5px 7px color-mix(in oklab, var(--warning) 22%, transparent));",
-    "199:font: 600 20px var(--font-heading);",
-    "209:font-size: 13px;",
-    "218:gap: 10px;",
-    "224:padding: 13px 14px 12px;",
-    "226:font-size: 14px;",
-    "230:gap: 7px;",
-    "249:gap: 4px;",
-    "254:gap: 6px;",
-    "256:padding: 6px 0;",
-    "275:font: 500 18px var(--font-heading);",
-    "285:height: 4px;",
-    "286:width: 4px;",
-    "293:margin-inline: -7px;",
-    "294:gap: 3px;",
-    "297:margin-bottom: 10px;",
-    "301:gap: 3px;",
-    "304:font-size: 11px;",
-    "305:margin-bottom: 5px;",
-    "309:height: 32px;",
-    "310:font-size: 13px;",
-    "318:outline-offset: -2px;",
-    "335:margin-top: 12px;",
-    "339:gap: 13px;",
-    "355:transform: translateY(-3px);",
-    "359:height: 85px;",
-    "364:left: 12px;",
-    "365:top: 12px;",
-    "368:width: 31px;",
-    "369:height: 31px;",
-    "376:min-height: 56px;",
-    "377:padding: 10px 13px;",
-    "380:gap: 1px;",
-    "386:font-size: 11px;",
-    "390:margin-bottom: 26px;",
-    "391:gap: 18px;",
-    "395:height: 185px;",
-    "402:padding-top: 55px;",
-    "412:width: 10px;",
-    "418:inset 8px 0 color-mix(in oklab, var(--paint) 32%, transparent),",
-    "419:inset 10px 0 var(--card);",
-    "426:outline-offset: 3px;",
-    "429:margin: 16px 0 0 26px;",
-    "432:max-width: calc(100% - 80px);",
-    "435:font: 600 17px var(--font-heading);",
-    "440:right: 14px;",
-    "441:top: 14px;",
-    "449:gap: 6px;",
-    "455:padding: 17px;",
-    "456:margin-top: 18px;",
-    "458:gap: 15px;",
-    "461:font: 500 20px var(--font-heading);",
-    "463:margin-top: 4px;",
-    "471:font-size: 13px;",
-    "475:padding: 20px 24px;",
-    "480:margin-inline: -7px;",
-    "481:gap: 1px;",
-    "484:font-size: 12px;",
-    "487:font: 500 14px var(--font-heading);",
-    "489:padding: 4px 5px;",
-    "497:font: 600 clamp(23px, 2.2vw, 33px)/1.3 var(--font-heading);",
-    "498:padding: 0 0 4px;",
-    "499:margin: 17px 0;",
-    "502:outline-offset: 3px;",
-    "506:padding: 4px 0;",
-    "514:padding: 20px 0 10px;",
-    "521:min-width: 82px;",
-    "526:padding-top: 12px;",
-    "527:gap: 3px;",
-    "534:gap: 5px;",
-    "535:padding: 6px 8px;",
-    "537:font-size: 13px;",
-    "544:padding: 12px 16px;",
-    "546:margin-bottom: 14px;",
-    "554:gap: 8px;",
-    "555:font-size: 13px;",
-    "563:font-size: 14px;",
-    "566:margin-top: 7px;",
-    "574:padding: 7px 10px;",
-    "580:font-size: 13px;",
-    "585:font-size: 15px;",
-    "589:width: 113px;",
-    "590:padding: 4px 8px;",
-    "594:gap: 6px;",
-    "595:margin: 12px 0 16px;",
-    "602:gap: 4px;",
-    "603:padding: 6px 0;",
-    "614:font-size: 11px;",
-    "617:margin: 18px 0;",
-    "620:margin-top: 16px;",
-    "625:gap: 6px;",
-    "631:width: 36px;",
-    "632:height: 36px;",
-    "637:outline-offset: 2px;",
-    "640:gap: 6px;",
-    "642:padding-bottom: 8px;",
-    "646:gap: 7px;",
-    "650:padding: 8px;",
-    "656:gap: 4px;",
-    "658:padding: 12px 16px;",
-    "663:margin-bottom: 22px;",
-    "667:font: 500 clamp(18px, 2vw, 26px) var(--font-heading);",
-    "672:gap: 2px;",
-    "673:height: 155px;",
-    "678:var(--border) 1px,",
-    "679:transparent 1px,",
-    "694:min-height: 4px;",
-    "702:gap: 4px;",
-    "706:gap: 8px;",
-    "708:padding: 6px 8px;",
-    "710:font-size: 13px;",
-    "718:gap: 8px;",
-    "720:margin-bottom: 10px;",
-    "723:font-size: 12px;",
-    "727:margin-left: 6px;",
-    "729:font-size: 14px;",
-    "733:font-size: 13px;",
-    "734:padding: 6px 20px;",
-    "735:gap: 10px;",
-    "739:font-size: 14px;",
-    "742:padding-top: 10px;",
-    "745:margin-bottom: 16px;",
-    "747:gap: 6px;",
-    "758:gap: 7px;",
-    "764:max-width: 1020px;",
-    "767:max-width: 1080px;",
-    "768:padding-top: 4px;",
-    "771:margin-bottom: 5px;",
-    "774:left: -2px;",
-    "775:width: 60px;",
-    "778:max-width: 1280px;",
-    "779:padding-top: 25px;",
-    "782:--gutter: 56px;",
-    "784:margin: 0 7px 10px 14px;",
-    "786:padding: 20px 4% 18px calc(var(--gutter) + 20px);",
-    "793:2px 3px var(--card),",
-    "794:2px 3px 0 1px var(--border),",
-    "795:4px 6px var(--card),",
-    "796:4px 6px 0 1px var(--border),",
-    "797:6px 9px color-mix(in oklab, var(--ink) 65%, var(--card)),",
-    "798:0 16px 35px color-mix(in oklab, var(--foreground) 7%, transparent);",
-    "804:width: 1px;",
-    "812:left: -15px;",
-    "813:top: 12px;",
-    "814:height: round(down, 100% - 24px, 32px);",
-    "815:width: 50px;",
-    "819:margin: 14px 0;",
-    "823:font-size: 16px;",
-    "826:transparent calc(100% - 1px),",
-    "827:color-mix(in oklab, var(--foreground) 11%, transparent) 1px",
-    "842:margin-top: 18px;",
-    "848:margin-inline: -10px;",
-    "849:padding: 10px;",
-    "851:backdrop-filter: blur(16px);",
-    "856:grid-template-columns: minmax(180px, 1.3fr) minmax(360px, 2fr);",
-    "857:gap: 10px;",
-    "864:margin-top: 10px;",
-    "877:margin: 26px 0 12px;",
-    "879:gap: 10px;",
-    "891:gap: 14px;",
-    "896:gap: 56px;",
-    "900:width: 40px;",
-    "902:font: 500 21px var(--font-heading);",
-    "909:margin-top: 3px;",
-    "913:margin-right: 6px;",
-    "927:padding: 14px 0;",
-    "932:text-underline-offset: 4px;",
-    "936:font-size: 16px;",
-    "942:gap: 8px;",
-    "959:top: 33px;",
-    "960:left: 58px;",
-    "961:width: 11px;",
-    "962:height: 11px;",
-    "966:0 0 0 4px var(--background),",
-    "967:0 0 0 5px color-mix(in oklab, var(--paint) 24%, transparent);",
-    "975:top: 38px;",
-    "976:left: -22px;",
-    "977:width: 14px;",
-    "978:height: 1px;",
-    "982:font-size: 14px;",
-    "985:padding: 11px 0;",
-    "988:padding: 0 0 16px;",
-    "994:gap: 18px;",
-    "997:font: 500 13px var(--font-body);",
-    "999:border-radius: 20px;",
-    "1000:padding: 2px 9px;",
-    "1003:padding: 22px 24px;",
-    "1018:padding-top: 26px;",
-    "1020:min-height: 194px;",
-    "1034:bottom: 3px;",
-    "1038:padding-right: 84px;",
-    "1044:width: 62px;",
-    "1045:height: 74px;",
-    "1048:padding: 4px;",
-    "1058:top: 30px;",
-    "1059:left: 6px;",
-    "1060:width: 68px;",
-    "1066:top: 16px;",
-    "1067:right: 22px;",
-    "1071:left: -28px;",
-    "1073:width: 88px;",
-    "1078:font-size: 13px;",
-    "1079:gap: 6px;",
-    "1082:gap: 6px;",
-    "1085:padding: 12px;",
-    "1086:font-size: 16px;",
-    "1091:@media (max-width: 1100px) {",
-    "1096:max-width: calc(100% - 35px);",
-    "1099:gap: 12px;",
-    "1102:font-size: 15px;",
-    "1105:padding: 14px;",
-    "1108:grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);",
-    "1112:@media (max-width: 960px) {",
-    "1133:height: 142px;",
-    "1136:padding-top: 34px;",
-    "1140:@media (max-width: 640px) {",
-    "1142:--desk-gap: 14px;",
-    "1145:padding: 5px 14px 42px;",
-    "1148:font-size: 24px;",
-    "1151:margin-bottom: 6px;",
-    "1154:margin-bottom: 16px;",
-    "1157:font-size: 13px;",
-    "1158:padding: 8px 12px;",
-    "1162:height: 122px;",
-    "1165:margin: 10px 0 0 16px;",
-    "1166:max-width: calc(100% - 20px);",
-    "1169:font-size: 14px;",
-    "1172:width: 7px;",
-    "1175:margin-bottom: 16px;",
-    "1178:padding-top: 46px;",
-    "1181:padding: 0 10px 32px;",
-    "1185:height: 37px;",
-    "1189:height: 36px;",
-    "1197:height: 36px;",
-    "1198:width: clamp(28px, 8.4vw, 36px);",
-    "1203:min-width: 70px;",
-    "1205:font-size: 12px;",
-    "1208:--gutter: 22px;",
-    "1209:padding: 4px 9px 12px 31px;",
-    "1210:margin: 0 4px 0 5px;",
-    "1213:width: 24px;",
-    "1214:left: -7px;",
-    "1215:top: 4px;",
-    "1216:height: round(down, 100% - 8px, 32px);",
-    "1219:font-size: 21px;",
-    "1220:margin: 5px 0 2px;",
-    "1227:font-size: 13px;",
-    "1230:padding: 4px;",
-    "1237:font-size: 11px;",
-    "1240:margin-top: 4px;",
-    "1243:padding: 1px 0;",
-    "1246:padding: 5px;",
-    "1252:font-size: 16px;",
-    "1255:gap: 26px;",
-    "1258:width: 30px;",
-    "1259:font-size: 17px;",
-    "1262:left: 42px;",
-    "1265:left: 38px;",
-    "1266:width: 9px;",
-    "1267:height: 9px;",
-    "1275:gap: 6px;",
-    "1278:font-size: 14px;",
-    "1284:padding: 16px;",
-    "1286:gap: 12px;",
-    "1295:width: 51px;",
-    "1296:height: 62px;",
-    "1299:padding-right: 65px;",
-    "1302:right: 13px;",
-    "1305:min-height: 164px;",
-    "1308:font-size: 12px;",
-    "1316:gap: 8px;",
-    "1322:min-width: 7px;",
-    "1332:gap: 8px;",
-    "1335:gap: 2px;",
-    "1338:padding-inline: 1px;",
-    "1341:font-size: 15px;",
-    "1344:font-size: 12px;",
-    "1348:font-size: 12px;",
-    "1356:@media (max-width: 640px) and (max-height: 610px) {",
-    "1366:@media (max-width: 360px) {",
-    "1368:width: 32px;",
-    "1369:min-width: 32px;",
-    "1386:right: 5px;",
-    "1387:font: 500 14px var(--font-heading);",
-    "1412:gap: 8px;",
-    "1425:font-size: 13px;",
-    "1431:gap: 6px;",
-    "1435:gap: 24px;",
-    "1441:font-size: 14px;",
-    "1446:gap: 12px;",
-    "1447:padding-top: 20px;",
-    "1453:font: 600 15px/1.35 var(--font-heading);",
-    "1458:margin: 3px 0 0;",
-    "1460:font-size: 13px;",
-    "1467:gap: 12px;",
-    "1472:gap: 6px;",
-    "1478:gap: 5px;",
-    "1479:min-height: 72px;",
-    "1480:padding: 9px 4px 7px;",
-    "1494:outline-offset: 2px;",
-    "1497:font-size: 12px;",
-    "1507:margin-bottom: 8px;",
-    "1510:font-size: 13px;",
-    "1515:gap: 4px;",
-    "1519:min-height: 36px;",
-    "1524:font-size: 13px;",
-    "1539:outline-offset: 2px;",
-    "1546:gap: 16px;",
-    "1547:min-height: 44px;",
-    "1551:font-size: 14px;",
-    "1558:margin: 2px 0 0;",
-    "1560:font-size: 12px;",
-    "1565:gap: 4px;",
-    "1570:gap: 6px;",
-    "1575:gap: 5px;",
-    "1576:min-height: 36px;",
-    "1577:padding: 7px 11px;",
-    "1582:font-size: 13px;",
-    "1596:gap: 14px;",
-    "1601:font-size: 13px;",
-    "1608:padding-top: 2px;",
-    "1611:max-width: calc(100vw - 24px);",
-    "1615:grid-template-columns: minmax(190px, 0.72fr) minmax(0, 1.28fr);",
-    "1616:gap: 22px;",
-    "1621:gap: 14px;",
-    "1625:gap: 3px;",
-    "1631:gap: 12px;",
-    "1633:padding: 11px 10px;",
-    "1651:font-size: 14px;",
-    "1655:margin-top: 3px;",
-    "1657:font-size: 12px;",
-    "1666:gap: 12px;",
-    "1668:padding: 16px;",
-    "1674:font: 600 16px/1.35 var(--font-heading);",
-    "1678:margin: 3px 0 0;",
-    "1680:font-size: 13px;",
-    "1685:padding-top: 11px;",
-    "1689:max-height: 330px;",
-    "1692:padding: 14px 0;",
-    "1693:border-block: 1px solid var(--border);",
-    "1695:font: 400 14px/1.7 var(--font-body);",
-    "1710:margin-top: 18px;",
-    "1713:margin-bottom: 12px;",
-    "1720:font-size: 12px;",
-    "1725:font: 500 18px/1.55 var(--font-heading);",
-    "1733:gap: 8px;",
-    "1734:margin-top: 14px;",
-    "1739:font-size: 14px;",
-    "1745:gap: 12px;",
-    "1752:gap: 12px;",
-    "1756:min-height: 128px;",
-    "1757:padding: 12px 14px;",
-    "1762:font-size: 15px;",
-    "1772:font-size: 12px;",
-    "1779:gap: 10px;",
-    "1784:font: 500 16px/1.5 var(--font-heading);",
-    "1788:padding: 10px 12px;",
-    "1792:font-size: 13px;",
-    "1799:gap: 6px;",
-    "1801:min-height: 32px;",
-    "1802:padding: 5px 8px;",
-    "1805:font-size: 13px;",
-    "1828:@media (max-width: 767px) {",
-    "1835:grid-template-columns: repeat(6, minmax(44px, 1fr));",
-    "1841:gap: 8px;",
-    "1874:row-gap: 8px;"
-  ],
-  "src/app/(workspace)/journal/loading.tsx": [
-    "5:className=\"mx-auto w-full max-w-[1216px] space-y-6 overflow-hidden p-4 md:px-10\""
-  ],
-  "src/app/(workspace)/trash/_trash/trash-view.tsx": [
-    "132:<h2 className=\"truncate text-[15px] font-semibold leading-tight text-foreground\">",
-    "138:<p className=\"mt-0.5 truncate text-[12px] leading-relaxed text-muted-foreground\">",
-    "319:className=\"max-w-full truncate text-left text-[13px] font-semibold leading-snug text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline\"",
-    "331:<span className=\"max-w-[220px] truncate sm:max-w-[300px]\">{row.subtitle}</span>",
-    "359:className=\"text-[12px] tabular-nums text-muted-foreground\"",
-    "396:width: \"76px\",",
-    "662:<span className=\"truncate text-[12px] font-semibold leading-tight text-foreground\">"
+  "src/components/ui/ui-interaction-motion.ts": [
+    "56:filter: on ? \"blur(0px)\" : \"blur(3px)\","
+  ],
+  "src/components/ui/hooks/use-row-motion.ts": [
+    "90:{ transform: \"translateY(0px)\", opacity: 1, filter: \"blur(0px)\" },",
+    "91:{ transform: `translateY(${dy}px)`, opacity: 0, filter: \"blur(3px)\" },",
+    "94:{ opacity: 1, transform: \"none\", filter: \"blur(0px)\" },",
+    "95:{ opacity: 0, transform: \"scale(0.985)\", filter: \"blur(4px)\" },",
+    "136:{ transform: \"translateY(0px)\", zIndex: 1 },",
+    "151:filter: \"blur(3px)\",",
+    "153:{ transform: \"translateY(0px)\", opacity: 1, filter: \"blur(0px)\" },",
+    "161:{ opacity: 0, filter: \"blur(4px)\" },",
+    "162:{ opacity: 1, filter: \"blur(0px)\" },"
+  ],
+  "src/components/ui/hooks/use-token-flip.ts": [
+    "74:el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: \"translate(0px, 0px)\" }], {",
+    "99:filter: \"blur(4px)\",",
+    "101:{ transform: \"none\", opacity: 1, filter: \"blur(0px)\" },",
+    "130:{ transform: \"none\", opacity: 1, filter: \"blur(0px)\" },",
+    "207:{ clipPath: `inset(4px ${right}px 4px ${left}px round 999px)`, opacity: 0 },",
+    "208:{ clipPath: `inset(0px 0px 0px 0px round 999px)`, opacity: 1 },",
+    "215:{ opacity: 0, transform: \"scale(0.6)\", filter: \"blur(3px)\" },",
+    "216:{ opacity: 1, transform: \"none\", filter: \"blur(0px)\" },",
+    "248:{ boxShadow: \"inset 0 0 0 1px var(--ring)\" },",
+    "249:{ boxShadow: \"inset 0 0 0 1px var(--ring)\", offset: 0.4 },",
+    "250:{ boxShadow: \"inset 0 0 0 1px var(--border)\" },",
+    "262:{ transform: \"translateX(-4px)\" },",
+    "263:{ transform: \"translateX(4px)\" },",
+    "264:{ transform: \"translateX(-2px)\" },",
+    "273:{ opacity: 1, transform: \"none\", filter: \"blur(0px)\" },",
+    "274:{ opacity: 0, transform: \"scale(0.86)\", filter: \"blur(4px)\" },",
+    "296:{ transform: \"scale(0.86)\", opacity: 0, filter: \"blur(4px)\" },",
+    "297:{ transform: \"none\", opacity: 1, filter: \"blur(0px)\", offset: 0.24 },",
+    "299:: [{ transform: \"none\", opacity: 1, filter: \"blur(0px)\" }]),",
+    "303:filter: \"blur(0px)\",",
+    "306:{ transform: `translate(${dx}px, ${dy}px) scale(0.92)`, opacity: 0, filter: \"blur(3px)\" },"
+  ],
+  "src/components/ui/trend-chart.tsx": [
+    "285:{ opacity: 0, transform: \"translateY(0.3em)\", filter: \"blur(4px)\" },",
+    "286:{ opacity: 1, transform: \"none\", filter: \"blur(0px)\" },",
+    "304:{ opacity: 1, filter: \"blur(0px)\" },",
+    "305:{ opacity: 0, transform: \"translateY(-0.3em)\", filter: \"blur(4px)\" },",
+    "626:className={`@container relative [--gutter:34px] [--plot:170px] @[560px]:[--gutter:44px] @[560px]:[--plot:232px] ${className}`}",
+    "639:style={{ width: \"calc(var(--gutter) - 10px)\" }}",
+    "686:? \"inset(-12px -12px -12px -12px)\"",
+    "687:: \"inset(-12px 100% -12px -12px)\",",
+    "739:? \"inset(-12px -12px -12px -12px)\"",
+    "740:: \"inset(-12px 100% -12px -12px)\",",
+    "792:className=\"pointer-events-none absolute left-0 top-1 z-10 w-max min-w-[148px] max-w-[240px] rounded-[12px] bg-popover px-3 py-2.5 text-popover-foreground shadow-[0_0_0_1px_var(--border)]\"",
+    "807:className=\"text-[19px] font-semibold leading-none tracking-[-0.03em] tabular-nums\"",
+    "824:<span className=\"text-[12px] text-muted-foreground\">{unit}</span>"
+  ],
+  "src/components/ui/segmented-control.tsx": [
+    "120:? \"rounded-[13px]\"",
+    "122:? \"rounded-[9px]\"",
+    "123:: \"rounded-[11px]\";",
+    "127:? \"rounded-[9px]\"",
+    "129:? \"rounded-[7px]\"",
+    "130:: \"rounded-[9px]\";",
+    "137:? \"h-8 px-3 text-[13px]\"",
+    "140:: \"h-[30px] px-2.5 text-[12px]\";"
+  ],
+  "src/components/ui/breadcrumb.tsx": [
+    "16:*   original): a 12px chevron between crumbs, muted links whose label",
+    "18:*   (shrinking under a 359px container), and the last crumb as the page —",
+    "54:className=\"inline-grid w-[22px] flex-none place-items-center text-muted-foreground/60 select-none @max-[359px]:w-[18px]\"",
+    "72:.brc-root { --brc-mw: 160px; container-type: inline-size; }",
+    "87:height: 1px;",
+    "94:@container (max-width: 359px) {",
+    "95:.brc-label { max-width: min(var(--brc-mw), 96px); }",
+    "96:.brc-root { --brc-mw: 96px; }",
+    "122:<ol className=\"flex flex-nowrap items-center text-[13px]\">"
+  ],
+  "src/components/ui/input.tsx": [
+    "23:*   focus    the line turns to the ring with a 3px halo",
+    "116:className={`${fieldSurface({ invalid: !!error, disabled })} ${sm ? \"h-7 text-[16px] sm:text-[12.5px]\" : \"h-[var(--control-height)] text-[16px] sm:text-[13.5px]\"}`}"
+  ],
+  "src/components/ui/attachment-chip.tsx": [
+    "64:filter: on ? \"none\" : \"blur(3px)\",",
+    "92:<span className=\"flex min-w-0 items-baseline whitespace-nowrap [clip-path:inset(-4px_-2px)]\">",
+    "158:className={`group relative inline-flex h-10 max-w-[220px] items-center gap-2 rounded-[10px] border bg-card/80 pl-1 pr-2.5 animate-[ui-fade-up_260ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none sm:max-w-[260px] sm:pl-1.5 sm:pr-3 ${",
+    "210:<span className=\"block truncate text-[12px] font-medium leading-4 text-foreground\">"
+  ],
+  "src/components/ui/code-block.tsx": [
+    "48:const ACTION = `cursor-pointer inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-3.5 ${FOCUS}`;",
+    "208:className={`w-full overflow-hidden rounded-[16px] border border-border bg-background ${className}`}",
+    "286:className={`py-3 font-mono text-[12.5px] leading-[21px] text-foreground/90 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] ${wrap ? \"whitespace-pre-wrap break-words\" : \"overflow-x-auto\"}`}",
+    "309:className=\"ml-px inline-block h-[15px] w-[7px] translate-y-[3px] bg-foreground/60 animate-[ui-blink_1s_steps(1)_infinite]\""
+  ],
+  "src/components/ui/icon-morph.tsx": [
+    "15:*   blur     the old icon shrinks into a 3px blur while the new",
+    "48:const SHOWN: Pose = { opacity: \"1\", transform: \"none\", filter: \"blur(0px)\" };",
+    "54:return { opacity: \"0\", transform: `rotate(${90 * side}deg) scale(0.5)`, filter: \"blur(2px)\" };",
+    "56:return { opacity: \"0\", transform: `rotateY(${90 * side}deg)`, filter: \"blur(0px)\" };",
+    "57:if (mode === \"draw\") return { opacity: \"0\", transform: \"scale(0.85)\", filter: \"blur(3px)\" };",
+    "58:return { opacity: \"0\", transform: \"scale(0.6)\", filter: \"blur(3px)\" };",
+    "71:filter: style.filter === \"none\" ? \"blur(0px)\" : style.filter,",
+    "127:{ opacity: \"1\", filter: \"blur(0px)\" },"
+  ],
+  "src/components/ui/dialog.tsx": [
+    "168:\"sm:data-[shown=false]:[filter:blur(4px)]\",",
+    "199:\"sm:max-h-[min(85svh,760px)] sm:rounded-3xl\",",
+    "309:\"text-pretty text-[13.5px] leading-relaxed text-muted-foreground\",",
+    "365:\"min-h-0 px-6 py-region text-[13.5px] leading-relaxed text-foreground\","
+  ],
+  "src/components/ui/tooltip.tsx": [
+    "142:className=\"pointer-events-none fixed left-0 top-0 z-[60] flex items-center gap-2 whitespace-nowrap rounded-full bg-foreground px-2.5 py-1 text-[12px] font-medium text-background\""
+  ],
+  "src/components/ui/liquid-tabs.tsx": [
+    "66:row: \"h-8 p-[3px]\",",
+    "67:tab: \"px-3 text-[12.5px] gap-1.5 [&_svg]:size-3.5\",",
+    "69:md: { row: \"h-10 p-1\", tab: \"px-4 text-[13.5px] gap-2 [&_svg]:size-4\" },",
+    "71:row: \"h-12 p-[5px]\",",
+    "72:tab: \"px-5 text-[15px] gap-2 [&_svg]:size-[18px]\","
+  ],
+  "src/components/ui/dropdown-menu.tsx": [
+    "285:className=\"fixed left-0 top-0 z-[55] overflow-hidden rounded-[14px] bg-popover text-popover-foreground shadow-[0_0_0_1px_var(--border)]\""
   ],
   "src/app/s/[token]/page.tsx": [
     "16:* one-line footer carrying provenance. The 2px top edge is the link's",
@@ -2639,7 +1451,6 @@
     "261:<p className=\"mt-1.5 max-w-[36ch] text-[13px] leading-5 text-muted-foreground\">{body}</p>"
   ],
   "src/app/s/[token]/loading.tsx": [
-    "3:/** Shared-file identity, preview and provenance use the same 720px surface. */",
     "13:<section className=\"w-full max-w-[720px] overflow-hidden rounded-2xl border border-border bg-card\">"
   ],
   "src/app/s/[token]/_share/share-file-preview.tsx": [
@@ -2657,7 +1468,6 @@
     "319:className=\"relative flex cursor-pointer items-center gap-3 rounded-xl px-3 text-[13.5px] text-foreground/80\"",
     "335:<span className=\"hidden min-w-0 flex-1 truncate text-[12px] text-muted-foreground sm:block\">",
     "367:className={`size-3.5 rounded-full border-[1.5px] border-border border-t-foreground/70 motion-reduce:animate-none ${state === \"pending\" ? \"animate-spin\" : \"\"}`}",
-    "544:// Browser top chrome (tabs + URL + bookmarks) is ~90-120px in windowed mode and 0 in fullscreen.",
     "706:filter: \"blur(4px)\",",
     "709:{ opacity: 1, filter: \"blur(0px)\", transform: \"none\" },",
     "771:{ transform: \"translateX(-4px)\" },",
@@ -2677,7 +1487,6 @@
     "393:className=\"absolute inset-px rounded-[calc(var(--radius-control)-1px)]\""
   ],
   "src/features/workspace/client/workspace-command-palette.tsx": [
-    "78:/** Every row's icon, sized for the palette's 16px slot. */",
     "352:<p className=\"font-serif text-[15px] text-foreground\">Search could not load.</p>",
     "353:<p className=\"mt-1 max-w-xs text-[12px] leading-relaxed text-muted-foreground\">",
     "361:className=\"mt-3 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40\"",
@@ -2689,22 +1498,12 @@
     "190:<div aria-hidden className=\"h-[2px] bg-destructive\" />"
   ],
   "src/features/workspace/client/app-shell.tsx": [
-    "150:// so on a phone every page keeps 40-90px of paper below the content when",
     "254:: \"mx-auto max-w-[1560px] px-3 py-4 sm:px-5 md:py-5 lg:min-h-0 lg:overflow-x-clip lg:overflow-y-auto lg:overscroll-y-contain\","
   ],
   "src/features/workspace/client/workspace-notification-center.tsx": [
     "242:? \"max-h-[min(42rem,calc(100svh-var(--sidebar-inset)-16px))] w-[22rem] overflow-hidden rounded-[var(--radius-panel)] border border-border shadow-[var(--elev-pop)]\""
   ],
-  "src/features/plans/client/plan-import-dialog.tsx": [
-    "216:width: \"118px\",",
-    "229:width: \"84px\",",
-    "260:width: \"104px\",",
-    "406:<p role=\"status\" className=\"text-[12px] text-muted-foreground\">",
-    "452:<div className=\"flex flex-col gap-1 py-2 text-[12px]\">"
-  ],
   "src/features/auth/client/afterglow.tsx": [
-    "87:/** Any CSS colour as 0–1 RGB, read back from a 1px canvas. */",
-    "112:/** A 64px tile of random alpha: the grain the old content dissolves through. Made once, on first use. */",
     "447:? \"100% 100%, 64px 64px, 100% 100%\""
   ],
   "src/features/auth/client/otp-rail.tsx": [
@@ -2728,9 +1527,6 @@
   "src/features/auth/client/sign-up-form.tsx": [
     "144:<p className=\"text-center text-[13px] leading-snug text-muted-foreground\">"
   ],
-  "src/features/auth/client/afterglow-light.ts": [
-    "27:/** Any CSS colour → `rgb(r, g, b)` through a 1px canvas, or null when unreadable. */"
-  ],
   "src/features/auth/client/stage.css": [
     "23:border-radius: 6px;",
     "27:outline-offset: 3px;",
@@ -2740,7 +1536,6 @@
     "179:width: 68px;",
     "213:@container (width >= 700px) {",
     "219:width: min(57%, max(470px, 90svh));",
-    "222:/* Align the wordmark with the corner controls on the shared 4px grid. */",
     "239:font: 600 clamp(28px, 3.83cqw, 46px)/1.15 var(--font-heading);",
     "244:font-size: clamp(15px, 1.57cqw, 19px);",
     "253:font-size: clamp(27px, 3.45cqw, 41px);",
@@ -2783,6 +1578,70 @@
   "src/features/auth/client/forgot-form.tsx": [
     "272:<p className=\"text-[12.5px] leading-relaxed text-muted-foreground\">"
   ],
+  "src/features/attempts/client/attempt-pagination.tsx": [
+    "58:className=\"w-[76px]\""
+  ],
+  "src/features/attempts/client/extraction-review.tsx": [
+    "198:className=\"mb-2.5 text-[12.5px] [&_svg]:size-3.5\""
+  ],
+  "src/features/attempts/client/mock-detail-dialog.tsx": [
+    "160:<p className=\"mt-5 whitespace-pre-wrap rounded-[14px] bg-muted/50 p-4 text-sm leading-relaxed text-foreground\">"
+  ],
+  "src/features/attempts/client/attempt-outcome-card.module.css": [
+    "4:* (card + 1px border token, foreground/muted-foreground text, the heading",
+    "410:@media (min-width: 768px) {",
+    "416:@media (min-width: 1280px) {"
+  ],
+  "src/features/attempts/client/scope-filters.tsx": [
+    "120:className=\"w-full min-[420px]:w-auto sm:max-w-[11.5rem]\"",
+    "138:className=\"w-full min-[420px]:w-auto sm:max-w-[11.5rem]\"",
+    "185:<div className=\"flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px] text-muted-foreground\">"
+  ],
+  "src/features/attempts/client/compare-bars.tsx": [
+    "58:const RULE = \"repeating-linear-gradient(to top, #000 0 2px, transparent 2px 4px)\";",
+    "255:{ rootMargin: \"0px 0px -10% 0px\" },",
+    "308:className={`w-full rounded-[22px] bg-background shadow-[0_0_0_1px_var(--border)] ${className}`}",
+    "316:style={{ gridTemplateColumns: \"minmax(0, 600px)\" }}",
+    "319:<div className=\"p-4 @md:p-5 [--plot:150px] @md:[--plot:180px]\">",
+    "321:<p className=\"text-[12px] text-muted-foreground @md:text-[13px]\">{title}</p>",
+    "326:className={`-my-1 inline-flex h-7 shrink-0 cursor-pointer items-center gap-2 rounded-full pl-2.5 pr-3 text-[12px] font-medium transition-[background-color,color,box-shadow,scale] duration-200 active:scale-[0.97] @md:text-[12.5px] ${FOCUS} ${",
+    "336:className=\"absolute bottom-0 left-1/2 h-2 w-[5px] rounded-t-[1.5px] bg-foreground/30\"",
+    "338:transform: on ? \"translateX(-5px)\" : \"translateX(-50%)\",",
+    "346:className=\"absolute bottom-0 left-1/2 h-3 w-[5px] rounded-t-[1.5px]\"",
+    "349:transform: on ? \"translateX(0px)\" : \"translateX(-50%)\",",
+    "358:<p className=\"text-[22px] font-medium leading-tight tracking-[-0.03em] text-foreground tabular-nums @md:text-[26px]\">",
+    "377:<span className=\"min-w-0 [clip-path:inset(-4px_-2px)]\">",
+    "379:className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-px text-xs font-medium tabular-nums @md:text-[12.5px] ${",
+    "408:<p className=\"mt-0.5 text-xs text-muted-foreground @md:text-[12.5px]\">",
+    "467:{/* The mark: each bar is a full-height column of 2px hairlines (a mask counted up from the baseline),",
+    "550:className=\"pointer-events-none absolute top-0 flex h-[24px] -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-background px-2.5 text-xs shadow-[0_0_0_1px_var(--border)]\"",
+    "554:? `clamp(90px, ${(active + 0.5) * slotPct}%, calc(100% - 90px))`",
+    "579:<span className=\"flex min-w-0 items-center gap-1.5 [clip-path:inset(-4px_-2px)]\">"
+  ],
+  "src/features/attempts/client/attempt-card.tsx": [
+    "106:<dd className={cn(\"truncate text-[13px] font-semibold tabular-nums text-foreground\", tone)}>",
+    "194:<h3 className=\"line-clamp-2 text-[14px] font-semibold leading-snug tracking-[-0.005em] text-foreground\">",
+    "232:<span className=\"text-[26px] font-semibold leading-none tracking-[-0.02em] text-foreground\">",
+    "235:<span className=\"text-[12.5px] text-muted-foreground\">/ {n(t.maxScore, 0)}</span>",
+    "238:<span className=\"text-[12px] font-semibold tabular-nums text-foreground\">",
+    "266:className=\"pointer-events-none relative z-1 mt-4 grid grid-cols-1 gap-x-5 gap-y-2 px-4 min-[420px]:grid-cols-2 sm:grid-cols-1 min-[560px]:grid-cols-2\"",
+    "275:\"min-[420px]:col-span-2 sm:col-span-1 min-[560px]:col-span-2\",",
+    "337:className=\"inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50\"",
+    "349:\"inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50\","
+  ],
+  "src/features/settings/client/appearance-panel.tsx": [
+    "30:<div className=\"@container grid min-w-0 gap-5 text-[13px] text-foreground\">",
+    "33:<div className=\"grid grid-cols-2 gap-2 sm:grid-cols-3 @min-[620px]:grid-cols-6\">",
+    "64:<div className=\"grid gap-3 @min-[510px]:grid-cols-3\">",
+    "130:<p className=\"mt-0.5 text-[13px] leading-relaxed text-muted-foreground\">"
+  ],
+  "src/features/plans/client/plan-import-dialog.tsx": [
+    "216:width: \"118px\",",
+    "229:width: \"84px\",",
+    "260:width: \"104px\",",
+    "406:<p role=\"status\" className=\"text-[12px] text-muted-foreground\">",
+    "452:<div className=\"flex flex-col gap-1 py-2 text-[12px]\">"
+  ],
   "src/features/storage/client/track-player.tsx": [
     "112:<span className=\"flex h-full w-full items-center justify-between gap-[2px]\">",
     "261:className={`w-full rounded-[22px] select-none ${className}`}",
@@ -2792,7 +1651,6 @@
     "316:<div className=\"truncate text-[12px] text-white/65\">{track.artist}</div>"
   ],
   "src/features/storage/client/light-surface.tsx": [
-    "177:/** A light surface has dark text on it, judged from its own text colour (read back from a 1px canvas, so any colour syntax works). */",
     "726:sheen.style.background = `radial-gradient(240px circle at ${Math.round(e.clientX - r.left)}px ${Math.round(e.clientY - r.top)}px, color-mix(in oklab, var(--foreground) 24%, transparent), transparent 68%)`;"
   ],
   "src/features/storage/client/file-card.tsx": [
@@ -2899,19 +1757,15 @@
   "src/features/storage/client/video-player.tsx": [
     "20:*   scrubber   at rest, a razor-clean 3px hairline segmented by",
     "32:*   buffering  while loading or buffering, a fine 1.5px 8×8 Bayer",
-    "570:// Spring driving the signature Hairline (3px) <-> Optical Filmstrip (38px) expansion + Loupe reveal",
     "1029:className={`group relative w-full overflow-hidden rounded-[16px] border border-border bg-zinc-950 text-white shadow-[inset_0_0.5px_0_rgb(255_255_255/0.12)] select-none ${INTERACTION_FOCUS} ${className}`}",
     "1130:<span className=\"flex h-11 min-w-11 items-center justify-center rounded-full border border-white/15 bg-zinc-950/70 px-3 text-[12px] font-medium tracking-tight text-white/95 backdrop-blur-md\">",
     "1149:bottom: hudVisible ? \"68px\" : \"24px\",",
     "1154:<p className=\"max-w-[82%] rounded-[9px] border border-white/12 bg-zinc-950/82 px-3 py-1.5 text-center text-[13px] leading-snug text-white/95 backdrop-blur-md\">",
-    "1160:{/* Ultra-minimal 2px bottom progress whisper when HUD hides during playback */}",
     "1163:className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[2px] bg-white/12 transition-opacity duration-300 ${",
     "1210:className=\"pointer-events-none absolute bottom-[48px] z-30 overflow-hidden rounded-[10px] border border-white/18 bg-zinc-950 shadow-[0_10px_28px_rgb(0_0_0/0.6)]\"",
     "1213:<canvas ref={loupeCanvasRef} className=\"block h-[94px] w-full bg-zinc-900\" />",
-    "1224:{/* Hairline rail -> springs vertically into 38px optical filmstrip */}",
     "1228:style={{ height: \"3px\", borderRadius: \"999px\" }}",
     "1234:className=\"pointer-events-none absolute inset-0 h-[38px] w-full\"",
-    "1245:{/* Chapter micro-gaps on the resting 3px hairline */}",
     "1253:className=\"pointer-events-none absolute inset-y-0 w-[2px] -translate-x-1/2 bg-zinc-950\"",
     "1262:className=\"pointer-events-none absolute inset-y-0 z-10 w-[2px] -translate-x-1/2 bg-amber-300 shadow-[0_0_6px_rgb(252_211_77/0.7)]\"",
     "1271:className=\"pointer-events-none absolute inset-y-0 z-20 w-[2px] -translate-x-1/2 bg-white shadow-[0_0_8px_rgb(255_255_255/0.8)]\"",
@@ -2934,111 +1788,8 @@
     "1423:<PlainIcon name=\"maximize\" className=\"size-[15px]\" strokeWidth={1.9} />"
   ],
   "src/features/storage/client/cloud-picker-sheet.tsx": [
-    "38:// Breadcrumbs in a 560px sheet would cost more than they explain, and the",
     "103:<p role=\"alert\" className=\"text-[12.5px] text-destructive\">",
     "108:<p role=\"status\" className=\"text-[12.5px] leading-relaxed text-muted-foreground\">"
-  ],
-  "src/features/attempts/client/attempt-pagination.tsx": ["58:className=\"w-[76px]\""],
-  "src/features/attempts/client/extraction-review.tsx": [
-    "198:className=\"mb-2.5 text-[12.5px] [&_svg]:size-3.5\""
-  ],
-  "src/features/attempts/client/mock-detail-dialog.tsx": [
-    "160:<p className=\"mt-5 whitespace-pre-wrap rounded-[14px] bg-muted/50 p-4 text-sm leading-relaxed text-foreground\">"
-  ],
-  "src/features/attempts/client/attempt-outcome-card.module.css": [
-    "4:* (card + 1px border token, foreground/muted-foreground text, the heading",
-    "14:gap: 14px;",
-    "25:padding: 13px 14px 12px;",
-    "27:border-radius: 14px;",
-    "36:gap: 9px;",
-    "58:margin-top: 2px;",
-    "68:width: 30px;",
-    "69:height: 30px;",
-    "71:border-radius: 10px;",
-    "77:width: 19px;",
-    "78:height: 19px;",
-    "101:grid-template-columns: 84px minmax(0, 1fr);",
-    "103:gap: 13px;",
-    "104:margin: 10px 0 9px;",
-    "115:width: 84px;",
-    "120:width: 62px;",
-    "181:margin-top: 4px;",
-    "189:margin-top: 2px;",
-    "197:gap: 5px;",
-    "205:column-gap: 7px;",
-    "212:gap: 5px;",
-    "222:width: 6px;",
-    "223:height: 6px;",
-    "237:min-width: 34px;",
-    "245:height: 3px;",
-    "246:margin-top: 1px;",
-    "248:border-radius: 999px;",
-    "262:gap: 8px;",
-    "263:padding-top: 8px;",
-    "272:padding-left: 8px;",
-    "284:margin-top: 2px;",
-    "297:padding: 9px 11px;",
-    "298:border-radius: 10px;",
-    "303:grid-template-columns: 62px minmax(0, 1fr) auto 26px;",
-    "305:gap: 10px;",
-    "316:gap: 5px 7px;",
-    "324:gap: 3px;",
-    "326:border-radius: 999px;",
-    "328:padding: 1px 6px;",
-    "337:margin-top: 2px;",
-    "347:margin-top: 1px;",
-    "358:gap: 13px;",
-    "370:margin-top: 2px;",
-    "388:width: 26px;",
-    "389:height: 26px;",
-    "391:border-radius: 10px;",
-    "398:/* The visible button stays 26px; the touch target grows to ~44px. */",
-    "410:@media (min-width: 768px) {",
-    "416:@media (min-width: 1280px) {",
-    "422:@container outcome-card (max-width: 360px) {",
-    "424:grid-template-columns: 54px minmax(0, 1fr) 26px;",
-    "443:grid-template-columns: 72px minmax(0, 1fr);",
-    "444:gap: 9px;",
-    "447:width: 72px;",
-    "457:@container outcome-card (max-width: 300px) {"
-  ],
-  "src/features/attempts/client/scope-filters.tsx": [
-    "120:className=\"w-full min-[420px]:w-auto sm:max-w-[11.5rem]\"",
-    "138:className=\"w-full min-[420px]:w-auto sm:max-w-[11.5rem]\"",
-    "185:<div className=\"flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px] text-muted-foreground\">"
-  ],
-  "src/features/attempts/client/compare-bars.tsx": [
-    "57:/** The mark: 2px hairlines every 4px, counted up from the baseline. */",
-    "58:const RULE = \"repeating-linear-gradient(to top, #000 0 2px, transparent 2px 4px)\";",
-    "255:{ rootMargin: \"0px 0px -10% 0px\" },",
-    "308:className={`w-full rounded-[22px] bg-background shadow-[0_0_0_1px_var(--border)] ${className}`}",
-    "316:style={{ gridTemplateColumns: \"minmax(0, 600px)\" }}",
-    "319:<div className=\"p-4 @md:p-5 [--plot:150px] @md:[--plot:180px]\">",
-    "321:<p className=\"text-[12px] text-muted-foreground @md:text-[13px]\">{title}</p>",
-    "326:className={`-my-1 inline-flex h-7 shrink-0 cursor-pointer items-center gap-2 rounded-full pl-2.5 pr-3 text-[12px] font-medium transition-[background-color,color,box-shadow,scale] duration-200 active:scale-[0.97] @md:text-[12.5px] ${FOCUS} ${",
-    "336:className=\"absolute bottom-0 left-1/2 h-2 w-[5px] rounded-t-[1.5px] bg-foreground/30\"",
-    "338:transform: on ? \"translateX(-5px)\" : \"translateX(-50%)\",",
-    "346:className=\"absolute bottom-0 left-1/2 h-3 w-[5px] rounded-t-[1.5px]\"",
-    "349:transform: on ? \"translateX(0px)\" : \"translateX(-50%)\",",
-    "358:<p className=\"text-[22px] font-medium leading-tight tracking-[-0.03em] text-foreground tabular-nums @md:text-[26px]\">",
-    "377:<span className=\"min-w-0 [clip-path:inset(-4px_-2px)]\">",
-    "379:className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-px text-xs font-medium tabular-nums @md:text-[12.5px] ${",
-    "408:<p className=\"mt-0.5 text-xs text-muted-foreground @md:text-[12.5px]\">",
-    "467:{/* The mark: each bar is a full-height column of 2px hairlines (a mask counted up from the baseline),",
-    "550:className=\"pointer-events-none absolute top-0 flex h-[24px] -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-background px-2.5 text-xs shadow-[0_0_0_1px_var(--border)]\"",
-    "554:? `clamp(90px, ${(active + 0.5) * slotPct}%, calc(100% - 90px))`",
-    "579:<span className=\"flex min-w-0 items-center gap-1.5 [clip-path:inset(-4px_-2px)]\">"
-  ],
-  "src/features/attempts/client/attempt-card.tsx": [
-    "106:<dd className={cn(\"truncate text-[13px] font-semibold tabular-nums text-foreground\", tone)}>",
-    "194:<h3 className=\"line-clamp-2 text-[14px] font-semibold leading-snug tracking-[-0.005em] text-foreground\">",
-    "232:<span className=\"text-[26px] font-semibold leading-none tracking-[-0.02em] text-foreground\">",
-    "235:<span className=\"text-[12.5px] text-muted-foreground\">/ {n(t.maxScore, 0)}</span>",
-    "238:<span className=\"text-[12px] font-semibold tabular-nums text-foreground\">",
-    "266:className=\"pointer-events-none relative z-1 mt-4 grid grid-cols-1 gap-x-5 gap-y-2 px-4 min-[420px]:grid-cols-2 sm:grid-cols-1 min-[560px]:grid-cols-2\"",
-    "275:\"min-[420px]:col-span-2 sm:col-span-1 min-[560px]:col-span-2\",",
-    "337:className=\"inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50\"",
-    "349:\"inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50\","
   ],
   "src/features/ai/client/log-mock-flow.tsx": [
     "198:className=\"mb-2.5 text-[12.5px] [&_svg]:size-3.5\"",
@@ -3047,12 +1798,6 @@
   ],
   "src/features/ai/client/image.ts": [
     "6:* Two constraints shape this: providers read images best near ~1500px on the"
-  ],
-  "src/features/settings/client/appearance-panel.tsx": [
-    "30:<div className=\"@container grid min-w-0 gap-5 text-[13px] text-foreground\">",
-    "33:<div className=\"grid grid-cols-2 gap-2 sm:grid-cols-3 @min-[620px]:grid-cols-6\">",
-    "64:<div className=\"grid gap-3 @min-[510px]:grid-cols-3\">",
-    "130:<p className=\"mt-0.5 text-[13px] leading-relaxed text-muted-foreground\">"
   ],
   "src/features/ai/client/chat-scroll.tsx": [
     "214:className=\"cursor-pointer pointer-events-auto flex h-8 items-center rounded-full border border-border bg-background px-2 text-[12.5px] font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40 active:scale-[0.96]\"",
@@ -3107,7 +1852,6 @@
   ],
   "src/features/ai/client/streaming-answer.tsx": [
     "61:filter: on ? \"none\" : \"blur(3px)\",",
-    "77:/** Compact gives the reading column one 10px block rhythm. */",
     "108:const className = `mx-0.5 inline-flex -translate-y-px items-center gap-1 rounded-[5px] border border-border bg-muted px-1.5 py-px align-middle font-mono text-xs text-foreground animate-[ui-fade-up_240ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none ${FOCUS}`;",
     "132:className=\"ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[0.18em] bg-foreground animate-[ui-blink_1s_steps(2,start)_infinite] motion-reduce:animate-none\"",
     "177:className={`flex flex-col ${density === \"compact\" ? \"gap-2.5\" : \"gap-3\"} text-[13.5px] leading-relaxed text-foreground ${className}`}",
@@ -3170,6 +1914,20 @@
     "127:{ opacity: 1, filter: \"blur(0px)\", transform: \"none\" },",
     "211:className={`size-3.5 rounded-full border-[1.5px] border-border border-t-foreground/70 motion-reduce:animate-none ${regenerating ? \"animate-spin\" : \"\"}`}"
   ],
+  "src/features/study-plan/client/plan-shared.tsx": [
+    "19:* is the Hairline `Alert`, and the 2px progress rule is composed from tokens.",
+    "128:* The 2px square progress rule — the same gauge the metric strip uses. Round"
+  ],
+  "src/features/study-plan/client/plan-task-row.tsx": [
+    "119:compact ? \"text-[13px]\" : \"text-[14px]\",",
+    "167:compact ? \"pl-[25px]\" : \"pl-[50px]\","
+  ],
+  "src/app/(workspace)/calendar/error.tsx": [
+    "38:<p className=\"mt-4 rounded-[10px] bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/calendar/loading.tsx": [
+    "8:<div className=\"mx-auto w-full max-w-[1560px]\" aria-busy=\"true\" aria-live=\"polite\">"
+  ],
   "src/features/tasks/client/ai-composer.tsx": [
     "319:className=\"mb-2.5 text-[12.5px] [&_svg]:size-3.5\"",
     "529:<span className=\"block text-[12px] font-semibold leading-tight text-foreground\">",
@@ -3181,51 +1939,6 @@
   ],
   "src/features/tasks/client/task-editor.tsx": [
     "301:<p className=\"mb-1.5 px-3 text-[13px] font-medium\">Priority</p>"
-  ],
-  "src/features/tasks/client/grouped-task-list.tsx": [
-    "66:font-size: 13px;",
-    "69:gap: 6px;",
-    "75:border-radius: 12px;",
-    "88:gap: 8px;",
-    "90:min-height: 36px;",
-    "91:padding: 0 10px;",
-    "110:width: 8px;",
-    "111:height: 8px;",
-    "117:.hb-wi7-gl { font-weight: 600; font-size: 12.5px; }",
-    "119:font-size: 11px;",
-    "127:gap: 6px;",
-    "128:font-size: 10.5px;",
-    "132:.hb-wi7-wip i { display: inline-flex; gap: 2px; }",
-    "134:width: 6px;",
-    "135:height: 10px;",
-    "136:border-radius: 2px;",
-    "152:padding: 0 6px 6px;",
-    "156:gap: 3px;",
-    "157:min-height: 8px;",
-    "160:margin: 0 6px 6px;",
-    "161:min-height: 36px;",
-    "162:border-radius: 8px;",
-    "166:font-size: 11px;",
-    "172:grid-template-columns: 18px auto minmax(0, 1fr) auto;",
-    "174:gap: 8px;",
-    "175:padding: 6px 6px 6px 4px;",
-    "176:border-radius: 9px;",
-    "196:0 0 0 1px color-mix(in srgb, var(--hb-wi7-a) 30%, transparent);",
-    "207:width: 18px;",
-    "208:height: 28px;",
-    "211:border-radius: 5px;",
-    "220:.hb-wi7-hd:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }",
-    "226:gap: 3px;",
-    "242:button.hb-wi7-tt { cursor: pointer; border-radius: 4px; }",
-    "243:button.hb-wi7-tt:hover { text-decoration: underline; text-underline-offset: 3px; }",
-    "244:button.hb-wi7-tt:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }",
-    "249:gap: 4px 6px;",
-    "251:font-size: 11px;",
-    "257:gap: 4px;",
-    "258:font-size: 11px;",
-    "265:width: 1px;",
-    "266:height: 1px;",
-    "271:@container (max-width: 340px) {"
   ],
   "src/features/tasks/client/personal-todos.tsx": [
     "281:? \"inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary/10 px-3 text-[12px] font-medium text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_35%,transparent)]\"",
@@ -3239,22 +1952,675 @@
     "1643:\"block break-words text-[13px] font-medium text-foreground\",",
     "1653:\"size-2.5 rounded-[3px]\","
   ],
-  "src/features/study-plan/client/plan-shared.tsx": [
-    "19:* is the Hairline `Alert`, and the 2px progress rule is composed from tokens.",
-    "128:* The 2px square progress rule — the same gauge the metric strip uses. Round"
+  "src/app/(workspace)/calendar/_calendar/calendar/entry-rows.tsx": [
+    "104:\"block break-words text-[13px] font-medium leading-snug\",",
+    "110:<span className=\"mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground\">",
+    "189:\"block break-words text-[13px] font-medium leading-snug\",",
+    "195:<span className=\"mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground\">",
+    "250:<span className=\"block truncate text-[13px] font-medium leading-snug text-foreground\">",
+    "253:<span className=\"mt-0.5 block truncate text-[12px] text-muted-foreground\">",
+    "292:\"min-w-0 flex-1 break-words text-[12px] leading-snug\",",
+    "360:<p className=\"flex items-center justify-center gap-2 border-y border-border/60 py-2 text-[12px] text-muted-foreground\">"
   ],
-  "src/features/study-plan/client/plan-task-row.tsx": [
-    "119:compact ? \"text-[13px]\" : \"text-[14px]\",",
-    "167:compact ? \"pl-[25px]\" : \"pl-[50px]\","
+  "src/app/(workspace)/calendar/_calendar/calendar/month-grid.tsx": [
+    "57:* Cells switch on **container width**, not viewport width (768px with the",
+    "58:* 15rem sidebar leaves ~488px of content): above 560px of container the chips",
+    "59:* read as ruled rows; below, each entry collapses to a 6px hue bar plus a",
+    "60:* count, which keeps the 7-column grid usable at 320px.",
+    "148:@keyframes cal-month-in-r { from { opacity: 0; transform: translateX(24px); } }",
+    "149:@keyframes cal-month-in-l { from { opacity: 0; transform: translateX(-24px); } }",
+    "164:<span className=\"@max-[559px]:hidden\">{name}</span>",
+    "165:<span className=\"hidden @max-[559px]:inline\">{name[0]}</span>",
+    "265:\"flex min-h-16 min-w-0 flex-col gap-1 p-1.5 text-left transition-colors sm:min-h-[88px]\",",
+    "279:? \"bg-primary text-[13px] font-semibold text-primary-foreground shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_16%,transparent)]\"",
+    "281:\"text-[13px]\",",
+    "303:<span className=\"mt-auto hidden flex-col gap-0.5 @min-[560px]:flex\">",
+    "317:<span className=\"mt-auto flex items-center gap-1 @min-[560px]:hidden\">",
+    "321:className={cn(\"h-1.5 w-1.5 rounded-[1px]\", entryTickClass(entry))}",
+    "340:\"flex items-center gap-1 truncate rounded-[2px] py-0.5 pl-1 pr-1 text-xs font-medium leading-tight\",",
+    "346:className={cn(\"h-3 w-0.5 shrink-0 rounded-[1px]\", planTickClass(entry.task))}",
+    "356:\"flex items-center gap-1 truncate rounded-[2px] border-l-2 border-dashed py-0.5 pl-1 pr-1 text-xs font-medium leading-tight\",",
+    "363:className={cn(\"h-3 w-0.5 shrink-0 rounded-[1px]\", planItemTickClass(entry.item))}",
+    "376:<span className=\"flex items-center gap-1 truncate rounded-[2px] py-0.5 pl-1 pr-1 text-xs leading-tight text-muted-foreground\">",
+    "377:<span className=\"h-3 w-0.5 shrink-0 rounded-[1px] bg-border\" aria-hidden=\"true\" />",
+    "385:\"flex items-center gap-1 truncate rounded-[2px] bg-background px-1 py-0.5 text-xs leading-tight shadow-[inset_0_0_0_1px_var(--border)]\",",
+    "393:<span className=\"flex items-center gap-1 truncate rounded-[2px] border-l-2 border-l-foreground/60 bg-muted px-1 py-0.5 text-xs leading-tight text-foreground\">",
+    "430:className={cn(\"inline-block h-2.5 w-3.5 rounded-[1px]\", LAYER_META[layer].swatch)}",
+    "460:className={cn(\"inline-block h-2.5 w-3.5 rounded-[1px]\", item.swatch)}"
   ],
   "src/features/analytics/client/performance-preview.tsx": [
     "55:className=\"inline-flex h-9 shrink-0 items-center gap-attached whitespace-nowrap rounded-full px-grouped text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent\"",
     "163:\"mt-attached font-serif text-[18px] font-semibold leading-none tracking-[-0.02em] tabular-nums\","
+  ],
+  "src/app/(workspace)/calendar/_calendar/calendar/year-heatmap.tsx": [
+    "50:padding: 6px 9px;",
+    "51:border-radius: 8px;",
+    "59:transform: translate(-50%, calc(-100% - 8px));",
+    "63:.cal-hm-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; color: var(--muted-foreground); }",
+    "66:.cal-hm-legend { display: flex; align-items: center; gap: 4px; margin-left: auto; flex: none; }",
+    "67:.cal-hm-sw { width: 10px; height: 10px; border-radius: 3px; }",
+    "69:@keyframes cal-hm-in { from { opacity: 0; transform: translateY(6px); } }"
   ],
   "src/features/analytics/client/dashboard-panels.tsx": [
     "19:<p className=\"max-w-sm text-[13px] leading-relaxed text-muted-foreground\">{children}</p>",
     "83:? \"text-[15px] leading-snug\"",
     "101:\"text-[13px] leading-relaxed text-muted-foreground\",",
     "102:dense ? \"mt-attached text-[12px]\" : \"mt-attached\","
+  ],
+  "src/app/(workspace)/calendar/_calendar/calendar/calendar-toolbar.tsx": [
+    "87:<span className=\"max-[359px]:hidden\">{entry.label}</span>",
+    "88:<span className=\"hidden max-[359px]:inline\">{entry.short}</span>",
+    "92:<span className=\"max-[359px]:hidden\">"
+  ],
+  "src/app/(workspace)/calendar/_calendar/calendar/layer-toggles.tsx": [
+    "24:* fit one 375px row, so they fold to a 2×2 block below 420px of toolbar width",
+    "52:className=\"grid w-full grid-cols-2 gap-1 @min-[420px]:grid-cols-4 @lg/cal-toolbar:inline-flex @lg/cal-toolbar:w-auto @lg/cal-toolbar:flex-none [&>button]:min-w-0 [&>button]:flex-1 @lg/cal-toolbar:[&>button]:flex-none\"",
+    "67:\"inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium transition-colors duration-200\","
+  ],
+  "src/app/(workspace)/calendar/_calendar/calendar/day-drawer.tsx": [
+    "36:contentClassName=\"min-h-0 flex-1 overflow-y-auto overscroll-contain text-[13.5px] leading-relaxed text-foreground\""
+  ],
+  "src/app/(workspace)/calendar/_calendar/calendar/calendar-surface.tsx": [
+    "38:{meta && <p className=\"text-[13px] text-muted-foreground\">{meta}</p>}"
+  ],
+  "src/app/(workspace)/calendar/_calendar/calendar/day-ledger.tsx": [
+    "101:<p className=\"mt-1 text-[12px] text-muted-foreground\">",
+    "216:<p className=\"mt-2 border-t border-border pt-2 text-[12px] text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/calendar/_calendar/calendar/visuals.ts": [
+    "14:* scheduled work is printed (a tinted row with a 2px category rule), the",
+    "15:* user's own plans are written in pencil (a **dashed** 2px rule on the paper,"
+  ],
+  "src/app/(workspace)/calendar/_calendar/calendar/week-view.tsx": [
+    "41:* opens the day panel. Below the 560px container the columns fold to a",
+    "64:className=\"hidden grid-cols-7 gap-1.5 @min-[560px]:grid\"",
+    "82:<ul className=\"flex flex-col @min-[560px]:hidden\" aria-label={`Week of ${shortDate(from)}`}>",
+    "174:\"inline-grid h-6 min-w-7 place-items-center rounded-full px-1.5 font-serif text-[13px] tabular-nums leading-none\",",
+    "201:<span className=\"px-1 py-1 text-[12.5px] text-muted-foreground\">Nothing</span>",
+    "251:\"inline-grid h-6 min-w-7 place-items-center rounded-full px-1 font-serif text-[13px] tabular-nums leading-none\",",
+    "273:<span className=\"py-0.5 text-[12.5px] text-muted-foreground\">No assignments</span>",
+    "297:\"block overflow-hidden rounded-[6px] py-1 pl-1.5 pr-1 text-xs leading-tight\",",
+    "303:className={cn(\"h-3 w-0.5 shrink-0 rounded-[1px]\", planTickClass(entry.task))}",
+    "317:\"block overflow-hidden rounded-[6px] border-l-2 border-dashed py-1 pl-1.5 pr-1 text-xs leading-tight\",",
+    "323:className={cn(\"h-3 w-0.5 shrink-0 rounded-[1px]\", planItemTickClass(entry.item))}",
+    "340:<span className=\"block truncate rounded-[6px] border-l-2 border-l-border bg-muted/60 py-1 pl-1.5 pr-1 text-xs leading-tight text-muted-foreground\">",
+    "348:\"flex items-center gap-1.5 rounded-[6px] bg-background px-1.5 py-1 text-xs leading-tight shadow-[inset_0_0_0_1px_var(--border)]\",",
+    "357:<span className=\"flex items-center gap-1 rounded-[6px] border-l-2 border-l-foreground/60 bg-muted px-1.5 py-1 text-xs leading-tight text-foreground\">"
+  ],
+  "src/app/(workspace)/calendar/_calendar/calendar-route.tsx": [
+    "26:<div className=\"mx-auto w-full max-w-[1560px]\">"
+  ],
+  "src/app/(workspace)/calendar/_calendar/event-dialog.tsx": [
+    "115:className=\"mt-0.5 size-4 shrink-0 rounded-[5px] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_22%,var(--border))]\"",
+    "151:className=\"size-4 shrink-0 rounded-[5px] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_22%,var(--border))]\"",
+    "176:className=\"inline-flex h-[var(--control-height)] items-center justify-center gap-[7px] rounded-xl px-4 text-[13px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40\"",
+    "213:<dd className=\"text-[12px]\">{done ? \"Done\" : \"Pending\"}</dd>"
+  ],
+  "src/app/(workspace)/plan/week/[date]/_plan-week/plan-week-view.tsx": [
+    "117:className=\"inline-flex h-7 items-center gap-1 rounded-full px-3 text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent\"",
+    "123:className=\"inline-flex h-7 items-center rounded-full px-3 text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent\"",
+    "130:className=\"inline-flex h-7 items-center gap-1 rounded-full px-3 text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent\"",
+    "149:<p className=\"mt-0.5 text-[13px] text-muted-foreground\">",
+    "180:<p className=\"mt-0.5 text-[13px] text-muted-foreground\">",
+    "253:<li key={task.key} className=\"flex items-baseline gap-2 text-[13px]\">",
+    "292:<p className=\"text-[13px] text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/plan/week/[date]/_plan-week/plan-week-route.tsx": [
+    "18:<div className=\"mx-auto w-full max-w-[1560px]\">"
+  ],
+  "src/app/(workspace)/plan/week/[date]/error.tsx": [
+    "37:<p className=\"mt-4 rounded-[10px] bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/plan/week/[date]/loading.tsx": [
+    "8:<div className=\"mx-auto w-full max-w-[1560px]\" aria-busy=\"true\" aria-live=\"polite\">"
+  ],
+  "src/app/(workspace)/dashboard/error.tsx": [
+    "37:<p className=\"mt-region rounded-[10px] bg-muted/60 px-grouped py-related text-xs leading-5 text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/plan/[date]/error.tsx": [
+    "38:<p className=\"mt-4 rounded-[10px] bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/dashboard/loading.tsx": [
+    "11:<div className=\"mx-auto w-full max-w-[1560px]\" aria-busy=\"true\" aria-live=\"polite\">"
+  ],
+  "src/app/(workspace)/plan/[date]/_plan/plan-day-view.tsx": [
+    "314:<div className=\"grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]\">",
+    "390:<h3 className=\"min-w-0 break-words text-[13px] font-medium text-foreground\">",
+    "494:<p className=\"mt-1.5 text-[12px] leading-relaxed text-muted-foreground\">",
+    "623:<p className=\"mt-1.5 max-w-lg text-[12px] leading-relaxed text-muted-foreground\">",
+    "639:className=\"h-9 min-w-0 flex-1 rounded-full bg-background px-3 text-[13px] text-foreground shadow-[inset_0_0_0_1px_var(--border)] outline-none placeholder:text-muted-foreground/70 focus-visible:shadow-[inset_0_0_0_1px_var(--ring)] sm:h-8 sm:text-[12px]\"",
+    "651:className=\"inline-flex min-h-9 items-center rounded-full px-3 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:min-h-8\"",
+    "692:className=\"inline-flex h-9 items-center rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90\"",
+    "701:className=\"inline-flex h-9 items-center rounded-full px-4 text-[13px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent\""
+  ],
+  "src/app/(workspace)/dashboard/_dashboard/dashboard-lead.tsx": [
+    "97:className=\"flex h-9 shrink-0 items-stretch divide-x divide-border overflow-hidden rounded-[10px] border border-border bg-card\"",
+    "112:\"flex items-center justify-center gap-attached px-grouped font-serif text-[14px] font-medium tabular-nums tracking-[-0.01em]\",",
+    "142:<h1 className=\"font-serif text-[26px] font-semibold leading-none tracking-[-0.02em] text-foreground sm:text-[30px]\">",
+    "149:className=\"text-xs font-medium text-primary underline decoration-primary/40 underline-offset-[3px] transition-colors hover:decoration-primary motion-reduce:transition-none\"",
+    "155:<p className=\"mt-related max-w-2xl text-[13px] leading-relaxed text-muted-foreground\">",
+    "284:<p className=\"text-[12px] text-muted-foreground\">{label}</p>",
+    "286:className=\"mt-attached flex items-baseline gap-attached font-serif text-[24px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-foreground\"",
+    "291:<span className=\"text-[13px] font-normal text-muted-foreground\">/{of}</span>"
+  ],
+  "src/app/(workspace)/dashboard/_dashboard/week-strip.tsx": [
+    "58:className=\"inline-flex min-h-9 items-center gap-attached whitespace-nowrap rounded-full px-grouped text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent\"",
+    "122:/* A ruled cell: no inner card, so seven columns breathe at 375px.",
+    "123:Today is marked by a 2px accent rule and an accent date. */",
+    "142:\"font-serif text-[17px] leading-none tabular-nums sm:text-[20px]\",",
+    "181:<span className=\"font-serif text-[17px] leading-none tabular-nums sm:text-[20px]\">",
+    "212:<div key={index} className=\"h-[68px] px-attached py-related\">"
+  ],
+  "src/app/(workspace)/dashboard/_dashboard/dashboard-route.tsx": [
+    "75:<div className=\"mx-auto w-full max-w-[1560px]\">"
+  ],
+  "src/app/(workspace)/dashboard/_dashboard/dashboard-view.tsx": [
+    "229:className=\"inline-flex shrink-0 items-center gap-attached whitespace-nowrap text-[12px] font-medium text-primary transition-colors hover:text-primary/80\"",
+    "245:<div className=\"rounded-[14px] bg-background px-region py-region text-center shadow-[inset_0_0_0_1px_var(--border)]\">"
+  ],
+  "src/app/(workspace)/dashboard/_dashboard/dashboard-plan-sections.tsx": [
+    "96:<ul className=\"divide-y divide-border overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)]\">",
+    "112:className={`flex size-4.5 shrink-0 items-center justify-center rounded-[3px] border transition-colors ${",
+    "165:<div className=\"mt-grouped flex flex-wrap items-center gap-related rounded-[10px] bg-primary/10 px-grouped py-related\">",
+    "293:className=\"mt-grouped flex flex-col divide-y divide-border rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)] sm:hidden\"",
+    "350:? \"polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%)\"",
+    "352:? \"polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%)\"",
+    "353:: \"polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%)\",",
+    "388:<div className=\"mt-grouped flex flex-wrap items-center gap-related rounded-[10px] bg-primary/10 px-grouped py-related\">",
+    "447:<ul className=\"divide-y divide-border overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)]\">",
+    "536:<ul className=\"divide-y divide-border overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)]\">"
+  ],
+  "src/app/(workspace)/plan/[date]/_plan/day/swipe-row.tsx": [
+    "123:className=\"pointer-events-none absolute inset-y-0 left-0 flex w-[88px] items-center gap-1 bg-success/12 pl-3 text-xs font-semibold text-success\"",
+    "133:className=\"pointer-events-none absolute inset-y-0 right-0 flex w-[88px] items-center justify-end gap-1 bg-primary/10 pr-3 text-xs font-semibold text-primary\""
+  ],
+  "src/app/(workspace)/plan/[date]/_plan/day/context-cards.tsx": [
+    "92:className=\"mt-3 inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-[12px] font-medium text-primary shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent sm:min-h-8\"",
+    "106:<h2 className=\"text-[13px] font-medium text-foreground\">Plan context</h2>",
+    "110:<p className=\"text-[12px] text-foreground\">",
+    "126:<p className=\"text-[12px] text-foreground\">{context.phaseName}</p>",
+    "142:<p className=\"text-[12px] text-foreground\">Whole plan · {context.planPct}%</p>",
+    "159:className=\"inline-flex min-h-8 items-center rounded-full px-3 text-[12px] font-medium text-primary shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent\"",
+    "166:className=\"inline-flex min-h-8 items-center rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground\"",
+    "178:<h2 className=\"text-[13px] font-medium text-foreground\">Links for this day</h2>",
+    "195:<span className=\"block truncate text-[12px] text-foreground group-hover/link:text-primary\">",
+    "212:<p className=\"mt-2 text-[12px] text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/plan/[date]/_plan/day/attempts-band.tsx": [
+    "50:<p className=\"text-[12px] leading-relaxed text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/plan/[date]/_plan/day/filter-segment.tsx": [
+    "224:\"relative z-1 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition-colors sm:min-h-7\","
+  ],
+  "src/app/(workspace)/plan/[date]/_plan/day/result-editor.tsx": [
+    "130:<div className=\"mt-3 ml-0 rounded-2xl bg-muted/40 p-4 shadow-[inset_0_0_0_1px_var(--border)] sm:ml-[52px]\">"
+  ],
+  "src/app/(workspace)/plan/[date]/_plan/day/work-blocks.tsx": [
+    "141:<p className=\"px-2 py-3 text-[13px] text-muted-foreground\">",
+    "289:className=\"h-9 min-w-0 flex-1 rounded-full bg-background px-3 text-[13px] text-foreground shadow-[inset_0_0_0_1px_var(--border)] outline-none placeholder:text-muted-foreground/70 focus-visible:shadow-[inset_0_0_0_1px_var(--ring)] sm:h-8 sm:max-w-72 sm:text-[12px]\"",
+    "308:className=\"mx-2 mb-2 flex flex-wrap items-center gap-2 rounded-lg bg-warning/10 px-3 py-2 text-[12px] text-foreground\"",
+    "321:<p className=\"px-2 py-3 text-[13px] text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/plan/[date]/_plan/day/day-masthead.tsx": [
+    "66:className=\"inline-flex min-h-9 items-center gap-1 px-3 text-[12px] font-medium text-foreground transition-colors hover:bg-accent sm:min-h-8\"",
+    "75:className=\"inline-flex min-h-9 items-center gap-1 px-3 text-[12px] font-medium text-muted-foreground opacity-45 sm:min-h-8\"",
+    "85:className=\"inline-flex min-h-9 items-center gap-1 px-3 text-[12px] font-medium text-foreground transition-colors hover:bg-accent sm:min-h-8\"",
+    "94:className=\"inline-flex min-h-9 items-center gap-1 px-3 text-[12px] font-medium text-muted-foreground opacity-45 sm:min-h-8\"",
+    "104:className=\"inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:min-h-8\"",
+    "110:className=\"inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:min-h-8\"",
+    "126:<p className=\"mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground\">",
+    "174:<span className=\"text-[13px] text-muted-foreground\">/{total}</span>"
+  ],
+  "src/app/(workspace)/plan/[date]/_plan/day/work-tree.tsx": [
+    "68:.hw-sub { position: relative; margin: 0 0 0 14px; padding: 0 0 0 18px; list-style: none; }",
+    "71:content: \"\"; position: absolute; left: -18px; top: 0; bottom: 0; width: 1px;",
+    "77:.hw-sub > .hw-it:last-child::before { bottom: auto; height: 15px; }",
+    "79:content: \"\"; position: absolute; left: -18px; top: 15px; width: 13px; height: 1px;",
+    "265:\"min-w-0 break-words text-[14px] font-medium leading-snug\",",
+    "413:\"size-4 cursor-pointer appearance-none rounded-[5px] border transition-colors\","
+  ],
+  "src/app/(workspace)/plan/[date]/_plan/day-skeleton.tsx": [
+    "41:<div className=\"mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]\">"
+  ],
+  "src/app/(workspace)/plan/[date]/_plan/plan-day-route.tsx": [
+    "30:<div className=\"mx-auto w-full max-w-[1560px]\">"
+  ],
+  "src/app/(workspace)/plans/_plans/plans-view.tsx": [
+    "118:width: \"190px\",",
+    "131:width: \"92px\",",
+    "332:<p className=\"text-[13px] text-muted-foreground\">",
+    "393:<p className=\"text-[12px] text-muted-foreground\">",
+    "433:? \"block truncate text-[13px] text-muted-foreground line-through\"",
+    "434:: \"block truncate text-[13px] font-medium\""
+  ],
+  "src/app/(workspace)/compare/_compare/compare-view.tsx": [
+    "164:<h2 className=\"text-[15px] font-semibold tracking-[-0.01em] text-foreground\">{title}</h2>",
+    "166:<p className=\"mt-0.5 text-[12.5px] leading-snug text-muted-foreground\">{description}</p>",
+    "243:<p className=\"mt-0.5 text-[13px] leading-snug text-muted-foreground\">",
+    "382:<p className=\"text-[12.5px] font-medium text-foreground\" aria-live=\"polite\">",
+    "412:className=\"grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 lg:grid-cols-4\"",
+    "424:<span className=\"block truncate text-[12px] font-medium leading-tight text-foreground\">",
+    "451:<span className=\"truncate text-[12px]\">",
+    "474:<p className=\"mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed text-muted-foreground\">",
+    "504:<span className=\"block text-[12.5px] font-medium text-foreground\">{item.title}</span>",
+    "810:<h3 className=\"mb-2.5 text-[12px] font-semibold uppercase tracking-widest text-muted-foreground\">",
+    "821:<h3 className=\"mb-2.5 text-[12px] font-semibold uppercase tracking-widest text-muted-foreground\">",
+    "833:<h3 className=\"mb-2.5 text-[12px] font-semibold uppercase tracking-widest text-muted-foreground\">",
+    "947:<span className=\"text-[13px] font-medium text-foreground\">",
+    "1077:<h4 className=\"text-[12.5px] font-semibold text-foreground\">{row.label}</h4>",
+    "1102:\"shrink-0 text-right text-[13px] font-semibold tabular-nums\",",
+    "1124:className=\"shrink-0 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-success\"",
+    "1168:className=\"size-2.5 shrink-0 rounded-[3px]\"",
+    "1171:<h4 className=\"min-w-0 flex-1 truncate text-[12.5px] font-semibold text-foreground\">",
+    "1175:<span className=\"shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[9.5px] font-medium uppercase tracking-wide text-muted-foreground\">",
+    "1196:\"shrink-0 text-[13px] font-semibold tabular-nums\",",
+    "1239:<h4 className=\"text-[12.5px] font-semibold text-foreground\">{row.label}</h4>",
+    "1253:\"shrink-0 text-[13px] font-semibold tabular-nums\",",
+    "1357:<td key={attempts[i]!.id} className=\"px-3 py-2.5 text-[13px] text-foreground\">"
+  ],
+  "src/app/(workspace)/compare/_compare/compare-route.tsx": [
+    "125:<div className=\"mx-auto w-full max-w-[1560px]\">"
+  ],
+  "src/app/(workspace)/compare/loading.tsx": [
+    "12:<div className=\"mt-3 grid gap-2 min-[480px]:grid-cols-2 lg:grid-cols-4\">"
+  ],
+  "src/app/(workspace)/plans/_plans/plans-route.tsx": [
+    "17:<div className=\"mx-auto w-full max-w-[1200px]\">"
+  ],
+  "src/app/(workspace)/ask/_ask/ask-markdown.tsx": [
+    "18:* Ask reads like a compact study note: 14px body copy, clear display headings",
+    "28:<h3 className=\"text-balance font-serif text-[18px] font-semibold leading-[1.28] tracking-[-0.022em] text-foreground\">",
+    "33:<h3 className=\"text-balance font-serif text-[16.5px] font-semibold leading-[1.32] tracking-[-0.018em] text-foreground\">",
+    "38:<h4 className=\"text-balance font-serif text-[15px] font-semibold leading-snug text-foreground\">",
+    "43:<h5 className=\"text-balance text-[14px] font-semibold leading-snug text-foreground\">",
+    "48:<p className=\"max-w-[72ch] text-[14px] leading-[1.55] text-pretty break-words\">{children}</p>",
+    "63:<li className=\"text-[14px] leading-[1.55] text-pretty break-words [&>ol]:mt-1 [&>ul]:mt-1\">",
+    "80:className=\"break-words font-medium text-primary decoration-primary/35 underline decoration-1 underline-offset-[3px] transition-colors hover:decoration-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40\"",
+    "96:<table className=\"w-full min-w-max border-collapse text-[12.5px] leading-5 tabular-nums\">",
+    "144:\"[&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:ml-0.5 [&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:inline-block [&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:h-[1.05em] [&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:w-[2px] [&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:translate-y-[0.18em] [&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:bg-foreground [&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:content-[''] [&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:animate-[ui-blink_1s_steps(2,start)_infinite] motion-reduce:[&[data-streaming=true]>:is(p,h3,h4,h5):last-child]:after:animate-none\";"
+  ],
+  "src/app/(workspace)/ask/_ask/ask-route.tsx": [
+    "19:<div className=\"mx-auto w-full max-w-[1560px]\">"
+  ],
+  "src/app/(workspace)/ask/_ask/ask-message.tsx": [
+    "178:className={cn(\"text-[15px] leading-[1.72] text-foreground\", markdownColumnClass)}",
+    "197:<h3 className=\"text-[13px] font-semibold leading-5 text-foreground\">",
+    "287:<p className=\"mt-2.5 border-t border-border pt-2.5 text-[12.5px] leading-5 text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/ask/_ask/ask-empty-state.tsx": [
+    "151:<div className=\"mb-2 flex items-center justify-center gap-2 text-[12px] font-medium text-primary\">",
+    "158:\"max-w-[26ch] text-balance font-serif text-[24px] font-semibold leading-[1.18] tracking-[-0.025em] text-foreground sm:text-[27px]\",",
+    "166:\"mt-2.5 max-w-[60ch] text-[13px] leading-[1.55] text-muted-foreground\",",
+    "184:<h3 id=\"how-it-works\" className=\"mb-2 text-[13px] font-medium text-foreground\">",
+    "196:className=\"pt-px text-[12px] font-medium tabular-nums text-primary\"",
+    "201:<span className=\"block text-[13px] font-medium leading-5 text-foreground\">",
+    "204:<span className=\"mt-0.5 block text-[12px] leading-[1.55] text-muted-foreground\">",
+    "225:<h3 id=\"ask-scope\" className=\"text-[12px] font-medium text-foreground\">",
+    "234:<Icon name={fact.icon} size={12} tone=\"primary\" className=\"mt-[3px] shrink-0\" />",
+    "266:<h3 id=\"starting-points\" className=\"mb-2 text-[13px] font-medium text-foreground\">",
+    "285:<span className=\"block text-[12.5px] font-medium leading-4 text-foreground\">"
+  ],
+  "src/app/(workspace)/ask/_ask/ask-view.tsx": [
+    "74:* composer's left edge: a visible bar reserves ~5px inside the reading column,",
+    "911:<span className=\"font-serif text-[13px] font-semibold tracking-tight text-foreground\">",
+    "922:icon={<Icon name=\"panelLeft\" size={15} className=\"size-[15px]\" />}",
+    "956:icon={<Icon name=\"plus\" size={15} className=\"size-[15px]\" />}",
+    "970:icon={<Icon name=\"panelLeft\" size={15} className=\"size-[15px]\" />}",
+    "984:icon={<Icon name=\"history\" size={15} className=\"size-[15px]\" />}",
+    "1085:className=\"cursor-pointer rounded-sm font-medium text-primary underline decoration-primary/30 underline-offset-[3px] outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-ring/45\"",
+    "1104:? \"relative shrink-0 border-t border-border/60 bg-gradient-to-t from-background via-background to-background/88 px-3 pb-[calc(16px+env(safe-area-inset-bottom,0px))] pt-2.5 sm:px-6\"",
+    "1105:: \"relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(16px+env(safe-area-inset-bottom,0px))] pt-5 sm:px-6\"",
+    "1166:className=\"flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-card/80 px-3 py-2.5 text-[12px] text-foreground\"",
+    "1174:className=\"rounded-sm font-medium text-primary underline decoration-primary/30 underline-offset-[3px] outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-ring/45\""
+  ],
+  "src/app/(workspace)/ask/_ask/ask-action-block.tsx": [
+    "56:<Icon name={glyph} size={15} className=\"size-[15px]\" />",
+    "59:<span className=\"block text-[13px] font-semibold leading-5 text-foreground\">{title}</span>",
+    "61:<span className=\"mt-0.5 block text-[12px] leading-[1.45] text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/ask/loading.tsx": [
+    "32:<div className=\"shrink-0 px-3 pb-[calc(20px+env(safe-area-inset-bottom,0px))] sm:px-6\">"
+  ],
+  "src/app/(workspace)/_shell/workspace-chrome.tsx": [
+    "180:: \"workspace-content mx-auto w-full max-w-[1560px]\""
+  ],
+  "src/app/(workspace)/storage/_storage/storage-recent.tsx": [
+    "50:className=\"inline-flex cursor-pointer items-center gap-1.5 rounded-md px-1 py-0.5 text-[12px] font-medium text-primary transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40\""
+  ],
+  "src/app/(workspace)/settings/_settings/settings-view.tsx": [
+    "355:\"truncate text-[12.5px] leading-tight\","
+  ],
+  "src/app/(workspace)/storage/_storage/storage-toolbar.tsx": [
+    "63:<div className=\"ml-auto flex min-w-0 flex-1 basis-[310px] items-center gap-2 md:max-w-[420px]\">",
+    "71:className=\"[&_input]:text-base md:[&_input]:text-[13px]\""
+  ],
+  "src/app/(workspace)/storage/_storage/upload-dock.tsx": [
+    "79:<h2 className=\"flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-foreground\">",
+    "92:className=\"cursor-pointer rounded px-2 py-1 text-[12px] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring\""
+  ],
+  "src/app/(workspace)/storage/_storage/storage-view.tsx": [
+    "343:<p className=\"text-[15px] font-medium text-foreground\">{reason.title}</p>",
+    "344:<p className=\"max-w-[52ch] text-[13px] leading-relaxed text-muted-foreground\">",
+    "458:<div className=\"@container mx-auto max-w-[1320px]\">",
+    "474:<div className=\"flex items-center overflow-hidden rounded-[10px] tonal-action bg-primary text-primary-foreground shadow-sm\">",
+    "641:className=\"hidden w-[clamp(300px,23vw,340px)] shrink-0 overflow-y-auto border-l border-sidebar-border tonal-sidebar bg-sidebar text-sidebar-foreground p-4 xl:block\"",
+    "700:<p className=\"text-[14px] font-medium text-foreground\">Drop to upload</p>",
+    "701:<p className=\"text-[12px] text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/storage/_storage/storage-filter-band.tsx": [
+    "203:One 8px gutter on both axes, at every breakpoint. The bar's own box",
+    "206:lines; every item on the row shares the same 28px chip height.",
+    "223:<span className=\"flex h-7 max-w-full items-center gap-1.5 rounded-full bg-primary/10 px-3 text-[12px] text-foreground\">",
+    "246:className=\"h-7 shrink-0 cursor-pointer whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40\""
+  ],
+  "src/app/(workspace)/storage/loading.tsx": [
+    "21:<div className=\"hidden grid-cols-[repeat(5,minmax(0,132px))] gap-2 md:grid\">",
+    "34:<div className=\"hidden w-[clamp(300px,23vw,340px)] space-y-4 tonal-sidebar border-l border-sidebar-border bg-sidebar p-4 xl:block\">"
+  ],
+  "src/app/(workspace)/settings/_settings/connections-panel.tsx": [
+    "82:<code className=\"min-w-0 flex-1 truncate rounded-lg bg-muted/50 px-3 py-2 font-mono text-[12.5px] text-foreground ring-1 ring-inset ring-border\">",
+    "96:<summary className=\"cursor-pointer select-none text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground\">",
+    "100:<div className=\"mt-3 space-y-3 rounded-xl border border-border/60 bg-muted/20 p-4 text-[12px] leading-relaxed text-muted-foreground\">",
+    "142:<span className=\"truncate text-[13px] font-medium text-foreground\">{token.name}</span>",
+    "193:<div role=\"status\" className=\"flex items-center gap-2 py-8 text-[13px] text-muted-foreground\">",
+    "203:<p className=\"flex-1 text-[13px] text-destructive\">",
+    "219:<p className=\"max-w-xs text-[13px] text-muted-foreground\">",
+    "312:<legend className=\"text-[12px] font-medium text-foreground\">Access</legend>",
+    "319:\"rounded-md px-4 py-1.5 text-[12.5px] font-medium transition-colors\",",
+    "340:<legend className=\"text-[12px] font-medium text-foreground\">Expiry</legend>",
+    "347:\"rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors\",",
+    "400:<code className=\"block break-all font-mono text-[13px] leading-relaxed text-background\">",
+    "414:<p className=\"text-[12px] leading-relaxed text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/settings/_settings/backup-import-ui.test.ts": [
+    "17:assert.match(explicit, /width:144px/);",
+    "18:assert.match(explicit, /height:60px/);"
+  ],
+  "src/app/(workspace)/settings/_settings/exams-panel.tsx": [
+    "208:className=\"h-16 animate-pulse rounded-[14px] bg-muted\"",
+    "479:{cycle && <span className=\"text-[13px] text-muted-foreground\">Pattern: {cycle}</span>}",
+    "546:<ul className=\"space-y-1 text-[13px] leading-relaxed text-muted-foreground\">",
+    "687:className=\"rounded-[14px] border border-border p-3\"",
+    "831:<p className=\"text-[13px] text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/settings/_settings/targets-panel.tsx": [
+    "176:<div className=\"h-24 animate-pulse rounded-[14px] bg-muted\" />",
+    "201:<p className=\"text-[13px] leading-relaxed text-muted-foreground\">",
+    "206:<p className=\"mt-3 rounded-[14px] bg-muted p-3 text-xs leading-relaxed text-muted-foreground\">",
+    "264:<p className=\"text-[13px] leading-relaxed text-muted-foreground\">",
+    "446:<p className=\"text-[13px] text-muted-foreground\">",
+    "460:<p className=\"mt-1 text-[13px] leading-relaxed text-warning\">",
+    "505:<span className=\"text-[13px] tabular-nums text-muted-foreground\">",
+    "544:<p className=\"text-[13px] text-muted-foreground\">",
+    "548:<ul className=\"mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted-foreground\">",
+    "625:<p className=\"text-[13px] text-muted-foreground\">Goal percentile</p>",
+    "663:<div className=\"rounded-[14px] border border-border bg-muted p-3\">",
+    "665:<ul className=\"mt-1 grid gap-0.5 text-[13px] leading-relaxed text-muted-foreground sm:grid-cols-2\">",
+    "671:<p className=\"mt-1.5 text-[13px] leading-relaxed text-muted-foreground\">",
+    "712:<p className=\"mt-1 text-[13px] text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/settings/_settings/data-panel.tsx": [
+    "52:<h1 className=\"font-serif text-[24px] font-semibold tracking-tight\">Data &amp; backup</h1>",
+    "53:<p className=\"mt-1 text-[13px] leading-relaxed text-muted-foreground\">",
+    "65:<p className=\"mt-1 max-w-[70ch] text-[13px] leading-relaxed text-muted-foreground\">",
+    "92:<p className=\"mt-1 text-[13px] leading-relaxed text-muted-foreground\">",
+    "106:<p className=\"mt-3 text-[13px] leading-relaxed text-muted-foreground\">",
+    "132:<details className=\"border-t border-border pt-4 text-[13px]\">",
+    "197:<p className=\"mt-1 text-[13px] text-muted-foreground\">",
+    "202:<span className=\"text-[13px] tabular-nums text-muted-foreground\">",
+    "231:<p className=\"mt-0.5 text-[13px] leading-relaxed text-muted-foreground\">",
+    "242:<p className=\"mt-4 rounded-xl bg-destructive/10 p-3.5 text-[13px] leading-relaxed text-foreground\">",
+    "292:<p className=\"text-[13px] text-muted-foreground\">This backup has no settings to apply.</p>",
+    "297:<p className=\"mt-3 text-[13px] leading-relaxed\">",
+    "305:<ul className=\"mt-3 space-y-1 text-[13px]\">",
+    "349:<div className=\"mt-2 flex items-center gap-1.5 text-[13px] text-success\">"
+  ],
+  "src/app/(workspace)/settings/_settings/reminders-panel.tsx": [
+    "123:<div className=\"h-32 animate-pulse rounded-[14px] bg-muted\" />",
+    "135:<div className=\"rounded-[14px] border border-border bg-muted p-3\">",
+    "142:<p className=\"mt-1 text-[13px] leading-relaxed text-muted-foreground\">",
+    "260:<p className=\"text-[13px] text-muted-foreground\">All times are India Standard Time.</p>",
+    "294:<p className=\"text-[13.5px] font-medium leading-5 text-foreground\">{title}</p>",
+    "295:<p className=\"mt-0.5 text-[12.5px] leading-snug text-muted-foreground\">{description}</p>"
+  ],
+  "src/app/(workspace)/settings/_settings/_lib/panel.tsx": [
+    "52:<p className=\"mt-0.5 text-[13px] leading-relaxed text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/settings/_settings/about-panel.tsx": [
+    "42:<div className=\"flex items-center gap-3 rounded-[14px] border border-border bg-muted p-3\">"
+  ],
+  "src/app/(workspace)/settings/page.tsx": [
+    "39:<div className=\"mx-auto w-full max-w-[1560px]\">"
+  ],
+  "src/app/(workspace)/performance/_performance/performance-view.tsx": [
+    "180:<p className=\"text-[12.5px] font-semibold leading-snug text-foreground\">",
+    "183:<p className=\"mt-0.5 text-[12px] leading-relaxed text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/performance/_performance/performance-route.tsx": [
+    "26:<div className=\"mx-auto w-full max-w-[1560px]\">"
+  ],
+  "src/app/(workspace)/performance/_performance/insight-callout.tsx": [
+    "32:<div className=\"text-[13px] leading-relaxed text-foreground\">{children}</div>"
+  ],
+  "src/app/(workspace)/performance/_performance/distribution-panel.tsx": [
+    "95:<p className=\"px-1 py-8 text-[13px] leading-relaxed text-muted-foreground\">",
+    "228:<p className=\"mt-2 text-[12.5px] leading-relaxed text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/performance/_performance/panel.tsx": [
+    "56:<p className=\"mt-1 text-[13px] leading-snug text-muted-foreground\">{description}</p>"
+  ],
+  "src/app/(workspace)/performance/_performance/trend-panel.tsx": [
+    "234:className=\"inline-block size-2 rounded-[2px] shrink-0\"",
+    "389:className=\"inline-block size-2 rounded-[2px]\""
+  ],
+  "src/app/(workspace)/performance/_performance/findings-panel.tsx": [
+    "141:className={`mt-[3px] shrink-0 ${TONE_TEXT[finding.tone]}`}",
+    "151:<p className=\"text-[12.5px] leading-relaxed text-foreground\">{insight.text}</p>"
+  ],
+  "src/app/(workspace)/performance/_performance/subject-deep-dive.tsx": [
+    "86:isOpen ? { boxShadow: `inset 0 0 0 1.5px ${subjectColor(subject.id)}` } : undefined",
+    "99:className=\"mt-1 inline-block size-2.5 shrink-0 rounded-[2px]\""
+  ],
+  "src/app/(workspace)/performance/_performance/radar-panel.tsx": [
+    "214:<div className=\"flex items-center gap-2 text-[12.5px]\">",
+    "220:className=\"size-2 shrink-0 rounded-[2px]\""
+  ],
+  "src/app/(workspace)/history/error.tsx": [
+    "36:<p className=\"mt-4 rounded-[10px] bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/history/_history/history-route.tsx": [
+    "71:<div className=\"mx-auto w-full max-w-[1560px]\">"
+  ],
+  "src/app/(workspace)/history/_history/history-panel.tsx": [
+    "125:\"flex size-9 shrink-0 items-center justify-center rounded-[10px]\",",
+    "133:<span className=\"block max-w-56 truncate text-[13px] font-medium\">{a.name}</span>",
+    "149:<span className=\"rounded-[8px] bg-muted px-2 py-1 text-xs text-muted-foreground\">",
+    "161:<span className=\"text-[12px] tabular-nums text-muted-foreground\">",
+    "180:<span className=\"text-[13px] font-medium tabular-nums text-foreground\">",
+    "205:\"rounded-[8px] px-2 py-1 text-[12px] tabular-nums\",",
+    "221:<span className=\"text-[12px] tabular-nums text-muted-foreground\">",
+    "233:<span className=\"text-[12px] tabular-nums text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/history/loading.tsx": [
+    "7:<div className=\"mx-auto w-full max-w-[1560px]\" aria-busy=\"true\" aria-live=\"polite\">"
+  ],
+  "src/app/(workspace)/journal/_journal/journal-editor.tsx": [
+    "82:fontSize: \"16px\",",
+    "84:padding: \"0px\",",
+    "209:className=\"flex min-w-0 flex-wrap items-center gap-0.5 border-y border-border bg-card px-2 py-1.5 @min-[640px]/journal:px-4\"",
+    "261:<div className=\"relative min-h-96 px-5 py-7 @min-[640px]/journal:px-10 [&_.overtype-container]:!min-w-0 [&_.overtype-wrapper]:!min-w-0 [&_textarea]:!caret-primary [&_textarea]:!selection:bg-accent [&_.overtype-preview]:!break-words\">"
+  ],
+  "src/app/(workspace)/journal/_journal/journal-workspace.css": [
+    "1091:@media (max-width: 1100px) {",
+    "1112:@media (max-width: 960px) {",
+    "1140:@media (max-width: 640px) {",
+    "1356:@media (max-width: 640px) and (max-height: 610px) {",
+    "1366:@media (max-width: 360px) {",
+    "1828:@media (max-width: 767px) {"
+  ],
+  "src/app/(workspace)/journal/loading.tsx": [
+    "5:className=\"mx-auto w-full max-w-[1216px] space-y-6 overflow-hidden p-4 md:px-10\""
+  ],
+  "src/app/(workspace)/trash/_trash/trash-view.tsx": [
+    "132:<h2 className=\"truncate text-[15px] font-semibold leading-tight text-foreground\">",
+    "138:<p className=\"mt-0.5 truncate text-[12px] leading-relaxed text-muted-foreground\">",
+    "319:className=\"max-w-full truncate text-left text-[13px] font-semibold leading-snug text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline\"",
+    "331:<span className=\"max-w-[220px] truncate sm:max-w-[300px]\">{row.subtitle}</span>",
+    "359:className=\"text-[12px] tabular-nums text-muted-foreground\"",
+    "396:width: \"76px\",",
+    "662:<span className=\"truncate text-[12px] font-semibold leading-tight text-foreground\">"
+  ],
+  "src/app/(workspace)/my-tasks/_tasks/day-list.tsx": [
+    "59:<h3 className=\"flex min-w-0 items-center gap-2 font-serif text-[15px] text-foreground\">"
+  ],
+  "src/app/(workspace)/my-tasks/_tasks/board-kanban.tsx": [
+    "155:className=\"flex size-5 shrink-0 items-center justify-center rounded-[4px] bg-muted text-xs font-semibold uppercase\"",
+    "338:{ rootMargin: \"320px 0px\" },"
+  ],
+  "src/app/(workspace)/my-tasks/_tasks/my-tasks-route.tsx": [
+    "11:<div className=\"mx-auto w-full max-w-[1560px]\">"
+  ],
+  "src/app/(workspace)/my-tasks/_tasks/my-tasks-view.tsx": [
+    "682:<div className=\"mt-5 grid min-w-0 items-start gap-5 @5xl/mt-page:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]\">"
+  ],
+  "src/app/(workspace)/my-tasks/_tasks/calendar-rail.tsx": [
+    "26:/** Direction-aware month entrance: the grid slides 12px out of a blur while",
+    "31:from { opacity: 0; transform: translateX(var(--slide-from, 12px)); filter: blur(2px); }",
+    "152:style={{ [\"--slide-from\" as string]: dir === 1 ? \"12px\" : \"-12px\" }}",
+    "195:? { borderColor: edgeColor, boxShadow: `inset 0 0 0 1px ${edgeColor}` }",
+    "273:<li key={group.id} className=\"flex min-w-0 items-center gap-2 text-[12px]\">"
+  ],
+  "src/app/(workspace)/my-tasks/_tasks/quick-add-bar.tsx": [
+    "70:className=\"min-w-0 flex-1 border-0 bg-transparent px-1.5 text-[13px] text-foreground outline-none placeholder:text-muted-foreground/70\""
+  ],
+  "src/app/(workspace)/my-tasks/loading.tsx": [
+    "9:className=\"mx-auto w-full max-w-[1560px] @container/mt-page\"",
+    "45:<div className=\"mt-5 grid items-start gap-5 @5xl/mt-page:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]\">"
+  ],
+  "src/app/(workspace)/error-log/_error-log/error-detail-dialog.tsx": [
+    "38:<dd className=\"mt-1 min-w-0 break-words text-[13px] text-foreground [overflow-wrap:anywhere]\">",
+    "140:className=\"rounded-[var(--radius-card)] bg-destructive/10 px-3 py-2.5 text-[13px] leading-relaxed text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-destructive)_25%,transparent)]\"",
+    "165:<p className=\"mt-2 min-w-0 whitespace-pre-wrap break-words rounded-[var(--radius-card)] bg-muted/60 px-3.5 py-3 font-mono text-[12.5px] leading-relaxed text-foreground [overflow-wrap:anywhere]\">",
+    "180:<code className=\"font-mono text-[12px]\">{row.requestMethod}</code>",
+    "187:<code className=\"font-mono text-[12px]\">{row.requestPath}</code>",
+    "253:<span className=\"text-[12px] text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/error-log/_error-log/error-log-view.tsx": [
+    "124:<dt className=\"text-[12px] font-medium text-muted-foreground\">{cell.label}</dt>",
+    "166:<span className=\"mr-auto text-[13px] font-medium text-foreground\">",
+    "201:className=\"rounded-[var(--radius-panel)] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13px] leading-relaxed text-destructive\"",
+    "210:className=\"flex flex-wrap items-center gap-2 rounded-[var(--radius-panel)] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13px] text-destructive\"",
+    "231:className=\"flex items-center gap-2 text-[12px] text-muted-foreground\"",
+    "246:<p className=\"text-[13px] font-medium text-foreground\">",
+    "249:<p className=\"mx-auto mt-1 max-w-[48ch] text-[13px] leading-relaxed text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/error-log/_error-log/error-filters.tsx": [
+    "160:className=\"min-h-11 pl-9 text-base sm:min-h-9 sm:text-[13px]\""
+  ],
+  "src/app/(workspace)/error-log/_error-log/error-log-table.tsx": [
+    "134:<table className=\"w-full min-w-[54rem] text-[13px] @max-[46rem]:block @max-[46rem]:min-w-0\">",
+    "264:className={cn(\"px-3 py-3 text-[12px] text-foreground\", CARD_CELL)}",
+    "286:className=\"block whitespace-nowrap text-[12px] text-muted-foreground\""
+  ],
+  "src/app/(workspace)/error-log/loading.tsx": [
+    "8:className=\"@container mx-auto flex w-full max-w-[1560px] flex-col gap-5\""
+  ],
+  "src/app/(workspace)/add/_add/form-helpers.tsx": [
+    "67:<p className=\"px-3 pb-1.5 text-[13px] font-medium text-foreground\">{label}</p>"
+  ],
+  "src/app/(workspace)/status/_status/status-table.tsx": [
+    "48:<span className=\"shrink-0 rounded-[4px] bg-muted px-1 py-0.5 text-xs font-semibold tracking-wide text-muted-foreground\">",
+    "51:<span className=\"truncate font-mono text-[12.5px] text-foreground\">{row.path}</span>",
+    "72:width: \"92px\",",
+    "76:<span className=\"text-[12px] tabular-nums text-muted-foreground\">",
+    "85:width: \"100px\",",
+    "89:<span className=\"text-[12px] tabular-nums text-muted-foreground\">",
+    "102:cell: (row) => <span className=\"truncate text-[12px] text-muted-foreground\">{row.lane}</span>,",
+    "120:<dt className=\"w-11 shrink-0 text-right text-[12px] tabular-nums text-muted-foreground\">",
+    "123:<dd className=\"min-w-0 text-[12.5px] leading-relaxed text-foreground\">",
+    "131:<p className=\"mt-2 text-[12.5px] leading-relaxed text-muted-foreground\">",
+    "143:<p className=\"mt-1 text-[12.5px] leading-relaxed text-foreground\">{row.purpose}</p>",
+    "149:<p className=\"mt-1 text-[12.5px] leading-relaxed text-muted-foreground\">",
+    "153:<p className=\"mt-1 text-[12.5px] leading-relaxed text-foreground\">",
+    "159:<p className=\"mt-2 rounded-[var(--radius-panel)] border border-border px-2.5 py-2 text-[12.5px] leading-relaxed text-foreground\">"
+  ],
+  "src/app/(workspace)/status/_status/status-view.tsx": [
+    "146:<h2 className=\"mb-3 text-[14px] font-semibold text-foreground\">Live check</h2>",
+    "150:<dt className=\"text-[12px] font-medium text-muted-foreground\">{cell.label}</dt>",
+    "187:className=\"flex flex-wrap items-center gap-2 rounded-[var(--radius-panel)] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13px] text-destructive\"",
+    "204:<h2 className=\"text-[14px] font-semibold text-foreground\">Dependencies</h2>",
+    "218:<span className=\"min-w-0 flex-1 truncate text-[13px] font-medium text-foreground\">",
+    "237:<p className=\"text-[13px] font-medium text-foreground\">",
+    "240:<p className=\"mx-auto mt-1 max-w-[46ch] text-[13px] leading-relaxed text-muted-foreground\">",
+    "275:<h2 className=\"text-[14px] font-semibold text-foreground\">Route diagnostics</h2>",
+    "276:<p className=\"text-[12px] text-muted-foreground\">"
+  ],
+  "src/app/(workspace)/status/loading.tsx": [
+    "8:className=\"@container mx-auto flex w-full max-w-[1560px] flex-col gap-5\""
+  ],
+  "src/app/globals.css": [
+    "44:/* Spacing primitives: every stop is a multiple of 4px. The suffix is",
+    "45:the number of 4px steps, so --space-3 is 0.75rem (12px). Tailwind",
+    "141:/* Hairlines: physical 1px strokes that stay crisp on standard displays",
+    "142:and thin to 0.5px on 2dppx+ screens. */",
+    "157:@media (min-width: 768px) {",
+    "706:--focus-ring-width: 2px;",
+    "710:0 1px 2px color-mix(in oklch, var(--shadow-tint) 5%, transparent),",
+    "711:0 8px 20px -7px color-mix(in oklch, var(--shadow-tint) 18%, transparent);",
+    "713:0 1px 2px color-mix(in oklch, var(--shadow-tint) 6%, transparent),",
+    "714:0 16px 40px -12px color-mix(in oklch, var(--shadow-tint) 25%, transparent);",
+    "722:the 4px grid are preserved in both densities. Phones stay compact",
+    "793:min(42px, 5.3vh),",
+    "795:min(638px, 80vh),",
+    "796:transparent min(680px, 85vh)",
+    "866:iOS zoom guard pins form controls to 16px so focus never zooms. */",
+    "867:@media (max-width: 639px) {",
+    "889:/* Spacing bridge: numeric utilities stay on the 4px grid, and named",
+    "953:transform: translateY(-3px);",
+    "1040:transform: translateY(-4px) scale(0.96);",
+    "1051:transform: translateY(4px);",
+    "1052:filter: blur(4px);",
+    "1069:transform: translateY(-4px);",
+    "1070:filter: blur(4px);",
+    "1086:transform: translateY(4px);",
+    "1136:transform: translateY(-8px) scale(0.6);",
+    "1269:@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {",
+    "1306:transform: translate3d(-12px, 0, 0);",
+    "1313:transform: translate3d(12px, 0, 0);",
+    "1320:transform: translate3d(12px, 0, 0);",
+    "1327:transform: translate3d(-12px, 0, 0);"
+  ],
+  "src/app/(workspace)/add/_add/steps/subject-results-step.tsx": [
+    "48:leaves ~490px, and five ~78px columns wrap the labels"
+  ],
+  "src/app/(workspace)/add/_add/side-summary-panel.tsx": [
+    "281:className=\"tone-surface fixed right-5 bottom-5 z-30 flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground shadow-[0_0_0_1px_var(--border),0_4px_16px_-4px_color-mix(in_oklch,var(--shadow-tint)_32%,transparent)] transition-transform active:scale-[0.97]\""
+  ],
+  "src/app/(workspace)/add/_add/add-route.tsx": [
+    "59:<div className=\"mx-auto w-full max-w-[1560px]\">"
+  ],
+  "src/app/(workspace)/add/_add/duration-input.tsx": [
+    "37:<legend className=\"mb-[7px] text-xs font-medium text-muted-foreground\">",
+    "56:className=\"h-8 w-11 rounded-[10px] bg-card text-center text-[13px] text-foreground tabular-nums shadow-[inset_0_0_0_1px_var(--border)] outline-none placeholder:text-muted-foreground/70 focus-visible:shadow-[inset_0_0_0_1px_var(--ring),0_0_0_3px_color-mix(in_oklab,var(--ring)_20%,transparent)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none\""
+  ],
+  "src/app/_errors/not-found/not-found-view.tsx": [
+    "54:boxShadow: `0 0 0 1px var(--border), inset 0 1px 0 ${mix(\"var(--background)\", 85)}`,",
+    "62:boxShadow: `inset 0 1px 0 ${mix(PF, 36)}, inset 0 0 0 1px ${mix(PF, 12)}`,",
+    "154:className={`relative w-full max-w-[380px] rounded-[28px] p-2 text-card-foreground ${className}`}",
+    "162:style={{ gridTemplateColumns: \"minmax(0, 380px)\" }}",
+    "166:className=\"relative overflow-clip rounded-[22px] text-primary-foreground\"",
+    "179:WebkitTextStroke: `1px ${mix(PF, 34)}`,",
+    "191:<p className=\"absolute left-3.5 top-3 z-10 text-[12.5px] font-medium text-primary-foreground/85\">",
+    "197:<h2 id={`${baseId}-title`} className=\"text-[15px] font-medium tracking-[-0.01em]\">",
+    "200:<p className=\"mt-0.5 text-[12.5px] text-muted-foreground\">",
+    "204:<span className=\"font-mono text-[12px] text-foreground\">{path}</span>.{\" \"}",
+    "240:className=\"group flex min-h-10 items-center gap-2 rounded-[10px] px-2 py-1.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40\"",
+    "243:<span className=\"block truncate text-[13px] font-medium\">{r.title}</span>",
+    "264:className=\"mt-2 inline-block px-1 text-[12.5px] text-muted-foreground underline decoration-border underline-offset-2 hover:text-foreground\""
+  ],
+  "src/app/_errors/not-found/cast-sprite.ts": [
+    "42:el.style.backgroundPosition = `${rest}px 0px`;",
+    "50:? [{ backgroundPosition: `${end}px 0px` }, { backgroundPosition: \"0px 0px\" }]",
+    "51:: [{ backgroundPosition: \"0px 0px\" }, { backgroundPosition: `${loop ? -width : end}px 0px` }];"
   ]
 }

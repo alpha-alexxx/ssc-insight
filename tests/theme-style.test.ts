@@ -6,6 +6,9 @@ import {
   APPEARANCE_STORAGE_KEY,
   normalizeAppearance,
   DEFAULT_THEME,
+  DENSITIES,
+  DENSITY_STORAGE_KEY,
+  normalizeDensity,
   PALETTE_STORAGE_KEY,
   THEMES,
   THEME_PREFS_SCRIPT,
@@ -68,12 +71,17 @@ test("normalizeTheme accepts valid ids and falls back to graphite", () => {
 });
 
 test("prepaint sets data-theme=graphite by default", () => {
-  assert.deepEqual(runPrepaint(), { appearance: "flat", theme: "graphite" });
+  assert.deepEqual(runPrepaint(), {
+    appearance: "flat",
+    density: "compact",
+    theme: "graphite",
+  });
 });
 
 test("prepaint restores a saved palette", () => {
   assert.deepEqual(runPrepaint({ storage: { [PALETTE_STORAGE_KEY]: "terracotta" } }), {
     appearance: "flat",
+    density: "compact",
     theme: "terracotta",
   });
 });
@@ -81,6 +89,7 @@ test("prepaint restores a saved palette", () => {
 test("prepaint migrates the legacy orange palette to terracotta", () => {
   assert.deepEqual(runPrepaint({ storage: { "ssc.palette": "orange" } }), {
     appearance: "flat",
+    density: "compact",
     theme: "terracotta",
   });
 });
@@ -88,12 +97,17 @@ test("prepaint migrates the legacy orange palette to terracotta", () => {
 test("prepaint ignores unknown values", () => {
   assert.deepEqual(runPrepaint({ storage: { [PALETTE_STORAGE_KEY]: "rainbow" } }), {
     appearance: "flat",
+    density: "compact",
     theme: "graphite",
   });
 });
 
 test("prepaint survives a throwing localStorage", () => {
-  assert.deepEqual(runPrepaint({ getItemThrows: true }), { appearance: "flat", theme: "graphite" });
+  assert.deepEqual(runPrepaint({ getItemThrows: true }), {
+    appearance: "flat",
+    density: "compact",
+    theme: "graphite",
+  });
 });
 
 test("globals.css defines all six palettes in both modes", () => {
@@ -115,11 +129,66 @@ test("appearance restores independently of palette, including legacy choices", (
       const storage = { [PALETTE_STORAGE_KEY]: palette.id, [APPEARANCE_STORAGE_KEY]: appearance };
       const expected = appearance === "subtle" || appearance === "expressive" ? appearance : "flat";
       assert.equal(normalizeAppearance(appearance), expected);
-      assert.deepEqual(runPrepaint({ storage }), { theme: palette.id, appearance: expected });
+      assert.deepEqual(runPrepaint({ storage }), {
+        theme: palette.id,
+        appearance: expected,
+        density: "compact",
+      });
     }
   }
   assert.deepEqual(
     runPrepaint({ storage: { "ssc.palette": "orange", [APPEARANCE_STORAGE_KEY]: "expressive" } }),
-    { theme: "terracotta", appearance: "expressive" },
+    { theme: "terracotta", appearance: "expressive", density: "compact" },
   );
+});
+
+test("density: compact is the default and roomy is the only other stop", () => {
+  assert.equal(DENSITIES.length, 2);
+  assert.deepEqual(
+    DENSITIES.map((d) => d.value),
+    ["compact", "roomy"],
+  );
+  assert.equal(normalizeDensity("roomy"), "roomy");
+  assert.equal(normalizeDensity("compact"), "compact");
+  assert.equal(normalizeDensity("cozy"), "compact");
+  assert.equal(normalizeDensity(undefined), "compact");
+});
+
+test("density: prepaint defaults to compact and restores a saved value", () => {
+  assert.deepEqual(runPrepaint(), { theme: "graphite", appearance: "flat", density: "compact" });
+  assert.deepEqual(runPrepaint({ storage: { [DENSITY_STORAGE_KEY]: "roomy" } }), {
+    theme: "graphite",
+    appearance: "flat",
+    density: "roomy",
+  });
+  assert.deepEqual(runPrepaint({ storage: { [DENSITY_STORAGE_KEY]: "spacious" } }), {
+    theme: "graphite",
+    appearance: "flat",
+    density: "compact",
+  });
+});
+
+test("density: prepaint survives a throwing localStorage", () => {
+  assert.deepEqual(runPrepaint({ getItemThrows: true }), {
+    appearance: "flat",
+    density: "compact",
+    theme: "graphite",
+  });
+});
+
+test("density: globals.css re-bases Level 3 tokens only under data-density=roomy", () => {
+  const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+  const roomy = css.match(/\[data-density="roomy"\]\s*{([^}]*)}/);
+  assert.ok(roomy, "roomy block exists");
+  // Compact defaults equal historical shipped values (zero visual change on landing).
+  assert.ok(/--control-height:\s*var\(--space-8\)/.test(css), "compact control height preserved");
+  // Roomy must only override Level 3 decisions, never primitives or palettes.
+  const roomyBody = roomy[1];
+  assert.ok(!/--space-\d+:/.test(roomyBody), "roomy must not redefine spacing primitives");
+  assert.ok(
+    !/--background|--primary|--chart-\d/.test(roomyBody),
+    "roomy must not redefine semantics",
+  );
+  assert.ok(/--control-height:\s*var\(--space-10\)/.test(roomyBody), "roomy raises control height");
+  assert.ok(/--app-header-h:\s*var\(--space-13\)/.test(roomyBody), "roomy raises header height");
 });

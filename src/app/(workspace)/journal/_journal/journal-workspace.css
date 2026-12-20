@@ -1,8 +1,8 @@
 .notebook,
 .journal-panel {
-  --desk-gap: 18px;
+  --desk-gap: 1.125rem;
   --green: color-mix(in oklab, var(--success) 88%, var(--foreground));
-  --line: 1px solid var(--border);
+  --line: 0.0625rem solid var(--border);
   button:enabled,
   select {
     cursor: pointer;
@@ -14,8 +14,8 @@
   select:focus-visible,
   input:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
+    outline: 0.125rem solid var(--ring);
+    outline-offset: 0.125rem;
   }
   &,
   .journal-scroll,
@@ -46,18 +46,18 @@
   .issue {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .chips button {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 0.4375rem;
     white-space: nowrap;
-    font-size: 13px;
+    font-size: var(--type-md);
     font-weight: 500;
     color: var(--muted-foreground);
     border-radius: var(--radius-lg);
-    padding: 6px 10px;
+    padding: 0.375rem 0.625rem;
   }
   .chips button:hover,
   .writer-foot button:hover,
@@ -80,9 +80,9 @@
     overscroll-behavior: contain;
   }
   .canvas {
-    max-width: 1216px;
+    max-width: 76rem;
     margin: auto;
-    padding: 26px clamp(20px, 2.7vw, 48px) 60px;
+    padding: 1.625rem clamp(1.25rem, 2.7vw, 3rem) 3.75rem;
   }
   .canvas,
   & {
@@ -101,17 +101,17 @@
   & h2 {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 0.5625rem;
     letter-spacing: -0.025em;
     line-height: 1.35;
   }
   .canvas h1 {
-    font: 600 clamp(22px, 2vw, 30px)/1.25 var(--font-heading);
+    font: 600 clamp(1.375rem, 2vw, 1.875rem)/1.25 var(--font-heading);
     letter-spacing: -0.04em;
   }
   .canvas h2,
   & h2 {
-    font-size: 16px;
+    font-size: var(--type-lg);
     font-weight: 560;
   }
   & small,
@@ -119,11 +119,11 @@
   .subtle,
   .empty {
     color: var(--muted-foreground);
-    font-size: 12px;
+    font-size: var(--type-sm);
     font-weight: 400;
   }
   .empty {
-    padding: 22px 0;
+    padding: 1.375rem 0;
   }
   .stack,
   .columns,
@@ -142,10 +142,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .columns {
-    grid-template-columns: minmax(0, 2.1fr) minmax(308px, 1fr);
+    grid-template-columns: minmax(0, 2.1fr) minmax(19.25rem, 1fr);
   }
   .paper {
-    padding: 16px 20px;
+    padding: var(--space-4) var(--space-5);
     background: var(--card);
     border: var(--line);
     border-radius: var(--radius-2xl);
@@ -160,43 +160,43 @@
     justify-content: space-between;
   }
   .page-title {
-    margin-bottom: 22px;
+    margin-bottom: 1.375rem;
   }
   .section-head {
-    min-height: 30px;
-    padding-bottom: 11px;
+    min-height: 1.875rem;
+    padding-bottom: 0.6875rem;
     border-bottom: var(--line);
-    margin-bottom: 13px;
+    margin-bottom: 0.8125rem;
   }
   .section-head h2 > :first-child {
     flex: none;
     color: var(--muted-foreground);
   }
   .section-head > button {
-    margin-right: -7px;
+    margin-right: -0.4375rem;
     flex: none;
   }
   .dot {
     display: inline-block;
     border-radius: 50%;
-    width: 8px;
-    height: 8px;
+    width: 0.5rem;
+    height: 0.5rem;
     flex: none;
-    margin-right: 3px;
+    margin-right: 0.1875rem;
   }
   .mood-summary {
-    gap: 14px;
+    gap: 0.875rem;
     width: 100%;
     text-align: left;
     container-type: inline-size;
   }
   .mood-summary > svg:first-child {
     flex: none;
-    filter: drop-shadow(0 5px 7px color-mix(in oklab, var(--warning) 22%, transparent));
+    filter: drop-shadow(0 0.3125rem 0.4375rem color-mix(in oklab, var(--warning) 22%, transparent));
   }
   .mood-summary b {
     display: block;
-    font: 600 20px var(--font-heading);
+    font: 600 1.25rem var(--font-heading);
     letter-spacing: -0.03em;
   }
   .mood-summary > span:last-child {
@@ -206,7 +206,7 @@
   .mood-note {
     margin-left: auto;
     color: var(--foreground);
-    font-size: 13px;
+    font-size: var(--type-md);
   }
   .mood-note small,
   .template small,
@@ -215,19 +215,19 @@
   }
   .prompts-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    gap: 0.625rem;
     align-items: stretch;
   }
   .prompts-grid button {
     text-align: left;
     background: color-mix(in oklab, var(--muted) 65%, var(--card));
-    padding: 13px 14px 12px;
+    padding: 0.8125rem 0.875rem var(--space-3);
     border-radius: var(--radius-xl);
-    font-size: 14px;
+    font-size: var(--type-base);
     line-height: 1.45;
     display: flex;
     align-items: start;
-    gap: 7px;
+    gap: 0.4375rem;
   }
   .prompts-grid button:hover {
     background: var(--accent);
@@ -246,14 +246,14 @@
   .seven,
   .dates {
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 4px;
+    gap: var(--space-1);
   }
   .seven button {
     display: grid;
     justify-items: center;
-    gap: 6px;
+    gap: 0.375rem;
     border-radius: var(--radius-lg);
-    padding: 6px 0;
+    padding: 0.375rem 0;
   }
   .seven .written {
     color: var(--chart-1);
@@ -272,7 +272,7 @@
     color: inherit;
   }
   .week-row .seven strong {
-    font: 500 18px var(--font-heading);
+    font: 500 1.125rem var(--font-heading);
   }
   .week-row .seven button {
     color: var(--foreground);
@@ -282,40 +282,40 @@
   }
   .week-row .seven .written::after {
     content: "";
-    height: 4px;
-    width: 4px;
+    height: 0.25rem;
+    width: 0.25rem;
     border-radius: 50%;
     background: currentcolor;
   }
   .calendar .month-controls {
     flex: 1;
     justify-content: space-between;
-    margin-inline: -7px;
-    gap: 3px;
+    margin-inline: -0.4375rem;
+    gap: 0.1875rem;
   }
   .calendar .section-head {
-    margin-bottom: 10px;
+    margin-bottom: 0.625rem;
   }
   .calendar .dates {
     text-align: center;
-    gap: 3px;
+    gap: 0.1875rem;
   }
   .calendar .dates small {
-    font-size: 11px;
-    margin-bottom: 5px;
+    font-size: var(--type-xs);
+    margin-bottom: 0.3125rem;
   }
   .dates button {
     border-radius: var(--radius-md);
-    height: 32px;
-    font-size: 13px;
+    height: 2rem;
+    font-size: var(--type-md);
     position: relative;
   }
   .dates button:disabled {
     opacity: 0.35;
   }
   .dates button[aria-pressed="true"] {
-    outline: 2px solid var(--primary);
-    outline-offset: -2px;
+    outline: 0.125rem solid var(--primary);
+    outline-offset: -0.125rem;
   }
   .dates .first-day {
     grid-column: var(--offset);
@@ -329,14 +329,14 @@
   }
   .dates button:hover:enabled,
   .seven button:hover:enabled {
-    box-shadow: inset 0 0 0 2px var(--ring);
+    box-shadow: inset 0 0 0 0.125rem var(--ring);
   }
   .calendar-caption {
-    margin-top: 12px;
+    margin-top: 0.75rem;
   }
   .shelf {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 13px;
+    gap: 0.8125rem;
   }
   .cover,
   .add-book {
@@ -352,54 +352,54 @@
   }
   .cover:hover,
   .add-book:hover {
-    transform: translateY(-3px);
+    transform: translateY(-0.1875rem);
   }
   .landscape {
     width: 100%;
-    height: 85px;
+    height: 5.3125rem;
     color: var(--paint);
   }
   .cover-icon {
     position: absolute;
-    left: 12px;
-    top: 12px;
+    left: 0.75rem;
+    top: 0.75rem;
     display: grid;
     place-items: center;
-    width: 31px;
-    height: 31px;
+    width: 1.9375rem;
+    height: 1.9375rem;
     background: var(--card);
     color: color-mix(in oklab, var(--paint) 75%, var(--foreground));
     border-radius: var(--radius-lg);
-    box-shadow: 0 1px 3px color-mix(in oklab, var(--paint) 22%, transparent);
+    box-shadow: 0 0.0625rem 0.1875rem color-mix(in oklab, var(--paint) 22%, transparent);
   }
   .cover-caption {
-    min-height: 56px;
-    padding: 10px 13px;
+    min-height: 3.5rem;
+    padding: 0.625rem 0.8125rem;
     flex-direction: column;
     align-items: flex-start;
-    gap: 1px;
+    gap: 0.0625rem;
     background: var(--card);
     color: var(--foreground);
     overflow-wrap: anywhere;
   }
   .cover-caption small {
-    font-size: 11px;
+    font-size: var(--type-xs);
   }
   .studio-shelf {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    margin-bottom: 26px;
-    gap: 18px;
+    margin-bottom: 1.625rem;
+    gap: 1.125rem;
   }
   .studio-shelf .cover,
   .add-book {
-    height: 185px;
+    height: 11.5625rem;
   }
   .studio-shelf .landscape {
     height: 100%;
     position: absolute;
     inset: 0;
     z-index: -1;
-    padding-top: 55px;
+    padding-top: 3.4375rem;
     background: color-mix(in oklab, var(--paint) 14%, var(--card));
   }
   .studio-shelf .landscape > :first-child {
@@ -409,36 +409,36 @@
     content: "";
     position: absolute;
     inset: 0 auto 0 0;
-    width: 10px;
-    border-right: 1px solid var(--card);
+    width: 0.625rem;
+    border-right: var(--hairline-width) solid var(--card);
     background: color-mix(in oklab, var(--paint) 32%, transparent);
   }
   .studio-shelf .cover {
     box-shadow:
-      inset 8px 0 color-mix(in oklab, var(--paint) 32%, transparent),
-      inset 10px 0 var(--card);
+      inset 0.5rem 0 color-mix(in oklab, var(--paint) 32%, transparent),
+      inset 0.625rem 0 var(--card);
     border-color: color-mix(in oklab, var(--paint) 38%, var(--border));
     display: flex;
     align-items: start;
   }
   .studio-shelf .cover[aria-pressed="true"] {
-    outline: 2px solid var(--paint);
-    outline-offset: 3px;
+    outline: 0.125rem solid var(--paint);
+    outline-offset: 0.1875rem;
   }
   .studio-shelf .cover-caption {
-    margin: 16px 0 0 26px;
+    margin: var(--space-4) 0 0 1.625rem;
     padding: 0;
     background: transparent;
-    max-width: calc(100% - 80px);
+    max-width: calc(100% - 5rem);
   }
   .studio-shelf .cover-caption b {
-    font: 600 17px var(--font-heading);
+    font: 600 1.0625rem var(--font-heading);
     letter-spacing: -0.04em;
   }
   .studio-shelf .cover-icon {
     left: auto;
-    right: 14px;
-    top: 14px;
+    right: 0.875rem;
+    top: 0.875rem;
   }
   .add-book {
     border-style: dashed;
@@ -446,21 +446,21 @@
     display: grid;
     align-content: center;
     justify-items: center;
-    gap: 6px;
+    gap: 0.375rem;
   }
   .resume {
     width: 100%;
     text-align: left;
     background: var(--background);
-    padding: 17px;
-    margin-top: 18px;
+    padding: 1.0625rem;
+    margin-top: 1.125rem;
     border-radius: var(--radius-xl);
-    gap: 15px;
+    gap: 0.9375rem;
   }
   .resume strong {
-    font: 500 20px var(--font-heading);
+    font: 500 1.25rem var(--font-heading);
     letter-spacing: -0.03em;
-    margin-top: 4px;
+    margin-top: 0.25rem;
   }
   .recent .section-head {
     margin-bottom: 0;
@@ -468,25 +468,25 @@
   .excerpt {
     grid-column: 1/-1;
     color: var(--muted-foreground);
-    font-size: 13px;
+    font-size: var(--type-md);
     white-space: pre-wrap;
   }
   .writer {
-    padding: 20px 24px;
+    padding: var(--space-5) var(--space-6);
     overflow: visible;
     isolation: isolate;
   }
   .writer-head {
-    margin-inline: -7px;
-    gap: 1px;
+    margin-inline: -0.4375rem;
+    gap: 0.0625rem;
   }
   .writer-head [role="status"] {
-    font-size: 12px;
+    font-size: var(--type-sm);
   }
   .dateline {
-    font: 500 14px var(--font-heading);
+    font: 500 0.875rem var(--font-heading);
     letter-spacing: -0.025em;
-    padding: 4px 5px;
+    padding: var(--space-1) 0.3125rem;
     border-radius: var(--radius-md);
     color: var(--muted-foreground);
   }
@@ -494,16 +494,16 @@
     display: none;
   }
   .page-name {
-    font: 600 clamp(23px, 2.2vw, 33px)/1.3 var(--font-heading);
-    padding: 0 0 4px;
-    margin: 17px 0;
+    font: 600 clamp(1.4375rem, 2.2vw, 2.0625rem)/1.3 var(--font-heading);
+    padding: 0 0 var(--space-1);
+    margin: 1.0625rem 0;
     width: 100%;
     letter-spacing: -0.045em;
-    outline-offset: 3px;
+    outline-offset: 0.1875rem;
   }
   .markdown [role="toolbar"] {
     flex-wrap: nowrap;
-    padding: 4px 0;
+    padding: var(--space-1) 0;
     overflow-x: auto;
     scrollbar-width: thin;
   }
@@ -511,39 +511,39 @@
     flex-shrink: 0;
   }
   .markdown [role="toolbar"] + div {
-    padding: 20px 0 10px;
+    padding: var(--space-5) 0 0.625rem;
   }
   .markdown textarea {
     outline: none;
   }
   .markdown [role="toolbar"] select {
     border: 0;
-    min-width: 82px;
+    min-width: 5.125rem;
     width: auto;
   }
   .writer-foot {
     border-top: var(--line);
-    padding-top: 12px;
-    gap: 3px;
+    padding-top: 0.75rem;
+    gap: 0.1875rem;
     flex-wrap: wrap;
   }
   .writer-foot button,
   .answered {
     display: flex;
     align-items: center;
-    gap: 5px;
-    padding: 6px 8px;
+    gap: 0.3125rem;
+    padding: 0.375rem var(--space-2);
     border-radius: var(--radius-lg);
-    font-size: 13px;
+    font-size: var(--type-md);
     color: var(--muted-foreground);
     max-width: 100%;
     overflow-wrap: anywhere;
   }
   .answered {
     color: var(--primary);
-    padding: 12px 16px;
+    padding: var(--space-3) var(--space-4);
     background: var(--accent);
-    margin-bottom: 14px;
+    margin-bottom: 0.875rem;
     text-align: left;
   }
   .checkin label,
@@ -551,8 +551,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    font-size: 13px;
+    gap: var(--space-2);
+    font-size: var(--type-md);
   }
   & > .stack > label,
   & > .stack > div > label {
@@ -560,10 +560,10 @@
     align-items: stretch;
   }
   & p {
-    font-size: 14px;
+    font-size: var(--type-base);
   }
   .checkin label {
-    margin-top: 7px;
+    margin-top: 0.4375rem;
   }
   & select,
   & select,
@@ -571,112 +571,112 @@
   .date-field {
     max-width: 100%;
     min-width: 0;
-    padding: 7px 10px;
+    padding: 0.4375rem 0.625rem;
     border: var(--line);
     border-radius: var(--radius-lg);
     font: inherit;
     background-color: var(--card);
     color: var(--foreground);
-    font-size: 13px;
+    font-size: var(--type-md);
   }
   & textarea {
     width: 100%;
     line-height: 1.65;
-    font-size: 15px;
+    font-size: 0.9375rem;
     resize: vertical;
   }
   .checkin label select {
-    width: 113px;
-    padding: 4px 8px;
+    width: 7.0625rem;
+    padding: var(--space-1) var(--space-2);
   }
   .faces {
     grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-    margin: 12px 0 16px;
+    gap: 0.375rem;
+    margin: var(--space-3) 0 var(--space-4);
   }
   .faces label {
     cursor: pointer;
     justify-content: center;
     display: grid;
     justify-items: center;
-    gap: 4px;
-    padding: 6px 0;
+    gap: var(--space-1);
+    padding: 0.375rem 0;
     border-radius: var(--radius-lg);
   }
   .faces label:hover,
   .faces label:has(:checked),
   .faces label:focus-within,
   .swatches button[aria-pressed="true"] {
-    outline: 2px solid var(--primary);
+    outline: 0.125rem solid var(--primary);
     background: var(--accent);
   }
   .faces small {
-    font-size: 11px;
+    font-size: var(--type-xs);
   }
   .checkin .chips {
-    margin: 18px 0;
+    margin: 1.125rem 0;
   }
   .checkin .between {
-    margin-top: 16px;
+    margin-top: 1rem;
   }
   .chips,
   .swatches {
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 0.375rem;
   }
   .chips button {
     border: var(--line);
   }
   .swatches button {
-    width: 36px;
-    height: 36px;
+    width: 2.25rem;
+    height: 2.25rem;
     border-radius: var(--radius-full);
     color: white;
     display: grid;
     place-items: center;
-    outline-offset: 2px;
+    outline-offset: 0.125rem;
   }
   .book-row {
-    gap: 6px;
+    gap: 0.375rem;
     border-bottom: var(--line);
-    padding-bottom: 8px;
+    padding-bottom: 0.5rem;
   }
   .book-link {
     display: flex;
-    gap: 7px;
+    gap: 0.4375rem;
     align-items: center;
     text-align: left;
     flex: 1;
-    padding: 8px;
+    padding: var(--space-2);
     min-width: 0;
   }
   .template {
     text-align: left;
     display: grid;
-    gap: 4px;
+    gap: var(--space-1);
     border: var(--line);
-    padding: 12px 16px;
+    padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-xl);
   }
   .stats {
     grid-template-columns: repeat(4, 1fr);
-    margin-bottom: 22px;
+    margin-bottom: 1.375rem;
   }
   .stats strong {
     display: block;
-    font: 500 clamp(18px, 2vw, 26px) var(--font-heading);
+    font: 500 clamp(1.125rem, 2vw, 1.625rem) var(--font-heading);
     letter-spacing: -0.04em;
   }
   .trend {
     display: flex;
-    gap: 2px;
-    height: 155px;
+    gap: 0.125rem;
+    height: 9.6875rem;
     align-items: stretch;
     background: repeating-linear-gradient(
       0deg,
       var(--border),
-      var(--border) 1px,
-      transparent 1px,
+      var(--border) 0.0625rem,
+      transparent 0.0625rem,
       transparent 50%
     );
   }
@@ -691,7 +691,7 @@
   .trend i {
     width: 100%;
     border-radius: var(--radius-md) var(--radius-md) 0 0;
-    min-height: 4px;
+    min-height: 0.25rem;
     background: var(--primary);
   }
   .trend button:hover i {
@@ -699,15 +699,15 @@
   }
   .mood-counts {
     grid-template-columns: 1fr 1fr;
-    gap: 4px;
+    gap: var(--space-1);
   }
   .mood-counts button {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     align-items: center;
-    padding: 6px 8px;
+    padding: 0.375rem var(--space-2);
     border-radius: var(--radius-lg);
-    font-size: 13px;
+    font-size: var(--type-md);
   }
   .mood-counts b {
     margin-left: auto;
@@ -715,36 +715,36 @@
   .comparison {
     display: grid;
     grid-template-columns: 1fr 1.3fr 1.5fr;
-    gap: 8px;
+    gap: var(--space-2);
     align-items: center;
-    margin-bottom: 10px;
+    margin-bottom: 0.625rem;
   }
   .comparison span {
-    font-size: 12px;
+    font-size: var(--type-sm);
     color: var(--muted-foreground);
   }
   .comparison span b {
-    margin-left: 6px;
+    margin-left: 0.375rem;
     color: var(--foreground);
-    font-size: 14px;
+    font-size: var(--type-base);
   }
   .notice {
     background: var(--accent);
-    font-size: 13px;
-    padding: 6px 20px;
-    gap: 10px;
+    font-size: var(--type-md);
+    padding: 0.375rem var(--space-5);
+    gap: 0.625rem;
   }
   & {
     min-height: 0;
-    font-size: 14px;
+    font-size: var(--type-base);
   }
   .canvas {
-    padding-top: 10px;
+    padding-top: 0.625rem;
   }
   .book-strip {
-    margin-bottom: 16px;
+    margin-bottom: 1rem;
     justify-content: flex-end;
-    gap: 6px;
+    gap: 0.375rem;
   }
   .book-select {
     margin-right: auto;
@@ -755,76 +755,76 @@
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 0.4375rem;
   }
   .dot {
     flex: none;
   }
   .canvas:not([data-view="overview"]) {
-    max-width: 1020px;
+    max-width: 63.75rem;
   }
   .canvas[data-view="today"] {
-    max-width: 1080px;
-    padding-top: 4px;
+    max-width: 67.5rem;
+    padding-top: 0.25rem;
   }
   .canvas[data-view="today"] .book-strip {
-    margin-bottom: 5px;
+    margin-bottom: 0.3125rem;
   }
   .envelope:not(.sealed) .postage svg + svg {
-    left: -2px;
-    width: 60px;
+    left: -0.125rem;
+    width: 3.75rem;
   }
   &[data-focused="true"] .canvas {
-    max-width: 1280px;
-    padding-top: 25px;
+    max-width: 80rem;
+    padding-top: 1.5625rem;
   }
   .paper.writer {
-    --gutter: 56px;
+    --gutter: 3.5rem;
     position: relative;
-    margin: 0 7px 10px 14px;
+    margin: 0 0.4375rem 0.625rem 0.875rem;
     overflow: visible;
-    padding: 20px 4% 18px calc(var(--gutter) + 20px);
+    padding: var(--space-5) 4% 1.125rem calc(var(--gutter) + 1.25rem);
     background: linear-gradient(
       90deg,
       color-mix(in oklab, var(--ink) 7%, var(--card)),
       var(--card) var(--gutter)
     );
     box-shadow:
-      2px 3px var(--card),
-      2px 3px 0 1px var(--border),
-      4px 6px var(--card),
-      4px 6px 0 1px var(--border),
-      6px 9px color-mix(in oklab, var(--ink) 65%, var(--card)),
-      0 16px 35px color-mix(in oklab, var(--foreground) 7%, transparent);
+      0.125rem 0.1875rem var(--card),
+      0.125rem 0.1875rem 0 0.0625rem var(--border),
+      0.25rem 0.375rem var(--card),
+      0.25rem 0.375rem 0 0.0625rem var(--border),
+      0.375rem 0.5625rem color-mix(in oklab, var(--ink) 65%, var(--card)),
+      0 1rem 2.1875rem color-mix(in oklab, var(--foreground) 7%, transparent);
   }
   .writer::before {
     content: "";
     position: absolute;
     inset: 0 auto 0 var(--gutter);
-    width: 1px;
+    width: 0.0625rem;
     background: color-mix(in oklab, var(--ink) 45%, transparent);
-    box-shadow: 3px 0 color-mix(in oklab, var(--ink) 18%, transparent);
+    box-shadow: 0.1875rem 0 color-mix(in oklab, var(--ink) 18%, transparent);
   }
   .binding {
     position: absolute;
     pointer-events: none;
     user-select: none;
-    left: -15px;
-    top: 12px;
-    height: round(down, 100% - 24px, 32px);
-    width: 50px;
+    left: -0.9375rem;
+    top: 0.75rem;
+    height: round(down, 100% - 1.5rem, 2rem);
+    width: 3.125rem;
   }
   .markdown [role="toolbar"] + div {
     padding: 0;
-    margin: 14px 0;
+    margin: 0.875rem 0;
   }
   .markdown [role="toolbar"] + div,
   .stationery {
-    font-size: 16px;
+    font-size: var(--type-lg);
     line-height: 1.85;
     background-image: linear-gradient(
-      transparent calc(100% - 1px),
-      color-mix(in oklab, var(--foreground) 11%, transparent) 1px
+      transparent calc(100% - 0.0625rem),
+      color-mix(in oklab, var(--foreground) 11%, transparent) 0.0625rem
     );
     background-size: 100% 1lh;
     background-origin: content-box;
@@ -839,29 +839,29 @@
     border-top: none;
   }
   .writer-foot {
-    margin-top: 18px;
+    margin-top: 1.125rem;
   }
   .search-strip {
     position: sticky;
     top: 0;
     z-index: 2;
-    margin-inline: -10px;
-    padding: 10px;
+    margin-inline: -0.625rem;
+    padding: 0.625rem;
     border-radius: var(--radius-2xl);
-    backdrop-filter: blur(16px);
+    backdrop-filter: blur(1rem);
   }
   .search-line,
   .filters {
     display: grid;
-    grid-template-columns: minmax(180px, 1.3fr) minmax(360px, 2fr);
-    gap: 10px;
+    grid-template-columns: minmax(11.25rem, 1.3fr) minmax(22.5rem, 2fr);
+    gap: 0.625rem;
     align-items: stretch;
   }
   .filters {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .search-strip .chips {
-    margin-top: 10px;
+    margin-top: 0.625rem;
   }
   .search-strip .chips button {
     background: var(--muted);
@@ -874,9 +874,9 @@
   }
   .trail h2,
   .postbox h2 {
-    margin: 26px 0 12px;
+    margin: 1.625rem 0 var(--space-3);
     display: flex;
-    gap: 10px;
+    gap: 0.625rem;
     align-items: center;
   }
   .memory,
@@ -888,29 +888,29 @@
   .envelope {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 0.875rem;
     min-width: 0;
   }
   .memory {
     position: relative;
-    gap: 56px;
+    gap: 3.5rem;
   }
   .memory time {
     flex: none;
-    width: 40px;
+    width: 2.5rem;
     text-align: center;
-    font: 500 21px var(--font-heading);
+    font: 500 1.3125rem var(--font-heading);
     letter-spacing: -0.04em;
   }
   .memory small,
   .address small {
     display: block;
     letter-spacing: 0;
-    margin-top: 3px;
+    margin-top: 0.1875rem;
   }
   .memory small .dot,
   .resume small .dot {
-    margin-right: 6px;
+    margin-right: 0.375rem;
   }
   .memory-main {
     flex: 1;
@@ -924,22 +924,22 @@
     justify-content: space-between;
     text-align: left;
     flex: 1;
-    padding: 14px 0;
+    padding: 0.875rem 0;
     border-radius: var(--radius-lg);
   }
   .memory-row > button:first-child:hover b {
     text-decoration: underline;
-    text-underline-offset: 4px;
+    text-underline-offset: 0.25rem;
   }
   .memory b,
   .address b {
-    font-size: 16px;
+    font-size: var(--type-lg);
     font-weight: 500;
     display: block;
     letter-spacing: -0.015em;
   }
   .memory-mood {
-    gap: 8px;
+    gap: var(--space-2);
     flex: none;
   }
   .memory-mood small {
@@ -952,19 +952,19 @@
     pointer-events: none;
   }
   .trail .memory::before {
-    inset: 0 auto 0 63px;
-    border-left: 1px solid var(--border);
+    inset: 0 auto 0 3.9375rem;
+    border-left: var(--hairline-width) solid var(--border);
   }
   .trail .memory::after {
-    top: 33px;
-    left: 58px;
-    width: 11px;
-    height: 11px;
+    top: 2.0625rem;
+    left: 3.625rem;
+    width: 0.6875rem;
+    height: 0.6875rem;
     border-radius: 50%;
     background: var(--paint);
     box-shadow:
-      0 0 0 4px var(--background),
-      0 0 0 5px color-mix(in oklab, var(--paint) 24%, transparent);
+      0 0 0 0.25rem var(--background),
+      0 0 0 0.3125rem color-mix(in oklab, var(--paint) 24%, transparent);
   }
   .trail .memory-main {
     position: relative;
@@ -972,41 +972,41 @@
   .trail .memory-main::before {
     content: "";
     position: absolute;
-    top: 38px;
-    left: -22px;
-    width: 14px;
-    height: 1px;
+    top: 2.375rem;
+    left: -1.375rem;
+    width: 0.875rem;
+    height: 0.0625rem;
     background: var(--border);
   }
   .recents .memory b {
-    font-size: 14px;
+    font-size: var(--type-base);
   }
   .recents .memory-row > button:first-child {
-    padding: 11px 0;
+    padding: 0.6875rem 0;
   }
   .excerpt {
-    padding: 0 0 16px;
+    padding: 0 0 var(--space-4);
     white-space: pre-wrap;
   }
   .mail-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
+    gap: 1.125rem;
   }
   .postbox h2 small {
-    font: 500 13px var(--font-body);
+    font: 500 0.8125rem var(--font-body);
     background: var(--muted);
-    border-radius: 20px;
-    padding: 2px 9px;
+    border-radius: 1.25rem;
+    padding: 0.125rem 0.5625rem;
   }
   .envelope {
-    padding: 22px 24px;
+    padding: 1.375rem var(--space-6);
     position: relative;
     isolation: isolate;
     border: var(--line);
     border-radius: var(--radius-xl);
     background: var(--card);
-    box-shadow: 0 3px 0 color-mix(in oklab, var(--foreground) 4%, transparent);
+    box-shadow: 0 0.1875rem 0 color-mix(in oklab, var(--foreground) 4%, transparent);
   }
   .envelope .address {
     flex: 1;
@@ -1015,9 +1015,9 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    padding-top: 26px;
+    padding-top: 1.625rem;
     overflow: hidden;
-    min-height: 194px;
+    min-height: 12.125rem;
     background: color-mix(in oklab, var(--paint) 10%, var(--card));
     border-color: color-mix(in oklab, var(--paint) 26%, var(--border));
   }
@@ -1031,23 +1031,23 @@
     background: color-mix(in oklab, var(--paint) 18%, var(--card));
   }
   .sealed::after {
-    bottom: 3px;
+    bottom: 0.1875rem;
     background: color-mix(in oklab, var(--paint) 5%, var(--card));
   }
   .sealed .address {
-    padding-right: 84px;
+    padding-right: 5.25rem;
     max-width: 100%;
   }
   .postage {
     position: relative;
     flex: none;
-    width: 62px;
-    height: 74px;
+    width: 3.875rem;
+    height: 4.625rem;
     background: var(--card);
-    border: 2px dotted color-mix(in oklab, var(--paint) 48%, var(--card));
-    padding: 4px;
+    border: 0.125rem dotted color-mix(in oklab, var(--paint) 48%, var(--card));
+    padding: var(--space-1);
     transform: rotate(-6deg);
-    box-shadow: 0 2px 4px color-mix(in oklab, var(--foreground) 8%, transparent);
+    box-shadow: 0 0.125rem 0.25rem color-mix(in oklab, var(--foreground) 8%, transparent);
   }
   .postage .landscape {
     width: 100%;
@@ -1055,35 +1055,35 @@
   }
   .postage svg + svg {
     position: absolute;
-    top: 30px;
-    left: 6px;
-    width: 68px;
+    top: 1.875rem;
+    left: 0.375rem;
+    width: 4.25rem;
     color: var(--foreground);
     opacity: 0.56;
   }
   .sealed .postage {
     position: absolute;
-    top: 16px;
-    right: 22px;
+    top: 1rem;
+    right: 1.375rem;
     transform: rotate(6deg);
   }
   .sealed .postage svg + svg {
-    left: -28px;
+    left: -1.75rem;
     transform: rotate(180deg);
-    width: 88px;
+    width: 5.5rem;
   }
   .release {
     flex-wrap: wrap;
     justify-content: space-between;
-    font-size: 13px;
-    gap: 6px;
+    font-size: var(--type-md);
+    gap: 0.375rem;
   }
   .release span {
-    gap: 6px;
+    gap: 0.375rem;
   }
   & .stationery {
-    padding: 12px;
-    font-size: 16px;
+    padding: var(--space-3);
+    font-size: var(--type-lg);
     line-height: 1.85;
     overflow-wrap: anywhere;
   }
@@ -1093,19 +1093,19 @@
       display: none;
     }
     .studio-shelf .cover-caption {
-      max-width: calc(100% - 35px);
+      max-width: calc(100% - 2.1875rem);
     }
     .studio-shelf {
-      gap: 12px;
+      gap: var(--space-3);
     }
     .studio-shelf .cover-caption b {
-      font-size: 15px;
+      font-size: 0.9375rem;
     }
     .paper:not(.writer) {
-      padding: 14px;
+      padding: 0.875rem;
     }
     .columns {
-      grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
+      grid-template-columns: minmax(0, 1.6fr) minmax(17.5rem, 1fr);
     }
   }
 
@@ -1130,63 +1130,63 @@
     }
     .studio-shelf .cover,
     .add-book {
-      height: 142px;
+      height: 8.875rem;
     }
     .studio-shelf .landscape {
-      padding-top: 34px;
+      padding-top: 2.125rem;
     }
   }
 
   @media (max-width: 640px) {
     & {
-      --desk-gap: 14px;
+      --desk-gap: 0.875rem;
     }
     .canvas {
-      padding: 5px 14px 42px;
+      padding: 0.3125rem 0.875rem 2.625rem;
     }
     .canvas h1 {
-      font-size: 24px;
+      font-size: 1.5rem;
     }
     .book-strip {
-      margin-bottom: 6px;
+      margin-bottom: 0.375rem;
     }
     .page-title {
-      margin-bottom: 16px;
+      margin-bottom: 1rem;
     }
     .page-title button {
-      font-size: 13px;
-      padding: 8px 12px;
+      font-size: var(--type-md);
+      padding: var(--space-2) var(--space-3);
     }
     .studio-shelf .cover,
     .add-book {
-      height: 122px;
+      height: 7.625rem;
     }
     .studio-shelf .cover-caption {
-      margin: 10px 0 0 16px;
-      max-width: calc(100% - 20px);
+      margin: 0.625rem 0 0 var(--space-4);
+      max-width: calc(100% - 1.25rem);
     }
     .studio-shelf .cover-caption b {
-      font-size: 14px;
+      font-size: var(--type-base);
     }
     .studio-shelf .cover::after {
-      width: 7px;
+      width: 0.4375rem;
     }
     .studio-shelf {
-      margin-bottom: 16px;
+      margin-bottom: 1rem;
     }
     .studio-shelf .landscape {
-      padding-top: 46px;
+      padding-top: 2.875rem;
     }
     .canvas[data-view="today"] {
-      padding: 0 10px 32px;
+      padding: 0 0.625rem var(--space-8);
     }
     .canvas[data-view="today"] .book-strip {
       margin: 0;
-      height: 37px;
+      height: 2.3125rem;
     }
     .canvas[data-view="today"] .book-strip button,
     .writer-head button {
-      height: 36px;
+      height: 2.25rem;
       min-height: 0;
     }
     .markdown [role="toolbar"] {
@@ -1194,77 +1194,77 @@
       gap: 0;
     }
     .markdown [role="toolbar"] button {
-      height: 36px;
-      width: clamp(28px, 8.4vw, 36px);
+      height: 2.25rem;
+      width: clamp(1.75rem, 8.4vw, 2.25rem);
       min-height: 0;
       min-width: 0;
     }
     .markdown [role="toolbar"] select {
-      min-width: 70px;
+      min-width: 4.375rem;
       padding-inline: 0;
-      font-size: 12px;
+      font-size: var(--type-sm);
     }
     .paper.writer {
-      --gutter: 22px;
-      padding: 4px 9px 12px 31px;
-      margin: 0 4px 0 5px;
+      --gutter: 1.375rem;
+      padding: var(--space-1) 0.5625rem var(--space-3) 1.9375rem;
+      margin: 0 var(--space-1) 0 0.3125rem;
     }
     .binding {
-      width: 24px;
-      left: -7px;
-      top: 4px;
-      height: round(down, 100% - 8px, 32px);
+      width: 1.5rem;
+      left: -0.4375rem;
+      top: 0.25rem;
+      height: round(down, 100% - 0.5rem, 2rem);
     }
     .page-name {
-      font-size: 21px;
-      margin: 5px 0 2px;
+      font-size: 1.3125rem;
+      margin: 0.3125rem 0 0.125rem;
     }
     .dateline span {
       display: none;
     }
     .dateline small {
       display: block;
-      font-size: 13px;
+      font-size: var(--type-md);
     }
     .writer-head button {
-      padding: 4px;
+      padding: var(--space-1);
       min-width: 0;
     }
     .writer-head button:has([role="status"]) svg {
       display: none;
     }
     .writer-head [role="status"] {
-      font-size: 11px;
+      font-size: var(--type-xs);
     }
     .markdown [role="toolbar"] + div {
-      margin-top: 4px;
+      margin-top: 0.25rem;
     }
     .markdown [role="toolbar"] {
-      padding: 1px 0;
+      padding: 0.0625rem 0;
     }
     .writer-foot button {
-      padding: 5px;
+      padding: 0.3125rem;
     }
     .writer-foot small {
       margin-left: 0;
     }
     .markdown textarea {
-      font-size: 16px;
+      font-size: var(--type-lg);
     }
     .memory {
-      gap: 26px;
+      gap: 1.625rem;
     }
     .memory time {
-      width: 30px;
-      font-size: 17px;
+      width: 1.875rem;
+      font-size: 1.0625rem;
     }
     .trail .memory::before {
-      left: 42px;
+      left: 2.625rem;
     }
     .trail .memory::after {
-      left: 38px;
-      width: 9px;
-      height: 9px;
+      left: 2.375rem;
+      width: 0.5625rem;
+      height: 0.5625rem;
     }
     .trail .memory-main::before,
     .memory-mood small {
@@ -1272,18 +1272,18 @@
     }
     .memory-row,
     .memory-row > button:first-child {
-      gap: 6px;
+      gap: 0.375rem;
     }
     .memory b {
-      font-size: 14px;
+      font-size: var(--type-base);
     }
     .recents .memory-mood {
       display: none;
     }
     .envelope {
-      padding: 16px;
+      padding: var(--space-4);
       flex-wrap: wrap;
-      gap: 12px;
+      gap: var(--space-3);
     }
     .envelope .address {
       flex-basis: 60%;
@@ -1292,20 +1292,20 @@
       margin-left: auto;
     }
     .postage {
-      width: 51px;
-      height: 62px;
+      width: 3.1875rem;
+      height: 3.875rem;
     }
     .sealed .address {
-      padding-right: 65px;
+      padding-right: 4.0625rem;
     }
     .sealed .postage {
-      right: 13px;
+      right: 0.8125rem;
     }
     .envelope.sealed {
-      min-height: 164px;
+      min-height: 10.25rem;
     }
     .release {
-      font-size: 12px;
+      font-size: var(--type-sm);
     }
     .stats,
     .mood-counts {
@@ -1313,13 +1313,13 @@
     }
     .comparison {
       flex-wrap: wrap;
-      gap: 8px;
+      gap: var(--space-2);
     }
     .trend {
       overflow: auto;
     }
     .trend button {
-      min-width: 7px;
+      min-width: 0.4375rem;
     }
     .faces {
       grid-template-columns: repeat(4, 1fr);
@@ -1329,23 +1329,23 @@
     }
     .calendar,
     .mood-summary {
-      gap: 8px;
+      gap: var(--space-2);
     }
     .seven {
-      gap: 2px;
+      gap: 0.125rem;
     }
     .week-row .seven button {
-      padding-inline: 1px;
+      padding-inline: 0.0625rem;
     }
     .week-row .seven strong {
-      font-size: 15px;
+      font-size: 0.9375rem;
     }
     .mood-summary .mood-note {
-      font-size: 12px;
+      font-size: var(--type-sm);
     }
     .subtle,
     small {
-      font-size: 12px;
+      font-size: var(--type-sm);
     }
     .swatches {
       flex-wrap: wrap;
@@ -1365,8 +1365,8 @@
 
 @media (max-width: 360px) {
   .notebook .markdown [role="toolbar"] select {
-    width: 32px;
-    min-width: 32px;
+    width: 2rem;
+    min-width: 2rem;
     appearance: none;
     text-align: center;
     color: transparent;
@@ -1383,8 +1383,8 @@
   .notebook .markdown [role="toolbar"]::after {
     content: "Aa";
     position: absolute;
-    right: 5px;
-    font: 500 14px var(--font-heading);
+    right: 0.3125rem;
+    font: 500 0.875rem var(--font-heading);
     pointer-events: none;
   }
 }
@@ -1409,7 +1409,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
 }
 .journal-tool-spacer {
@@ -1422,63 +1422,63 @@
 .journal-save-state {
   margin: 0;
   color: var(--muted-foreground);
-  font-size: 13px;
+  font-size: var(--type-md);
   line-height: 1.45;
 }
 .journal-save-state {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
 }
 .checkin-sheet {
   display: grid;
-  gap: 24px;
+  gap: var(--space-6);
 }
 .checkin-lead {
   max-width: 40ch;
   margin: 0;
   color: var(--muted-foreground);
-  font-size: 14px;
+  font-size: var(--type-base);
   line-height: 1.65;
 }
 .checkin-group {
   display: grid;
-  gap: 12px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
+  gap: var(--space-3);
+  padding-top: 1.25rem;
+  border-top: var(--hairline-width) solid var(--border);
 }
 .checkin-group h3,
 .checkin-heading h3 {
   margin: 0;
-  font: 600 15px/1.35 var(--font-heading);
+  font: 600 0.9375rem/1.35 var(--font-heading);
   letter-spacing: -0.015em;
 }
 .checkin-group p,
 .checkin-heading p {
-  margin: 3px 0 0;
+  margin: 0.1875rem 0 0;
   color: var(--muted-foreground);
-  font-size: 13px;
+  font-size: var(--type-md);
   line-height: 1.5;
 }
 .checkin-heading {
   display: flex;
   align-items: start;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .journal-tool .faces {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: 0.375rem;
   margin: 0;
 }
 .journal-tool .faces label {
   display: grid;
   justify-items: center;
-  gap: 5px;
-  min-height: 72px;
-  padding: 9px 4px 7px;
-  border: 1px solid transparent;
+  gap: 0.3125rem;
+  min-height: 4.5rem;
+  padding: 0.5625rem var(--space-1) 0.4375rem;
+  border: var(--hairline-width) solid transparent;
   border-radius: var(--radius-xl);
   color: var(--muted-foreground);
   cursor: pointer;
@@ -1490,11 +1490,11 @@
   color: var(--foreground);
 }
 .journal-tool .faces label:focus-within {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: 0.125rem solid var(--ring);
+  outline-offset: 0.125rem;
 }
 .journal-tool .faces small {
-  font-size: 12px;
+  font-size: var(--type-sm);
   font-weight: 500;
   line-height: 1.25;
 }
@@ -1504,24 +1504,24 @@
   border: 0;
 }
 .checkin-rating legend {
-  margin-bottom: 8px;
+  margin-bottom: 0.5rem;
   padding: 0;
   color: var(--muted-foreground);
-  font-size: 13px;
+  font-size: var(--type-md);
 }
 .rating-grid {
   display: grid;
   grid-template-columns: repeat(11, minmax(0, 1fr));
-  gap: 4px;
+  gap: var(--space-1);
 }
 .rating-grid button {
   min-width: 0;
-  min-height: 36px;
-  border: 1px solid var(--border);
+  min-height: 2.25rem;
+  border: var(--hairline-width) solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--card);
   color: var(--muted-foreground);
-  font-size: 13px;
+  font-size: var(--type-md);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -1535,51 +1535,51 @@
   color: var(--primary-foreground);
 }
 .rating-grid button:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline: 0.125rem solid var(--ring);
+  outline-offset: 0.125rem;
 }
 .checkin-energy,
 .checkin-sleep {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  min-height: 44px;
+  gap: var(--space-4);
+  min-height: 2.75rem;
 }
 .checkin-energy > span,
 .checkin-sleep > div > span {
-  font-size: 14px;
+  font-size: var(--type-base);
   font-weight: 500;
 }
 .checkin-energy > [role="radiogroup"] {
   min-width: 0;
 }
 .checkin-sleep p {
-  margin: 2px 0 0;
+  margin: 0.125rem 0 0;
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: var(--type-sm);
 }
 .stepper-line {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .journal-tool .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 0.375rem;
 }
 .journal-tool .chips button {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-height: 36px;
-  padding: 7px 11px;
-  border: 1px solid var(--border);
+  gap: 0.3125rem;
+  min-height: 2.25rem;
+  padding: 0.4375rem 0.6875rem;
+  border: var(--hairline-width) solid var(--border);
   border-radius: var(--radius-pill);
   background: var(--card);
   color: var(--muted-foreground);
-  font-size: 13px;
+  font-size: var(--type-md);
   font-weight: 500;
 }
 .journal-tool .chips button:hover {
@@ -1593,44 +1593,44 @@
 }
 .tags-editor {
   display: grid;
-  gap: 14px;
+  gap: 0.875rem;
 }
 .tags-editor > p {
   margin: 0;
   color: var(--muted-foreground);
-  font-size: 13px;
+  font-size: var(--type-md);
   line-height: 1.55;
 }
 .tags-editor .journal-tag-error {
   color: var(--destructive);
 }
 .tags-editor .journal-tool-actions {
-  padding-top: 2px;
+  padding-top: 0.125rem;
 }
 .journal-tag-popover {
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vw - 1.5rem);
 }
 .template-layout {
   display: grid;
-  grid-template-columns: minmax(190px, 0.72fr) minmax(0, 1.28fr);
-  gap: 22px;
+  grid-template-columns: minmax(11.875rem, 0.72fr) minmax(0, 1.28fr);
+  gap: 1.375rem;
   align-items: start;
 }
 .template-stack {
   display: grid;
-  gap: 14px;
+  gap: 0.875rem;
 }
 .template-list {
   display: grid;
-  gap: 3px;
+  gap: 0.1875rem;
 }
 .template-list button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   width: 100%;
-  padding: 11px 10px;
+  padding: 0.6875rem 0.625rem;
   border-radius: var(--radius-lg);
   text-align: left;
 }
@@ -1648,13 +1648,13 @@
   min-width: 0;
 }
 .template-list b {
-  font-size: 14px;
+  font-size: var(--type-base);
   font-weight: 550;
 }
 .template-list small {
-  margin-top: 3px;
+  margin-top: 0.1875rem;
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: var(--type-sm);
   line-height: 1.45;
 }
 .template-list button > svg {
@@ -1663,36 +1663,36 @@
 }
 .template-preview {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
   min-width: 0;
-  padding: 16px;
+  padding: var(--space-4);
   border-radius: var(--radius-xl);
   background: color-mix(in oklab, var(--muted) 58%, var(--card));
 }
 .template-preview h3 {
   margin: 0;
-  font: 600 16px/1.35 var(--font-heading);
+  font: 600 var(--type-lg)/1.35 var(--font-heading);
   letter-spacing: -0.02em;
 }
 .template-preview p {
-  margin: 3px 0 0;
+  margin: 0.1875rem 0 0;
   color: var(--muted-foreground);
-  font-size: 13px;
+  font-size: var(--type-md);
   line-height: 1.5;
 }
 .template-preview .template-preview-note {
   margin: 0;
-  padding-top: 11px;
-  border-top: 1px solid var(--border);
+  padding-top: 0.6875rem;
+  border-top: var(--hairline-width) solid var(--border);
 }
 .template-preview pre {
-  max-height: 330px;
+  max-height: 20.625rem;
   margin: 0;
   overflow: auto;
-  padding: 14px 0;
-  border-block: 1px solid var(--border);
+  padding: 0.875rem 0;
+  border-block: var(--hairline-width) solid var(--border);
   color: var(--foreground);
-  font: 400 14px/1.7 var(--font-body);
+  font: 400 var(--type-base)/1.7 var(--font-body);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1707,22 +1707,22 @@
   margin: 0;
 }
 .notebook .today-flow .reflection-card {
-  margin-top: 18px;
+  margin-top: 1.125rem;
 }
 .notebook .reflection-card .section-head {
-  margin-bottom: 12px;
+  margin-bottom: 0.75rem;
 }
 .notebook .reflection-card .section-head h2 {
   border: 0;
 }
 .reflection-optional {
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: var(--type-sm);
 }
 .reflection-question {
   max-width: 62ch;
   margin: 0;
-  font: 500 18px/1.55 var(--font-heading);
+  font: 500 var(--type-xl)/1.55 var(--font-heading);
   letter-spacing: -0.02em;
 }
 .reflection-offer,
@@ -1730,36 +1730,36 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
+  gap: var(--space-2);
+  margin-top: 0.875rem;
 }
 .reflection-empty,
 .reflection-loading {
   color: var(--muted-foreground);
-  font-size: 14px;
+  font-size: var(--type-base);
 }
 .reflection-empty {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .reflection-empty p {
   margin: 0;
 }
 .reflection-compose {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .reflection-compose textarea {
   width: 100%;
-  min-height: 128px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
+  min-height: 8rem;
+  padding: var(--space-3) 0.875rem;
+  border: var(--hairline-width) solid var(--border);
   border-radius: var(--radius-xl);
   background: color-mix(in oklab, var(--muted) 45%, var(--card));
   color: var(--foreground);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.65;
   resize: vertical;
 }
@@ -1769,40 +1769,40 @@
 .reflection-actions {
   margin-top: 0;
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: var(--type-sm);
 }
 .reflection-actions small {
   margin-right: auto;
 }
 .reflection-summary {
   display: grid;
-  gap: 10px;
+  gap: 0.625rem;
 }
 .reflection-summary > p {
   max-width: 62ch;
   margin: 0;
-  font: 500 16px/1.5 var(--font-heading);
+  font: 500 var(--type-lg)/1.5 var(--font-heading);
 }
 .reflection-summary blockquote {
   margin: 0;
-  padding: 10px 12px;
+  padding: 0.625rem var(--space-3);
   border-radius: var(--radius-lg);
   background: color-mix(in oklab, var(--muted) 55%, var(--card));
   color: var(--muted-foreground);
-  font-size: 13px;
+  font-size: var(--type-md);
   line-height: 1.6;
   white-space: pre-wrap;
 }
 .journal-foot-action {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
   max-width: min(32rem, 55vw);
-  min-height: 32px;
-  padding: 5px 8px;
+  min-height: 2rem;
+  padding: 0.3125rem var(--space-2);
   border-radius: var(--radius-lg);
   color: var(--muted-foreground);
-  font-size: 13px;
+  font-size: var(--type-md);
 }
 .journal-tag-label,
 .checkin-trigger span {
@@ -1832,13 +1832,13 @@
     min-height: var(--tap-min);
   }
   .rating-grid {
-    grid-template-columns: repeat(6, minmax(44px, 1fr));
+    grid-template-columns: repeat(6, minmax(2.75rem, 1fr));
   }
   .checkin-energy,
   .checkin-sleep {
     align-items: stretch;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .checkin-energy > [role="radiogroup"] {
     width: 100%;
@@ -1871,7 +1871,7 @@
     flex-direction: column;
   }
   .reflection-actions {
-    row-gap: 8px;
+    row-gap: var(--space-2);
   }
   .reflection-actions .button,
   .reflection-offer .button {
