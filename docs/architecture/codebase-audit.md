@@ -27,7 +27,7 @@ and operational surfaces (error log, API status, trash/recovery).
 | Language       | TypeScript 5.9, strict                                                                                                                                                                                                                                                                   |
 | Styling        | Tailwind CSS v4 (`@tailwindcss/postcss`), CSS custom properties, CSS Modules for component geometry                                                                                                                                                                                      |
 | Component base | Hand-rolled shadcn-style kit (87 components in `src/components/ui/`), CVA variants; **not Radix** — Radix was deliberately replaced with native elements (`<dialog>`, house components); Base UI (`@base-ui/react` 1.9) used in exactly one file (`src/components/ui/scroll-area.tsx:4`) |
-| Database       | PostgreSQL via Prisma 7.10.1, Neon serverless adapter (default) or `pg` adapter (`DATABASE_DRIVER=pg`), single schema `ssc_insight`, 25 models, 28 migrations                                                                                                                            |
+| Database       | PostgreSQL via Prisma 7.10.1, Neon serverless adapter (default) or `pg` adapter (`DATABASE_DRIVER=pg`), single schema `ssc_insight`, 26 models (corrected in Phase 4), 28 migrations                                                                                                     |
 | Auth           | **Neon Auth** (`@neondatabase/auth` 0.7.0-beta) — a managed Better Auth-based service; no local `better-auth` package                                                                                                                                                                    |
 | Server state   | TanStack Query 5, workspace-scoped provider, server-prefetched via `HydrationBoundary`                                                                                                                                                                                                   |
 | Client state   | Zustand — exactly one store (`src/stores/ui-store.ts`), shell-UI only                                                                                                                                                                                                                    |
@@ -104,8 +104,7 @@ possession-of-token (read-only).
 - **Soft delete**: non-null `deletedAt` moves a row to Trash for 15 days;
   normal reads filter `deletedAt: null`; dedicated Trash API + cron cleanup
   (`/api/cron/trash-cleanup`).
-- **Client-side encryption** for all journal content (stored as
-  `ciphertext`); AI credentials AES-256-GCM encrypted under
+- **Encryption at rest** for all journal content (stored as `ciphertext`, keyring in env — corrected in Phase 4 from "client-side"); AI credentials AES-256-GCM encrypted under
   `AI_CREDENTIAL_SECRET`; MCP tokens stored only as SHA-256 digests.
 - Prisma client generated into `src/generated/prisma` (gitignored output of
   `prisma generate`), single `server-only` client in `src/platform/db.ts`
