@@ -15,14 +15,14 @@ The repository's pre-existing ADRs live in `docs/adr/` (001 Turbopack,
 005 icon facade, 006 feature boundaries); they remain accepted and are
 referenced, not duplicated.
 
-| ADR | Title | Status |
-|---|---|---|
-| [ADR-R001](ADR-R001-no-separate-backend.md) | No separate backend service; Rust/Axum deferred | Accepted |
-| [ADR-R002](ADR-R002-keep-postgresql-prisma-neon.md) | Keep PostgreSQL via Prisma + Neon | Accepted |
-| [ADR-R003](ADR-R003-keep-neon-auth.md) | Keep Neon Auth (managed Better Auth); do not add local better-auth | Accepted |
-| [ADR-R004](ADR-R004-house-component-kit.md) | Keep the house component kit; Base UI only for new primitives | Accepted |
-| [ADR-R005](ADR-R005-gsap-deferred.md) | GSAP deferred — CSS + Motion cover current needs | Accepted |
-| ADR-R006 | Density axis and rem migration (Phase 3) | Proposed (decided at Phase 3 kickoff) |
+| ADR                                           | Title                                                              | Status                                |
+| --------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------- |
+| [ADR-1](adr-1-no-separate-backend.md)         | No separate backend service; Rust/Axum deferred                    | Accepted                              |
+| [ADR-2](adr-2-keep-postgresql-prisma-neon.md) | Keep PostgreSQL via Prisma + Neon                                  | Accepted                              |
+| [ADR-3](adr-3-keep-neon-auth.md)              | Keep Neon Auth (managed Better Auth); do not add local better-auth | Accepted                              |
+| [ADR-4](adr-4-house-component-kit.md)         | Keep the house component kit; Base UI only for new primitives      | Accepted                              |
+| [ADR-5](adr-5-gsap-deferred.md)               | GSAP deferred — CSS + Motion cover current needs                   | Accepted                              |
+| ADR-6                                         | Density axis and rem migration (Phase 3)                           | Proposed (decided at Phase 3 kickoff) |
 
 Numbering: `R` prefix distinguishes programme ADRs from the legacy
 `docs/adr/NNN-*` series; template below follows the programme standard.
@@ -37,16 +37,28 @@ Numbering: `R` prefix distinguishes programme ADRs from the legacy
 - Phase / Task: <task-id>
 
 ## Context
+
 ## Problem
+
 ## Constraints and Priorities
+
 ## Alternatives Considered
+
 | Option | Advantages | Disadvantages | Decision |
+
 ## Decision
+
 ## Trade-offs
+
 ## Consequences
+
 ### Positive
+
 ### Negative
+
 ### Follow-up Work
+
 ## Verification
+
 ## References
 ```

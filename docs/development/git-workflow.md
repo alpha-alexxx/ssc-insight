@@ -54,10 +54,10 @@ which implementation they describe.
 
 ## Document lifecycle
 
-| Class | Edit policy |
-|---|---|
-| Snapshot (closed phase reports) | Immutable after sign-off except dated errata |
-| Living (architecture, roadmap) | Update whenever implementation changes |
-| Decision record (ADRs) | Supersede through a new ADR |
-| Register (debt, issues, tracker) | Preserve historical entries |
-| Draft | Promote after reconciliation with verified implementation |
+| Class                            | Edit policy                                               |
+| -------------------------------- | --------------------------------------------------------- |
+| Snapshot (closed phase reports)  | Immutable after sign-off except dated errata              |
+| Living (architecture, roadmap)   | Update whenever implementation changes                    |
+| Decision record (ADRs)           | Supersede through a new ADR                               |
+| Register (debt, issues, tracker) | Preserve historical entries                               |
+| Draft                            | Promote after reconciliation with verified implementation |

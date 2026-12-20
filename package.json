@@ -10,7 +10,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run architecture && npm test && npm run build",
+    "check": "npm run typecheck && npm run lint && npm run lint:css && npm run lint:px && npm run format:check && npm run architecture && npm test && npm run build",
     "architecture": "node scripts/check-architecture.mjs && depcruise src --config .dependency-cruiser.cjs --ignore-known .dependency-cruiser-known-violations.json && npm run reachability",
     "reachability": "node scripts/check-source-reachability.mjs",
     "typecheck": "tsc --noEmit",
@@ -27,7 +27,11 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "verify:neon": "node scripts/verify-neon.mjs",
-    "prepare": "husky"
+    "prepare": "husky",
+    "lint:css": "stylelint 'src/**/*.css' --aei",
+    "lint:css:fix": "stylelint 'src/**/*.css' --aei --fix",
+    "lint:px": "node scripts/check-px-baseline.mjs",
+    "lint:px:update": "node scripts/check-px-baseline.mjs --update"
   },
   "lint-staged": {
     "*.{ts,tsx}": [
@@ -110,10 +114,12 @@
     "prettier": "3.10.2",
     "prisma": "7.10.1",
     "shadcn": "^4.23.1",
+    "stylelint": "16.26.1",
+    "stylelint-config-standard": "38.0.0",
     "tailwindcss": "^4.0.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.0",
-    "vite": "latest",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2"
   },
   "overrides": {

@@ -21,6 +21,8 @@ jobs:
       - run: npx next typegen
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run lint:css
+      - run: npm run lint:px
       - run: npm run format:check
       - run: npm run architecture
       - run: npm test

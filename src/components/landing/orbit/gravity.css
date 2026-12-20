@@ -227,6 +227,7 @@
   color: color-mix(in oklab, var(--tone) 66%, var(--text));
   margin-bottom: 3px;
 }
+
 @media (max-width: 420px) {
   :where(.orbit-zone) .moon-tip {
     font-size: 13px;
@@ -249,6 +250,7 @@
 :where(.orbit-zone) .gravity .opening .scroll {
   right: 5%;
 }
+
 @media (max-width: 860px) {
   :where(.orbit-zone) .gravity .opening {
     padding-top: calc(max(98px, 12svh) + env(safe-area-inset-top));
@@ -269,6 +271,7 @@
     bottom: calc(max(10svh, 76px) + env(safe-area-inset-bottom));
   }
 }
+
 @media (min-width: 861px) and (max-height: 875px) {
   :where(.orbit-zone) .gravity .opening {
     padding-top: calc(94px + env(safe-area-inset-top));
@@ -281,6 +284,7 @@
     margin-block: 12px 14px;
   }
 }
+
 @media (max-height: 730px) {
   :where(.orbit-zone) .story.gravity .opening {
     padding-top: calc(85px + env(safe-area-inset-top));
@@ -293,6 +297,7 @@
     font-size: 14px;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   :where(.orbit-zone) .gravity .world {
     transform: none;
@@ -379,6 +384,7 @@
     0 0 0 5px color-mix(in oklab, var(--primary) 6%, transparent);
   scrollbar-width: thin;
 }
+
 @media (max-width: 640px) {
   :where(.orbit-zone) .gravity .live {
     width: 94%;
@@ -400,6 +406,7 @@
     gap: 15px;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   :where(.orbit-zone) .gravity :is(.lunar, .grouped button),
   :where(.orbit-zone) .gravity nav.desktop::before {

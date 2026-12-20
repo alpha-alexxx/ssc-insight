@@ -11,7 +11,7 @@ related: [css-audit.md, design-guidelines.md]
 
 **Status: Draft proposal.** The implemented token system is documented in
 the repository's `DESIGN.md` and legacy `docs/adr/002-three-level-tokens.md`.
-This document specifies the *deltas* Phase 3 will add; it becomes Active
+This document specifies the _deltas_ Phase 3 will add; it becomes Active
 when Phase 3 lands.
 
 ## 1. What already exists and is preserved
@@ -33,44 +33,50 @@ when Phase 3 lands.
 ### 2a. Hairline tokens (primitive)
 
 ```css
-:root { --hairline-width: 0.0625rem; }
+:root {
+  --hairline-width: 0.0625rem;
+}
 @media (min-resolution: 2dppx) {
-  :root { --hairline-width: 0.03125rem; }
+  :root {
+    --hairline-width: 0.03125rem;
+  }
 }
 ```
 
 ### 2b. Typography tokens (primitive)
 
-| Token | Size | Line height | Tracking |
-|---|---|---:|---:|
-| `--type-2xs` | 0.625rem | 1.2 | 0.04em |
-| `--type-xs` | 0.6875rem | 1.35 | 0.02em |
-| `--type-sm` | 0.75rem | 1.35 | 0 |
-| `--type-md` | 0.8125rem | 1.5 | 0 |
-| `--type-base` | 0.875rem | 1.5 | 0 |
-| `--type-lg` | 1rem | 1.4 | -0.01em |
-| `--type-xl` | 1.125rem | 1.3 | -0.01em |
-| `--type-2xl` | 1.375rem | 1.25 | -0.015em |
-| `--type-3xl` | clamp(1.5rem, 1.35rem + 0.75vw, 2rem) | 1.15 | -0.02em |
+| Token         | Size                                  | Line height | Tracking |
+| ------------- | ------------------------------------- | ----------: | -------: |
+| `--type-2xs`  | 0.625rem                              |         1.2 |   0.04em |
+| `--type-xs`   | 0.6875rem                             |        1.35 |   0.02em |
+| `--type-sm`   | 0.75rem                               |        1.35 |        0 |
+| `--type-md`   | 0.8125rem                             |         1.5 |        0 |
+| `--type-base` | 0.875rem                              |         1.5 |        0 |
+| `--type-lg`   | 1rem                                  |         1.4 |  -0.01em |
+| `--type-xl`   | 1.125rem                              |         1.3 |  -0.01em |
+| `--type-2xl`  | 1.375rem                              |        1.25 | -0.015em |
+| `--type-3xl`  | clamp(1.5rem, 1.35rem + 0.75vw, 2rem) |        1.15 |  -0.02em |
 
 Existing component font sizes migrate onto these during Phase 3c.
 
 ### 2c. Density axis (component-level)
 
 ```html
-<html data-density="compact">  <!-- default -->
-<html data-density="roomy">
+<html data-density="compact">
+  <!-- default -->
+  <html data-density="roomy"></html>
+</html>
 ```
 
-| Token | Compact | Roomy | Mobile < 40em |
-|---|---:|---:|---:|
+| Token               |            Compact |                 Roomy |       Mobile < 40em |
+| ------------------- | -----------------: | --------------------: | ------------------: |
 | Control XS/SM/MD/LG | 1.5/1.75/2/2.25rem | 1.75/2.25/2.5/2.75rem | ≥2.75rem touch area |
-| Control padding X/Y | 0.5/0.25rem | 0.75/0.5rem | contextual |
-| Panel padding | 0.75rem | 1.25rem | 0.75–1rem |
-| Region/Section gap | 0.75/1.5rem | 1.25/2.25rem | contextual |
-| Table padding Y/X | 0.25/0.5rem | 0.75/1rem | 0.5/0.75rem |
-| Sidebar row | 1.75rem | 2.25rem | 2.75rem |
-| Header height | 2.75rem | 3.25rem | 3rem |
+| Control padding X/Y |        0.5/0.25rem |           0.75/0.5rem |          contextual |
+| Panel padding       |            0.75rem |               1.25rem |           0.75–1rem |
+| Region/Section gap  |        0.75/1.5rem |          1.25/2.25rem |          contextual |
+| Table padding Y/X   |        0.25/0.5rem |             0.75/1rem |         0.5/0.75rem |
+| Sidebar row         |            1.75rem |               2.25rem |             2.75rem |
+| Header height       |            2.75rem |               3.25rem |                3rem |
 
 Compact values are chosen to match today's shipped values (no visual change
 when the axis lands); roomy is the new variant. Density changes must not

@@ -11,7 +11,7 @@ related: [design-tokens.md, css-audit.md]
 
 **Status: Draft proposal for Phase 3+**; the implemented visual system is
 `DESIGN.md` (repository root). This document defines the programme's visual
-direction, reconciled with the audited product so the rewrite *completes*
+direction, reconciled with the audited product so the rewrite _completes_
 the existing design language instead of replacing it.
 
 ## 1. Product design philosophy (verified aligned)
@@ -29,8 +29,8 @@ arbitrary radii, overanimation, marketing layouts inside workspace pages.
 ## 2. Component ownership
 
 - House kit (`src/components/ui/`, 87 components) is the system of record
-  (ADR-R004). Base UI only for new primitives the kit lacks; Hairline UI is
-  visual/interaction *reference only* — its licensing must be verified
+  (ADR-4). Base UI only for new primitives the kit lacks; Hairline UI is
+  visual/interaction _reference only_ — its licensing must be verified
   before any code-level adoption, and no Hairline component may introduce a
   second implementation of an existing component.
 - Every shared component consumes Level-3 component tokens; no component
@@ -57,7 +57,7 @@ arbitrary radii, overanimation, marketing layouts inside workspace pages.
 
 - Responsibility matrix (programme §11.1) matches current practice:
   CSS for simple state transitions; Motion for enter/exit/layout/presence;
-  `@animateicons/react` for animated icons; GSAP deferred (ADR-R005).
+  `@animateicons/react` for animated icons; GSAP deferred (ADR-5).
 - Centralized presets in `src/platform/motion.ts` stay the single source of
   house easing/durations; the programme's duration tokens (80/120/180/240/
   320ms) map onto existing `--dur-*` values in Phase 3a.
@@ -93,5 +93,5 @@ INSIGHT for the system and Orbit Zone for the user-facing product.
 ## 8. Appearance variants
 
 Flat / Subtle / Expressive stay as implemented (theme-aware tonal washes
-via `color-mix()` and relative OKLCH). Phase 3d only *verifies* them across
+via `color-mix()` and relative OKLCH). Phase 3d only _verifies_ them across
 the density matrix; no redesign.
