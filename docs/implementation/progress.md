@@ -15,7 +15,7 @@ related: [task-tracker.md]
 - Phase status: Complete — presented for approval
 - Current task: 1h (final) — all eight tasks complete
 - Integration branch: `rewrite/project-rebuild`
-- Last verified integration commit: pending Phase 1 merge (see Git log)
+- Last verified integration commit: `222a0df` (Phase 1 merge)
 - Active branch: `chore/project-establishment`
 - Last substantive commit: see task tracker
 
