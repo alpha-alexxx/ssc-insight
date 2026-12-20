@@ -11,6 +11,20 @@ export function normalizeAppearance(value: unknown): AppearanceMode {
   return APPEARANCES.find((option) => option.value === value)?.value ?? "flat";
 }
 
+/** Density axis (Phase 3): compact is the default and equals the historical
+ *  shipped metrics; roomy re-bases Level 3 component tokens. Persisted like
+ *  palette/appearance, set before paint to avoid layout shift. */
+export const DENSITY_STORAGE_KEY = "ssc.density.v1";
+export const DENSITIES = [
+  { value: "compact", label: "Compact", description: "Dense workspace default" },
+  { value: "roomy", label: "Roomy", description: "Larger controls and spacing" },
+] as const;
+export type DensityMode = (typeof DENSITIES)[number]["value"];
+
+export function normalizeDensity(value: unknown): DensityMode {
+  return DENSITIES.find((option) => option.value === value)?.value ?? "compact";
+}
+
 const LEGACY_STORAGE_KEY = "ssc.palette";
 export const DEFAULT_THEME = "graphite" as const;
 
@@ -74,6 +88,12 @@ export const THEME_PREFS_SCRIPT = `(function(){
     var av=localStorage.getItem("${APPEARANCE_STORAGE_KEY}");
     if(${JSON.stringify(APPEARANCES.map(({ value }) => value))}.indexOf(av)!==-1)a=av;
   } catch(e){}
+  var n="compact";
+  try {
+    var nv=localStorage.getItem("${DENSITY_STORAGE_KEY}");
+    if(${JSON.stringify(DENSITIES.map(({ value }) => value))}.indexOf(nv)!==-1)n=nv;
+  } catch(e){}
   d.dataset.theme=p;
   d.dataset.appearance=a;
+  d.dataset.density=n;
 })();`;

@@ -56,7 +56,11 @@ function scanFile(file) {
     // rg format for a file argument: "line:text"
     const lineNo = Number.parseInt(line.slice(0, colon), 10);
     if (!Number.isFinite(lineNo)) continue;
-    const text = line.slice(colon + 1);
+    let text = line.slice(colon + 1);
+    // Strip comments before matching: px mentions inside /* ... */ are
+    // documentation (e.g. "/* 4px */" token annotations), not authored values.
+    text = text.replace(/\/\*[^]*?\*\//g, "").replace(/\/\/.*$/g, "");
+    if (!/\b-?\d+(?:\.\d+)?px\b/.test(text)) continue;
     if (UNAVOIDABLE.some((re) => re.test(text))) continue;
     if (/\/\/\s*px-gate: unavoidable/.test(text)) continue;
     hits.push({ rel, lineNo, text: text.trim() });
