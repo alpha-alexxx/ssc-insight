@@ -13,13 +13,11 @@ const history = source("src/features/ai/client/chat-history.tsx");
 const markdown = source("src/app/(workspace)/ask/_ask/ask-markdown.tsx");
 const composer = source("src/features/ai/client/prompt-composer.tsx");
 
-test("the history rail follows the Ask canvas and remembers collapse locally", () => {
-  assert.match(view, /ASK_RAIL_MIN_WIDTH = 960/);
-  assert.match(view, /new ResizeObserver\(measure\)/);
-  assert.match(view, /frame\.clientWidth >= ASK_RAIL_MIN_WIDTH/);
-  assert.match(view, /localStorage\.getItem\(ASK_RAIL_STORAGE_KEY\)/);
-  assert.match(view, /localStorage\.setItem\(ASK_RAIL_STORAGE_KEY, collapsed \? "1" : "0"\)/);
-  assert.match(view, /presentation=\{railOpen \? "rail" : "sheet"\}/);
+test("the Ask history is registered into the shared workspace sidebar", () => {
+  assert.match(view, /setAskSidebarContent\(historyPanel\)/);
+  assert.match(view, /searchable/);
+  assert.match(view, /presentation="rail"/);
+  assert.doesNotMatch(view, /ASK_RAIL_STORAGE_KEY|historySheet|data-history-rail/);
 });
 
 test("one keyed composer moves between the centered empty state and the dock", () => {

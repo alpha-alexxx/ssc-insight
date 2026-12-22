@@ -625,6 +625,7 @@ export function Icon({
   animated = true,
   animateOnHover,
   animateOnTap,
+  animationKey,
   style,
   // `fill` is intentionally not destructured: every glyph is animated and owns
   // its own fills. The prop stays in the type so existing callers compile.
@@ -645,6 +646,8 @@ export function Icon({
   animateOnHover?: boolean;
   /** Override the tap trigger (default true). */
   animateOnTap?: boolean;
+  /** Play once when this value changes after mount. */
+  animationKey?: string | number;
   /** Merged under the tone colour, so a caller can rotate or ease the glyph. */
   style?: React.CSSProperties;
   /**
@@ -681,6 +684,13 @@ export function Icon({
   const handle = React.useRef<IconHandle | null>(null);
   const play = React.useCallback(() => handle.current?.startAnimation(), []);
   const stop = React.useCallback(() => handle.current?.stopAnimation(), []);
+  const previousAnimationKey = React.useRef(animationKey);
+
+  React.useEffect(() => {
+    if (previousAnimationKey.current === animationKey) return;
+    previousAnimationKey.current = animationKey;
+    if (animationKey !== undefined) play();
+  }, [animationKey, play]);
 
   // When a parent drive owns the gesture (a sidebar row, a Button, a
   // palette row), register this glyph's handle so hovering anywhere in

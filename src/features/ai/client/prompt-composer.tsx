@@ -7,6 +7,7 @@ import { NumberRoll } from "@/components/ui/number-roll";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { Dropzone, type DropzoneHandle } from "@/components/ui/dropzone";
 import { Tooltip } from "@/components/ui/tooltip";
+import { MentionMenu } from "@/components/ui/mention-menu";
 
 /* ─────────────────────────────────────────────────────────
  * PROMPT COMPOSER: where the conversation starts
@@ -486,67 +487,26 @@ export function PromptComposer({
         dragging
           ? "border-dashed border-foreground/40"
           : placement === "center"
-            ? "border-foreground/15 shadow-[0_18px_50px_-28px_color-mix(in_oklab,var(--foreground)_45%,transparent)]"
-            : "border-border shadow-[0_8px_30px_-22px_color-mix(in_oklab,var(--foreground)_42%,transparent)]"
+            ? "border-foreground/15"
+            : "border-border"
       } ${className}`}
       {...props}
     >
       {commandMenuOpen && commandMatch ? (
-        <div
-          ref={commandMenuRef}
+        <MentionMenu
           id={commandMenuId}
-          role="listbox"
-          aria-label={commandMatch.trigger === "/" ? "Composer tools" : "Cloud files"}
-          className="absolute bottom-[calc(100%+8px)] left-3 z-50 w-[min(22rem,calc(100%-1.5rem))] overflow-hidden rounded-[var(--radius-floating)] border border-border bg-popover text-popover-foreground shadow-[var(--elev-pop)]"
-        >
-          <div className="flex items-center gap-related border-b border-border px-grouped py-related">
-            <CommandIcon size={15} aria-hidden="true" className="text-primary" />
-            <span className="text-xs font-semibold text-foreground">
-              {commandMatch.trigger === "/" ? "Tools" : "Attach"}
-            </span>
-            <kbd className="ml-auto rounded-[var(--radius-control)] bg-muted px-attached py-attached font-mono text-xs text-muted-foreground">
-              {commandMatch.trigger}
-              {commandMatch.query}
-            </kbd>
-          </div>
-          <div className="flex flex-col p-attached">
-            {commandOptions.map((option, index) => {
-              const selected = index === activeCommandIndex;
-              return (
-                <button
-                  key={option.id}
-                  id={`${commandMenuId}-${option.id}`}
-                  type="button"
-                  role="option"
-                  aria-selected={selected}
-                  disabled={option.disabled}
-                  onMouseEnter={() => !option.disabled && setCommandIndex(index)}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => selectCommand(option)}
-                  className={`flex min-h-10 items-start gap-related rounded-[var(--radius-control)] px-related py-related text-left ${
-                    option.disabled
-                      ? "cursor-default opacity-45"
-                      : selected
-                        ? "bg-accent text-foreground"
-                        : "text-foreground hover:bg-accent/70"
-                  }`}
-                >
-                  <span className="mt-0.5 grid size-4 shrink-0 place-items-center text-primary">
-                    {option.icon}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-semibold">{option.label}</span>
-                    {option.description ? (
-                      <span className="mt-attached block text-xs leading-4 text-muted-foreground">
-                        {option.description}
-                      </span>
-                    ) : null}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+          label={commandMatch.trigger === "/" ? "Composer tools" : "Cloud files"}
+          trigger={commandMatch.trigger}
+          query={commandMatch.query}
+          options={commandOptions}
+          activeIndex={activeCommandIndex}
+          menuRef={commandMenuRef}
+          onActiveIndexChange={setCommandIndex}
+          onSelect={(option) => {
+            const selected = commandOptions.find((candidate) => candidate.id === option.id);
+            if (selected) selectCommand(selected);
+          }}
+        />
       ) : null}
 
       <Fold show={Boolean(disabled && disabledReason)} reduced={reduced}>

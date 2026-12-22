@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { flushSync } from "react-dom";
+import { Icon } from "@/components/ui/icon";
 import { TextMorph } from "@/components/ui/text-morph";
 
 /* ─────────────────────────────────────────────────────────
@@ -61,68 +62,6 @@ const useMedia = (q: string) =>
     () => window.matchMedia(q).matches,
     () => false,
   );
-
-/**
- * The sun and moon are one drawing: a disc that grows into the moon, eight rays that fold in,
- * and a shadow (a masked-out circle) that slides across to carve the crescent.
- */
-function SunMoon({
-  dark,
-  reduced,
-  className = "size-[18px]",
-}: {
-  dark: boolean;
-  reduced: boolean;
-  className?: string;
-}) {
-  const id = React.useId().replace(/:/g, "");
-  const t = (ms: number, ease = EASE) =>
-    reduced ? "none" : `transform ${ms}ms ${ease}, opacity ${Math.round(ms * 0.6)}ms ${EASE}`;
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className={className}>
-      <mask id={`${id}-shadow`}>
-        <rect width="24" height="24" fill="white" />
-        <circle
-          cx="12"
-          cy="12"
-          r="8"
-          fill="black"
-          style={{
-            transform: dark ? "translate(5px,-5px)" : "translate(14px,-14px)",
-            transition: t(560),
-          }}
-        />
-      </mask>
-      <circle
-        cx="12"
-        cy="12"
-        r="8"
-        fill="currentColor"
-        mask={`url(#${id}-shadow)`}
-        style={{
-          transformOrigin: "12px 12px",
-          transform: dark ? "scale(1.05)" : "scale(0.55)",
-          transition: t(560, THROW),
-        }}
-      />
-      <g
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        style={{
-          transformOrigin: "12px 12px",
-          transform: dark ? "rotate(-90deg) scale(0.4)" : "none",
-          opacity: dark ? 0 : 1,
-          transition: t(520),
-        }}
-      >
-        {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-          <line key={a} x1="12" y1="2.5" x2="12" y2="4.5" transform={`rotate(${a} 12 12)`} />
-        ))}
-      </g>
-    </svg>
-  );
-}
 
 function SystemIcon() {
   return (
@@ -344,7 +283,7 @@ export function ThemeToggle({
               {o.value === "system" ? (
                 <SystemIcon />
               ) : (
-                <SunMoon dark={o.value === "dark"} reduced={motion} className="size-4" />
+                <Icon name={o.value === "dark" ? "moon" : "sun"} size={16} animated={!motion} />
               )}
             </button>
           );
@@ -369,7 +308,7 @@ export function ThemeToggle({
           variant === "pill" ? "gap-related pl-related pr-region text-[13px] font-medium" : "w-9"
         }`}
       >
-        <SunMoon dark={dark} reduced={motion} />
+        <Icon name={dark ? "moon" : "sun"} size={18} animated={!motion} />
         {variant === "pill" && <TextMorph>{label}</TextMorph>}
       </button>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/components/ui/class-names";
 import { Icon } from "@/components/ui/icon";
@@ -13,11 +13,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { LiquidTabs } from "@/components/ui/liquid-tabs";
+import { LiquidNav } from "@/components/ui/liquid-nav";
 import { SettingsGuardProvider, useSettingsGuard } from "@/features/settings/client/settings-guard";
+import { WorkspaceAskSidebarContext } from "@/features/workspace/client/workspace-presentation";
 import { pageEnter, saveBarSpring, tabSwap } from "./_lib/motion-presets";
 import {
-  SECTION_GROUPS,
   SETTINGS_SECTIONS as SETTINGS_SECTION_LIST,
   isSettingsSection,
   type SettingsSection as SettingsSectionId,
@@ -39,13 +39,6 @@ import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
 
 export const SETTINGS_SECTIONS = SETTINGS_SECTION_LIST;
 export type SettingsSection = SettingsSectionId;
-
-function getInitials(name: string, email: string): string {
-  const source = name?.trim() || email?.trim() || "U";
-  const parts = source.split(/[\s._-]+/).filter(Boolean);
-  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  return source.slice(0, 2).toUpperCase();
-}
 
 /* ------------------------------------------------------------------ */
 /*  Root view                                                         */
@@ -136,6 +129,23 @@ function SettingsBody({
   busy: boolean;
 }) {
   const reduce = useReducedMotion();
+  const guard = useSettingsGuard();
+  const setSidebarContent = useContext(WorkspaceAskSidebarContext).setContent;
+  const sidebarNavigation = useMemo(
+    () => (
+      <SettingsNav
+        section={section}
+        requestSection={guard.requestSection}
+        isDirty={Boolean(guard.activeDraft?.isDirty)}
+      />
+    ),
+    [guard.activeDraft?.isDirty, guard.requestSection, section],
+  );
+
+  useEffect(() => {
+    setSidebarContent(sidebarNavigation);
+    return () => setSidebarContent(null);
+  }, [setSidebarContent, sidebarNavigation]);
 
   const activeMeta = useMemo(
     () => SETTINGS_SECTIONS.find((s) => s.id === section) ?? SETTINGS_SECTIONS[0],
@@ -145,15 +155,8 @@ function SettingsBody({
   return (
     <motion.div
       {...(reduce ? {} : pageEnter)}
-      className={cn(
-        "grid w-full min-w-0 max-w-full grid-cols-[minmax(0,1fr)] items-start gap-4",
-        "lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-5",
-        "xl:grid-cols-[220px_minmax(0,1fr)] xl:gap-6",
-      )}
+      className={cn("grid w-full min-w-0 max-w-full grid-cols-[minmax(0,1fr)] items-start")}
     >
-      {/* ── Sidebar / Mobile ScrollArea tabs ── */}
-      <SettingsNav section={section} userName={userName} userEmail={userEmail} />
-
       {/* ── Content column ── */}
       <div className={cn("min-w-0 max-w-full space-y-4")}>
         {/* Where-you-are is the app header's universal trail; the save bar
@@ -201,189 +204,77 @@ function SettingsBody({
 }
 
 /* ------------------------------------------------------------------ */
-/*  Navigation rail (desktop) + mobile liquid tab strip               */
+/*  Flat settings menu with the workspace liquid navigation           */
 /* ------------------------------------------------------------------ */
+
+const SETTINGS_ICON_TONE: Record<SettingsSection, string> = {
+  exams: "text-chart-1",
+  targets: "text-chart-2",
+  reminders: "text-warning",
+  appearance: "text-primary",
+  ai: "text-chart-3",
+  connections: "text-chart-4",
+  security: "text-destructive",
+  data: "text-success",
+  about: "text-muted-foreground",
+};
 
 function SettingsNav({
   section,
-  userName,
-  userEmail,
+  requestSection,
+  isDirty,
 }: {
   section: SettingsSection;
-  userName: string;
-  userEmail: string;
+  requestSection: (next: string) => void;
+  isDirty: boolean;
 }) {
-  const guard = useSettingsGuard();
-  const reduce = useReducedMotion();
-  const isDirty = Boolean(guard.activeDraft?.isDirty);
-
-  const sectionMap = useMemo(() => new Map(SETTINGS_SECTIONS.map((item) => [item.id, item])), []);
-
-  const initials = useMemo(() => getInitials(userName, userEmail), [userName, userEmail]);
-
   return (
-    <>
-      {/* ── Mobile: liquid tab strip (Hairline UI) ── */}
-      <div
-        className={cn(
-          "w-full min-w-0 max-w-full",
-          "border-b border-border/80 bg-background/95 pb-2 backdrop-blur-md lg:hidden",
-        )}
-      >
-        <LiquidTabs
-          label="Settings sections"
-          size="sm"
-          value={section}
-          onValueChange={(next) => guard.requestSection(next)}
-          tabs={SETTINGS_SECTIONS.map((item) => ({
-            value: item.id,
-            label: item.label,
-            icon: <Icon name={item.icon} size={14} />,
-            ariaLabel: item.label,
-          }))}
-        />
-      </div>
-
-      {/* ── Desktop: grouped sticky rail ── */}
-      <aside className={cn("hidden h-fit lg:sticky lg:top-20 lg:block")}>
-        <div
-          className={cn(
-            "rounded-2xl border border-border/70 bg-card/60 p-2 shadow-xs backdrop-blur-sm",
-          )}
-        >
-          {/* User identity card */}
-          <div
-            className={cn(
-              "mb-3 flex items-center gap-2 rounded-xl border border-border/40 bg-muted/30 px-2.5 py-2",
-            )}
-          >
-            <div
-              className={cn(
-                "flex size-8 shrink-0 items-center justify-center rounded-lg",
-                "bg-primary/10 text-xs font-semibold text-primary ring-1 ring-primary/20",
-              )}
-            >
-              {initials}
-            </div>
-            <div className={cn("min-w-0 flex-1")}>
-              <p className={cn("truncate text-xs font-semibold text-foreground")}>
-                {userName || "Workspace Member"}
-              </p>
-              <p className={cn("truncate text-xs text-muted-foreground")}>
-                {userEmail || "Personal workspace"}
-              </p>
-            </div>
-            <Icon name="settings" size={13} tone="muted" />
-          </div>
-
-          {/* Grouped nav */}
-          <nav aria-label="Settings sections" className={cn("space-y-3")}>
-            {SECTION_GROUPS.map((group) => (
-              <div key={group.title} className={cn("space-y-0.5")}>
-                <p
+    <LiquidNav
+      active={section}
+      color="var(--accent)"
+      className="w-full"
+      contentClassName="flex flex-col gap-0.5"
+    >
+      <nav aria-label="Settings sections">
+        <ul className="flex flex-col gap-0.5">
+          {SETTINGS_SECTIONS.map((item) => {
+            const active = section === item.id;
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  data-liquid-nav={item.id}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => requestSection(item.id)}
                   className={cn(
-                    "px-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground/60",
+                    "focus-ring group grid h-8 w-full grid-cols-[0.875rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-[var(--radius-control)] px-2 text-left text-xs transition-[color,background-color] duration-200 motion-reduce:transition-none",
+                    active
+                      ? "bg-accent font-semibold text-accent-foreground"
+                      : "font-medium text-muted-foreground hover:bg-primary/[0.06] hover:text-foreground",
                   )}
                 >
-                  {group.title}
-                </p>
-                <ul className={cn("flex flex-col gap-0.5")}>
-                  {group.items.map((id) => {
-                    const item = sectionMap.get(id);
-                    if (!item) return null;
-                    const active = section === item.id;
-
-                    return (
-                      <li key={item.id}>
-                        <button
-                          type="button"
-                          aria-current={active ? "page" : undefined}
-                          onClick={() => guard.requestSection(item.id)}
-                          className={cn(
-                            "group relative flex w-full items-start gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors",
-                            active
-                              ? "text-foreground"
-                              : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-                          )}
-                        >
-                          {/* Animated active background */}
-                          {active && (
-                            <motion.span
-                              layoutId={reduce ? undefined : "settings-desktop-active"}
-                              transition={{
-                                type: "spring",
-                                stiffness: 420,
-                                damping: 32,
-                              }}
-                              className={cn(
-                                "absolute inset-0 rounded-xl border border-border/80 bg-accent/90 shadow-2xs",
-                              )}
-                            />
-                          )}
-
-                          {/* Left accent bar */}
-                          {active && (
-                            <motion.span
-                              layoutId={reduce ? undefined : "settings-desktop-bar"}
-                              className={cn(
-                                "absolute bottom-2 left-0 top-2 w-0.75 rounded-r-full bg-primary",
-                              )}
-                            />
-                          )}
-
-                          {/* Icon tile */}
-                          <span
-                            className={cn(
-                              "relative z-10 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md border transition-colors",
-                              active
-                                ? "border-primary/20 bg-primary/10 text-primary"
-                                : "border-transparent bg-muted/50 text-muted-foreground group-hover:border-border/60 group-hover:bg-background group-hover:text-foreground",
-                            )}
-                          >
-                            <Icon
-                              name={item.icon}
-                              size={13}
-                              tone={active ? "primary" : "current"}
-                            />
-                          </span>
-
-                          {/* Label + hint */}
-                          <span className={cn("relative z-10 min-w-0 flex-1")}>
-                            <span className={cn("flex items-center justify-between gap-1")}>
-                              <span
-                                className={cn(
-                                  "truncate text-[12.5px] leading-tight",
-                                  active ? "font-semibold" : "font-medium",
-                                )}
-                              >
-                                {item.label}
-                              </span>
-                              {active && isDirty && (
-                                <span
-                                  className={cn("size-1.5 shrink-0 rounded-full bg-warning")}
-                                  title="Unsaved changes"
-                                />
-                              )}
-                            </span>
-                            <span
-                              className={cn(
-                                "mt-0.5 block truncate text-xs leading-snug text-muted-foreground",
-                              )}
-                            >
-                              {item.hint}
-                            </span>
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-          </nav>
-        </div>
-      </aside>
-    </>
+                  <span
+                    className={cn(
+                      "grid size-3.5 shrink-0 place-items-center",
+                      SETTINGS_ICON_TONE[item.id],
+                    )}
+                  >
+                    <Icon name={item.icon} size={14} tone="current" />
+                  </span>
+                  <span className="min-w-0 truncate">{item.label}</span>
+                  {active && isDirty ? (
+                    <span
+                      aria-label="Unsaved changes"
+                      className="size-1.5 rounded-full bg-warning"
+                    />
+                  ) : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </LiquidNav>
   );
 }
 

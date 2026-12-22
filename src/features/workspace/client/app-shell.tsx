@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { guardedPush } from "@/platform/navigation-guard";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -17,9 +17,22 @@ import { VIEW_HREF, VIEW_META, type AppView } from "@/features/workspace-shell/n
 import { cn } from "@/components/ui/class-names";
 import { workspaceSummaryQueryOptions } from "@/features/workspace/summary-queries";
 import {
+  mutateNotification,
+  notificationKeys,
+  notificationQueryOptions,
+} from "@/features/workspace/notification-queries";
+import type {
+  NotificationActivityItem,
+  NotificationAttentionItem,
+  NotificationMutation,
+} from "@/features/workspace/notifications-types";
+import { NotificationInbox, type InboxItem } from "@/components/notification-inbox";
+import { WorkspaceNotificationAttention } from "@/features/workspace/client/workspace-notification-center";
+import {
   JournalNavigationContext,
   type JournalNavigation,
   StorageSlots,
+  WorkspaceAskSidebarContext,
   WorkspacePresentationContext,
 } from "@/features/workspace/client/workspace-presentation";
 import { useWorkspaceScroll } from "@/features/workspace/client/use-workspace-scroll";
@@ -94,6 +107,26 @@ export function AppFrame({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [journal, setJournal] = useState<JournalNavigation | null>(null);
   const [focusOwner, setFocusOwner] = useState<AppView | null>(null);
+  const [askSidebarContent, setAskSidebarContent] = useState<ReactNode>(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const notifications = useQuery(notificationQueryOptions);
+  const inboxItems = useMemo(
+    () => (notifications.data?.activity ?? []).map(toInboxItem),
+    [notifications.data?.activity],
+  );
+  const updateNotification = useCallback(
+    async (input: NotificationMutation) => {
+      const next = await mutateNotification(input);
+      queryClient.setQueryData(notificationKeys.all, next);
+    },
+    [queryClient],
+  );
+  const sidebarExpanded = view === "ask" || view === "settings" || expanded;
+  const askSidebar = useMemo(
+    () => ({ content: askSidebarContent, setContent: setAskSidebarContent }),
+    [askSidebarContent],
+  );
   const summaryQuery = useQuery(workspaceSummaryQueryOptions);
   const summary: SidebarSummaryState = {
     status: summaryQuery.data ? "ready" : summaryQuery.isPending ? "loading" : "unavailable",
@@ -101,7 +134,7 @@ export function AppFrame({
   };
   const focused = immersive && focusOwner === view;
   const frameVisible = !immersive && !focused;
-  const sidebarOffset = expanded
+  const sidebarOffset = sidebarExpanded
     ? "lg:pl-[calc(var(--sidebar-width-expanded)+var(--sidebar-inset)+var(--sidebar-gap))]"
     : "lg:pl-[calc(var(--sidebar-width-collapsed)+var(--sidebar-inset)+var(--sidebar-gap))]";
   const workspaceScroll = useRef<HTMLElement>(null);
@@ -151,126 +184,143 @@ export function AppFrame({
     // the URL bar is shown (the /ask composer floated above it). vh and svh
     // are identical on desktop, so nothing else moves.
     <WorkspacePresentationContext value={presentation}>
-      <div
-        className={cn(
-          "min-h-svh tonal-page",
-          frameVisible && "lg:fixed lg:inset-0 lg:h-svh lg:overflow-clip",
-          immersive && "h-svh overflow-hidden",
-        )}
-      >
-        {/* Desktop sidebar */}
-        <aside
+      <WorkspaceAskSidebarContext value={askSidebar}>
+        <div
           className={cn(
-            "fixed bottom-[var(--sidebar-inset)] left-[var(--sidebar-inset)] top-[var(--sidebar-inset)] z-30 hidden shrink-0 transition-[width] duration-200 motion-reduce:transition-none",
-            !focused && "lg:block",
-            expanded ? "w-[var(--sidebar-width-expanded)]" : "w-[var(--sidebar-width-collapsed)]",
+            "min-h-svh tonal-page",
+            frameVisible && "lg:fixed lg:inset-0 lg:h-svh lg:overflow-clip",
+            immersive && "h-svh overflow-hidden",
           )}
         >
-          <WorkspaceSidebarBody
-            journalNavigation={view === "journal" ? journal : null}
-            storageSlots={mobileOpen ? undefined : { links: setLinks }}
-            view={view}
-            userName={userName}
-            userEmail={userEmail}
-            userImage={userImage}
-            expanded={expanded}
-            summary={summary}
-            onAddMock={onAddMock}
-            onGoTo={go}
-            onShowHelp={onShowHelp}
-            onToggleSidebar={toggleExpanded}
-          />
-        </aside>
-
-        {/* Narrow layouts share the same floating panel inside a left sheet. */}
-        <Sheet
-          open={mobileOpen && !focused}
-          onOpenChange={setMobileOpen}
-          side="left"
-          title="Navigation"
-          width="16rem"
-          edgeInset={12}
-          headerless
-          className="rounded-none bg-transparent text-sidebar-foreground shadow-none"
-          contentClassName="min-h-0 flex-1 overflow-hidden overscroll-contain p-0 text-sm text-foreground"
-        >
-          <div className="h-full">
+          {/* Desktop sidebar */}
+          <aside
+            className={cn(
+              "fixed bottom-[var(--sidebar-inset)] left-[var(--sidebar-inset)] top-[var(--sidebar-inset)] z-30 hidden shrink-0 transition-[width] duration-300 ease-out motion-reduce:transition-none",
+              !focused && "lg:block",
+              sidebarExpanded
+                ? "w-[var(--sidebar-width-expanded)]"
+                : "w-[var(--sidebar-width-collapsed)]",
+            )}
+          >
             <WorkspaceSidebarBody
               journalNavigation={view === "journal" ? journal : null}
-              storageSlots={mobileOpen ? { links: setLinks } : undefined}
+              storageSlots={mobileOpen ? undefined : { links: setLinks }}
               view={view}
               userName={userName}
               userEmail={userEmail}
               userImage={userImage}
-              expanded
+              expanded={sidebarExpanded}
               summary={summary}
-              onAddMock={() => {
-                setMobileOpen(false);
-                onAddMock();
-              }}
+              onAddMock={onAddMock}
+              onOpenNotifications={() => setNotificationsOpen(true)}
               onGoTo={go}
               onShowHelp={onShowHelp}
-              onNavigate={() => setMobileOpen(false)}
-              variant="mobile"
+              onToggleSidebar={view === "ask" || view === "settings" ? undefined : toggleExpanded}
             />
-          </div>
-        </Sheet>
+          </aside>
 
-        <div
-          className={cn(
-            "flex min-h-svh flex-col transition-[padding] duration-200 motion-reduce:transition-none",
-            frameVisible
-              ? cn("lg:h-full lg:min-h-0 lg:p-3", sidebarOffset)
-              : focused
-                ? "h-svh min-h-0"
-                : cn("h-svh min-h-0", sidebarOffset),
-            immersive && "min-h-0",
-          )}
-        >
+          {/* Narrow layouts share the same floating panel inside a left sheet. */}
+          <Sheet
+            open={mobileOpen && !focused}
+            onOpenChange={setMobileOpen}
+            side="left"
+            title="Navigation"
+            width="16rem"
+            edgeInset={12}
+            headerless
+            className="rounded-none bg-transparent text-sidebar-foreground shadow-none"
+            contentClassName="min-h-0 flex-1 overflow-hidden overscroll-contain p-0 text-sm text-foreground"
+          >
+            <div className="h-full">
+              <WorkspaceSidebarBody
+                journalNavigation={view === "journal" ? journal : null}
+                storageSlots={mobileOpen ? { links: setLinks } : undefined}
+                view={view}
+                userName={userName}
+                userEmail={userEmail}
+                userImage={userImage}
+                expanded
+                summary={summary}
+                onAddMock={() => {
+                  setMobileOpen(false);
+                  onAddMock();
+                }}
+                onOpenNotifications={() => setNotificationsOpen(true)}
+                onGoTo={go}
+                onShowHelp={onShowHelp}
+                onNavigate={() => setMobileOpen(false)}
+                variant="mobile"
+              />
+            </div>
+          </Sheet>
+
           <div
             className={cn(
+              "flex min-h-svh flex-col transition-[padding] duration-300 ease-out motion-reduce:transition-none",
               frameVisible
-                ? "contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col lg:overflow-clip lg:rounded-[var(--radius-panel)] lg:border lg:border-border lg:bg-card"
-                : "contents",
+                ? cn("lg:h-full lg:min-h-0 lg:p-3", sidebarOffset)
+                : focused
+                  ? "h-svh min-h-0"
+                  : cn("h-svh min-h-0", sidebarOffset),
+              immersive && "min-h-0",
             )}
           >
-            {/*
+            <div
+              className={cn(
+                frameVisible
+                  ? "contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col lg:overflow-clip lg:rounded-[var(--radius-panel)] lg:border lg:border-border lg:bg-card"
+                  : "contents",
+              )}
+            >
+              {/*
               Skip-to-content: first focusable element of the workspace. The
               link is visually hidden until focused (`.workspace-skip` in
               globals.css) and jumps keyboard users past the sidebar and
               header to the scrolling main landmark, which is focusable
               (tabIndex -1) so the skip target receives focus.
             */}
-            <a className="workspace-skip" href="#main-content">
-              Skip to content
-            </a>
-            <AppHeader
-              className={focused ? "hidden" : undefined}
-              framed={frameVisible}
-              crumbs={crumbs}
-              onOpenSearch={onOpenSearch}
-              onOpenMobileNav={() => setMobileOpen(true)}
-              searchSlot={searchSlot}
-            />
-            <main
-              ref={workspaceScroll}
-              id="main-content"
-              tabIndex={-1}
-              data-workspace-scroll={frameVisible ? "responsive" : undefined}
-              className={cn(
-                "w-full flex-1 focus:outline-none",
-                immersive
-                  ? "flex min-h-0 min-w-0 flex-col overflow-hidden"
-                  : "mx-auto max-w-[1560px] px-3 py-4 sm:px-5 md:py-5 lg:min-h-0 lg:overflow-x-clip lg:overflow-y-auto lg:overscroll-y-contain",
-              )}
-            >
-              <StorageSlots value={{ links, close: () => setMobileOpen(false) }}>
-                <JournalNavigationContext value={setJournal}>{children}</JournalNavigationContext>
-              </StorageSlots>
-            </main>
+              <a className="workspace-skip" href="#main-content">
+                Skip to content
+              </a>
+              <AppHeader
+                className={focused ? "hidden" : undefined}
+                framed={frameVisible}
+                crumbs={crumbs}
+                onOpenSearch={onOpenSearch}
+                onOpenMobileNav={() => setMobileOpen(true)}
+                searchSlot={searchSlot}
+                notificationItems={inboxItems}
+                attentionItems={notifications.data?.attention ?? []}
+                notificationsOpen={notificationsOpen}
+                onNotificationsOpenChange={setNotificationsOpen}
+                onReadNotifications={async (ids, read) => {
+                  if (!read) return;
+                  for (const id of ids) await updateNotification({ action: "mark-read", id });
+                }}
+                onArchiveNotifications={async (ids) => {
+                  for (const id of ids) await updateNotification({ action: "dismiss", id });
+                }}
+              />
+              <main
+                ref={workspaceScroll}
+                id="main-content"
+                tabIndex={-1}
+                data-workspace-scroll={frameVisible ? "responsive" : undefined}
+                className={cn(
+                  "w-full flex-1 focus:outline-none",
+                  immersive
+                    ? "flex min-h-0 min-w-0 flex-col overflow-hidden"
+                    : "mx-auto max-w-[1560px] px-3 py-4 sm:px-5 md:py-5 lg:min-h-0 lg:overflow-x-clip lg:overflow-y-auto lg:overscroll-y-contain",
+                )}
+              >
+                <StorageSlots value={{ links, close: () => setMobileOpen(false) }}>
+                  <JournalNavigationContext value={setJournal}>{children}</JournalNavigationContext>
+                </StorageSlots>
+              </main>
+            </div>
           </div>
         </div>
-      </div>
+      </WorkspaceAskSidebarContext>
     </WorkspacePresentationContext>
   );
 }
@@ -281,6 +331,17 @@ export function AppFrame({
  * and desktop space sits above the scrolling `<main>`, so the band stays put
  * without becoming a second surface.
  */
+function toInboxItem(item: NotificationActivityItem): InboxItem {
+  return {
+    id: item.id,
+    title: item.title,
+    body: [item.detail, item.contextLabel].filter(Boolean).join(" · ") || undefined,
+    at: item.occurredAt,
+    read: item.read,
+    href: item.href,
+  };
+}
+
 export function AppHeader({
   className,
   framed = true,
@@ -288,6 +349,12 @@ export function AppHeader({
   onOpenSearch,
   onOpenMobileNav,
   searchSlot,
+  notificationItems,
+  attentionItems,
+  notificationsOpen,
+  onNotificationsOpenChange,
+  onReadNotifications,
+  onArchiveNotifications,
 }: {
   className?: string;
   framed?: boolean;
@@ -296,6 +363,12 @@ export function AppHeader({
   onOpenSearch: () => void;
   onOpenMobileNav: () => void;
   searchSlot?: ReactNode;
+  notificationItems: InboxItem[];
+  attentionItems: NotificationAttentionItem[];
+  notificationsOpen: boolean;
+  onNotificationsOpenChange: (open: boolean) => void;
+  onReadNotifications: (ids: string[], read: boolean) => Promise<void>;
+  onArchiveNotifications: (ids: string[]) => Promise<void>;
 }) {
   return (
     <header
@@ -347,6 +420,23 @@ export function AppHeader({
           </Button>
         )}
 
+        <NotificationInbox
+          value={notificationItems}
+          open={notificationsOpen}
+          onOpenChange={onNotificationsOpenChange}
+          onRead={onReadNotifications}
+          onArchive={onArchiveNotifications}
+          allowMarkUnread={false}
+          label="Workspace notifications"
+          aria-label="Workspace notification inbox"
+          beforeList={
+            <WorkspaceNotificationAttention
+              items={attentionItems}
+              onOpen={() => onNotificationsOpenChange(false)}
+            />
+          }
+          className="shrink-0"
+        />
         <ThemeToggleBridge />
       </div>
     </header>

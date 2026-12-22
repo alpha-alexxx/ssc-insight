@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { ROUTE_FORWARD } from "@/components/ui/page-transition";
+import { ROUTE_BACK, ROUTE_FORWARD } from "@/components/ui/page-transition";
 import { usePathname } from "next/navigation";
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { useContext, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -43,8 +43,10 @@ import { cn } from "@/components/ui/class-names";
 import type { SidebarSummary } from "@/features/workspace/sidebar-summary-types";
 import { JournalNavigationRow } from "@/features/workspace/client/journal-navigation";
 import { SIDEBAR_NAVIGATION } from "@/features/workspace/client/sidebar-navigation-layout";
-import type { JournalNavigation } from "@/features/workspace/client/workspace-presentation";
-import { WorkspaceNotificationCenter } from "@/features/workspace/client/workspace-notification-center";
+import {
+  WorkspaceAskSidebarContext,
+  type JournalNavigation,
+} from "@/features/workspace/client/workspace-presentation";
 
 /**
  * Workspace sidebar — the panel itself.
@@ -912,6 +914,7 @@ export interface WorkspaceSidebarProps {
   onAddMock: () => void;
   onGoTo: (next: "settings") => void;
   onShowHelp?: () => void;
+  onOpenNotifications?: () => void;
   onNavigate?: () => void;
   /** Desktop only: fold or expand the sidebar rail. */
   onToggleSidebar?: () => void;
@@ -939,6 +942,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
     onAddMock,
     onGoTo,
     onShowHelp,
+    onOpenNotifications = () => undefined,
     onNavigate = () => undefined,
     variant = "desktop",
   } = props;
@@ -946,7 +950,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
   usePathname();
   const inJournal = view === "journal";
   const [disclosure, setDisclosure] = useState({ inJournal, open: inJournal });
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const askSidebar = useContext(WorkspaceAskSidebarContext);
   const profileButtonRef = useRef<HTMLButtonElement>(null);
   const notifications = useQuery(notificationQueryOptions);
 
@@ -956,15 +960,6 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
     inJournal && journalOpen
       ? "journal-" + (props.journalNavigation?.selection.view ?? "overview")
       : view;
-
-  const closeNotifications = () => {
-    setNotificationsOpen(false);
-    requestAnimationFrame(() => profileButtonRef.current?.focus());
-  };
-
-  if (variant === "mobile" && notificationsOpen) {
-    return <WorkspaceNotificationCenter variant="mobile" onClose={closeNotifications} />;
-  }
 
   return (
     <>
@@ -981,6 +976,18 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
         >
           {expanded ? (
             <>
+              {(view === "ask" || view === "settings") && (
+                <Link
+                  href="/dashboard"
+                  transitionTypes={[ROUTE_BACK]}
+                  aria-label="Back to main menu"
+                  title="Back to main menu"
+                  onClick={onNavigate}
+                  className="focus-ring grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-primary/[0.08] hover:text-foreground motion-reduce:transition-none"
+                >
+                  <PlainIcon name="arrowLeft" size={14} tone="current" />
+                </Link>
+              )}
               <Link
                 href="/dashboard"
                 aria-label="SSC Insight dashboard"
@@ -1024,79 +1031,93 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
         </div>
 
         <ScrollArea className="min-h-0 flex-1">
-          <nav aria-label="Workspace" className="py-1.5">
-            <div className={cn("px-1.5", variant === "mobile" ? "pb-grouped" : "pb-related")}>
-              <PrimaryDestinationRow
-                view={view}
-                expanded={expanded}
-                variant={variant}
-                onNavigate={onNavigate}
-              />
-            </div>
-
-            <LiquidNav
-              active={activeRow}
-              color="color-mix(in oklch, var(--primary) 13%, var(--sidebar))"
-              className="px-1.5"
-              contentClassName={expanded ? "space-y-3" : "space-y-1.5"}
+          {(view === "ask" || view === "settings") && expanded && askSidebar.content ? (
+            <section
+              aria-label={view === "ask" ? "Chat history" : "Settings navigation"}
+              className="flex min-h-full flex-col px-2 py-3"
             >
-              <ul className="space-y-0.5">
-                <li className="pt-0.5">
-                  <AddMockRow
-                    active={view === "add"}
-                    expanded={expanded}
-                    variant={variant}
-                    onAddMock={onAddMock}
-                  />
-                </li>
-              </ul>
+              {view === "ask" && (
+                <h2 className="mb-2 px-1 text-xs font-medium text-muted-foreground">Your chats</h2>
+              )}
+              {askSidebar.content}
+            </section>
+          ) : (
+            <nav aria-label={view === "settings" ? "Settings" : "Workspace"} className="py-1.5">
+              <div className={cn("px-1.5", variant === "mobile" ? "pb-grouped" : "pb-related")}>
+                <PrimaryDestinationRow
+                  view={view}
+                  expanded={expanded}
+                  variant={variant}
+                  onNavigate={onNavigate}
+                />
+              </div>
 
-              <div className="mx-1.5 h-px bg-primary/10" aria-hidden="true" />
+              <LiquidNav
+                active={activeRow}
+                color="color-mix(in oklch, var(--primary) 13%, var(--sidebar))"
+                className="px-1.5"
+                contentClassName={expanded ? "space-y-3" : "space-y-1.5"}
+              >
+                <ul className="space-y-0.5">
+                  <li className="pt-0.5">
+                    <AddMockRow
+                      active={view === "add"}
+                      expanded={expanded}
+                      variant={variant}
+                      onAddMock={onAddMock}
+                    />
+                  </li>
+                </ul>
 
-              {NAV_GROUPS.map((group, groupIdx) => (
-                <div key={group.label}>
-                  {expanded ? (
-                    <p className="mb-1 px-2 text-xs font-medium text-muted-foreground/85">
-                      {group.label}
-                    </p>
-                  ) : (
-                    groupIdx > 0 && (
-                      <div className="mx-auto mb-1.5 h-px w-4 bg-primary/15" aria-hidden="true" />
-                    )
-                  )}
-                  <ul className={cn(variant === "mobile" ? "flex flex-col gap-3" : "space-y-0.5")}>
-                    {group.items.map((item) => (
-                      <li key={item.view}>
-                        {item.view === "journal" && props.journalNavigation !== undefined ? (
-                          <JournalNavigationRow
-                            navigation={props.journalNavigation}
-                            active={inJournal}
-                            expanded={expanded}
-                            open={journalOpen}
-                            toggle={() => setDisclosure({ inJournal, open: !disclosure.open })}
-                            mobile={variant === "mobile"}
-                            onNavigate={onNavigate}
-                          />
-                        ) : (
-                          <NavItem
-                            item={{ ...item, href: resolveHref(item.href) }}
-                            active={view === item.view}
-                            expanded={expanded}
-                            variant={variant}
-                            summary={summary}
-                            onNavigate={onNavigate}
-                          />
-                        )}
-                        {view === "storage" && item.view === "storage" && expanded && (
-                          <div ref={props.storageSlots?.links} />
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </LiquidNav>
-          </nav>
+                <div className="mx-1.5 h-px bg-primary/10" aria-hidden="true" />
+
+                {NAV_GROUPS.map((group, groupIdx) => (
+                  <div key={group.label}>
+                    {expanded ? (
+                      <p className="mb-1 px-2 text-xs font-medium text-muted-foreground/85">
+                        {group.label}
+                      </p>
+                    ) : (
+                      groupIdx > 0 && (
+                        <div className="mx-auto mb-1.5 h-px w-4 bg-primary/15" aria-hidden="true" />
+                      )
+                    )}
+                    <ul
+                      className={cn(variant === "mobile" ? "flex flex-col gap-3" : "space-y-0.5")}
+                    >
+                      {group.items.map((item) => (
+                        <li key={item.view}>
+                          {item.view === "journal" && props.journalNavigation !== undefined ? (
+                            <JournalNavigationRow
+                              navigation={props.journalNavigation}
+                              active={inJournal}
+                              expanded={expanded}
+                              open={journalOpen}
+                              toggle={() => setDisclosure({ inJournal, open: !disclosure.open })}
+                              mobile={variant === "mobile"}
+                              onNavigate={onNavigate}
+                            />
+                          ) : (
+                            <NavItem
+                              item={{ ...item, href: resolveHref(item.href) }}
+                              active={view === item.view}
+                              expanded={expanded}
+                              variant={variant}
+                              summary={summary}
+                              onNavigate={onNavigate}
+                            />
+                          )}
+                          {view === "storage" && item.view === "storage" && expanded && (
+                            <div ref={props.storageSlots?.links} />
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </LiquidNav>
+            </nav>
+          )}
           <ScrollBar />
         </ScrollArea>
 
@@ -1109,26 +1130,13 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
             variant={variant}
             summary={summary}
             unreadActivityCount={notifications.data?.unreadActivityCount ?? 0}
-            onOpenNotifications={() => setNotificationsOpen(true)}
+            onOpenNotifications={onOpenNotifications}
             onGoTo={onGoTo}
             onShowHelp={onShowHelp}
             triggerRef={profileButtonRef}
           />
         </footer>
       </div>
-
-      {variant === "desktop" && notificationsOpen && (
-        <div
-          className={cn(
-            "fixed top-[var(--sidebar-inset)] z-[var(--z-overlay)] max-sm:hidden",
-            expanded
-              ? "left-[calc(var(--sidebar-width-expanded)+var(--sidebar-inset)+var(--sidebar-gap))]"
-              : "left-[calc(var(--sidebar-width-collapsed)+var(--sidebar-inset)+var(--sidebar-gap))]",
-          )}
-        >
-          <WorkspaceNotificationCenter variant="desktop" onClose={closeNotifications} />
-        </div>
-      )}
     </>
   );
 }

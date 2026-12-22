@@ -45,6 +45,9 @@ const sheet = code(source("src/components/ui/sheet.tsx"));
 const tabs = code(source("src/components/ui/liquid-tabs.tsx"));
 const breadcrumb = code(source("src/components/ui/breadcrumb.tsx"));
 const storageSidebar = code(source("src/app/(workspace)/storage/_storage/storage-sidebar.tsx"));
+const notificationBell = code(source("src/components/notification-bell.tsx"));
+const themeToggle = code(source("src/components/ui/theme-toggle.tsx"));
+const iconFacade = code(source("src/components/ui/icon.tsx"));
 
 /** Just `NavItem` — the footer's Settings/Trash pair is a different surface and keeps its own fill. */
 const navItem = sidebar.slice(
@@ -167,7 +170,7 @@ test("the pill keeps its label on phones and hides only the keyboard hint", () =
 test("the compact sidebar keeps touch targets usable on mobile", () => {
   assert.match(
     shell,
-    /expanded\s*\?\s*"w-\[var\(--sidebar-width-expanded\)\]"\s*:\s*"w-\[var\(--sidebar-width-collapsed\)\]"/,
+    /sidebarExpanded\s*\?\s*"w-\[var\(--sidebar-width-expanded\)\]"\s*:\s*"w-\[var\(--sidebar-width-collapsed\)\]"/,
   );
   assert.match(shell, /lg:pl-\[calc\(var\(--sidebar-width-expanded\)/);
   assert.match(shell, /width="16rem"/);
@@ -309,6 +312,25 @@ test("sidebar navigation uses shared grid tracks in expanded and collapsed state
   assert.match(journal, /SIDEBAR_NAVIGATION\.expandedNestedRow/);
   assert.match(journal, /SIDEBAR_NAVIGATION\.railCell/);
   assert.match(journal, /SIDEBAR_NAVIGATION\.expandedRow/);
+});
+
+test("workspace controls use the shared animated icons and round notification trigger", () => {
+  assert.match(notificationBell, /rounded-full border border-border/);
+  assert.match(
+    notificationBell,
+    /<Icon name="bellRing" size=\{16\} animationKey=\{ringVersion\} \/>/,
+  );
+  assert.match(notificationBell, /total > previous\.current \|\| lastRing\.current !== ringKey/);
+  assert.match(
+    themeToggle,
+    /<Icon name=\{dark \? "moon" : "sun"\} size=\{18\} animated=\{!motion\} \/>/,
+  );
+  assert.match(
+    themeToggle,
+    /<Icon name=\{o\.value === "dark" \? "moon" : "sun"\} size=\{16\} animated=\{!motion\} \/>/,
+  );
+  assert.match(iconFacade, /animationKey\?: string \| number/);
+  assert.match(iconFacade, /previousAnimationKey\.current === animationKey/);
 });
 
 test("the summary-first footer owns one trigger and one complete overview", () => {
