@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ROUTE_FORWARD } from "@/components/ui/page-transition";
+import { ROUTE_BACK, ROUTE_FORWARD } from "@/components/ui/page-transition";
 import { usePathname } from "next/navigation";
 import { useContext, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -47,7 +47,6 @@ import {
   WorkspaceAskSidebarContext,
   type JournalNavigation,
 } from "@/features/workspace/client/workspace-presentation";
-import { WorkspaceNotificationCenter } from "@/features/workspace/client/workspace-notification-center";
 
 /**
  * Workspace sidebar — the panel itself.
@@ -915,6 +914,7 @@ export interface WorkspaceSidebarProps {
   onAddMock: () => void;
   onGoTo: (next: "settings") => void;
   onShowHelp?: () => void;
+  onOpenNotifications?: () => void;
   onNavigate?: () => void;
   /** Desktop only: fold or expand the sidebar rail. */
   onToggleSidebar?: () => void;
@@ -942,6 +942,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
     onAddMock,
     onGoTo,
     onShowHelp,
+    onOpenNotifications = () => undefined,
     onNavigate = () => undefined,
     variant = "desktop",
   } = props;
@@ -949,7 +950,6 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
   usePathname();
   const inJournal = view === "journal";
   const [disclosure, setDisclosure] = useState({ inJournal, open: inJournal });
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const askSidebar = useContext(WorkspaceAskSidebarContext);
   const profileButtonRef = useRef<HTMLButtonElement>(null);
   const notifications = useQuery(notificationQueryOptions);
@@ -960,15 +960,6 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
     inJournal && journalOpen
       ? "journal-" + (props.journalNavigation?.selection.view ?? "overview")
       : view;
-
-  const closeNotifications = () => {
-    setNotificationsOpen(false);
-    requestAnimationFrame(() => profileButtonRef.current?.focus());
-  };
-
-  if (variant === "mobile" && notificationsOpen) {
-    return <WorkspaceNotificationCenter variant="mobile" onClose={closeNotifications} />;
-  }
 
   return (
     <>
@@ -985,6 +976,18 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
         >
           {expanded ? (
             <>
+              {(view === "ask" || view === "settings") && (
+                <Link
+                  href="/dashboard"
+                  transitionTypes={[ROUTE_BACK]}
+                  aria-label="Back to main menu"
+                  title="Back to main menu"
+                  onClick={onNavigate}
+                  className="focus-ring grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-primary/[0.08] hover:text-foreground motion-reduce:transition-none"
+                >
+                  <PlainIcon name="arrowLeft" size={14} tone="current" />
+                </Link>
+              )}
               <Link
                 href="/dashboard"
                 aria-label="SSC Insight dashboard"
@@ -1127,26 +1130,13 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
             variant={variant}
             summary={summary}
             unreadActivityCount={notifications.data?.unreadActivityCount ?? 0}
-            onOpenNotifications={() => setNotificationsOpen(true)}
+            onOpenNotifications={onOpenNotifications}
             onGoTo={onGoTo}
             onShowHelp={onShowHelp}
             triggerRef={profileButtonRef}
           />
         </footer>
       </div>
-
-      {variant === "desktop" && notificationsOpen && (
-        <div
-          className={cn(
-            "fixed top-[var(--sidebar-inset)] z-[var(--z-overlay)] max-sm:hidden",
-            expanded
-              ? "left-[calc(var(--sidebar-width-expanded)+var(--sidebar-inset)+var(--sidebar-gap))]"
-              : "left-[calc(var(--sidebar-width-collapsed)+var(--sidebar-inset)+var(--sidebar-gap))]",
-          )}
-        >
-          <WorkspaceNotificationCenter variant="desktop" onClose={closeNotifications} />
-        </div>
-      )}
     </>
   );
 }

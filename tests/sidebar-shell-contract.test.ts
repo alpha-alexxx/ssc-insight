@@ -264,7 +264,7 @@ test("sidebar navigation uses shared grid tracks in expanded and collapsed state
 
   assert.match(rowLayout, /desktopRowHeight: "h-8"/);
   assert.match(rowLayout, /mobileRowHeight: "h-8"/);
-  assert.match(rowLayout, /collapsedControl: "grid size-8 place-items-center p-0"/);
+  assert.match(rowLayout, /collapsedControl: "flex size-8 items-center justify-center p-0"/);
   assert.match(rowLayout, /before:h-11/, "mobile activation reaches 44px");
   assert.match(rowLayout, /railSlot: "grid w-full place-items-center"/);
   assert.match(rowLayout, /railCell: "grid size-8 place-items-center"/);

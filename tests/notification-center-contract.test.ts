@@ -9,6 +9,8 @@ function read(path: string) {
 const service = read("src/features/workspace/notifications.ts");
 const route = read("src/app/api/notifications/route.ts");
 const panel = read("src/features/workspace/client/workspace-notification-center.tsx");
+const appShell = read("src/features/workspace/client/app-shell.tsx");
+const inbox = read("src/components/notification-inbox.tsx");
 const schema = read("prisma/schema.prisma");
 
 test("the notification center has no browser-created activity endpoint", () => {
@@ -34,10 +36,12 @@ test("attention stays current and activity is bounded to 90 days", () => {
   assert.doesNotMatch(service, /workspaceNotification\.create/);
 });
 
-test("the panel separates live attention from retained activity", () => {
+test("the shared inbox keeps live attention beside retained activity", () => {
   assert.match(panel, /Study attention/);
-  assert.match(panel, /Recent activity/);
-  assert.match(panel, /Mark all read/);
-  assert.match(panel, /action: "dismiss"/);
-  assert.match(panel, /action: "mark-read"/);
+  assert.match(appShell, /<NotificationInbox/);
+  assert.match(appShell, /beforeList=\{/);
+  assert.match(appShell, /onRead=\{onReadNotifications\}/);
+  assert.match(appShell, /onArchive=\{onArchiveNotifications\}/);
+  assert.match(inbox, /label=\{tab === "unread" \? "Unread notifications" : "All notifications"\}/);
+  assert.match(inbox, /Mark all read/);
 });

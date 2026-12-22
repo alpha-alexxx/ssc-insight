@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { guardedPush } from "@/platform/navigation-guard";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -16,6 +16,18 @@ import { Breadcrumb, type Crumb } from "@/components/ui/breadcrumb";
 import { VIEW_HREF, VIEW_META, type AppView } from "@/features/workspace-shell/navigation";
 import { cn } from "@/components/ui/class-names";
 import { workspaceSummaryQueryOptions } from "@/features/workspace/summary-queries";
+import {
+  mutateNotification,
+  notificationKeys,
+  notificationQueryOptions,
+} from "@/features/workspace/notification-queries";
+import type {
+  NotificationActivityItem,
+  NotificationAttentionItem,
+  NotificationMutation,
+} from "@/features/workspace/notifications-types";
+import { NotificationInbox, type InboxItem } from "@/components/notification-inbox";
+import { WorkspaceNotificationAttention } from "@/features/workspace/client/workspace-notification-center";
 import {
   JournalNavigationContext,
   type JournalNavigation,
@@ -96,6 +108,20 @@ export function AppFrame({
   const [journal, setJournal] = useState<JournalNavigation | null>(null);
   const [focusOwner, setFocusOwner] = useState<AppView | null>(null);
   const [askSidebarContent, setAskSidebarContent] = useState<ReactNode>(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const notifications = useQuery(notificationQueryOptions);
+  const inboxItems = useMemo(
+    () => (notifications.data?.activity ?? []).map(toInboxItem),
+    [notifications.data?.activity],
+  );
+  const updateNotification = useCallback(
+    async (input: NotificationMutation) => {
+      const next = await mutateNotification(input);
+      queryClient.setQueryData(notificationKeys.all, next);
+    },
+    [queryClient],
+  );
   const sidebarExpanded = view === "ask" || view === "settings" || expanded;
   const askSidebar = useMemo(
     () => ({ content: askSidebarContent, setContent: setAskSidebarContent }),
@@ -169,7 +195,7 @@ export function AppFrame({
           {/* Desktop sidebar */}
           <aside
             className={cn(
-              "fixed bottom-[var(--sidebar-inset)] left-[var(--sidebar-inset)] top-[var(--sidebar-inset)] z-30 hidden shrink-0 transition-[width] duration-200 motion-reduce:transition-none",
+              "fixed bottom-[var(--sidebar-inset)] left-[var(--sidebar-inset)] top-[var(--sidebar-inset)] z-30 hidden shrink-0 transition-[width] duration-300 ease-out motion-reduce:transition-none",
               !focused && "lg:block",
               sidebarExpanded
                 ? "w-[var(--sidebar-width-expanded)]"
@@ -186,6 +212,7 @@ export function AppFrame({
               expanded={sidebarExpanded}
               summary={summary}
               onAddMock={onAddMock}
+              onOpenNotifications={() => setNotificationsOpen(true)}
               onGoTo={go}
               onShowHelp={onShowHelp}
               onToggleSidebar={view === "ask" || view === "settings" ? undefined : toggleExpanded}
@@ -218,6 +245,7 @@ export function AppFrame({
                   setMobileOpen(false);
                   onAddMock();
                 }}
+                onOpenNotifications={() => setNotificationsOpen(true)}
                 onGoTo={go}
                 onShowHelp={onShowHelp}
                 onNavigate={() => setMobileOpen(false)}
@@ -228,7 +256,7 @@ export function AppFrame({
 
           <div
             className={cn(
-              "flex min-h-svh flex-col transition-[padding] duration-200 motion-reduce:transition-none",
+              "flex min-h-svh flex-col transition-[padding] duration-300 ease-out motion-reduce:transition-none",
               frameVisible
                 ? cn("lg:h-full lg:min-h-0 lg:p-3", sidebarOffset)
                 : focused
@@ -261,6 +289,17 @@ export function AppFrame({
                 onOpenSearch={onOpenSearch}
                 onOpenMobileNav={() => setMobileOpen(true)}
                 searchSlot={searchSlot}
+                notificationItems={inboxItems}
+                attentionItems={notifications.data?.attention ?? []}
+                notificationsOpen={notificationsOpen}
+                onNotificationsOpenChange={setNotificationsOpen}
+                onReadNotifications={async (ids, read) => {
+                  if (!read) return;
+                  for (const id of ids) await updateNotification({ action: "mark-read", id });
+                }}
+                onArchiveNotifications={async (ids) => {
+                  for (const id of ids) await updateNotification({ action: "dismiss", id });
+                }}
               />
               <main
                 ref={workspaceScroll}
@@ -292,6 +331,17 @@ export function AppFrame({
  * and desktop space sits above the scrolling `<main>`, so the band stays put
  * without becoming a second surface.
  */
+function toInboxItem(item: NotificationActivityItem): InboxItem {
+  return {
+    id: item.id,
+    title: item.title,
+    body: [item.detail, item.contextLabel].filter(Boolean).join(" · ") || undefined,
+    at: item.occurredAt,
+    read: item.read,
+    href: item.href,
+  };
+}
+
 export function AppHeader({
   className,
   framed = true,
@@ -299,6 +349,12 @@ export function AppHeader({
   onOpenSearch,
   onOpenMobileNav,
   searchSlot,
+  notificationItems,
+  attentionItems,
+  notificationsOpen,
+  onNotificationsOpenChange,
+  onReadNotifications,
+  onArchiveNotifications,
 }: {
   className?: string;
   framed?: boolean;
@@ -307,6 +363,12 @@ export function AppHeader({
   onOpenSearch: () => void;
   onOpenMobileNav: () => void;
   searchSlot?: ReactNode;
+  notificationItems: InboxItem[];
+  attentionItems: NotificationAttentionItem[];
+  notificationsOpen: boolean;
+  onNotificationsOpenChange: (open: boolean) => void;
+  onReadNotifications: (ids: string[], read: boolean) => Promise<void>;
+  onArchiveNotifications: (ids: string[]) => Promise<void>;
 }) {
   return (
     <header
@@ -358,6 +420,23 @@ export function AppHeader({
           </Button>
         )}
 
+        <NotificationInbox
+          value={notificationItems}
+          open={notificationsOpen}
+          onOpenChange={onNotificationsOpenChange}
+          onRead={onReadNotifications}
+          onArchive={onArchiveNotifications}
+          allowMarkUnread={false}
+          label="Workspace notifications"
+          aria-label="Workspace notification inbox"
+          beforeList={
+            <WorkspaceNotificationAttention
+              items={attentionItems}
+              onOpen={() => onNotificationsOpenChange(false)}
+            />
+          }
+          className="shrink-0"
+        />
         <ThemeToggleBridge />
       </div>
     </header>
