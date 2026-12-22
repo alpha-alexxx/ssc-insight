@@ -77,23 +77,12 @@ test("the header's actions clear the touch minimum on phones", () => {
     /aria-label="New chat"/,
     "the + button is a real icon button with its own label",
   );
-  assert.match(
-    view,
-    /aria-label="Open conversation history"/,
-    "history is the other header action when the rail is unavailable",
-  );
-  // One shared PageHeader, and both icon actions are 44px on a phone and
-  // shrink from sm — never a wide text-width "+" lozenge. (The icon glyph has
-  // its own `size-*` class, so match the button's coarse-pointer rule.)
+  // The shared PageHeader keeps the new-chat action touch-sized without a
+  // second history control; conversation history lives in the workspace sidebar.
   assert.match(
     view,
     /aria-label="New chat"[\s\S]{0,400}?\[@media\(pointer:coarse\)\]:size-11 sm:size-8/,
     "the new-chat target is 44px on phones and 32px from sm",
-  );
-  assert.match(
-    view,
-    /aria-label="Open conversation history"[\s\S]{0,400}?\[@media\(pointer:coarse\)\]:size-11 sm:size-8/,
-    "the history target is 44px on phones and 32px at wider sizes",
   );
   assert.ok(!/className="inline-flex md:hidden"/.test(view), "the old md-gated pill pair is gone");
   assert.match(
@@ -194,7 +183,7 @@ test("a tool's output rides the transcript, not a second scroller", () => {
 
 test("the composer dock sits at the screen edge with safe-area padding", () => {
   assert.match(view, /data-composer-dock/);
-  assert.match(view, /pb-\[calc\(16px\+env\(safe-area-inset-bottom,0px\)\)\]/);
+  assert.match(view, /pb-\[calc\(8px\+env\(safe-area-inset-bottom,0px\)\)\]/);
   assert.match(
     view,
     /h-\[calc\(100svh-var\(--app-header-h\)\)\]/,
@@ -213,14 +202,11 @@ test("the ask composer expands in place and retains one field", () => {
   assert.match(composer, /const observer = new ResizeObserver/);
 });
 
-test("conversation history uses a remembered desktop rail and a narrow left sheet", () => {
-  assert.match(view, /\[historySheet, setHistorySheet\] = React\.useState\(false\)/);
-  assert.match(view, /ASK_RAIL_STORAGE_KEY/);
-  assert.match(view, /ASK_RAIL_MIN_WIDTH = 960/);
-  assert.match(view, /const railOpen = mounted && wideCanvas && !railCollapsed/);
-  assert.match(view, /<aside\b[\s\S]{0,180}?data-history-rail/);
-  assert.match(view, /side="left"/);
-  assert.match(view, /presentation=\{railOpen \? "rail" : "sheet"\}/);
+test("conversation history uses the shared workspace sidebar", () => {
+  assert.match(view, /setAskSidebarContent\(historyPanel\)/);
+  assert.match(view, /searchable/);
+  assert.match(view, /presentation="rail"/);
+  assert.doesNotMatch(view, /ASK_RAIL_STORAGE_KEY|historySheet|data-history-rail/);
 });
 
 test("the shared textarea measurement layer cannot extend dialog scrolling", () => {

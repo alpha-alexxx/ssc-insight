@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/components/ui/class-names";
 import { Icon } from "@/components/ui/icon";
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { LiquidTabs } from "@/components/ui/liquid-tabs";
 import { SettingsGuardProvider, useSettingsGuard } from "@/features/settings/client/settings-guard";
+import { WorkspaceAskSidebarContext } from "@/features/workspace/client/workspace-presentation";
 import { pageEnter, saveBarSpring, tabSwap } from "./_lib/motion-presets";
 import {
   SECTION_GROUPS,
@@ -136,6 +137,26 @@ function SettingsBody({
   busy: boolean;
 }) {
   const reduce = useReducedMotion();
+  const guard = useSettingsGuard();
+  const setSidebarContent = useContext(WorkspaceAskSidebarContext).setContent;
+  const sidebarNavigation = useMemo(
+    () => (
+      <SettingsNav
+        section={section}
+        userName={userName}
+        userEmail={userEmail}
+        requestSection={guard.requestSection}
+        isDirty={Boolean(guard.activeDraft?.isDirty)}
+        sidebar
+      />
+    ),
+    [guard.activeDraft?.isDirty, guard.requestSection, section, userEmail, userName],
+  );
+
+  useEffect(() => {
+    setSidebarContent(sidebarNavigation);
+    return () => setSidebarContent(null);
+  }, [setSidebarContent, sidebarNavigation]);
 
   const activeMeta = useMemo(
     () => SETTINGS_SECTIONS.find((s) => s.id === section) ?? SETTINGS_SECTIONS[0],
@@ -145,15 +166,8 @@ function SettingsBody({
   return (
     <motion.div
       {...(reduce ? {} : pageEnter)}
-      className={cn(
-        "grid w-full min-w-0 max-w-full grid-cols-[minmax(0,1fr)] items-start gap-4",
-        "lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-5",
-        "xl:grid-cols-[220px_minmax(0,1fr)] xl:gap-6",
-      )}
+      className={cn("grid w-full min-w-0 max-w-full grid-cols-[minmax(0,1fr)] items-start")}
     >
-      {/* ── Sidebar / Mobile ScrollArea tabs ── */}
-      <SettingsNav section={section} userName={userName} userEmail={userEmail} />
-
       {/* ── Content column ── */}
       <div className={cn("min-w-0 max-w-full space-y-4")}>
         {/* Where-you-are is the app header's universal trail; the save bar
@@ -208,14 +222,18 @@ function SettingsNav({
   section,
   userName,
   userEmail,
+  requestSection,
+  isDirty,
+  sidebar = false,
 }: {
   section: SettingsSection;
   userName: string;
   userEmail: string;
+  requestSection: (next: string) => void;
+  isDirty: boolean;
+  sidebar?: boolean;
 }) {
-  const guard = useSettingsGuard();
   const reduce = useReducedMotion();
-  const isDirty = Boolean(guard.activeDraft?.isDirty);
 
   const sectionMap = useMemo(() => new Map(SETTINGS_SECTIONS.map((item) => [item.id, item])), []);
 
@@ -227,14 +245,15 @@ function SettingsNav({
       <div
         className={cn(
           "w-full min-w-0 max-w-full",
-          "border-b border-border/80 bg-background/95 pb-2 backdrop-blur-md lg:hidden",
+          sidebar && "hidden",
+          !sidebar && "border-b border-border/80 bg-background/95 pb-2 backdrop-blur-md lg:hidden",
         )}
       >
         <LiquidTabs
           label="Settings sections"
           size="sm"
           value={section}
-          onValueChange={(next) => guard.requestSection(next)}
+          onValueChange={(next) => requestSection(next)}
           tabs={SETTINGS_SECTIONS.map((item) => ({
             value: item.id,
             label: item.label,
@@ -245,7 +264,7 @@ function SettingsNav({
       </div>
 
       {/* ── Desktop: grouped sticky rail ── */}
-      <aside className={cn("hidden h-fit lg:sticky lg:top-20 lg:block")}>
+      <aside className={sidebar ? "block h-fit" : "hidden h-fit lg:sticky lg:top-20 lg:block"}>
         <div
           className={cn(
             "rounded-2xl border border-border/70 bg-card/60 p-2 shadow-xs backdrop-blur-sm",
@@ -298,7 +317,7 @@ function SettingsNav({
                         <button
                           type="button"
                           aria-current={active ? "page" : undefined}
-                          onClick={() => guard.requestSection(item.id)}
+                          onClick={() => requestSection(item.id)}
                           className={cn(
                             "group relative flex w-full items-start gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors",
                             active

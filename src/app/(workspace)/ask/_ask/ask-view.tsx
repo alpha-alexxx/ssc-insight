@@ -30,6 +30,7 @@ import {
   mockReviewSetupFromDraft,
 } from "@/features/ai/client/mock-review-setup";
 import { useAiWorkspace } from "@/features/ai/client/use-ai-workspace";
+import { WorkspaceAskSidebarContext } from "@/features/workspace/client/workspace-presentation";
 import { usePlanData } from "@/features/study-plan/client/use-plan-data";
 import { prepareImages, MAX_ATTACHED_IMAGES } from "@/features/ai/client/image";
 import { CloudPickerSheet } from "@/features/storage/client/cloud-picker-sheet";
@@ -100,9 +101,6 @@ const NORMALIZE_THINKING_SPACE = cn(
   "[&_[data-state='closed']]:mb-0 [&_[data-state='closed']]:pb-0",
   "[&_[data-reasoning]:empty]:hidden [&_[data-thinking]:empty]:hidden",
 );
-
-const ASK_RAIL_STORAGE_KEY = "ssc.ask.historyRailCollapsed.v1";
-const ASK_RAIL_MIN_WIDTH = 960;
 
 /* ─────────────────────────────────────────────────────────
  * THE THREE MODES
@@ -191,6 +189,7 @@ export function AskView({
   storageEnabled: boolean;
 }) {
   const ai = useAiWorkspace();
+  const { setContent: setAskSidebarContent } = React.useContext(WorkspaceAskSidebarContext);
   const { upload: runUpload } = useCloudUploads();
   useUploadSurface();
   const attachmentGeneration = React.useRef(0);
@@ -202,48 +201,15 @@ export function AskView({
   }, [ai.chat.history.activeId]);
   usePlanData();
   const online = useOnline();
-  const frameRef = React.useRef<HTMLDivElement>(null);
-  const [wideCanvas, setWideCanvas] = React.useState(false);
-  const [railCollapsed, setRailCollapsed] = React.useState(false);
-
-  React.useEffect(() => {
-    try {
-      setRailCollapsed(window.localStorage.getItem(ASK_RAIL_STORAGE_KEY) === "1");
-    } catch {
-      // A blocked storage bucket only loses the preference, never the transcript.
-    }
-  }, []);
-
-  React.useLayoutEffect(() => {
-    const frame = frameRef.current;
-    if (!frame) return;
-    const measure = () => setWideCanvas(frame.clientWidth >= ASK_RAIL_MIN_WIDTH);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(frame);
-    return () => observer.disconnect();
-  }, []);
-
-  const setRailPreference = (collapsed: boolean) => {
-    setRailCollapsed(collapsed);
-    try {
-      window.localStorage.setItem(ASK_RAIL_STORAGE_KEY, collapsed ? "1" : "0");
-    } catch {
-      // The current session still follows the choice.
-    }
-  };
-
   const router = useRouter();
   const examScope = useExamScope();
   // History lives only in this device's storage, so the transcript and its
-  // title cannot exist in the server HTML. This flips true after hydration;
-  // until then the derived title, transcript and rail are not rendered.
+  // title cannot exist in the server HTML. This flips true after hydration.
   const mounted = React.useSyncExternalStore(
     () => () => {},
     () => true,
     () => false,
   );
-  const railOpen = mounted && wideCanvas && !railCollapsed;
   const [mode, setMode] = React.useState<ComposerMode>("chat");
   /** The one field every mode shares. */
   const [text, setText] = React.useState("");
@@ -257,7 +223,6 @@ export function AskView({
   const [mockRun, setMockRun] = React.useState<MockToolRun | null>(null);
   /** A tool generation or apply is in flight: Send becomes Stop. */
   const [toolBusy, setToolBusy] = React.useState(false);
-  const [historySheet, setHistorySheet] = React.useState(false);
   const [contextOpen, setContextOpen] = React.useState(false);
   const [contextSheet, setContextSheet] = React.useState(false);
   /** A chat task suggestion seeds the tool's normal editable review flow. */
@@ -488,25 +453,34 @@ export function AskView({
     ],
   );
 
-  const historyPanel = (
-    <ChatHistory
-      chats={chats}
-      activeId={ai.chat.history.activeId ?? undefined}
-      searchable
-      presentation={railOpen ? "rail" : "sheet"}
-      onSelect={(id) => {
-        ai.chat.history.select(id);
-        setHistorySheet(false);
-      }}
-      onNew={() => {
-        ai.chat.history.newChat();
-        setHistorySheet(false);
-      }}
-      onRename={ai.chat.history.rename}
-      onDelete={ai.chat.history.remove}
-      className="min-h-0 flex-1"
-    />
+  const historyPanel = React.useMemo(
+    () => (
+      <ChatHistory
+        chats={chats}
+        activeId={ai.chat.history.activeId ?? undefined}
+        searchable
+        presentation="rail"
+        onSelect={ai.chat.history.select}
+        onNew={ai.chat.history.newChat}
+        onRename={ai.chat.history.rename}
+        onDelete={ai.chat.history.remove}
+        className="min-h-0 flex-1"
+      />
+    ),
+    [
+      ai.chat.history.activeId,
+      ai.chat.history.newChat,
+      ai.chat.history.remove,
+      ai.chat.history.rename,
+      ai.chat.history.select,
+      chats,
+    ],
   );
+
+  React.useEffect(() => {
+    setAskSidebarContent(historyPanel);
+    return () => setAskSidebarContent(null);
+  }, [historyPanel, setAskSidebarContent]);
 
   const usagePanel = (
     <UsageLimits
@@ -890,48 +864,15 @@ export function AskView({
   const startNewChat = () => {
     setAppliedPlan(null);
     ai.chat.history.newChat();
-    setHistorySheet(false);
   };
 
   return (
     // Reclaim the host's vertical padding. Only the app header sits outside;
     // the rail, transcript, and composer share the remaining dynamic viewport.
     <div
-      ref={frameRef}
       data-ask-frame
       className="@container/ask -my-4 flex h-[calc(100svh-var(--app-header-h))] min-h-0 min-w-0 overflow-hidden md:-my-5"
     >
-      {railOpen ? (
-        <aside
-          data-history-rail
-          aria-label="Conversation history"
-          className="flex w-60 shrink-0 flex-col border-r border-border/70 bg-muted/45"
-        >
-          <div className="flex h-11 shrink-0 items-center justify-between px-3">
-            <span className="font-serif text-[13px] font-semibold tracking-tight text-foreground">
-              Conversations
-            </span>
-            <Tooltip content="Collapse history">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Collapse conversation history"
-                aria-expanded
-                onClick={() => setRailPreference(true)}
-                icon={<Icon name="panelLeft" size={15} className="size-[15px]" />}
-                className="size-8 [@media(pointer:coarse)]:size-11"
-              />
-            </Tooltip>
-          </div>
-          <div className="min-h-0 flex-1 px-2 pb-2">{historyPanel}</div>
-          <div className="flex shrink-0 items-center gap-1.5 border-t border-border/65 px-4 py-3 text-xs text-muted-foreground">
-            <Icon name="shield" size={12} className="size-3" />
-            Stored on this device
-          </div>
-        </aside>
-      ) : null}
-
       <div
         data-ask-main
         className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
@@ -944,50 +885,17 @@ export function AskView({
           description="Study coach"
           actions={
             <>
-              {!railOpen ? (
-                <>
-                  <Tooltip content="Start a new conversation">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label="New chat"
-                      onClick={startNewChat}
-                      icon={<Icon name="plus" size={15} className="size-[15px]" />}
-                      className="[@media(pointer:coarse)]:size-11 sm:size-8"
-                    />
-                  </Tooltip>
-
-                  {wideCanvas ? (
-                    <Tooltip content="Show conversation history">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Show conversation history"
-                        aria-expanded={false}
-                        onClick={() => setRailPreference(false)}
-                        icon={<Icon name="panelLeft" size={15} className="size-[15px]" />}
-                        className="[@media(pointer:coarse)]:size-11 sm:size-8"
-                      />
-                    </Tooltip>
-                  ) : (
-                    <Tooltip content="Conversation history">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Open conversation history"
-                        aria-haspopup="dialog"
-                        aria-expanded={historySheet}
-                        onClick={() => setHistorySheet(true)}
-                        icon={<Icon name="history" size={15} className="size-[15px]" />}
-                        className="[@media(pointer:coarse)]:size-11 sm:size-8"
-                      />
-                    </Tooltip>
-                  )}
-                </>
-              ) : null}
+              <Tooltip content="Start a new conversation">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="New chat"
+                  onClick={startNewChat}
+                  icon={<Icon name="plus" size={15} className="size-[15px]" />}
+                  className="[@media(pointer:coarse)]:size-11 sm:size-8"
+                />
+              </Tooltip>
 
               <Popover
                 trigger={desktopUsageTrigger}
@@ -1101,8 +1009,8 @@ export function AskView({
           data-conversation={hasConversation ? "active" : "empty"}
           className={
             hasConversation
-              ? "relative shrink-0 border-t border-border/60 bg-gradient-to-t from-background via-background to-background/88 px-3 pb-[calc(16px+env(safe-area-inset-bottom,0px))] pt-2.5 sm:px-6"
-              : "relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(16px+env(safe-area-inset-bottom,0px))] pt-5 sm:px-6"
+              ? "relative shrink-0 border-t border-border/60 bg-gradient-to-t from-background via-background to-background/88 px-3 pb-[calc(8px+env(safe-area-inset-bottom,0px))] pt-2.5 sm:px-6"
+              : "relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(8px+env(safe-area-inset-bottom,0px))] pt-5 sm:px-6"
           }
         >
           <div
@@ -1260,19 +1168,6 @@ export function AskView({
           </div>
         </div>
       </div>
-
-      {/* History opens from the left whenever the canvas cannot keep the rail. */}
-      <Sheet
-        open={historySheet}
-        onOpenChange={setHistorySheet}
-        side="left"
-        width={320}
-        title="Conversation history"
-        flush
-        contentClassName="flex min-h-0 flex-col overflow-hidden px-2 pb-2"
-      >
-        <div className="flex h-full min-h-0 flex-col overflow-hidden">{historyPanel}</div>
-      </Sheet>
 
       {/* Narrow composer widths share the same usage body in a bottom sheet. */}
       <Sheet

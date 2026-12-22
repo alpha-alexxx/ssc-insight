@@ -167,7 +167,7 @@ test("the pill keeps its label on phones and hides only the keyboard hint", () =
 test("the compact sidebar keeps touch targets usable on mobile", () => {
   assert.match(
     shell,
-    /expanded\s*\?\s*"w-\[var\(--sidebar-width-expanded\)\]"\s*:\s*"w-\[var\(--sidebar-width-collapsed\)\]"/,
+    /sidebarExpanded\s*\?\s*"w-\[var\(--sidebar-width-expanded\)\]"\s*:\s*"w-\[var\(--sidebar-width-collapsed\)\]"/,
   );
   assert.match(shell, /lg:pl-\[calc\(var\(--sidebar-width-expanded\)/);
   assert.match(shell, /width="16rem"/);

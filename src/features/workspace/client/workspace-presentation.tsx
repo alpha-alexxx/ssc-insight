@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import type { JournalLocation, JournalView } from "@/features/journal/location";
 
 export type JournalNavigation = {
@@ -18,6 +18,16 @@ export type WorkspacePresentation = {
   focused: boolean;
   setFocused: (focused: boolean) => void;
 };
+
+export type WorkspaceAskSidebar = {
+  content: ReactNode;
+  setContent: (content: ReactNode | null) => void;
+};
+
+export const WorkspaceAskSidebarContext = createContext<WorkspaceAskSidebar>({
+  content: null,
+  setContent: () => undefined,
+});
 
 export const WorkspacePresentationContext = createContext<WorkspacePresentation>({
   immersive: false,
