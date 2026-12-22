@@ -1,9 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { BellRingIcon, type BellRingIconHandle } from "@animateicons/react/huge";
+import { Icon } from "./ui/icon";
 import { NumberRoll } from "./number-roll";
-import { useInteractionReducedMotion } from "./ui-interaction-motion";
 
 export interface NotificationBellProps extends Omit<
   React.ButtonHTMLAttributes<HTMLButtonElement>,
@@ -36,24 +35,19 @@ export function NotificationBell({
   onPointerEnter,
   ...props
 }: NotificationBellProps) {
-  const iconRef = React.useRef<BellRingIconHandle>(null);
-  const reduced = useInteractionReducedMotion();
   const total = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
   const [shown, setShown] = React.useState(total);
+  const [ringVersion, setRingVersion] = React.useState(0);
   const previous = React.useRef(total);
+  const lastRing = React.useRef(ringKey);
   if (total > 0 && total !== shown) setShown(total);
 
   React.useEffect(() => {
-    if (total > previous.current && !reduced) iconRef.current?.startAnimation();
+    const shouldRing = total > previous.current || lastRing.current !== ringKey;
     previous.current = total;
-  }, [total, reduced]);
-
-  const lastRing = React.useRef(ringKey);
-  React.useEffect(() => {
-    if (lastRing.current === ringKey) return;
     lastRing.current = ringKey;
-    if (!reduced) iconRef.current?.startAnimation();
-  }, [ringKey, reduced]);
+    if (shouldRing) setRingVersion((version) => version + 1);
+  }, [total, ringKey]);
 
   const dot = variant === "dot";
   const name = total > 0 ? `${label}, ${total} unread` : label;
@@ -67,16 +61,10 @@ export function NotificationBell({
         aria-label={name}
         {...props}
         onPointerEnter={(event) => onPointerEnter?.(event)}
-        className={`grid cursor-pointer place-items-center rounded-[var(--radius-control)] border border-border/70 bg-background text-foreground transition-colors hover:bg-accent hover:text-accent-foreground ${className}`}
+        className={`grid cursor-pointer place-items-center rounded-full border border-border/70 bg-background text-foreground transition-colors hover:bg-accent hover:text-accent-foreground ${className}`}
         style={{ width: size, height: size, ...props.style }}
       >
-        <BellRingIcon
-          ref={iconRef}
-          aria-hidden="true"
-          size={16}
-          color="currentColor"
-          isAnimated={!reduced}
-        />
+        <Icon name="bellRing" size={16} animationKey={ringVersion} />
       </button>
 
       <span
