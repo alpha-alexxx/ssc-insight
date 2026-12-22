@@ -15,6 +15,7 @@ import {
   type StoredConversation,
 } from "@/features/ai/conversations";
 import { createContext, useCallback, useEffect, useRef, useState } from "react";
+import { AiBackgroundFloat } from "@/features/ai/client/ai-background-float";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/platform/http/browser-api-client";
 import { retryAfterFromHeaders } from "@/platform/retry-after";
@@ -53,6 +54,16 @@ class ChatRequestError extends Error {
     this.name = "ChatRequestError";
   }
 }
+
+export type BackgroundAiOperation = {
+  id: string;
+  label: string;
+  stop: () => void;
+  kind?: "todos" | "mock" | "plan-schedule";
+  payload?: unknown;
+  status: "running" | "ready";
+  result?: { kind: "result"; value: unknown } | { kind: "error"; message: string };
+};
 
 export const AiWorkspaceContext = createContext<AiWorkspace | null>(null);
 
@@ -157,7 +168,12 @@ export type AiWorkspace = ReturnType<typeof useAiWorkspaceState>;
  */
 export function AiWorkspaceProvider({ children }: { children: React.ReactNode }) {
   const value = useAiWorkspaceState();
-  return <AiWorkspaceContext.Provider value={value}>{children}</AiWorkspaceContext.Provider>;
+  return (
+    <AiWorkspaceContext.Provider value={value}>
+      {children}
+      <AiBackgroundFloat ai={value} />
+    </AiWorkspaceContext.Provider>
+  );
 }
 
 function useAiWorkspaceState() {
@@ -188,6 +204,35 @@ function useAiWorkspaceState() {
   const activeIdRef = useRef<string | null>(boot[0]?.id ?? null);
   const messagesRef = useRef<ChatMessage[]>(boot[0]?.messages ?? []);
   const [chatStreaming, setChatStreaming] = useState(false);
+  const [backgroundOperation, setBackgroundOperation] = useState<BackgroundAiOperation | null>(
+    null,
+  );
+  const backgroundOperationRef = useRef<BackgroundAiOperation | null>(null);
+  const startBackgroundOperation = useCallback(
+    (operation: Omit<BackgroundAiOperation, "status" | "result">) => {
+      const next: BackgroundAiOperation = { ...operation, status: "running" };
+      backgroundOperationRef.current = next;
+      setBackgroundOperation(next);
+    },
+    [],
+  );
+  const completeBackgroundOperation = useCallback(
+    (id: string, result: NonNullable<BackgroundAiOperation["result"]>) => {
+      if (backgroundOperationRef.current?.id !== id) return;
+      const next = { ...backgroundOperationRef.current, status: "ready" as const, result };
+      backgroundOperationRef.current = next;
+      setBackgroundOperation(next);
+    },
+    [],
+  );
+  const clearBackgroundOperation = useCallback((id?: string) => {
+    if (id && backgroundOperationRef.current?.id !== id) return;
+    backgroundOperationRef.current = null;
+    setBackgroundOperation(null);
+  }, []);
+  const stopBackgroundOperation = useCallback(() => {
+    backgroundOperationRef.current?.stop();
+  }, []);
   const [chatPhase, setChatPhase] = useState<ChatPhase | null>(null);
   // A failure keeps the server's machine code and its wait hint, not just a
   // sentence: the ask surface renders a provider rate limit as a countdown and
@@ -512,6 +557,7 @@ function useAiWorkspaceState() {
       imageIds?: string[],
       /** Transcript-only previews (signed URLs) for cloud-picked images. */
       displayImages?: string[],
+      mockContext: NonNullable<ChatMessage["mockContext"]> = "recent-20",
     ) => {
       if (chatAbort.current) return; // a stream is already in flight
       const previousAssistantId = preserveVersions
@@ -530,6 +576,7 @@ function useAiWorkspaceState() {
         // transcript renders those from the images alone (imageOnly below).
         content: imageOnly ? "Screenshot" : text,
         at: new Date().toISOString(),
+        mockContext,
         ...(shownImages?.length ? { images: shownImages } : {}),
         ...(imageOnly ? { imageOnly: true } : {}),
       };
@@ -571,6 +618,7 @@ function useAiWorkspaceState() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             messages: history,
+            mockContext,
             ...(images?.length ? { images } : {}),
             ...(imageIds?.length ? { imageIds } : {}),
             ...(screen ? { context: screen } : {}),
@@ -723,9 +771,10 @@ function useAiWorkspaceState() {
         (message) => message.id === messageId && message.role === "user",
       );
       if (index < 0) return;
+      const mockContext = messagesRef.current[index]?.mockContext;
       applyMessages((current) => current.slice(0, index));
       clearVersionIndexes();
-      void sendChat(text, null, false);
+      void sendChat(text, null, false, undefined, false, undefined, undefined, mockContext);
     },
     [applyMessages, clearVersionIndexes, sendChat],
   );
@@ -740,7 +789,17 @@ function useAiWorkspaceState() {
     }
     if (kind === "chat") {
       const lastUser = messagesRef.current.findLast((message) => message.role === "user");
-      if (lastUser) void sendChat(lastUser.content, null, true);
+      if (lastUser)
+        void sendChat(
+          lastUser.content,
+          null,
+          true,
+          undefined,
+          false,
+          undefined,
+          undefined,
+          lastUser.mockContext,
+        );
     }
   }, [generateCoach, sendChat]);
 
@@ -764,7 +823,16 @@ function useAiWorkspaceState() {
     if (targetIndex < userIndex) return;
     const target = messagesRef.current[targetIndex]!;
     applyMessages((current) => preserveAnswerVersion(current, target.id));
-    void sendChat(lastUser.content, null, true, lastUser.images, true);
+    void sendChat(
+      lastUser.content,
+      null,
+      true,
+      lastUser.images,
+      true,
+      undefined,
+      undefined,
+      lastUser.mockContext,
+    );
   }, [applyMessages, generateCoach, sendChat]);
 
   const history: ChatHistoryApi = {
@@ -779,6 +847,13 @@ function useAiWorkspaceState() {
   return {
     aiStatus,
     refreshAiStatus,
+    background: {
+      current: backgroundOperation,
+      start: startBackgroundOperation,
+      complete: completeBackgroundOperation,
+      clear: clearBackgroundOperation,
+      stop: stopBackgroundOperation,
+    },
     coach: {
       insight: coachInsight,
       meta: coachMeta,

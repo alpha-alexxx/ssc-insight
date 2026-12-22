@@ -63,6 +63,13 @@ function parseMessage(value: unknown): ChatMessage | null {
     id: typeof record.id === "string" && record.id ? record.id : "",
     role: record.role,
     content: record.content,
+    ...(record.mockContext === "off" ||
+    record.mockContext === "summary" ||
+    record.mockContext === "recent-5" ||
+    record.mockContext === "recent-10" ||
+    record.mockContext === "recent-20"
+      ? { mockContext: record.mockContext }
+      : {}),
   };
   if (record.truncated === true) message.truncated = true;
   if (record.stopped === true) message.stopped = true;

@@ -122,10 +122,14 @@ export type ChatAnswerVersion = Pick<
   "content" | "reasoning" | "reasoningSeconds" | "stopped" | "truncated" | "at"
 >;
 
+export type MockContextSelection = "off" | "summary" | "recent-5" | "recent-10" | "recent-20";
+
 export type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  /** User-selected amount of mock context shared with this turn. */
+  mockContext?: "off" | "summary" | "recent-5" | "recent-10" | "recent-20";
   /** Hidden reasoning the model streamed before the answer, shown collapsed.
    * Never sent back to the server with follow-up questions. */
   reasoning?: string;

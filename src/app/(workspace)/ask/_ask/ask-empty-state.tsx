@@ -344,6 +344,36 @@ export function TodoWorkspace({ part = "all" }: { part?: "all" | "lead" | "suppo
   );
 }
 
+export function PlanScheduleWorkspace({ part = "all" }: { part?: "all" | "lead" | "support" }) {
+  const lead = (
+    <Lead
+      align="center"
+      icon="calendar"
+      context="Plan schedule"
+      headline="Turn a goal into a reviewable study schedule."
+      intro="The coach can use your selected mock context, relevant saved schedules, and task dates to suggest a custom schedule. Nothing is saved until you review and apply it."
+    />
+  );
+  const support = (
+    <Facts
+      label="Your control"
+      facts={[
+        { icon: "calendar", label: "You choose the date window" },
+        { icon: "shield", label: "Every row stays editable before applying" },
+        { icon: "history", label: "Choose how much mock data to share" },
+      ]}
+    />
+  );
+  if (part === "lead") return lead;
+  if (part === "support") return support;
+  return (
+    <div className="mx-auto flex w-full min-w-0 flex-col">
+      {lead}
+      {support}
+    </div>
+  );
+}
+
 /**
  * Mock mode before its first run. Screenshots are the composer's clip and only
  * work when the provider's vision gate is on, so the strip says which of the
