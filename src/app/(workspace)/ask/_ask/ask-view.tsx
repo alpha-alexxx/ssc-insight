@@ -44,22 +44,10 @@ import { MAX_EXTRACT_CHARS } from "@/features/ai/extraction";
 import { writeMockHandoff } from "@/features/ai/mock-handoff";
 import { readMockFormDraft } from "@/platform/mock-form-draft";
 import type { TaskSuggestion } from "@/features/ai/task-suggestion";
-import type { MockContextSelection } from "@/features/ai/client-types";
 import { cn } from "@/components/ui/class-names";
 import { istTodayIso } from "@/features/study-plan/view-model";
 import { AskMessage } from "./ask-message";
-import {
-  AskEmptyState,
-  MockWorkspace,
-  PlanScheduleWorkspace,
-  TodoWorkspace,
-} from "./ask-empty-state";
-import {
-  PlanSchedulePanel,
-  type PlanScheduleBackgroundResult,
-  type PlanScheduleResponse,
-  type PlanScheduleRun,
-} from "./plan-schedule-panel";
+import { AskEmptyState, MockWorkspace, TodoWorkspace } from "./ask-empty-state";
 import {
   MockToolPanel,
   TodoToolPanel,
@@ -117,7 +105,7 @@ const ASK_RAIL_STORAGE_KEY = "ssc.ask.historyRailCollapsed.v1";
 const ASK_RAIL_MIN_WIDTH = 960;
 
 /* ─────────────────────────────────────────────────────────
- * THE FOUR MODES
+ * THE THREE MODES
  *
  * One composer, one field, one send. A mode never replaces the
  * field: typing `/` selects a tool as a removable chip, Todos adds
@@ -141,16 +129,9 @@ const MODES = [
     label: "Mock",
     maxLength: MAX_EXTRACT_CHARS,
   },
-  {
-    id: "plans",
-    label: "Plan schedule",
-    maxLength: MAX_TODO_PROMPT_CHARS,
-  },
 ] as const;
 
 type ComposerMode = (typeof MODES)[number]["id"];
-
-type ScheduleReceipt = { count: number; title: string };
 
 const ASK_COMPOSER_PLACEHOLDER = "Ask the agent, / for commands, @ for files";
 
@@ -263,32 +244,17 @@ export function AskView({
     () => false,
   );
   const railOpen = mounted && wideCanvas && !railCollapsed;
-  const initialPlanScheduleRun =
-    ai.background.current?.kind === "plan-schedule"
-      ? (ai.background.current.payload as PlanScheduleRun)
-      : null;
-  const [mode, setMode] = React.useState<ComposerMode>(() =>
-    initialPlanScheduleRun ? "plans" : "chat",
-  );
-  const [restoredPlanSchedule, setRestoredPlanSchedule] = React.useState(
-    () => initialPlanScheduleRun !== null,
-  );
+  const [mode, setMode] = React.useState<ComposerMode>("chat");
   /** The one field every mode shares. */
   const [text, setText] = React.useState("");
-  const [mockContext, setMockContext] = React.useState<MockContextSelection>("recent-20");
   /** The Todo date range shown beside the composer (the only Todo input). */
-  const [todoWindow, setTodoWindow] = React.useState<TodoWindow>(() =>
-    initialPlanScheduleRun
-      ? { date: initialPlanScheduleRun.startDate, endDate: initialPlanScheduleRun.endDate }
-      : { date: "", endDate: "" },
-  );
+  const [todoWindow, setTodoWindow] = React.useState<TodoWindow>({
+    date: "",
+    endDate: "",
+  });
   /** The run each tool surface is showing, if any. */
   const [todoRun, setTodoRun] = React.useState<TodoToolRun | null>(null);
   const [mockRun, setMockRun] = React.useState<MockToolRun | null>(null);
-  const [planScheduleRun, setPlanScheduleRun] = React.useState<PlanScheduleRun | null>(
-    () => initialPlanScheduleRun,
-  );
-  const [scheduleReceipt, setScheduleReceipt] = React.useState<ScheduleReceipt | null>(null);
   /** A tool generation or apply is in flight: Send becomes Stop. */
   const [toolBusy, setToolBusy] = React.useState(false);
   const [historySheet, setHistorySheet] = React.useState(false);
@@ -458,19 +424,17 @@ export function AskView({
   }, [examScope]);
 
   /**
-   * One submit path for all four modes. Chat sends the turn; each tool hands
-   * the same prompt (plus its date window or screenshots) to its engine,
+   * One submit path for all three modes. Chat sends the turn; Todo and Mock
+   * hand the same text (plus the window / the screenshots) to their engine,
    * whose progress and review render in the transcript below the messages.
    */
   const send = React.useCallback(
     (value: string) => {
       if (mode === "todos") {
         const controller = new AbortController();
-        const id = crypto.randomUUID();
         toolAbort.current = controller;
-        ai.background.start({ id, label: "Planning your todos", stop: () => controller.abort() });
         setTodoRun({
-          id,
+          id: crypto.randomUUID(),
           prompt: value,
           date: todoWindow.date,
           endDate: todoWindow.endDate,
@@ -479,42 +443,11 @@ export function AskView({
         setText("");
         return;
       }
-      if (mode === "plans") {
-        if (!todoWindow.date) return;
-        const controller = new AbortController();
-        const id = crypto.randomUUID();
-        toolAbort.current = controller;
-        const run: PlanScheduleRun = {
-          id,
-          prompt: value,
-          startDate: todoWindow.date,
-          endDate: todoWindow.endDate || todoWindow.date,
-          mockContext,
-          signal: controller.signal,
-        };
-        ai.background.start({
-          id,
-          label: "Drafting a custom schedule",
-          kind: "plan-schedule",
-          payload: run,
-          stop: () => controller.abort(),
-        });
-        setRestoredPlanSchedule(false);
-        setPlanScheduleRun(run);
-        setText("");
-        return;
-      }
       if (mode === "mock") {
         const controller = new AbortController();
-        const id = crypto.randomUUID();
         toolAbort.current = controller;
-        ai.background.start({
-          id,
-          label: "Reading a mock scorecard",
-          stop: () => controller.abort(),
-        });
         setMockRun({
-          id,
+          id: crypto.randomUUID(),
           text: value,
           images: readyImages,
           imageIds: readyImageIds.length ? readyImageIds : undefined,
@@ -540,18 +473,15 @@ export function AskView({
         false,
         readyImageIds.length ? readyImageIds : undefined,
         readyDisplayImages.length ? readyDisplayImages : undefined,
-        mockContext,
       );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       ai.chat.send,
-      ai.background.start,
       screen,
       readyImages,
       readyImageIds,
       readyDisplayImages,
-      mockContext,
       mode,
       todoWindow,
       mockDefaults,
@@ -651,12 +581,10 @@ export function AskView({
     // whatever it had not handed over (the ApprovalCard already asked).
     toolAbort.current?.abort();
     toolAbort.current = null;
-    ai.background.clear();
     setToolBusy(false);
     setTodoRun(null);
     setMockRun(null);
-    if (next !== "plans") setPlanScheduleRun(null);
-    if (next !== "todos" && next !== "plans") {
+    if (next !== "todos") {
       setToolSuggestion(null);
       setToolDirty(false);
       setTodoWindow({ date: "", endDate: "" });
@@ -835,14 +763,6 @@ export function AskView({
       onSelect: () => requestModeChange("todos"),
     },
     {
-      id: "plan-schedule",
-      label: "Plan Schedule",
-      description: "Draft an editable custom study schedule for a date range.",
-      keywords: ["schedule", "plan", "study", "calendar", "sessions"],
-      icon: <Icon name="calendar" size={15} active={mode === "plans"} />,
-      onSelect: () => requestModeChange("plans"),
-    },
-    {
       id: "add-mock",
       label: "Add Mock",
       description: "Read a scorecard or screenshots into an editable mock draft.",
@@ -859,19 +779,13 @@ export function AskView({
           label: "Plan Todo",
           onRemove: () => requestModeChange("chat"),
         }
-      : mode === "plans"
+      : mode === "mock"
         ? {
-            id: "plan-schedule",
-            label: "Plan Schedule",
+            id: "add-mock",
+            label: "Add Mock",
             onRemove: () => requestModeChange("chat"),
           }
-        : mode === "mock"
-          ? {
-              id: "add-mock",
-              label: "Add Mock",
-              onRemove: () => requestModeChange("chat"),
-            }
-          : undefined;
+        : undefined;
 
   /**
    * The one control a tool adds beside the field: Todo's planning window. The
@@ -879,7 +793,7 @@ export function AskView({
    * and Mock adds nothing at all — its screenshots come from the paperclip.
    */
   const todoWindowSlot =
-    mode === "todos" || mode === "plans" ? (
+    mode === "todos" ? (
       <DateRangePicker
         value={
           todoWindow.date
@@ -897,19 +811,14 @@ export function AskView({
         }
         presets={PLANNING_DATE_PRESETS}
         locales="en-IN"
-        placeholder={mode === "plans" ? "Schedule dates" : "Plan dates"}
+        placeholder="Plan dates"
         disabled={toolBusy}
         portal
         className="min-w-0 max-w-full"
       />
     ) : undefined;
 
-  const composerControls = mode === "todos" || mode === "plans" ? todoWindowSlot : undefined;
-  const scheduleBackground =
-    ai.background.current?.kind === "plan-schedule" &&
-    ai.background.current.id === planScheduleRun?.id
-      ? ai.background.current
-      : null;
+  const composerControls = mode === "todos" ? todoWindowSlot : undefined;
 
   /** The tool run's output: progress, the review ledger, the roster. */
   const toolSurface =
@@ -921,10 +830,7 @@ export function AskView({
         range={todoWindow}
         onRangeChange={setTodoWindow}
         onAiConfigured={() => void ai.refreshAiStatus()}
-        onBusyChange={(busy) => {
-          setToolBusy(busy);
-          if (!busy) ai.background.clear(todoRun?.id);
-        }}
+        onBusyChange={setToolBusy}
         onDirtyChange={setToolDirty}
         onApplied={(count, labels) => {
           setAppliedPlan({
@@ -938,42 +844,12 @@ export function AskView({
           changeMode("chat");
         }}
       />
-    ) : mode === "plans" ? (
-      <PlanSchedulePanel
-        configured={enabled}
-        run={planScheduleRun}
-        resuming={restoredPlanSchedule && scheduleBackground?.status === "running"}
-        backgroundResult={
-          scheduleBackground?.result?.kind === "result"
-            ? (scheduleBackground.result.value as PlanScheduleResponse)
-            : null
-        }
-        backgroundError={
-          scheduleBackground?.result?.kind === "error" ? scheduleBackground.result.message : null
-        }
-        onBackgroundResult={(id, result: PlanScheduleBackgroundResult) =>
-          ai.background.complete(id, result)
-        }
-        onBusyChange={(busy) => {
-          setToolBusy(busy);
-          if (!busy && planScheduleRun?.signal.aborted) ai.background.clear(planScheduleRun?.id);
-        }}
-        onDirtyChange={setToolDirty}
-        onApplied={(count, title) => {
-          setScheduleReceipt({ count, title });
-          ai.background.clear(planScheduleRun?.id);
-          changeMode("chat");
-        }}
-      />
     ) : mode === "mock" ? (
       <MockToolPanel
         configured={enabled}
         run={mockRun}
         onAiConfigured={() => void ai.refreshAiStatus()}
-        onBusyChange={(busy) => {
-          setToolBusy(busy);
-          if (!busy) ai.background.clear(mockRun?.id);
-        }}
+        onBusyChange={setToolBusy}
         onDirtyChange={setToolDirty}
         onLogMock={(draft) => {
           // The reviewed draft goes to the one save path; no second approval.
@@ -1008,13 +884,11 @@ export function AskView({
     (messages.length > 0 ||
       todoRun !== null ||
       mockRun !== null ||
-      planScheduleRun !== null ||
-      scheduleReceipt !== null,
-    toolSuggestion !== null || appliedPlan !== null);
+      toolSuggestion !== null ||
+      appliedPlan !== null);
 
   const startNewChat = () => {
     setAppliedPlan(null);
-    setScheduleReceipt(null);
     ai.chat.history.newChat();
     setHistorySheet(false);
   };
@@ -1216,26 +1090,6 @@ export function AskView({
                 </div>
               ) : null}
 
-              {scheduleReceipt ? (
-                <div
-                  role="status"
-                  className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border/75 bg-card/55 px-3 py-2.5 text-sm text-foreground"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <Icon name="check" size={14} tone="success" />
-                    <span className="truncate">
-                      Saved “{scheduleReceipt.title}” · {scheduleReceipt.count} rows
-                    </span>
-                  </span>
-                  <Link
-                    href="/plans"
-                    className="rounded-sm font-medium text-primary underline decoration-primary/30 underline-offset-[3px] outline-none hover:decoration-primary focus-visible:ring-2 focus-visible:ring-ring/45"
-                  >
-                    View schedules
-                  </Link>
-                </div>
-              ) : null}
-
               {toolCard}
             </ChatScroll>
           </section>
@@ -1263,10 +1117,8 @@ export function AskView({
                   <AskEmptyState firstName={firstName} part="lead" onPick={() => {}} />
                 ) : mode === "todos" ? (
                   <TodoWorkspace part="lead" />
-                ) : mode === "mock" ? (
-                  <MockWorkspace visionEnabled={visionEnabled} part="lead" />
                 ) : (
-                  <PlanScheduleWorkspace part="lead" />
+                  <MockWorkspace visionEnabled={visionEnabled} part="lead" />
                 )}
               </div>
             ) : null}
@@ -1351,31 +1203,6 @@ export function AskView({
               />
             ) : null}
 
-            {mode === "chat" || mode === "plans" ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-card/50 px-3 py-2">
-                <div className="flex min-w-0 flex-col">
-                  <label htmlFor="ask-mock-context" className="text-sm font-medium text-foreground">
-                    Mock data shared
-                  </label>
-                  <span className="text-sm text-muted-foreground">
-                    Choose how much saved performance goes with this question.
-                  </span>
-                </div>
-                <select
-                  id="ask-mock-context"
-                  value={mockContext}
-                  onChange={(event) => setMockContext(event.target.value as MockContextSelection)}
-                  className="min-h-10 rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
-                >
-                  <option value="off">No mock data</option>
-                  <option value="summary">Summary only</option>
-                  <option value="recent-5">Summary + 5 recent</option>
-                  <option value="recent-10">Summary + 10 recent</option>
-                  <option value="recent-20">Summary + 20 recent</option>
-                </select>
-              </div>
-            ) : null}
-
             <PromptComposer
               key="ask-composer"
               expandable
@@ -1386,15 +1213,13 @@ export function AskView({
               onSubmit={(value) => void send(value)}
               onStop={toolBusy ? () => toolAbort.current?.abort() : ai.chat.stop}
               placeholder={ASK_COMPOSER_PLACEHOLDER}
-              disabled={!enabled || limitHit || (mode === "plans" && !todoWindow.date)}
+              disabled={!enabled || limitHit}
               disabledReason={
                 !enabled
                   ? "Add a provider and key in Settings → AI provider."
                   : limitHit
                     ? "Today's limit is reached. It resets soon."
-                    : mode === "plans" && !todoWindow.date
-                      ? "Choose a schedule date range before drafting."
-                      : undefined
+                    : undefined
               }
               controls={composerControls}
               commands={composerCommands}
@@ -1427,10 +1252,8 @@ export function AskView({
                   />
                 ) : mode === "todos" ? (
                   <TodoWorkspace part="support" />
-                ) : mode === "mock" ? (
-                  <MockWorkspace visionEnabled={visionEnabled} part="support" />
                 ) : (
-                  <PlanScheduleWorkspace part="support" />
+                  <MockWorkspace visionEnabled={visionEnabled} part="support" />
                 )}
               </div>
             ) : null}

@@ -81,7 +81,7 @@ test("AI todo planning uses a timezone-safe Hairline range without changing the 
   assert.match(todos, /onRangeChange\?\.\(next\)/);
   assert.match(todos, /const date = range\?\.date \|\| ownWindow\.date/);
   assert.match(todos, /Planning window/, "the standalone planner labels its range");
-  assert.match(parent, /placeholder=\{mode === "plans" \? "Schedule dates" : "Plan dates"\}/);
+  assert.match(parent, /placeholder="Plan dates"/);
   assert.match(parent, /presets=\{PLANNING_DATE_PRESETS\}/);
   assert.match(todos, /disabled=\{busy\}/);
   assert.match(todos, /portal/);
