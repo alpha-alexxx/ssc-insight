@@ -326,16 +326,6 @@ const SPECS: ApiRouteSpec[] = [
     note: "Parses a schedule document into a normalised, uncommitted draft.",
   },
   {
-    key: "POST /api/ai/plan-schedule",
-    path: "/api/ai/plan-schedule",
-    methods: ["POST"],
-    probe: { kind: "method" },
-    auth: "session",
-    surface: "ai",
-    factors: ["billable", "external-dependency"],
-    note: "Drafts a personalized custom schedule; the user reviews before writing.",
-  },
-  {
     key: "POST /api/ai/rewrite",
     path: "/api/ai/rewrite",
     methods: ["POST"],

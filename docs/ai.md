@@ -89,9 +89,8 @@ Chat uses NDJSON `start`, `ping`, `reasoning`, `delta`, `done`, and `error` even
 It emits a ping every 15 seconds during silence and has a 300-second route ceiling.
 Todo/Mock tools use `start`, `ping`, `reasoning`, `result`, and `error`.
 `parseToolEvent` and `encodeToolNdjson` own that grammar; `apiStream()` consumes it.
-Plan Schedule is the SDK UI-message SSE exception: `data-schedule-progress` carries transient start, keepalive, reasoning, result, and classified error data through `createUIMessageStreamResponse`; `apiAgentStream()` consumes it. It does not append server transcript messages or authorize writes.
 `streamJson` makes one streamed attempt without structured-output parameters, then uses the existing repair pass if needed.
-Do not add approval/confirmation events or turn model prose into a privileged action.
+Do not invent progress, approval, plan, or clarification wire events to support UI cards.
 
 ## Quota, rate limits, and errors
 
@@ -118,13 +117,11 @@ Keep the hint through provider error, `ApiError.retryAfterSeconds`, stream `retr
 
 `listAttemptsForAi` omits notes at the database read. `AnalyticsAttempt` excludes notes from the type.
 `context.ts` permits aggregates, subject/section statistics, targets, and the latest 20 full mocks only.
-Chat and Plan Schedule expose a per-turn choice: `off` sends no mock results or target, `summary` sends aggregate performance only, and `recent-5|10|20` sends aggregates plus that many recent full-mock rows. The server clamps the detail count; old conversations without a saved choice default to 20.
 Ordinary coaching must not receive names, notes, IDs, email, owner IDs, source, or older per-attempt detail.
 Screen context is orientation only: `{ view, date? }`.
 
 Todo assistance has a separate, disclosed context contract for a bounded set of active personal tasks and the requested plan window.
-Plan Schedule retrieval is owner-scoped and lexical/bounded: it selects relevant live schedule rows and active task title/date/priority/status only; it does not send task notes, row IDs, or journal content.
-Do not expand ordinary coaching context because Todo assistance can read task titles, dates, statuses, notes, and subtasks.
+Do not expand ordinary coaching context because that tool can read task titles, dates, statuses, notes, and subtasks.
 Trash, account identity, cloud library data, and journal content remain outside those contexts.
 Generic journal-question generation receives generic intent text only.
 
@@ -154,18 +151,17 @@ Reuse the installed Hairline chat parts rather than a second conversation system
 
 - One 46rem conversation sits below a 44px Ask header. The empty state centers its lead, composer, and starter guidance; the first turn moves that same keyed composer into a bottom dock with 16px plus the safe-area inset below it.
 - A 240px history rail opens by default when the Ask canvas is at least 960px wide. Its collapsed preference is stored only on this device. Narrower canvases use a flush left sheet without changing the remembered desktop preference.
-- Chat, Todo, Plan Schedule, and Mock share one `PromptComposer` field, paperclip, Send/Stop button, and draft value.
-- `/` and the command button open the same tool menu. It contains Plan Todo, Plan Schedule, and Add Mock, and each selected tool appears as a removable chip at the top-left of the composer.
+- Chat, Todo, and Mock share one `PromptComposer` field, paperclip, Send/Stop button, and draft value.
+- `/` and the command button open the same tool menu. The tool menu contains Plan Todo and Add Mock, and each selected tool appears as a removable chip at the top-left of the composer.
 - The paperclip opens Local Files and Cloud Storage, while `@` continues to target cloud files. Expand sits at the top-right and Send at the bottom-right. One guide placeholder serves every mode: `Ask the agent, / for commands, @ for files`.
-- Todo and Plan Schedule add only their date range. Todo chooses priority in the model; new tasks start `todo`. Plan Schedule creates a bounded draft from retrieved account context and the selected mock-data amount.
+- Todo's only extra input is its date range. The model chooses priority; new tasks start `todo`.
 - Todo accepts no files. Keep the paperclip visible but disabled with its written reason, and disable paste and drop.
 - Chat and Mock share `prepareImages`: at most two PNG/JPEG/WebP screenshots, downscaled before upload.
 - Invalid type or disabled vision produces an error chip rather than an invalid send.
 - A run has a unique ID and abort signal. Engines report real busy/dirty state; Stop aborts that run.
-- The workspace-level Hairline Float keeps active tool status and Stop available across route navigation. Schedule draft/result/error state stays in the workspace provider for the current tab and returns to Ask for review; it is not a server-persisted transcript.
 - Tool output is the last transcript item, not a second scrollable panel.
 - Actionable answer content uses one proposal/confirmation/receipt/blocked grammar. Controls come from validated task suggestions, tool state, and existing callbacks; model prose cannot create a privileged action.
-- Clear the submitted field in all four modes. Preserve the current window when a clarification re-asks.
+- Clear the submitted field in all three modes. Preserve the current window when a clarification re-asks.
 
 `ThinkingTrace` reflects actual reasoning and folds to a measured duration.
 `TaskProgress` uses real phases, start time, cancellation, and classified retry, never simulated work.
@@ -212,7 +208,6 @@ Markdown with headings, tables, or code keeps its semantic renderer instead of t
 
 - Provider, timeout, repair, context, config, and NDJSON tests use fake fetch. CI must not call a real provider.
 - `tests/ai.test.ts` covers the core pipeline. Related `tests/ai-*.test.ts` cover credential, endpoint, and prompt boundaries.
-- `tests/ai-plan-schedule.test.ts` checks draft bounds, date-window validation, retrieval prompt escaping, and mock-context selection; `tests/ai-agent-stream.test.ts` covers the SDK SSE reader.
 - `tests/ai-ssrf.test.ts` records the DNS-rebinding limitation.
 - Read `src/features/ai/route-deadline.ts`, `resolve-core.ts`, `quota.ts`, and `errors.ts` before changing their limits or classification.
 - Read the AI routes and API-status catalogue together before adding an endpoint.

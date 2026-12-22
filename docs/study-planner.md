@@ -125,8 +125,6 @@ Key each dialog by its parent identity; do not reset form state from an effect.
 It uses the shared AI configuration, rate class, usage ledger, and 110-second route deadline inside a 120-second route.
 Generation never creates the schedule.
 
-`POST /api/ai/plan-schedule` drafts an editable custom schedule over a user-selected date range. It uses the same AI resolver, rate class, usage ledger, deadline, and owner-scoped custom-schedule store; retrieval is bounded to the account's relevant saved schedule rows and personal-task title/date/status fields, plus the mock context explicitly selected for that turn. It streams a transient AI SDK UI-message SSE result. Only the user's explicit Apply calls the existing `POST /api/plans` contract; no extra Prisma model or migration is needed.
-
 - Explicit dates win. Otherwise `resolveDraftDate` maps a printed day number from the user's chosen start date.
 - Do not ask the model to calculate calendar dates.
 - Unreadable dates, times, and links become null plus issues, not guesses.

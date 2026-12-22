@@ -157,12 +157,9 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
   assert.match(panels, /run=\{run\}/, "the panel is handed the run, not a file picker");
 });
 
-test("Plan Todo and Plan Schedule add only a date range; Mock adds nothing", () => {
-  assert.match(view, /placeholder=\{mode === "plans" \? "Schedule dates" : "Plan dates"\}/);
-  assert.match(
-    view,
-    /const composerControls = mode === "todos" \|\| mode === "plans" \? todoWindowSlot : undefined/,
-  );
+test("Plan Todo adds only a plain date range; Mock adds nothing", () => {
+  assert.match(view, /placeholder="Plan dates"/, "the date picker uses a short placeholder");
+  assert.match(view, /const composerControls = mode === "todos" \? todoWindowSlot : undefined/);
   assert.match(view, /controls=\{composerControls\}/);
   assert.doesNotMatch(view, /Todo window/, "no extra label is rendered beside the date picker");
   assert.doesNotMatch(view, /id="todo-window-label"/);
