@@ -51,6 +51,7 @@ test("AI routes resolve per-user config instead of reading env directly", () => 
   for (const route of [
     "src/app/api/ai/coach/route.ts",
     "src/app/api/ai/chat/route.ts",
+    "src/app/api/ai/plan-schedule/route.ts",
     "src/app/api/ai/extract/route.ts",
     "src/app/api/ai/rewrite/route.ts",
   ]) {

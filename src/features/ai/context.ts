@@ -119,6 +119,7 @@ function payload(
   recentFullMocks: ReturnType<typeof recentFullMock>[],
   pattern: PatternShape,
   examName: string,
+  recentFullMockLimit: number,
 ) {
   const analytics = analyze(attempts, "all", patternMaxScore(pattern));
   const fullMocks = attempts.filter((attempt) => attempt.type === "full");
@@ -140,7 +141,7 @@ function payload(
       subjectMocks: attempts.filter((attempt) => attempt.type === "subject").length,
       sectionalMocks: attempts.filter((attempt) => attempt.type === "sectional").length,
       recentFullMocksIncluded: recentFullMocks.length,
-      recentFullMockLimit: RECENT_FULL_MOCK_LIMIT,
+      recentFullMockLimit,
     },
     target: {
       score: targetScore,
@@ -187,13 +188,18 @@ export function buildAiContext(
   targetScore: number | null,
   pattern: PatternShape,
   examName = "SSC CGL",
+  recentFullMockLimit = RECENT_FULL_MOCK_LIMIT,
 ) {
+  const detailLimit = Math.max(
+    0,
+    Math.min(RECENT_FULL_MOCK_LIMIT, Math.floor(recentFullMockLimit)),
+  );
   const fullMocks = attempts
     .filter((attempt) => attempt.type === "full")
     .sort((a, b) => b.completedAt.localeCompare(a.completedAt))
-    .slice(0, RECENT_FULL_MOCK_LIMIT);
+    .slice(0, detailLimit);
   const recent = fullMocks.map(recentFullMock);
-  let context = payload(attempts, targetScore, recent, pattern, examName);
+  let context = payload(attempts, targetScore, recent, pattern, examName, detailLimit);
   while (context.recentFullMocks.length > 0 && JSON.stringify(context).length > MAX_CONTEXT_CHARS) {
     context = payload(
       attempts,
@@ -201,6 +207,7 @@ export function buildAiContext(
       context.recentFullMocks.slice(0, -1),
       pattern,
       examName,
+      detailLimit,
     );
   }
   const serialized = JSON.stringify(context);

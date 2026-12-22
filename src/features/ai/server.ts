@@ -6,6 +6,7 @@ import { patternShape } from "@/platform/exam-pattern";
 import type { PatternShape } from "@/features/attempts/domain";
 import { RequestError } from "@/platform/http/server-http";
 import type { AiConfig } from "@/features/ai/config-core";
+import type { MockContextSelection } from "@/features/ai/client-types";
 
 export type AiBundle = {
   context: ReturnType<typeof buildAiContext>;
@@ -19,17 +20,23 @@ export type AiBundle = {
  * described as CPO Paper I — never as the CGL Tier 2 paper the old fallback
  * silently substituted.
  */
-export async function loadAiBundle(userId: string): Promise<AiBundle> {
+export async function loadAiBundle(
+  userId: string,
+  mockSelection: MockContextSelection = "recent-20",
+): Promise<AiBundle> {
   const ctx = await loadExamContext(userId);
   const resolved = activeResolved(ctx);
   // The combined "all" view leaves the tier open; concrete tiers scope both
   // the attempt list and the prompt's pattern.
   const tierId = resolved ? resolved.tier.id : undefined;
-  const attempts = await listAttemptsForAi(
-    userId,
-    ctx.activeExamId,
-    ctx.activeTierId === "all" ? undefined : tierId,
-  );
+  const attempts =
+    mockSelection === "off"
+      ? []
+      : await listAttemptsForAi(
+          userId,
+          ctx.activeExamId,
+          ctx.activeTierId === "all" ? undefined : tierId,
+        );
 
   if (!resolved) {
     // Nothing enabled yet: the AI surface fails closed with an actionable
@@ -44,9 +51,10 @@ export async function loadAiBundle(userId: string): Promise<AiBundle> {
   return {
     context: buildAiContext(
       attempts,
-      target?.marks ?? null,
+      mockSelection === "off" ? null : (target?.marks ?? null),
       patternShape(resolved),
       resolved.examName,
+      mockSelection === "summary" ? 0 : Number(mockSelection.slice("recent-".length)),
     ),
     shape: patternShape(resolved),
     examName: resolved.examName,

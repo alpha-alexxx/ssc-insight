@@ -20,6 +20,7 @@ import type { AccountUser } from "@/features/auth/session-policy";
 import { consumeRateLimit, requestIdentity } from "@/platform/rate-limit";
 import { aiRateLimited } from "@/features/ai/errors";
 import { MAX_CLOUD_IMAGES, resolveImageIds } from "@/features/storage/server";
+import { mockContextSelectionSchema } from "@/features/ai/plan-schedule";
 
 export const runtime = "nodejs";
 // Deep questions on thinking models can run for minutes; the platform clamps
@@ -55,6 +56,7 @@ const bodySchema = z
      * reads the bytes back and builds the data URLs itself.
      */
     imageIds: z.array(z.uuid()).max(MAX_CLOUD_IMAGES).optional(),
+    mockContext: mockContextSelectionSchema.default("recent-20"),
     context: z
       .object({
         // Derived from the shared list: a hand-maintained copy silently
@@ -134,7 +136,12 @@ export async function POST(request: Request) {
       limits: aiLimits(config),
       reservedTokens: reservationTokens({
         promptText: body.messages.map((message) => message.content).join("\n"),
-        contextTokens: CONTEXT_TOKEN_ESTIMATE + 2_000,
+        contextTokens:
+          body.mockContext === "off"
+            ? 0
+            : body.mockContext === "summary"
+              ? 2_000
+              : CONTEXT_TOKEN_ESTIMATE + 2_000,
         outputTokens: outputReserveForSource(resolved.source),
         providerCalls: 1,
       }),
@@ -142,7 +149,7 @@ export async function POST(request: Request) {
 
     let bundle;
     try {
-      bundle = await loadAiBundle(userId);
+      bundle = await loadAiBundle(userId, body.mockContext);
     } catch (error) {
       await releaseSafely(reservation.id, userId, "CONTEXT_UNAVAILABLE");
       throw error;
