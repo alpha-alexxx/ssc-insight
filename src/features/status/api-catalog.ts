@@ -408,6 +408,16 @@ const SPECS: ApiRouteSpec[] = [
     note: "The exam catalog plus the user's own custom exams (marks targets derive from it).",
   },
   {
+    key: "GET /api/appearance",
+    path: "/api/appearance",
+    methods: ["GET", "PUT"],
+    probe: { kind: "live", expect: [200], skip: [503] },
+    auth: "session",
+    surface: "core",
+    factors: ["mutating", "core-read"],
+    note: "The account's palette, surface, density and color mode (null before the first save).",
+  },
+  {
     key: "GET /api/settings",
     path: "/api/settings",
     methods: ["GET", "PATCH", "PUT"],

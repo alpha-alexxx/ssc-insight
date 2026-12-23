@@ -7,6 +7,7 @@ import { QueryProvider } from "@/components/ui/query-provider";
 import { CloudUploadProvider } from "@/features/storage/client/cloud-upload-provider";
 import { ExamScopeProvider } from "@/features/exams/client/exam-scope-provider";
 import { AiWorkspaceProvider } from "@/features/ai/client/ai-workspace-provider";
+import { AppearanceAccountSync } from "@/features/settings/client/appearance-sync";
 import { requireUser } from "@/features/auth/require-user";
 import { devAuthBypassActive } from "@/features/auth/dev-bypass";
 import { SessionError } from "@/features/auth/session-policy";
@@ -50,6 +51,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   return (
     <PrivateWorkspace key={user.id} userId={user.id} devBypass={devAuthBypassActive()}>
       <QueryProvider>
+        <AppearanceAccountSync />
         <CloudUploadProvider>
           <ExamScopeProvider>
             <AiWorkspaceProvider>

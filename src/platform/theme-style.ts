@@ -97,3 +97,91 @@ export const THEME_PREFS_SCRIPT = `(function(){
   d.dataset.appearance=a;
   d.dataset.density=n;
 })();`;
+
+/**
+ * Color mode axis — owned by next-themes (storage key "ssc.theme"), mirrored
+ * here so the account row normalizes all four appearance axes under one pure
+ * contract.
+ */
+export const COLOR_MODES = ["light", "system", "dark"] as const;
+export type ColorMode = (typeof COLOR_MODES)[number];
+
+export function normalizeColorMode(value: unknown): ColorMode {
+  return COLOR_MODES.find((mode) => mode === value) ?? "system";
+}
+
+/** All four appearance axes as one value: what /api/appearance stores per
+ *  account and what the workspace syncs with the device cache. */
+export type AppearancePreferences = {
+  theme: ThemeId;
+  appearance: AppearanceMode;
+  density: DensityMode;
+  mode: ColorMode;
+};
+
+/** Normalize any stored/partial value per axis — one bad value never resets
+ *  the other three. */
+export function normalizeAppearancePreferences(input: unknown): AppearancePreferences {
+  const record = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
+  return {
+    theme: normalizeTheme(record.theme),
+    appearance: normalizeAppearance(record.appearance),
+    density: normalizeDensity(record.density),
+    mode: normalizeColorMode(record.mode),
+  };
+}
+
+export function defaultAppearancePreferences(): AppearancePreferences {
+  return normalizeAppearancePreferences(null);
+}
+
+export function appearanceSignature(preferences: AppearancePreferences): string {
+  return `${preferences.theme}|${preferences.appearance}|${preferences.density}|${preferences.mode}`;
+}
+
+/** What the account-sync client does when the account row arrives. */
+export type AppearanceReconcileAction =
+  | { kind: "adopt"; preferences: AppearancePreferences }
+  | { kind: "push"; preferences: AppearancePreferences }
+  | { kind: "idle" };
+
+/**
+ * Reconcile the account row with the device's current choice.
+ *
+ * - A stored row is the account's source of truth; it is adopted unless the
+ *   user changed something while the request was in flight, in which case
+ *   the local choice wins and is written back.
+ * - Absence of a row means the account never chose an appearance: the device
+ *   choice seeds the account, except when it is still the plain default.
+ */
+export function reconcileAppearance(
+  remote: AppearancePreferences | null,
+  device: AppearancePreferences,
+  deviceChangedDuringLoad: boolean,
+): AppearanceReconcileAction {
+  if (remote) {
+    if (deviceChangedDuringLoad) return { kind: "push", preferences: device };
+    const normalized = normalizeAppearancePreferences(remote);
+    if (appearanceSignature(normalized) === appearanceSignature(device)) return { kind: "idle" };
+    return { kind: "adopt", preferences: normalized };
+  }
+  if (deviceChangedDuringLoad) return { kind: "push", preferences: device };
+  const defaults = defaultAppearancePreferences();
+  if (appearanceSignature(device) === appearanceSignature(defaults)) return { kind: "idle" };
+  return { kind: "push", preferences: device };
+}
+
+/** True when a local change needs to be written to the account. `saved` is
+ *  the signature last known to match the server, or null when the account has
+ *  no row yet. */
+export function shouldSaveAppearance(
+  current: AppearancePreferences,
+  saved: string | null,
+): boolean {
+  const currentSignature = appearanceSignature(current);
+  if (currentSignature === saved) return false;
+  if (saved === null && currentSignature === appearanceSignature(defaultAppearancePreferences())) {
+    return false;
+  }
+  return true;
+}

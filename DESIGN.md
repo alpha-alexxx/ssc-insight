@@ -141,7 +141,7 @@ try/catch). `next-themes` (`attribute="class"`, `storageKey="ssc.theme"`,
 
 ### Workspace appearance
 
-Settings → Appearance offers six palettes, Flat / Subtle / Expressive and Light / System / Dark. The same inline script restores `ssc.appearance.v1` into `data-appearance` on `<html>`. Missing, invalid or inaccessible values resolve to `flat` independently of the palette. Changes are immediate and local to the device.
+Settings → Appearance offers six palettes, Flat / Subtle / Expressive, density, and Light / System / Dark. The same inline script restores `ssc.appearance.v1` into `data-appearance` on `<html>`. Missing, invalid or inaccessible values resolve to `flat` independently of the palette. Changes are immediate, cached on the device for the before-paint script, and synced to the account (`UserAppearance`, `/api/appearance`) so another device adopts the account choice on its next workspace load.
 
 The palette swatches use local theme tokens in the selected appearance. Each surface radio contains an independent miniature workspace with the same header, navigation, action and progress fills as the full workspace. Flat clears inherited gradient images. The three previews stack when the panel has less than 510 pixels of available width. Keep their labels and descriptions accessible and the miniature artwork decorative.
 

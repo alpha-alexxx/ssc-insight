@@ -142,7 +142,7 @@ export function AppearancePanel() {
             Appearance
           </h2>
           <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
-            Changes apply instantly to your workspace on this device.
+            Changes apply instantly and sync to your account.
           </p>
         </div>
       </div>

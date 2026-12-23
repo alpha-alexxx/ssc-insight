@@ -106,6 +106,22 @@ bell aligned with the theme control. The theme-primary unread badge caps at
 Read/Unread and Archive mutations as its keyboard-accessible buttons; every
 row uses the shared optimistic update and rollback path.
 
+### Account appearance preferences
+
+`UserAppearance` holds one owner-scoped row per account with the four
+appearance axes: palette (`theme`), surface (`appearance`), density and color
+mode. The device `localStorage` keys remain the before-paint cache for the
+inline script. On every workspace mount `AppearanceAccountSync` reads
+`/api/appearance`: a stored row is adopted, while a missing row lets a
+non-default device choice seed the account. Further changes debounce into one
+PUT that replaces all four axes.
+
+The GET returns `null` instead of defaults when the account has never chosen
+an appearance. PUT validates every axis with `appearancePreferencesSchema`
+(closed enums, strict object), scopes the upsert to the session `userId`, and
+audits `appearance.save`. Backup export and import do not read or write this
+table, and backup Replace leaves it untouched.
+
 ### What CI proves vs. what it doesn't
 
 CI runs `typecheck + lint + format:check + test + build`
@@ -137,6 +153,7 @@ These migrations explain contracts retained from the old root guides:
 | `20261207000000_mcp_tokens`                   | Hashed MCP credentials.                                           |
 | `20261208000000_private_journal`              | Original encrypted journal model.                                 |
 | `20261210000000_journal_collections_checkins` | Collections, shared check-ins, and independent letters.           |
+| `20261223120000_user_appearance`              | Per-account palette, surface, density and color mode.             |
 
 The legacy `maxOutputTokens` column can remain for rollback compatibility although generation no longer reads or writes it.
 Any removal needs a separate reviewed migration; do not bundle it into a documentation change.

@@ -1,4 +1,14 @@
 import { z } from "zod";
+import {
+  APPEARANCES,
+  COLOR_MODES,
+  DENSITIES,
+  THEMES,
+  type AppearanceMode,
+  type ColorMode,
+  type DensityMode,
+  type ThemeId,
+} from "@/platform/theme-style";
 
 /**
  * Client-safe form contracts for Settings panels.
@@ -59,3 +69,20 @@ export function targetsSchema(maxima: Record<string, number>) {
   });
 }
 export type TargetsValues = Record<string, string>;
+
+/** Appearance: the four account-synced axes (PUT /api/appearance). Every axis
+ *  is a closed enum, so an unknown value is a 400 rather than a silent reset. */
+const paletteIds = THEMES.map(({ id }) => id) as [ThemeId, ...ThemeId[]];
+const surfaceIds = APPEARANCES.map(({ value }) => value) as [AppearanceMode, ...AppearanceMode[]];
+const densityIds = DENSITIES.map(({ value }) => value) as [DensityMode, ...DensityMode[]];
+const colorModes = [...COLOR_MODES] as [ColorMode, ...ColorMode[]];
+
+export const appearancePreferencesSchema = z
+  .object({
+    theme: z.enum(paletteIds),
+    appearance: z.enum(surfaceIds),
+    density: z.enum(densityIds),
+    mode: z.enum(colorModes),
+  })
+  .strict();
+export type AppearancePreferencesValues = z.infer<typeof appearancePreferencesSchema>;

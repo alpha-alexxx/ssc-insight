@@ -157,6 +157,25 @@ model TrackerSettings {
   @@schema("ssc_insight")
 }
 
+// Per-account appearance preferences: the workspace palette, surface
+// appearance, density, and light/system/dark mode. One row per user.
+//
+// Absence of a row means the account has never saved an appearance choice —
+// the client adopts the device's current choice on the first workspace load,
+// so an existing user keeps their look instead of being reset to defaults.
+// The four values are validated on write by /api/appearance and normalized
+// again on read, so an unknown stored value falls back to its default.
+model UserAppearance {
+  userId     String   @id
+  theme      String   @default("graphite") @db.VarChar(24)
+  appearance String   @default("flat") @db.VarChar(24)
+  density    String   @default("compact") @db.VarChar(16)
+  mode       String   @default("system") @db.VarChar(16)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@schema("ssc_insight")
+}
+
 // Durable outcomes that happened inside the workspace. Attention derived from
 // current data is intentionally kept out of this table: it is assembled by
 // the notification read model so fixing the underlying item also clears it.

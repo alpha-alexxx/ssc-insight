@@ -244,6 +244,7 @@ Use react-hook-form and the shared Zod schemas rather than independent validatio
 - Targets use server-resolved ceilings and one form with tier/default/percentile fields.
 - Batched Save and row Save preserve their distinct scopes; inherit/clear remain explicit target edits.
 - Reminders are in-app only: no push, email, service worker, or closed-tab delivery.
+- Appearance applies immediately through the shared theme providers and syncs to the account through `/api/appearance`; the device `localStorage` copy stays the before-paint cache. See [data and storage](data-and-storage.md#account-appearance-preferences).
 - AI connection tests use the real endpoint and do not save a draft. Keys stay write-only except deliberate local reveal.
 - Security actions and dialogs are instant provider operations, not tracker-setting drafts.
 - Connections uses the session token-management routes described in [MCP](mcp.md).

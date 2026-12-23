@@ -599,3 +599,19 @@ overflow. Collapsing the rail moved it to 48px and the workspace to x=48. At
 390px the desktop aside stayed hidden, the header filled 390px with no
 overflow, and the open navigation sheet measured 256×844 at `0,0` with 0px
 radius, a 1px right divider and no elevation. No page errors were reported.
+
+## Account-synced appearance — 23 December 2026
+
+The user requested Appearance preferences sync to the user account through
+Prisma. The existing Settings → Appearance panel and workspace controls are
+unchanged in layout; only its subtitle now states that changes sync to the
+account. A new owner-scoped `UserAppearance` row stores palette, surface,
+density and color mode per account, and the workspace mounts an account sync
+that adopts a stored row or seeds the account from a non-default device choice.
+The device `localStorage` copy remains the before-paint cache.
+
+Automated coverage: typecheck, lint, formatting, architecture checks, and the
+node contract tests cover the strict four-axis schema, per-axis normalization,
+reconciliation rules, the authenticated route with write limiting and audit,
+and the workspace mount. Live database round-trips and cross-device adoption
+need a disposable database branch; they were not exercised in this local run.

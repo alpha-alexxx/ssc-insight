@@ -13,6 +13,11 @@ import {
   THEMES,
   THEME_PREFS_SCRIPT,
   normalizeTheme,
+  appearanceSignature,
+  defaultAppearancePreferences,
+  normalizeAppearancePreferences,
+  reconcileAppearance,
+  shouldSaveAppearance,
 } from "../src/platform/theme-style";
 
 type PrepaintOptions = {
@@ -191,4 +196,69 @@ test("density: globals.css re-bases Level 3 tokens only under data-density=roomy
   );
   assert.ok(/--control-height:\s*var\(--space-10\)/.test(roomyBody), "roomy raises control height");
   assert.ok(/--app-header-h:\s*var\(--space-13\)/.test(roomyBody), "roomy raises header height");
+});
+
+const chosenAppearance = {
+  theme: "terracotta",
+  appearance: "expressive",
+  density: "roomy",
+  mode: "dark",
+} as const;
+
+test("account preferences normalize per axis without resetting the other three", () => {
+  assert.deepEqual(normalizeAppearancePreferences(chosenAppearance), chosenAppearance);
+  assert.deepEqual(normalizeAppearancePreferences({ ...chosenAppearance, density: "cozy" }), {
+    ...chosenAppearance,
+    density: "compact",
+  });
+  assert.deepEqual(normalizeAppearancePreferences({ theme: "rainbow", mode: "neon" }), {
+    theme: DEFAULT_THEME,
+    appearance: "flat",
+    density: "compact",
+    mode: "system",
+  });
+  assert.deepEqual(normalizeAppearancePreferences(null), defaultAppearancePreferences());
+});
+
+test("a stored account row is adopted when the device has not changed mid-load", () => {
+  const remote = normalizeAppearancePreferences(chosenAppearance);
+  assert.deepEqual(reconcileAppearance(remote, defaultAppearancePreferences(), false), {
+    kind: "adopt",
+    preferences: remote,
+  });
+  assert.deepEqual(reconcileAppearance(remote, remote, false), { kind: "idle" });
+});
+
+test("a device edit made during the account load wins and is written back", () => {
+  const remote = normalizeAppearancePreferences(chosenAppearance);
+  const device = normalizeAppearancePreferences({ ...chosenAppearance, theme: "lime" });
+  assert.deepEqual(reconcileAppearance(remote, device, true), {
+    kind: "push",
+    preferences: device,
+  });
+  assert.deepEqual(reconcileAppearance(null, device, true), { kind: "push", preferences: device });
+});
+
+test("a first sign-in seeds the account from a non-default device choice only", () => {
+  assert.deepEqual(reconcileAppearance(null, defaultAppearancePreferences(), false), {
+    kind: "idle",
+  });
+  const device = normalizeAppearancePreferences(chosenAppearance);
+  assert.deepEqual(reconcileAppearance(null, device, false), { kind: "push", preferences: device });
+});
+
+test("only real changes are written to the account", () => {
+  const device = normalizeAppearancePreferences(chosenAppearance);
+  const saved = appearanceSignature(device);
+  assert.equal(shouldSaveAppearance(device, saved), false);
+  assert.equal(
+    shouldSaveAppearance(
+      normalizeAppearancePreferences({ ...chosenAppearance, mode: "light" }),
+      saved,
+    ),
+    true,
+  );
+  // A default-looking account with no row yet is not worth a write.
+  assert.equal(shouldSaveAppearance(defaultAppearancePreferences(), null), false);
+  assert.equal(shouldSaveAppearance(device, null), true);
 });
