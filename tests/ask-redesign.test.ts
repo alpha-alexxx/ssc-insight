@@ -110,6 +110,12 @@ test("the Ask composer uses the Hairline badge and a visible, themed beam", () =
     "beam overrides the package's faint light-mode stroke opacity",
   );
   assert.match(composer, /color-mix\(in oklab, var\(--primary\)/);
+  assert.match(
+    composer,
+    /mask:\s*linear-gradient\(#fff 0 0\) content-box,\s*linear-gradient\(#fff 0 0\);/,
+    "the beam overrides the package mask with a content-box ring",
+  );
+  assert.match(composer, /mask-composite: exclude;/);
   assert.match(composer, /data-composer-beam-static/);
   assert.match(beamHook, /COMPOSER_BEAM_IDLE_MS = 1_500/);
   assert.doesNotMatch(

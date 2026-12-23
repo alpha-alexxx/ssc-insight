@@ -566,6 +566,14 @@ at the same pre-existing sidebar radius assertion: it expects 16px while the
 documented and current panel token is 12px. Typecheck, lint, CSS lint,
 formatting, the contract tests and the production build passed.
 
+On 23 December 2026, a browser check of the synthetic design board confirmed
+the composer beam now renders visible border pixels across successive animation
+frames. The `border-beam` md mask left the composer ring invisible in Chromium
+despite an opaque conic-gradient background; the composer's custom CSS now
+overrides `::after` with an explicit content-box ring mask (`mask-composite:
+exclude`). `npm run verify:design` now stops earlier on the unrelated 320px
+tool-chip height assertion (measured 30px against its 24px threshold).
+
 ### Ask tool-chip density — 23 December 2026
 
 The user requested the selected-tool composer chip (for example Add Mock) be

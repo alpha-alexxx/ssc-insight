@@ -828,7 +828,8 @@ export function PromptComposer({
         borderRadius={16}
         className="w-full rounded-[1rem]"
         css={`
-          [data-beam="{id}"]::after {
+          [data-beam="{id}"][data-active]::after,
+          [data-beam="{id}"][data-fading]::after {
             padding: 1.5px;
             opacity: calc(var(--beam-opacity-{id}, 1) * 0.9) !important;
             background: conic-gradient(
@@ -839,6 +840,14 @@ export function PromptComposer({
               color-mix(in oklab, var(--primary) 55%, transparent) 88deg,
               transparent 126deg
             ) !important;
+            -webkit-mask:
+              linear-gradient(#fff 0 0) content-box,
+              linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask:
+              linear-gradient(#fff 0 0) content-box,
+              linear-gradient(#fff 0 0);
+            mask-composite: exclude;
           }
         `}
       >
