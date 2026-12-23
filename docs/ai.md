@@ -153,7 +153,7 @@ Reuse the installed Hairline chat parts rather than a second conversation system
 - Ask-owned UI uses its own compact type scale: 10px on phones and 12px from `sm`, with proportional headings. Editable fields keep their readable sizes, including the 16px phone composer text that prevents iOS focus zoom.
 - A 240px history rail opens by default when the Ask canvas is at least 960px wide. Its collapsed preference is stored only on this device. Narrower canvases use a flush left sheet without changing the remembered desktop preference.
 - Chat, Todo, and Mock share one `PromptComposer` field, paperclip, Send/Stop button, and draft value.
-- `/` and the command button open the same tool menu. The tool menu contains Plan Todo and Add Mock, and each selected tool appears as a Hairline `Badge` chip at the top-left of the composer, with a trailing remove action and a 0.5rem/0.75rem responsive label.
+- `/` and the command button open the same tool menu. The tool menu contains Plan Todo and Add Mock, and each selected tool appears as a Hairline `Badge` chip in the bottom control row after the command tools button, with a trailing remove action and a 0.5rem/0.75rem responsive label.
 - The paperclip opens Local Files and Cloud Storage, while `@` continues to target cloud files. Expand sits at the top-right and Send at the bottom-right. One guide placeholder serves every mode: `Ask the agent, / for commands, @ for files`.
 - Todo's only extra input is its date range. The model chooses priority; new tasks start `todo`.
 - Todo accepts no files. Keep the paperclip visible but disabled with its written reason, and disable paste and drop.

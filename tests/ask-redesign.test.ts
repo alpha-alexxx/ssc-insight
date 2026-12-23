@@ -68,6 +68,16 @@ test("Ask owns a compact responsive type scale while phone inputs stay readable"
 test("the Ask composer uses the Hairline badge and a quiet, themed beam", () => {
   assert.match(composer, /import \{ Badge \} from "@\/components\/ui\/badge"/);
   assert.match(composer, /data-composer-command-chip=\{contextChip\.id\}[\s\S]{0,500}?trailing=\{/);
+  assert.ok(
+    composer.indexOf('aria-label="Open tools"') <
+      composer.indexOf("data-composer-command-chip={contextChip.id}"),
+    "the active tool chip follows the command button in the bottom row",
+  );
+  assert.ok(
+    composer.indexOf("id={textareaId}") <
+      composer.indexOf("data-composer-command-chip={contextChip.id}"),
+    "the active tool chip is not placed above the prompt",
+  );
   assert.match(composer, /tone="primary"[\s\S]{0,160}?size="sm"/);
   assert.match(composer, /text-\[0\.5rem\][\s\S]{0,120}?sm:text-\[0\.75rem\]/);
   assert.match(composer, /import \{ BorderBeam \} from "border-beam"/);

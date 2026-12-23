@@ -35,10 +35,11 @@ import { useTheme } from "next-themes";
  * configured rather than hidden, so commands stay predictable.
  *
  * One field serves every mode. The optional `controls` slot sits first in the
- * bottom control row, before the paperclip and tools. Tool and attachment
- * chips share the top-left row while Expand stays at the top-right and Send
- * at the bottom-right. A mode's output never renders in here: it belongs in
- * the transcript the composer sits under.
+ * bottom control row, before the paperclip and tools. The active tool chip
+ * follows the tools button in that same row; attachment chips stay in the
+ * top-left row while Expand stays at the top-right and Send at the
+ * bottom-right. A mode's output never renders in here: it belongs in the
+ * transcript the composer sits under.
  * ───────────────────────────────────────────────────────── */
 
 export type ComposerStatus = "ready" | "submitted" | "streaming" | "error";
@@ -92,7 +93,7 @@ export interface PromptComposerProps extends Omit<
   controls?: React.ReactNode;
   /** Tools offered by typing `/` in the prompt. */
   commands?: readonly PromptComposerCommand[];
-  /** The active command, shown as a removable chip above the prompt. */
+  /** The active command, shown as a removable chip after the tools button. */
   contextChip?: PromptComposerContextChip;
   maxLength?: number;
   /** Allow sending with no text, e.g. when files are attached. */
@@ -537,31 +538,8 @@ export function PromptComposer({
         )}
 
         <div className={`min-w-0 ${expandable ? "pr-11" : ""}`}>
-          <Fold show={Boolean(contextChip || attachments)} reduced={reduced}>
-            <div className="flex flex-wrap items-center gap-related pb-related">
-              {contextChip ? (
-                <Badge
-                  data-composer-command-chip={contextChip.id}
-                  tone="primary"
-                  size="sm"
-                  icon={<CommandIcon size={12} aria-hidden="true" />}
-                  trailing={
-                    <button
-                      type="button"
-                      aria-label={`Remove ${contextChip.label}`}
-                      onClick={contextChip.onRemove}
-                      className={`-mr-attached grid size-5 place-items-center rounded-[var(--radius-control)] text-primary/70 transition-colors hover:bg-primary/10 hover:text-primary pointer-coarse:size-11 ${FOCUS}`}
-                    >
-                      <Icon name="close" size={11} tone="current" />
-                    </button>
-                  }
-                  className="h-auto min-h-6 gap-attached rounded-[var(--radius-control)] py-attached pl-related pr-attached text-[0.5rem] font-semibold sm:min-h-7 sm:text-[0.75rem] pointer-coarse:min-h-11 pointer-coarse:py-0"
-                >
-                  {contextChip.label}
-                </Badge>
-              ) : null}
-              {attachments}
-            </div>
+          <Fold show={Boolean(attachments)} reduced={reduced}>
+            <div className="flex flex-wrap items-center gap-related pb-related">{attachments}</div>
           </Fold>
 
           <div className="relative">
@@ -746,6 +724,28 @@ export function PromptComposer({
                   },
                 }))}
               />
+            ) : null}
+
+            {contextChip ? (
+              <Badge
+                data-composer-command-chip={contextChip.id}
+                tone="primary"
+                size="sm"
+                icon={<CommandIcon size={12} aria-hidden="true" />}
+                trailing={
+                  <button
+                    type="button"
+                    aria-label={`Remove ${contextChip.label}`}
+                    onClick={contextChip.onRemove}
+                    className={`-mr-attached grid size-5 place-items-center rounded-[var(--radius-control)] text-primary/70 transition-colors hover:bg-primary/10 hover:text-primary pointer-coarse:size-11 ${FOCUS}`}
+                  >
+                    <Icon name="close" size={11} tone="current" />
+                  </button>
+                }
+                className="h-auto min-h-6 gap-attached rounded-[var(--radius-control)] py-attached pl-related pr-attached text-[0.5rem] font-semibold sm:min-h-7 sm:text-[0.75rem] pointer-coarse:min-h-11 pointer-coarse:py-0"
+              >
+                {contextChip.label}
+              </Badge>
             ) : null}
           </div>
         </div>
