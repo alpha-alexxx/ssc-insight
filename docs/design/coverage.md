@@ -579,3 +579,23 @@ intentionally stay compact on touch layouts, while the rest of Ask keeps its
 Browser verification at 320, 390, 768 and 1440px measured the chip at 8px and
 20px high with no horizontal overflow. The synthetic design preview's
 text-floor audit exempts only the selected-tool chip.
+
+## Plain docked sidebar and workspace — 23 December 2026
+
+The user requested replacing the floating sidebar and rounded workspace frame
+with an ordinary docked sidebar and plain workspace. The desktop sidebar now
+starts at the viewport's left edge with square corners, no elevation and one
+inner right divider; the workspace begins directly at the sidebar edge with a
+flat header and no panel radius, border, shadow or outer inset. The narrow
+Sheet uses the same flush, square surface. `--sidebar-inset` and
+`--sidebar-gap` were removed.
+
+Chromium checked the live `/dashboard` route under the local development auth
+bypass with an intentionally unavailable database URL (synthetic frame only,
+no study data read or written). At 1440px the sidebar measured 256×900 at
+`0,0` with 0px radius, `box-shadow: none` and a 1px right divider; the header
+and main column started at x=256 and filled to 1440px with no horizontal
+overflow. Collapsing the rail moved it to 48px and the workspace to x=48. At
+390px the desktop aside stayed hidden, the header filled 390px with no
+overflow, and the open navigation sheet measured 256×844 at `0,0` with 0px
+radius, a 1px right divider and no elevation. No page errors were reported.

@@ -190,20 +190,19 @@ Date-bearing sidebar links resolve at render time so today's IST date does not f
 ## Workspace shell and Settings
 
 `app-shell.tsx` owns the frame; `workspace-sidebar.tsx` composes the existing
-sidebar. At the desktop breakpoint, ordinary routes render the sidebar and
-workspace as two surfaces on the tonal canvas. Both use `--radius-panel`; the
-workspace has one quiet border and no shadow, and its header is the enclosed
-surface's top band. Keep the custom composition rather than reintroduce the
+sidebar. At the desktop breakpoint, ordinary routes render a plain docked
+sidebar flush to the left edge and the workspace beside it on the tonal
+canvas. The sidebar has a single inner divider and no elevation; the workspace
+has no panel radius, border or outer inset, and its header is a plain
+bottom-ruled band. Keep the custom composition rather than reintroduce the
 reverted registry Sidebar without a product decision.
 
 The shell has two scrolling modes. Below `lg`, the workspace and header remain
-full-width and the document keeps its natural scrolling. The rounded inset
-belongs to the desktop shell with its floating rail. From `lg`, the fixed shell
-leaves 12px around the workspace and the content `<main>` below the
-non-scrolling header owns vertical scrolling. Rail expansion changes the
-available workspace width without changing the 12px gap. Use `overflow-clip`
-on non-scrolling shell ancestors so fragment navigation or focus cannot
-scroll the header out of place.
+full-width and the document keeps its natural scrolling. From `lg`, the fixed
+sidebar takes its own width and the content `<main>` below the non-scrolling
+header owns vertical scrolling. Rail expansion changes the available workspace
+width directly. Use `overflow-clip` on non-scrolling shell ancestors so
+fragment navigation or focus cannot scroll the header out of place.
 
 `use-workspace-scroll.ts` keys history entries and restores the active source:
 `<main>` from `lg` upward and the window below it. It owns scroll-to-top after

@@ -15,7 +15,7 @@ import { test } from "node:test";
  *   · the app header carries the two-crumb trail, with no strip beneath it
  *   · the trail yields before the search pill's cluster does, and never wraps
  *   · the active nav row is the liquid drop, not its own fill + ring
- *   · the phone nav Sheet mirrors the floating rounded desktop panel
+ *   · the phone nav Sheet mirrors the plain docked desktop sidebar
  *   · the fold round-trips through the one `sidebar_state` cookie, both the
  *     bare boolean and the newer "<collapsed>:<width>" the reverted build wrote
  */
@@ -172,9 +172,9 @@ test("the compact sidebar keeps touch targets usable on mobile", () => {
     shell,
     /sidebarExpanded\s*\?\s*"w-\[var\(--sidebar-width-expanded\)\]"\s*:\s*"w-\[var\(--sidebar-width-collapsed\)\]"/,
   );
-  assert.match(shell, /lg:pl-\[calc\(var\(--sidebar-width-expanded\)/);
+  assert.match(shell, /lg:pl-\[var\(--sidebar-width-expanded\)\]/);
   assert.match(shell, /width="16rem"/);
-  assert.match(shell, /edgeInset=\{12\}/);
+  assert.match(shell, /\bflush\b/);
   assert.match(
     navItem,
     /isMobile\s*\?\s*SIDEBAR_NAVIGATION\.mobileRowHeight[\s\S]{0,180}?SIDEBAR_NAVIGATION\.mobileTouchTarget/,
@@ -443,29 +443,44 @@ test("a tabs selection that matches no tab clears the drop instead of lingering"
   assert.match(tabs, /if \(instant \|\| m\.cleared\)/, "coming back places, it does not glide");
 });
 
-test("the phone nav sheet mirrors the floating rounded desktop panel", () => {
+test("the phone nav sheet mirrors the docked desktop sidebar", () => {
   assert.match(
     shell,
-    /<Sheet[\s\S]*?side="left"[\s\S]*?width="16rem"[\s\S]*?edgeInset=\{12\}/,
-    "the nav sheet uses a token-sized floating card",
+    /<Sheet[\s\S]*?side="left"[\s\S]*?width="16rem"[\s\S]*?\bflush\b/,
+    "the nav sheet sits flush against the edge",
   );
   assert.match(sheet, /flush\?: boolean;/, "Sheet must expose flush");
   assert.match(sheet, /width\?: number \| string;/, "Sheet accepts a responsive CSS width");
   assert.match(sheet, /edgeInset\?: number;/, "Sheet accepts a token-grid edge inset");
   assert.match(sheet, /padding: flush \? 0 : edgeInset/, "edgeInset becomes real frame padding");
-  assert.doesNotMatch(
+  assert.match(
     shell,
-    /p-0 bg-sidebar text-sidebar-foreground border-sidebar-border/,
-    "the call site may not re-add the old floating chrome",
+    /className="bg-sidebar text-sidebar-foreground shadow-none"/,
+    "the nav sheet paints the sidebar surface without elevation",
   );
   assert.match(
     sidebar,
-    /rounded-\[var\(--radius-panel\)\] border border-primary\/15 bg-sidebar[\s\S]{0,120}shadow-\[var\(--elev-pop\)\]/,
-    "the shared body owns the floating panel surface",
+    /data-sidebar-body=\{variant\}[\s\S]{0,260}?bg-sidebar text-sidebar-foreground select-none/,
+    "the shared body paints a plain sidebar surface",
+  );
+  assert.doesNotMatch(
+    sidebar,
+    /data-sidebar-body=\{variant\}[\s\S]{0,260}?rounded-\[var\(--radius-panel\)\]/,
+    "the shared body is not a floating rounded panel",
+  );
+  assert.doesNotMatch(
+    sidebar,
+    /data-sidebar-body=\{variant\}[\s\S]{0,260}?shadow-\[var\(--elev-pop\)\]/,
+    "the shared body carries no elevation",
+  );
+  assert.match(
+    sidebar,
+    /variant === "desktop" && "border-r border-sidebar-border"/,
+    "only the desktop sidebar draws its inner divider",
   );
 });
 
-test("ordinary routes share one framed workspace and one active scroller", () => {
+test("ordinary routes share one plain workspace and one active scroller", () => {
   assert.match(
     shell,
     /const frameVisible = !immersive && !focused/,
@@ -473,8 +488,23 @@ test("ordinary routes share one framed workspace and one active scroller", () =>
   );
   assert.match(
     shell,
-    /contents lg:flex[\s\S]*lg:rounded-\[var\(--radius-panel\)\] lg:border lg:border-border lg:bg-card/,
-    "only the desktop workspace becomes a bordered surface",
+    /fixed inset-y-0 left-0 z-30 hidden shrink-0/,
+    "the desktop sidebar docks flush to the viewport edge",
+  );
+  assert.match(
+    shell,
+    /lg:pl-\[var\(--sidebar-width-expanded\)\]/,
+    "the workspace starts at the sidebar edge with no outer inset",
+  );
+  assert.match(
+    shell,
+    /contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col lg:overflow-clip/,
+    "the desktop workspace is a plain flex column, not a rounded frame",
+  );
+  assert.doesNotMatch(
+    shell,
+    /lg:rounded-\[var\(--radius-panel\)\]|lg:p-3/,
+    "the workspace carries no panel radius or outer inset",
   );
   assert.match(
     shell,
@@ -490,8 +520,8 @@ test("ordinary routes share one framed workspace and one active scroller", () =>
   const header = shell.slice(shell.indexOf("export function AppHeader("));
   assert.match(
     header,
-    /sticky inset-x-0 top-0[\s\S]*border-b border-border bg-background[\s\S]*framed[\s\S]*lg:static[\s\S]*lg:bg-card/,
-    "compact layouts keep the full-width header while desktop integrates it into the frame",
+    /sticky inset-x-0 top-0[\s\S]*border-b border-border bg-background[\s\S]*framed[\s\S]*lg:static[\s\S]*lg:px-4/,
+    "compact and desktop headers share one plain bottom-ruled band",
   );
   assert.match(
     workspaceScroll,

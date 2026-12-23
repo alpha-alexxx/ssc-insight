@@ -52,7 +52,7 @@ import {
 /**
  * Workspace sidebar — the panel itself.
  *
- * Desktop: a floating <aside> that folds between expanded and the icon rail;
+ * Desktop: a docked <aside> that folds between expanded and the icon rail;
  * the state persists in the `sidebar_state` cookie so the server layout renders
  * the right first paint.
  * Mobile: hosted inside the header's navigation Sheet.
@@ -986,7 +986,10 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
     <>
       <div
         data-sidebar-body={variant}
-        className="flex h-full min-h-0 flex-col overflow-hidden rounded-[var(--radius-panel)] border border-primary/15 bg-sidebar text-sidebar-foreground shadow-[var(--elev-pop)] select-none"
+        className={cn(
+          "flex h-full min-h-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground select-none",
+          variant === "desktop" && "border-r border-sidebar-border",
+        )}
       >
         <div
           className={cn(

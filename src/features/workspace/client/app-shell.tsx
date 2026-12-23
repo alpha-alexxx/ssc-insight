@@ -136,8 +136,8 @@ export function AppFrame({
   const focused = immersive && focusOwner === view;
   const frameVisible = !immersive && !focused;
   const sidebarOffset = sidebarExpanded
-    ? "lg:pl-[calc(var(--sidebar-width-expanded)+var(--sidebar-inset)+var(--sidebar-gap))]"
-    : "lg:pl-[calc(var(--sidebar-width-collapsed)+var(--sidebar-inset)+var(--sidebar-gap))]";
+    ? "lg:pl-[var(--sidebar-width-expanded)]"
+    : "lg:pl-[var(--sidebar-width-collapsed)]";
   const workspaceScroll = useRef<HTMLElement>(null);
   useWorkspaceScroll(workspaceScroll, frameVisible);
   const setFocused = useCallback((next: boolean) => setFocusOwner(next ? view : null), [view]);
@@ -197,7 +197,7 @@ export function AppFrame({
           {/* Desktop sidebar */}
           <aside
             className={cn(
-              "fixed bottom-[var(--sidebar-inset)] left-[var(--sidebar-inset)] top-[var(--sidebar-inset)] z-30 hidden shrink-0 transition-[width] duration-300 ease-out motion-reduce:transition-none",
+              "fixed inset-y-0 left-0 z-30 hidden shrink-0 transition-[width] duration-300 ease-out motion-reduce:transition-none",
               !focused && "lg:block",
               sidebarExpanded
                 ? "w-[var(--sidebar-width-expanded)]"
@@ -221,16 +221,16 @@ export function AppFrame({
             />
           </aside>
 
-          {/* Narrow layouts share the same floating panel inside a left sheet. */}
+          {/* Narrow layouts share the same docked sidebar inside a flush left sheet. */}
           <Sheet
             open={mobileOpen && !focused}
             onOpenChange={setMobileOpen}
             side="left"
             title="Navigation"
             width="16rem"
-            edgeInset={12}
+            flush
             headerless
-            className="rounded-none bg-transparent text-sidebar-foreground shadow-none"
+            className="bg-sidebar text-sidebar-foreground shadow-none"
             contentClassName="min-h-0 flex-1 overflow-hidden overscroll-contain p-0 text-sm text-foreground"
           >
             <div className="h-full">
@@ -260,7 +260,7 @@ export function AppFrame({
             className={cn(
               "flex min-h-svh flex-col transition-[padding] duration-300 ease-out motion-reduce:transition-none",
               frameVisible
-                ? cn("lg:h-full lg:min-h-0 lg:p-3", sidebarOffset)
+                ? cn("lg:h-full lg:min-h-0", sidebarOffset)
                 : focused
                   ? "h-svh min-h-0"
                   : cn("h-svh min-h-0", sidebarOffset),
@@ -271,7 +271,7 @@ export function AppFrame({
             <div
               className={cn(
                 frameVisible
-                  ? "contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col lg:overflow-clip lg:rounded-[var(--radius-panel)] lg:border lg:border-border lg:bg-card"
+                  ? "contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col lg:overflow-clip"
                   : "contents",
               )}
             >
@@ -379,11 +379,11 @@ export function AppHeader({
     <header
       className={cn(
         "sticky inset-x-0 top-0 z-20 flex h-[var(--app-header-h)] w-full shrink-0 items-center gap-1 border-b border-border bg-background/95 px-2 backdrop-blur-sm sm:gap-2 sm:px-4",
-        framed ? "lg:static lg:border-y lg:border-border lg:bg-card/95 lg:px-4" : undefined,
+        framed ? "lg:static lg:px-4" : undefined,
         className,
       )}
     >
-      {/* Below lg the floating sidebar becomes a left Sheet. The desktop fold
+      {/* Below lg the docked sidebar becomes a left Sheet. The desktop fold
           control lives in the panel's own brand row. */}
       <Button
         variant="ghost"

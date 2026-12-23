@@ -81,17 +81,17 @@ named relationship utilities. The rationale and rollout rules live in
 
 ### Level 3 — component tokens (`:root`, density ≈80% of the pre-revamp footprint)
 
-| Group     | Tokens                                                                                                                                                                                                                         |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Radius    | `--radius-control` 8px · `--radius-card` 10px · `--radius-panel`/`--radius-floating` 12px · `--radius-segment` 8px · `--radius-pill`                                                                                           |
-| Controls  | `--control-height` 32px · `-sm` 28px · `-lg` 36px · `--control-pad-x/y` 12/6px · `--control-gap` 8px · `--label-gap` 6px                                                                                                       |
-| Touch     | `--tap-min` 44px — phones never drop below this floor                                                                                                                                                                          |
-| Surfaces  | `--panel-border-width/color` 1px/`var(--border)` · `--panel-pad`/`--card-pad` 16px · `--stat-rule-width` 1px                                                                                                                   |
-| Tables    | `--table-cell-pad-y/x` 8/12px                                                                                                                                                                                                  |
-| Sidebar   | `--sidebar-rule-w/color` · `--sidebar-width-expanded` 16rem · `--sidebar-width-collapsed` 3rem · `--sidebar-inset`/`--sidebar-gap` 12px · `--sidebar-row-h` 32px · `--sidebar-row-h-mobile` 32px with a 44px activation target |
-| Chrome    | `--app-header-h` 48px (was 56 — density pass) · `--day-nav-size` 32px                                                                                                                                                          |
-| Focus     | `--focus-ring: var(--ring)` (→ `var(--primary)`) · `--focus-keyline: var(--background)` · `--focus-ring-width` 2px                                                                                                             |
-| Elevation | `--elev-pop`, `--landing-lift`, local `--shadow-tint` — OKLCH hue-tinted per surface family, no fixed rgba                                                                                                                     |
+| Group     | Tokens                                                                                                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Radius    | `--radius-control` 8px · `--radius-card` 10px · `--radius-panel`/`--radius-floating` 12px · `--radius-segment` 8px · `--radius-pill`                                                  |
+| Controls  | `--control-height` 32px · `-sm` 28px · `-lg` 36px · `--control-pad-x/y` 12/6px · `--control-gap` 8px · `--label-gap` 6px                                                              |
+| Touch     | `--tap-min` 44px — phones never drop below this floor                                                                                                                                 |
+| Surfaces  | `--panel-border-width/color` 1px/`var(--border)` · `--panel-pad`/`--card-pad` 16px · `--stat-rule-width` 1px                                                                          |
+| Tables    | `--table-cell-pad-y/x` 8/12px                                                                                                                                                         |
+| Sidebar   | `--sidebar-rule-w/color` · `--sidebar-width-expanded` 16rem · `--sidebar-width-collapsed` 3rem · `--sidebar-row-h` 32px · `--sidebar-row-h-mobile` 32px with a 44px activation target |
+| Chrome    | `--app-header-h` 48px (was 56 — density pass) · `--day-nav-size` 32px                                                                                                                 |
+| Focus     | `--focus-ring: var(--ring)` (→ `var(--primary)`) · `--focus-keyline: var(--background)` · `--focus-ring-width` 2px                                                                    |
+| Elevation | `--elev-pop`, `--landing-lift`, local `--shadow-tint` — OKLCH hue-tinted per surface family, no fixed rgba                                                                            |
 
 **Phone breakpoint (max-width 639px, supersedes all):** control heights rise
 to the 44px touch floor (`--control-height(-sm): var(--tap-min)`, `-lg`: 48px)
@@ -151,12 +151,12 @@ The [public landing](docs/design/coverage.md#orbit-zone-homepage--15-december-20
 
 ### Workspace sidebar and live summary
 
-The workspace sidebar is one shared body rendered in a floating desktop aside and
-the same floating panel inside the narrow-layout left Sheet. The desktop panel
+The workspace sidebar is one shared body rendered in a docked desktop aside and
+the same flush panel inside the narrow-layout left Sheet. The desktop panel
 uses `--sidebar-width-expanded` (16rem), `--sidebar-width-collapsed` (3rem),
-12px viewport inset and gap, the 16px panel radius, one sidebar border and the
-tinted elevation token. The compact rhythm follows the spacing discipline of
-shadcn's sidebar block while the surface stays owned by the local shell.
+no outer inset or gap, square corners, one inner-border divider and no
+elevation. The compact rhythm follows the spacing discipline of shadcn's
+sidebar block while the surface stays owned by the local shell.
 
 Desktop rows are 32px high, including the collapsed rail, with 8px inline
 padding, 8px icon-label gaps, 14px icons and 11px labels. Mobile rows keep a
@@ -312,7 +312,7 @@ Filled in per layer as migration proceeds. Format: `component | source
 | Landing workspace             | Shared panels and charts                    | `src/components/landing/orbit/sample.tsx`, `fibre-demo-interactive.tsx`                                                                  | Load the synthetic demo on approach                                                                                                                                                                                                                              |
 | Landing FAQ                   | Hairline                                    | `src/components/landing/orbit/sections.tsx`, `faq-data.ts`                                                                               | Shared answers for the accordion and the script-free definition list                                                                                                                                                                                             |
 | Landing sections and footer   | Custom                                      | `src/components/landing/orbit/landing.tsx`, `showcase.tsx`, `bento.tsx`                                                                  | Device recordings, five tool illustrations, original wordmark, anchors and account links                                                                                                                                                                         |
-| Workspace sidebar             | Shared composed shell                       | `src/features/workspace/client/workspace-sidebar.tsx`, `src/features/workspace/client/app-shell.tsx`, `src/components/ui/liquid-nav.tsx` | One floating panel in the desktop aside and narrow left Sheet; live counts, active study scope, one summary-first account trigger with plan, storage and todo figures, and neutral LiquidNav selection.                                                          |
+| Workspace sidebar             | Shared composed shell                       | `src/features/workspace/client/workspace-sidebar.tsx`, `src/features/workspace/client/app-shell.tsx`, `src/components/ui/liquid-nav.tsx` | One docked sidebar in the desktop aside and narrow left Sheet; live counts, active study scope, one summary-first account trigger with plan, storage and todo figures, and neutral LiquidNav selection.                                                          |
 | Dashboard lead block          | Hairline grammar + custom                   | `src/app/(workspace)/dashboard/_dashboard/dashboard-lead.tsx`                                                                            | The page's one `h1`, the plan dateline, the single next action moved from the retired "What's the Plan!" head, and two divided readings (assignments, checklist); the day stepper keeps its exact stepping behaviour and the dateline stays the only live region |
 | Dashboard current-view strip  | Hairline                                    | `src/features/analytics/client/dashboard-overview.tsx`                                                                                   | Three divided cells (plan completed, personal overdue, latest result in the shown scope) — today's figures live in the lead block, so nothing is stated twice; the last cell spans the full row on a two-column phone grid                                       |
 | Dashboard week band           | Hyperblur status-mark grammar               | `src/app/(workspace)/dashboard/_dashboard/week-strip.tsx`                                                                                | Seven ruled cells around today, accent top rule on today, legend as a caption row; still a rolling window, not a calendar week                                                                                                                                   |
@@ -354,12 +354,11 @@ Check shared controls in the app with keyboard input, phone widths, and light an
   glyph is outside the text flow and never appears in copied or assistive text.
 - Overlapping layers fade through an isolated parent group. Dialogs, sheets
   and route snapshots use `fade-group`; children keep their own opacity.
-- The desktop workspace and sidebar are separate surfaces on the tonal
-  canvas. They use `--radius-panel`; the workspace has a quiet `--border`
-  outline, a card surface and no added shadow. Its header shares the top
-  corners and supplies the one bottom rule. The 12px inset belongs to that
-  desktop shell. Below `lg`, both the header and workspace remain full-width,
-  without rounding or an outside inset, and the document keeps natural
+- The desktop sidebar docks flush to the left edge and the workspace sits
+  beside it with no outer inset, panel radius or border. The header supplies
+  the one bottom rule, the sidebar supplies the one right divider, and the
+  workspace stays flat on the tonal canvas with no added shadow. Below `lg`,
+  the header and workspace remain full-width and the document keeps natural
   scrolling.
 - Phone shells use `100svh` with safe-area insets. Ordinary pages keep a
   minimum height; immersive pages and overlays use bounded `svh` heights.

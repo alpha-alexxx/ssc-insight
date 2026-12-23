@@ -335,19 +335,23 @@ function SidebarSurface({
       style={{ width: `calc(${width} + 1.5rem)` }}
     >
       <QueryClientProvider client={sidebarQueryClient}>
-        <WorkspaceSidebarBody
-          view="dashboard"
-          userName="Yasir Noori"
-          userEmail="yasir@example.com"
-          userImage=""
-          expanded={expanded}
-          summary={state}
-          onAddMock={() => undefined}
-          onGoTo={() => undefined}
-          onShowHelp={() => undefined}
-          onToggleSidebar={() => undefined}
-          variant={variant}
-        />
+        <div
+          className={`h-full ${variant === "mobile" ? "bg-sidebar shadow-[inset_-1px_0_0_var(--border)]" : ""}`}
+        >
+          <WorkspaceSidebarBody
+            view="dashboard"
+            userName="Yasir Noori"
+            userEmail="yasir@example.com"
+            userImage=""
+            expanded={expanded}
+            summary={state}
+            onAddMock={() => undefined}
+            onGoTo={() => undefined}
+            onShowHelp={() => undefined}
+            onToggleSidebar={() => undefined}
+            variant={variant}
+          />
+        </div>
       </QueryClientProvider>
     </div>
   );
@@ -502,9 +506,9 @@ function SidebarLive() {
           side="left"
           title="Navigation"
           width="16rem"
-          edgeInset={12}
+          flush
           headerless
-          className="rounded-none bg-transparent text-sidebar-foreground shadow-none"
+          className="bg-sidebar text-sidebar-foreground shadow-none"
           contentClassName="min-h-0 flex-1 overflow-hidden overscroll-contain p-0 text-sm text-foreground"
         >
           <div className="h-full">

@@ -473,7 +473,7 @@ try {
         bodyScrollWidth: body.scrollWidth,
         bodyClientWidth: body.clientWidth,
         radius: parseFloat(bodyStyle.borderTopLeftRadius),
-        borderWidth: parseFloat(bodyStyle.borderLeftWidth),
+        borderWidth: parseFloat(bodyStyle.borderRightWidth),
         shadow: bodyStyle.boxShadow,
         navHeight: firstNav?.getBoundingClientRect().height ?? 0,
         rows: controls.map((control) => {
@@ -508,9 +508,13 @@ try {
       Math.abs(sample.bodyWidth - (sample.expanded ? 256 : 48)) <= 0.5,
       `sidebar ${sample.expanded ? "expanded" : "collapsed"} width is tokenized`,
     );
-    assert.equal(Math.round(sample.radius), 16, "the floating sidebar uses the 16px panel radius");
-    assert.ok(sample.borderWidth >= 1, "the sidebar keeps one hairline border");
-    assert.notEqual(sample.shadow, "none", "the sidebar keeps its tinted elevation");
+    assert.equal(Math.round(sample.radius), 0, "the docked sidebar has square corners");
+    assert.equal(
+      sample.borderWidth >= 1,
+      sample.variant === "desktop",
+      "the desktop sidebar keeps its inner hairline; the mobile Sheet draws its own",
+    );
+    assert.equal(sample.shadow, "none", "the sidebar carries no elevation");
     assert.ok(
       sample.bodyScrollWidth <= sample.bodyClientWidth + 1,
       `sidebar ${sample.state} state has no horizontal overflow`,
