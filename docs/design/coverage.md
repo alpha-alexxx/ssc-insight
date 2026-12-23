@@ -538,8 +538,7 @@ model request) and the synthetic design review board:
 
 - At 320, 390, 768 and 1440px, Ask copy measured 12px and the empty display
   heading measured 20px on phones and 24px from `sm`. The composer field stayed
-  16px on phones and 14px on desktop. The selected-tool chip measured 12px at
-  every width.
+  16px on phones and 14px on desktop.
 - User bubbles, answer prose, metadata and answer actions all measured 12px or
   above. User and assistant text share the same 12px body rhythm.
 - Both scrollers reported `scrollbar-gutter: stable both-edges`; a populated
@@ -570,11 +569,12 @@ formatting, the contract tests and the production build passed.
 ### Ask tool-chip density — 23 December 2026
 
 The user requested the selected-tool composer chip (for example Add Mock) be
-smaller, using 8px copy, especially on mobile. The chip now renders 8px/12px
-type with 10px icons, 4px padding and a 20px height at every viewport. The chip
-and its remove action intentionally stay compact on touch layouts, while the
-rest of Ask keeps its 12px reading floor and the composer's other controls keep
-the 44px touch floor.
+smaller, using 8px copy, especially on mobile. After merging
+`feat/badge-shadcn-motion`, the active tool chip sits in the bottom control row
+after the command tools button and renders 8px/12px type with 10px icons, 4px
+padding and a 20px height at every viewport. The chip and its remove action
+intentionally stay compact on touch layouts, while the rest of Ask keeps its
+12px reading floor and the composer's other controls keep the 44px touch floor.
 
 Browser verification at 320, 390, 768 and 1440px measured the chip at 8px and
 20px high with no horizontal overflow. The synthetic design preview's
