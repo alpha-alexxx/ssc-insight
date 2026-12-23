@@ -2,8 +2,8 @@
 
 import * as React from "react";
 
-/** An opened conversation earns the composer beam after a quiet minute. */
-export const COMPOSER_BEAM_IDLE_MS = 60_000;
+/** An opened conversation earns the composer beam after a short quiet beat. */
+export const COMPOSER_BEAM_IDLE_MS = 1_500;
 
 const ACTIVITY_EVENTS = [
   "pointerdown",
@@ -11,13 +11,14 @@ const ACTIVITY_EVENTS = [
   "keydown",
   "wheel",
   "scroll",
-  "input",
+  "paste",
+  "drop",
 ] as const;
 
 /**
- * Show the prompt beam immediately on an untouched new chat, then only after a
- * quiet minute in an existing conversation. Any real interaction wakes the
- * composer and starts the minute again; streaming and other work suppress it.
+ * Show the prompt beam immediately on an untouched new chat, then after a short
+ * quiet beat in an existing conversation. Any real interaction wakes the
+ * composer and starts the beat again; streaming and other work suppress it.
  */
 export function useComposerBeam({
   frameRef,
@@ -31,8 +32,18 @@ export function useComposerBeam({
   const [armed, setArmed] = React.useState({ active: false, hasConversation });
 
   React.useEffect(() => {
+    // Keep the same state object when nothing actually changed. Typing fires
+    // repeated capture-phase key events; forcing a re-render on each one can
+    // race the composer's controlled input before its onChange settles.
+    const setBeam = (active: boolean) =>
+      setArmed((current) =>
+        current.active === active && current.hasConversation === hasConversation
+          ? current
+          : { active, hasConversation },
+      );
+
     if (suppressed) {
-      const timer = window.setTimeout(() => setArmed({ active: false, hasConversation }), 0);
+      const timer = window.setTimeout(() => setBeam(false), 0);
       return () => window.clearTimeout(timer);
     }
     const frame = frameRef.current;
@@ -41,11 +52,11 @@ export function useComposerBeam({
     let timer = 0;
     const arm = (delay: number) => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => setArmed({ active: true, hasConversation }), delay);
+      timer = window.setTimeout(() => setBeam(true), delay);
     };
     const wake = () => {
       window.clearTimeout(timer);
-      setArmed({ active: false, hasConversation });
+      setBeam(false);
       arm(COMPOSER_BEAM_IDLE_MS);
     };
 

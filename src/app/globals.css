@@ -700,15 +700,15 @@
   --app-header-h: var(--space-12); /* 48px (was 56px — density) */
   --day-nav-size: var(--space-8);
 
-  /* Ask — opt-in, route-specific reading scale. Phones use the compact 0.625rem UI size;
-     desktop raises it to 0.75rem while headings keep a proportional step. */
-  --ask-body-size: var(--type-2xs);
+  /* Ask — route-specific reading scale. Every viewport keeps a 12px copy floor;
+     headings step up proportionally instead of shrinking copy on phones. */
+  --ask-body-size: var(--type-sm);
   --ask-body-line: 1.55;
-  --ask-title-sm-size: var(--type-sm);
+  --ask-title-sm-size: var(--type-base);
   --ask-title-sm-line: 1.4;
-  --ask-title-size: var(--type-base);
+  --ask-title-size: var(--type-lg);
   --ask-title-line: 1.3;
-  --ask-display-size: 1.125rem;
+  --ask-display-size: 1.25rem;
   --ask-display-line: 1.18;
 
   /* Focus */
@@ -727,10 +727,7 @@
 
 @media (min-width: 40rem) {
   :root {
-    --ask-body-size: var(--type-sm);
-    --ask-title-sm-size: var(--type-base);
-    --ask-title-size: var(--type-lg);
-    --ask-display-size: 1.375rem;
+    --ask-display-size: 1.5rem;
   }
 }
 

@@ -31,6 +31,8 @@ export interface ChatScrollProps extends React.HTMLAttributes<HTMLDivElement> {
   threshold?: number;
   /** Classes for the inner content column. */
   contentClassName?: string;
+  /** Classes for the scrollable viewport itself, e.g. scrollbar treatment. */
+  scrollerClassName?: string;
 }
 
 const EASE = "cubic-bezier(0.23,1,0.32,1)";
@@ -58,6 +60,7 @@ export function ChatScroll({
   threshold = 48,
   className = "",
   contentClassName = "",
+  scrollerClassName = "",
   ...props
 }: ChatScrollProps) {
   const reduced = useReducedMotion();
@@ -194,7 +197,7 @@ export function ChatScroll({
         }}
         // Dragging the scrollbar.
         onPointerDown={reach}
-        className="h-full overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/30"
+        className={`h-full overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/30 ${scrollerClassName}`}
       >
         <div ref={contentRef} className={contentClassName}>
           {children}
@@ -211,7 +214,7 @@ export function ChatScroll({
               ? `${streaming ? "Still writing" : "New reply"} below. Jump to latest`
               : "Jump to latest"
           }
-          className="cursor-pointer pointer-events-auto flex h-8 items-center rounded-full border border-border bg-background px-2 text-[12.5px] font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40 active:scale-[0.96]"
+          className="cursor-pointer pointer-events-auto flex h-8 items-center rounded-full border border-border bg-background px-2 text-[0.75rem] font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40 active:scale-[0.96]"
           style={{
             opacity: away ? 1 : 0,
             transform: away ? "none" : "translateY(8px) scale(0.92)",

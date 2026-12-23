@@ -277,7 +277,9 @@ export function AskEmptyState({
                 )}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-ask font-medium text-foreground">{item.title}</span>
+                  <span className="block text-ask-title-sm font-medium text-foreground">
+                    {item.title}
+                  </span>
                   <span className="mt-0.5 block text-ask leading-4 text-muted-foreground">
                     {item.description}
                   </span>

@@ -350,15 +350,21 @@ export function PromptComposer({
           ? Math.max(48, Math.min(viewportHeight * 0.4, 360))
           : 128
         : 200;
-      const frame = form.closest<HTMLElement>("[data-ask-frame]");
-      const dock = form.closest<HTMLElement>("[data-composer-dock]");
-      if (frame && dock) {
-        const heading = frame.firstElementChild as HTMLElement | null;
-        const overhead = dock.offsetHeight - el.offsetHeight;
-        const padding = parseFloat(getComputedStyle(frame).paddingTop) || 0;
-        const available =
-          frame.clientHeight - padding - (heading?.offsetHeight ?? 0) - overhead - 56;
-        maximum = Math.max(48, Math.min(maximum, available));
+      // Only the docked composer competes with the transcript for the fixed
+      // frame height. In the centered empty state the dock is the whole
+      // empty-state scroller, so subtracting its height would collapse the
+      // field to one line instead of letting the page scroll as it grows.
+      if (placement === "docked") {
+        const frame = form.closest<HTMLElement>("[data-ask-frame]");
+        const dock = form.closest<HTMLElement>("[data-composer-dock]");
+        if (frame && dock) {
+          const heading = frame.querySelector<HTMLElement>("[data-ask-main] > header");
+          const overhead = dock.offsetHeight - el.offsetHeight;
+          const padding = parseFloat(getComputedStyle(frame).paddingTop) || 0;
+          const available =
+            frame.clientHeight - padding - (heading?.offsetHeight ?? 0) - overhead - 56;
+          maximum = Math.max(48, Math.min(maximum, available));
+        }
       }
       el.style.maxHeight = `${maximum}px`;
       el.style.height = "auto";
@@ -395,6 +401,7 @@ export function PromptComposer({
     contextChip,
     disabled,
     disabledReason,
+    placement,
     paint,
   ]);
 
@@ -544,18 +551,18 @@ export function PromptComposer({
                   data-composer-command-chip={contextChip.id}
                   tone="primary"
                   size="sm"
-                  icon={<CommandIcon size={12} aria-hidden="true" />}
+                  icon={<CommandIcon size={10} aria-hidden="true" />}
                   trailing={
                     <button
                       type="button"
                       aria-label={`Remove ${contextChip.label}`}
                       onClick={contextChip.onRemove}
-                      className={`-mr-attached grid size-5 place-items-center rounded-[var(--radius-control)] text-primary/70 transition-colors hover:bg-primary/10 hover:text-primary pointer-coarse:size-11 ${FOCUS}`}
+                      className={`-mr-attached grid size-5 place-items-center rounded-[var(--radius-control)] text-primary/70 transition-colors hover:bg-primary/10 hover:text-primary ${FOCUS}`}
                     >
-                      <Icon name="close" size={11} tone="current" />
+                      <Icon name="close" size={10} tone="current" />
                     </button>
                   }
-                  className="h-auto min-h-6 gap-attached rounded-[var(--radius-control)] py-attached pl-related pr-attached text-[0.5rem] font-semibold sm:min-h-7 sm:text-[0.75rem] pointer-coarse:min-h-11 pointer-coarse:py-0"
+                  className="h-auto min-h-5 gap-attached rounded-[var(--radius-control)] px-attached py-attached text-[0.5rem] leading-3 font-semibold [&>svg]:size-2.5"
                 >
                   {contextChip.label}
                 </Badge>
@@ -816,19 +823,21 @@ export function PromptComposer({
         theme={resolvedTheme === "dark" ? "dark" : "light"}
         staticColors
         duration={5}
-        strength={0.85}
-        glowSize={0.75}
+        strength={1}
+        glowSize={0.9}
         borderRadius={16}
         className="w-full rounded-[1rem]"
         css={`
           [data-beam="{id}"]::after {
+            padding: 1.5px;
+            opacity: calc(var(--beam-opacity-{id}, 1) * 0.9) !important;
             background: conic-gradient(
               from var(--beam-angle-{id}),
               transparent 0deg,
-              color-mix(in oklab, var(--primary) 48%, transparent) 34deg,
+              color-mix(in oklab, var(--primary) 45%, transparent) 28deg,
               var(--primary) 58deg,
-              color-mix(in oklab, var(--primary) 35%, transparent) 84deg,
-              transparent 118deg
+              color-mix(in oklab, var(--primary) 55%, transparent) 88deg,
+              transparent 126deg
             ) !important;
           }
         `}
@@ -839,7 +848,7 @@ export function PromptComposer({
         <span
           aria-hidden="true"
           data-composer-beam-static=""
-          className="pointer-events-none absolute inset-0 rounded-[1rem] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_72%,transparent),0_0_18px_-6px_color-mix(in_oklab,var(--primary)_55%,transparent)]"
+          className="pointer-events-none absolute inset-0 rounded-[1rem] shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--primary)_72%,transparent),0_0_18px_-6px_color-mix(in_oklab,var(--primary)_55%,transparent)]"
         />
       ) : null}
     </div>

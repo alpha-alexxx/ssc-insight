@@ -523,3 +523,59 @@ this change. `npm run lint:px` likewise reports 22 existing literal values in
 untouched controls (`status-button`, `use-row-motion`, `text-morph`,
 `ui-interaction-motion`, `mention-menu`). Typecheck, lint, CSS lint,
 formatting, architecture, the full test suite and the production build passed.
+
+## Ask readability, scrolling and composer beam — 23 December 2026
+
+The user approved the implementation plan directly. The Ask route now keeps a
+12px readable floor at every viewport, renders sent user bubbles with the same
+12px body and line rhythm as AI answers, uses one thin themed scrollbar with
+symmetric stable gutters for both empty and populated states, and shows the
+palette-primary composer beam at visible opacity.
+
+Observed browser checks on the live `/ask` route under the local development
+auth bypass (synthetic conversation stored on-device, AI status stubbed, no
+model request) and the synthetic design review board:
+
+- At 320, 390, 768 and 1440px, Ask copy measured 12px and the empty display
+  heading measured 20px on phones and 24px from `sm`. The composer field stayed
+  16px on phones and 14px on desktop. The selected-tool chip measured 12px at
+  every width.
+- User bubbles, answer prose, metadata and answer actions all measured 12px or
+  above. User and assistant text share the same 12px body rhythm.
+- Both scrollers reported `scrollbar-gutter: stable both-edges`; a populated
+  conversation had exactly one scrolling region, scrolled to the latest turn,
+  released on an upward wheel gesture, and returned with the jump pill.
+- The composer beam was active and visible (measured 0.86–0.90 opacity) on the
+  empty state, re-armed after a quiet beat in a populated conversation, hid on
+  input and returned after the quiet beat. Reduced motion left the animated
+  beam inactive and rendered the static 1.5px ring.
+- The empty-state composer grew from 48px to 128px for a multi-line draft
+  instead of staying at one line, and no checked width had horizontal overflow.
+- The 503 responses from unmatched database-backed queries in the dev bypass
+  were expected and did not affect the local Ask checks.
+
+During browser verification, the checks also caught and fixed three layout and
+input issues: `tailwind-merge` treated the custom Ask font-size utilities as
+text colours and dropped them; the Ask workspace wrapper did not pass the
+phone frame height through, letting the transcript grow past the viewport; and
+the beam hook's capture-phase `input` listener could race the controlled
+composer. The docked composer now measures the Ask header instead of the whole
+main column.
+
+`npm run verify:design` passed the Ask, palette and composer checks and stops
+at the same pre-existing sidebar radius assertion: it expects 16px while the
+documented and current panel token is 12px. Typecheck, lint, CSS lint,
+formatting, the contract tests and the production build passed.
+
+### Ask tool-chip density — 23 December 2026
+
+The user requested the selected-tool composer chip (for example Add Mock) be
+smaller, using 8px copy, especially on mobile. The chip now renders 8px/12px
+type with 10px icons, 4px padding and a 20px height at every viewport. The chip
+and its remove action intentionally stay compact on touch layouts, while the
+rest of Ask keeps its 12px reading floor and the composer's other controls keep
+the 44px touch floor.
+
+Browser verification at 320, 390, 768 and 1440px measured the chip at 8px and
+20px high with no horizontal overflow. The synthetic design preview's
+text-floor audit exempts only the selected-tool chip.

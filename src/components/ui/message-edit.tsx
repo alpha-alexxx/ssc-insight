@@ -118,7 +118,7 @@ function Leaving({ item, onDone }: { item: Outgoing; onDone: (key: string) => vo
     <div
       ref={ref}
       aria-hidden="true"
-      className="pointer-events-none absolute right-0 top-0 whitespace-pre-wrap bg-muted px-4 py-3 text-[15px] leading-[1.65] text-foreground"
+      className="pointer-events-none absolute right-0 top-0 whitespace-pre-wrap bg-muted px-4 py-3 text-ask leading-[1.6] text-foreground"
       style={{ width: item.width }}
     >
       {item.content}
@@ -316,7 +316,7 @@ export function MessageEdit({
               <button
                 type="button"
                 onClick={() => cancel()}
-                className={`cursor-pointer h-8 rounded-full px-3 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
+                className={`cursor-pointer h-8 rounded-full px-3 text-[0.75rem] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
               >
                 Cancel
               </button>
@@ -324,7 +324,7 @@ export function MessageEdit({
                 type="button"
                 onClick={send}
                 disabled={unchanged}
-                className={`cursor-pointer disabled:cursor-default h-8 rounded-full bg-primary px-3.5 text-[12.5px] font-medium text-primary-foreground transition-[opacity,transform] duration-150 active:scale-[0.96] disabled:opacity-35 ${FOCUS}`}
+                className={`cursor-pointer disabled:cursor-default h-8 rounded-full bg-primary px-3.5 text-[0.75rem] font-medium text-primary-foreground transition-[opacity,transform] duration-150 active:scale-[0.96] disabled:opacity-35 ${FOCUS}`}
               >
                 Send
               </button>
@@ -341,7 +341,7 @@ export function MessageEdit({
             <div
               key={text}
               ref={contentRef}
-              className="whitespace-pre-wrap px-3 py-2.5 text-[14px] leading-[1.5] text-foreground"
+              className="whitespace-pre-wrap px-3 py-2 text-ask leading-[1.6] text-foreground"
             >
               {content}
             </div>
@@ -349,89 +349,84 @@ export function MessageEdit({
         )}
       </div>
 
-      {/* Overlay, not in-flow: hovering the turn floats copy/edit over the
-          inter-turn gap instead of reserving a row under every bubble. */}
-      <div
-        inert={editing}
-        className={`absolute right-0 top-full z-10 mt-related flex items-center gap-related rounded-lg p-0.5 transition-opacity duration-200 ${
-          editing
-            ? "opacity-0"
-            : "opacity-0 focus-within:opacity-100 group-hover/message:opacity-100 [@media(hover:none)]:opacity-100"
-        }`}
-      >
-        {versions && (
-          // Slides open the first time there is a second version.
-          <span
-            inert={versions.count < 2}
-            className="grid"
-            style={{
-              gridTemplateColumns: versions.count > 1 ? "1fr" : "0fr",
-              opacity: versions.count > 1 ? 1 : 0,
-              transition: reduced
-                ? "none"
-                : `grid-template-columns 420ms ${MORPH}, opacity 300ms ${MORPH}`,
-            }}
-          >
-            <span className="flex min-w-0 items-center overflow-hidden">
-              <span className="mr-1 flex shrink-0 items-center">
-                <button
-                  type="button"
-                  aria-label="Previous version"
-                  disabled={versions.index <= 0}
-                  onClick={() => versions.onIndexChange(versions.index - 1)}
-                  className={ICON}
-                >
-                  <Icon name="chevronLeft" size={14} />
-                </button>
-                <span
-                  aria-live="polite"
-                  className="flex min-w-[2.5rem] justify-center gap-[0.5ch] font-mono text-xs tabular-nums text-muted-foreground"
-                >
-                  <span className="sr-only">Version </span>
-                  <NumberRoll value={versions.index + 1} duration={700} />
-                  <span aria-hidden="true">/</span>
-                  <span className="sr-only">of</span>
-                  <NumberRoll value={versions.count} duration={700} />
+      {/* In-flow: the keyboard and coarse-pointer action rows need their own
+          space, and reserving it keeps the next turn from shifting or colliding. */}
+      {!editing ? (
+        <div className="mt-1.5 flex items-center gap-1 rounded-lg p-0.5 transition-opacity duration-200 opacity-0 focus-within:opacity-100 group-hover/message:opacity-100 [@media(hover:none)]:opacity-100">
+          {versions && (
+            // Slides open the first time there is a second version.
+            <span
+              inert={versions.count < 2}
+              className="grid"
+              style={{
+                gridTemplateColumns: versions.count > 1 ? "1fr" : "0fr",
+                opacity: versions.count > 1 ? 1 : 0,
+                transition: reduced
+                  ? "none"
+                  : `grid-template-columns 420ms ${MORPH}, opacity 300ms ${MORPH}`,
+              }}
+            >
+              <span className="flex min-w-0 items-center overflow-hidden">
+                <span className="mr-1 flex shrink-0 items-center">
+                  <button
+                    type="button"
+                    aria-label="Previous version"
+                    disabled={versions.index <= 0}
+                    onClick={() => versions.onIndexChange(versions.index - 1)}
+                    className={ICON}
+                  >
+                    <Icon name="chevronLeft" size={14} />
+                  </button>
+                  <span
+                    aria-live="polite"
+                    className="flex min-w-[2.5rem] justify-center gap-[0.5ch] font-mono text-xs tabular-nums text-muted-foreground"
+                  >
+                    <span className="sr-only">Version </span>
+                    <NumberRoll value={versions.index + 1} duration={700} />
+                    <span aria-hidden="true">/</span>
+                    <span className="sr-only">of</span>
+                    <NumberRoll value={versions.count} duration={700} />
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Next version"
+                    disabled={versions.index >= versions.count - 1}
+                    onClick={() => versions.onIndexChange(versions.index + 1)}
+                    className={ICON}
+                  >
+                    <Icon name="chevronRight" size={14} />
+                  </button>
                 </span>
-                <button
-                  type="button"
-                  aria-label="Next version"
-                  disabled={versions.index >= versions.count - 1}
-                  onClick={() => versions.onIndexChange(versions.index + 1)}
-                  className={ICON}
-                >
-                  <Icon name="chevronRight" size={14} />
-                </button>
               </span>
             </span>
-          </span>
-        )}
-        <Tooltip
-          content={
-            copyState === "failed"
-              ? "Copy failed — try again"
-              : copyState === "copied"
-                ? "Copied"
-                : "Copy message"
-          }
-        >
-          <button type="button" aria-label="Copy message" onClick={copy} className={ICON}>
-            <CopyGlyph copied={copyState === "copied"} reduced={reduced} />
-          </button>
-        </Tooltip>
-        <Tooltip content={disabled ? disabledReason : "Edit and resend"}>
-          <button
-            ref={editRef}
-            type="button"
-            aria-label="Edit message"
-            aria-disabled={disabled || undefined}
-            onClick={start}
-            className={`${ICON} aria-disabled:cursor-not-allowed aria-disabled:opacity-35 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground`}
+          )}
+          <Tooltip
+            content={
+              copyState === "failed"
+                ? "Copy failed — try again"
+                : copyState === "copied"
+                  ? "Copied"
+                  : "Copy message"
+            }
           >
-            <Icon name="edit" size={14} />
-          </button>
-        </Tooltip>
-      </div>
+            <button type="button" aria-label="Copy message" onClick={copy} className={ICON}>
+              <CopyGlyph copied={copyState === "copied"} reduced={reduced} />
+            </button>
+          </Tooltip>
+          <Tooltip content={disabled ? disabledReason : "Edit and resend"}>
+            <button
+              ref={editRef}
+              type="button"
+              aria-label="Edit message"
+              aria-disabled={disabled || undefined}
+              onClick={start}
+              className={`${ICON} aria-disabled:cursor-not-allowed aria-disabled:opacity-35 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground`}
+            >
+              <Icon name="edit" size={14} />
+            </button>
+          </Tooltip>
+        </div>
+      ) : null}
       {/* Outside the buttons, so their names stay their labels. */}
       <span role="status" className="sr-only">
         {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : ""}

@@ -743,8 +743,8 @@ function InteractionReview() {
             data-ask-copy
             className="mb-3 max-w-[52ch] text-ask leading-relaxed text-muted-foreground"
           >
-            The Ask surface keeps its own compact reading scale across messages, history, menu
-            chrome and the composer. Phone text is 10px; from `sm` it settles at 12px.
+            Ask messages, history, metadata and controls keep a 12px floor at every viewport;
+            selected-tool chips stay compact at 8px and headings step up proportionally.
           </p>
           <PromptComposer
             value={prompt}

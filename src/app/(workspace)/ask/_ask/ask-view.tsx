@@ -71,16 +71,15 @@ import {
  * ───────────────────────────────────────────────────────── */
 
 /**
- * The conversation scroller is `ChatScroll`'s first child, so a class on the
- * shell cannot reach its bar. Hiding it is what keeps the transcript on the
- * composer's left edge: a visible bar reserves ~5px inside the reading column,
- * so every reply drifted left of the field. `ChatScroll` still owns following
- * and the jump-to-latest pill, and the rail and empty state already run
- * barless, so this matches the rest of the surface.
+ * Both Ask scrollers take the same bar so the empty state and a conversation
+ * keep one visual language. Symmetric gutters reserve the same space on both
+ * sides, which keeps the 46rem column centred over the composer while the
+ * transcript gains a bar.
  */
-const INVISIBLE_TRANSCRIPT_BAR = cn(
-  "[&>div:first-child]:[scrollbar-width:none] [&>div:first-child]:[-ms-overflow-style:none]",
-  "[&>div:first-child::-webkit-scrollbar]:hidden",
+const ASK_SCROLLBAR = cn(
+  "[scrollbar-width:thin]",
+  "[scrollbar-color:color-mix(in_oklab,var(--foreground)_22%,transparent)_transparent]",
+  "[scrollbar-gutter:stable_both-edges]",
 );
 
 const HIDE_CHAT_FEEDBACK_BUTTONS = cn(
@@ -939,7 +938,8 @@ export function AskView({
                     ? (mockRun?.id ?? lastUser?.id)
                     : lastUser?.id
               }
-              className={cn("h-full min-h-0 min-w-0 flex-1 px-3 sm:px-6", INVISIBLE_TRANSCRIPT_BAR)}
+              className="h-full min-h-0 min-w-0 flex-1 px-3 sm:px-6"
+              scrollerClassName={ASK_SCROLLBAR}
               contentClassName={cn(
                 "mx-auto flex w-full max-w-[46rem] min-w-0 flex-col gap-2.5 overscroll-contain py-3 sm:gap-3",
                 HIDE_CHAT_FEEDBACK_BUTTONS,
@@ -1021,7 +1021,10 @@ export function AskView({
           className={
             hasConversation
               ? "relative shrink-0 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom,0rem))] pt-2.5 sm:px-6"
-              : "relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom,0rem))] pt-5 sm:px-6"
+              : cn(
+                  "relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom,0rem))] pt-5 sm:px-6",
+                  ASK_SCROLLBAR,
+                )
           }
         >
           <div

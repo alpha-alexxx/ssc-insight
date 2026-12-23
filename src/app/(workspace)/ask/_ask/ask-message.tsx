@@ -104,7 +104,7 @@ function UserTurn({
       onSubmit={onSubmit}
       disabled={disabled}
       disabledReason="Wait for the answer to finish"
-      className="ml-auto mb-2 max-w-[94%] sm:max-w-[80%]"
+      className="ml-auto max-w-[94%] sm:max-w-[80%]"
     >
       {text}
     </MessageEdit>

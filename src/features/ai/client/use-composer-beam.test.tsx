@@ -10,6 +10,7 @@ describe("useComposerBeam", () => {
   afterEach(() => vi.useRealTimers());
 
   it("shows immediately on a new chat, then hides on interaction", () => {
+    expect(COMPOSER_BEAM_IDLE_MS).toBe(1_500);
     const frame = document.createElement("div");
     const frameRef = createRef<HTMLDivElement>();
     frameRef.current = frame;
@@ -26,7 +27,7 @@ describe("useComposerBeam", () => {
     expect(result.current).toBe(false);
   });
 
-  it("waits the full quiet minute in an existing chat and restarts on activity", () => {
+  it("waits the short quiet beat in an existing chat and restarts on activity", () => {
     const frame = document.createElement("div");
     const frameRef = createRef<HTMLDivElement>();
     frameRef.current = frame;

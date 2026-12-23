@@ -25,11 +25,23 @@ const page = code(source("src/app/(workspace)/ask/page.tsx"));
 test("the root fills the workspace frame without creating an outer scroller", () => {
   assert.match(view, /className="@container\/ask flex h-full min-h-0/, "Ask fills its frame");
   const shell = code(source("src/features/workspace/client/app-shell.tsx"));
+  const chrome = code(source("src/app/(workspace)/_shell/workspace-chrome.tsx"));
+  const route = code(source("src/app/(workspace)/ask/_ask/ask-route.tsx"));
   assert.match(shell, /view === "ask" && "h-svh overflow-hidden"/, "the shell pins Ask");
   assert.match(
     shell,
     /view === "ask"[\s\S]{0,180}?min-h-0 min-w-0 flex-1 flex-col overflow-hidden/,
     "main gives Ask the remaining height and owns no scrolling",
+  );
+  assert.match(
+    chrome,
+    /view === "journal" \|\| view === "storage" \|\| view === "ask"[\s\S]{0,120}?flex min-h-0 w-full flex-1 flex-col/,
+    "the workspace wrapper passes the frame height through to Ask on phones",
+  );
+  assert.match(
+    route,
+    /mx-auto flex h-full min-h-0 w-full max-w-\[97\.5rem\] flex-1 flex-col/,
+    "the Ask route keeps the height chain intact",
   );
   assert.match(
     code(source("src/app/globals.css")),
@@ -191,6 +203,16 @@ test("the ask composer expands in place and retains one field", () => {
   assert.match(composer, /el\.setSelectionRange\(\.\.\.selection\)/);
   assert.match(composer, /el\.style\.overflowY = hasOverflow \? "auto" : "hidden"/);
   assert.match(composer, /maximum = Math\.max\(48, Math\.min\(maximum, available\)\)/);
+  assert.match(
+    composer,
+    /if \(placement === "docked"\)/,
+    "only the docked field shares the frame budget",
+  );
+  assert.match(
+    composer,
+    /frame\.querySelector<HTMLElement>\("\[data-ask-main\] > header"\)/,
+    "the header height comes from the Ask header, not the whole main column",
+  );
   assert.match(composer, /const observer = new ResizeObserver/);
 });
 

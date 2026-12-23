@@ -43,7 +43,7 @@ export const badgeVariants = cva(
   {
     variants: {
       size: {
-        sm: "h-5 min-w-5 gap-attached px-2 text-xs",
+        sm: "h-5 min-w-5 gap-attached px-1 text-xs",
         md: "h-6 min-w-6 gap-attached px-2 text-xs",
       },
     },

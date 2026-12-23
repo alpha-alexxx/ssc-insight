@@ -175,7 +175,7 @@ export function WorkspaceChrome({
             {/* px-* lives here once, so a route cannot forget it (one did). */}
             <div
               className={
-                view === "journal" || view === "storage"
+                view === "journal" || view === "storage" || view === "ask"
                   ? "workspace-content flex min-h-0 w-full flex-1 flex-col"
                   : "workspace-content mx-auto w-full max-w-[1560px]"
               }

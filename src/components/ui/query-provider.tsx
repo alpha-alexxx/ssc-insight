@@ -1,6 +1,5 @@
 "use client";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { useEffect, type ReactNode } from "react";
 import { getQueryClient } from "@/platform/query-client";
 
@@ -10,8 +9,6 @@ import { getQueryClient } from "@/platform/query-client";
  * scoping the client to the shell means sign-out — which unmounts the
  * workspace — drops every cached resource with the session. The listener
  * below is defense in depth for the same guarantee while the shell lives.
- *
- * Devtools render only in development builds and never ship to production.
  */
 export function QueryProvider({ children }: { children: ReactNode }) {
   const queryClient = getQueryClient();
@@ -25,10 +22,5 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("ssc:session-ended", clear);
   }, [queryClient]);
 
-  return (
-    <QueryClientProvider client={queryClient}>
-      {children}
-      {process.env.NODE_ENV === "development" ? <ReactQueryDevtools initialIsOpen={false} /> : null}
-    </QueryClientProvider>
-  );
+  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }

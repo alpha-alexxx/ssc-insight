@@ -158,6 +158,8 @@ try {
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: width <= 390 ? 844 : 1000 });
     await page.waitForTimeout(50);
+    await page.locator("[data-interaction-review]").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(700);
     const audit = await page.evaluate(() => {
       const root = document.documentElement;
       const buttons = [...document.querySelectorAll("[data-sample] button, [data-sample] a")];
@@ -167,7 +169,7 @@ try {
         .map((element) => element.textContent?.trim());
       const small = [...document.querySelectorAll("main *")]
         .filter((element) => !element.closest("svg, [aria-hidden='true'], pre"))
-        .filter((element) => !element.closest("[data-ask-review]"))
+        .filter((element) => !element.closest("[data-composer-command-chip]"))
         .filter((element) =>
           [...element.childNodes].some(
             (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
@@ -206,22 +208,26 @@ try {
         copy: parseFloat(getComputedStyle(copy).fontSize),
         textarea: parseFloat(getComputedStyle(textarea).fontSize),
         chip: parseFloat(getComputedStyle(chip).fontSize),
+        chipHeight: chip ? chip.getBoundingClientRect().height : 0,
         trigger: trigger ? trigger.getBoundingClientRect().width : 0,
         triggerHeight: trigger ? trigger.getBoundingClientRect().height : 0,
         badgeHeight: badge ? badge.getBoundingClientRect().height : 0,
         badgeVisible: badge?.textContent?.trim().endsWith("+") ?? false,
         badgeColor: badge ? getComputedStyle(badge).backgroundColor : "",
         beam: beam ? getComputedStyle(beam, "::after").backgroundImage : "",
+        beamOpacity: beam ? parseFloat(getComputedStyle(beam, "::after").opacity) : 0,
       };
     });
     const narrow = width < 640;
-    assert.equal(interaction.copy, narrow ? 10 : 12, `${width}px Ask copy scale`);
+    assert.equal(interaction.copy, 12, `${width}px Ask copy keeps the 12px floor`);
     assert.equal(
       interaction.textarea,
       narrow ? 16 : 14,
       `${width}px composer input stays readable`,
     );
-    assert.equal(interaction.chip, narrow ? 8 : 12, `${width}px tool-chip scale`);
+    assert.equal(interaction.chip, 8, `${width}px tool chip keeps its compact 8px label`);
+    assert.ok(interaction.chipHeight <= 24, `${width}px tool chip stays compact`);
+    assert.ok(interaction.beamOpacity >= 0.7, `${width}px composer beam is visibly opaque`);
     assert.equal(interaction.trigger, 36, "the bell matches the theme control width");
     assert.equal(interaction.triggerHeight, 36, "the bell matches the theme control height");
     assert.ok(interaction.badgeHeight >= 16, "the unread badge has enough room for 9+");
@@ -269,6 +275,7 @@ try {
             overflow: surface.scrollWidth - surface.clientWidth,
             badge: getComputedStyle(badge).backgroundColor,
             beam: getComputedStyle(beam, "::after").backgroundImage,
+            beamOpacity: parseFloat(getComputedStyle(beam, "::after").opacity),
           };
         },
         { theme, dark },
@@ -276,6 +283,10 @@ try {
       assert.ok(themed.overflow <= 1, `${theme}/${dark ? "dark" : "light"} stays inside its card`);
       assert.match(themed.badge, /oklch|oklab|rgb/, `${theme} keeps the badge themed`);
       assert.match(themed.beam, /conic-gradient/, `${theme} keeps the composer beam`);
+      assert.ok(
+        themed.beamOpacity >= 0.7,
+        `${theme}/${dark ? "dark" : "light"} keeps the beam visible`,
+      );
     }
   }
 

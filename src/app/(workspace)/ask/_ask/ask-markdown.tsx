@@ -15,7 +15,7 @@ import { cn } from "@/components/ui/class-names";
  * Raw HTML stays escaped — react-markdown never enables it here — so a model
  * cannot inject markup into the page.
  *
- * Ask reads like a compact study note: 14px body copy, clear display headings
+ * Ask reads like a compact study note: 12px body copy, clear display headings
  * and restrained block treatments. StreamingText owns the outer rhythm, so
  * the individual blocks only add the separation they need. Lists reclaim width
  * on phones; tables own their accessible horizontal scroll.
