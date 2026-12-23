@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { ROUTE_BACK, ROUTE_FORWARD } from "@/components/ui/page-transition";
 import { usePathname } from "next/navigation";
-import { useContext, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ import { Icon, PlainIcon } from "@/components/ui/icon";
 import { useIconDrive } from "@/components/ui/icon-drive";
 import { LiquidNav } from "@/components/ui/liquid-nav";
 import { Tooltip } from "@/components/ui/tooltip";
+import { motion, useReducedMotion } from "motion/react";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StorageUsageDialog } from "@/features/storage/client/storage-usage-dialog";
@@ -808,7 +809,7 @@ export function SidebarUserMenu({
     <>
       <DropdownMenu
         trigger={triggerButton}
-        triggerClassName={expanded ? "w-full" : undefined}
+        triggerClassName={expanded ? "w-full" : "mx-auto flex"}
         items={items}
         summary={menuSummary}
         side={openToRight ? "right" : "top"}
@@ -951,10 +952,30 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
   const inJournal = view === "journal";
   const [disclosure, setDisclosure] = useState({ inJournal, open: inJournal });
   const askSidebar = useContext(WorkspaceAskSidebarContext);
+  const reduced = useReducedMotion();
   const profileButtonRef = useRef<HTMLButtonElement>(null);
   const notifications = useQuery(notificationQueryOptions);
 
   if (disclosure.inJournal !== inJournal) setDisclosure({ inJournal, open: inJournal });
+
+  // The universal menu and a route-owned menu are two panels in one frame.
+  // Keying by the route-owned view (not its ReactNode) keeps history updates
+  // from replaying the slide while still animating every real menu change.
+  const contextualPanel = view === "ask" || view === "settings" ? askSidebar.panel : null;
+  const menuKey = contextualPanel?.view ?? "universal";
+  const [previousMenu, setPreviousMenu] = useState<typeof menuKey>(menuKey);
+  const direction =
+    previousMenu === "universal" && menuKey !== "universal"
+      ? 1
+      : previousMenu !== "universal" && menuKey === "universal"
+        ? -1
+        : 0;
+  useEffect(() => {
+    // Keep the outgoing identity until the slide settles, so the rendered
+    // direction stays truthful throughout the animation.
+    const timer = window.setTimeout(() => setPreviousMenu(menuKey), reduced ? 0 : 240);
+    return () => window.clearTimeout(timer);
+  }, [menuKey, reduced]);
   const journalOpen = props.journalNavigation !== undefined && expanded && disclosure.open;
   const activeRow =
     inJournal && journalOpen
@@ -1030,94 +1051,111 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
           )}
         </div>
 
-        <ScrollArea className="min-h-0 flex-1">
-          {(view === "ask" || view === "settings") && expanded && askSidebar.content ? (
-            <section
-              aria-label={view === "ask" ? "Chat history" : "Settings navigation"}
-              className="flex min-h-full flex-col px-2 py-3"
-            >
-              {view === "ask" && (
-                <h2 className="mb-2 px-1 text-xs font-medium text-muted-foreground">Your chats</h2>
-              )}
-              {askSidebar.content}
-            </section>
-          ) : (
-            <nav aria-label={view === "settings" ? "Settings" : "Workspace"} className="py-1.5">
-              <div className={cn("px-1.5", variant === "mobile" ? "pb-grouped" : "pb-related")}>
-                <PrimaryDestinationRow
-                  view={view}
-                  expanded={expanded}
-                  variant={variant}
-                  onNavigate={onNavigate}
-                />
-              </div>
-
-              <LiquidNav
-                active={activeRow}
-                color="color-mix(in oklch, var(--primary) 13%, var(--sidebar))"
-                className="px-1.5"
-                contentClassName={expanded ? "space-y-3" : "space-y-1.5"}
+        <ScrollArea key={menuKey} className="min-h-0 flex-1">
+          <motion.div
+            key={menuKey}
+            data-sidebar-menu={menuKey}
+            data-sidebar-motion={direction > 0 ? "forward" : direction < 0 ? "back" : "fade"}
+            initial={
+              reduced || direction === 0 ? false : { x: direction > 0 ? -18 : 18, opacity: 0 }
+            }
+            animate={{ x: 0, opacity: 1 }}
+            transition={{ duration: reduced ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="min-h-full will-change-transform"
+          >
+            {contextualPanel && expanded ? (
+              <section
+                aria-label={contextualPanel.view === "ask" ? "Chat history" : "Settings navigation"}
+                className="flex min-h-full flex-col px-2 py-3"
               >
-                <ul className="space-y-0.5">
-                  <li className="pt-0.5">
-                    <AddMockRow
-                      active={view === "add"}
-                      expanded={expanded}
-                      variant={variant}
-                      onAddMock={onAddMock}
-                    />
-                  </li>
-                </ul>
+                {contextualPanel.view === "ask" && (
+                  <h2 className="mb-2 px-1 text-ask font-medium text-muted-foreground">
+                    Your chats
+                  </h2>
+                )}
+                {contextualPanel.content}
+              </section>
+            ) : (
+              <nav aria-label={view === "settings" ? "Settings" : "Workspace"} className="py-1.5">
+                <div className={cn("px-1.5", variant === "mobile" ? "pb-grouped" : "pb-related")}>
+                  <PrimaryDestinationRow
+                    view={view}
+                    expanded={expanded}
+                    variant={variant}
+                    onNavigate={onNavigate}
+                  />
+                </div>
 
-                <div className="mx-1.5 h-px bg-primary/10" aria-hidden="true" />
+                <LiquidNav
+                  active={activeRow}
+                  color="color-mix(in oklch, var(--primary) 13%, var(--sidebar))"
+                  className="px-1.5"
+                  contentClassName={expanded ? "space-y-3" : "space-y-1.5"}
+                >
+                  <ul className="space-y-0.5">
+                    <li className="pt-0.5">
+                      <AddMockRow
+                        active={view === "add"}
+                        expanded={expanded}
+                        variant={variant}
+                        onAddMock={onAddMock}
+                      />
+                    </li>
+                  </ul>
 
-                {NAV_GROUPS.map((group, groupIdx) => (
-                  <div key={group.label}>
-                    {expanded ? (
-                      <p className="mb-1 px-2 text-xs font-medium text-muted-foreground/85">
-                        {group.label}
-                      </p>
-                    ) : (
-                      groupIdx > 0 && (
-                        <div className="mx-auto mb-1.5 h-px w-4 bg-primary/15" aria-hidden="true" />
-                      )
-                    )}
-                    <ul
-                      className={cn(variant === "mobile" ? "flex flex-col gap-3" : "space-y-0.5")}
-                    >
-                      {group.items.map((item) => (
-                        <li key={item.view}>
-                          {item.view === "journal" && props.journalNavigation !== undefined ? (
-                            <JournalNavigationRow
-                              navigation={props.journalNavigation}
-                              active={inJournal}
-                              expanded={expanded}
-                              open={journalOpen}
-                              toggle={() => setDisclosure({ inJournal, open: !disclosure.open })}
-                              mobile={variant === "mobile"}
-                              onNavigate={onNavigate}
-                            />
-                          ) : (
-                            <NavItem
-                              item={{ ...item, href: resolveHref(item.href) }}
-                              active={view === item.view}
-                              expanded={expanded}
-                              variant={variant}
-                              summary={summary}
-                              onNavigate={onNavigate}
-                            />
-                          )}
-                          {view === "storage" && item.view === "storage" && expanded && (
-                            <div ref={props.storageSlots?.links} />
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </LiquidNav>
-            </nav>
-          )}
+                  <div className="mx-1.5 h-px bg-primary/10" aria-hidden="true" />
+
+                  {NAV_GROUPS.map((group, groupIdx) => (
+                    <div key={group.label}>
+                      {expanded ? (
+                        <p className="mb-1 px-2 text-xs font-medium text-muted-foreground/85">
+                          {group.label}
+                        </p>
+                      ) : (
+                        groupIdx > 0 && (
+                          <div
+                            className="mx-auto mb-1.5 h-px w-4 bg-primary/15"
+                            aria-hidden="true"
+                          />
+                        )
+                      )}
+                      <ul
+                        className={cn(variant === "mobile" ? "flex flex-col gap-3" : "space-y-0.5")}
+                      >
+                        {group.items.map((item) => (
+                          <li key={item.view}>
+                            {item.view === "journal" && props.journalNavigation !== undefined ? (
+                              <JournalNavigationRow
+                                navigation={props.journalNavigation}
+                                active={inJournal}
+                                expanded={expanded}
+                                open={journalOpen}
+                                toggle={() => setDisclosure({ inJournal, open: !disclosure.open })}
+                                mobile={variant === "mobile"}
+                                onNavigate={onNavigate}
+                              />
+                            ) : (
+                              <NavItem
+                                item={{ ...item, href: resolveHref(item.href) }}
+                                active={view === item.view}
+                                expanded={expanded}
+                                variant={variant}
+                                summary={summary}
+                                onNavigate={onNavigate}
+                              />
+                            )}
+                            {view === "storage" && item.view === "storage" && expanded && (
+                              <div ref={props.storageSlots?.links} />
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </LiquidNav>
+              </nav>
+            )}
+          </motion.div>
           <ScrollBar />
         </ScrollArea>
 

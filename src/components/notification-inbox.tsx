@@ -4,11 +4,13 @@
 
 import * as React from "react";
 import { Archive, Bell, X } from "lucide-react";
+import { SwipeActions, type SwipeAction } from "./swipe-actions";
 import { NumberRoll } from "./number-roll";
 import { NotificationBell } from "./notification-bell";
 import { RelativeTime, toTime, type DateLike } from "./relative-time";
 import { StatusButton, type ActionStatus } from "./status-button";
 import { TextMorph } from "./text-morph";
+import { Icon } from "./ui/icon";
 import { useRowMotion } from "./use-row-motion";
 
 /* ─────────────────────────────────────────────────────────
@@ -131,78 +133,72 @@ function Avatar({ item }: { item: InboxItem }) {
 
 interface RowProps {
   item: InboxItem;
-  reduced: boolean;
   canArchive: boolean;
   allowMarkUnread: boolean;
   act: React.RefObject<{
     open: (i: InboxItem) => void;
-    read: (i: InboxItem, read: boolean) => void;
-    archive: (i: InboxItem) => void;
+    read: (i: InboxItem, read: boolean) => Promise<void>;
+    archive: (i: InboxItem) => Promise<void>;
   }>;
 }
 
-const Row = React.memo(function Row({ item, reduced, canArchive, allowMarkUnread, act }: RowProps) {
+const Row = React.memo(function Row({ item, canArchive, allowMarkUnread, act }: RowProps) {
   const unread = !item.read;
   const Body = item.href ? "a" : "button";
+  const actions: SwipeAction[] = [];
+  if (unread || allowMarkUnread) {
+    actions.push({
+      id: "read",
+      label: unread ? "Mark read" : "Mark unread",
+      icon: <Icon name={unread ? "check" : "mail"} size={16} tone="current" />,
+      tone: "primary",
+      onAction: () => act.current.read(item, unread),
+    });
+  }
+  if (canArchive) {
+    actions.push({
+      id: "archive",
+      label: "Archive",
+      icon: <Archive className="size-4" strokeWidth={1.75} aria-hidden="true" />,
+      tone: "neutral",
+      removes: true,
+      onAction: () => act.current.archive(item),
+    });
+  }
+
   return (
-    <li data-row-id={item.id} className="group relative">
-      <Body
-        {...(item.href ? { href: item.href } : { type: "button" as const })}
-        onClick={() => act.current.open(item)}
-        className={`flex w-full cursor-pointer items-start gap-3 rounded-[12px] px-3 py-2.5 pr-16 text-left transition-colors hover:bg-accent/60 ${FOCUS}`}
+    <li data-row-id={item.id}>
+      <SwipeActions
+        label={`Notification: ${item.title}`}
+        trailing={actions}
+        meta={<RelativeTime date={item.at} />}
+        divider={false}
+        disabled={actions.length === 0}
+        className="[--swipe-row-bg:var(--popover)]"
       >
-        <span className="relative mt-0.5">
-          <Avatar item={item} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span
-            className={`block text-[13px] leading-[1.4] transition-colors duration-500 ${unread ? "font-medium text-foreground" : "text-muted-foreground"}`}
-          >
-            {item.title}
-            <span className="sr-only">{unread ? ", unread" : ""}</span>
+        <Body
+          {...(item.href ? { href: item.href } : { type: "button" as const })}
+          onClick={() => act.current.open(item)}
+          className={`flex w-full cursor-pointer items-start gap-3 rounded-[0.5rem] text-left ${FOCUS}`}
+        >
+          <span className="relative mt-0.5">
+            <Avatar item={item} />
           </span>
-          {item.body && (
-            <span className="mt-0.5 line-clamp-2 block text-[12px] leading-[1.45] text-muted-foreground">
-              {item.body}
-            </span>
-          )}
-          <span className="mt-1 block text-xs text-muted-foreground">
-            <RelativeTime date={item.at} />
-          </span>
-        </span>
-      </Body>
-      {/* The unread dot doubles as the read / unread toggle; archive sits beside it. */}
-      <span className="absolute top-2.5 right-2 flex items-center gap-0.5">
-        {canArchive && (
-          <button
-            type="button"
-            aria-label={`Archive “${item.title}”`}
-            onClick={() => act.current.archive(item)}
-            className={`grid size-7 cursor-pointer place-items-center rounded-full text-muted-foreground opacity-0 transition-[opacity,background-color,color] group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-accent hover:text-foreground [@media(pointer:coarse)]:opacity-100 ${FOCUS}`}
-          >
-            <Archive className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-          </button>
-        )}
-        {(unread || allowMarkUnread) && (
-          <button
-            type="button"
-            aria-label={unread ? `Mark “${item.title}” read` : `Mark “${item.title}” unread`}
-            aria-pressed={!unread}
-            onClick={() => act.current.read(item, unread)}
-            className={`grid size-7 cursor-pointer place-items-center rounded-full transition-colors hover:bg-accent ${FOCUS}`}
-          >
+          <span className="min-w-0 flex-1 py-0.5">
             <span
-              aria-hidden="true"
-              className={`size-2 rounded-full transition-[transform,background-color,box-shadow] ${unread ? "bg-primary" : "bg-transparent shadow-[inset_0_0_0_1px_var(--border)] group-hover:shadow-[inset_0_0_0_1px_var(--muted-foreground)]"}`}
-              style={{
-                transform: unread ? "scale(1)" : "scale(0.8)",
-                transitionDuration: reduced ? "0ms" : "420ms",
-                transitionTimingFunction: EASE,
-              }}
-            />
-          </button>
-        )}
-      </span>
+              className={`block text-[0.8125rem] leading-[1.4] transition-colors duration-500 ${unread ? "font-medium text-foreground" : "text-muted-foreground"}`}
+            >
+              {item.title}
+              <span className="sr-only">{unread ? ", unread" : ""}</span>
+            </span>
+            {item.body && (
+              <span className="mt-0.5 line-clamp-2 block text-[0.75rem] leading-[1.45] text-muted-foreground">
+                {item.body}
+              </span>
+            )}
+          </span>
+        </Body>
+      </SwipeActions>
     </li>
   );
 });
@@ -403,9 +399,9 @@ export function NotificationInbox({
     }
     try {
       await onRead?.(ids, read);
-    } catch {
+    } catch (error) {
       commit(latest.current.map((i) => (ids.includes(i.id) ? { ...i, read: !read } : i)));
-      setAnnounce("That change couldn't be saved.");
+      throw error;
     }
   };
 
@@ -413,22 +409,18 @@ export function NotificationInbox({
   React.useLayoutEffect(() => {
     act.current = {
       open: (item) => {
-        if (!item.read) setRead([item.id], true);
+        if (!item.read) void setRead([item.id], true).catch(() => undefined);
         onOpen?.(item);
       },
-      read: (item, read) => {
-        setRead([item.id], read);
-        setAnnounce(read ? "Marked read." : "Marked unread.");
+      read: async (item, read) => {
+        await setRead([item.id], read);
       },
       archive: async (item) => {
-        const before = latest.current;
-        commit(before.filter((i) => i.id !== item.id));
-        setAnnounce("Archived.");
         try {
           await onArchive?.([item.id]);
-        } catch {
-          commit([item, ...latest.current].sort((a, b) => toTime(b.at) - toTime(a.at)));
-          setAnnounce("That couldn't be archived.");
+          commit(latest.current.filter((i) => i.id !== item.id));
+        } catch (error) {
+          throw error;
         }
       },
     };
@@ -482,6 +474,7 @@ export function NotificationInbox({
     >
       <NotificationBell
         count={unreadCount}
+        max={9}
         size={36}
         label={label}
         aria-haspopup="dialog"
@@ -506,7 +499,7 @@ export function NotificationInbox({
             width,
             height,
             borderRadius: expanded ? 20 : 18,
-            boxShadow: "inset 0 0 0 1px var(--border)",
+            boxShadow: "inset 0 0 0 0.0625rem var(--border)",
             transition: reduced
               ? "none"
               : `width ${DURATION}ms ${EASE}, height ${DURATION}ms ${EASE}, right ${DURATION}ms ${EASE}, left ${DURATION}ms ${EASE}, border-radius ${DURATION}ms ${EASE}`,
@@ -569,7 +562,7 @@ export function NotificationInbox({
                       setTab(next);
                       tabRefs.current[next]?.focus();
                     }}
-                    className={`relative inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-colors ${FOCUS} ${tab === t ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                    className={`relative inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[0.78125rem] font-medium transition-colors ${FOCUS} ${tab === t ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
                   >
                     {t === "unread" ? "Unread" : "All"}
                     {t === "unread" && (
@@ -584,20 +577,18 @@ export function NotificationInbox({
               {onRead && (
                 <StatusButton
                   size="sm"
-                  variant="ghost"
+                  variant="outline"
                   status={markAll}
                   labels={{
-                    idle: "Mark all read",
-                    pending: "Marking",
+                    idle: "Read all",
+                    pending: "Reading",
                     success: "All read",
                     error: "Try again",
                   }}
+                  disabled={!unreadCount && markAll === "idle"}
                   onClick={readAll}
                   onReset={() => setMarkAll("idle")}
-                  aria-disabled={(!unreadCount && markAll === "idle") || undefined}
-                  className={
-                    !unreadCount && markAll === "idle" ? "pointer-events-none opacity-40" : ""
-                  }
+                  className="shrink-0 disabled:opacity-40"
                 />
               )}
               <button
@@ -635,7 +626,6 @@ export function NotificationInbox({
                       <Row
                         key={r.item.id}
                         item={r.item}
-                        reduced={reduced}
                         canArchive={Boolean(onArchive)}
                         allowMarkUnread={allowMarkUnread}
                         act={act}
@@ -679,10 +669,10 @@ export function NotificationInbox({
                         />
                       </svg>
                     </span>
-                    <p className="text-[13px] font-medium">
+                    <p className="text-[0.8125rem] font-medium">
                       {tab === "unread" ? "You're all caught up" : "Nothing here yet"}
                     </p>
-                    <p className="text-[12px] text-muted-foreground">
+                    <p className="text-[0.75rem] text-muted-foreground">
                       {tab === "unread"
                         ? "New notifications will show up here."
                         : "When something happens, you'll hear about it here."}
@@ -697,7 +687,7 @@ export function NotificationInbox({
                     type="button"
                     onClick={more}
                     aria-busy={loading || undefined}
-                    className={`h-7 cursor-pointer rounded-full px-3 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
+                    className={`h-7 cursor-pointer rounded-full px-3 text-[0.75rem] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
                   >
                     <TextMorph>{loading ? "Loading" : "Show older"}</TextMorph>
                   </button>

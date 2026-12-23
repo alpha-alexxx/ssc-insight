@@ -8,6 +8,9 @@ import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { Dropzone, type DropzoneHandle } from "@/components/ui/dropzone";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MentionMenu } from "@/components/ui/mention-menu";
+import { Badge } from "@/components/ui/badge";
+import { BorderBeam } from "border-beam";
+import { useTheme } from "next-themes";
 
 /* ─────────────────────────────────────────────────────────
  * PROMPT COMPOSER: where the conversation starts
@@ -101,6 +104,8 @@ export interface PromptComposerProps extends Omit<
   expandable?: boolean;
   /** Where the same composer sits in the Ask conversation. */
   placement?: "embedded" | "center" | "docked";
+  /** Draws the themed beam around this composer after the Ask route arms it. */
+  borderBeam?: boolean;
 }
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
@@ -200,10 +205,12 @@ export function PromptComposer({
   autoFocus,
   expandable = false,
   placement = "embedded",
+  borderBeam = false,
   className = "",
   ...props
 }: PromptComposerProps) {
   const reduced = useReducedMotion();
+  const { resolvedTheme } = useTheme();
   const [own, setOwn] = React.useState(defaultValue);
   const [dragging, setDragging] = React.useState(false);
   const [expanded, setExpanded] = React.useState(false);
@@ -458,7 +465,7 @@ export function PromptComposer({
   const fileControlVisible = Boolean(onFilesSelected || filesDisabledReason);
   const fileControlUnavailable = !onFilesSelected && Boolean(filesDisabledReason);
 
-  return (
+  const composer = (
     <form
       ref={formRef}
       data-placement={placement}
@@ -483,7 +490,7 @@ export function PromptComposer({
         setDragging(false);
         takeFiles(e.dataTransfer.files);
       }}
-      className={`@container relative rounded-[16px] border bg-card transition-[border-color,background-color,box-shadow] focus-within:border-primary/40 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_7%,transparent)] ${
+      className={`@container relative rounded-[1rem] border bg-card transition-[border-color,background-color,box-shadow] focus-within:border-primary/40 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_7%,transparent)] ${
         dragging
           ? "border-dashed border-foreground/40"
           : placement === "center"
@@ -510,7 +517,7 @@ export function PromptComposer({
       ) : null}
 
       <Fold show={Boolean(disabled && disabledReason)} reduced={reduced}>
-        <div className="border-b border-border px-grouped py-related text-xs text-muted-foreground">
+        <div className="border-b border-border px-grouped py-related text-ask text-muted-foreground">
           {disabledReason}
         </div>
       </Fold>
@@ -533,21 +540,25 @@ export function PromptComposer({
           <Fold show={Boolean(contextChip || attachments)} reduced={reduced}>
             <div className="flex flex-wrap items-center gap-related pb-related">
               {contextChip ? (
-                <span
+                <Badge
                   data-composer-command-chip={contextChip.id}
-                  className="inline-flex min-h-7 items-center gap-attached rounded-[var(--radius-control)] bg-primary/[0.08] py-attached pl-related pr-attached text-xs font-semibold text-primary ring-1 ring-primary/15 pointer-coarse:min-h-11 pointer-coarse:py-0"
+                  tone="primary"
+                  size="sm"
+                  icon={<CommandIcon size={12} aria-hidden="true" />}
+                  trailing={
+                    <button
+                      type="button"
+                      aria-label={`Remove ${contextChip.label}`}
+                      onClick={contextChip.onRemove}
+                      className={`-mr-attached grid size-5 place-items-center rounded-[var(--radius-control)] text-primary/70 transition-colors hover:bg-primary/10 hover:text-primary pointer-coarse:size-11 ${FOCUS}`}
+                    >
+                      <Icon name="close" size={11} tone="current" />
+                    </button>
+                  }
+                  className="h-auto min-h-6 gap-attached rounded-[var(--radius-control)] py-attached pl-related pr-attached text-[0.5rem] font-semibold sm:min-h-7 sm:text-[0.75rem] pointer-coarse:min-h-11 pointer-coarse:py-0"
                 >
-                  <CommandIcon size={13} aria-hidden="true" />
-                  <span>{contextChip.label}</span>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${contextChip.label}`}
-                    onClick={contextChip.onRemove}
-                    className={`grid size-5 place-items-center rounded-[var(--radius-control)] text-primary/70 transition-colors hover:bg-primary/10 hover:text-primary pointer-coarse:size-11 ${FOCUS}`}
-                  >
-                    <Icon name="close" size={12} tone="current" />
-                  </button>
-                </span>
+                  {contextChip.label}
+                </Badge>
               ) : null}
               {attachments}
             </div>
@@ -754,7 +765,7 @@ export function PromptComposer({
               }}
             >
               <span
-                className={`flex min-w-0 items-baseline overflow-hidden whitespace-nowrap font-mono text-xs tabular-nums transition-colors duration-300 ${
+                className={`flex min-w-0 items-baseline overflow-hidden whitespace-nowrap font-mono text-ask tabular-nums transition-colors duration-300 ${
                   text.length > maxLength ? "text-red-500" : "text-muted-foreground"
                 }`}
               >
@@ -784,7 +795,7 @@ export function PromptComposer({
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-background/85 text-[13px] font-medium text-foreground"
+        className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-background/85 text-ask font-medium text-foreground"
         style={{
           opacity: dragging ? 1 : 0,
           transition: reduced ? "none" : `opacity 200ms ${MORPH}`,
@@ -793,5 +804,44 @@ export function PromptComposer({
         Drop files to attach
       </div>
     </form>
+  );
+
+  return (
+    <div className="relative w-full">
+      <BorderBeam
+        data-composer-beam-effect=""
+        active={borderBeam && !reduced}
+        size="md"
+        colorVariant="mono"
+        theme={resolvedTheme === "dark" ? "dark" : "light"}
+        staticColors
+        duration={5}
+        strength={0.85}
+        glowSize={0.75}
+        borderRadius={16}
+        className="w-full rounded-[1rem]"
+        css={`
+          [data-beam="{id}"]::after {
+            background: conic-gradient(
+              from var(--beam-angle-{id}),
+              transparent 0deg,
+              color-mix(in oklab, var(--primary) 48%, transparent) 34deg,
+              var(--primary) 58deg,
+              color-mix(in oklab, var(--primary) 35%, transparent) 84deg,
+              transparent 118deg
+            ) !important;
+          }
+        `}
+      >
+        {composer}
+      </BorderBeam>
+      {borderBeam && reduced ? (
+        <span
+          aria-hidden="true"
+          data-composer-beam-static=""
+          className="pointer-events-none absolute inset-0 rounded-[1rem] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_72%,transparent),0_0_18px_-6px_color-mix(in_oklab,var(--primary)_55%,transparent)]"
+        />
+      ) : null}
+    </div>
   );
 }

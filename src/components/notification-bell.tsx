@@ -10,7 +10,7 @@ export interface NotificationBellProps extends Omit<
 > {
   /** Unread notifications. Increasing the count rings the icon. */
   count?: number;
-  /** Above this the badge says "99+". */
+  /** Above this the badge says "9+". */
   max?: number;
   /** "dot" hides the number. */
   variant?: "count" | "dot";
@@ -26,7 +26,7 @@ const ROLL_FORMAT: Intl.NumberFormatOptions = { maximumFractionDigits: 0, useGro
 
 export function NotificationBell({
   count = 0,
-  max = 99,
+  max = 9,
   variant = "count",
   size = 36,
   label = "Notifications",
@@ -52,7 +52,7 @@ export function NotificationBell({
   const dot = variant === "dot";
   const name = total > 0 ? `${label}, ${total} unread` : label;
   const over = shown > max;
-  const badgeSize = size * (dot ? 0.24 : 0.42);
+  const badgeSize = dot ? size * 0.24 : Math.max(16, size * 0.44);
 
   return (
     <span className="relative inline-flex">
@@ -61,23 +61,23 @@ export function NotificationBell({
         aria-label={name}
         {...props}
         onPointerEnter={(event) => onPointerEnter?.(event)}
-        className={`grid cursor-pointer place-items-center rounded-full border border-border/70 bg-background text-foreground transition-colors hover:bg-accent hover:text-accent-foreground ${className}`}
+        className={`focus-ring relative grid cursor-pointer place-items-center rounded-full text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-[background-color,box-shadow,scale] duration-300 hover:bg-accent active:scale-[0.96] before:absolute before:-inset-1 before:content-[''] ${className}`}
         style={{ width: size, height: size, ...props.style }}
       >
-        <Icon name="bellRing" size={16} animationKey={ringVersion} />
+        <Icon name="bellRing" size={18} animationKey={ringVersion} />
       </button>
 
       <span
         aria-hidden="true"
         className="pointer-events-none absolute grid origin-center place-items-center rounded-full bg-primary font-semibold leading-none text-primary-foreground transition-[transform,opacity] duration-200"
         style={{
-          right: dot ? size * 0.15 : size * 0.02,
-          top: dot ? size * 0.13 : size * -0.04,
+          right: dot ? size * 0.15 : -1,
+          top: dot ? size * 0.13 : -1,
           height: badgeSize,
           minWidth: badgeSize,
-          padding: dot ? 0 : `0 ${size * 0.08}px`,
-          fontSize: size * 0.235,
-          boxShadow: "0 0 0 2px var(--background)",
+          padding: dot ? 0 : `0 ${Math.max(3, size * 0.09)}px`,
+          fontSize: dot ? undefined : Math.max(10, size * 0.26),
+          boxShadow: "0 0 0 0.125rem var(--background)",
           transform: total > 0 ? "scale(1)" : "scale(0)",
           opacity: total > 0 ? 1 : 0,
         }}

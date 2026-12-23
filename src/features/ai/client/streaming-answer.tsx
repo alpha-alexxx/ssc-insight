@@ -105,7 +105,7 @@ function toParagraphs(content: AnswerSegment[]): Token[][] {
 }
 
 function CitationChip({ citation }: { citation: AnswerCitation }) {
-  const className = `mx-0.5 inline-flex -translate-y-px items-center gap-1 rounded-[5px] border border-border bg-muted px-1.5 py-px align-middle font-mono text-xs text-foreground animate-[ui-fade-up_240ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none ${FOCUS}`;
+  const className = `mx-0.5 inline-flex -translate-y-px items-center gap-1 rounded-[0.3125rem] border border-border bg-muted px-1.5 py-px align-middle font-mono text-ask text-foreground animate-[ui-fade-up_240ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none ${FOCUS}`;
   const inner = (
     <>
       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
@@ -174,7 +174,7 @@ export function StreamingText({
   return (
     <div
       aria-busy={streaming}
-      className={`flex flex-col ${density === "compact" ? "gap-2.5" : "gap-3"} text-[13.5px] leading-relaxed text-foreground ${className}`}
+      className={`flex flex-col ${density === "compact" ? "gap-2.5" : "gap-3"} text-ask leading-relaxed text-foreground ${className}`}
       {...props}
     >
       {children ??
@@ -190,13 +190,13 @@ export function StreamingText({
         ))}
 
       {status === "stopped" && (
-        <p className="text-xs text-muted-foreground animate-[ui-fade-in_300ms_ease-out_both]">
+        <p className="text-ask text-muted-foreground animate-[ui-fade-in_300ms_ease-out_both]">
           Stopped
         </p>
       )}
 
       {status === "error" && (
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground animate-[ui-fade-in_300ms_ease-out_both]">
+        <div className="flex items-center gap-1.5 text-ask text-muted-foreground animate-[ui-fade-in_300ms_ease-out_both]">
           <Icon name="warning" size={14} className="size-3.5 shrink-0 text-red-500" />
           The answer was interrupted.
           {onRetry && (
@@ -432,7 +432,7 @@ export function AnswerActions({
         {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : ""}
       </span>
       {copyState === "failed" ? (
-        <span role="status" className="text-[12px] text-destructive">
+        <span role="status" className="text-ask text-destructive">
           Copy failed — try again
         </span>
       ) : null}
@@ -442,12 +442,12 @@ export function AnswerActions({
           <button
             type="button"
             onClick={onSourcesClick}
-            className={`cursor-pointer flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
+            className={`cursor-pointer flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-ask font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
           >
             {stack}
           </button>
         ) : (
-          <span className="flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground">
+          <span className="flex items-center gap-1.5 text-ask font-medium text-muted-foreground">
             {stack}
           </span>
         ))}
@@ -472,14 +472,14 @@ export function FollowUps({
 }: FollowUpsProps) {
   return (
     <div className={`border-t border-border pt-3 ${className}`} {...props}>
-      <p className="mb-1 text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="mb-1 text-ask font-medium text-muted-foreground">{label}</p>
       <ul className="flex flex-col">
         {items.map((item) => (
           <li key={item}>
             <button
               type="button"
               onClick={() => onSelect?.(item)}
-              className={`cursor-pointer -mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-[12.5px] text-foreground transition-colors duration-150 hover:bg-accent ${FOCUS}`}
+              className={`cursor-pointer -mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-ask text-foreground transition-colors duration-150 hover:bg-accent ${FOCUS}`}
             >
               <span aria-hidden="true" className="text-muted-foreground">
                 ↳

@@ -184,7 +184,7 @@ export function ThinkingIndicator({
   const text = running ? label : (doneLabel ?? (elapsed !== undefined ? "Done in" : "Done"));
 
   return (
-    <div className={`inline-flex items-center gap-2.5 text-[13px] ${className}`} {...props}>
+    <div className={`inline-flex items-center gap-2.5 text-ask ${className}`} {...props}>
       <span aria-hidden="true" className="relative flex h-4 min-w-4 items-center justify-center">
         {/* The mark stops moving once it has faded out. */}
         <span

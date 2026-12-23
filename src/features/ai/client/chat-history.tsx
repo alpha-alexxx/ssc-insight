@@ -305,7 +305,7 @@ function Row({
           data-chat=""
           aria-current={active ? "page" : undefined}
           onClick={onSelect}
-          className={`cursor-pointer flex ${rowHeight} min-w-0 flex-1 items-center rounded-[10px] py-1.5 pl-3 pr-2 text-left text-[12.5px] outline-none transition-[padding] duration-150 group-hover/row:pr-24 group-focus-within/row:pr-24 focus-visible:ring-2 focus-visible:ring-ring/40 ${active ? "font-medium text-foreground" : "text-foreground/80"}`}
+          className={`cursor-pointer flex ${rowHeight} min-w-0 flex-1 items-center rounded-[0.625rem] py-1.5 pl-3 pr-2 text-left text-ask outline-none transition-[padding] duration-150 group-hover/row:pr-24 group-focus-within/row:pr-24 focus-visible:ring-2 focus-visible:ring-ring/40 ${active ? "font-medium text-foreground" : "text-foreground/80"}`}
         >
           <span className="block min-w-0 flex-1">
             <span className="block truncate leading-5">
@@ -316,7 +316,7 @@ function Row({
               )}
             </span>
             {showExcerpt && excerpt ? (
-              <span className="mt-0.5 block truncate text-xs font-normal leading-4 text-muted-foreground">
+              <span className="mt-0.5 block truncate text-ask font-normal leading-4 text-muted-foreground">
                 {excerpt}
               </span>
             ) : null}
@@ -423,7 +423,7 @@ function Row({
       <div
         ref={deletedContentRef}
         inert={mode !== "deleted"}
-        className="absolute inset-0 flex items-center justify-between gap-2 px-3 text-[12.5px] text-muted-foreground"
+        className="absolute inset-0 flex items-center justify-between gap-2 px-3 text-ask text-muted-foreground"
         style={layer(mode === "deleted", reduced)}
       >
         <span role="status" className="truncate">
@@ -577,7 +577,7 @@ export function ChatHistory({
           type="button"
           aria-label="New chat"
           onClick={onNew}
-          className={`mb-2 flex h-10 w-full shrink-0 cursor-pointer items-center gap-2 rounded-[10px] border border-border bg-card px-3 text-left text-[12.5px] font-medium text-foreground shadow-[0_1px_1px_color-mix(in_oklab,var(--foreground)_4%,transparent)] transition-colors hover:border-foreground/15 hover:bg-accent [@media(pointer:coarse)]:h-11 ${FOCUS}`}
+          className={`mb-2 flex h-10 w-full shrink-0 cursor-pointer items-center gap-2 rounded-[0.625rem] border border-border bg-card px-3 text-left text-ask font-medium text-foreground shadow-[0_1px_1px_color-mix(in_oklab,var(--foreground)_4%,transparent)] transition-colors hover:border-foreground/15 hover:bg-accent [@media(pointer:coarse)]:h-11 ${FOCUS}`}
         >
           <Icon name="chatPlus" size={15} className="size-[15px] text-primary" />
           <span>New conversation</span>
@@ -638,13 +638,13 @@ export function ChatHistory({
         className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]"
       >
         {ordered.length === 0 && (
-          <p role="status" className="px-3 py-6 text-center text-[12.5px] text-muted-foreground">
+          <p role="status" className="px-3 py-6 text-center text-ask text-muted-foreground">
             {q ? `No chats match “${query.trim()}”` : "No chats yet"}
           </p>
         )}
         {ordered.map(([name, items]) => (
           <section key={name} aria-label={name} className="pb-2">
-            <h3 className="px-3 pb-1 pt-2 text-xs font-medium text-muted-foreground">{name}</h3>
+            <h3 className="px-3 pb-1 pt-2 text-ask font-medium text-muted-foreground">{name}</h3>
             <ul>
               {items.map((chat) => (
                 <li

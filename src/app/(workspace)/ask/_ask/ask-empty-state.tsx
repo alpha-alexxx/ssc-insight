@@ -148,24 +148,21 @@ function Lead({
   return (
     <div className={cn("flex flex-col", centered ? "items-center" : "items-start")}>
       {context ? (
-        <div className="mb-2 flex items-center justify-center gap-2 text-[12px] font-medium text-primary">
+        <div className="mb-2 flex items-center justify-center gap-2 text-ask font-medium text-primary">
           <Icon name={icon} size={14} className="size-3.5 shrink-0" />
           <span>{context}</span>
         </div>
       ) : null}
       <h2
         className={cn(
-          "max-w-[26ch] text-balance font-serif text-[24px] font-semibold leading-[1.18] tracking-[-0.025em] text-foreground sm:text-[27px]",
+          "max-w-[26ch] text-balance font-serif text-ask-display font-semibold tracking-[-0.025em] text-foreground",
           centered && "mx-auto",
         )}
       >
         {headline}
       </h2>
       <p
-        className={cn(
-          "mt-2.5 max-w-[60ch] text-[13px] leading-[1.55] text-muted-foreground",
-          centered && "mx-auto",
-        )}
+        className={cn("mt-2.5 max-w-[60ch] text-ask text-muted-foreground", centered && "mx-auto")}
       >
         {intro}
       </p>
@@ -181,7 +178,7 @@ function Lead({
 function Stages({ steps }: { steps: readonly { title: string; detail: string }[] }) {
   return (
     <section className="mt-6" aria-labelledby="how-it-works">
-      <h3 id="how-it-works" className="mb-2 text-[13px] font-medium text-foreground">
+      <h3 id="how-it-works" className="mb-2 text-ask-title-sm font-medium text-foreground">
         How this works
       </h3>
 
@@ -193,17 +190,15 @@ function Stages({ steps }: { steps: readonly { title: string; detail: string }[]
           >
             <span
               aria-hidden="true"
-              className="pt-px text-[12px] font-medium tabular-nums text-primary"
+              className="pt-px text-ask font-medium tabular-nums text-primary"
             >
               {String(index + 1).padStart(2, "0")}
             </span>
             <span className="min-w-0">
-              <span className="block text-[13px] font-medium leading-5 text-foreground">
+              <span className="block text-ask-title-sm font-medium text-foreground">
                 {step.title}
               </span>
-              <span className="mt-0.5 block text-[12px] leading-[1.55] text-muted-foreground">
-                {step.detail}
-              </span>
+              <span className="mt-0.5 block text-ask text-muted-foreground">{step.detail}</span>
             </span>
           </li>
         ))}
@@ -222,12 +217,12 @@ function Facts({
 }) {
   return (
     <section className="mt-5 border-t border-border pt-3.5" aria-labelledby="ask-scope">
-      <h3 id="ask-scope" className="text-[12px] font-medium text-foreground">
+      <h3 id="ask-scope" className="text-ask-title-sm font-medium text-foreground">
         {label}
       </h3>
       <ul
         aria-label={label}
-        className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-xs leading-5 text-muted-foreground"
+        className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-ask leading-5 text-muted-foreground"
       >
         {facts.map((fact) => (
           <li key={fact.label} className="flex items-start gap-1.5">
@@ -263,7 +258,7 @@ export function AskEmptyState({
   const support = (
     <>
       <section className="mt-5" aria-labelledby="starting-points">
-        <h3 id="starting-points" className="mb-2 text-[13px] font-medium text-foreground">
+        <h3 id="starting-points" className="mb-2 text-ask-title-sm font-medium text-foreground">
           Start with a question
         </h3>
 
@@ -282,10 +277,8 @@ export function AskEmptyState({
                 )}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[12.5px] font-medium leading-4 text-foreground">
-                    {item.title}
-                  </span>
-                  <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">
+                  <span className="block text-ask font-medium text-foreground">{item.title}</span>
+                  <span className="mt-0.5 block text-ask leading-4 text-muted-foreground">
                     {item.description}
                   </span>
                 </span>

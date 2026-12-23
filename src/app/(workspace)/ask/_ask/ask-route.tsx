@@ -16,7 +16,7 @@ export function AskRoute({
   storageEnabled: boolean;
 }) {
   return (
-    <div className="mx-auto w-full max-w-[1560px]">
+    <div className="mx-auto h-full min-h-0 w-full max-w-[97.5rem]">
       <AskView firstName={firstName} storageEnabled={storageEnabled} />
     </div>
   );

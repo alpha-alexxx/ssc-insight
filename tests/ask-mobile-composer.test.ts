@@ -22,23 +22,19 @@ const composer = code(source("src/features/ai/client/prompt-composer.tsx"));
 const answer = code(source("src/app/(workspace)/ask/_ask/ask-message.tsx"));
 const page = code(source("src/app/(workspace)/ask/page.tsx"));
 
-test("the root fills the viewport below the app header", () => {
+test("the root fills the workspace frame without creating an outer scroller", () => {
+  assert.match(view, /className="@container\/ask flex h-full min-h-0/, "Ask fills its frame");
+  const shell = code(source("src/features/workspace/client/app-shell.tsx"));
+  assert.match(shell, /view === "ask" && "h-svh overflow-hidden"/, "the shell pins Ask");
   assert.match(
-    view,
-    /h-\[calc\(100svh-var\(--app-header-h\)\)\]/,
-    "the app header token is the only outer height",
+    shell,
+    /view === "ask"[\s\S]{0,180}?min-h-0 min-w-0 flex-1 flex-col overflow-hidden/,
+    "main gives Ask the remaining height and owns no scrolling",
   );
-  assert.match(
-    view,
-    /-my-4[\s\S]{0,180}?md:-my-5/,
-    "the frame reclaims the single main wrapper's vertical padding",
-  );
-  // --app-header-h was once a phantom (referenced, never defined); it is now a
-  // real Level 3 token. Guard both sides: used here, defined in globals.css.
   assert.match(
     code(source("src/app/globals.css")),
     /--app-header-h:\s*var\(--space-12\)/,
-    "--app-header-h is defined (48px) in globals.css",
+    "--app-header-h stays a real token",
   );
 });
 
@@ -183,12 +179,8 @@ test("a tool's output rides the transcript, not a second scroller", () => {
 
 test("the composer dock sits at the screen edge with safe-area padding", () => {
   assert.match(view, /data-composer-dock/);
-  assert.match(view, /pb-\[calc\(8px\+env\(safe-area-inset-bottom,0px\)\)\]/);
-  assert.match(
-    view,
-    /h-\[calc\(100svh-var\(--app-header-h\)\)\]/,
-    "the dock shares the full-height route frame",
-  );
+  assert.match(view, /pb-\[calc\(0\.5rem\+env\(safe-area-inset-bottom,0rem\)\)\]/);
+  assert.match(view, /flex h-full min-h-0/, "the dock shares the full-height route frame");
 });
 
 test("the ask composer expands in place and retains one field", () => {
@@ -203,7 +195,7 @@ test("the ask composer expands in place and retains one field", () => {
 });
 
 test("conversation history uses the shared workspace sidebar", () => {
-  assert.match(view, /setAskSidebarContent\(historyPanel\)/);
+  assert.match(view, /setAskSidebarPanel\(\{ view: "ask", content: historyPanel \}\)/);
   assert.match(view, /searchable/);
   assert.match(view, /presentation="rail"/);
   assert.doesNotMatch(view, /ASK_RAIL_STORAGE_KEY|historySheet|data-history-rail/);

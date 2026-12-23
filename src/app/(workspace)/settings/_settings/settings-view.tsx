@@ -130,7 +130,7 @@ function SettingsBody({
 }) {
   const reduce = useReducedMotion();
   const guard = useSettingsGuard();
-  const setSidebarContent = useContext(WorkspaceAskSidebarContext).setContent;
+  const setSidebarPanel = useContext(WorkspaceAskSidebarContext).setPanel;
   const sidebarNavigation = useMemo(
     () => (
       <SettingsNav
@@ -143,9 +143,9 @@ function SettingsBody({
   );
 
   useEffect(() => {
-    setSidebarContent(sidebarNavigation);
-    return () => setSidebarContent(null);
-  }, [setSidebarContent, sidebarNavigation]);
+    setSidebarPanel({ view: "settings", content: sidebarNavigation });
+    return () => setSidebarPanel(null);
+  }, [setSidebarPanel, sidebarNavigation]);
 
   const activeMeta = useMemo(
     () => SETTINGS_SECTIONS.find((s) => s.id === section) ?? SETTINGS_SECTIONS[0],

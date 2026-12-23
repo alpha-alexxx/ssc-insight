@@ -314,11 +314,29 @@ test("sidebar navigation uses shared grid tracks in expanded and collapsed state
   assert.match(journal, /SIDEBAR_NAVIGATION\.expandedRow/);
 });
 
+test("universal and route-owned sidebar menus transition by hierarchy", () => {
+  assert.match(sidebar, /data-sidebar-menu=\{menuKey\}/);
+  assert.match(sidebar, /data-sidebar-motion=/);
+  assert.match(sidebar, /previousMenu === "universal" && menuKey !== "universal"/);
+  assert.match(sidebar, /previousMenu !== "universal" && menuKey === "universal"/);
+  assert.match(sidebar, /x: direction > 0 \? -18 : 18/);
+  assert.match(sidebar, /duration: reduced \? 0 : 0\.22/);
+  assert.match(sidebar, /<ScrollArea key=\{menuKey\}/, "each menu starts at the top");
+  assert.match(
+    sidebar,
+    /contextualPanel\?\.view \?\? "universal"/,
+    "content updates keep the panel key",
+  );
+});
+
 test("workspace controls use the shared animated icons and round notification trigger", () => {
-  assert.match(notificationBell, /rounded-full border border-border/);
   assert.match(
     notificationBell,
-    /<Icon name="bellRing" size=\{16\} animationKey=\{ringVersion\} \/>/,
+    /rounded-full text-foreground shadow-\[inset_0_0_0_1px_var\(--border\)\]/,
+  );
+  assert.match(
+    notificationBell,
+    /<Icon name="bellRing" size=\{18\} animationKey=\{ringVersion\} \/>/,
   );
   assert.match(notificationBell, /total > previous\.current \|\| lastRing\.current !== ringKey/);
   assert.match(

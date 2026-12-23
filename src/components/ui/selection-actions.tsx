@@ -73,7 +73,7 @@ const FIELD = 148;
 const FIELD_MIN = 72;
 const HIGHLIGHT = "ui-selection";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
-const QUIET = `cursor-pointer inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[12.5px] text-foreground transition-[background-color,transform] duration-150 hover:bg-accent active:scale-[0.96] [&_svg]:size-3.5 [&_svg]:text-muted-foreground ${FOCUS}`;
+const QUIET = `cursor-pointer inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-ask text-foreground transition-[background-color,transform] duration-150 hover:bg-accent active:scale-[0.96] [&_svg]:size-3.5 [&_svg]:text-muted-foreground ${FOCUS}`;
 const ICON = `cursor-pointer flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,transform] duration-150 hover:bg-accent hover:text-foreground active:scale-[0.96] [&_svg]:size-3.5 ${FOCUS}`;
 const SHIMMER =
   "bg-[linear-gradient(90deg,color-mix(in_oklab,var(--muted-foreground)_55%,transparent)_35%,var(--foreground)_50%,color-mix(in_oklab,var(--muted-foreground)_55%,transparent)_65%)] bg-[length:200%_100%] bg-clip-text text-transparent animate-[ui-shimmer_1.4s_linear_infinite] motion-reduce:animate-none motion-reduce:bg-none motion-reduce:text-foreground/70";
@@ -742,7 +742,7 @@ export function SelectionActions({
                 <>
                   <span
                     role="status"
-                    className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap pl-2.5 pr-1.5 text-[12.5px] text-muted-foreground"
+                    className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap pl-2.5 pr-1.5 text-ask text-muted-foreground"
                   >
                     <span
                       aria-hidden="true"
@@ -770,7 +770,7 @@ export function SelectionActions({
                     ref={keepRef}
                     type="button"
                     onClick={keep}
-                    className={`cursor-pointer inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 text-[12.5px] text-primary-foreground transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.96] [&_svg]:size-3.5 ${FOCUS}`}
+                    className={`cursor-pointer inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 text-ask text-primary-foreground transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.96] [&_svg]:size-3.5 ${FOCUS}`}
                   >
                     <Icon name="check" size={14} />
                     Keep
@@ -799,7 +799,7 @@ export function SelectionActions({
                 <>
                   <span
                     role="alert"
-                    className="whitespace-nowrap pl-2.5 pr-1 text-[12.5px] text-muted-foreground"
+                    className="whitespace-nowrap pl-2.5 pr-1 text-ask text-muted-foreground"
                   >
                     That didn’t work
                   </span>

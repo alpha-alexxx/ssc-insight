@@ -30,6 +30,7 @@ import {
   mockReviewSetupFromDraft,
 } from "@/features/ai/client/mock-review-setup";
 import { useAiWorkspace } from "@/features/ai/client/use-ai-workspace";
+import { useComposerBeam } from "@/features/ai/client/use-composer-beam";
 import { WorkspaceAskSidebarContext } from "@/features/workspace/client/workspace-presentation";
 import { usePlanData } from "@/features/study-plan/client/use-plan-data";
 import { prepareImages, MAX_ATTACHED_IMAGES } from "@/features/ai/client/image";
@@ -189,7 +190,7 @@ export function AskView({
   storageEnabled: boolean;
 }) {
   const ai = useAiWorkspace();
-  const { setContent: setAskSidebarContent } = React.useContext(WorkspaceAskSidebarContext);
+  const { setPanel: setAskSidebarPanel } = React.useContext(WorkspaceAskSidebarContext);
   const { upload: runUpload } = useCloudUploads();
   useUploadSurface();
   const attachmentGeneration = React.useRef(0);
@@ -202,6 +203,7 @@ export function AskView({
   usePlanData();
   const online = useOnline();
   const router = useRouter();
+  const askFrameRef = React.useRef<HTMLDivElement>(null);
   const examScope = useExamScope();
   // History lives only in this device's storage, so the transcript and its
   // title cannot exist in the server HTML. This flips true after hydration.
@@ -478,9 +480,9 @@ export function AskView({
   );
 
   React.useEffect(() => {
-    setAskSidebarContent(historyPanel);
-    return () => setAskSidebarContent(null);
-  }, [historyPanel, setAskSidebarContent]);
+    setAskSidebarPanel({ view: "ask", content: historyPanel });
+    return () => setAskSidebarPanel(null);
+  }, [historyPanel, setAskSidebarPanel]);
 
   const usagePanel = (
     <UsageLimits
@@ -508,7 +510,7 @@ export function AskView({
         label="Context window"
       />
       {dailyAllowance ? (
-        <span className="hidden whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground @[30rem]:inline">
+        <span className="hidden whitespace-nowrap font-mono text-ask tabular-nums text-muted-foreground @[30rem]:inline">
           {dailyAllowance}
         </span>
       ) : null}
@@ -861,17 +863,26 @@ export function AskView({
       toolSuggestion !== null ||
       appliedPlan !== null);
 
+  const composerBeam = useComposerBeam({
+    frameRef: askFrameRef,
+    hasConversation,
+    suppressed: streaming || toolBusy || !enabled || limitHit,
+  });
+
   const startNewChat = () => {
     setAppliedPlan(null);
     ai.chat.history.newChat();
   };
 
   return (
-    // Reclaim the host's vertical padding. Only the app header sits outside;
-    // the rail, transcript, and composer share the remaining dynamic viewport.
+    // Fill the frame the shell gives Ask. The app header sits outside it, and
+    // the Ask header, transcript, and composer split this height without the
+    // outer workspace scroller ever moving.
     <div
+      ref={askFrameRef}
       data-ask-frame
-      className="@container/ask -my-4 flex h-[calc(100svh-var(--app-header-h))] min-h-0 min-w-0 overflow-hidden md:-my-5"
+      data-composer-beam={composerBeam ? "active" : "idle"}
+      className="@container/ask flex h-full min-h-0 min-w-0 overflow-hidden"
     >
       <div
         data-ask-main
@@ -880,7 +891,7 @@ export function AskView({
         <PageHeader
           key="ask-header"
           density="ask"
-          className="shrink-0 border-border/65 px-2 sm:px-3 [&_h1]:truncate"
+          className="relative z-10 shrink-0 border-border/65 px-2 [&_h1]:truncate [&_h1]:text-ask-title-sm [&_p]:text-ask sm:px-3"
           title={(mounted ? activeChatTitle?.trim() : "") || "Ask AI"}
           description="Study coach"
           actions={
@@ -980,7 +991,7 @@ export function AskView({
                   />
                   <div
                     role="status"
-                    className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-border/75 bg-card/55 px-3 py-2 text-xs text-foreground"
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-border/75 bg-card/55 px-3 py-2 text-ask text-foreground"
                   >
                     <span className="flex items-center gap-2">
                       <Icon name="check" size={13} tone="success" />
@@ -1009,8 +1020,8 @@ export function AskView({
           data-conversation={hasConversation ? "active" : "empty"}
           className={
             hasConversation
-              ? "relative shrink-0 border-t border-border/60 bg-gradient-to-t from-background via-background to-background/88 px-3 pb-[calc(8px+env(safe-area-inset-bottom,0px))] pt-2.5 sm:px-6"
-              : "relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(8px+env(safe-area-inset-bottom,0px))] pt-5 sm:px-6"
+              ? "relative shrink-0 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom,0rem))] pt-2.5 sm:px-6"
+              : "relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom,0rem))] pt-5 sm:px-6"
           }
         >
           <div
@@ -1071,7 +1082,7 @@ export function AskView({
             {!enabled && ai.aiStatus ? (
               <div
                 role="status"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-card/80 px-3 py-2.5 text-[12px] text-foreground"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-card/80 px-3 py-2.5 text-ask text-foreground"
               >
                 <span className="flex items-center gap-2">
                   <Icon name="shield" size={14} tone="warning" />
@@ -1114,6 +1125,7 @@ export function AskView({
             <PromptComposer
               key="ask-composer"
               expandable
+              borderBeam={composerBeam}
               placement={hasConversation ? "docked" : "center"}
               value={text}
               onValueChange={setText}

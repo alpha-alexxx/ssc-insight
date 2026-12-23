@@ -45,7 +45,7 @@ export interface ChatNoticeProps extends Omit<React.HTMLAttributes<HTMLDivElemen
 
 const MORPH = "cubic-bezier(0.16,1,0.3,1)";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
-const BUTTON = `inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors duration-150 [@media(pointer:coarse)]:h-11 ${FOCUS}`;
+const BUTTON = `inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-ask font-medium transition-colors duration-150 [@media(pointer:coarse)]:h-11 ${FOCUS}`;
 const SECONDARY = `cursor-pointer ${BUTTON} text-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent`;
 const PRIMARY = `cursor-pointer ${BUTTON} bg-primary text-primary-foreground hover:bg-primary/90`;
 const TWO_DIGITS = { minimumIntegerDigits: 2 };
@@ -251,10 +251,10 @@ export function ChatNotice({
               ))}
             </span>
             <div className="min-w-0">
-              <p className="text-[12.5px] font-medium leading-5 text-foreground">
+              <p className="text-ask-title-sm font-medium text-foreground">
                 <TextMorph animateWidth={false}>{title ?? preset.title}</TextMorph>
               </p>
-              <p className="text-xs leading-[1.45] text-muted-foreground">
+              <p className="text-ask leading-[1.45] text-muted-foreground">
                 <TextMorph animateWidth={false}>{description ?? preset.description}</TextMorph>
                 {kind === "rate-limit" && description === undefined && resetAt !== undefined && (
                   // The ticking digits are hidden from screen readers (the notice is a live region); they hear the time it resets instead.
@@ -285,7 +285,7 @@ export function ChatNotice({
                     aria-expanded={detailsOpen}
                     aria-controls={detailsId}
                     onClick={() => setDetailsOpen((o) => !o)}
-                    className={`cursor-pointer mt-1.5 flex items-center gap-1 rounded text-xs text-muted-foreground transition-colors hover:text-foreground [@media(pointer:coarse)]:min-h-11 ${FOCUS}`}
+                    className={`cursor-pointer mt-1.5 flex items-center gap-1 rounded text-ask text-muted-foreground transition-colors hover:text-foreground [@media(pointer:coarse)]:min-h-11 ${FOCUS}`}
                   >
                     <TextMorph>{detailsOpen ? "Hide details" : "Show details"}</TextMorph>
                     <Icon
@@ -311,7 +311,7 @@ export function ChatNotice({
                     }}
                   >
                     <div className="min-h-0 overflow-hidden">
-                      <p className="pt-1 break-all font-mono text-xs leading-5 text-muted-foreground">
+                      <p className="pt-1 break-all font-mono text-ask leading-5 text-muted-foreground">
                         {details}
                       </p>
                     </div>

@@ -25,27 +25,27 @@ const SAFE_HREF = /^(https?:\/\/|mailto:|\/|#)/i;
 
 const components: Components = {
   h1: ({ children }) => (
-    <h3 className="text-balance font-serif text-[18px] font-semibold leading-[1.28] tracking-[-0.022em] text-foreground">
+    <h3 className="text-balance font-serif text-ask-title font-semibold leading-[1.28] tracking-[-0.022em] text-foreground">
       {children}
     </h3>
   ),
   h2: ({ children }) => (
-    <h3 className="text-balance font-serif text-[16.5px] font-semibold leading-[1.32] tracking-[-0.018em] text-foreground">
+    <h3 className="text-balance font-serif text-ask-title font-semibold leading-[1.32] tracking-[-0.018em] text-foreground">
       {children}
     </h3>
   ),
   h3: ({ children }) => (
-    <h4 className="text-balance font-serif text-[15px] font-semibold leading-snug text-foreground">
+    <h4 className="text-balance font-serif text-ask-title-sm font-semibold leading-snug text-foreground">
       {children}
     </h4>
   ),
   h4: ({ children }) => (
-    <h5 className="text-balance text-[14px] font-semibold leading-snug text-foreground">
+    <h5 className="text-balance text-ask-title-sm font-semibold leading-snug text-foreground">
       {children}
     </h5>
   ),
   p: ({ children }) => (
-    <p className="max-w-[72ch] text-[14px] leading-[1.55] text-pretty break-words">{children}</p>
+    <p className="max-w-[72ch] text-ask leading-[1.55] text-pretty break-words">{children}</p>
   ),
   strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
   em: ({ children }) => <em className="italic">{children}</em>,
@@ -60,7 +60,7 @@ const components: Components = {
     </ol>
   ),
   li: ({ children }) => (
-    <li className="text-[14px] leading-[1.55] text-pretty break-words [&>ol]:mt-1 [&>ul]:mt-1">
+    <li className="text-ask leading-[1.55] text-pretty break-words [&>ol]:mt-1 [&>ul]:mt-1">
       {children}
     </li>
   ),
@@ -93,7 +93,7 @@ const components: Components = {
       tabIndex={0}
       className="max-w-full overflow-x-auto rounded-lg bg-card/55 shadow-[inset_0_0_0_1px_var(--border)] outline-none [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] focus-visible:ring-2 focus-visible:ring-ring/40"
     >
-      <table className="w-full min-w-max border-collapse text-[12.5px] leading-5 tabular-nums">
+      <table className="w-full min-w-max border-collapse text-ask leading-5 tabular-nums">
         {children}
       </table>
     </div>
@@ -103,7 +103,7 @@ const components: Components = {
     <th
       scope="col"
       style={style}
-      className="whitespace-nowrap border-b border-border bg-muted/45 px-3 py-2 text-left text-xs font-medium text-muted-foreground"
+      className="whitespace-nowrap border-b border-border bg-muted/45 px-3 py-2 text-left text-ask font-medium text-muted-foreground"
     >
       {children}
     </th>

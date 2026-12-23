@@ -56,14 +56,16 @@ export function AskActionBlock({
         <Icon name={glyph} size={15} className="size-[15px]" />
       </span>
       <span className="min-w-0">
-        <span className="block text-[13px] font-semibold leading-5 text-foreground">{title}</span>
+        <span className="block text-ask-title-sm font-semibold leading-5 text-foreground">
+          {title}
+        </span>
         {description ? (
-          <span className="mt-0.5 block text-[12px] leading-[1.45] text-muted-foreground">
+          <span className="mt-0.5 block text-ask leading-[1.45] text-muted-foreground">
             {description}
           </span>
         ) : null}
         {meta ? (
-          <span className="mt-1 block text-xs leading-4 text-muted-foreground/85">{meta}</span>
+          <span className="mt-1 block text-ask leading-4 text-muted-foreground/85">{meta}</span>
         ) : null}
       </span>
       {action ? (

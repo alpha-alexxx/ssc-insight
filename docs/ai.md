@@ -149,10 +149,11 @@ An ID absent from the current view returns 400 and settles at zero charge.
 `ask/_ask/ask-view.tsx` owns layout and mode state; `ask-message.tsx` renders turns.
 Reuse the installed Hairline chat parts rather than a second conversation system.
 
-- One 46rem conversation sits below a 44px Ask header. The empty state centers its lead, composer, and starter guidance; the first turn moves that same keyed composer into a bottom dock with 16px plus the safe-area inset below it.
+- One 46rem conversation sits below a 44px Ask header. The shell pins the Ask frame, the header stays outside the transcript scroller, and the outer workspace scroller never moves. The empty state centers its lead, composer, and starter guidance; the first turn moves that same keyed composer into a transparent bottom dock with 16px plus the safe-area inset below it.
+- Ask-owned UI uses its own compact type scale: 10px on phones and 12px from `sm`, with proportional headings. Editable fields keep their readable sizes, including the 16px phone composer text that prevents iOS focus zoom.
 - A 240px history rail opens by default when the Ask canvas is at least 960px wide. Its collapsed preference is stored only on this device. Narrower canvases use a flush left sheet without changing the remembered desktop preference.
 - Chat, Todo, and Mock share one `PromptComposer` field, paperclip, Send/Stop button, and draft value.
-- `/` and the command button open the same tool menu. The tool menu contains Plan Todo and Add Mock, and each selected tool appears as a removable chip at the top-left of the composer.
+- `/` and the command button open the same tool menu. The tool menu contains Plan Todo and Add Mock, and each selected tool appears as a Hairline `Badge` chip at the top-left of the composer, with a trailing remove action and a 0.5rem/0.75rem responsive label.
 - The paperclip opens Local Files and Cloud Storage, while `@` continues to target cloud files. Expand sits at the top-right and Send at the bottom-right. One guide placeholder serves every mode: `Ask the agent, / for commands, @ for files`.
 - Todo's only extra input is its date range. The model chooses priority; new tasks start `todo`.
 - Todo accepts no files. Keep the paperclip visible but disabled with its written reason, and disable paste and drop.
@@ -194,7 +195,8 @@ Render device-local titles, turns, and the history drawer after mount to prevent
 - The context ring and compact daily allowance share one header button. It reports context-window usage and today's requests without swapping metrics.
 - Use a portaled Popover when the Ask header has room and a bottom Sheet in narrow canvases, with one shared `src/components/ui/usage-limits.tsx` body.
 - Keep parts visible and daily limits separate; do not add nested scrolling to that body.
-- Keep the phone field at 16 px and its empty height at 48 px while desktop answers use dense 14px prose and the composer reduces from `sm`.
+- Keep the phone field at 16 px and its empty height at 48 px. Ask prose uses the route's 10px/12px scale, and the composer reduces from `sm`.
+- On a new chat the composer shows a themed border beam immediately. In an existing chat it arms after 60 seconds without pointer, touch, keyboard, input, wheel, or scroll activity; streaming and disabled states suppress it, and reduced motion uses a static ring. Any activity resets the quiet minute.
 - Active mode shows icon plus name; inactive mode icons retain accessible names.
 
 `AskMarkdown` escapes HTML, permits HTTP(S) links only, breaks long links, and puts tables in a named focusable region.

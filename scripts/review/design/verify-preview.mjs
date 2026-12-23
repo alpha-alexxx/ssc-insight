@@ -167,6 +167,7 @@ try {
         .map((element) => element.textContent?.trim());
       const small = [...document.querySelectorAll("main *")]
         .filter((element) => !element.closest("svg, [aria-hidden='true'], pre"))
+        .filter((element) => !element.closest("[data-ask-review]"))
         .filter((element) =>
           [...element.childNodes].some(
             (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
@@ -192,7 +193,139 @@ try {
     );
     assert.deepEqual(audit.wraps, [], `${width}px wraps action labels`);
     assert.deepEqual(audit.small, [], `${width}px has readable text below 12px`);
+
+    const interaction = await page.evaluate(() => {
+      const review = document.querySelector("[data-interaction-review]");
+      const copy = review.querySelector("[data-ask-copy]");
+      const textarea = review.querySelector("textarea");
+      const chip = review.querySelector("[data-composer-command-chip]");
+      const trigger = review.querySelector("[data-notification-trigger] button");
+      const badge = trigger?.parentElement?.querySelector("span[aria-hidden='true']");
+      const beam = review.querySelector("[data-composer-beam-effect]");
+      return {
+        copy: parseFloat(getComputedStyle(copy).fontSize),
+        textarea: parseFloat(getComputedStyle(textarea).fontSize),
+        chip: parseFloat(getComputedStyle(chip).fontSize),
+        trigger: trigger ? trigger.getBoundingClientRect().width : 0,
+        triggerHeight: trigger ? trigger.getBoundingClientRect().height : 0,
+        badgeHeight: badge ? badge.getBoundingClientRect().height : 0,
+        badgeVisible: badge?.textContent?.trim().endsWith("+") ?? false,
+        badgeColor: badge ? getComputedStyle(badge).backgroundColor : "",
+        beam: beam ? getComputedStyle(beam, "::after").backgroundImage : "",
+      };
+    });
+    const narrow = width < 640;
+    assert.equal(interaction.copy, narrow ? 10 : 12, `${width}px Ask copy scale`);
+    assert.equal(
+      interaction.textarea,
+      narrow ? 16 : 14,
+      `${width}px composer input stays readable`,
+    );
+    assert.equal(interaction.chip, narrow ? 8 : 12, `${width}px tool-chip scale`);
+    assert.equal(interaction.trigger, 36, "the bell matches the theme control width");
+    assert.equal(interaction.triggerHeight, 36, "the bell matches the theme control height");
+    assert.ok(interaction.badgeHeight >= 16, "the unread badge has enough room for 9+");
+    assert.ok(interaction.badgeVisible, "an over-nine unread count reads 9+");
+    assert.match(interaction.badgeColor, /oklch|oklab|rgb/, "the count uses a theme colour");
+    assert.match(interaction.beam, /conic-gradient/, "the composer carries the themed beam");
   }
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.locator("[data-interaction-review]").scrollIntoViewIfNeeded();
+  const firstRow = page.locator("[data-row-id='review-1']").first();
+  const rowBox = await firstRow.boundingBox();
+  assert.ok(rowBox, "the notification row is visible");
+  await page.mouse.move(rowBox.x + rowBox.width - 30, rowBox.y + rowBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(rowBox.x + 42, rowBox.y + rowBox.height / 2, { steps: 10 });
+  await page.mouse.up();
+  await page.waitForTimeout(420);
+  const swipe = await firstRow.evaluate((element) => {
+    const front = element.querySelector('[role="group"] > div:last-child');
+    return {
+      transform: front ? getComputedStyle(front).transform : "none",
+      cells: [...element.querySelectorAll('[role="group"] > button')].map(
+        (cell) => getComputedStyle(cell).visibility,
+      ),
+    };
+  });
+  assert.notEqual(swipe.transform, "none", "a left swipe moves the notification row");
+  assert.ok(swipe.cells.includes("visible"), "the swipe reveals its action cells");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Read all" }).click();
+  await page.getByRole("button", { name: "All read" }).waitFor();
+  assert.equal(await page.getByText("You're all caught up").count(), 1, "Read all clears unread");
+
+  for (const theme of ["graphite", "terracotta", "blue", "lime", "violet", "rose"]) {
+    for (const dark of [false, true]) {
+      const themed = await page.evaluate(
+        ({ theme, dark }) => {
+          const surface = document.querySelector("[data-interaction-surface]");
+          surface.setAttribute("data-theme", theme);
+          surface.classList.toggle("dark", dark);
+          const badge = surface.querySelector("[data-notification-trigger] [aria-hidden='true']");
+          const beam = surface.querySelector("[data-composer-beam-effect]");
+          return {
+            overflow: surface.scrollWidth - surface.clientWidth,
+            badge: getComputedStyle(badge).backgroundColor,
+            beam: getComputedStyle(beam, "::after").backgroundImage,
+          };
+        },
+        { theme, dark },
+      );
+      assert.ok(themed.overflow <= 1, `${theme}/${dark ? "dark" : "light"} stays inside its card`);
+      assert.match(themed.badge, /oklch|oklab|rgb/, `${theme} keeps the badge themed`);
+      assert.match(themed.beam, /conic-gradient/, `${theme} keeps the composer beam`);
+    }
+  }
+
+  const motionReview = page.locator("[data-sidebar-motion-review]");
+  await motionReview.scrollIntoViewIfNeeded();
+  const motionToggle = motionReview.locator("[data-sidebar-motion-toggle]");
+  const menu = motionReview.locator("[data-sidebar-menu]");
+  await motionToggle.click();
+  await page.waitForTimeout(20);
+  const sidebarForward = await menu.evaluate((element) => ({
+    menu: element.getAttribute("data-sidebar-menu"),
+    motion: element.getAttribute("data-sidebar-motion"),
+    transform: getComputedStyle(element).transform,
+  }));
+  assert.equal(sidebarForward.menu, "ask");
+  assert.equal(sidebarForward.motion, "forward");
+  assert.match(sidebarForward.transform, /matrix\(1, 0, 0, 1, -\d/, "menu enters from the left");
+  await page.waitForTimeout(280);
+  await motionToggle.click();
+  await page.waitForTimeout(20);
+  const sidebarBack = await menu.evaluate((element) => ({
+    menu: element.getAttribute("data-sidebar-menu"),
+    motion: element.getAttribute("data-sidebar-motion"),
+    transform: getComputedStyle(element).transform,
+  }));
+  assert.equal(sidebarBack.menu, "universal");
+  assert.equal(sidebarBack.motion, "back");
+  assert.match(sidebarBack.transform, /matrix\(1, 0, 0, 1, \d/, "menu returns from the right");
+
+  const reducedContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+  const reducedPage = await reducedContext.newPage();
+  await reducedPage.goto(review, { waitUntil: "load" });
+  await reducedPage.waitForSelector("[data-interaction-review]");
+  assert.equal(
+    await reducedPage.locator("[data-composer-beam-static]").count(),
+    1,
+    "reduced motion uses the static composer ring",
+  );
+  const reducedMotionReview = reducedPage.locator("[data-sidebar-motion-review]");
+  await reducedMotionReview.scrollIntoViewIfNeeded();
+  await reducedMotionReview.locator("[data-sidebar-motion-toggle]").click();
+  await reducedPage.waitForTimeout(30);
+  const reducedMenu = await reducedMotionReview
+    .locator("[data-sidebar-menu]")
+    .evaluate((element) => getComputedStyle(element).transform);
+  assert.equal(reducedMenu, "none", "reduced motion skips the sidebar translation");
+  await reducedContext.close();
 
   await page.setViewportSize({ width: 1440, height: 1000 });
   const design = await page.evaluate(() => {

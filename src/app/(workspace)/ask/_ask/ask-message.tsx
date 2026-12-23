@@ -175,7 +175,7 @@ function AssistantTurn({
           ]}
           onAction={rewritePassage}
           placeholder="Describe an edit"
-          className={cn("text-[15px] leading-[1.72] text-foreground", markdownColumnClass)}
+          className={cn("text-ask leading-[1.72] text-foreground", markdownColumnClass)}
         />
       ) : (
         <StreamingText
@@ -194,10 +194,10 @@ function AssistantTurn({
           aria-label={`Suggested task: ${suggestion.title}`}
           className="mt-3.5"
         >
-          <h3 className="text-[13px] font-semibold leading-5 text-foreground">
+          <h3 className="text-ask-title-sm font-semibold leading-5 text-foreground">
             {suggestion.title}
           </h3>
-          <p className="mt-0.5 text-xs leading-[1.5] text-muted-foreground">
+          <p className="mt-0.5 text-ask leading-[1.5] text-muted-foreground">
             {[
               suggestion.dueDate ? `Due ${shortDate(suggestion.dueDate)}` : null,
               suggestion.priority !== "normal" ? `${suggestion.priority} priority` : null,
@@ -212,7 +212,7 @@ function AssistantTurn({
               .join(" · ") || "Review the date and details before adding it."}
           </p>
           {suggestion.urlRemovedReason ? (
-            <p className="mt-1.5 text-xs leading-4 text-warning">{suggestion.urlRemovedReason}</p>
+            <p className="mt-1.5 text-ask leading-4 text-warning">{suggestion.urlRemovedReason}</p>
           ) : null}
           <AskActionBlock
             className="mt-2.5"
@@ -241,12 +241,12 @@ function AssistantTurn({
   return (
     <article aria-label="Coach reply" className="group/turn flex w-full flex-col pt-0.5">
       <header className="mb-1.5 flex min-h-4 items-center">
-        <span className="flex items-center gap-1.5 text-xs font-medium leading-none text-muted-foreground">
+        <span className="flex items-center gap-1.5 text-ask font-medium leading-none text-muted-foreground">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-primary/70" />
           Study coach
         </span>
         {time ? (
-          <span className="ml-attached text-xs tabular-nums leading-none text-muted-foreground/75">
+          <span className="ml-attached text-ask tabular-nums leading-none text-muted-foreground/75">
             {time}
           </span>
         ) : null}
@@ -259,7 +259,7 @@ function AssistantTurn({
           startedAt={message.reasoningStartedAt}
           duration={message.reasoningSeconds ? message.reasoningSeconds * 1000 : undefined}
           steps={steps}
-          className="mb-1.5 text-xs [&_svg]:size-3.5"
+          className="mb-1.5 text-ask [&_button]:text-ask [&_li]:text-ask [&_span]:text-ask [&_svg]:size-3.5"
         />
       ) : null}
 
@@ -284,7 +284,7 @@ function AssistantTurn({
       ) : null}
 
       {message.truncated && !live ? (
-        <p className="mt-2.5 border-t border-border pt-2.5 text-[12.5px] leading-5 text-muted-foreground">
+        <p className="mt-2.5 border-t border-border pt-2.5 text-ask leading-5 text-muted-foreground">
           The answer was cut at the length limit.{" "}
           <button
             type="button"

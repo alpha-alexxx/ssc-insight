@@ -34,6 +34,7 @@ import {
   StorageSlots,
   WorkspaceAskSidebarContext,
   WorkspacePresentationContext,
+  type WorkspaceContextSidebarPanel,
 } from "@/features/workspace/client/workspace-presentation";
 import { useWorkspaceScroll } from "@/features/workspace/client/use-workspace-scroll";
 
@@ -107,7 +108,7 @@ export function AppFrame({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [journal, setJournal] = useState<JournalNavigation | null>(null);
   const [focusOwner, setFocusOwner] = useState<AppView | null>(null);
-  const [askSidebarContent, setAskSidebarContent] = useState<ReactNode>(null);
+  const [askSidebarPanel, setAskSidebarPanel] = useState<WorkspaceContextSidebarPanel | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const queryClient = useQueryClient();
   const notifications = useQuery(notificationQueryOptions);
@@ -124,8 +125,8 @@ export function AppFrame({
   );
   const sidebarExpanded = view === "ask" || view === "settings" || expanded;
   const askSidebar = useMemo(
-    () => ({ content: askSidebarContent, setContent: setAskSidebarContent }),
-    [askSidebarContent],
+    () => ({ panel: askSidebarPanel, setPanel: setAskSidebarPanel }),
+    [askSidebarPanel],
   );
   const summaryQuery = useQuery(workspaceSummaryQueryOptions);
   const summary: SidebarSummaryState = {
@@ -190,6 +191,7 @@ export function AppFrame({
             "min-h-svh tonal-page",
             frameVisible && "lg:fixed lg:inset-0 lg:h-svh lg:overflow-clip",
             immersive && "h-svh overflow-hidden",
+            view === "ask" && "h-svh overflow-hidden",
           )}
         >
           {/* Desktop sidebar */}
@@ -263,6 +265,7 @@ export function AppFrame({
                   ? "h-svh min-h-0"
                   : cn("h-svh min-h-0", sidebarOffset),
               immersive && "min-h-0",
+              view === "ask" && "h-svh min-h-0",
             )}
           >
             <div
@@ -310,7 +313,9 @@ export function AppFrame({
                   "w-full flex-1 focus:outline-none",
                   immersive
                     ? "flex min-h-0 min-w-0 flex-col overflow-hidden"
-                    : "mx-auto max-w-[1560px] px-3 py-4 sm:px-5 md:py-5 lg:min-h-0 lg:overflow-x-clip lg:overflow-y-auto lg:overscroll-y-contain",
+                    : view === "ask"
+                      ? "mx-auto flex w-full max-w-[97.5rem] min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+                      : "mx-auto max-w-[1560px] px-3 py-4 sm:px-5 md:py-5 lg:min-h-0 lg:overflow-x-clip lg:overflow-y-auto lg:overscroll-y-contain",
                 )}
               >
                 <StorageSlots value={{ links, close: () => setMobileOpen(false) }}>

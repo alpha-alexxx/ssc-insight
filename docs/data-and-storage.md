@@ -100,6 +100,12 @@ today's plan entries, so resolving the work also clears the item. Applying
 `20261217120000_workspace_notifications` creates the table and adds no records
 to existing workspaces.
 
+The shared inbox exposes an explicit **Read all** action and keeps its 36px
+bell aligned with the theme control. The theme-primary unread badge caps at
+`9+` while assistive text keeps the full count. Swiping a row reveals the same
+Read/Unread and Archive mutations as its keyboard-accessible buttons; every
+row uses the shared optimistic update and rollback path.
+
 ### What CI proves vs. what it doesn't
 
 CI runs `typecheck + lint + format:check + test + build`

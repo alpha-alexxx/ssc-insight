@@ -19,14 +19,22 @@ export type WorkspacePresentation = {
   setFocused: (focused: boolean) => void;
 };
 
-export type WorkspaceAskSidebar = {
+export type WorkspaceContextSidebarView = "ask" | "settings";
+
+/** A route-owned navigation panel registered into the shared sidebar body. */
+export type WorkspaceContextSidebarPanel = {
+  view: WorkspaceContextSidebarView;
   content: ReactNode;
-  setContent: (content: ReactNode | null) => void;
+};
+
+export type WorkspaceAskSidebar = {
+  panel: WorkspaceContextSidebarPanel | null;
+  setPanel: (panel: WorkspaceContextSidebarPanel | null) => void;
 };
 
 export const WorkspaceAskSidebarContext = createContext<WorkspaceAskSidebar>({
-  content: null,
-  setContent: () => undefined,
+  panel: null,
+  setPanel: () => undefined,
 });
 
 export const WorkspacePresentationContext = createContext<WorkspacePresentation>({

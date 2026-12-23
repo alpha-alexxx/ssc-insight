@@ -32,6 +32,8 @@ export interface BadgeProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 
   max?: number;
   showZero?: boolean;
   icon?: React.ReactNode;
+  /** Optional action or decoration after the label, e.g. a remove button. */
+  trailing?: React.ReactNode;
   /** 20px or 24px tall. */
   size?: "sm" | "md";
 }
@@ -86,6 +88,7 @@ export function Badge({
   max = 99,
   showZero,
   icon,
+  trailing,
   size = "md",
   className = "",
   ...props
@@ -132,6 +135,7 @@ export function Badge({
       ) : (
         children && <TextMorph>{children}</TextMorph>
       )}
+      {trailing}
     </span>
   );
 

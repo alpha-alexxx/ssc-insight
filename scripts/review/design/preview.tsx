@@ -11,6 +11,10 @@ import {
   ROUTE_FORWARD,
 } from "../../../src/components/ui/page-transition";
 import { StatusButton } from "../../../src/components/ui/status-button";
+import { NotificationInbox, type InboxItem } from "../../../src/components/notification-inbox";
+import { NotificationBell } from "../../../src/components/notification-bell";
+import { PromptComposer } from "../../../src/features/ai/client/prompt-composer";
+import { WorkspaceAskSidebarContext } from "../../../src/features/workspace/client/workspace-presentation";
 import { Sheet } from "../../../src/components/ui/sheet";
 import {
   WorkspaceSidebarBody,
@@ -391,7 +395,6 @@ function SidebarLive() {
             : null,
   };
   const view = liveViews[viewIndex]!;
-
   return (
     <QueryClientProvider client={sidebarQueryClient}>
       <section
@@ -555,6 +558,232 @@ function SidebarReview() {
   );
 }
 
+const reviewInbox: InboxItem[] = [
+  {
+    id: "review-1",
+    title: "New mock ready to review",
+    body: "SSC CGL Tier 2 · accuracy and pace are ready.",
+    at: new Date(),
+    read: false,
+    href: "#",
+  },
+  {
+    id: "review-2",
+    title: "Today’s plan has two open items",
+    body: "Quant revision · 45 minutes",
+    at: new Date(Date.now() - 60_000),
+    read: false,
+  },
+  {
+    id: "review-3",
+    title: "A task is due today",
+    body: "English error log · 20 questions",
+    at: new Date(Date.now() - 3_600_000),
+    read: false,
+  },
+  {
+    id: "review-4",
+    title: "A target check-in is waiting",
+    body: "Reasoning · accuracy target",
+    at: new Date(Date.now() - 7_200_000),
+    read: false,
+  },
+  {
+    id: "review-5",
+    title: "Practice streak continues",
+    body: "Five days with a completed session.",
+    at: new Date(Date.now() - 86_400_000),
+    read: false,
+  },
+  {
+    id: "review-6",
+    title: "Mock saved",
+    body: "Weekend practice · 64 attempts",
+    at: new Date(Date.now() - 90_000_000),
+    read: false,
+  },
+  {
+    id: "review-7",
+    title: "Study plan updated",
+    body: "Two sessions moved to the weekend.",
+    at: new Date(Date.now() - 172_800_000),
+    read: false,
+  },
+  {
+    id: "review-8",
+    title: "Revision list refreshed",
+    body: "Six deterministic questions added.",
+    at: new Date(Date.now() - 180_000_000),
+    read: false,
+  },
+  {
+    id: "review-9",
+    title: "History export finished",
+    body: "Your reviewed backup is ready.",
+    at: new Date(Date.now() - 259_200_000),
+    read: false,
+  },
+  {
+    id: "review-10",
+    title: "Settings saved",
+    body: "Your provider preference changed.",
+    at: new Date(Date.now() - 300_000_000),
+    read: false,
+  },
+];
+
+function SidebarMotionReview() {
+  const [ask, setAsk] = useState(false);
+  const view: AppView = ask ? "ask" : "dashboard";
+  const panel = ask
+    ? {
+        view: "ask" as const,
+        content: (
+          <div className="space-y-2 p-2 text-xs">
+            <p className="font-medium text-foreground">Chat history</p>
+            <p className="rounded-md bg-primary/10 p-2 text-primary">Mock strategy review</p>
+          </div>
+        ),
+      }
+    : null;
+  return (
+    <div
+      data-sidebar-motion-review
+      className="mt-5 rounded-[var(--radius-panel)] border border-border bg-card p-4"
+    >
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="font-serif text-base font-semibold">Sidebar menu transition</h3>
+          <p className="text-xs text-muted-foreground">Universal menu ↔ a route-owned menu</p>
+        </div>
+        <button
+          type="button"
+          data-sidebar-motion-toggle
+          onClick={() => setAsk((current) => !current)}
+          className="h-8 rounded-[var(--radius-control)] border border-border px-3 text-xs font-medium text-foreground hover:bg-accent"
+        >
+          Show {ask ? "universal menu" : "Ask menu"}
+        </button>
+      </div>
+      <div className="h-[420px] w-[var(--sidebar-width-expanded)]">
+        <QueryClientProvider client={sidebarQueryClient}>
+          <WorkspaceAskSidebarContext value={{ panel, setPanel: () => undefined }}>
+            <WorkspaceSidebarBody
+              view={view}
+              userName="Yasir Noori"
+              userEmail="yasir@example.com"
+              userImage=""
+              expanded
+              summary={readySummary}
+              onAddMock={() => undefined}
+              onGoTo={() => undefined}
+              onShowHelp={() => undefined}
+            />
+          </WorkspaceAskSidebarContext>
+        </QueryClientProvider>
+      </div>
+    </div>
+  );
+}
+
+function InteractionReview() {
+  const [items, setItems] = useState(reviewInbox);
+  const [prompt, setPrompt] = useState("Review my last mock and suggest three targets.");
+  const [tool, setTool] = useState<string | null>("todo");
+  return (
+    <section data-interaction-review className="mb-8 border-t border-border pt-6">
+      <div className="mb-4">
+        <h2 className="font-serif text-xl font-semibold">Notifications and Ask composer</h2>
+        <p className="mt-1 max-w-[70ch] text-sm leading-6 text-muted-foreground">
+          Synthetic inbox rows, the 9+ unread badge, Read all, swipe actions, the selected-tool
+          badge, compact Ask copy, and the themed composer beam.
+        </p>
+      </div>
+      <div
+        data-interaction-surface
+        data-theme="graphite"
+        className="grid min-w-0 gap-5 rounded-[var(--radius-panel)] border border-border bg-background p-4 text-foreground lg:grid-cols-2"
+      >
+        <div
+          data-notification-review
+          className="relative min-h-[520px] min-w-0 rounded-[var(--radius-panel)] border border-border bg-popover p-4"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3" data-notification-trigger>
+              <NotificationBell count={items.filter((item) => !item.read).length} />
+              <div>
+                <p className="text-xs font-medium">
+                  Unread: {items.filter((item) => !item.read).length}
+                </p>
+                <p className="text-xs text-muted-foreground">36px trigger · 9+ cap</p>
+              </div>
+            </div>
+            <NotificationInbox
+              value={items}
+              onValueChange={setItems}
+              onRead={async (ids, read) =>
+                setItems((current) =>
+                  current.map((item) => (ids.includes(item.id) ? { ...item, read } : item)),
+                )
+              }
+              onArchive={async (ids) =>
+                setItems((current) => current.filter((item) => !ids.includes(item.id)))
+              }
+              defaultOpen
+              label="Review notifications"
+              aria-label="Review notifications"
+            />
+          </div>
+        </div>
+        <div
+          data-ask-review
+          className="min-w-0 rounded-[var(--radius-panel)] border border-border bg-card p-4"
+        >
+          <p
+            data-ask-copy
+            className="mb-3 max-w-[52ch] text-ask leading-relaxed text-muted-foreground"
+          >
+            The Ask surface keeps its own compact reading scale across messages, history, menu
+            chrome and the composer. Phone text is 10px; from `sm` it settles at 12px.
+          </p>
+          <PromptComposer
+            value={prompt}
+            onValueChange={setPrompt}
+            onSubmit={() => undefined}
+            placeholder="Ask the agent, / for commands, @ for files"
+            placement="center"
+            borderBeam
+            contextChip={
+              tool
+                ? {
+                    id: tool,
+                    label: tool === "todo" ? "Plan Todo" : "Add Mock",
+                    onRemove: () => setTool(null),
+                  }
+                : undefined
+            }
+            commands={[
+              {
+                id: "todo",
+                label: "Plan Todo",
+                description: "Add dated todos to an editable review",
+                onSelect: () => setTool("todo"),
+              },
+              {
+                id: "mock",
+                label: "Add Mock",
+                description: "Prepare an Add Mock draft",
+                onSelect: () => setTool("mock"),
+              },
+            ]}
+          />
+        </div>
+      </div>
+      <SidebarMotionReview />
+    </section>
+  );
+}
+
 function Review() {
   const [appearance, setAppearance] = useState("subtle");
   return (
@@ -599,6 +828,8 @@ function Review() {
       </section>
 
       <SidebarReview />
+
+      <InteractionReview />
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <ViewerSample />

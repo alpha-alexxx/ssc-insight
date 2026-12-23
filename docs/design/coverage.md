@@ -490,3 +490,36 @@ Journal journey also passed at 320, 390, 768, 1280 and 1440px, including its
 full-canvas focus mode. The local shell run used development identity with an
 intentionally unavailable database URL, so it did not read or write study
 data. Hosted authentication and production data were outside this review.
+
+## Sidebar motion, notifications and Ask polish — 23 December 2026
+
+The user approved the implementation plan directly. The synthetic review board
+(`output/design-review/index.html`) now includes the notification inbox and
+Ask composer surfaces beside the existing palette and sidebar audit.
+
+Observed browser checks:
+
+- At 320, 390, 768 and 1440px, Ask copy measured 10px on phones and 12px from
+  `sm`; the composer textarea stayed 16px on phones and 14px on desktop. The
+  selected-tool badge measured 8px on phones and 12px on desktop.
+- The notification trigger measured 36×36, the unread badge stayed at least
+  16px tall and displayed `9+`, and Read all cleared the unread tab. A left
+  swipe moved the row, revealed its action cells, and Escape closed it.
+- The composer beam used the palette primary colour across all six palettes in
+  light and dark contexts. With reduced motion, the animated beam stopped and
+  the static ring rendered instead.
+- The interactive sidebar audit moved from the universal menu into Ask with a
+  negative-offset entrance that settled to the right, then returned to the
+  universal menu with the opposite entrance. Reduced motion removed the
+  translation.
+- No page errors were reported. The document stayed inside the viewport at all
+  checked widths; the preview's default-open inbox intentionally reaches the
+  phone viewport edge from inside its sample card.
+
+`npm run verify:design` reaches the pre-existing sidebar radius assertion after
+the new interaction checks and stops there because it still expects 16px while
+the documented and current panel token is 12px. That stale assertion is outside
+this change. `npm run lint:px` likewise reports 22 existing literal values in
+untouched controls (`status-button`, `use-row-motion`, `text-morph`,
+`ui-interaction-motion`, `mention-menu`). Typecheck, lint, CSS lint,
+formatting, architecture, the full test suite and the production build passed.

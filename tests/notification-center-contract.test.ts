@@ -43,5 +43,40 @@ test("the shared inbox keeps live attention beside retained activity", () => {
   assert.match(appShell, /onRead=\{onReadNotifications\}/);
   assert.match(appShell, /onArchive=\{onArchiveNotifications\}/);
   assert.match(inbox, /label=\{tab === "unread" \? "Unread notifications" : "All notifications"\}/);
-  assert.match(inbox, /Mark all read/);
+  assert.match(inbox, /idle: "Read all"/);
+  assert.match(inbox, /<SwipeActions/);
+  assert.match(inbox, /id: "read"/);
+  assert.match(inbox, /id: "archive"/);
+  assert.match(inbox, /max=\{9\}/);
+});
+
+test("the notification trigger matches the header control and caps its count at 9+", () => {
+  const bell = read("src/components/notification-bell.tsx");
+  assert.match(bell, /max = 9/);
+  assert.match(bell, /Math\.max\(16, size \* 0\.44\)/);
+  assert.match(bell, /suffix=\{over \? "\+" : ""\}/);
+  assert.match(bell, /right: dot \? size \* 0\.15 : -1/);
+  assert.match(bell, /bg-primary font-semibold leading-none text-primary-foreground/);
+  assert.match(bell, /aria-label=\{name\}/);
+  assert.match(bell, /\$\{label\}, \$\{total\} unread/);
+});
+
+test("Read all is explicit, stateful and disabled when nothing is unread", () => {
+  assert.match(inbox, /idle: "Read all"/);
+  assert.match(inbox, /pending: "Reading"/);
+  assert.match(inbox, /variant="outline"/);
+  assert.match(inbox, /disabled=\{!unreadCount && markAll === "idle"\}/);
+  assert.match(inbox, /onReset=\{\(\) => setMarkAll\("idle"\)\}/);
+});
+
+test("swipe actions reuse the inbox mutations without duplicating keyboard controls", () => {
+  const swipe = read("src/components/swipe-actions.tsx");
+  const engine = read("src/components/use-swipe-row.ts");
+  assert.match(inbox, /from "\.\/swipe-actions"/);
+  assert.match(inbox, /<SwipeActions/);
+  assert.match(inbox, /trailing=\{actions\}/);
+  assert.match(inbox, /removes: true/);
+  assert.match(swipe, /tabIndex=\{-1\}/, "swipe cells stay out of the tab order");
+  assert.match(swipe, /aria-label=\{a\.label\}/, "pointer buttons remain keyboard reachable");
+  assert.match(engine, /openRows\.forEach\(\(close\) =>/, "only one row opens at a time");
 });
