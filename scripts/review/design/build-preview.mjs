@@ -37,7 +37,7 @@ const browserMocks = {
       if (args.path === "next-navigation")
         return virtual(
           args.path,
-          `export const usePathname = () => "/ask";
+          `export const usePathname = () => "/dashboard";
 export const useRouter = () => ({
   push() {},
   replace() {},
@@ -111,22 +111,14 @@ export function useExamScope() { return scope; }`,
     );
   },
 };
-const debug = process.argv.includes("--debug");
 const bundle = await build({
   entryPoints: ["scripts/review/design/preview.tsx"],
   bundle: true,
-  conditions: debug ? ["development", "browser", "import", "default"] : undefined,
-  minify: !debug,
-  sourcemap: debug ? "inline" : undefined,
+  minify: true,
   write: false,
   metafile: true,
   jsx: "automatic",
-  define: {
-    "process.env": "{}",
-    "process.env.NODE_ENV": '"development"',
-    "process.platform": '"browser"',
-    "process.emit": "undefined",
-  },
+  define: { "process.env.NODE_ENV": '"production"' },
   plugins: [browserMocks, cssModules],
 });
 const script = bundle.outputFiles[0].text.replaceAll(/<\/script/gi, "<\\/script");
@@ -149,11 +141,6 @@ const font = async (path, family, weight, style = "normal") => {
   return `@font-face{font-family:"${family}";font-style:${style};font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${data}) format("woff2")}`;
 };
 const fonts = [
-  await font(
-    "node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2",
-    "Instrument Sans Variable",
-    "100 900",
-  ),
   await font("brand/07-source/fonts/roboto-latin-wght-normal.woff2", "Roboto Variable", "100 900"),
   await font("brand/07-source/fonts/poppins-latin-500-normal.woff2", "Poppins", "500"),
   await font("brand/07-source/fonts/poppins-latin-600-normal.woff2", "Poppins", "600"),

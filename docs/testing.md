@@ -19,9 +19,7 @@ calls without result assertions into behavioral evidence.
 
 Existing `node:test` files remain active. Move one when its production area is
 migrated, rather than translating every test in a separate mechanical change.
-New fast tests use Vitest. The final offline Ask redesign check passes 1,112
-Node tests and 25 Vitest tests; this fixture-backed result does not replace
-authenticated, provider, database, or durable-upload journeys.
+New fast tests use Vitest.
 
 ## Choosing a boundary
 
@@ -93,33 +91,6 @@ in-memory interactions at desktop, tablet and phone widths. It checks light
 and dark palettes, reduced motion, tool sheets, editor placement, focus,
 overflow, and browser errors without contacting the application's account or
 storage services.
-
-`node scripts/review/design/verify-ask.mjs` exercises Ask's real shell against
-its synthetic provider. It measures composer bounds inside the production-equivalent
-workspace wrapper; scrolls the transcript; activates Todo's real date picker and
-Mock; checks guarded removal and draft retention; and exercises phone wrapping,
-commands, attachments, themes, and reduced motion. This is not a live AI or
-account-write test.
-
-`npm run test:design` builds and verifies the complete synthetic design gallery.
-Set `CHROMIUM_PATH=/path/to/chromium` when Playwright's downloaded Chromium is
-not installed. `npm run audit:design` builds the gallery and asserts the total
-preview stays under 800KiB. For just the Ask interaction pass after
-`npm run preview:design`, run `node scripts/review/design/verify-ask.mjs`.
-The Ask gallery uses real Ask, shell, history and composer components with
-local synthetic conversations. It sends no AI prompts and must not be treated
-as proof of a live provider, storage service or authenticated account. See the
-[design-review guide](../scripts/review/design/README.md) for its boundaries
-and screenshot checks.
-
-For a separate local-only route check, start `DEV_AUTH_BYPASS=true npm run dev --
---port 3100`, then run `node scripts/review/design/check-ask-route.mjs`. This
-loads its own synthetic, short local-history conversation, selects its visible
-transcript, dismisses the phone Sheet, and checks wheel, Home/End, touch, Jump
-to latest and composer bounds at desktop, tablet, and phone sizes. The bypass keeps tools disabled: do not
-point this check at an account, send a prompt, or perform a write. Its optional
-`ASK_REVIEW_URL` accepts another local review server. Screenshots and the report
-go to `output/ask-tool-tray-verification/`; this is layout evidence only.
 
 For a deployed environment, provide `PLAYWRIGHT_BASE_URL` and
 `PLAYWRIGHT_STORAGE_STATE` created from a disposable authenticated account.

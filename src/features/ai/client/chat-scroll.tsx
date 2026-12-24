@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@/components/ui/class-names";
 import { Icon } from "@/components/ui/icon";
 import { TextMorph } from "@/components/ui/text-morph";
 
@@ -34,8 +33,6 @@ export interface ChatScrollProps extends React.HTMLAttributes<HTMLDivElement> {
   contentClassName?: string;
   /** Classes for the scrollable viewport itself, e.g. scrollbar treatment. */
   scrollerClassName?: string;
-  /** Ask uses a single bottom link instead of the generic unread action. */
-  minimalFollow?: boolean;
 }
 
 const EASE = "cubic-bezier(0.23,1,0.32,1)";
@@ -64,7 +61,6 @@ export function ChatScroll({
   className = "",
   contentClassName = "",
   scrollerClassName = "",
-  minimalFollow = false,
   ...props
 }: ChatScrollProps) {
   const reduced = useReducedMotion();
@@ -218,12 +214,7 @@ export function ChatScroll({
               ? `${streaming ? "Still writing" : "New reply"} below. Jump to latest`
               : "Jump to latest"
           }
-          className={cn(
-            "pointer-events-auto flex cursor-pointer items-center rounded-full border border-border bg-background px-2 text-[0.75rem] font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40 active:scale-[0.96]",
-            minimalFollow
-              ? "h-11 gap-1.5 rounded-lg px-3.5 text-ask font-normal text-muted-foreground hover:text-foreground"
-              : "h-8",
-          )}
+          className="cursor-pointer pointer-events-auto flex h-8 items-center rounded-full border border-border bg-background px-2 text-[0.75rem] font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40 active:scale-[0.96]"
           style={{
             opacity: away ? 1 : 0,
             transform: away ? "none" : "translateY(8px) scale(0.92)",
@@ -257,7 +248,6 @@ export function ChatScroll({
             </span>
           </span>
           <Icon name="arrowDown" size={16} className="size-4" />
-          {minimalFollow ? <span>Scroll to bottom</span> : null}
         </button>
       </div>
     </div>

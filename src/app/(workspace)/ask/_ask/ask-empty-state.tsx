@@ -248,23 +248,21 @@ export function AskEmptyState({
   part?: "all" | "lead" | "support";
 }) {
   const lead = (
-    <div className="text-center">
-      <h1 className="text-[1.75rem] font-medium leading-[1.15] tracking-[-0.02em] text-foreground sm:text-[2rem]">
-        {greeting(firstName)}.
-        <span className="mt-1 block font-normal tracking-normal text-muted-foreground">
-          What would help today?
-        </span>
-      </h1>
-    </div>
+    <Lead
+      align="center"
+      icon="chat"
+      headline={`${greeting(firstName)}. What would help most today?`}
+      intro="Ask about your results, study habits or next steps. Your tracker snapshot gives the coach context for each answer."
+    />
   );
   const support = (
     <>
-      <section className="mt-6" aria-labelledby="starting-points">
-        <h3 id="starting-points" className="sr-only">
+      <section className="mt-5" aria-labelledby="starting-points">
+        <h3 id="starting-points" className="mb-2 text-ask-title-sm font-medium text-foreground">
           Start with a question
         </h3>
 
-        <ul aria-label="Suggested questions" className="grid grid-cols-1 gap-1.5">
+        <ul aria-label="Suggested questions" className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
           {STARTERS.map((item) => (
             <li key={item.title} className="flex min-w-0">
               <button
@@ -272,22 +270,24 @@ export function AskEmptyState({
                 disabled={disabled}
                 onClick={() => onPick(item.prompt)}
                 className={cn(
-                  "group/starter relative flex min-h-11 h-full w-full min-w-0 cursor-pointer items-center rounded-[var(--radius-ask)] border border-border/65 bg-transparent px-3 py-2.5 text-left outline-none transition-[background-color,border-color] duration-150",
+                  "group/starter relative flex min-h-11 h-full w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-border/80 bg-card/55 px-3 py-2.5 text-left outline-none transition-colors duration-150",
                   "hover:border-border hover:bg-card focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring/45",
                   "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-card/55",
                   "motion-reduce:transition-none",
                 )}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-ask font-medium text-foreground">{item.title}</span>
-                  <span className="mt-0.5 block text-ask leading-5 text-muted-foreground">
+                  <span className="block text-ask-title-sm font-medium text-foreground">
+                    {item.title}
+                  </span>
+                  <span className="mt-0.5 block text-ask leading-4 text-muted-foreground">
                     {item.description}
                   </span>
                 </span>
                 <Icon
                   name="arrowRight"
                   size={14}
-                  className="ml-2 size-3.5 shrink-0 self-center text-muted-foreground transition-transform group-hover/starter:translate-x-0.5 motion-reduce:transition-none"
+                  className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover/starter:translate-x-0.5 motion-reduce:transition-none"
                 />
               </button>
             </li>

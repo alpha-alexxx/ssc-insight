@@ -39,7 +39,6 @@
   --radius-lg: 0.5rem; /* 8px — controls (default) */
   --radius-xl: 0.75rem; /* 12px — panels, floating */
   --radius-2xl: 1rem; /* 16px — large surfaces */
-  --radius-ask: 1.125rem; /* 18px — Ask composer and message surfaces */
   --radius-full: 999rem; /* pill */
 
   /* Spacing primitives: every stop is a multiple of 4px. The suffix is
@@ -50,7 +49,6 @@
   --space-2: 0.5rem; /* 8px */
   --space-3: 0.75rem; /* 12px */
   --space-4: 1rem; /* 16px */
-  --space-ask: 1.125rem; /* 18px — Ask text and comfortable phone gutters */
   --space-5: 1.25rem; /* 20px */
   --space-6: 1.5rem; /* 24px */
   --space-7: 1.75rem; /* 28px */
@@ -171,10 +169,6 @@
      `--font-serif`/`font-serif` remain the alias names the older markup uses
      for the heading face — the family behind them is Poppins, not a serif. */
   --font-body: "Roboto Variable", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-ask: "Instrument Sans Variable", "Roboto Variable", system-ui, sans-serif;
-  --ask-beam: oklch(0.405 0.078 165);
-  --ask-beam-soft: color-mix(in oklab, var(--ask-beam) 55%, transparent);
-  --ask-beam-softer: color-mix(in oklab, var(--ask-beam) 45%, transparent);
   --font-heading:
     "Poppins", "Roboto Variable", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
 
@@ -413,7 +407,6 @@
 /* ---------- Graphite (default palette, dark) ---------- */
 .dark [data-theme="graphite"],
 .dark {
-  --ask-beam: oklch(0.79 0.082 163);
   color-scheme: dark;
   --background: oklch(0.165 0.005 260);
   --foreground: oklch(0.93 0.006 260);
@@ -705,7 +698,7 @@
   --app-header-h: var(--space-12); /* 48px (was 56px — density) */
   --day-nav-size: var(--space-8);
 
-  /* Ask route readability: keep at least var(--type-xs) for supporting copy.
+  /* Ask — route-specific reading scale. Every viewport keeps a 12px copy floor;
      headings step up proportionally instead of shrinking copy on phones. */
   --ask-body-size: var(--type-sm);
   --ask-body-line: 1.55;
@@ -902,28 +895,7 @@
 /* ============================================================
    Tailwind v4 theme mapping — Hairline reads the shadcn set
    ============================================================ */
-/* Ask owns its reading voice, including portaled menus; other routes retain Roboto. */
-body:has([data-ask-main]),
-[data-ask-shell] {
-  --font-body: var(--font-ask);
-}
-
-[data-ask-main] {
-  font-family: var(--font-body);
-}
-
 @theme inline {
-  --text-ask: 0.8125rem;
-  /* Tailwind's paired --line-height namespace, not an accidental double dash. */
-  /* stylelint-disable-next-line custom-property-pattern */
-  --text-ask--line-height: 1.25rem;
-  --text-ask-body: 0.9375rem;
-  /* stylelint-disable-next-line custom-property-pattern */
-  --text-ask-body--line-height: 1.625rem;
-  --text-ask-display: 1.75rem;
-  --text-ask-hero: 1.75rem;
-  /* stylelint-disable-next-line custom-property-pattern */
-  --text-ask-display--line-height: 1.25;
   --font-sans: var(--font-body);
   --font-serif: var(--font-heading);
   --font-mono: var(--font-code);
@@ -931,7 +903,6 @@ body:has([data-ask-main]),
   /* Spacing bridge: numeric utilities stay on the 4px grid, and named
      utilities carry the relationship between grouped elements. */
   --spacing: var(--space-1);
-  --spacing-ask: var(--space-ask);
   --spacing-attached: var(--space-attached);
   --spacing-related: var(--space-related);
   --spacing-grouped: var(--space-grouped);

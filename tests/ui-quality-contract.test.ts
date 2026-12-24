@@ -67,20 +67,12 @@ test("public metadata includes a 1200x630 preview image and private routes stay 
 });
 
 test("mobile shells use svh and shared overlays fade as isolated groups", () => {
-  const workspace = read("src/features/workspace/client/app-shell.tsx");
-  /**
-   * Ask alone is a bounded workspace, not a naturally scrolling document.
-   * Its composer must track the actual mobile viewport as browser chrome
-   * retracts; every ordinary workspace keeps the original svh contract.
-   */
-  const ordinaryWorkspace = workspace.replaceAll(
-    'view === "ask" && "h-dvh min-h-0 lg:h-dvh',
-    'view === "ask" && "h-svh min-h-0 lg:h-svh',
+  assert.match(read("src/features/workspace/client/app-shell.tsx"), /min-h-svh/);
+  assert.match(
+    read("src/features/workspace/client/app-shell.tsx"),
+    /lg:fixed lg:inset-0 lg:h-svh lg:overflow-clip/,
   );
-  assert.match(workspace, /min-h-svh/);
-  assert.match(workspace, /lg:fixed lg:inset-0 lg:h-svh lg:overflow-clip/);
-  assert.match(workspace, /view === "ask" && "h-dvh min-h-0 lg:h-dvh overflow-hidden"/);
-  assert.doesNotMatch(ordinaryWorkspace, /\bdvh\b/);
+  assert.doesNotMatch(read("src/features/workspace/client/app-shell.tsx"), /\bdvh\b/);
   assert.match(read("src/components/ui/page-transition.tsx"), /ViewTransition/);
   assert.match(read("src/app/(workspace)/template.tsx"), /<PageTransition>/);
   assert.match(

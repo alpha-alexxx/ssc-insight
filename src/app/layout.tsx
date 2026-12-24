@@ -6,7 +6,6 @@ import "@fontsource/poppins/500.css";
 import "@fontsource/poppins/600.css";
 import "@fontsource/poppins/700.css";
 import "./globals.css";
-import "@fontsource-variable/instrument-sans";
 import { ThemeStyleProvider } from "@/components/ui/theme-style-provider";
 import { THEME_PREFS_SCRIPT } from "@/platform/theme-style";
 import { Toaster } from "@/components/ui/toast-stack";

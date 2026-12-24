@@ -175,7 +175,7 @@ function AssistantTurn({
           ]}
           onAction={rewritePassage}
           placeholder="Describe an edit"
-          className={cn("text-ask-body leading-[1.7] text-foreground", markdownColumnClass)}
+          className={cn("text-ask leading-[1.72] text-foreground", markdownColumnClass)}
         />
       ) : (
         <StreamingText
@@ -240,12 +240,16 @@ function AssistantTurn({
 
   return (
     <article aria-label="Coach reply" className="group/turn flex w-full flex-col pt-0.5">
-      <header className="mb-2.5 flex min-h-4 items-center gap-2 text-ask leading-none text-muted-foreground">
-        <span className="flex items-center gap-1.5 font-medium">
+      <header className="mb-1.5 flex min-h-4 items-center">
+        <span className="flex items-center gap-1.5 text-ask font-medium leading-none text-muted-foreground">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-primary/70" />
           Study coach
         </span>
-        {time ? <time className="tabular-nums text-muted-foreground/75">{time}</time> : null}
+        {time ? (
+          <span className="ml-attached text-ask tabular-nums leading-none text-muted-foreground/75">
+            {time}
+          </span>
+        ) : null}
       </header>
 
       {message.reasoning ? (
