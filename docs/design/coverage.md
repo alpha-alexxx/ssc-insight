@@ -177,10 +177,20 @@ zero animation on the reduced-motion border. The feature still suppresses the
 ring during real busy states; the isolated gallery writing fixture is synthetic
 state for readability/motion review, not a transport or duration proof.
 
+### Selected-tool shell and inset writing surface — user-directed revision
+
+The supplied outer-shell/inner-card reference is adapted with the existing
+semantic tokens, controls and tool contracts. The selected tool, Todo's real
+date range and Remove stay in the outer header; a bordered inset surface now
+contains attachments, the writing field, file/Tools actions and Send. The
+outer shell keeps all four borders and rounded corners when a tool is active.
+Desktop and native 320/390px touch review checks this parent/child geometry,
+as well as the existing tools, commands, dates, attachments, draft and beam.
+
 ### Active-tool tray and viewport repair
 
-The composer now renders the selected tool in an attached region above the
-writing input. Plan Todo reuses the shared `DateRangePicker`, Add Mock shows
+The composer renders the selected tool above the writing input. Plan Todo
+reuses the shared `DateRangePicker`, Add Mock shows
 its existing identity without invented settings, and Remove returns through
 the existing Chat transition. The tool menu, draft, command-mode confirmation,
 attachments, expanded editor and message submission retain their original

@@ -77,20 +77,19 @@ test("Ask uses responsive inputs and a readable active-tool tray", () => {
   assert.match(messageEdit, /sm:text-ask-body/, "sent user copy matches the answer scale");
 });
 
-test("the Ask composer uses an attached tool tray and a visible, themed beam", () => {
+test("the Ask composer nests its writing surface within the selected-tool shell", () => {
   assert.match(composer, /role="group"/);
   assert.match(composer, /data-composer-tool-tray=\{contextChip\?\.id\}/);
-  assert.ok(
-    composer.indexOf('aria-label="Open tools"') >
-      composer.indexOf("data-composer-tool-tray={contextChip?.id}"),
-    "the active tool keeps its entry point while configuration moves above the field",
-  );
+  assert.match(composer, /data-composer-writing-surface=""/);
+  assert.match(composer, /rounded-\[var\(--radius-panel\)\] border border-border bg-card/);
+  assert.match(composer, /focus-within:border-primary\/40/);
+  assert.doesNotMatch(composer, /rounded-b-none|border-b-0/);
   assert.ok(
     composer.indexOf("data-composer-tool-tray={contextChip?.id}") <
-      composer.indexOf("id={textareaId}"),
-    "the selected tool, its controls, and Remove belong above the prompt",
+      composer.indexOf('data-composer-writing-surface=""') &&
+      composer.indexOf('data-composer-writing-surface=""') < composer.indexOf("id={textareaId}"),
+    "the outer-shell header precedes the inset writing surface",
   );
-  assert.match(composer, /bg-primary\/\[0\.04\]/);
   assert.match(composer, /data-composer-tool-controls/);
   assert.match(composer, /aria-label=\{`Remove \$\{contextChip\.label\} tool`\}/);
   assert.match(composer, /pointer-coarse:h-11/);

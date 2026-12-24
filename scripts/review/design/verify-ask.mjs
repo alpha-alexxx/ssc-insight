@@ -52,6 +52,40 @@ export async function reviewAsk(browser, review, output) {
     assert.ok(result.widthOwned, `the frame avoids horizontal overflow: ${JSON.stringify(result)}`);
   }
 
+  async function assertInsetComposer(scope) {
+    const geometry = await scope.locator("form").evaluate((form) => {
+      const surface = form.querySelector("[data-composer-writing-surface]");
+      const tool = form.querySelector("[data-composer-tool-tray]");
+      if (!surface || !tool) return null;
+      const outer = form.getBoundingClientRect();
+      const inner = surface.getBoundingClientRect();
+      const header = tool.getBoundingClientRect();
+      const border = getComputedStyle(surface);
+      return {
+        headerOutside: !surface.contains(tool),
+        fieldInside: surface.contains(form.querySelector("textarea")),
+        sendInside: surface.contains(form.querySelector("button[aria-label='Send']")),
+        inset:
+          inner.left > outer.left &&
+          inner.right < outer.right &&
+          inner.bottom < outer.bottom &&
+          header.bottom <= inner.top + 1,
+        intact: ["Top", "Right", "Bottom", "Left"].every(
+          (side) => parseFloat(border[`border${side}Width`]) === 1,
+        ),
+      };
+    });
+    assert.ok(geometry, "the selected tool and inset surface both render");
+    assert.ok(
+      geometry.headerOutside && geometry.fieldInside && geometry.sendInside,
+      `the header owns the tool while the inner surface owns writing and actions: ${JSON.stringify(geometry)}`,
+    );
+    assert.ok(
+      geometry.inset && geometry.intact,
+      `the inner surface is fully inset: ${JSON.stringify(geometry)}`,
+    );
+  }
+
   await assertViewport(page.locator("[data-testid='ask-empty']"));
   const desktop = page.locator("[data-testid='ask-desktop']");
   const history = desktop.locator("nav[aria-label='Chat history']");
@@ -138,6 +172,8 @@ export async function reviewAsk(browser, review, output) {
     await page.getByRole("menuitem", { name: new RegExp(`^${tool.name}`) }).click();
     const tray = empty.locator(`[data-composer-tool-tray='${tool.id}']`);
     await tray.waitFor();
+    await page.waitForTimeout(420);
+    await assertInsetComposer(empty);
     assert.equal(await prompt.count(), 1, "activating a tool keeps one field");
     await prompt.fill("Keep my draft while changing tools.");
     assert.ok(await tray.locator(tool.control).count(), `${tool.name} renders its icon`);
@@ -491,6 +527,8 @@ export async function reviewAsk(browser, review, output) {
   );
   await mobilePage.getByRole("menuitem", { name: /Plan Todo/ }).click();
   await phone.locator("[data-composer-tool-tray='plan-todo']").waitFor();
+  await mobilePage.waitForTimeout(420);
+  await assertInsetComposer(phone);
   assert.equal(
     parseFloat(await phoneComposer.evaluate((element) => getComputedStyle(element).fontSize)),
     16,

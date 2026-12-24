@@ -207,19 +207,25 @@ try {
     assert.deepEqual(audit.wraps, [], `${width}px wraps action labels`);
     assert.deepEqual(audit.small, [], `${width}px has readable text below 12px`);
 
-    const interaction = await page.evaluate(() => {
-      const review = document.querySelector("[data-interaction-review]");
+    const interactionScope = page.locator("[data-interaction-review]");
+    await interactionScope.locator("[data-ask-copy]").waitFor({ state: "attached" });
+    await interactionScope.locator("textarea").waitFor({ state: "attached" });
+    await interactionScope.locator("[data-composer-tool-tray]").waitFor({ state: "attached" });
+    const interaction = await interactionScope.evaluate((review) => {
       const copy = review.querySelector("[data-ask-copy]");
       const textarea = review.querySelector("textarea");
-      const chip = review.querySelector("[data-composer-command-chip]");
+      // The tool chip moved into this header earlier; its label preserves the same minimum.
+      const selectedTool = review.querySelector(
+        "[data-composer-tool-tray] span.text-ask.font-medium",
+      );
       const trigger = review.querySelector("[data-notification-trigger] button");
       const badge = trigger?.parentElement?.querySelector("span[aria-hidden='true']");
       const beam = review.querySelector("[data-composer-beam-effect]");
       return {
         copy: parseFloat(getComputedStyle(copy).fontSize),
         textarea: parseFloat(getComputedStyle(textarea).fontSize),
-        chip: parseFloat(getComputedStyle(chip).fontSize),
-        chipHeight: chip ? chip.getBoundingClientRect().height : 0,
+        selectedTool: parseFloat(getComputedStyle(selectedTool).fontSize),
+        selectedToolHeight: selectedTool ? selectedTool.getBoundingClientRect().height : 0,
         trigger: trigger ? trigger.getBoundingClientRect().width : 0,
         triggerHeight: trigger ? trigger.getBoundingClientRect().height : 0,
         badgeHeight: badge ? badge.getBoundingClientRect().height : 0,
@@ -236,8 +242,8 @@ try {
       narrow ? 16 : 15,
       `${width}px composer input is 15px on desktop and 16px on phones`,
     );
-    assert.ok(interaction.chip >= 13, `${width}px tool chip has a readable 13px label`);
-    assert.ok(interaction.chipHeight <= 28, `${width}px tool chip stays compact`);
+    assert.ok(interaction.selectedTool >= 13, `${width}px tool label has a readable 13px size`);
+    assert.ok(interaction.selectedToolHeight <= 28, `${width}px tool label stays compact`);
     assert.ok(interaction.beamOpacity >= 0.7, `${width}px composer beam is visibly opaque`);
     assert.equal(interaction.trigger, 36, "the bell matches the theme control width");
     assert.equal(interaction.triggerHeight, 36, "the bell matches the theme control height");

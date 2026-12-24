@@ -106,8 +106,8 @@ const NORMALIZE_THINKING_SPACE = cn(
  * THE THREE MODES
  *
  * One composer, one field, one send. A mode never replaces the
- * field: typing `/` selects a tool's attached tray, Todos adds
- * its date range above the field, and `@` opens the saved-file
+ * field: typing `/` selects a tool in the outer-shell header, Todos adds
+ * its date range above the inset writing surface, and `@` opens the saved-file
  * library. Each tool reports its run in the transcript.
  * ───────────────────────────────────────────────────────── */
 
