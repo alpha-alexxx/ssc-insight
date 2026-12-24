@@ -79,6 +79,12 @@ one group), `--space-region` 16px (surface inset or cluster gap), and
 named relationship utilities. The rationale and rollout rules live in
 [the spacing plan](docs/design/spacing-system.md).
 
+Workspace sidebars, the Ask conversation and the surrounding application use
+locally hosted Instrument Sans variable fonts; the landing page keeps its
+separate marketing face. Supporting UI text uses 13px rather than introducing
+smaller labels. Ask's composer and assistant prose use 15px on wide screens;
+the phone input remains 16px for the iOS zoom guard below.
+
 ### Level 3 — component tokens (`:root`, density ≈80% of the pre-revamp footprint)
 
 | Group     | Tokens                                                                                                                                                                                |
@@ -271,6 +277,17 @@ Canonical section ids live in `src/platform/domain.ts`; chart colors key off the
   tighten to `-0.02em`. Figures use `font-variant-numeric: tabular-nums`
   wherever they can change (KPI cells, deltas, schedules, durations).
 
+Ask is a documented local exception: its shell, history, responses, reading
+copy and composer use Instrument Sans (`font-sans`), rather than the shared
+Roboto body. Poppins remains reserved for its shared wordmark and the rest of
+the workspace. The scoped `--font-body` mapping includes Ask's portaled
+controls without changing other routes. `text-ask` is 0.8125rem (13px) UI
+copy; `text-ask-body` is 15px desktop/16px phone reading and composer text,
+with readable 1.6–1.7 line height. Use `--radius-ask` for the composer and
+`--space-ask` for its gutter. The chat greeting is 28px on phones, increasing
+to the reference's 32px on larger screens; existing tool headings
+are not promoted into the chat hero.
+
 Sizes are applied with component utilities rather than a token block; the
 working scale in use is page title 26–30px (workspace page titles run
 `text-lg` after the density pass), panel title 15–16px, figure 24–26px
@@ -362,6 +379,9 @@ Check shared controls in the app with keyboard input, phone widths, and light an
   scrolling.
 - Phone shells use `100svh` with safe-area insets. Ordinary pages keep a
   minimum height; immersive pages and overlays use bounded `svh` heights.
+  Ask is the bounded-workspace exception: its outer container and ordinary
+  inner column use `100dvh` so the composer stays in view when mobile browser
+  chrome resizes. Its messages, not the page, own transcript scrolling.
 
 ## 9. Motion policy
 
@@ -395,7 +415,7 @@ Letters groups ready, sealed and opened mail. Landscape stamps, folds and date m
 
 ## Workspace interaction and loading
 
-Ask uses the viewport below the 48px app header (`--app-header-h`) and a centered 46rem reading column. When the Ask canvas has 960px available, a 240px history rail opens by default and remembers a manual collapse on this device. Narrower canvases use the same history in a flush left sheet. The empty state centers the mode lead, composer, and starter guidance around one field; the first conversation turn docks that same composer 16px above the safe area. Attachment chips sit at the composer's top-left with Expand at the top-right; the bottom row holds conditional tool controls, the paperclip, the command tools button, the active tool chip, and Send at the far right. Add Mock keeps its draft controls out of the composer and opens the shared responsive dialog after extraction, retaining a closed draft in the transcript for reopening. Ask prose keeps a 12px reading floor while the active tool chip uses compact 8px type; phone inputs retain 16px text and other controls retain 44px touch targets.
+Ask uses the live viewport in a shrink-constrained workspace and `main` column; its empty-state support or established conversation scrolls without pushing the composer out of view. With messages, the same composer docks 16px above the safe area in a centered 46rem reading column. Its active tool icon, name, real options and labelled Remove action join into an attached tray immediately above the writing field, wrapping beneath the header on narrow screens. Attachment chips remain above the writing area, with Expand at its top-right; Tools, attachments and Send remain in the bottom row. Ask prose retains a 12px reading floor and Instrument Sans styling without reduced 8px tool labels. Phone inputs retain 16px text and interactive controls retain 44px touch targets. Add Mock adds no invented tool setting: screenshots still come from paperclip, paste/drop and cloud input, and an extracted draft opens in the shared responsive dialog.
 
 All dialogs share the composed `dialog.tsx` shell: a bottom sheet with a grab handle on phones and a centered panel from `sm`, a serif title that is always visible, one body scroller whose hairlines appear only when content is clipped, and a footer for the actions that stacks the primary action first on phones. Task dialogs expose their title and pin their actions in that footer, outside the body scroller. Textarea measurement copies are clipped independently so hidden long text cannot extend a dialog's scroll range. Error log groups search and filters above its responsive ledger. Status separates current checks from recorded history and keeps technical explanations in a disclosure.
 

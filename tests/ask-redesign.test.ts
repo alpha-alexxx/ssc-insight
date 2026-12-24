@@ -13,6 +13,7 @@ const history = source("src/features/ai/client/chat-history.tsx");
 const markdown = source("src/app/(workspace)/ask/_ask/ask-markdown.tsx");
 const composer = source("src/features/ai/client/prompt-composer.tsx");
 const messageEdit = source("src/components/ui/message-edit.tsx");
+const empty = source("src/app/(workspace)/ask/_ask/ask-empty-state.tsx");
 const beamHook = source("src/features/ai/client/use-composer-beam.ts");
 
 test("the Ask history is registered into the shared workspace sidebar", () => {
@@ -46,73 +47,71 @@ test("action blocks only render controls supplied by known Ask records", () => {
   assert.match(view, /presentation="receipt"[\s\S]{0,200}?appliedPlan\.tasks/);
 });
 
-test("the rail keeps device-local history searchable and gives rows a compact excerpt", () => {
+test("the rail keeps device-local history searchable and its rows compact and title-first", () => {
   assert.match(history, /presentation\?: "sheet" \| "rail"/);
   assert.match(history, /New conversation/);
   assert.match(history, /Search chats/);
   assert.match(history, /chat\.messages[\s\S]{0,180}?slice\(0, 96\)/);
-  assert.match(history, /showExcerpt=\{presentation === "rail"\}/);
+  assert.match(history, /showExcerpt=\{false\}/);
+  assert.match(history, /h-9 pointer-coarse:h-11/);
   assert.match(history, /group-focus-within\/row:opacity-100/);
 });
 
-test("Ask keeps a 12px readable floor with compact tool chips while phone inputs stay zoom-safe", () => {
+test("Ask uses responsive inputs and a readable active-tool tray", () => {
   assert.match(markdown, /text-ask/);
-  assert.match(composer, /text-\[16px\][\s\S]{0,200}?sm:text-\[14px\]/);
+  assert.match(composer, /text-base leading-6[\s\S]{0,200}?sm:text-ask-body/);
   assert.match(composer, /placement\?: "embedded" \| "center" \| "docked"/);
   assert.match(view, /const usageTriggerContent[\s\S]{0,350}?variant="ring"/);
   assert.match(view, /dailyAllowance \?[\s\S]{0,200}?\{dailyAllowance\}/);
   const css = source("src/app/globals.css");
   assert.match(css, /--ask-body-size:\s*var\(--type-sm\)/, "12px UI floor");
   assert.doesNotMatch(css, /--ask-body-size:\s*var\(--type-2xs\)/, "no 10px phone copy");
-  assert.match(css, /--ask-title-sm-size:\s*var\(--type-base\)/, "14px small titles");
-  assert.match(css, /--ask-title-size:\s*var\(--type-lg\)/, "16px titles");
-  assert.match(css, /--ask-display-size:\s*1\.25rem/, "20px phone display");
-  assert.match(css, /--ask-display-size:\s*1\.5rem/, "24px desktop display");
   assert.match(
-    composer,
-    /data-composer-command-chip=\{contextChip\.id\}[\s\S]{0,900}?h-auto min-h-5[\s\S]{0,220}?text-\[0\.5rem\] leading-3 font-semibold/,
-    "selected tool chip uses compact 8px copy",
+    css,
+    /--ask-title-sm-size:\s*var\(--type-base\)/,
+    "small Ask titles retain the shared compact heading token",
   );
-  assert.doesNotMatch(
-    composer,
-    /data-composer-command-chip=\{contextChip\.id\}[\s\S]{0,900}?pointer-coarse:min-h-11/,
-    "selected tool chip stays compact on mobile",
-  );
-  assert.match(messageEdit, /text-ask leading-\[1\.6\]/, "sent user copy matches the answer scale");
-  assert.doesNotMatch(messageEdit, /text-\[14px\] leading-\[1\.5\]/, "no larger user bubble copy");
+  assert.match(css, /--font-body: "Roboto Variable"/, "other routes retain Roboto");
+  assert.match(css, /--text-ask-hero:\s*1\.75rem/, "28px phone greeting");
+  assert.match(empty, /sm:text-\[2rem\]/, "32px desktop greeting");
+  assert.match(messageEdit, /sm:text-ask-body/, "sent user copy matches the answer scale");
 });
 
-test("the Ask composer uses the Hairline badge and a visible, themed beam", () => {
-  assert.match(composer, /import \{ Badge \} from "@\/components\/ui\/badge"/);
-  assert.match(composer, /data-composer-command-chip=\{contextChip\.id\}[\s\S]{0,500}?trailing=\{/);
+test("the Ask composer uses an attached tool tray and a visible, themed beam", () => {
+  assert.match(composer, /role="group"/);
+  assert.match(composer, /data-composer-tool-tray=\{contextChip\?\.id\}/);
   assert.ok(
-    composer.indexOf('aria-label="Open tools"') <
-      composer.indexOf("data-composer-command-chip={contextChip.id}"),
-    "the active tool chip follows the command button in the bottom row",
+    composer.indexOf('aria-label="Open tools"') >
+      composer.indexOf("data-composer-tool-tray={contextChip?.id}"),
+    "the active tool keeps its entry point while configuration moves above the field",
   );
   assert.ok(
-    composer.indexOf("id={textareaId}") <
-      composer.indexOf("data-composer-command-chip={contextChip.id}"),
-    "the active tool chip is not placed above the prompt",
+    composer.indexOf("data-composer-tool-tray={contextChip?.id}") <
+      composer.indexOf("id={textareaId}"),
+    "the selected tool, its controls, and Remove belong above the prompt",
   );
-  assert.match(composer, /tone="primary"[\s\S]{0,160}?size="sm"/);
+  assert.match(composer, /bg-primary\/\[0\.04\]/);
+  assert.match(composer, /data-composer-tool-controls/);
+  assert.match(composer, /aria-label=\{`Remove \$\{contextChip\.label\} tool`\}/);
+  assert.match(composer, /pointer-coarse:h-11/);
   assert.match(
-    composer,
-    /data-composer-command-chip=\{contextChip\.id\}[\s\S]{0,900}?text-\[0\.5rem\] leading-3 font-semibold/,
+    view,
+    /icon: composerCommands\.find\(\(command\) => command\.id === "plan-todo"\)\?\.icon/,
   );
+  assert.match(view, /onRemove: \(\) => requestModeChange\("chat"\)/);
   assert.match(composer, /import \{ BorderBeam \} from "border-beam"/);
   assert.match(composer, /data-composer-beam-effect/);
   assert.match(composer, /active=\{borderBeam && !reduced\}/);
   assert.match(composer, /strength=\{1\}/, "beam is not dimmed below full strength");
   assert.match(
     composer,
-    /opacity: calc\(var\(--beam-opacity-\{id\}, 1\) \* 0\.9\) !important/,
+    /opacity: var\(--beam-opacity-\{id\}, 1\) !important/,
     "beam overrides the package's faint light-mode stroke opacity",
   );
-  assert.match(composer, /color-mix\(in oklab, var\(--primary\)/);
+  assert.match(composer, /color-mix\(in oklab, var\(--ask-beam\)/);
   assert.match(
     composer,
-    /mask:\s*linear-gradient\(#fff 0 0\) content-box,\s*linear-gradient\(#fff 0 0\);/,
+    /mask:\s*linear-gradient\(#fff 0 0\) content-box,[\s\S]{0,100}?linear-gradient\(#fff 0 0\);/,
     "the beam overrides the package mask with a content-box ring",
   );
   assert.match(composer, /mask-composite: exclude;/);
@@ -139,7 +138,7 @@ test("the Ask header is outside the scroller and both scroll states share one ba
   assert.match(view, /scrollerClassName=\{ASK_SCROLLBAR\}/);
   assert.match(
     view,
-    /"relative min-h-0 flex-1 overflow-y-auto[\s\S]{0,220}?ASK_SCROLLBAR/,
+    /"ask-empty-relative relative min-h-0 flex-1 overflow-y-auto[\s\S]{0,420}?ASK_SCROLLBAR/,
     "empty dock shares the bar",
   );
   assert.match(view, /const composerBeam = useComposerBeam/);

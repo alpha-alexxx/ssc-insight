@@ -27,11 +27,20 @@ test("the root fills the workspace frame without creating an outer scroller", ()
   const shell = code(source("src/features/workspace/client/app-shell.tsx"));
   const chrome = code(source("src/app/(workspace)/_shell/workspace-chrome.tsx"));
   const route = code(source("src/app/(workspace)/ask/_ask/ask-route.tsx"));
-  assert.match(shell, /view === "ask" && "h-svh overflow-hidden"/, "the shell pins Ask");
+  assert.match(
+    shell,
+    /view === "ask" && "h-dvh min-h-0 lg:h-dvh overflow-hidden"/,
+    "the shell pins Ask",
+  );
   assert.match(
     shell,
     /view === "ask"[\s\S]{0,180}?min-h-0 min-w-0 flex-1 flex-col overflow-hidden/,
     "main gives Ask the remaining height and owns no scrolling",
+  );
+  assert.match(
+    shell,
+    /\? "mx-auto flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"/,
+    "the mobile and desktop main establishes the actual flex axis",
   );
   assert.match(
     chrome,
@@ -89,8 +98,8 @@ test("the header's actions clear the touch minimum on phones", () => {
   // second history control; conversation history lives in the workspace sidebar.
   assert.match(
     view,
-    /aria-label="New chat"[\s\S]{0,400}?\[@media\(pointer:coarse\)\]:size-11 sm:size-8/,
-    "the new-chat target is 44px on phones and 32px from sm",
+    /aria-label="New chat"[\s\S]{0,500}?pointer-coarse:size-11 sm:size-9/,
+    "the new-chat target is 44px on coarse pointers and 36px from sm",
   );
   assert.ok(!/className="inline-flex md:hidden"/.test(view), "the old md-gated pill pair is gone");
   assert.match(
@@ -103,12 +112,12 @@ test("the header's actions clear the touch minimum on phones", () => {
 test("the composer field and send button clear the touch minimum on phones", () => {
   assert.match(
     composer,
-    /min-h-12[\s\S]{0,400}?sm:min-h-10/,
-    "the empty field clears 48px on phones and uses the denser desktop field",
+    /min-h-14[\s\S]{0,400}?sm:min-h-12/,
+    "the 56px text field clears the touch minimum on phones",
   );
   assert.match(
     composer,
-    /text-\[16px\][\s\S]{0,400}?sm:text-\[14px\]/,
+    /text-base leading-6[\s\S]{0,400}?sm:text-ask-body/,
     "the field stays 16px on phones so iOS never zooms on focus",
   );
   const send = composer.match(
@@ -157,6 +166,32 @@ test("the conversation column contains its scroll on phones", () => {
   assert.match(view, /overscroll-contain/, "rubber-banding never chains to the page scroller");
 });
 
+test("the workspace shell gives Ask a viewport-bound flex column", () => {
+  const shell = source("src/features/workspace/client/app-shell.tsx");
+  const gallery = source("scripts/review/design/ask-gallery.tsx");
+  const desktopFrame = shell.includes('view === "ask" && "h-dvh min-h-0 lg:h-dvh overflow-hidden"');
+  assert.ok(desktopFrame, "Ask owns the live viewport height instead of a growing minimum height");
+  assert.match(
+    shell,
+    /view === "ask"\s*\?\s*"mx-auto flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"/,
+  );
+  assert.ok(
+    shell.includes(
+      'view === "ask"\n                      ? "mx-auto flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"',
+    ),
+    "the shared desktop and phone main establishes a real flex column",
+  );
+  assert.ok(
+    gallery.includes('className="workspace-content flex min-h-0 w-full flex-1 flex-col"'),
+    "the gallery includes the real route's shrink-constrained wrapper",
+  );
+  assert.match(
+    gallery,
+    /className="workspace-content[^"]*min-h-0[^"]*flex-1[^"]*">\s*<AskView/,
+    "the gallery mounts Ask directly under the route's shrink-constrained wrapper",
+  );
+});
+
 test("a tool's output rides the transcript, not a second scroller", () => {
   // The tools used to open in a centered Dialog whose body scrolled, then in a
   // panel that replaced the composer field. Now one field serves every mode and
@@ -169,7 +204,7 @@ test("a tool's output rides the transcript, not a second scroller", () => {
   assert.match(
     view,
     /controls=\{composerControls\}/,
-    "a mode's own controls ride the composer's bottom control slot",
+    "a mode's own controls ride the selected-tool tray above the field",
   );
   assert.ok(
     !/max-h-\[min\(calc\(100dvh-24rem\),520px\)\]/.test(panels),
@@ -200,6 +235,7 @@ test("the ask composer expands in place and retains one field", () => {
   assert.match(composer, /expandable\?: boolean/);
   assert.match(composer, /aria-expanded=\{expanded\}/);
   assert.equal((composer.match(/<textarea\b/g) ?? []).length, 1);
+  assert.match(composer, /aria-label=\{ariaLabel \?\? "Message"\}/);
   assert.match(composer, /el\.setSelectionRange\(\.\.\.selection\)/);
   assert.match(composer, /el\.style\.overflowY = hasOverflow \? "auto" : "hidden"/);
   assert.match(composer, /maximum = Math\.max\(48, Math\.min\(maximum, available\)\)/);

@@ -594,7 +594,12 @@ export function CommandPalette({
   if (openProp !== seenOpenProp) {
     setSeenOpenProp(openProp);
     if (openProp && (phase === "closed" || phase === "closing")) {
-      freshStart();
+      setQueryState("");
+      setStack([]);
+      setActive(0);
+      setRun(null);
+      setLeaving([]);
+      setHighlight({ top: 0, ready: false });
       setFrom("measure");
       setPhase(reduced ? "open" : "opening");
     } else if (openProp === false && (phase === "open" || phase === "opening")) {
@@ -602,6 +607,15 @@ export function CommandPalette({
       setPhase(reduced ? "closed" : "closing");
     }
   }
+
+  // Reset the parent's query after commit, never from render-phase state
+  // synchronization in the child.
+  const previousOpenProp = React.useRef(openProp);
+  React.useEffect(() => {
+    const opened = previousOpenProp.current === false && openProp === true;
+    previousOpenProp.current = openProp;
+    if (opened) onQueryChange?.("");
+  }, [onQueryChange, openProp]);
 
   // ...and before that first frame is painted, read the pill it grows from (and the focus to give back on close).
   React.useLayoutEffect(() => {

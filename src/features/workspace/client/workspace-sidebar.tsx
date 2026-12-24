@@ -25,6 +25,7 @@ import { Icon, PlainIcon } from "@/components/ui/icon";
 import { useIconDrive } from "@/components/ui/icon-drive";
 import { LiquidNav } from "@/components/ui/liquid-nav";
 import { Tooltip } from "@/components/ui/tooltip";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { motion, useReducedMotion } from "motion/react";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -466,10 +467,11 @@ export function SidebarUserMenu({
   expanded,
   variant,
   summary,
-  unreadActivityCount,
+  unreadActivityCount = 0,
   onOpenNotifications,
   onGoTo,
   onShowHelp,
+  askPresentation = false,
   triggerRef,
 }: {
   name: string;
@@ -482,6 +484,7 @@ export function SidebarUserMenu({
   onOpenNotifications: () => void;
   onGoTo: (next: "settings") => void;
   onShowHelp?: () => void;
+  askPresentation?: boolean;
   triggerRef: RefObject<HTMLButtonElement | null>;
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -532,63 +535,75 @@ export function SidebarUserMenu({
       data-sidebar-summary-trigger=""
       className={cn(
         "focus-ring relative rounded-[var(--radius-control)] transition-[color,background-color] hover:bg-primary/[0.06] motion-reduce:transition-none",
-        expanded
-          ? "grid min-h-10 w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-2 py-1.5 text-left"
-          : "mx-auto grid size-7 place-items-center p-0",
+        askPresentation
+          ? "flex h-11 min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left"
+          : expanded
+            ? "grid min-h-10 w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-2 py-1.5 text-left"
+            : "mx-auto grid size-7 place-items-center p-0",
         variant === "mobile" && "min-h-11",
         menuOpen && "bg-primary/[0.09] ring-1 ring-primary/15",
       )}
     >
-      {expanded && (
-        <span className="min-w-0">
-          {data ? (
-            <>
-              <span className="flex items-baseline gap-1 font-serif text-xs font-semibold leading-none tracking-[-0.02em] text-foreground">
-                <NumberRoll
-                  value={data.plan.completionPct}
-                  suffix="%"
-                  data-summary-plan=""
-                  className="text-primary"
-                />
-                <span>planned</span>
-              </span>
-              <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-tight text-muted-foreground">
-                <span>
-                  Storage{" "}
-                  {storage && storage.completionPct !== null ? (
-                    <NumberRoll value={storage.completionPct} suffix="%" data-summary-storage="" />
-                  ) : (
-                    "—"
-                  )}
-                </span>
-                <span>
-                  <NumberRoll value={data.openTasks} data-summary-todos="" />{" "}
-                  {data.openTasks === 1 ? "todo" : "todos"}
-                </span>
-              </span>
-            </>
-          ) : summary.status === "loading" ? (
-            <span aria-hidden="true" className="flex flex-col gap-1">
-              <Skeleton width={76} height={10} />
-              <Skeleton width={120} height={8} />
-            </span>
-          ) : (
-            <>
-              <span className="block text-xs font-semibold leading-none text-foreground">
-                Summary unavailable
-              </span>
-              <span className="mt-0.5 block text-xs leading-tight text-muted-foreground">
-                Plan · Todos · Storage
-              </span>
-            </>
-          )}
+      {askPresentation ? (
+        <span className="min-w-0 flex-1 truncate text-left text-ask font-medium text-foreground">
+          {displayName}
         </span>
+      ) : (
+        expanded && (
+          <span className="min-w-0">
+            {data ? (
+              <>
+                <span className="flex items-baseline gap-1 font-serif text-xs font-semibold leading-none tracking-[-0.02em] text-foreground">
+                  <NumberRoll
+                    value={data.plan.completionPct}
+                    suffix="%"
+                    data-summary-plan=""
+                    className="text-primary"
+                  />
+                  <span>planned</span>
+                </span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-tight text-muted-foreground">
+                  <span>
+                    Storage{" "}
+                    {storage && storage.completionPct !== null ? (
+                      <NumberRoll
+                        value={storage.completionPct}
+                        suffix="%"
+                        data-summary-storage=""
+                      />
+                    ) : (
+                      "—"
+                    )}
+                  </span>
+                  <span>
+                    <NumberRoll value={data.openTasks} data-summary-todos="" />{" "}
+                    {data.openTasks === 1 ? "todo" : "todos"}
+                  </span>
+                </span>
+              </>
+            ) : summary.status === "loading" ? (
+              <span aria-hidden="true" className="flex flex-col gap-1">
+                <Skeleton width={76} height={10} />
+                <Skeleton width={120} height={8} />
+              </span>
+            ) : (
+              <>
+                <span className="block text-xs font-semibold leading-none text-foreground">
+                  Summary unavailable
+                </span>
+                <span className="mt-0.5 block text-xs leading-tight text-muted-foreground">
+                  Plan · Todos · Storage
+                </span>
+              </>
+            )}
+          </span>
+        )
       )}
       <span className="relative">
         <Avatar
           name={displayName}
           src={imageUrl || undefined}
-          size="sm"
+          size={askPresentation ? "xs" : "sm"}
           status={signingOut ? "away" : "online"}
         />
         {unreadActivityCount > 0 && (
@@ -598,7 +613,7 @@ export function SidebarUserMenu({
           />
         )}
       </span>
-      {expanded && (
+      {expanded && !askPresentation && (
         <PlainIcon
           name="chevronDown"
           size={12}
@@ -809,7 +824,7 @@ export function SidebarUserMenu({
     <>
       <DropdownMenu
         trigger={triggerButton}
-        triggerClassName={expanded ? "w-full" : "mx-auto flex"}
+        triggerClassName={askPresentation ? "min-w-0 flex-1" : expanded ? "w-full" : "mx-auto flex"}
         items={items}
         summary={menuSummary}
         side={openToRight ? "right" : "top"}
@@ -879,6 +894,31 @@ export function SidebarUserMenu({
     </>
   );
 
+  if (askPresentation) {
+    return (
+      <div className="flex min-w-0 items-center gap-1">
+        {menu}
+        <Tooltip content={`Workspace notifications${unreadLabel}`}>
+          <button
+            type="button"
+            aria-label={`Open workspace notifications${unreadActivityCount ? `, ${unreadActivityCount} unread` : ""}`}
+            onClick={onOpenNotifications}
+            className="focus-ring relative grid size-9 shrink-0 place-items-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:size-11"
+          >
+            <PlainIcon name="bell" size={16} tone="current" />
+            {unreadActivityCount > 0 ? (
+              <span
+                aria-hidden="true"
+                className="absolute right-1 top-1 size-1.5 rounded-full bg-primary"
+              />
+            ) : null}
+          </button>
+        </Tooltip>
+        <ThemeToggle className="shrink-0 [&_button]:size-9 [&_button]:text-muted-foreground pointer-coarse:[&_button]:size-11" />
+      </div>
+    );
+  }
+
   if (expanded || variant === "mobile") return menu;
 
   const tooltipSummary = data
@@ -916,6 +956,7 @@ export interface WorkspaceSidebarProps {
   onGoTo: (next: "settings") => void;
   onShowHelp?: () => void;
   onOpenNotifications?: () => void;
+  onOpenSearch?: () => void;
   onNavigate?: () => void;
   /** Desktop only: fold or expand the sidebar rail. */
   onToggleSidebar?: () => void;
@@ -986,6 +1027,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
     <>
       <div
         data-sidebar-body={variant}
+        data-ask-shell={view === "ask" || undefined}
         className={cn(
           "flex h-full min-h-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground select-none",
           variant === "desktop" && "border-r border-sidebar-border",
@@ -993,7 +1035,8 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
       >
         <div
           className={cn(
-            "flex h-10 shrink-0 items-center border-b border-primary/10 bg-primary/[0.03]",
+            "flex shrink-0 items-center border-b border-primary/10",
+            view === "ask" ? "h-14 bg-sidebar" : "h-10 bg-primary/[0.03]",
             expanded ? "justify-between gap-2 px-2" : "justify-center px-0",
             expanded && variant === "mobile" && "pr-11",
           )}
@@ -1009,7 +1052,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                   onClick={onNavigate}
                   className="focus-ring grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-primary/[0.08] hover:text-foreground motion-reduce:transition-none"
                 >
-                  <PlainIcon name="arrowLeft" size={14} tone="current" />
+                  <PlainIcon name="arrowLeft" size={16} tone="current" />
                 </Link>
               )}
               <Link
@@ -1019,7 +1062,12 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                 className="focus-ring group/logo flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-control)]"
               >
                 <BrandMark />
-                <span className="min-w-0 truncate font-serif text-sm font-semibold leading-none tracking-[-0.03em] text-foreground">
+                <span
+                  className={cn(
+                    "min-w-0 truncate font-serif text-sm font-semibold leading-none tracking-[-0.03em] text-foreground",
+                    view === "ask" && "text-base",
+                  )}
+                >
                   ssc<span className="text-primary">insight.</span>
                 </span>
               </Link>
@@ -1064,19 +1112,28 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
             }
             animate={{ x: 0, opacity: 1 }}
             transition={{ duration: reduced ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="min-h-full will-change-transform"
+            className={cn(
+              "min-h-full will-change-transform",
+              view === "ask" && "flex h-full min-h-0 flex-col",
+            )}
           >
             {contextualPanel && expanded ? (
               <section
                 aria-label={contextualPanel.view === "ask" ? "Chat history" : "Settings navigation"}
-                className="flex min-h-full flex-col px-2 py-3"
+                className="flex h-full min-h-0 w-full flex-col pt-3"
+                onClick={(event) => {
+                  if (variant !== "mobile" || contextualPanel.view !== "ask") return;
+                  if ((event.target as HTMLElement).closest("button[data-chat]")) onNavigate();
+                }}
               >
-                {contextualPanel.view === "ask" && (
-                  <h2 className="mb-2 px-1 text-ask font-medium text-muted-foreground">
-                    Your chats
-                  </h2>
+                {contextualPanel.view === "ask" ? (
+                  <>
+                    <h2 className="sr-only">Chat history</h2>
+                    {contextualPanel.content}
+                  </>
+                ) : (
+                  <div className="flex min-h-full flex-col px-2">{contextualPanel.content}</div>
                 )}
-                {contextualPanel.content}
               </section>
             ) : (
               <nav aria-label={view === "settings" ? "Settings" : "Workspace"} className="py-1.5">
@@ -1162,7 +1219,12 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
           <ScrollBar />
         </ScrollArea>
 
-        <footer className="shrink-0 border-t border-primary/10 bg-primary/[0.02] p-1">
+        <footer
+          className={cn(
+            "shrink-0 border-t border-primary/10 bg-primary/[0.02] p-1",
+            view === "ask" && "h-14 bg-sidebar px-2 py-1.5",
+          )}
+        >
           <SidebarUserMenu
             name={userName}
             email={userEmail}
@@ -1174,6 +1236,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
             onOpenNotifications={onOpenNotifications}
             onGoTo={onGoTo}
             onShowHelp={onShowHelp}
+            askPresentation={view === "ask"}
             triggerRef={profileButtonRef}
           />
         </footer>

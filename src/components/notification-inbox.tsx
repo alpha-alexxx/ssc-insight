@@ -64,6 +64,8 @@ export interface NotificationInboxProps extends Omit<
   onOpen?: (item: InboxItem) => void;
   /** Hide the mark-unread action when the backing store only supports marking read. */
   allowMarkUnread?: boolean;
+  /** Suppress the built-in bell when an existing external control owns `open`. */
+  showTrigger?: boolean;
   /** Older notifications, newest first; an empty list means there are no more. */
   loadMore?: (before: InboxItem) => Promise<InboxItem[]>;
   /** Which edge of the bell the inbox lines up with. */
@@ -216,6 +218,7 @@ export function NotificationInbox({
   label = "Inbox",
   defaultOpen = false,
   allowMarkUnread = true,
+  showTrigger = true,
   open: controlledOpen,
   onOpenChange,
   beforeList,
@@ -243,6 +246,7 @@ export function NotificationInbox({
   const tabRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
   const timer = React.useRef(0);
   const latest = React.useRef(items);
+  const externalOpener = React.useRef<HTMLElement | null>(null);
   React.useLayoutEffect(() => {
     latest.current = items;
   });
@@ -314,14 +318,23 @@ export function NotificationInbox({
     (refocus = true) => {
       onOpenChange?.(false);
       window.clearTimeout(timer.current);
-      if (refocus)
-        wrapRef.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+      if (refocus) {
+        const target = showTrigger
+          ? wrapRef.current?.querySelector<HTMLButtonElement>("button")
+          : externalOpener.current;
+        target?.focus({ preventScroll: true });
+      }
       if (reduced) return setPhase("closed");
       setPhase("closing");
       timer.current = window.setTimeout(() => setPhase("closed"), DURATION);
     },
-    [onOpenChange, reduced],
+    [onOpenChange, reduced, showTrigger],
   );
+
+  React.useEffect(() => {
+    if (controlledOpen && !showTrigger)
+      externalOpener.current = document.activeElement as HTMLElement | null;
+  }, [controlledOpen, showTrigger]);
 
   React.useEffect(() => {
     if (controlledOpen === undefined) return;
@@ -481,7 +494,7 @@ export function NotificationInbox({
         aria-expanded={expanded}
         aria-controls={mounted ? `${id}-panel` : undefined}
         onClick={() => (expanded ? close() : open())}
-        className="size-9"
+        className={showTrigger ? "size-9" : "hidden"}
       />
 
       {mounted && (

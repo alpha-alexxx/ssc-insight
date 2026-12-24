@@ -1,14 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { CommandIcon, Maximize2Icon, SendHorizontalIcon } from "@animateicons/react/lucide";
+import { Maximize2Icon, SendHorizontalIcon } from "@animateicons/react/lucide";
+import { SlidersHorizontalIcon } from "lucide-react";
 import { Icon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { Dropzone, type DropzoneHandle } from "@/components/ui/dropzone";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MentionMenu } from "@/components/ui/mention-menu";
-import { Badge } from "@/components/ui/badge";
 import { BorderBeam } from "border-beam";
 import { useTheme } from "next-themes";
 
@@ -34,11 +34,11 @@ import { useTheme } from "next-themes";
  * Cloud Storage is disabled with a reason when the deployment has no bucket
  * configured rather than hidden, so commands stay predictable.
  *
- * One field serves every mode. The optional `controls` slot sits first in the
- * bottom control row, before the paperclip and tools. The active tool chip
- * follows the tools button in that same row; attachment chips stay in the
- * top-left row while Expand stays at the top-right and Send at the
- * bottom-right. A mode's output never renders in here: it belongs in the
+ * One field serves every mode. The selected tool's label, optional controls,
+ * and Remove action form an attached tray above the writing field. Attachment
+ * chips stay in the top-left row while Expand stays at the top-right and Send
+ * at the bottom-right. Removing a tool uses the same guarded command seam as
+ * choosing one. A mode's output never renders in here: it belongs in the
  * transcript the composer sits under.
  * ───────────────────────────────────────────────────────── */
 
@@ -57,6 +57,7 @@ export interface PromptComposerCommand {
 export interface PromptComposerContextChip {
   id: string;
   label: string;
+  icon?: React.ReactNode;
   onRemove: () => void;
 }
 
@@ -89,11 +90,11 @@ export interface PromptComposerProps extends Omit<
   cloudDisabledReason?: string;
   /** Attachment chips, shown above the text. */
   attachments?: React.ReactNode;
-  /** Tool-owned controls that fold open before the paperclip and tools. */
+  /** Tool-owned controls shown in the active-tool tray above the field. */
   controls?: React.ReactNode;
   /** Tools offered by typing `/` in the prompt. */
   commands?: readonly PromptComposerCommand[];
-  /** The active command, shown as a removable chip after the tools button. */
+  /** The active command, shown with its controls in the attached tool tray. */
   contextChip?: PromptComposerContextChip;
   maxLength?: number;
   /** Allow sending with no text, e.g. when files are attached. */
@@ -180,6 +181,8 @@ function Fold({
     </div>
   );
 }
+
+const STATIC_COMPOSER_BEAM = "shadow-[inset_0_0_0_1.5px_var(--ask-beam)]"; // px-gate: unavoidable — reference stroke is an exact 1.5px.
 
 export function PromptComposer({
   value,
@@ -498,13 +501,7 @@ export function PromptComposer({
         setDragging(false);
         takeFiles(e.dataTransfer.files);
       }}
-      className={`@container relative rounded-[1rem] border bg-card transition-[border-color,background-color,box-shadow] focus-within:border-primary/40 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_7%,transparent)] ${
-        dragging
-          ? "border-dashed border-foreground/40"
-          : placement === "center"
-            ? "border-foreground/15"
-            : "border-border"
-      } ${className}`}
+      className={`@container relative rounded-[var(--radius-ask)] border bg-card transition-[border-color,box-shadow] ${contextChip ? "rounded-b-none border-b-0" : ""} ${className}`}
       {...props}
     >
       {commandMenuOpen && commandMatch ? (
@@ -524,13 +521,50 @@ export function PromptComposer({
         />
       ) : null}
 
+      <Fold show={Boolean(contextChip)} reduced={reduced}>
+        <div
+          role="group"
+          aria-label={contextChip ? `${contextChip.label} tool` : undefined}
+          data-composer-tool-tray={contextChip?.id}
+          className="flex flex-wrap items-center gap-related border-b border-b-border bg-primary/[0.04] p-2"
+        >
+          <div className="flex min-w-0 items-center gap-related text-foreground">
+            {contextChip?.icon ?? <SlidersHorizontalIcon size={14} aria-hidden="true" />}
+            <span className="truncate text-ask font-medium">{contextChip?.label}</span>
+          </div>
+          <Fold axis="cols" show={Boolean(controls)} reduced={reduced}>
+            <div
+              data-composer-tool-controls
+              className="order-3 min-w-0 max-w-full basis-full sm:order-2 sm:ml-2 sm:basis-auto"
+            >
+              {controls}
+            </div>
+          </Fold>
+          {contextChip ? (
+            <div className="order-2 ml-auto sm:order-3">
+              <Tooltip content={`Remove ${contextChip.label}`}>
+                <button
+                  type="button"
+                  aria-label={`Remove ${contextChip.label} tool`}
+                  onClick={contextChip.onRemove}
+                  className={`flex h-10 cursor-pointer items-center gap-attached rounded-[var(--radius-control)] px-2 text-ask text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:h-8 pointer-coarse:h-11 ${FOCUS}`}
+                >
+                  <Icon name="close" size={13} tone="current" aria-hidden="true" />
+                  <span>Remove</span>
+                </button>
+              </Tooltip>
+            </div>
+          ) : null}
+        </div>
+      </Fold>
+
       <Fold show={Boolean(disabled && disabledReason)} reduced={reduced}>
         <div className="border-b border-border px-grouped py-related text-ask text-muted-foreground">
           {disabledReason}
         </div>
       </Fold>
 
-      <div className="relative px-grouped pt-related">
+      <div className="relative pt-related">
         {expandable && (
           <button
             type="button"
@@ -544,7 +578,7 @@ export function PromptComposer({
           </button>
         )}
 
-        <div className={`min-w-0 ${expandable ? "pr-11" : ""}`}>
+        <div className="min-w-0 overflow-hidden px-[var(--space-ask)] pt-3.5">
           <Fold show={Boolean(attachments)} reduced={reduced}>
             <div className="flex flex-wrap items-center gap-related pb-related">{attachments}</div>
           </Fold>
@@ -558,7 +592,7 @@ export function PromptComposer({
               autoFocus={autoFocus}
               disabled={disabled}
               placeholder={placeholder}
-              aria-label={ariaLabel ?? placeholder}
+              aria-label={ariaLabel ?? "Message"}
               aria-haspopup={commandMenuOpen ? "listbox" : undefined}
               aria-controls={commandMenuOpen ? commandMenuId : undefined}
               aria-activedescendant={
@@ -581,7 +615,7 @@ export function PromptComposer({
                 if (!e.clipboardData.getData("text")) e.preventDefault();
               }}
               onScroll={() => paint(true)}
-              className={`block min-h-12 w-full resize-none overflow-y-hidden bg-transparent px-0 py-related text-[16px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-10 sm:text-[14px] ${
+              className={`relative z-[1] block min-h-14 w-full resize-none overflow-y-hidden bg-transparent px-0 pb-related pt-0 text-base leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-12 sm:text-ask-body ${
                 overflows ? "pr-4" : ""
               }`}
             />
@@ -627,12 +661,8 @@ export function PromptComposer({
       </div>
 
       <div className="flex min-h-12 flex-wrap items-end gap-related px-grouped pb-grouped pt-related sm:min-h-11">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center">
-          <Fold axis="cols" show={Boolean(controls)} reduced={reduced}>
-            <div className="min-w-0 max-w-full overflow-hidden">{controls}</div>
-          </Fold>
-
-          <div className="flex shrink-0 items-center gap-related">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-related">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-related">
             {fileControlVisible &&
               (fileControlUnavailable ? (
                 <Tooltip content={filesDisabledReason}>
@@ -712,9 +742,10 @@ export function PromptComposer({
                     type="button"
                     aria-label="Open tools"
                     disabled={disabled || busy}
-                    className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 sm:size-9 pointer-coarse:size-11 ${FOCUS}`}
+                    className={`focus-ring flex h-9 cursor-pointer items-center gap-1 rounded-[var(--radius-control)] border border-border px-2.5 text-ask font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-default disabled:opacity-45 sm:h-8 pointer-coarse:h-11`}
                   >
-                    <CommandIcon size={16} aria-hidden="true" className="size-4" />
+                    <SlidersHorizontalIcon className="size-3.5" aria-hidden="true" />
+                    <span>Tools</span>
                   </button>
                 }
                 items={commands.map((command) => ({
@@ -731,28 +762,6 @@ export function PromptComposer({
                   },
                 }))}
               />
-            ) : null}
-
-            {contextChip ? (
-              <Badge
-                data-composer-command-chip={contextChip.id}
-                tone="primary"
-                size="sm"
-                icon={<CommandIcon size={10} aria-hidden="true" />}
-                trailing={
-                  <button
-                    type="button"
-                    aria-label={`Remove ${contextChip.label}`}
-                    onClick={contextChip.onRemove}
-                    className={`-mr-attached grid size-5 place-items-center rounded-[var(--radius-control)] text-primary/70 transition-colors hover:bg-primary/10 hover:text-primary ${FOCUS}`}
-                  >
-                    <Icon name="close" size={10} tone="current" />
-                  </button>
-                }
-                className="h-auto min-h-5 gap-attached rounded-[var(--radius-control)] px-attached py-attached text-[0.5rem] leading-3 font-semibold [&>svg]:size-2.5"
-              >
-                {contextChip.label}
-              </Badge>
             ) : null}
           </div>
         </div>
@@ -822,22 +831,29 @@ export function PromptComposer({
         colorVariant="mono"
         theme={resolvedTheme === "dark" ? "dark" : "light"}
         staticColors
-        duration={5}
+        duration={4}
         strength={1}
-        glowSize={0.9}
-        borderRadius={16}
-        className="w-full rounded-[1rem]"
+        glowSize={0}
+        borderRadius={18}
+        className="isolate w-full rounded-[var(--radius-ask)]"
+        // Commands and cloud files open above the surface. The green ring
+        // remains clipped by its own explicit inset clip-path and ring mask.
+        style={{ overflow: "visible" }}
         css={`
+          [data-beam="{id}"]::after {
+            opacity: 0;
+            transition: opacity var(--beam-fade-{id}, 0ms) linear;
+          }
           [data-beam="{id}"][data-active]::after,
           [data-beam="{id}"][data-fading]::after {
-            padding: 1.5px;
-            opacity: calc(var(--beam-opacity-{id}, 1) * 0.9) !important;
+            padding: 0.09375rem; /* Tailwind-independent physical beam ring. */
+            opacity: var(--beam-opacity-{id}, 1) !important;
             background: conic-gradient(
               from var(--beam-angle-{id}),
               transparent 0deg,
-              color-mix(in oklab, var(--primary) 45%, transparent) 28deg,
-              var(--primary) 58deg,
-              color-mix(in oklab, var(--primary) 55%, transparent) 88deg,
+              color-mix(in oklab, var(--ask-beam) 45%, transparent) 28deg,
+              var(--ask-beam) 58deg,
+              color-mix(in oklab, var(--ask-beam) 55%, transparent) 88deg,
               transparent 126deg
             ) !important;
             -webkit-mask:
@@ -857,7 +873,7 @@ export function PromptComposer({
         <span
           aria-hidden="true"
           data-composer-beam-static=""
-          className="pointer-events-none absolute inset-0 rounded-[1rem] shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--primary)_72%,transparent),0_0_18px_-6px_color-mix(in_oklab,var(--primary)_55%,transparent)]"
+          className={`pointer-events-none absolute inset-0 rounded-[var(--radius-ask)] ${STATIC_COMPOSER_BEAM}`}
         />
       ) : null}
     </div>

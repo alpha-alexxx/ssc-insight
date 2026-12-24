@@ -118,7 +118,7 @@ function Leaving({ item, onDone }: { item: Outgoing; onDone: (key: string) => vo
     <div
       ref={ref}
       aria-hidden="true"
-      className="pointer-events-none absolute right-0 top-0 whitespace-pre-wrap bg-muted px-4 py-3 text-ask leading-[1.6] text-foreground"
+      className="pointer-events-none absolute right-0 top-0 whitespace-pre-wrap rounded-[var(--radius-ask)] bg-transparent px-4 py-2.5 text-base text-foreground sm:text-ask-body"
       style={{ width: item.width }}
     >
       {item.content}
@@ -282,7 +282,7 @@ export function MessageEdit({
         className={`overflow-hidden rounded-[14px] transition-[background-color,box-shadow] duration-300 ${
           editing
             ? "w-full bg-background shadow-[0_0_0_1px_var(--border)]"
-            : "w-fit max-w-[88%] rounded-br-[5px] bg-muted/70 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--border)_55%,transparent)]"
+            : "w-fit max-w-[88%] rounded-[var(--radius-ask)] border border-border/70 bg-card/45"
         }`}
       >
         {editing ? (
@@ -310,7 +310,7 @@ export function MessageEdit({
                   send();
                 }
               }}
-              className="block max-h-60 w-full resize-none bg-transparent px-1 text-[16px] leading-[1.55] text-foreground outline-none sm:text-[14px]"
+              className="block max-h-60 w-full resize-none bg-transparent px-1 text-base leading-[1.55] text-foreground outline-none sm:text-base"
             />
             <div className="mt-2 flex items-center justify-end gap-1">
               <button
@@ -341,7 +341,7 @@ export function MessageEdit({
             <div
               key={text}
               ref={contentRef}
-              className="whitespace-pre-wrap px-3 py-2 text-ask leading-[1.6] text-foreground"
+              className="whitespace-pre-wrap px-4 py-2.5 text-base leading-[1.6] text-foreground sm:text-ask-body"
             >
               {content}
             </div>
