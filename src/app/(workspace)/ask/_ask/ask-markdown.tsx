@@ -15,7 +15,7 @@ import { cn } from "@/components/ui/class-names";
  * Raw HTML stays escaped — react-markdown never enables it here — so a model
  * cannot inject markup into the page.
  *
- * Ask reads like a study note: roomy prose, clear answer headings
+ * Ask reads like a compact study note: 12px body copy, clear display headings
  * and restrained block treatments. StreamingText owns the outer rhythm, so
  * the individual blocks only add the separation they need. Lists reclaim width
  * on phones; tables own their accessible horizontal scroll.
@@ -25,27 +25,27 @@ const SAFE_HREF = /^(https?:\/\/|mailto:|\/|#)/i;
 
 const components: Components = {
   h1: ({ children }) => (
-    <h3 className="text-balance font-sans text-lg font-semibold leading-[1.28] tracking-[-0.022em] text-foreground">
+    <h3 className="text-balance font-serif text-ask-title font-semibold leading-[1.28] tracking-[-0.022em] text-foreground">
       {children}
     </h3>
   ),
   h2: ({ children }) => (
-    <h3 className="text-balance font-sans text-lg font-semibold leading-[1.32] tracking-[-0.018em] text-foreground">
+    <h3 className="text-balance font-serif text-ask-title font-semibold leading-[1.32] tracking-[-0.018em] text-foreground">
       {children}
     </h3>
   ),
   h3: ({ children }) => (
-    <h4 className="text-balance font-sans text-base font-semibold leading-snug text-foreground">
+    <h4 className="text-balance font-serif text-ask-title-sm font-semibold leading-snug text-foreground">
       {children}
     </h4>
   ),
   h4: ({ children }) => (
-    <h5 className="text-balance font-sans text-ask-body font-semibold leading-snug text-foreground">
+    <h5 className="text-balance text-ask-title-sm font-semibold leading-snug text-foreground">
       {children}
     </h5>
   ),
   p: ({ children }) => (
-    <p className="max-w-[72ch] text-ask-body leading-[1.7] text-pretty break-words">{children}</p>
+    <p className="max-w-[72ch] text-ask leading-[1.55] text-pretty break-words">{children}</p>
   ),
   strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
   em: ({ children }) => <em className="italic">{children}</em>,
@@ -60,13 +60,13 @@ const components: Components = {
     </ol>
   ),
   li: ({ children }) => (
-    <li className="text-ask-body leading-[1.7] text-pretty break-words [&>ol]:mt-1 [&>ul]:mt-1">
+    <li className="text-ask leading-[1.55] text-pretty break-words [&>ol]:mt-1 [&>ul]:mt-1">
       {children}
     </li>
   ),
   hr: () => <hr className="my-2.5 border-border/70" />,
   blockquote: ({ children }) => (
-    <Blockquote className="rounded-r-lg border-l border-primary/30 py-1.5 pr-2.5 [&>div]:space-y-1.5">
+    <Blockquote className="rounded-r-lg border-l-2 border-primary/45 bg-muted/45 py-1.5 pr-2.5 [&>div]:space-y-1.5">
       {children}
     </Blockquote>
   ),
@@ -148,10 +148,8 @@ export const markdownColumnClass = CARET;
 
 export const AskMarkdown = React.memo(function AskMarkdown({ content }: { content: string }) {
   return (
-    <div className="ask-markdown space-y-4 [&>h1]:text-xl [&>h1]:leading-tight [&>h2]:text-xl [&>h2]:leading-tight [&>h3]:text-xl [&>h3]:leading-tight [&>h4]:mt-3 [&>ul]:space-y-1.5 [&_blockquote]:my-2 [&_pre]:my-3 [&>div[role='region']]:my-3 [&_h3]:mb-2 [&_h4]:mb-2">
-      <Markdown remarkPlugins={plugins} components={components}>
-        {content}
-      </Markdown>
-    </div>
+    <Markdown remarkPlugins={plugins} components={components}>
+      {content}
+    </Markdown>
   );
 });

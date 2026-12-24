@@ -150,7 +150,7 @@ Private components live beside the route under `_<segment>/`. Move reusable UI p
 `(workspace)/layout.tsx` owns authentication and persistent providers.
 Keep query, exam-scope, toast, AI workspace, and upload providers in that lifetime, not inside individual pages.
 `WorkspaceChrome` owns shared shell, command palette, shortcuts, and global attempt details, not every route's content.
-The only AI conversation surface is `/ask`; sidebar and command actions navigate there. Ask owns a live-viewport, shrink-constrained workspace and `main` column: its composer remains visible while `ChatScroll` or empty-state support scrolls. The active-tool tray sits beside the same field rather than moving input into a second panel.
+The only AI conversation surface is `/ask`; sidebar and command actions navigate there.
 
 `prefetchInto()` in `src/platform/rsc/prefetch.ts` never throws, stores a rejection, or writes undefined.
 Use `safely()` for pre-page reads that can fail.
@@ -201,19 +201,7 @@ The shell has two scrolling modes. Below `lg`, the workspace and header remain
 full-width and the document keeps its natural scrolling. From `lg`, the fixed
 sidebar takes its own width and the content `<main>` below the non-scrolling
 header owns vertical scrolling. Rail expansion changes the available workspace
-width directly. Ask is the exception to the shared `AppHeader`: its own one-line
-`PageHeader` occupies that band, the desktop sidebar opens to 17rem or collapses
-to zero rather than an icon rail, and its history fills the remaining height
-above the account footer. Theme and notifications move into that footer; search
-stays connected to the workspace command palette. On Ask, `AppFrame` hosts the
-shared notification inbox outside the hidden `AppHeader` and the footer owns
-its external trigger. The phone opens that non-modal inbox through the native
-Sheet's `onClosed` callback, after its exit has released the inert page; it does
-not race the opening focus transfer against the closing modal. `sidebar_state` is restored on
-Ask as on other routes. Keep the rail panel, transcript/advice column, and phone
-sheet within the same mounted workspace providers. The phone continues to use
-the shared left Sheet rather than the desktop zero-width state.
-Use `overflow-clip` on non-scrolling shell ancestors so
+width directly. Use `overflow-clip` on non-scrolling shell ancestors so
 fragment navigation or focus cannot scroll the header out of place.
 
 `use-workspace-scroll.ts` keys history entries and restores the active source:
@@ -223,8 +211,7 @@ restoration for both sources.
 Explicit focus and immersive views leave the frame and restore the full canvas.
 They do not mount this ordinary-route scroll controller.
 
-The desktop panel folds between 16rem and a 3rem icon rail; only Ask uses
-the separate 17rem/zero treatment above.
+The desktop panel folds between 15rem and a 3.5rem icon rail.
 `sidebar_state` stores whether it is open; the server layout uses it for the first paint.
 Legacy collapsed/width cookie forms still parse; a toggle rewrites the current boolean form.
 Phones host the same navigation and account footer in a left Sheet.
@@ -238,9 +225,6 @@ Use the existing mobile detection so hidden desktop controls do not add phone ta
 - The expanded and phone footers are one trigger: plan completion leads, storage and open todos support it, and the avatar opens the menu. The collapsed rail keeps only the avatar while its tooltip and accessible name retain the summary.
 - The account menu passes identity and study metrics to the shared dropdown as structured data. The dropdown owns the read-only overview layout and aligns it with its command rows. Keyboard navigation moves only through Notifications, Shortcuts, Settings and Log out. Storage does not portal a second meter into the footer.
 - The header has navigation, the breadcrumb, search, exam scope, and theme controls, not duplicate identity or Ask buttons.
-- Ask owns one 56px PageHeader and a 45rem transcript/composer column. History rows are title-first 36px desktop / 44px coarse-pointer targets; arrow keys focus and Enter selects.
-- The empty-state greeting is 28px on phone and 32px on desktop in Instrument Sans. Generating takes precedence while a follow-up stream begins; `error` remains the recovery state outside that narrower case. Tools keeps a label instead of adding a model selector.
-- The shared `border-beam` ring is 1.5px (`0.09375rem`), opaque at its peak with 45%/55% preceding/trailing stops over 126 degrees. `--ask-beam` is validated against the existing opacity floor, not the primary token: light `oklch(40.5% 0.078 165)`, dark `oklch(79.0% 0.082 163)`. The four-second orbit follows connecting/thinking/writing; reduced motion uses a static themed ring.
 - Do not add edge resize, hover peek, swipe activation, or a new sidebar shortcut without a product request.
 
 The header has one breadcrumb landmark: Workspace, then the current page with `aria-current`.

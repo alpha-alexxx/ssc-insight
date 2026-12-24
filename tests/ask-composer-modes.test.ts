@@ -100,7 +100,7 @@ test("tools are summoned with slash commands and removed with their chips", () =
   assert.match(view, /commands=\{composerCommands\}/);
   assert.match(view, /contextChip=\{contextChip\}/);
   assert.match(composer, /commandMatch\.trigger === "\/"/);
-  assert.match(composer, /aria-label=\{`Remove \$\{contextChip\.label\} tool`\}/);
+  assert.match(composer, /aria-label=\{`Remove \$\{contextChip\.label\}`\}/);
   assert.match(view, /onRemove: \(\) => requestModeChange\("chat"\)/);
   assert.match(
     view,

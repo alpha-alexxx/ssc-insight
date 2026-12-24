@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import type { JournalLocation, JournalView } from "@/features/journal/location";
 
 export type JournalNavigation = {
@@ -19,12 +19,23 @@ export type WorkspacePresentation = {
   setFocused: (focused: boolean) => void;
 };
 
-export { WorkspaceAskSidebarContext } from "@/components/ui/workspace-ask-sidebar";
-export type {
-  WorkspaceAskSidebar,
-  WorkspaceContextSidebarPanel,
-  WorkspaceContextSidebarView,
-} from "@/components/ui/workspace-ask-sidebar";
+export type WorkspaceContextSidebarView = "ask" | "settings";
+
+/** A route-owned navigation panel registered into the shared sidebar body. */
+export type WorkspaceContextSidebarPanel = {
+  view: WorkspaceContextSidebarView;
+  content: ReactNode;
+};
+
+export type WorkspaceAskSidebar = {
+  panel: WorkspaceContextSidebarPanel | null;
+  setPanel: (panel: WorkspaceContextSidebarPanel | null) => void;
+};
+
+export const WorkspaceAskSidebarContext = createContext<WorkspaceAskSidebar>({
+  panel: null,
+  setPanel: () => undefined,
+});
 
 export const WorkspacePresentationContext = createContext<WorkspacePresentation>({
   immersive: false,

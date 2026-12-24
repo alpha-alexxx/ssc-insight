@@ -106,8 +106,8 @@ const NORMALIZE_THINKING_SPACE = cn(
  * THE THREE MODES
  *
  * One composer, one field, one send. A mode never replaces the
- * field: typing `/` selects a tool's attached tray, Todos adds
- * its date range above the field, and `@` opens the saved-file
+ * field: typing `/` selects a tool as a removable chip, Todos adds
+ * its date range beside the field, and `@` opens the saved-file
  * library. Each tool reports its run in the transcript.
  * ───────────────────────────────────────────────────────── */
 
@@ -182,17 +182,14 @@ function useOnline() {
 
 export function AskView({
   firstName,
-  storageEnabled = true,
-  autoFocus,
+  storageEnabled,
 }: {
   firstName?: string;
   /** The deployment has a bucket configured; false hides Cloud Storage. */
   storageEnabled: boolean;
-  /** The standalone design gallery opts out so repeated shells do not steal focus. */
-  autoFocus?: boolean;
 }) {
   const ai = useAiWorkspace();
-  const { setPanel: setAskSidebarPanel, openSearch } = React.useContext(WorkspaceAskSidebarContext);
+  const { setPanel: setAskSidebarPanel } = React.useContext(WorkspaceAskSidebarContext);
   const { upload: runUpload } = useCloudUploads();
   useUploadSurface();
   const attachmentGeneration = React.useRef(0);
@@ -217,7 +214,7 @@ export function AskView({
   const [mode, setMode] = React.useState<ComposerMode>("chat");
   /** The one field every mode shares. */
   const [text, setText] = React.useState("");
-  /** The Todo planning window in the selected-tool tray (the only Todo input). */
+  /** The Todo date range shown beside the composer (the only Todo input). */
   const [todoWindow, setTodoWindow] = React.useState<TodoWindow>({
     date: "",
     endDate: "",
@@ -755,20 +752,18 @@ export function AskView({
       ? {
           id: "plan-todo",
           label: "Plan Todo",
-          icon: composerCommands.find((command) => command.id === "plan-todo")?.icon,
           onRemove: () => requestModeChange("chat"),
         }
       : mode === "mock"
         ? {
             id: "add-mock",
             label: "Add Mock",
-            icon: composerCommands.find((command) => command.id === "add-mock")?.icon,
             onRemove: () => requestModeChange("chat"),
           }
         : undefined;
 
   /**
-   * Todo's planning window sits with its selected tool in the tray. The
+   * The one control a tool adds beside the field: Todo's planning window. The
    * model still picks each todo's priority, every new todo starts as "to do",
    * and Mock adds nothing at all — its screenshots come from the paperclip.
    */
@@ -794,7 +789,7 @@ export function AskView({
         placeholder="Plan dates"
         disabled={toolBusy}
         portal
-        className="w-full min-w-0 max-w-full"
+        className="min-w-0 max-w-full"
       />
     ) : undefined;
 
@@ -895,15 +890,10 @@ export function AskView({
         <PageHeader
           key="ask-header"
           density="ask"
-          className={cn(
-            "relative z-10 shrink-0 px-4 [&_h1]:text-center [&_h1]:text-ask [&_h1]:font-normal [&_p]:hidden sm:px-6",
-            !hasConversation && "border-transparent",
-          )}
-          title={
-            hasConversation ? (mounted ? activeChatTitle?.trim() : "") || "New chat" : "New chat"
-          }
+          className="relative z-10 shrink-0 border-border/65 px-2 [&_h1]:truncate [&_h1]:text-ask-title-sm [&_p]:text-ask sm:px-3"
+          title={(mounted ? activeChatTitle?.trim() : "") || "Ask AI"}
           description="Study coach"
-          leadingActions={
+          actions={
             <>
               <Tooltip content="Start a new conversation">
                 <Button
@@ -912,23 +902,8 @@ export function AskView({
                   size="icon"
                   aria-label="New chat"
                   onClick={startNewChat}
-                  icon={<Icon name="plus" size={18} />}
-                  className="pointer-coarse:size-11 sm:size-9"
-                />
-              </Tooltip>
-            </>
-          }
-          actions={
-            <>
-              <Tooltip content="Search (⌘K)">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Search"
-                  onClick={openSearch}
-                  icon={<Icon name="search" size={17} />}
-                  className="sm:size-9 pointer-coarse:size-11"
+                  icon={<Icon name="plus" size={15} className="size-[15px]" />}
+                  className="[@media(pointer:coarse)]:size-11 sm:size-8"
                 />
               </Tooltip>
 
@@ -956,7 +931,6 @@ export function AskView({
           >
             <ChatScroll
               streaming={streaming}
-              minimalFollow
               followKey={
                 mode === "todos"
                   ? (todoRun?.id ?? lastUser?.id)
@@ -964,10 +938,10 @@ export function AskView({
                     ? (mockRun?.id ?? lastUser?.id)
                     : lastUser?.id
               }
-              className="ask-conversation-scroll h-full min-h-0 min-w-0 flex-1 px-[var(--space-ask)] sm:px-8"
+              className="h-full min-h-0 min-w-0 flex-1 px-3 sm:px-6"
               scrollerClassName={ASK_SCROLLBAR}
               contentClassName={cn(
-                "mx-auto flex w-full max-w-[45rem] min-w-0 flex-col gap-7 overscroll-contain pb-12 pt-8",
+                "mx-auto flex w-full max-w-[46rem] min-w-0 flex-col gap-2.5 overscroll-contain py-3 sm:gap-3",
                 HIDE_CHAT_FEEDBACK_BUTTONS,
                 NORMALIZE_THINKING_SPACE,
               )}
@@ -1046,16 +1020,16 @@ export function AskView({
           data-conversation={hasConversation ? "active" : "empty"}
           className={
             hasConversation
-              ? "relative shrink-0 px-[var(--space-ask)] pb-[calc(0.875rem+env(safe-area-inset-bottom,0rem))] pt-3 sm:px-8"
+              ? "relative shrink-0 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom,0rem))] pt-2.5 sm:px-6"
               : cn(
-                  "ask-empty-relative relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-[var(--space-ask)] pb-[calc(0.5rem+env(safe-area-inset-bottom,0rem))] pt-5 sm:px-8",
+                  "relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom,0rem))] pt-5 sm:px-6",
                   ASK_SCROLLBAR,
                 )
           }
         >
           <div
             className={cn(
-              "relative mx-auto flex w-full max-w-[45rem] flex-col",
+              "relative mx-auto flex w-full max-w-[46rem] flex-col",
               hasConversation ? "gap-2" : "min-h-full py-4 [justify-content:safe_center]",
             )}
           >
@@ -1153,7 +1127,6 @@ export function AskView({
 
             <PromptComposer
               key="ask-composer"
-              autoFocus={autoFocus}
               expandable
               borderBeam={composerBeam}
               placement={hasConversation ? "docked" : "center"}

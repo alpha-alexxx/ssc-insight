@@ -33,8 +33,6 @@ export interface SheetProps {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** Runs after the exit transition, native close, and opener-focus restoration. */
-  onClosed?: () => void;
   trigger?: React.ReactElement<React.HTMLAttributes<HTMLElement>>;
   side?: "right" | "left" | "bottom";
   title: React.ReactNode;
@@ -70,7 +68,6 @@ export function Sheet({
   open: controlled,
   defaultOpen = false,
   onOpenChange,
-  onClosed,
   trigger,
   side = "right",
   title,
@@ -93,15 +90,6 @@ export function Sheet({
   };
   const close = () => setOpen(false);
   const { dialog, mounted, shown } = useModal(open, close, 320);
-  const wasMounted = React.useRef(mounted);
-  const closedCallback = React.useRef(onClosed);
-  React.useEffect(() => {
-    closedCallback.current = onClosed;
-  });
-  React.useEffect(() => {
-    if (wasMounted.current && !mounted) closedCallback.current?.();
-    wasMounted.current = mounted;
-  }, [mounted]);
   const panel = React.useRef<HTMLDivElement>(null);
   const drag = React.useRef<{
     start: number;
