@@ -56,15 +56,26 @@ test("one composer, one field, one Send, for every mode", () => {
   assert.doesNotMatch(composer, /\bleading\?:/, "the old leading slot is gone");
   assert.doesNotMatch(composer, /\btoolbar\?:/, "the old responsive toolbar hack is gone");
   assert.match(composer, /commands\?: readonly PromptComposerCommand\[\]/);
-  assert.match(composer, /contextChip\?: PromptComposerContextChip/);
+  assert.match(composer, /modePicker: PromptComposerModePicker/);
+  assert.match(composer, /stripTrailing\?: React\.ReactNode/);
   assert.match(
     composer,
-    /label="Composer tools"/,
-    "the command button opens the shared tools menu",
+    /label="Choose composer mode"/,
+    "the mode chip opens the desktop mode menu",
+  );
+  assert.doesNotMatch(
+    composer,
+    /aria-label="Open tools"/,
+    "the duplicate footer Tools button is gone",
   );
   assert.match(composer, /absolute right-grouped top-related/, "Expand sits at the top right");
-  assert.match(composer, /px-grouped pb-grouped pt-related/, "the bottom row uses shared spacing");
-  assert.match(composer, /@container relative/, "the composer adapts to its own width");
+  assert.match(
+    composer,
+    /topStrip=\{modeStrip\}/,
+    "the mode strip stays attached above the field in every mode",
+  );
+  const shell = code(source("src/components/agent-composer.tsx"));
+  assert.match(shell, /@container\/composer relative/, "the composer adapts to its own width");
   assert.ok(
     !/panel\?: React\.ReactNode/.test(composer),
     "no tool panel slot: it replaced the field",
@@ -74,7 +85,7 @@ test("one composer, one field, one Send, for every mode", () => {
   assert.match(view, /value=\{text\}/, "the view owns the one field's value");
   assert.match(view, /controls=\{composerControls\}/, "Todo keeps the one tool-owned control");
   assert.match(view, /commands=\{composerCommands\}/, "the composer receives its slash tools");
-  assert.match(view, /contextChip=\{contextChip\}/, "the active tool rides as a removable chip");
+  assert.match(view, /activeId: mode/, "the active mode rides on the strip");
   assert.match(
     view,
     /placeholder=\{ASK_COMPOSER_PLACEHOLDER\}/,
@@ -98,10 +109,9 @@ test("tools are summoned with slash commands and removed with their chips", () =
   assert.match(view, /label: "Add Mock"/);
   assert.doesNotMatch(view, /Review Mock/);
   assert.match(view, /commands=\{composerCommands\}/);
-  assert.match(view, /contextChip=\{contextChip\}/);
-  assert.match(composer, /commandMatch\.trigger === "\/"/);
-  assert.match(composer, /aria-label=\{`Remove \$\{contextChip\.label\} tool`\}/);
-  assert.match(view, /onRemove: \(\) => requestModeChange\("chat"\)/);
+  assert.match(view, /modes: composerModes/);
+  assert.match(composer, /aria-label=\{`Remove \$\{activeMode\.label\} tool`\}/);
+  assert.match(view, /onClear: mode === "chat" \? undefined : \(\) => requestModeChange\("chat"\)/);
   assert.match(
     view,
     /onSelect: \(\) => requestModeChange\("todos"\)/,

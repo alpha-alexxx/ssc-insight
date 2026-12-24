@@ -151,11 +151,11 @@ Reuse the installed Hairline chat parts rather than a second conversation system
 
 - One centered 45rem conversation sits below a single 56px Ask header. The shell pins the Ask frame, keeps the header outside the transcript scroller, and retains one vertical scroller per empty or populated state. The same keyed composer moves from the empty-state composition to the bottom dock after the first turn.
 - Sent user turns are restrained right-aligned outlined bubbles. Assistant answers stay unboxed and use 15px desktop prose. Copy/edit actions remain in flow rather than colliding with the next turn.
-- Ask uses Instrument Sans, a 12px reading floor, 13px controls/history/meta and selected-tool chips, and 15px desktop composer text. The phone composer stays at 16px to prevent iOS focus zoom. Greetings are 28px on phones and 32px on desktop; no text is reduced to the former 8px chip exception.
+- Ask uses Instrument Sans, a 12px reading floor, 12px mode-strip text, 13px controls/history/meta, and 15px desktop composer text. The phone composer stays at 16px to prevent iOS focus zoom. Greetings are 28px on phones and 32px on desktop; no text is reduced to the former 8px chip exception.
 - A 17rem desktop history rail retains its device-local collapsed preference and collapses to zero rather than an icon rail. The phone retains the shared, focus-managed left Sheet without changing the remembered desktop preference.
 - Chat, Todo, and Mock share one `PromptComposer` field, paperclip, Send/Stop button, and draft value. New chat retains the selected tool and its empty state and unsent draft through the existing callback.
-- `/` and the command button open the same Tools menu. It exposes Plan Todo and Add Mock, never a fabricated model selector. The selected tool appears as a removable 13px Hairline `Badge` chip in the bottom control row. Footer groups wrap within their available width rather than hiding controls, shrinking targets or covering Send.
-- The paperclip opens Local Files and Cloud Storage, while `@` continues to target cloud files. Expand sits at the top-right and Send at the bottom-right. One guide placeholder serves every mode: `Ask the agent, / for commands, @ for files`.
+- `/` opens the slash command palette. The always-visible composer strip also selects Chat, Todo, or Mock through a dropdown on wide composers and a focus-managed bottom Sheet on narrow composers. It shows the current mode, keeps × inside the mode group, and routes selection and clearing through the existing guarded mode seam. The strip, writing area, and lower controls share one rounded Hairline `AgentComposer` surface; do not nest a second bordered writing card. Footer groups wrap within their available width rather than hiding controls, shrinking targets or covering Send.
+- The paperclip opens Local Files and Cloud Storage, while `@` continues to target cloud files. Expand sits beside the field and Send at the bottom-right. One guide placeholder serves every mode: `Ask the agent, / for commands, @ for files`.
 - Todo's only extra input is its date range. The model chooses priority; new tasks start `todo`.
 - Todo accepts no files. Keep the paperclip visible but disabled with its written reason, and disable paste and drop.
 - Chat and Mock share `prepareImages`: at most two PNG/JPEG/WebP screenshots, downscaled before upload.
@@ -193,15 +193,15 @@ Render device-local titles, turns, and the history drawer after mount to prevent
 - The history surface is a remembered rail on wide Ask canvases and a left sheet elsewhere. Search, rename, pin, undo-delete, grouping, and device-local persistence stay in `ChatHistory`.
 - Selecting a conversation closes history. New chat and History retain 44 px touch targets.
 - The header shows the conversation title when one exists, not a Study coach subtitle or a model selector.
-- The context ring and compact daily allowance share one header button. It reports context-window usage and today's requests without swapping metrics.
-- Use a portaled Popover when the Ask header has room and a bottom Sheet in narrow canvases, with one shared `src/components/ui/usage-limits.tsx` body.
+- The context-window ring and its percentage live at the right of the composer strip. It reports context-window usage without swapping metrics; the shared usage panel retains separate daily limits.
+- Use a portaled Popover on wide composers and a bottom Sheet on narrow composers, with one shared `src/components/ui/usage-limits.tsx` body. Escape and outside dismissal retain focus on their trigger.
 - Keep parts visible and daily limits separate; do not add nested scrolling to that body.
 - Keep the phone field at 16 px and its empty height at 48 px. The workspace shell and `main` give Ask a shrink-constrained column using the live viewport height; only the transcript or empty-state support scrolls, while the composer stays inside the frame. Selected tools sit in the outer composer's header, above an inset writing
-  surface that contains the field, attachments, file/Tools controls and Send.
+  surface. The single shell keeps the field, attachments, and mode-specific lower controls together.
   Todo keeps `ParseTodos`' real `DateRangePicker` as `controls`; Mock adds no
-  invented configuration. Preserve the `contextChip` and `controls` contracts,
-  prompt recovery, dirty-switch confirmation, and Review/Apply flow. Their
-  labels, Remove action, and Send must wrap without overlapping at a real 320px
+  invented configuration. Preserve the `modePicker` and `controls` contracts,
+  prompt recovery, dirty-switch confirmation, and Review/Apply flow. The mode
+  selector, date range, and Send must wrap without overlapping at a real 320px
   coarse-pointer viewport.
 - Ask prose uses the route's 12px reading floor and 15px body on desktop; the composer reduces to 16px on phones and its supporting controls use 13px. Both scrollers retain the same thin themed scrollbar with symmetric stable gutters so the 45rem column stays aligned over the composer.
 - On an untouched new chat the composer shows its green beam immediately. In an existing chat it arms after 1.5 seconds without pointer, touch, keyboard, input, wheel, or scroll activity; streaming and disabled states suppress it, and any activity resets the quiet interval. Reduced motion uses a stationary 1.5px green ring. The composer owns the racing-green tokens (`oklch(0.405 0.078 165)` light and `oklch(0.79 0.082 163)` dark) rather than the selected portfolio accent, plus an explicit isolating layer and a content-box ring mask. It does not rely on the installed package's faint stroke or compiled compositing rule.

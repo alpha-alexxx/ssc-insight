@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import { ThemeStyleProvider } from "../../../src/components/ui/theme-style-provider";
 import { Blockquote } from "../../../src/components/ui/blockquote";
 import { Button } from "../../../src/components/ui/button";
+import { Icon } from "../../../src/components/ui/icon";
 import { ImageViewer } from "../../../src/components/ui/image-viewer";
 import {
   PageTransition,
@@ -799,8 +800,8 @@ function InteractionReview() {
             data-ask-copy
             className="mb-3 max-w-[52ch] text-ask leading-relaxed text-muted-foreground"
           >
-            Ask messages, history, metadata and controls keep a 12px floor at every viewport;
-            selected-tool chips stay compact at 8px and headings step up proportionally.
+            Ask messages, history, metadata and controls keep a 12px floor at every viewport; mode
+            and tool chips stay compact and headings step up proportionally.
           </p>
           <ThemeStyleProvider>
             <PromptComposer
@@ -810,15 +811,33 @@ function InteractionReview() {
               placeholder="Ask the agent, / for commands, @ for files"
               placement="center"
               borderBeam
-              contextChip={
-                tool
-                  ? {
-                      id: tool,
-                      label: tool === "todo" ? "Plan Todo" : "Add Mock",
-                      onRemove: () => setTool(null),
-                    }
-                  : undefined
-              }
+              modePicker={{
+                activeId: tool ?? "chat",
+                modes: [
+                  {
+                    id: "chat",
+                    label: "Chat",
+                    description: "Ask about your prep or record your work.",
+                    icon: <Icon name="chat" size={15} tone="current" />,
+                    onSelect: () => setTool(null),
+                  },
+                  {
+                    id: "todo",
+                    label: "Plan Todo",
+                    description: "Add dated todos to an editable review",
+                    icon: <Icon name="listChecks" size={15} tone="success" />,
+                    onSelect: () => setTool("todo"),
+                  },
+                  {
+                    id: "mock",
+                    label: "Add Mock",
+                    description: "Prepare an Add Mock draft",
+                    icon: <Icon name="quant" size={15} tone="success" />,
+                    onSelect: () => setTool("mock"),
+                  },
+                ],
+                onClear: tool ? () => setTool(null) : undefined,
+              }}
               commands={[
                 {
                   id: "todo",

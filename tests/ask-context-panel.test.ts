@@ -25,6 +25,15 @@ function source(path: string) {
   return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 }
 
+test("the context ring leaves the header and lives only in the attached strip", () => {
+  const header = view.match(/<PageHeader[\s\S]*?\/>/)?.[0] ?? "";
+  assert.doesNotMatch(header, /UsageMeter|desktopUsageTrigger|narrowUsageTrigger/);
+  assert.match(view, /stripTrailing=\{[\s\S]*?desktopUsageTrigger[\s\S]*?narrowUsageTrigger/);
+  assert.match(view, /@\[30rem\]\/composer:inline-flex/);
+  assert.match(view, /@\[30rem\]\/composer:hidden/);
+  assert.match(view, /setContextOpen\(open\)[\s\S]*?if \(open\) setContextSheet\(false\)/);
+});
+
 /** Strip line comments so prose about a pattern cannot satisfy an assertion. */
 function code(text: string) {
   return text
@@ -37,7 +46,7 @@ const view = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
 const panel = code(source("src/components/ui/usage-limits.tsx"));
 const answer = code(source("src/app/(workspace)/ask/_ask/ask-message.tsx"));
 
-test("the panel is a Hairline Popover (desktop) and Sheet (below lg), not an absolute div", () => {
+test("the panel is a Hairline Popover (wide composer) and Sheet (narrow composer), not an absolute div", () => {
   assert.match(
     view,
     /import \{ Popover \} from "@\/components\/ui\/popover"/,
@@ -49,7 +58,7 @@ test("the panel is a Hairline Popover (desktop) and Sheet (below lg), not an abs
     !/role="dialog"[\s\S]{0,400}?className="absolute bottom-full/.test(view),
     "the hand-rolled absolute dialog is gone",
   );
-  // Below lg it is a bottom sheet, matching the history surface.
+  // Below 30rem it is a bottom sheet, matching the mode picker.
   const sheet = view.match(/<Sheet\b[\s\S]*?<\/Sheet>/g) ?? [];
   assert.ok(
     sheet.some((block) => /Context window/.test(block)),
@@ -90,7 +99,7 @@ test("the panel has exactly one heading — no duplicated 'Context window'", () 
 
 test("the ring always reports the context window, never a flipping metric", () => {
   const ring = view.match(/<UsageMeter[\s\S]*?\/>/)?.[0] ?? "";
-  assert.ok(ring, "the view renders a UsageMeter ring");
+  assert.ok(ring, "the view renders a UsageMeter popover trigger");
   assert.match(ring, /variant="ring"/, "it is the ring variant");
   // The old code picked the limit with a ternary on hasRequestLimit.
   assert.ok(

@@ -21,6 +21,7 @@ const view = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
 const composer = code(source("src/features/ai/client/prompt-composer.tsx"));
 const answer = code(source("src/app/(workspace)/ask/_ask/ask-message.tsx"));
 const page = code(source("src/app/(workspace)/ask/page.tsx"));
+const shell = code(source("src/components/agent-composer.tsx"));
 
 test("the root fills the workspace frame without creating an outer scroller", () => {
   assert.match(view, /className="@container\/ask flex h-full min-h-0/, "Ask fills its frame");
@@ -65,7 +66,7 @@ test("tools use the same slash-command composer on phones", () => {
   assert.match(view, /label: "Add Mock"/);
   assert.doesNotMatch(view, /Review Mock/);
   assert.match(view, /commands=\{composerCommands\}/);
-  assert.match(view, /contextChip=\{contextChip\}/);
+  assert.match(view, /activeId: mode/, "the strip reflects the mode on phones too");
   assert.match(composer, /commandMenuOpen/);
   assert.match(composer, /commandMatch\?\.trigger === "@"/);
   assert.match(
@@ -83,8 +84,8 @@ test("the context ring opens a Popover when the header has room and a Sheet when
     "below lg the same body opens in a Sheet (ask-context-panel.test.ts)",
   );
   assert.ok(
-    /const narrowUsageTrigger[\s\S]{0,600}?@\[30rem\]:hidden/.test(view),
-    "the same ring switches to the Sheet when the Ask canvas is narrower than 30rem",
+    /const narrowUsageTrigger[\s\S]{0,600}?@\[30rem\]\/composer:hidden/.test(view),
+    "the same ring switches to the Sheet when its composer is narrower than 30rem",
   );
 });
 
@@ -135,7 +136,7 @@ test("the composer field and send button clear the touch minimum on phones", () 
   );
   assert.doesNotMatch(composer, /text-\[13px\] font-medium sm:inline/, "no visible Send label");
   assert.match(
-    composer,
+    shell,
     /flex min-h-12 flex-wrap items-end[\s\S]{0,100}?sm:min-h-11/,
     "the action row is a 48px touch row on phones and 44px from desktop",
   );

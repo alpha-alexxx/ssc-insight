@@ -77,27 +77,28 @@ test("Ask uses responsive inputs and a readable active-tool tray", () => {
   assert.match(messageEdit, /sm:text-ask-body/, "sent user copy matches the answer scale");
 });
 
-test("the Ask composer nests its writing surface within the selected-tool shell", () => {
+test("the Hairline shell owns one rounded surface and the always-visible strip", () => {
+  const shell = source("src/components/agent-composer.tsx");
   assert.match(composer, /role="group"/);
-  assert.match(composer, /data-composer-tool-tray=\{contextChip\?\.id\}/);
-  assert.match(composer, /data-composer-writing-surface=""/);
-  assert.match(composer, /rounded-\[var\(--radius-panel\)\] border border-border bg-card/);
-  assert.match(composer, /focus-within:border-primary\/40/);
-  assert.doesNotMatch(composer, /rounded-b-none|border-b-0/);
+  assert.match(composer, /data-composer-mode=\{activeMode\.id\}/);
+  assert.match(composer, /aria-label=\{`Remove \$\{activeMode\.label\} tool`\}/);
+  assert.match(composer, /topStrip=\{modeStrip\}/);
+  assert.match(composer, /trailingStrip=\{stripTrailing\}/);
+  assert.doesNotMatch(composer, /data-composer-writing-surface/);
+  assert.doesNotMatch(composer, /focus-within:border-primary\/40/);
+  assert.doesNotMatch(composer, /Fold show=\{Boolean\(modePicker/);
+  assert.match(shell, /@container\/composer relative rounded-\[var\(--radius-ask\)\] bg-card/);
+  assert.match(shell, /focus-within:shadow-/);
+  assert.match(shell, /data-agent-composer-strip/);
+  assert.match(shell, /h-8 min-w-0[\s\S]*pointer-coarse:h-11/);
   assert.ok(
-    composer.indexOf("data-composer-tool-tray={contextChip?.id}") <
-      composer.indexOf('data-composer-writing-surface=""') &&
-      composer.indexOf('data-composer-writing-surface=""') < composer.indexOf("id={textareaId}"),
-    "the outer-shell header precedes the inset writing surface",
+    shell.indexOf("data-agent-composer-strip") < shell.indexOf("{children}"),
+    "the mode strip precedes the writing field without moving it",
   );
+  assert.match(shell, /data-composer-writing-area/);
   assert.match(composer, /data-composer-tool-controls/);
-  assert.match(composer, /aria-label=\{`Remove \$\{contextChip\.label\} tool`\}/);
-  assert.match(composer, /pointer-coarse:h-11/);
-  assert.match(
-    view,
-    /icon: composerCommands\.find\(\(command\) => command\.id === "plan-todo"\)\?\.icon/,
-  );
-  assert.match(view, /onRemove: \(\) => requestModeChange\("chat"\)/);
+  assert.match(view, /modes: composerModes/);
+  assert.match(view, /onClear: mode === "chat" \? undefined : \(\) => requestModeChange\("chat"\)/);
   assert.match(composer, /import \{ BorderBeam \} from "border-beam"/);
   assert.match(composer, /data-composer-beam-effect/);
   assert.match(composer, /active=\{borderBeam && !reduced\}/);

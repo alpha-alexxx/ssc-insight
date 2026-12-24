@@ -3,6 +3,12 @@ import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
+import { expect } from "@playwright/test";
+
+async function assertOutsideDismiss(page, dialog) {
+  await page.mouse.click(4, 4);
+  await expect(dialog).toHaveCount(0);
+}
 
 /** Exercise the real Ask shell and controls with local synthetic fixtures only. */
 export async function reviewAsk(browser, review, output) {
@@ -52,38 +58,59 @@ export async function reviewAsk(browser, review, output) {
     assert.ok(result.widthOwned, `the frame avoids horizontal overflow: ${JSON.stringify(result)}`);
   }
 
-  async function assertInsetComposer(scope) {
+  async function assertSingleComposerSurface(scope) {
     const geometry = await scope.locator("form").evaluate((form) => {
-      const surface = form.querySelector("[data-composer-writing-surface]");
-      const tool = form.querySelector("[data-composer-tool-tray]");
-      if (!surface || !tool) return null;
-      const outer = form.getBoundingClientRect();
-      const inner = surface.getBoundingClientRect();
-      const header = tool.getBoundingClientRect();
-      const border = getComputedStyle(surface);
+      const strip = form.querySelector("[data-agent-composer-strip]");
+      const field = form.querySelector("textarea");
+      const ring = strip.querySelector("button[aria-label^='Open context window']");
+      const font = strip.querySelector("[role='group']");
       return {
-        headerOutside: !surface.contains(tool),
-        fieldInside: surface.contains(form.querySelector("textarea")),
-        sendInside: surface.contains(form.querySelector("button[aria-label='Send']")),
-        inset:
-          inner.left > outer.left &&
-          inner.right < outer.right &&
-          inner.bottom < outer.bottom &&
-          header.bottom <= inner.top + 1,
-        intact: ["Top", "Right", "Bottom", "Left"].every(
-          (side) => parseFloat(border[`border${side}Width`]) === 1,
-        ),
+        surfaces:
+          (form.matches("[data-agent-composer-surface]") ? 1 : 0) +
+          form.querySelectorAll("[data-agent-composer-surface]").length,
+        nestedBoxes: form.querySelectorAll("[data-composer-writing-surface]").length,
+        stripBeforeField: strip.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING,
+        fieldInside: form.contains(field),
+        sendInside: form.contains(form.querySelector("button[aria-label='Send']")),
+        ringInside: form.querySelector("[data-context-strip-trigger]")?.contains(ring) ?? true,
+        picker: Boolean(form.querySelector("button[aria-label='Choose composer mode']")),
+        fontSize: font ? parseFloat(getComputedStyle(font).fontSize) : 0,
       };
     });
-    assert.ok(geometry, "the selected tool and inset surface both render");
-    assert.ok(
-      geometry.headerOutside && geometry.fieldInside && geometry.sendInside,
-      `the header owns the tool while the inner surface owns writing and actions: ${JSON.stringify(geometry)}`,
+    assert.deepEqual(
+      geometry,
+      {
+        surfaces: 1,
+        nestedBoxes: 0,
+        stripBeforeField: 4,
+        fieldInside: true,
+        sendInside: true,
+        ringInside: true,
+        picker: true,
+        fontSize: 12,
+      },
+      `one rounded shell with an attached quiet strip: ${JSON.stringify(geometry)}`,
     );
-    assert.ok(
-      geometry.inset && geometry.intact,
-      `the inner surface is fully inset: ${JSON.stringify(geometry)}`,
-    );
+    assert.equal(await scope.getByRole("button", { name: "Tools", exact: true }).count(), 0);
+  }
+
+  async function openTool(scope, name, { desktop = true } = {}) {
+    const trigger = scope
+      .locator("[data-agent-composer-strip]")
+      .getByRole("button", { name: "Choose composer mode" });
+    await trigger.click();
+    if (desktop) {
+      await page.getByRole("menuitem", { name: new RegExp(`^${name}`) }).click();
+    } else {
+      const sheet = mobilePage.getByRole("dialog", { name: "Agent mode" });
+      await sheet.waitFor();
+      await sheet
+        .locator("button")
+        .filter({ hasText: new RegExp(`^${name}`) })
+        .first()
+        .click();
+    }
+    await expect(scope.locator("[data-composer-tool-tray]")).toBeVisible();
   }
 
   await assertViewport(page.locator("[data-testid='ask-empty']"));
@@ -162,24 +189,44 @@ export async function reviewAsk(browser, review, output) {
   );
   await assertViewport(desktop);
 
+  await assertSingleComposerSurface(desktop);
+  const ring = desktop.getByRole("button", { name: "Open context window" });
+  await ring.click();
+  await page
+    .getByRole("dialog", { name: /Context window/ })
+    .getByText(/^Plan limits ·/, { exact: false })
+    .waitFor();
+  await page
+    .getByRole("dialog", { name: /Context window/ })
+    .getByText(/^Requests today/, { exact: false })
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await expect(ring).toBeFocused();
+  const usageDialog = page.getByRole("dialog", { name: /Context window/ });
+  await assertOutsideDismiss(page, usageDialog);
+  await ring.click();
+  await usageDialog.getByText(/^Plan limits ·/, { exact: false }).waitFor();
+  await page.mouse.click(4, 4);
+  await expect(usageDialog).toHaveCount(0);
+
   const empty = page.locator("[data-testid='ask-empty']");
   const prompt = empty.locator("textarea");
+  await assertSingleComposerSurface(empty);
   for (const tool of [
-    { name: "Plan Todo", id: "plan-todo", control: "button[aria-haspopup='dialog']" },
-    { name: "Add Mock", id: "add-mock", control: "svg" },
+    { name: "Plan Todo", id: "todos", control: "button[aria-haspopup='dialog']" },
+    { name: "Add Mock", id: "mock", control: "svg" },
   ]) {
-    await empty.getByRole("button", { name: "Open tools" }).click();
-    await page.getByRole("menuitem", { name: new RegExp(`^${tool.name}`) }).click();
+    await openTool(empty, tool.name);
     const tray = empty.locator(`[data-composer-tool-tray='${tool.id}']`);
     await tray.waitFor();
     await page.waitForTimeout(420);
-    await assertInsetComposer(empty);
+    await assertSingleComposerSurface(empty);
     assert.equal(await prompt.count(), 1, "activating a tool keeps one field");
     await prompt.fill("Keep my draft while changing tools.");
     assert.ok(await tray.locator(tool.control).count(), `${tool.name} renders its icon`);
     await assertViewport(empty);
-    if (tool.id === "plan-todo") {
-      await tray.locator("button[aria-haspopup='dialog']").click();
+    if (tool.id === "todos") {
+      await empty.getByRole("button", { name: "Plan dates" }).click();
       const calendar = page.getByRole("dialog", { name: "Choose dates", exact: true });
       await calendar.waitFor();
       const preset = calendar.locator("[role='group'][aria-label='Presets'] button").first();
@@ -189,15 +236,7 @@ export async function reviewAsk(browser, review, output) {
     }
     await page.screenshot({ path: `${output}/ask-${tool.id}-tray.png` });
     await empty.getByRole("button", { name: `Remove ${tool.name} tool` }).click();
-    await empty.locator("[data-composer-command-chip]").waitFor({ state: "detached" });
-    await page.waitForFunction(
-      (root) =>
-        [...root.querySelectorAll("[data-composer-tool-tray]")].every(
-          (element) => element.parentElement.getBoundingClientRect().height === 0,
-        ),
-      await empty.elementHandle(),
-    );
-    assert.equal(await empty.locator("[data-composer-command-chip]").count(), 0);
+    await expect(empty.locator("[data-composer-tool-tray]")).toHaveCount(0);
     assert.equal(
       await empty.locator("textarea").inputValue(),
       "Keep my draft while changing tools.",
@@ -407,7 +446,7 @@ export async function reviewAsk(browser, review, output) {
   assert.equal(expanded, "true");
   await desktop.getByRole("button", { name: "Collapse prompt editor" }).click();
 
-  await desktop.getByRole("button", { name: "Open tools", exact: true }).click();
+  await desktop.getByRole("button", { name: "Choose composer mode", exact: true }).click();
   await page.getByRole("menuitem", { name: /Add Mock/ }).waitFor();
   const toolsMenu = page.getByRole("menu").last();
   await toolsMenu.evaluate(async (menu) => {
@@ -419,9 +458,9 @@ export async function reviewAsk(browser, review, output) {
   });
   await page.screenshot({ path: `${output}/ask-expanded-tools.png` });
   await page.keyboard.press("Escape");
-  await desktop.getByRole("button", { name: "Open tools", exact: true }).click();
+  await desktop.getByRole("button", { name: "Choose composer mode", exact: true }).click();
   await page.getByRole("menuitem", { name: /Plan Todo/ }).click();
-  await desktop.locator("[data-composer-tool-tray='plan-todo']").waitFor();
+  await desktop.locator("[data-composer-tool-tray='todos']").waitFor();
   await desktop.getByRole("button", { name: "Remove Plan Todo tool" }).click();
   await page
     .getByTestId("ask-desktop")
@@ -432,7 +471,7 @@ export async function reviewAsk(browser, review, output) {
   await page.getByRole("listbox", { name: "Composer tools" }).waitFor();
   assert.equal(await page.getByRole("option", { name: /Plan Todo/ }).count(), 1);
   await page.getByRole("option", { name: /Add Mock/ }).click();
-  await desktop.locator("[data-composer-tool-tray='add-mock']").waitFor();
+  await desktop.locator("[data-composer-tool-tray='mock']").waitFor();
   await screenshot("ask-empty");
   await desktop.getByRole("button", { name: "Remove Add Mock tool", exact: true }).click();
 
@@ -508,12 +547,26 @@ export async function reviewAsk(browser, review, output) {
     0,
     "Ask uses its own search action, not a duplicate gallery command pill",
   );
+  const phoneRing = phone.getByRole("button", { name: "Open context window", exact: false });
+  await phoneRing.click();
+  const phoneUsage = mobilePage.getByRole("dialog", { name: /Context window/ });
+  await phoneUsage.getByText(/^Plan limits ·/, { exact: false }).waitFor();
+  await assertSingleComposerSurface(phone);
+  await mobilePage.screenshot({ path: `${output}/ask-phone-usage.png` });
+  await mobilePage.keyboard.press("Escape");
+  await phoneUsage.waitFor({ state: "detached" });
+  await expect(phoneRing).toBeFocused();
+  await phoneRing.click();
+  await phoneUsage.waitFor();
+  await assertOutsideDismiss(mobilePage, phoneUsage);
   await phone.screenshot({ path: `${output}/ask-sidebar-mobile.png` });
   const phoneComposer = phone.locator("textarea");
   await phoneComposer.fill("A");
   await mobilePage.waitForTimeout(180);
-  await phone.getByRole("button", { name: "Open tools", exact: true }).click();
-  const phoneTools = await mobilePage.getByRole("menuitem").evaluateAll((elements) =>
+  await phone.getByRole("button", { name: "Choose composer mode", exact: true }).click();
+  const phoneModeSheet = mobilePage.getByRole("dialog", { name: "Agent mode" });
+  await phoneModeSheet.waitFor();
+  const phoneTools = await phoneModeSheet.locator("button").evaluateAll((elements) =>
     elements.map((element) => ({
       name: element.getAttribute("aria-label") || element.textContent.trim(),
       width: element.getBoundingClientRect().width,
@@ -523,12 +576,16 @@ export async function reviewAsk(browser, review, output) {
   const usable = phoneTools.find((entry) => entry.name.includes("Plan Todo"));
   assert.ok(
     usable && usable.width >= 44 && usable.height >= 44,
-    "the real phone Tool command preserves its target",
+    "the real phone mode choice preserves its touch target",
   );
-  await mobilePage.getByRole("menuitem", { name: /Plan Todo/ }).click();
-  await phone.locator("[data-composer-tool-tray='plan-todo']").waitFor();
-  await mobilePage.waitForTimeout(420);
-  await assertInsetComposer(phone);
+  await mobilePage.screenshot({ path: `${output}/ask-phone-mode-choice.png` });
+  await mobilePage.keyboard.press("Escape");
+  await expect(phone.getByRole("button", { name: "Choose composer mode" })).toBeFocused();
+  await openTool(phone, "Plan Todo", { desktop: false });
+  const phoneToolsAfter = phone.locator("[data-composer-tool-tray='todos']");
+  await phoneToolsAfter.waitFor();
+  await assertSingleComposerSurface(phone);
+  await mobilePage.screenshot({ path: `${output}/ask-phone-todo.png` });
   assert.equal(
     parseFloat(await phoneComposer.evaluate((element) => getComputedStyle(element).fontSize)),
     16,
@@ -572,17 +629,28 @@ export async function reviewAsk(browser, review, output) {
     "real 320px touch header controls stay inside their frame",
   );
   const chipBounds = await phone
-    .locator("[data-composer-tool-tray='plan-todo']")
+    .locator("[data-composer-tool-tray='todos']")
     .evaluate((element) => element.getBoundingClientRect().toJSON());
   const sendBounds = await phone
     .getByRole("button", { name: "Send", exact: true })
+    .evaluate((element) => element.getBoundingClientRect().toJSON());
+  const dateBounds = await phone
+    .getByRole("button", { name: "Plan dates" })
+    .evaluate((element) => element.getBoundingClientRect().toJSON());
+  const composerBounds = await phone
+    .locator("form[data-agent-composer-surface]")
     .evaluate((element) => element.getBoundingClientRect().toJSON());
   assert.ok(
     chipBounds.right <= sendBounds.left ||
       sendBounds.right <= chipBounds.left ||
       chipBounds.bottom <= sendBounds.top ||
       sendBounds.bottom <= chipBounds.top,
-    "the selected tool wraps without overlapping Send at 320px",
+    "the mode strip does not overlap Send at 320px",
+  );
+  assert.ok(
+    (chipBounds.left >= composerBounds.left && chipBounds.right <= composerBounds.right) ||
+      (dateBounds.left >= composerBounds.left && dateBounds.right <= composerBounds.right),
+    "the mode strip and date control remain inside the 320px shell",
   );
   await phone.screenshot({ path: `${output}/ask-phone-320.png` });
   await mobilePage.setViewportSize({ width: 390, height: 844 });
@@ -602,6 +670,41 @@ export async function reviewAsk(browser, review, output) {
   );
   await phone.screenshot({ path: `${output}/ask-empty-phone.png` });
   await mobileContext.close();
+
+  const tabletContext = await browser.newContext({
+    viewport: { width: 768, height: 1024 },
+    hasTouch: true,
+    deviceScaleFactor: 1,
+  });
+  const tablet = await tabletContext.newPage();
+  await tablet.route(/^https?:\/\//, (route) => route.abort("blockedbyclient"));
+  await tablet.goto(review || pathToFileURL(resolve("output/design-review/index.html")).href);
+  const tabletAsk = tablet.getByTestId("ask-desktop");
+  await tabletAsk.locator("textarea").waitFor();
+  await assertSingleComposerSurface(tabletAsk);
+  assert.ok(
+    (await tabletAsk.locator("[data-agent-composer-strip]").boundingBox()).height >= 44,
+    "coarse-pointer tablets keep a 44px composer strip",
+  );
+  const tabletMode = tabletAsk.getByRole("button", { name: "Choose composer mode" });
+  await tabletMode.click();
+  const tabletMenu = tablet.getByRole("menu", { name: "Choose composer mode" });
+  const tabletModeSheet = tablet.getByRole("dialog", { name: "Agent mode" });
+  assert.equal(
+    (await tabletMenu.count()) + (await tabletModeSheet.count()),
+    1,
+    "the tablet opens exactly one responsive mode control",
+  );
+  await tablet.screenshot({ path: `${output}/ask-tablet.png` });
+  await tablet.keyboard.press("Escape");
+  await expect(tabletMode).toBeFocused();
+  await tablet.keyboard.press("Tab");
+  await tablet.keyboard.press("Space");
+  const tabletUsage = tablet.getByRole("dialog", { name: /Context window/ });
+  await tabletUsage.getByText(/^Plan limits ·/, { exact: false }).waitFor();
+  await tablet.keyboard.press("Escape");
+  await tabletUsage.waitFor({ state: "detached" });
+  await tabletContext.close();
 
   for (const name of ["ask-phone-320", "ask-empty-phone"]) {
     const width = name === "ask-phone-320" ? 320 : 390;

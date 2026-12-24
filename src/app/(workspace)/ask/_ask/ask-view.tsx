@@ -7,7 +7,7 @@ import {
   PromptComposer,
   type ComposerStatus,
   type PromptComposerCommand,
-  type PromptComposerContextChip,
+  type PromptComposerMode,
 } from "@/features/ai/client/prompt-composer";
 import { ChatScroll } from "@/features/ai/client/chat-scroll";
 import { ChatNotice } from "@/features/ai/client/chat-notice";
@@ -106,8 +106,8 @@ const NORMALIZE_THINKING_SPACE = cn(
  * THE THREE MODES
  *
  * One composer, one field, one send. A mode never replaces the
- * field: typing `/` selects a tool in the outer-shell header, Todos adds
- * its date range above the inset writing surface, and `@` opens the saved-file
+ * field: typing `/` selects a tool in the attached mode strip, Todos adds
+ * its date range beside the lower controls, and `@` opens the saved-file
  * library. Each tool reports its run in the transcript.
  * ───────────────────────────────────────────────────────── */
 
@@ -511,16 +511,11 @@ export function AskView({
         unit="tokens"
         label="Context window"
       />
-      {dailyAllowance ? (
-        <span className="hidden whitespace-nowrap font-mono text-ask tabular-nums text-muted-foreground @[30rem]:inline">
-          {dailyAllowance}
-        </span>
-      ) : null}
     </>
   );
 
   const usageTriggerClass =
-    "inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 [@media(pointer:coarse)]:h-11";
+    "h-full cursor-pointer items-center gap-attached rounded-[var(--radius-control)] px-related text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40";
 
   const desktopUsageTrigger = (
     <button
@@ -529,7 +524,7 @@ export function AskView({
       aria-expanded={contextOpen}
       aria-label={`Open context window and plan limits${dailyAllowance ? `, ${dailyAllowance}` : ""}`}
       title="Context window & plan limits"
-      className={cn(usageTriggerClass, "hidden @[30rem]:inline-flex")}
+      className={cn(usageTriggerClass, "hidden h-full @[30rem]/composer:inline-flex")}
     >
       {usageTriggerContent}
     </button>
@@ -543,7 +538,7 @@ export function AskView({
       aria-label={`Open context window and plan limits${dailyAllowance ? `, ${dailyAllowance}` : ""}`}
       title="Context window & plan limits"
       onClick={() => setContextSheet(true)}
-      className={cn(usageTriggerClass, "@[30rem]:hidden")}
+      className={cn(usageTriggerClass, "flex h-full min-h-11 @[30rem]/composer:hidden")}
     >
       {usageTriggerContent}
     </button>
@@ -750,25 +745,28 @@ export function AskView({
     },
   ];
 
-  const contextChip: PromptComposerContextChip | undefined =
-    mode === "todos"
-      ? {
-          id: "plan-todo",
-          label: "Plan Todo",
-          icon: composerCommands.find((command) => command.id === "plan-todo")?.icon,
-          onRemove: () => requestModeChange("chat"),
-        }
-      : mode === "mock"
-        ? {
-            id: "add-mock",
-            label: "Add Mock",
-            icon: composerCommands.find((command) => command.id === "add-mock")?.icon,
-            onRemove: () => requestModeChange("chat"),
-          }
-        : undefined;
+  const composerModes: PromptComposerMode[] = (["chat", "todos", "mock"] as const).map((id) => ({
+    id,
+    label: id === "chat" ? "Chat" : id === "todos" ? "Plan Todo" : "Add Mock",
+    description:
+      id === "chat"
+        ? "Ask about your prep or record your work."
+        : id === "todos"
+          ? "Turn your prompt into tasks with a date range."
+          : "Read a scorecard or screenshots into an editable mock draft.",
+    icon:
+      id === "chat" ? (
+        <Icon name="chat" size={15} tone="current" />
+      ) : id === "todos" ? (
+        <Icon name="listChecks" size={15} tone="success" />
+      ) : (
+        <Icon name="quant" size={15} tone="success" />
+      ),
+    onSelect: () => requestModeChange(id),
+  }));
 
   /**
-   * Todo's planning window sits with its selected tool in the tray. The
+   * Todo's planning window sits with its selected tool's lower controls. The
    * model still picks each todo's priority, every new todo starts as "to do",
    * and Mock adds nothing at all — its screenshots come from the paperclip.
    */
@@ -919,32 +917,17 @@ export function AskView({
             </>
           }
           actions={
-            <>
-              <Tooltip content="Search (⌘K)">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Search"
-                  onClick={openSearch}
-                  icon={<Icon name="search" size={17} />}
-                  className="sm:size-9 pointer-coarse:size-11"
-                />
-              </Tooltip>
-
-              <Popover
-                trigger={desktopUsageTrigger}
-                open={contextOpen}
-                onOpenChange={setContextOpen}
-                side="bottom"
-                align="end"
-                width={304}
-                label="Context window and plan limits"
-              >
-                <div className="px-1 py-1">{usagePanel}</div>
-              </Popover>
-              {narrowUsageTrigger}
-            </>
+            <Tooltip content="Search (⌘K)">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Search"
+                onClick={openSearch}
+                icon={<Icon name="search" size={17} />}
+                className="sm:size-9 pointer-coarse:size-11"
+              />
+            </Tooltip>
           }
         />
 
@@ -1173,7 +1156,32 @@ export function AskView({
               }
               controls={composerControls}
               commands={composerCommands}
-              contextChip={contextChip}
+              modePicker={{
+                activeId: mode,
+                modes: composerModes,
+                onClear: mode === "chat" ? undefined : () => requestModeChange("chat"),
+              }}
+              stripTrailing={
+                usage ? (
+                  <div data-context-strip-trigger className="flex h-full items-center">
+                    <Popover
+                      trigger={desktopUsageTrigger}
+                      open={contextOpen}
+                      onOpenChange={(open) => {
+                        setContextOpen(open);
+                        if (open) setContextSheet(false);
+                      }}
+                      side="bottom"
+                      align="end"
+                      width={304}
+                      label="Context window & plan limits"
+                    >
+                      <div className="px-1 py-1">{usagePanel}</div>
+                    </Popover>
+                    {narrowUsageTrigger}
+                  </div>
+                ) : undefined
+              }
               onFilesSelected={mode === "todos" ? undefined : (files) => void acceptFiles(files)}
               filesDisabledReason={
                 mode === "todos"

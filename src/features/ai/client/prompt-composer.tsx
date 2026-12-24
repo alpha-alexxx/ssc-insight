@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import { Maximize2Icon, SendHorizontalIcon } from "@animateicons/react/lucide";
-import { SlidersHorizontalIcon } from "lucide-react";
+import { AgentComposer } from "@/components/agent-composer";
 import { Icon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
+import { Sheet } from "@/components/ui/sheet";
 import { Dropzone, type DropzoneHandle } from "@/components/ui/dropzone";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MentionMenu } from "@/components/ui/mention-menu";
@@ -34,12 +35,11 @@ import { useThemePrefs } from "@/components/ui/theme-style-provider";
  * Cloud Storage is disabled with a reason when the deployment has no bucket
  * configured rather than hidden, so commands stay predictable.
  *
- * One field serves every mode. The selected tool's label, optional controls,
- * and Remove action form a header in the outer shell, above the inset writing
- * surface. Attachment chips stay in the top-left row while Expand stays at the
- * top-right and Send at the bottom-right. Removing a tool uses the same guarded
- * command seam as choosing one. A mode's output never renders in here: it
- * belongs in the transcript the composer sits under.
+ * One field serves every mode. Its identity and optional Remove action stay
+ * visible in a quiet attached strip, along with any consumer-owned ring.
+ * Attachments sit above the field while tool settings stay with the lower
+ * controls. A mode's output never renders in here: it belongs in the
+ * transcript the composer sits under.
  * ───────────────────────────────────────────────────────── */
 
 export type ComposerStatus = "ready" | "submitted" | "streaming" | "error";
@@ -54,11 +54,13 @@ export interface PromptComposerCommand {
   onSelect: () => void;
 }
 
-export interface PromptComposerContextChip {
-  id: string;
-  label: string;
-  icon?: React.ReactNode;
-  onRemove: () => void;
+export type PromptComposerMode = PromptComposerCommand;
+
+export interface PromptComposerModePicker {
+  activeId: string;
+  modes: readonly PromptComposerMode[];
+  /** Present only for a tool; returning to Chat uses the host's mode guard. */
+  onClear?: () => void;
 }
 
 export interface PromptComposerProps extends Omit<
@@ -90,12 +92,14 @@ export interface PromptComposerProps extends Omit<
   cloudDisabledReason?: string;
   /** Attachment chips, shown above the text. */
   attachments?: React.ReactNode;
-  /** Tool-owned controls shown beside the selected tool above the writing surface. */
+  /** Tool-owned controls in the composer’s lower control area. */
   controls?: React.ReactNode;
   /** Tools offered by typing `/` in the prompt. */
   commands?: readonly PromptComposerCommand[];
-  /** The active command, shown with its controls in the outer-shell header. */
-  contextChip?: PromptComposerContextChip;
+  /** Mode identity and choices for the always-visible top strip. */
+  modePicker: PromptComposerModePicker;
+  /** Ask’s context-window trigger, kept outside the field’s layout flow. */
+  stripTrailing?: React.ReactNode;
   maxLength?: number;
   /** Allow sending with no text, e.g. when files are attached. */
   allowEmpty?: boolean;
@@ -203,7 +207,8 @@ export function PromptComposer({
   attachments,
   controls,
   commands = [],
-  contextChip,
+  modePicker,
+  stripTrailing,
   maxLength,
   allowEmpty = false,
   autoFocus,
@@ -221,6 +226,7 @@ export function PromptComposer({
   const [caret, setCaret] = React.useState(defaultValue.length);
   const [commandIndex, setCommandIndex] = React.useState(0);
   const [commandsDismissed, setCommandsDismissed] = React.useState(false);
+  const [modeSheetOpen, setModeSheetOpen] = React.useState(false);
   const text = value ?? own;
   const formRef = React.useRef<HTMLFormElement>(null);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
@@ -402,7 +408,8 @@ export function PromptComposer({
     expandable,
     controls,
     attachments,
-    contextChip,
+    modePicker,
+    stripTrailing,
     disabled,
     disabledReason,
     placement,
@@ -476,9 +483,244 @@ export function PromptComposer({
   const fileControlVisible = Boolean(onFilesSelected || filesDisabledReason);
   const fileControlUnavailable = !onFilesSelected && Boolean(filesDisabledReason);
 
+  const activeMode =
+    modePicker.modes.find((mode) => mode.id === modePicker.activeId) ?? modePicker.modes[0];
+  const availableModes = modePicker.modes;
+  const modeChoices = availableModes.map((mode) => ({
+    id: mode.id,
+    label: mode.label,
+    description: mode.description,
+    icon: mode.icon,
+    disabled: Boolean(mode.disabled) || disabled,
+    onSelect: mode.onSelect,
+  }));
+  const modeTrigger = (className: string) => (
+    <button
+      type="button"
+      aria-label="Choose composer mode"
+      title={`Choose composer mode. Current: ${activeMode.label}`}
+      disabled={disabled}
+      className={`flex h-full min-w-0 cursor-pointer items-center gap-attached rounded-[var(--radius-control)] px-related text-left text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-default disabled:opacity-45 ${FOCUS} ${className}`}
+    >
+      <span className="flex shrink-0 items-center text-muted-foreground">{activeMode.icon}</span>
+      <span className="truncate">{activeMode.label}</span>
+      <Icon name="chevronDown" size={12} tone="current" className="shrink-0 opacity-60" />
+    </button>
+  );
+  const modeStrip = (
+    <div
+      role="group"
+      aria-label={`${activeMode.label} mode`}
+      data-composer-mode={activeMode.id}
+      data-composer-tool-tray={modePicker.onClear ? activeMode.id : undefined}
+      className="flex h-full min-w-0 items-center"
+    >
+      <DropdownMenu
+        label="Choose composer mode"
+        side="bottom"
+        align="start"
+        minWidth={248}
+        triggerClassName="hidden h-full min-w-0 @[30rem]/composer:inline-flex"
+        trigger={modeTrigger("hidden @[30rem]/composer:flex")}
+        items={modeChoices}
+      />
+      <Sheet
+        open={modeSheetOpen}
+        onOpenChange={setModeSheetOpen}
+        side="bottom"
+        title="Agent mode"
+        trigger={modeTrigger("h-full @[30rem]/composer:hidden")}
+      >
+        {({ close }) => (
+          <div className="flex flex-col gap-related">
+            {availableModes.map((mode) => (
+              <button
+                key={mode.id}
+                type="button"
+                disabled={Boolean(mode.disabled) || disabled}
+                aria-pressed={mode.id === activeMode.id}
+                onClick={() => {
+                  mode.onSelect();
+                  close();
+                }}
+                className={`flex min-h-11 cursor-pointer items-start gap-related rounded-[var(--radius-control)] px-related py-related text-left transition-colors hover:bg-accent disabled:cursor-default disabled:opacity-45 ${FOCUS}`}
+              >
+                <span className="mt-0.5 flex shrink-0 text-primary">{mode.icon}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-foreground">{mode.label}</span>
+                  {mode.description ? (
+                    <span className="mt-attached block text-ask leading-5 text-muted-foreground">
+                      {mode.description}
+                    </span>
+                  ) : null}
+                </span>
+                {mode.id === activeMode.id ? (
+                  <Icon name="check" size={15} tone="success" className="mt-0.5 shrink-0" />
+                ) : null}
+              </button>
+            ))}
+            {modePicker.onClear ? (
+              <button
+                type="button"
+                onClick={() => {
+                  modePicker.onClear?.();
+                  close();
+                }}
+                className={`flex min-h-11 cursor-pointer items-center gap-related rounded-[var(--radius-control)] border-t border-border px-related pt-related text-left text-sm font-medium text-foreground ${FOCUS}`}
+              >
+                <Icon name="close" size={15} tone="current" />
+                Remove tool
+              </button>
+            ) : null}
+          </div>
+        )}
+      </Sheet>
+      {modePicker.onClear ? (
+        <Tooltip content={`Remove ${activeMode.label}`}>
+          <button
+            type="button"
+            aria-label={`Remove ${activeMode.label} tool`}
+            onClick={modePicker.onClear}
+            className={`ml-attached flex h-full w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:w-11 ${FOCUS}`}
+          >
+            <Icon name="close" size={14} tone="current" aria-hidden="true" />
+          </button>
+        </Tooltip>
+      ) : null}
+    </div>
+  );
+
+  const fileControls = (
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-related">
+      {fileControlVisible &&
+        (fileControlUnavailable ? (
+          <Tooltip content={filesDisabledReason}>
+            <button
+              type="button"
+              aria-label={`Attachments unavailable. ${filesDisabledReason}`}
+              aria-disabled="true"
+              onClick={(event) => event.preventDefault()}
+              className={`flex size-10 shrink-0 cursor-not-allowed items-center justify-center rounded-[var(--radius-control)] text-muted-foreground opacity-45 sm:size-9 pointer-coarse:size-11 ${FOCUS}`}
+            >
+              <Icon name="paperclip" size={16} className="size-4" />
+            </button>
+          </Tooltip>
+        ) : onFilesSelected ? (
+          <>
+            <DropdownMenu
+              label="Add files"
+              side="top"
+              align="start"
+              minWidth={208}
+              trigger={
+                <button
+                  type="button"
+                  aria-label="Add files"
+                  disabled={disabled || busy}
+                  className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 sm:size-9 pointer-coarse:size-11 ${FOCUS}`}
+                >
+                  <Icon name="paperclip" size={16} className="size-4" />
+                </button>
+              }
+              items={[
+                {
+                  id: "local",
+                  label: "Local Files",
+                  icon: <Icon name="upload" size={14} />,
+                  disabled: disabled || busy,
+                  onSelect: () => fileRef.current?.browse(),
+                },
+                {
+                  id: "cloud",
+                  label: "Cloud Storage",
+                  icon: <Icon name="cloud" size={14} />,
+                  disabled: disabled || busy || !onOpenCloud,
+                  onSelect: onOpenCloud,
+                },
+                ...(cloudDisabledReason
+                  ? [
+                      {
+                        type: "label" as const,
+                        label: cloudDisabledReason,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+            <Dropzone
+              ref={fileRef}
+              pickerOnly
+              onFiles={onFilesSelected}
+              accept={accept}
+              multiple
+              maxFiles={500}
+              maxSize={100 * 1024 * 1024}
+              disabled={disabled || busy}
+            />
+          </>
+        ) : null)}
+    </div>
+  );
+
+  const composerActions = (
+    <>
+      {maxLength !== undefined ? (
+        <span
+          aria-hidden={text.length <= maxLength * 0.8 || undefined}
+          className="grid"
+          style={{
+            gridTemplateColumns: text.length > maxLength * 0.8 ? "1fr" : "0fr",
+            opacity: text.length > maxLength * 0.8 ? 1 : 0,
+            transition: reduced
+              ? "none"
+              : `grid-template-columns 380ms ${MORPH}, opacity 260ms ${MORPH}`,
+          }}
+        >
+          <span
+            className={`flex min-w-0 items-baseline overflow-hidden whitespace-nowrap font-mono text-ask tabular-nums transition-colors duration-300 ${
+              text.length > maxLength ? "text-red-500" : "text-muted-foreground"
+            }`}
+          >
+            <NumberRoll value={text.length} duration={300} />/{maxLength}
+          </span>
+        </span>
+      ) : null}
+      <button
+        type={action === "send" ? "submit" : "button"}
+        aria-label={action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
+        disabled={action === "send" ? !canSubmit : action === "wait"}
+        onClick={action === "stop" ? onStop : undefined}
+        className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors duration-150 disabled:cursor-default disabled:opacity-45 sm:size-9 pointer-coarse:size-11 ${FOCUS}`}
+      >
+        <span aria-hidden="true" className="flex items-center justify-center">
+          {action === "send" ? (
+            <SendHorizontalIcon size={16} aria-hidden="true" className="size-4" />
+          ) : action === "stop" ? (
+            <Icon name="stop" size={12} className="size-3" fill="currentColor" />
+          ) : (
+            <span className="size-3.5 animate-spin rounded-full border-[1.5px] border-current/35 border-t-current motion-reduce:animate-none" />
+          )}
+        </span>
+      </button>
+    </>
+  );
+
+  const dropOverlay = (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-[var(--radius-ask)] bg-background/85 text-ask font-medium text-foreground"
+      style={{
+        opacity: dragging ? 1 : 0,
+        transition: reduced ? "none" : `opacity 200ms ${MORPH}`,
+      }}
+    >
+      Drop files to attach
+    </div>
+  );
+
   const composer = (
-    <form
-      ref={formRef}
+    <AgentComposer
+      formRef={formRef}
       data-placement={placement}
       data-expanded={expandable && expanded ? "true" : undefined}
       onSubmit={(e) => {
@@ -501,73 +743,57 @@ export function PromptComposer({
         setDragging(false);
         takeFiles(e.dataTransfer.files);
       }}
-      className={`@container relative rounded-[var(--radius-ask)] border bg-muted/25 p-1.5 transition-[border-color,box-shadow] ${className}`}
+      className={className}
+      topStrip={modeStrip}
+      trailingStrip={stripTrailing}
+      leadingControls={fileControls}
+      controls={
+        <Fold axis="cols" show={Boolean(controls)} reduced={reduced}>
+          <div
+            data-composer-tool-controls
+            className="min-w-0 max-w-full basis-full sm:ml-related sm:basis-auto"
+          >
+            {controls}
+          </div>
+        </Fold>
+      }
+      actions={composerActions}
+      dropState={dropOverlay}
+      commandOverlay={
+        commandMenuOpen && commandMatch ? (
+          <MentionMenu
+            id={commandMenuId}
+            label={commandMatch.trigger === "/" ? "Composer tools" : "Cloud files"}
+            trigger={commandMatch.trigger}
+            query={commandMatch.query}
+            options={commandOptions}
+            activeIndex={activeCommandIndex}
+            menuRef={commandMenuRef}
+            onActiveIndexChange={setCommandIndex}
+            onSelect={(option) => {
+              const selected = commandOptions.find((candidate) => candidate.id === option.id);
+              if (selected) selectCommand(selected);
+            }}
+          />
+        ) : null
+      }
+      disabledMessage={
+        <Fold show={Boolean(disabled && disabledReason)} reduced={reduced}>
+          <div className="mx-1 mb-1.5 px-grouped py-related text-ask text-muted-foreground">
+            {disabledReason}
+          </div>
+        </Fold>
+      }
+      attachments={
+        <div className="min-w-0 px-related pt-3">
+          <Fold show={Boolean(attachments)} reduced={reduced}>
+            <div className="flex flex-wrap items-center gap-related pb-related">{attachments}</div>
+          </Fold>
+        </div>
+      }
       {...props}
     >
-      {commandMenuOpen && commandMatch ? (
-        <MentionMenu
-          id={commandMenuId}
-          label={commandMatch.trigger === "/" ? "Composer tools" : "Cloud files"}
-          trigger={commandMatch.trigger}
-          query={commandMatch.query}
-          options={commandOptions}
-          activeIndex={activeCommandIndex}
-          menuRef={commandMenuRef}
-          onActiveIndexChange={setCommandIndex}
-          onSelect={(option) => {
-            const selected = commandOptions.find((candidate) => candidate.id === option.id);
-            if (selected) selectCommand(selected);
-          }}
-        />
-      ) : null}
-
-      <Fold show={Boolean(contextChip)} reduced={reduced}>
-        <div
-          role="group"
-          aria-label={contextChip ? `${contextChip.label} tool` : undefined}
-          data-composer-tool-tray={contextChip?.id}
-          className="flex flex-wrap items-center gap-related px-2 pb-1.5 pt-1"
-        >
-          <div className="flex min-w-0 items-center gap-related text-foreground">
-            {contextChip?.icon ?? <SlidersHorizontalIcon size={14} aria-hidden="true" />}
-            <span className="truncate text-ask font-medium">{contextChip?.label}</span>
-          </div>
-          <Fold axis="cols" show={Boolean(controls)} reduced={reduced}>
-            <div
-              data-composer-tool-controls
-              className="order-3 min-w-0 max-w-full basis-full sm:order-2 sm:ml-2 sm:basis-auto"
-            >
-              {controls}
-            </div>
-          </Fold>
-          {contextChip ? (
-            <div className="order-2 ml-auto sm:order-3">
-              <Tooltip content={`Remove ${contextChip.label}`}>
-                <button
-                  type="button"
-                  aria-label={`Remove ${contextChip.label} tool`}
-                  onClick={contextChip.onRemove}
-                  className={`flex h-10 cursor-pointer items-center gap-attached rounded-[var(--radius-control)] px-2 text-ask text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:h-8 pointer-coarse:h-11 ${FOCUS}`}
-                >
-                  <Icon name="close" size={13} tone="current" aria-hidden="true" />
-                  <span>Remove</span>
-                </button>
-              </Tooltip>
-            </div>
-          ) : null}
-        </div>
-      </Fold>
-
-      <Fold show={Boolean(disabled && disabledReason)} reduced={reduced}>
-        <div className="mx-1 mb-1.5 px-grouped py-related text-ask text-muted-foreground">
-          {disabledReason}
-        </div>
-      </Fold>
-
-      <div
-        data-composer-writing-surface=""
-        className="relative rounded-[var(--radius-panel)] border border-border bg-card transition-[border-color,box-shadow] focus-within:border-primary/40"
-      >
+      <div className="relative">
         <div className="relative pt-related">
           {expandable && (
             <button
@@ -583,12 +809,6 @@ export function PromptComposer({
           )}
 
           <div className="min-w-0 overflow-hidden px-[var(--space-ask)] pt-3.5">
-            <Fold show={Boolean(attachments)} reduced={reduced}>
-              <div className="flex flex-wrap items-center gap-related pb-related">
-                {attachments}
-              </div>
-            </Fold>
-
             <div className="relative">
               <textarea
                 ref={textareaRef}
@@ -666,168 +886,8 @@ export function PromptComposer({
             </div>
           </div>
         </div>
-
-        <div className="flex min-h-12 flex-wrap items-end gap-related px-grouped pb-grouped pt-related sm:min-h-11">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-related">
-            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-related">
-              {fileControlVisible &&
-                (fileControlUnavailable ? (
-                  <Tooltip content={filesDisabledReason}>
-                    <button
-                      type="button"
-                      aria-label={`Attachments unavailable. ${filesDisabledReason}`}
-                      aria-disabled="true"
-                      onClick={(event) => event.preventDefault()}
-                      className={`flex size-10 shrink-0 cursor-not-allowed items-center justify-center rounded-[var(--radius-control)] text-muted-foreground opacity-45 sm:size-9 pointer-coarse:size-11 ${FOCUS}`}
-                    >
-                      <Icon name="paperclip" size={16} className="size-4" />
-                    </button>
-                  </Tooltip>
-                ) : onFilesSelected ? (
-                  <>
-                    <DropdownMenu
-                      label="Add files"
-                      side="top"
-                      align="start"
-                      minWidth={208}
-                      trigger={
-                        <button
-                          type="button"
-                          aria-label="Add files"
-                          disabled={disabled || busy}
-                          className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 sm:size-9 pointer-coarse:size-11 ${FOCUS}`}
-                        >
-                          <Icon name="paperclip" size={16} className="size-4" />
-                        </button>
-                      }
-                      items={[
-                        {
-                          id: "local",
-                          label: "Local Files",
-                          icon: <Icon name="upload" size={14} />,
-                          disabled: disabled || busy,
-                          onSelect: () => fileRef.current?.browse(),
-                        },
-                        {
-                          id: "cloud",
-                          label: "Cloud Storage",
-                          icon: <Icon name="cloud" size={14} />,
-                          disabled: disabled || busy || !onOpenCloud,
-                          onSelect: onOpenCloud,
-                        },
-                        ...(cloudDisabledReason
-                          ? [
-                              {
-                                type: "label" as const,
-                                label: cloudDisabledReason,
-                              },
-                            ]
-                          : []),
-                      ]}
-                    />
-                    <Dropzone
-                      ref={fileRef}
-                      pickerOnly
-                      onFiles={onFilesSelected}
-                      accept={accept}
-                      multiple
-                      maxFiles={500}
-                      maxSize={100 * 1024 * 1024}
-                      disabled={disabled || busy}
-                    />
-                  </>
-                ) : null)}
-
-              {commands.length > 0 ? (
-                <DropdownMenu
-                  label="Composer tools"
-                  side="top"
-                  align="start"
-                  minWidth={232}
-                  trigger={
-                    <button
-                      type="button"
-                      aria-label="Open tools"
-                      disabled={disabled || busy}
-                      className={`focus-ring flex h-9 cursor-pointer items-center gap-1 rounded-[var(--radius-control)] border border-border px-2.5 text-ask font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-default disabled:opacity-45 sm:h-8 pointer-coarse:h-11`}
-                    >
-                      <SlidersHorizontalIcon className="size-3.5" aria-hidden="true" />
-                      <span>Tools</span>
-                    </button>
-                  }
-                  items={commands.map((command) => ({
-                    id: command.id,
-                    label: command.label,
-                    description: command.description,
-                    icon: command.icon,
-                    disabled: Boolean(command.disabled) || disabled || busy,
-                    onSelect: () => {
-                      command.onSelect();
-                      requestAnimationFrame(() =>
-                        textareaRef.current?.focus({ preventScroll: true }),
-                      );
-                    },
-                  }))}
-                />
-              ) : null}
-            </div>
-          </div>
-
-          <div className="ml-auto flex shrink-0 items-center gap-related">
-            {maxLength !== undefined && (
-              // Opens in near the limit and rolls as you type; red once you're over.
-              <span
-                aria-hidden={text.length <= maxLength * 0.8 || undefined}
-                className="grid"
-                style={{
-                  gridTemplateColumns: text.length > maxLength * 0.8 ? "1fr" : "0fr",
-                  opacity: text.length > maxLength * 0.8 ? 1 : 0,
-                  transition: reduced
-                    ? "none"
-                    : `grid-template-columns 380ms ${MORPH}, opacity 260ms ${MORPH}`,
-                }}
-              >
-                <span
-                  className={`flex min-w-0 items-baseline overflow-hidden whitespace-nowrap font-mono text-ask tabular-nums transition-colors duration-300 ${
-                    text.length > maxLength ? "text-red-500" : "text-muted-foreground"
-                  }`}
-                >
-                  <NumberRoll value={text.length} duration={300} />/{maxLength}
-                </span>
-              </span>
-            )}
-            <button
-              type={action === "send" ? "submit" : "button"}
-              aria-label={action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
-              disabled={action === "send" ? !canSubmit : action === "wait"}
-              onClick={action === "stop" ? onStop : undefined}
-              className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors duration-150 disabled:cursor-default disabled:opacity-45 sm:size-9 pointer-coarse:size-11 ${FOCUS}`}
-            >
-              <span aria-hidden="true" className="flex items-center justify-center">
-                {action === "send" ? (
-                  <SendHorizontalIcon size={16} aria-hidden="true" className="size-4" />
-                ) : action === "stop" ? (
-                  <Icon name="stop" size={12} className="size-3" fill="currentColor" />
-                ) : (
-                  <span className="size-3.5 animate-spin rounded-full border-[1.5px] border-current/35 border-t-current motion-reduce:animate-none" />
-                )}
-              </span>
-            </button>
-          </div>
-        </div>
       </div>
-
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-background/85 text-ask font-medium text-foreground"
-        style={{
-          opacity: dragging ? 1 : 0,
-          transition: reduced ? "none" : `opacity 200ms ${MORPH}`,
-        }}
-      >
-        Drop files to attach
-      </div>
-    </form>
+    </AgentComposer>
   );
 
   return (

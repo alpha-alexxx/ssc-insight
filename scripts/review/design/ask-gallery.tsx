@@ -13,7 +13,11 @@ import {
   type ChatPhase,
 } from "@/features/ai/client/ai-workspace-provider";
 import type { AiStatus, ChatMessage } from "@/features/ai/client-types";
-import { PromptComposer } from "@/features/ai/client/prompt-composer";
+import {
+  PromptComposer,
+  type PromptComposerMode,
+  type PromptComposerModePicker,
+} from "@/features/ai/client/prompt-composer";
 import type { StoredConversation } from "@/features/ai/conversations";
 import { AppFrame } from "@/features/workspace/client/app-shell";
 import { WorkspaceCommandPalette } from "@/features/workspace/client/workspace-command-palette";
@@ -101,10 +105,45 @@ const status: AiStatus = {
   protocol: "openai-responses",
   authMode: "bearer",
   model: "synthetic-review",
-  usage: null,
+  usage: {
+    day: "2026-08-01",
+    requests: 4,
+    tokens: 18_000,
+    limits: { requests: 25, tokens: 250_000 },
+    resetAt: "2026-08-02T00:00:00.000Z",
+    retryAfterSeconds: 0,
+  },
   credential: { visionEnabled: true } as AiStatus["credential"],
 };
 const noop = () => undefined;
+
+const chatMode: PromptComposerMode = {
+  id: "chat",
+  label: "Chat",
+  description: "Ask about your prep or record your work.",
+  icon: <Icon name="chat" size={15} tone="current" />,
+  onSelect: noop,
+};
+const chatModePicker = { activeId: "chat", modes: [chatMode] };
+
+function useToolPreviewModePicker(
+  id: "todos" | "mock",
+  selected: boolean,
+  onSelectedChange: React.Dispatch<React.SetStateAction<boolean>>,
+) {
+  const tool =
+    id === "todos"
+      ? { label: "Plan Todo", icon: <Icon name="listChecks" size={15} tone="current" /> }
+      : { label: "Add Mock", icon: <Icon name="quant" size={15} tone="current" /> };
+  return {
+    activeId: selected ? id : "chat",
+    modes: [
+      { ...chatMode, onSelect: () => onSelectedChange(false) },
+      { ...tool, id, onSelect: () => onSelectedChange(true) },
+    ],
+    onClear: selected ? () => onSelectedChange(false) : undefined,
+  } satisfies PromptComposerModePicker;
+}
 
 function SyntheticWorkspace({
   children,
@@ -284,16 +323,7 @@ function TodoComposer() {
             onSelect: () => setSelected(true),
           },
         ]}
-        contextChip={
-          selected
-            ? {
-                id: "plan-todo",
-                label: "Plan Todo",
-                icon: <Icon name="listChecks" size={15} active />,
-                onRemove: () => setSelected(false),
-              }
-            : undefined
-        }
+
         controls={
           selected ? (
             <DateRangePicker
@@ -307,6 +337,8 @@ function TodoComposer() {
             />
           ) : undefined
         }
+
+        modePicker={useToolPreviewModePicker("todos", selected, setSelected)}
         onSubmit={noop}
         autoFocus={false}
       />
@@ -329,16 +361,7 @@ function MockComposer() {
             onSelect: () => setSelected(true),
           },
         ]}
-        contextChip={
-          selected
-            ? {
-                id: "add-mock",
-                label: "Add Mock",
-                icon: <Icon name="quant" size={15} tone="success" active />,
-                onRemove: () => setSelected(false),
-              }
-            : undefined
-        }
+
         attachments={
           <AttachmentChip
             name="synthetic-scorecard.png"
@@ -351,6 +374,8 @@ function MockComposer() {
         }
         onFilesSelected={noop}
         allowEmpty
+
+        modePicker={useToolPreviewModePicker("mock", selected, setSelected)}
         onSubmit={noop}
         autoFocus={false}
       />
@@ -399,6 +424,7 @@ export function AskGallery() {
             <div className="grid gap-6 p-5 sm:p-7 xl:grid-cols-2">
               <Composer>
                 <PromptComposer
+                  modePicker={chatModePicker}
                   onSubmit={noop}
                   autoFocus={false}
                   placeholder="Ask anything, / for commands, @ for files"
@@ -408,6 +434,8 @@ export function AskGallery() {
                 <Composer>
                   <PromptComposer
                     defaultValue="I want to compare accuracy, time allocation, and question selection across my recent full mocks, then turn those observations into a focused revision plan for the week without changing saved results or target scores."
+
+                    modePicker={chatModePicker}
                     onSubmit={noop}
                     autoFocus={false}
                   />
@@ -433,6 +461,8 @@ export function AskGallery() {
                         onRemove={noop}
                       />
                     }
+
+                    modePicker={chatModePicker}
                     onSubmit={noop}
                     autoFocus={false}
                   />
@@ -443,6 +473,8 @@ export function AskGallery() {
                   <PromptComposer
                     disabled
                     disabledReason="Finish the active response before starting another."
+
+                    modePicker={chatModePicker}
                     onSubmit={noop}
                     autoFocus={false}
                   />
@@ -454,6 +486,8 @@ export function AskGallery() {
                     defaultValue="Drafting a response"
                     status="streaming"
                     onStop={noop}
+
+                    modePicker={chatModePicker}
                     onSubmit={noop}
                     autoFocus={false}
                   />
@@ -483,6 +517,8 @@ export function AskGallery() {
                       defaultValue="How should I review this mock?"
                       status="streaming"
                       borderBeam
+
+                      modePicker={chatModePicker}
                       onSubmit={noop}
                       onStop={noop}
                       autoFocus={false}
