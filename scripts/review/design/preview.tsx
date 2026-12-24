@@ -1,6 +1,6 @@
-import { addTransitionType, startTransition, useState } from "react";
+import { addTransitionType, startTransition, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Blockquote } from "../../../src/components/ui/blockquote";
 import { Button } from "../../../src/components/ui/button";
 import { ImageViewer } from "../../../src/components/ui/image-viewer";
@@ -16,6 +16,8 @@ import { NotificationBell } from "../../../src/components/notification-bell";
 import { PromptComposer } from "../../../src/features/ai/client/prompt-composer";
 import { WorkspaceAskSidebarContext } from "../../../src/features/workspace/client/workspace-presentation";
 import { Sheet } from "../../../src/components/ui/sheet";
+import { WorkspaceNotificationAttention } from "../../../src/features/workspace/client/workspace-notification-center";
+import { notificationQueryOptions } from "../../../src/features/workspace/notification-queries";
 import {
   WorkspaceSidebarBody,
   type SidebarSummaryState,
@@ -24,6 +26,9 @@ import type { AppView } from "../../../src/features/workspace-shell/navigation";
 import { notificationKeys } from "../../../src/features/workspace/notification-queries";
 import { FILES_KEY } from "../../../src/features/storage/queries";
 import type { LibrarySummary } from "../../../src/features/storage/file-view";
+import { AskGallery } from "./ask-gallery";
+import { AiWorkspaceProvider } from "../../../src/features/ai/client/ai-workspace-provider";
+import { CloudUploadProvider } from "../../../src/features/storage/client/cloud-upload-provider";
 
 const palettes = ["graphite", "terracotta", "blue", "lime", "violet", "rose"] as const;
 
@@ -249,8 +254,10 @@ const partialSummary: SidebarSummaryState = {
   },
 };
 
+// This offline gallery has no app server. Seeded local state is intentional;
+// background queries must not attempt file:///api/... or contact a deployment.
 const sidebarQueryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  defaultOptions: { queries: { enabled: false, staleTime: Infinity, retry: false } },
 });
 const sidebarLibrary: LibrarySummary = {
   folders: [],
@@ -384,6 +391,9 @@ function SidebarLive() {
   const [viewIndex, setViewIndex] = useState(0);
   const [stateIndex, setStateIndex] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const sheetNotificationsPending = useRef(false);
+  const notifications = useQuery(notificationQueryOptions);
   const stateName = liveStates[stateIndex]!;
   const status =
     stateName === "loading" ? "loading" : stateName === "unavailable" ? "unavailable" : "ready";
@@ -403,7 +413,7 @@ function SidebarLive() {
     <QueryClientProvider client={sidebarQueryClient}>
       <section
         data-sidebar-live
-        className="mb-8 rounded-[var(--radius-panel)] border border-border bg-card p-4"
+        className="relative mb-8 rounded-[var(--radius-panel)] border border-border bg-card p-4"
       >
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
@@ -495,6 +505,7 @@ function SidebarLive() {
               onAddMock={() => setViewIndex(liveViews.indexOf("ask"))}
               onGoTo={(next) => setViewIndex(liveViews.indexOf(next))}
               onShowHelp={() => undefined}
+              onOpenNotifications={() => setNotificationsOpen(true)}
               onToggleSidebar={() => setExpanded((current) => !current)}
             />
           </div>
@@ -503,6 +514,11 @@ function SidebarLive() {
         <Sheet
           open={sheetOpen}
           onOpenChange={setSheetOpen}
+          onClosed={() => {
+            if (!sheetNotificationsPending.current) return;
+            sheetNotificationsPending.current = false;
+            setNotificationsOpen(true);
+          }}
           side="left"
           title="Navigation"
           width="16rem"
@@ -529,11 +545,38 @@ function SidebarLive() {
                 setViewIndex(liveViews.indexOf(next));
               }}
               onShowHelp={() => undefined}
+              onOpenNotifications={() => {
+                sheetNotificationsPending.current = true;
+                setSheetOpen(false);
+              }}
               onNavigate={() => setSheetOpen(false)}
               variant="mobile"
             />
           </div>
         </Sheet>
+
+        <div className="absolute right-4 top-4 z-40">
+          <NotificationInbox
+            value={(notifications.data?.activity ?? []).map((item) => ({
+              id: item.id,
+              title: item.title,
+              body: [item.detail, item.contextLabel].filter(Boolean).join(" · ") || undefined,
+              at: item.occurredAt,
+              read: item.read,
+              href: item.href,
+            }))}
+            open={notificationsOpen}
+            onOpenChange={setNotificationsOpen}
+            allowMarkUnread={false}
+            label="Workspace notifications"
+            beforeList={
+              <WorkspaceNotificationAttention
+                items={notifications.data?.attention ?? []}
+                onOpen={() => setNotificationsOpen(false)}
+              />
+            }
+          />
+        </div>
       </section>
     </QueryClientProvider>
   );
@@ -671,7 +714,15 @@ function SidebarMotionReview() {
       </div>
       <div className="h-[420px] w-[var(--sidebar-width-expanded)]">
         <QueryClientProvider client={sidebarQueryClient}>
-          <WorkspaceAskSidebarContext value={{ panel, setPanel: () => undefined }}>
+          <WorkspaceAskSidebarContext
+            value={{
+              panel,
+              setPanel: () => undefined,
+              openSearch: () => undefined,
+              open: ask,
+              toggle: () => setAsk((open) => !open),
+            }}
+          >
             <WorkspaceSidebarBody
               view={view}
               userName="Yasir Noori"
@@ -790,6 +841,9 @@ function InteractionReview() {
 
 function Review() {
   const [appearance, setAppearance] = useState("subtle");
+  useEffect(() => {
+    document.documentElement.setAttribute("data-review-ready", "true");
+  }, []);
   return (
     <main className="mx-auto min-h-svh w-full max-w-[1500px] min-w-0 p-4 sm:p-6">
       <header className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
@@ -831,6 +885,8 @@ function Review() {
         ))}
       </section>
 
+      <AskGallery />
+
       <SidebarReview />
 
       <InteractionReview />
@@ -861,4 +917,12 @@ function Review() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<Review />);
+createRoot(document.getElementById("root")!).render(
+  <QueryClientProvider client={sidebarQueryClient}>
+    <AiWorkspaceProvider>
+      <CloudUploadProvider>
+        <Review />
+      </CloudUploadProvider>
+    </AiWorkspaceProvider>
+  </QueryClientProvider>,
+);

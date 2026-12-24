@@ -55,7 +55,7 @@ export interface ChatHistoryProps extends Omit<React.HTMLAttributes<HTMLElement>
   undoWindow?: number;
   searchable?: boolean;
   defaultQuery?: string;
-  /** A persistent desktop rail has room for a full new-chat control and excerpts. */
+  /** The persistent desktop rail includes a full new-chat control; excerpts remain available for other contexts. */
   presentation?: "sheet" | "rail";
 }
 
@@ -231,8 +231,13 @@ function Row({
 
   // Premium right-to-left dissolve animation when deleting a chat
   React.useLayoutEffect(() => {
-    if (!deleted || reduced) return;
     const textEl = rowContentRef.current;
+    if (!deleted || reduced) {
+      // The deletion animation fills forwards; clear it before restoring the
+      // content, otherwise its final clipped, transparent keyframe remains.
+      textEl?.getAnimations().forEach((animation) => animation.cancel());
+      return;
+    }
     if (textEl) {
       textEl.animate(
         [
@@ -279,7 +284,7 @@ function Row({
   const mode = deleted ? "deleted" : renaming ? "renaming" : "row";
 
   // One surface: the row, its rename field and its "deleted" note are layers of the same box.
-  const rowHeight = showExcerpt ? "min-h-[3.25rem]" : "h-9";
+  const rowHeight = showExcerpt ? "min-h-[3.25rem]" : "h-9 pointer-coarse:h-11";
 
   return (
     <div
@@ -289,8 +294,8 @@ function Row({
           : mode === "deleted"
             ? "shadow-[0_0_0_1px_transparent]"
             : active
-              ? "bg-card shadow-[inset_2px_0_0_var(--primary),0_0_0_1px_color-mix(in_oklab,var(--border)_72%,transparent)]"
-              : "shadow-[0_0_0_1px_transparent] hover:bg-card/65 focus-within:bg-card/65"
+              ? "bg-accent/65"
+              : "shadow-none hover:bg-accent/55 focus-within:bg-accent/55"
       }`}
     >
       <div
@@ -323,7 +328,7 @@ function Row({
           </span>
         </button>
         {!generating && (onPin || onRename || onDelete) && (
-          <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center justify-end pl-8 pr-1.5 rounded-r-[10px] opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100 bg-gradient-to-l from-card via-card/90 to-transparent">
+          <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center justify-end pl-8 pr-1.5 rounded-r-[0.625rem] opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100 bg-gradient-to-l from-sidebar via-sidebar/90 to-transparent">
             <span className="pointer-events-auto flex items-center gap-0.5">
               {onPin && (
                 <button
@@ -379,7 +384,7 @@ function Row({
       {(onRename || renaming) && (
         <div
           inert={mode !== "renaming"}
-          className="absolute inset-0 flex items-center gap-1.5 px-1"
+          className={`absolute inset-0 flex items-center gap-1.5 px-1 ${mode === "renaming" ? "" : "pointer-events-none [&_button]:pointer-events-none"}`}
           style={layer(mode === "renaming", reduced)}
         >
           <input
@@ -401,7 +406,7 @@ function Row({
                 requestAnimationFrame(() => rowRef.current?.focus({ preventScroll: true }));
               }
             }}
-            className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-muted px-2.5 text-[13px] text-foreground outline-none transition-colors duration-150 focus:border-primary"
+            className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-muted px-2.5 text-ask text-foreground outline-none transition-colors duration-150 focus:border-primary"
           />
           <button
             type="button"
@@ -420,23 +425,29 @@ function Row({
         </div>
       )}
 
-      <div
-        ref={deletedContentRef}
-        inert={mode !== "deleted"}
-        className="absolute inset-0 flex items-center justify-between gap-2 px-3 text-ask text-muted-foreground"
-        style={layer(mode === "deleted", reduced)}
-      >
-        <span role="status" className="truncate">
-          {deleted ? "Chat deleted" : ""}
-        </span>
-        <button
-          type="button"
-          onClick={onUndo}
-          className={`cursor-pointer rounded font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground ${FOCUS}`}
+      {deleted ? (
+        <div
+          ref={deletedContentRef}
+          className="absolute inset-0 flex items-center justify-between gap-2 px-3 text-ask text-muted-foreground"
+          style={layer(true, reduced)}
         >
-          Undo
-        </button>
-      </div>
+          <span role="status" className="truncate">
+            Chat deleted
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              onUndo();
+              // The transient Undo layer unmounts; returning focus restores the
+              // keyboard path and its sibling action layer's :focus-within state.
+              requestAnimationFrame(() => rowRef.current?.focus({ preventScroll: true }));
+            }}
+            className={`cursor-pointer rounded font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground ${FOCUS}`}
+          >
+            Undo
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -569,7 +580,7 @@ export function ChatHistory({
     <nav
       aria-label="Chat history"
       onKeyDown={onKeyDown}
-      className={`flex min-h-0 flex-col ${className}`}
+      className={`flex min-h-0 ${presentation === "rail" ? "h-full" : ""} flex-col px-2 pb-1.5 ${className}`}
       {...props}
     >
       {onNew && presentation === "rail" ? (
@@ -603,7 +614,7 @@ export function ChatHistory({
                 }}
                 placeholder="Search chats"
                 aria-label="Search chats"
-                className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+                className="h-full min-w-0 flex-1 bg-transparent text-ask text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
               />
               {query && (
                 <button
@@ -644,7 +655,7 @@ export function ChatHistory({
         )}
         {ordered.map(([name, items]) => (
           <section key={name} aria-label={name} className="pb-2">
-            <h3 className="px-3 pb-1 pt-2 text-ask font-medium text-muted-foreground">{name}</h3>
+            <h3 className="px-2 pb-1.5 pt-3 text-ask font-normal text-muted-foreground">{name}</h3>
             <ul>
               {items.map((chat) => (
                 <li
@@ -679,7 +690,7 @@ export function ChatHistory({
                         }
                         onDelete={onDelete ? () => remove(chat.id) : undefined}
                         onUndo={() => undo(chat.id)}
-                        showExcerpt={presentation === "rail"}
+                        showExcerpt={false}
                       />
                     </Arrive>
                   </div>

@@ -3,6 +3,8 @@ import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
+import { reviewAsk } from "./verify-ask.mjs";
+
 import { converter, parse } from "culori";
 
 const review = pathToFileURL(resolve("output/design-review/index.html")).href;
@@ -21,7 +23,16 @@ const browser = await chromium.launch({
   args: ["--no-sandbox"],
 });
 
+const browserErrors = [];
+browser.on("page", (page) => {
+  page.on("pageerror", (error) => browserErrors.push(`page: ${error.message}`));
+  page.on("console", (message) => {
+    if (message.type() === "error") browserErrors.push(`console: ${message.text()}`);
+  });
+});
+
 try {
+  await reviewAsk(browser, review, output);
   async function auditNavigation(label, expectedAnimation, options = {}) {
     const auditContext = await browser.newContext({
       viewport: { width: options.width ?? 390, height: options.width === 1440 ? 1000 : 844 },
@@ -219,14 +230,14 @@ try {
       };
     });
     const narrow = width < 640;
-    assert.equal(interaction.copy, 12, `${width}px Ask copy keeps the 12px floor`);
+    assert.ok(interaction.copy >= 13, `${width}px Ask copy keeps the 13px readable floor`);
     assert.equal(
       interaction.textarea,
-      narrow ? 16 : 14,
-      `${width}px composer input stays readable`,
+      narrow ? 16 : 15,
+      `${width}px composer input is 15px on desktop and 16px on phones`,
     );
-    assert.equal(interaction.chip, 8, `${width}px tool chip keeps its compact 8px label`);
-    assert.ok(interaction.chipHeight <= 24, `${width}px tool chip stays compact`);
+    assert.ok(interaction.chip >= 13, `${width}px tool chip has a readable 13px label`);
+    assert.ok(interaction.chipHeight <= 28, `${width}px tool chip stays compact`);
     assert.ok(interaction.beamOpacity >= 0.7, `${width}px composer beam is visibly opaque`);
     assert.equal(interaction.trigger, 36, "the bell matches the theme control width");
     assert.equal(interaction.triggerHeight, 36, "the bell matches the theme control height");
@@ -290,28 +301,52 @@ try {
     }
   }
 
+  const captureSidebarTransition = (expectedMotion, sign) =>
+    page.evaluate(
+      async ({ expectedMotion, sign }) => {
+        const review = document.querySelector("[data-sidebar-motion-review]");
+        review.querySelector("[data-sidebar-motion-toggle]").click();
+        const deadline = performance.now() + 1000;
+        while (performance.now() < deadline) {
+          await new Promise(requestAnimationFrame);
+          const menu = review.querySelector("[data-sidebar-menu]");
+          const transform = getComputedStyle(menu).transform;
+          const translation = new DOMMatrix(transform === "none" ? undefined : transform).m41;
+          if (
+            menu.dataset.sidebarMotion === expectedMotion &&
+            (sign < 0 ? translation < -0.01 : translation > 0.01)
+          ) {
+            // Read the motion metadata and transform in the same active frame;
+            // either can settle while a loaded Node process awaits its next query.
+            return {
+              menu: menu.dataset.sidebarMenu,
+              motion: menu.dataset.sidebarMotion,
+              transform,
+            };
+          }
+        }
+        const menu = review.querySelector("[data-sidebar-menu]");
+        throw new Error(
+          `Did not observe ${expectedMotion} sidebar movement; received ${menu?.dataset.sidebarMotion ?? "no menu"}`,
+        );
+      },
+      { expectedMotion, sign },
+    );
   const motionReview = page.locator("[data-sidebar-motion-review]");
   await motionReview.scrollIntoViewIfNeeded();
-  const motionToggle = motionReview.locator("[data-sidebar-motion-toggle]");
-  const menu = motionReview.locator("[data-sidebar-menu]");
-  await motionToggle.click();
-  await page.waitForTimeout(20);
-  const sidebarForward = await menu.evaluate((element) => ({
-    menu: element.getAttribute("data-sidebar-menu"),
-    motion: element.getAttribute("data-sidebar-motion"),
-    transform: getComputedStyle(element).transform,
-  }));
+  const sidebarForward = await captureSidebarTransition("forward", -1);
   assert.equal(sidebarForward.menu, "ask");
   assert.equal(sidebarForward.motion, "forward");
   assert.match(sidebarForward.transform, /matrix\(1, 0, 0, 1, -\d/, "menu enters from the left");
-  await page.waitForTimeout(280);
-  await motionToggle.click();
-  await page.waitForTimeout(20);
-  const sidebarBack = await menu.evaluate((element) => ({
-    menu: element.getAttribute("data-sidebar-menu"),
-    motion: element.getAttribute("data-sidebar-motion"),
-    transform: getComputedStyle(element).transform,
-  }));
+  // Reversing immediately after the first active frame can legitimately cancel
+  // the pending direction change. Test Back from the completed Ask panel.
+  await page.waitForFunction(() => {
+    const menu = document.querySelector(
+      "[data-sidebar-motion-review] [data-sidebar-menu='ask'][data-sidebar-motion='fade']",
+    );
+    return menu?.getAnimations().length === 0;
+  });
+  const sidebarBack = await captureSidebarTransition("back", 1);
   assert.equal(sidebarBack.menu, "universal");
   assert.equal(sidebarBack.motion, "back");
   assert.match(sidebarBack.transform, /matrix\(1, 0, 0, 1, \d/, "menu returns from the right");
@@ -323,10 +358,26 @@ try {
   const reducedPage = await reducedContext.newPage();
   await reducedPage.goto(review, { waitUntil: "load" });
   await reducedPage.waitForSelector("[data-interaction-review]");
+  const reducedComposers = reducedPage.locator("[data-composer-beam-effect]");
+  const reducedComposerCount = await reducedComposers.count();
+  assert.ok(reducedComposerCount > 0, "the reduced-motion gallery includes real composers");
+  for (let index = 0; index < reducedComposerCount; index += 1) {
+    const composer = reducedComposers.nth(index);
+    assert.deepEqual(
+      await composer.evaluate((element) =>
+        element.getAnimations().map((animation) => animation.id),
+      ),
+      [],
+      `reduced-motion composer ${index + 1} has no running beam animation`,
+    );
+  }
+  const staticStreamingRing = reducedPage.locator(
+    "[data-testid='beam-writing'] [data-composer-beam-static]",
+  );
   assert.equal(
-    await reducedPage.locator("[data-composer-beam-static]").count(),
+    await staticStreamingRing.count(),
     1,
-    "reduced motion uses the static composer ring",
+    "reduced motion uses the static composer ring only on the active writing fixture",
   );
   const reducedMotionReview = reducedPage.locator("[data-sidebar-motion-review]");
   await reducedMotionReview.scrollIntoViewIfNeeded();
@@ -743,7 +794,11 @@ try {
   await notificationCenter.waitFor();
   const notificationText = await notificationCenter.innerText();
   assert.match(notificationText, /Study attention/);
-  assert.match(notificationText, /Recent activity/);
+  assert.equal(
+    await notificationCenter.getByText("Earlier", { exact: true }).count(),
+    1,
+    "older inbox items retain their existing date-group heading",
+  );
   assert.match(notificationText, /Backup import completed/);
   assert.equal(
     await notificationCenter.evaluate((node) => node.contains(document.activeElement)),
@@ -969,12 +1024,18 @@ try {
       closeButton: Boolean(dialog.querySelector('button[aria-label="Close"]')),
     };
   });
-  assert.ok(Math.abs(sheetAudit.box.left - 12) <= 0.5, "mobile sheet keeps the 12px left inset");
-  assert.ok(Math.abs(sheetAudit.box.top - 12) <= 0.5, "mobile sheet keeps the 12px top inset");
+  assert.ok(
+    Math.abs(sheetAudit.box.left) <= 0.5,
+    `mobile sheet is flush with the left edge: ${JSON.stringify(sheetAudit.box)}`,
+  );
+  assert.ok(
+    Math.abs(sheetAudit.box.top) <= 0.5,
+    `mobile sheet is flush with the top edge: ${JSON.stringify(sheetAudit.box)}`,
+  );
   assert.ok(Math.abs(sheetAudit.box.width - 256) <= 0.5, "mobile sheet mirrors the 16rem panel");
   assert.equal(sheetAudit.navHeight, 32, "mobile sidebar rows use the 32px visual height");
   assert.equal(sheetAudit.navTargetHeight, 44, "mobile sidebar rows keep a 44px touch target");
-  assert.equal(Math.round(sheetAudit.bodyRadius), 16);
+  assert.equal(sheetAudit.bodyRadius, 0, "the flush navigation body has no outer radius");
   assert.ok(sheetAudit.rows > 8);
   assert.equal(sheetAudit.closeButton, true);
   assert.ok(
@@ -1022,31 +1083,53 @@ try {
   await sheetProfile.click();
   await mobileAccountMenu.waitFor();
   await mobileAccountMenu.getByText(/^Notifications/).click();
-  const mobileNotifications = sheet.getByRole("region", { name: "Notifications" });
+  const mobileNotifications = mobileSidebarPage.getByRole("dialog", {
+    name: "Workspace notifications",
+  });
+  await mobileNotifications.waitFor();
+  await sheet.waitFor({ state: "detached" });
+  assert.equal(
+    await sheet.count(),
+    0,
+    "the standalone fixture releases its native Sheet before opening the real inbox",
+  );
   await mobileNotifications.waitFor();
   assert.match(await mobileNotifications.innerText(), /Study attention/);
-  assert.match(await mobileNotifications.innerText(), /Recent activity/);
+  await mobileNotifications.getByText("Earlier", { exact: true }).waitFor();
+  assert.match(await mobileNotifications.innerText(), /Backup import completed/);
   const notificationTargets = await mobileNotifications
-    .locator("button")
-    .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
+    .locator("[role='tabpanel'] a, [role='tabpanel'] button")
+    .evaluateAll((controls) =>
+      controls
+        .filter(
+          (control) =>
+            control.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
+            getComputedStyle(control).pointerEvents !== "none",
+        )
+        .map((control) => ({
+          label: control.getAttribute("aria-label") ?? control.textContent?.trim(),
+          height: control.getBoundingClientRect().height,
+        })),
+    );
   assert.ok(
-    notificationTargets.every((height) => height >= 44),
-    "phone notification actions keep the 44px touch floor",
+    notificationTargets.length > 0,
+    "the inbox exposes its actual notification destinations",
+  );
+  assert.ok(
+    notificationTargets.every(({ height }) => height >= 44),
+    `phone notification rows and destinations keep the 44px touch floor; hidden desktop hover actions are not touch targets: ${JSON.stringify(notificationTargets)}`,
   );
   await mobileSidebarPage.keyboard.press("Escape");
   await mobileNotifications.waitFor({ state: "detached" });
   assert.equal(
     await sheet.isVisible(),
-    true,
-    "closing notifications keeps the navigation sheet open",
+    false,
+    "closing the shared inbox does not reopen the obsolete navigation Sheet",
   );
-  assert.equal(
-    await sheetProfile.evaluate((node) => node === document.activeElement),
-    true,
-    "the mobile inbox returns focus to the profile trigger",
+  await mobileSidebarPage.waitForFunction(() =>
+    document.activeElement?.matches("[data-sidebar-open-sheet]"),
   );
-  await sheet.getByRole("button", { name: "Close" }).click();
-  await sheet.waitFor({ state: "detached" });
+
   await mobileSidebarPage.setViewportSize({ width: 320, height: 720 });
   await mobileSidebarPage.locator("[data-sidebar-open-sheet]").click();
   const narrowSheet = mobileSidebarPage.getByRole("dialog", { name: "Navigation" });
@@ -1080,6 +1163,7 @@ try {
   assert.deepEqual(mobileErrors, [], `mobile sidebar errors: ${mobileErrors.join("; ")}`);
 
   assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
+  assert.deepEqual(browserErrors, [], `browser errors: ${browserErrors.join("; ")}`);
   console.log(
     JSON.stringify(
       {

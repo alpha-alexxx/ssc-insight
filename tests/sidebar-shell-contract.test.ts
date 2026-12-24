@@ -97,6 +97,39 @@ test("the shell has one sidebar composition, not a vendored panel", () => {
   assert.doesNotMatch(sidebar, /FooterUtilities|footerSlot/, "no Hairline footer slot");
 });
 
+test("phone chat selection closes only the mobile navigation Sheet", () => {
+  assert.match(
+    sidebar,
+    /if \(variant !== "mobile" \|\| contextualPanel\.view !== "ask"\) return;/,
+    "ordinary desktop chat selection and Settings keep their existing behavior",
+  );
+  assert.match(
+    sidebar,
+    /closest\("button\[data-chat\]"\)\) onNavigate\(\);/,
+    "choosing a conversation releases the Sheet through the shell's callback",
+  );
+});
+
+test("controlled palette open resets its parent's query outside render", () => {
+  const start = palette.indexOf("const [seenOpenProp");
+  const transition = palette.slice(start, palette.indexOf("React.useLayoutEffect", start));
+  assert.ok(start >= 0, "controlled open synchronization is present");
+  assert.doesNotMatch(
+    transition,
+    /freshStart\(\)|setQuery\(/,
+    "render-phase synchronization cannot call the parent's onQueryChange",
+  );
+  const resetIndex = palette.indexOf("const previousOpenProp");
+  assert.ok(
+    resetIndex > start,
+    "the committed open reference is initialized before render synchronization",
+  );
+  const reset = palette.slice(resetIndex, palette.indexOf("React.useLayoutEffect", resetIndex));
+  assert.match(reset, /React\.useEffect\([\s\S]*onQueryChange\?\.\(""\)/);
+  assert.match(reset, /previousOpenProp\.current === false && openProp === true/);
+  assert.match(reset, /previousOpenProp\.current = openProp/);
+});
+
 test("the header splits into trigger · trail · pill cluster", () => {
   // The trail sits between the nav trigger and the pill's cluster and is allowed
   // to shrink below its intrinsic width (`flex-1 min-w-0`), so a long page name
@@ -170,10 +203,10 @@ test("the pill keeps its label on phones and hides only the keyboard hint", () =
 test("the compact sidebar keeps touch targets usable on mobile", () => {
   assert.match(
     shell,
-    /sidebarExpanded\s*\?\s*"w-\[var\(--sidebar-width-expanded\)\]"\s*:\s*"w-\[var\(--sidebar-width-collapsed\)\]"/,
+    /sidebarExpanded\s*\?\s*"w-\[var\(--sidebar-width-expanded\)\]"[\s\S]{0,80}?"w-\[var\(--sidebar-width-collapsed\)\]"/,
   );
   assert.match(shell, /lg:pl-\[var\(--sidebar-width-expanded\)\]/);
-  assert.match(shell, /width="16rem"/);
+  assert.match(shell, /width=\{view === "ask" \? "17rem" : "16rem"\}/);
   assert.match(shell, /\bflush\b/);
   assert.match(
     navItem,
@@ -446,7 +479,7 @@ test("a tabs selection that matches no tab clears the drop instead of lingering"
 test("the phone nav sheet mirrors the docked desktop sidebar", () => {
   assert.match(
     shell,
-    /<Sheet[\s\S]*?side="left"[\s\S]*?width="16rem"[\s\S]*?\bflush\b/,
+    /<Sheet[\s\S]*?side="left"[\s\S]*?width=\{view === "ask" \? "17rem" : "16rem"\}[\s\S]*?\bflush\b/,
     "the nav sheet sits flush against the edge",
   );
   assert.match(sheet, /flush\?: boolean;/, "Sheet must expose flush");
@@ -455,7 +488,7 @@ test("the phone nav sheet mirrors the docked desktop sidebar", () => {
   assert.match(sheet, /padding: flush \? 0 : edgeInset/, "edgeInset becomes real frame padding");
   assert.match(
     shell,
-    /className="bg-sidebar text-sidebar-foreground shadow-none"/,
+    /className="bg-sidebar text-sidebar-foreground shadow-none p-0"/,
     "the nav sheet paints the sidebar surface without elevation",
   );
   assert.match(
@@ -578,13 +611,13 @@ test("the fold round-trips through the one sidebar_state cookie", () => {
   // the first paint already matches the user's choice; no second source of truth.
   assert.match(
     shell,
-    /useState\(defaultSidebarOpen\)/,
+    /useState\(\(\): boolean =>[\s\S]{0,160}?if \(defaultSidebarOpen !== null\) return defaultSidebarOpen/,
     "the fold starts from the server-rendered default",
   );
   assert.match(
     shell,
-    /SIDEBAR_COOKIE\}=\$\{expanded\}/,
-    "the mount effect mirrors the resolved fold",
+    /if \(view === "ask"\)[\s\S]{0,300}?SIDEBAR_COOKIE\}=\$\{next\}/,
+    "Ask and ordinary-route toggles write the resolved open state",
   );
   // The reverted props must not survive anywhere.
   for (const [name, text] of [
@@ -644,8 +677,31 @@ test("the app header carries the universal two-crumb trail", () => {
     /\{ label: VIEW_META\[view\]\.label \}/,
     "the last crumb is the page name, not a link",
   );
-  assert.doesNotMatch(shell, /view !== "ask"/, "every view gets the trail — /ask included");
+  assert.doesNotMatch(header, /view !== "ask"/, "every view gets the trail — /ask included");
   assert.doesNotMatch(shell, /navGroupForView/, "the group crumb retired with the two-crumb trail");
+});
+
+test("Ask keeps the live notification inbox outside its hidden header", () => {
+  assert.match(
+    shell,
+    /showNotifications=\{view !== "ask"\}/,
+    "the ordinary header inbox is not hidden along with its trigger",
+  );
+  assert.match(
+    shell,
+    /<\/main>\s*\{view === "ask" \? \([\s\S]*?<NotificationInbox[\s\S]*?showTrigger=\{false\}/,
+    "Ask's visible page header retains one externally controlled shared inbox",
+  );
+  assert.match(
+    shell,
+    /navNotificationsPending\.current = true;[\s\S]{0,100}?setMobileOpen\(false\);/,
+    "the account action remembers the notification request while closing the Sheet",
+  );
+  assert.match(
+    shell,
+    /onClosed=\{\(\) => \{[\s\S]{0,240}?navNotificationsPending\.current[\s\S]{0,220}?setNotificationsOpen\(true\);/,
+    "the inbox receives focus only after the native Sheet releases the page",
+  );
 });
 
 test("the breadcrumb speaks the Hyperblur grammar in house tokens", () => {
