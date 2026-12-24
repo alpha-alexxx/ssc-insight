@@ -47,7 +47,7 @@ test("appearance does not revive the obsolete style axis", () => {
 test("palette and appearance choices route through the provider (never localStorage direct)", () => {
   assert.match(
     appearanceSource,
-    /\{\s*theme,\s*setTheme,\s*appearance,\s*setAppearance,\s*density,\s*setDensity\s*\}\s*=\s*useThemePrefs\(\)/,
+    /\{\s*theme,\s*setTheme,\s*appearance,\s*setAppearance,\s*density,\s*setDensity,\s*mode,\s*setMode,?\s*\}\s*=\s*useThemePrefs\(\)/,
   );
   assert.doesNotMatch(appearanceSource, /localStorage\.setItem/);
 });
@@ -80,7 +80,7 @@ test("the Hairline color mode control retains Light, System and Dark", () => {
   assert.equal(matchCount(markup, /role="radiogroup"/g), 2);
   for (const mode of ["light", "system", "dark"])
     assert.ok(markup.includes('data-segment="' + mode + '"'));
-  assert.match(appearanceSource, /onValueChange=\{setMode\}/);
+  assert.match(appearanceSource, /onValueChange=\{\(next\) => setMode\(next as typeof mode\)\}/);
   assert.match(appearanceSource, /setAppearance\(value\)/);
 });
 
@@ -105,5 +105,6 @@ test("the public landing scopes Blue and Subtle locally and retains its mode tog
   );
   assert.match(story, /data-theme="blue"\s+data-appearance="subtle"/);
   assert.match(home, /<ThemeToggle/);
-  assert.doesNotMatch(story + home, /useThemePrefs|setAppearance|localStorage/);
+  assert.match(home, /useThemePrefs/);
+  assert.doesNotMatch(story + home, /setAppearance|localStorage/);
 });

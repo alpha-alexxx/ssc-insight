@@ -1,169 +1,160 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useTheme } from "next-themes";
+import { useEffect, useMemo, useState } from "react";
 import { useThemePrefs } from "@/components/ui/theme-style-provider";
 import { api } from "@/platform/http/browser-api-client";
 import {
-  appearanceSignature,
   normalizeAppearancePreferences,
-  normalizeColorMode,
   reconcileAppearance,
-  shouldSaveAppearance,
   type AppearancePreferences,
 } from "@/platform/theme-style";
+import {
+  APPEARANCE_SAVE_DEBOUNCE_MS,
+  AppearanceSaveController,
+  classifyAppearancePutFailure,
+  readPendingAppearance,
+  type AppearanceSaveResult,
+} from "./appearance-sync-state";
 
 /**
  * Keeps the signed-in account's appearance preferences in sync with the
- * device cache.
+ * local-first device store.
  *
- * The device copy (localStorage) stays the before-paint source: the inline
- * script in the root layout reads it with zero flash. This component then:
+ * The shared provider already applied and persisted the four visual axes
+ * synchronously. This component only handles background durability:
  *
- *  1. Loads the account row once per workspace mount.
- *     - Row present → it becomes the truth and is applied to the provider,
- *       next-themes, `<html>` and localStorage.
- *     - Row absent → the device's current choice seeds the account (unless
- *       it is still the plain default, which is not worth storing).
- *  2. Debounces every later change (Settings → Appearance, the header theme
- *     toggle, density) into a full PUT of all four axes.
- *
- * Any request failure leaves the device preference untouched: the UI never
- * blocks on the network and the next change retries the write.
+ *  1. Restore an unfinished local save before reading the account, or adopt a
+ *     stored account row when no local edit is pending.
+ *  2. Keep every later change in the account-scoped pending marker and queue
+ *     one serialized PUT after 800ms of quiet. A delayed GET never overwrites
+ *     a choice made while it was in flight.
+ *  3. Retain failures locally and retry with capped backoff. Visual appearance
+ *     never waits for this component.
  */
-
-const SAVE_DEBOUNCE_MS = 350;
 
 type AppearanceResponse = { appearance: AppearancePreferences | null };
 
-async function putAppearance(
-  preferences: AppearancePreferences,
-): Promise<AppearancePreferences | null> {
+async function putAppearance(preferences: AppearancePreferences): Promise<AppearanceSaveResult> {
   try {
     const response = await api<AppearanceResponse>("/api/appearance", {
       method: "PUT",
       body: JSON.stringify(preferences),
     });
-    return response.appearance ? normalizeAppearancePreferences(response.appearance) : null;
-  } catch {
-    return null;
+    if (!response.appearance) return { kind: "failed", retryable: true };
+    return {
+      kind: "saved",
+      preferences: normalizeAppearancePreferences(response.appearance),
+    };
+  } catch (error) {
+    return classifyAppearancePutFailure(error);
   }
 }
 
-function deviceSnapshot(
-  theme: AppearancePreferences["theme"],
-  appearance: AppearancePreferences["appearance"],
-  density: AppearancePreferences["density"],
-  mode: string | undefined,
-): AppearancePreferences {
-  return normalizeAppearancePreferences({
-    theme,
+export function AppearanceAccountSync({ userId }: { userId: string }) {
+  const {
     appearance,
     density,
-    mode: mode === undefined ? undefined : normalizeColorMode(mode),
-  });
-}
+    mode,
+    theme,
+    applyPreferences,
+    getPreferenceRevision,
+    getPreferences,
+  } = useThemePrefs();
+  const [ready, setReady] = useState(false);
 
-export function AppearanceAccountSync() {
-  const { theme, setTheme, appearance, setAppearance, density, setDensity } = useThemePrefs();
-  const { theme: mode, setTheme: setMode } = useTheme();
-  const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
-  // next-themes resolves the stored mode in its own mount effect, so the
-  // first client render can see `undefined`. Waiting for it avoids treating
-  // the fallback "system" as a real change during the account load.
-  const modeResolved = mode !== undefined;
-
-  // The preferences signature last known to match the server. `null` means
-  // the account has no row yet.
-  const savedRef = useRef<string | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Current device values read from the latest render, so the async loader
-  // can tell whether the user changed something while it was in flight.
-  const deviceRef = useRef<AppearancePreferences>(
-    deviceSnapshot(theme, appearance, density, undefined),
+  const controller = useMemo(
+    () =>
+      new AppearanceSaveController({
+        userId,
+        send: putAppearance,
+        getLatest: getPreferences,
+      }),
+    [getPreferences, userId],
   );
-  useEffect(() => {
-    deviceRef.current = deviceSnapshot(theme, appearance, density, mode);
-  }, [theme, appearance, density, mode]);
 
-  // 1. Load the account row once, after the device mode is known.
+  // 1. Restore a pending local choice or reconcile the account row. Any click
+  //    made during the GET advances the synchronous revision and wins.
   useEffect(() => {
-    if (!modeResolved) return;
-    const controller = new AbortController();
+    const abort = new AbortController();
     let cancelled = false;
-    // Snapshot the device choice before the request so a mid-flight edit is
-    // detected instead of overwritten.
-    const before = appearanceSignature(deviceRef.current);
+    const revisionBeforeLoad = getPreferenceRevision();
 
     async function load() {
+      const pending = readPendingAppearance(userId);
+      if (pending) {
+        if (cancelled) return;
+        applyPreferences(pending);
+        controller.resume(pending);
+        setReady(true);
+        return;
+      }
+
       try {
         const response = await api<AppearanceResponse>("/api/appearance", {
-          signal: controller.signal,
+          signal: abort.signal,
         });
         if (cancelled) return;
 
-        const device = deviceRef.current;
         const remote = response.appearance
           ? normalizeAppearancePreferences(response.appearance)
           : null;
-        const changedDuringLoad = appearanceSignature(device) !== before;
-        const action = reconcileAppearance(remote, device, changedDuringLoad);
+        const changedDuringLoad = getPreferenceRevision() !== revisionBeforeLoad;
+        const local = getPreferences();
 
+        const action = reconcileAppearance(remote, local, changedDuringLoad);
         if (action.kind === "adopt") {
-          savedRef.current = appearanceSignature(action.preferences);
-          setTheme(action.preferences.theme);
-          setAppearance(action.preferences.appearance);
-          setDensity(action.preferences.density);
-          setMode(action.preferences.mode);
-          setStatus("ready");
-          return;
+          applyPreferences(action.preferences);
+          controller.adoptServer(action.preferences);
+        } else if (action.kind === "push") {
+          controller.queue(action.preferences, APPEARANCE_SAVE_DEBOUNCE_MS);
+        } else {
+          controller.setBaseline(local);
         }
-        if (action.kind === "push") {
-          const saved = await putAppearance(action.preferences);
-          if (cancelled) return;
-          if (!saved) {
-            setStatus("unavailable");
-            return;
-          }
-          savedRef.current = appearanceSignature(saved);
-          setStatus("ready");
-          return;
-        }
-        if (remote) savedRef.current = appearanceSignature(remote);
-        setStatus("ready");
+        setReady(true);
       } catch {
-        // Offline or database unavailable: keep the device preference and do
-        // not attempt writes this session.
-        if (!cancelled) setStatus("unavailable");
+        if (cancelled) return;
+        const local = getPreferences();
+        if (getPreferenceRevision() !== revisionBeforeLoad) {
+          controller.queue(local, APPEARANCE_SAVE_DEBOUNCE_MS);
+        } else {
+          controller.setBaseline(local);
+        }
+        setReady(true);
       }
     }
 
     void load();
     return () => {
       cancelled = true;
-      controller.abort();
+      abort.abort();
     };
-  }, [modeResolved, setAppearance, setDensity, setMode, setTheme]);
+  }, [applyPreferences, controller, getPreferenceRevision, getPreferences, userId]);
 
-  // 2. Debounced write-through on every change after the account load settles.
+  // 2. A real local change marks the latest complete value for durable save.
   useEffect(() => {
-    if (status !== "ready" || mode === undefined) return;
-    const current = deviceSnapshot(theme, appearance, density, mode);
-    if (!shouldSaveAppearance(current, savedRef.current)) return;
+    if (!ready) return;
+    const current: AppearancePreferences = { theme, appearance, density, mode };
+    if (!controller.needsSave(current)) return;
+    controller.queue(current, APPEARANCE_SAVE_DEBOUNCE_MS);
+  }, [appearance, controller, density, mode, ready, theme]);
 
-    if (timerRef.current) clearTimeout(timerRef.current);
-    const timer = setTimeout(() => {
-      void putAppearance(current).then((saved) => {
-        if (saved) savedRef.current = appearanceSignature(saved);
-      });
-    }, SAVE_DEBOUNCE_MS);
-    timerRef.current = timer;
-    return () => {
-      clearTimeout(timer);
-      if (timerRef.current === timer) timerRef.current = null;
+  // Wake a failed write when the browser can reach the server again.
+  useEffect(() => {
+    const wake = () => controller.retryNow();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") wake();
     };
-  }, [appearance, density, mode, status, theme]);
+    window.addEventListener("online", wake);
+    window.addEventListener("focus", wake);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("online", wake);
+      window.removeEventListener("focus", wake);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [controller]);
+
+  useEffect(() => () => controller.dispose(), [controller]);
 
   return null;
 }

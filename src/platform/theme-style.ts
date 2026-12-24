@@ -1,5 +1,6 @@
 export const PALETTE_STORAGE_KEY = "ssc.palette.v2";
 export const APPEARANCE_STORAGE_KEY = "ssc.appearance.v1";
+export const COLOR_MODE_STORAGE_KEY = "ssc.theme";
 export const APPEARANCES = [
   { value: "flat", label: "Flat", description: "Solid colors" },
   { value: "subtle", label: "Subtle", description: "Gentle depth" },
@@ -65,6 +66,18 @@ export type ThemeId = (typeof THEMES)[number]["id"];
 
 const THEME_IDS = new Set<ThemeId>(THEMES.map(({ id }) => id));
 
+/** Color mode axis: the user's choice, with `system` resolved separately for paint. */
+export const COLOR_MODES = ["light", "system", "dark"] as const;
+export type ColorMode = (typeof COLOR_MODES)[number];
+
+export function normalizeColorMode(value: unknown): ColorMode {
+  return COLOR_MODES.find((mode) => mode === value) ?? "system";
+}
+
+export function resolveColorMode(mode: ColorMode, systemDark: boolean): "light" | "dark" {
+  return mode === "system" ? (systemDark ? "dark" : "light") : mode;
+}
+
 export function normalizeTheme(value: unknown): ThemeId {
   return typeof value === "string" && THEME_IDS.has(value as ThemeId)
     ? (value as ThemeId)
@@ -72,13 +85,14 @@ export function normalizeTheme(value: unknown): ThemeId {
 }
 
 const THEME_IDS_FOR_SCRIPT = JSON.stringify(THEMES.map(({ id }) => id));
+const COLOR_MODES_FOR_SCRIPT = JSON.stringify(COLOR_MODES);
 
 /**
  * Runs before paint to set palette and appearance on <html>.
  * Reads v2 storage, falling back to the legacy key (orange -> terracotta).
  */
 export const THEME_PREFS_SCRIPT = `(function(){
-  var d=document.documentElement,p="${DEFAULT_THEME}",a="flat";
+  var d=document.documentElement,p="${DEFAULT_THEME}",a="flat",m="system";
   try {
     var ps=${THEME_IDS_FOR_SCRIPT},pv=localStorage.getItem("${PALETTE_STORAGE_KEY}");
     if(pv===null){pv=localStorage.getItem("${LEGACY_STORAGE_KEY}");if(pv==="orange")pv="terracotta"}
@@ -93,22 +107,21 @@ export const THEME_PREFS_SCRIPT = `(function(){
     var nv=localStorage.getItem("${DENSITY_STORAGE_KEY}");
     if(${JSON.stringify(DENSITIES.map(({ value }) => value))}.indexOf(nv)!==-1)n=nv;
   } catch(e){}
+  try {
+    var mv=localStorage.getItem("${COLOR_MODE_STORAGE_KEY}");
+    if(${COLOR_MODES_FOR_SCRIPT}.indexOf(mv)!==-1)m=mv;
+  } catch(e){}
+  var dark=false;
+  try {
+    dark=m==="system"?window.matchMedia("(prefers-color-scheme: dark)").matches:m==="dark";
+  } catch(e){}
   d.dataset.theme=p;
   d.dataset.appearance=a;
   d.dataset.density=n;
+  d.dataset.colorMode=m;
+  if(d.classList)d.classList.toggle("dark",dark);
+  if(d.style)d.style.colorScheme=dark?"dark":"light";
 })();`;
-
-/**
- * Color mode axis — owned by next-themes (storage key "ssc.theme"), mirrored
- * here so the account row normalizes all four appearance axes under one pure
- * contract.
- */
-export const COLOR_MODES = ["light", "system", "dark"] as const;
-export type ColorMode = (typeof COLOR_MODES)[number];
-
-export function normalizeColorMode(value: unknown): ColorMode {
-  return COLOR_MODES.find((mode) => mode === value) ?? "system";
-}
 
 /** All four appearance axes as one value: what /api/appearance stores per
  *  account and what the workspace syncs with the device cache. */

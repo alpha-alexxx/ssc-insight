@@ -52,7 +52,7 @@ geometry and state rules follow in this document.
 Level 1 · PRIMITIVES  scales with no meaning: radii, z-index, opacity,
                       motion durations/easings, container gutters.
 Level 2 · SEMANTIC    the six OKLCH palettes (background, primary, danger…)
-                      on two axes: class="dark" (next-themes) and
+                      on two axes: class="dark" (resolved color mode) and
                       data-theme="terracotta|blue|lime|violet|rose|graphite"
                       (ThemeStyleProvider; graphite = :root default).
 Level 3 · COMPONENT   decisions: control heights, cell padding, sidebar rows,
@@ -140,14 +140,15 @@ in `src/platform/theme-style.ts`, injected by `src/app/layout.tsx`) reads
 `localStorage["ssc.palette.v2"]` (legacy `"ssc.palette"` migrates
 `orange` → `terracotta`) before paint and sets
 `document.documentElement.dataset.theme` (default `graphite`, wrapped in
-try/catch). `next-themes` (`attribute="class"`, `storageKey="ssc.theme"`,
-`system` default, `disableTransitionOnChange`) owns `.dark`;
+try/catch). The same script resolves `ssc.theme` (`system` default) and sets
+`.dark`, `data-color-mode`, and `color-scheme` before paint.
 `@custom-variant dark (&:is(.dark *))` makes Tailwind `dark:` follow.
-`ThemeStyleProvider` mirrors the resolved palette and surface appearance into React state.
+`ThemeStyleProvider` owns all four axes and paints each one synchronously on
+change.
 
 ### Workspace appearance
 
-Settings → Appearance offers six palettes, Flat / Subtle / Expressive, density, and Light / System / Dark. The same inline script restores `ssc.appearance.v1` into `data-appearance` on `<html>`. Missing, invalid or inaccessible values resolve to `flat` independently of the palette. Changes are immediate, cached on the device for the before-paint script, and synced to the account (`UserAppearance`, `/api/appearance`) so another device adopts the account choice on its next workspace load.
+Settings → Appearance offers six palettes, Flat / Subtle / Expressive, density, and Light / System / Dark. The same inline script restores every axis before paint. Missing, invalid or inaccessible values resolve independently. Changes update provider state, `<html>`, and device storage synchronously; the account sync waits 800 ms, serializes one PUT, and retains unfinished choices until confirmed. Another device adopts the account choice when it has no pending local edit.
 
 The palette swatches use local theme tokens in the selected appearance. Each surface radio contains an independent miniature workspace with the same header, navigation, action and progress fills as the full workspace. Flat clears inherited gradient images. The three previews stack when the panel has less than 510 pixels of available width. Keep their labels and descriptions accessible and the miniature artwork decorative.
 

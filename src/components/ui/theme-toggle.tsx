@@ -21,7 +21,7 @@ import { TextMorph } from "@/components/ui/text-morph";
  *
  * On its own it remembers the choice, follows the system when
  * asked to and sets the dark class on <html>. Pass value and
- * onValueChange to drive it from next-themes or your own state.
+ * onValueChange to drive it from the shared theme provider or your own state.
  * ───────────────────────────────────────────────────────── */
 
 export type Theme = "light" | "dark" | "system";
@@ -157,12 +157,11 @@ export function ThemeToggle({
   );
   const [picked, setPicked] = React.useState<Theme | null>(null);
   const [ready, setReady] = React.useState(false);
-  // Hydration safety: a controlled `value` usually comes from next-themes'
-  // resolvedTheme, which is undefined on the server and the saved theme on the
-  // client's first render. Trusting it during hydration mismatches the server
-  // HTML (aria-label/aria-pressed flip), so the controlled value is ignored
-  // until `ready` (the frame-after-mount flag below); the default paints for
-  // at most a frame.
+  // Hydration safety: a controlled `value` can come from browser-painted state
+  // that differs from the server render. Trusting it during hydration would
+  // mismatch aria-label/aria-pressed, so the controlled value is ignored until
+  // `ready` (the frame-after-mount flag below); the default paints for at most
+  // a frame.
   const theme = (ready ? value : undefined) ?? picked ?? saved ?? defaultValue;
   const resolved = theme === "system" ? (systemDark ? "dark" : "light") : theme;
   const dark = resolved === "dark";

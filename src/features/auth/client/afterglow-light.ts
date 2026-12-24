@@ -85,8 +85,8 @@ export function useAfterglowColors(): AfterglowColors | undefined {
   React.useEffect(() => {
     const read = () => setColors(resolveAfterglowColors());
     read();
-    // next-themes writes `class` on <html>; the palette provider writes
-    // `data-theme`. Either one changes the three tokens.
+    // ThemeStyleProvider writes `class`, `data-theme`, and the other token
+    // attrs on <html>; each can change the three tokens.
     const observer = new MutationObserver(read);
     observer.observe(document.documentElement, {
       attributes: true,

@@ -131,15 +131,14 @@ isolation is implemented.
 
 ### 2.6 State ownership (verified)
 
-| State                                                       | Owner                                                                  | Evidence                                                                    |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Server records                                              | TanStack Query (workspace-scoped provider unmounted on sign-out)       | `src/platform/query-client.ts`, `query-provider.tsx`                        |
-| Shell UI (command palette, planner date, quick-add handoff) | Zustand `ui-store` (no server data allowed by header contract)         | `src/stores/ui-store.ts:7-19`                                               |
-| Forms                                                       | React Hook Form (9 files: auth ×3, AI settings, settings panels ×5)    | `src/features/*/client/*`                                                   |
-| Theme mode                                                  | next-themes (`attribute="class"`, key `ssc.theme`)                     | `src/app/layout.tsx`                                                        |
-| Palette + appearance                                        | custom `ThemeStyleProvider` with pre-paint script (FOUC prevention)    | `src/platform/theme-style.ts`, `src/components/ui/theme-style-provider.tsx` |
-| Sidebar state                                               | `sidebar_state` cookie, read server-side for first paint               | `(workspace)/layout.tsx`                                                    |
-| URL                                                         | filters/scope (performance `?scope=`, compare `?ids=`, history paging) | feature views                                                               |
+| State                                                       | Owner                                                                   | Evidence                                                                    |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Server records                                              | TanStack Query (workspace-scoped provider unmounted on sign-out)        | `src/platform/query-client.ts`, `query-provider.tsx`                        |
+| Shell UI (command palette, planner date, quick-add handoff) | Zustand `ui-store` (no server data allowed by header contract)          | `src/stores/ui-store.ts:7-19`                                               |
+| Forms                                                       | React Hook Form (9 files: auth ×3, AI settings, settings panels ×5)     | `src/features/*/client/*`                                                   |
+| Appearance (palette, surface, density, mode)                | local-first `ThemeStyleProvider` with pre-paint script and account sync | `src/platform/theme-style.ts`, `src/components/ui/theme-style-provider.tsx` |
+| Sidebar state                                               | `sidebar_state` cookie, read server-side for first paint                | `(workspace)/layout.tsx`                                                    |
+| URL                                                         | filters/scope (performance `?scope=`, compare `?ids=`, history paging)  | feature views                                                               |
 
 ### 2.7 Frontend and design system
 

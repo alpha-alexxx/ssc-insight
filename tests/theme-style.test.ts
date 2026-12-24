@@ -4,12 +4,15 @@ import { test } from "node:test";
 import vm from "node:vm";
 import {
   APPEARANCE_STORAGE_KEY,
+  COLOR_MODE_STORAGE_KEY,
   normalizeAppearance,
   DEFAULT_THEME,
   DENSITIES,
   DENSITY_STORAGE_KEY,
+  normalizeColorMode,
   normalizeDensity,
   PALETTE_STORAGE_KEY,
+  resolveColorMode,
   THEMES,
   THEME_PREFS_SCRIPT,
   normalizeTheme,
@@ -23,17 +26,33 @@ import {
 type PrepaintOptions = {
   storage?: Record<string, string>;
   getItemThrows?: boolean;
+  systemDark?: boolean;
 };
 
-function runPrepaint({
+function runPrepaintDetailed({
   storage: initialStorage = {},
   getItemThrows = false,
+  systemDark = false,
 }: PrepaintOptions = {}) {
   const dataset: Record<string, string> = {};
+  const classes = new Set<string>();
+  const style: Record<string, string> = {};
   const storage = new Map(Object.entries(initialStorage));
 
   vm.runInNewContext(THEME_PREFS_SCRIPT, {
-    document: { documentElement: { dataset } },
+    document: {
+      documentElement: {
+        dataset,
+        classList: {
+          toggle(name: string, force: boolean) {
+            if (force) classes.add(name);
+            else classes.delete(name);
+          },
+        },
+        style,
+      },
+    },
+    window: { matchMedia: () => ({ matches: systemDark }) },
     localStorage: {
       getItem(key: string) {
         if (getItemThrows) throw new Error("getItem unavailable");
@@ -44,7 +63,11 @@ function runPrepaint({
       },
     },
   });
-  return dataset;
+  return { dataset, dark: classes.has("dark"), colorScheme: style.colorScheme };
+}
+
+function runPrepaint(options: PrepaintOptions = {}) {
+  return runPrepaintDetailed(options).dataset;
 }
 
 test("default palette is graphite and needs no attribute", () => {
@@ -78,6 +101,7 @@ test("normalizeTheme accepts valid ids and falls back to graphite", () => {
 test("prepaint sets data-theme=graphite by default", () => {
   assert.deepEqual(runPrepaint(), {
     appearance: "flat",
+    colorMode: "system",
     density: "compact",
     theme: "graphite",
   });
@@ -86,6 +110,7 @@ test("prepaint sets data-theme=graphite by default", () => {
 test("prepaint restores a saved palette", () => {
   assert.deepEqual(runPrepaint({ storage: { [PALETTE_STORAGE_KEY]: "terracotta" } }), {
     appearance: "flat",
+    colorMode: "system",
     density: "compact",
     theme: "terracotta",
   });
@@ -94,6 +119,7 @@ test("prepaint restores a saved palette", () => {
 test("prepaint migrates the legacy orange palette to terracotta", () => {
   assert.deepEqual(runPrepaint({ storage: { "ssc.palette": "orange" } }), {
     appearance: "flat",
+    colorMode: "system",
     density: "compact",
     theme: "terracotta",
   });
@@ -102,14 +128,48 @@ test("prepaint migrates the legacy orange palette to terracotta", () => {
 test("prepaint ignores unknown values", () => {
   assert.deepEqual(runPrepaint({ storage: { [PALETTE_STORAGE_KEY]: "rainbow" } }), {
     appearance: "flat",
+    colorMode: "system",
     density: "compact",
     theme: "graphite",
   });
 });
 
+test("color mode resolves explicit light/dark and system before paint", () => {
+  assert.deepEqual(runPrepaintDetailed({ storage: { [COLOR_MODE_STORAGE_KEY]: "dark" } }), {
+    dataset: { appearance: "flat", colorMode: "dark", density: "compact", theme: "graphite" },
+    dark: true,
+    colorScheme: "dark",
+  });
+  assert.deepEqual(
+    runPrepaintDetailed({ storage: { [COLOR_MODE_STORAGE_KEY]: "light" }, systemDark: true }),
+    {
+      dataset: { appearance: "flat", colorMode: "light", density: "compact", theme: "graphite" },
+      dark: false,
+      colorScheme: "light",
+    },
+  );
+  assert.deepEqual(
+    runPrepaintDetailed({ storage: { [COLOR_MODE_STORAGE_KEY]: "system" }, systemDark: true }),
+    {
+      dataset: { appearance: "flat", colorMode: "system", density: "compact", theme: "graphite" },
+      dark: true,
+      colorScheme: "dark",
+    },
+  );
+});
+
+test("color mode normalization and system resolution stay pure", () => {
+  assert.equal(normalizeColorMode("light"), "light");
+  assert.equal(normalizeColorMode("neon"), "system");
+  assert.equal(resolveColorMode("system", true), "dark");
+  assert.equal(resolveColorMode("system", false), "light");
+  assert.equal(resolveColorMode("dark", false), "dark");
+});
+
 test("prepaint survives a throwing localStorage", () => {
   assert.deepEqual(runPrepaint({ getItemThrows: true }), {
     appearance: "flat",
+    colorMode: "system",
     density: "compact",
     theme: "graphite",
   });
@@ -137,13 +197,14 @@ test("appearance restores independently of palette, including legacy choices", (
       assert.deepEqual(runPrepaint({ storage }), {
         theme: palette.id,
         appearance: expected,
+        colorMode: "system",
         density: "compact",
       });
     }
   }
   assert.deepEqual(
     runPrepaint({ storage: { "ssc.palette": "orange", [APPEARANCE_STORAGE_KEY]: "expressive" } }),
-    { theme: "terracotta", appearance: "expressive", density: "compact" },
+    { theme: "terracotta", appearance: "expressive", colorMode: "system", density: "compact" },
   );
 });
 
@@ -160,15 +221,22 @@ test("density: compact is the default and roomy is the only other stop", () => {
 });
 
 test("density: prepaint defaults to compact and restores a saved value", () => {
-  assert.deepEqual(runPrepaint(), { theme: "graphite", appearance: "flat", density: "compact" });
+  assert.deepEqual(runPrepaint(), {
+    theme: "graphite",
+    appearance: "flat",
+    colorMode: "system",
+    density: "compact",
+  });
   assert.deepEqual(runPrepaint({ storage: { [DENSITY_STORAGE_KEY]: "roomy" } }), {
     theme: "graphite",
     appearance: "flat",
+    colorMode: "system",
     density: "roomy",
   });
   assert.deepEqual(runPrepaint({ storage: { [DENSITY_STORAGE_KEY]: "spacious" } }), {
     theme: "graphite",
     appearance: "flat",
+    colorMode: "system",
     density: "compact",
   });
 });
@@ -176,6 +244,7 @@ test("density: prepaint defaults to compact and restores a saved value", () => {
 test("density: prepaint survives a throwing localStorage", () => {
   assert.deepEqual(runPrepaint({ getItemThrows: true }), {
     appearance: "flat",
+    colorMode: "system",
     density: "compact",
     theme: "graphite",
   });

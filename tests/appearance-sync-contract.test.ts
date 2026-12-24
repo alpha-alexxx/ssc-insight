@@ -75,16 +75,18 @@ test("the owned service scopes every query to the session userId", () => {
   assert.doesNotMatch(service, /userId\s*[=:]\s*(body|input)/);
 });
 
-test("the workspace layout mounts the account sync and waits for the device mode", () => {
+test("the workspace layout mounts an account-scoped local-first sync", () => {
   const layout = read("src/app/(workspace)/layout.tsx");
   assert.match(
     layout,
     /import \{ AppearanceAccountSync \} from "@\/features\/settings\/client\/appearance-sync"/,
   );
-  assert.match(layout, /<AppearanceAccountSync \/>/);
+  assert.match(layout, /<AppearanceAccountSync userId=\{user\.id\} \/>/);
   const sync = read("src/features/settings/client/appearance-sync.tsx");
-  assert.match(sync, /const modeResolved = mode !== undefined/);
-  assert.match(sync, /if \(!modeResolved\) return;/);
-  assert.match(sync, /reconcileAppearance\(remote, device, changedDuringLoad\)/);
-  assert.match(sync, /putAppearance\(current\)/);
+  assert.doesNotMatch(sync, /next-themes/);
+  assert.match(sync, /const revisionBeforeLoad = getPreferenceRevision\(\)/);
+  assert.match(sync, /reconcileAppearance\(remote, local, changedDuringLoad\)/);
+  assert.match(sync, /readPendingAppearance\(userId\)/);
+  assert.match(sync, /controller\.resume\(pending\)/);
+  assert.match(sync, /AppearanceSaveController/);
 });

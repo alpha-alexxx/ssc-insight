@@ -2,7 +2,7 @@
 
 import { useRef, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
-import { useTheme } from "next-themes";
+import { useThemePrefs } from "@/components/ui/theme-style-provider";
 import { MotionConfig, useInView } from "motion/react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import type { LandingPlanData } from "../plan-facts";
@@ -45,12 +45,13 @@ function StudyDemo({ plan }: { plan: LandingPlanData }) {
 const subscribe = () => () => {};
 
 export function GravityHome({ plan }: { plan: LandingPlanData }) {
-  const { theme, setTheme } = useTheme();
-  const light = useSyncExternalStore(
+  const { resolvedMode, setMode } = useThemePrefs();
+  const hydrated = useSyncExternalStore(
     subscribe,
-    () => theme === "light",
+    () => true,
     () => false,
   );
+  const light = hydrated && resolvedMode === "light";
   return (
     <MotionConfig reducedMotion="user">
       <div className={light ? "orbit-zone" : "orbit-zone dark"}>
@@ -61,7 +62,7 @@ export function GravityHome({ plan }: { plan: LandingPlanData }) {
             <ThemeToggle
               value={light ? "light" : "dark"}
               defaultValue="dark"
-              onValueChange={setTheme}
+              onValueChange={setMode}
               reveal={false}
               className="[&_button]:size-11 [&_button]:shadow-none"
             />

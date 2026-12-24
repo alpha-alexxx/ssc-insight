@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
+import { useThemePrefs } from "@/components/ui/theme-style-provider";
 import {
   createContext,
   startTransition,
@@ -44,7 +44,7 @@ export function AccountLink({ href, children }: { href: Destination; children: R
 export function AuthShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { resolvedTheme, setTheme } = useTheme();
+  const { resolvedMode, setMode } = useThemePrefs();
   const reduced = useInteractionReducedMotion();
   const frame = useRef<HTMLDivElement>(null);
   const active = useRef<ReturnType<typeof playSweep> | null>(null);
@@ -187,8 +187,8 @@ export function AuthShell({ children }: { children: ReactNode }) {
           onBack={goBack}
           busy={busy}
           reduced={reduced}
-          dark={resolvedTheme === "dark"}
-          toggleTheme={setTheme}
+          dark={resolvedMode === "dark"}
+          toggleTheme={setMode}
           logo={
             <Link href="/" aria-label="Orbit Zone home">
               <OrbitLogo />

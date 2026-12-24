@@ -1,6 +1,7 @@
 import { addTransitionType, startTransition, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { ThemeStyleProvider } from "../../../src/components/ui/theme-style-provider";
 import { Blockquote } from "../../../src/components/ui/blockquote";
 import { Button } from "../../../src/components/ui/button";
 import { ImageViewer } from "../../../src/components/ui/image-viewer";
@@ -801,37 +802,39 @@ function InteractionReview() {
             Ask messages, history, metadata and controls keep a 12px floor at every viewport;
             selected-tool chips stay compact at 8px and headings step up proportionally.
           </p>
-          <PromptComposer
-            value={prompt}
-            onValueChange={setPrompt}
-            onSubmit={() => undefined}
-            placeholder="Ask the agent, / for commands, @ for files"
-            placement="center"
-            borderBeam
-            contextChip={
-              tool
-                ? {
-                    id: tool,
-                    label: tool === "todo" ? "Plan Todo" : "Add Mock",
-                    onRemove: () => setTool(null),
-                  }
-                : undefined
-            }
-            commands={[
-              {
-                id: "todo",
-                label: "Plan Todo",
-                description: "Add dated todos to an editable review",
-                onSelect: () => setTool("todo"),
-              },
-              {
-                id: "mock",
-                label: "Add Mock",
-                description: "Prepare an Add Mock draft",
-                onSelect: () => setTool("mock"),
-              },
-            ]}
-          />
+          <ThemeStyleProvider>
+            <PromptComposer
+              value={prompt}
+              onValueChange={setPrompt}
+              onSubmit={() => undefined}
+              placeholder="Ask the agent, / for commands, @ for files"
+              placement="center"
+              borderBeam
+              contextChip={
+                tool
+                  ? {
+                      id: tool,
+                      label: tool === "todo" ? "Plan Todo" : "Add Mock",
+                      onRemove: () => setTool(null),
+                    }
+                  : undefined
+              }
+              commands={[
+                {
+                  id: "todo",
+                  label: "Plan Todo",
+                  description: "Add dated todos to an editable review",
+                  onSelect: () => setTool("todo"),
+                },
+                {
+                  id: "mock",
+                  label: "Add Mock",
+                  description: "Prepare an Add Mock draft",
+                  onSelect: () => setTool("mock"),
+                },
+              ]}
+            />
+          </ThemeStyleProvider>
         </div>
       </div>
       <SidebarMotionReview />
@@ -885,7 +888,9 @@ function Review() {
         ))}
       </section>
 
-      <AskGallery />
+      <ThemeStyleProvider>
+        <AskGallery />
+      </ThemeStyleProvider>
 
       <SidebarReview />
 

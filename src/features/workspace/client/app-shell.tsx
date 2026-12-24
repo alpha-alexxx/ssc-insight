@@ -4,11 +4,11 @@ import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { guardedPush } from "@/platform/navigation-guard";
 import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Sheet } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { useThemePrefs } from "@/components/ui/theme-style-provider";
 import {
   WorkspaceSidebarBody,
   type SidebarSummaryState,
@@ -520,13 +520,13 @@ export function AppHeader({
   );
 }
 
-/** Hairline ThemeToggle driven by next-themes (the app's source of truth). */
+/** Hairline ThemeToggle driven by the shared local-first preference store. */
 function ThemeToggleBridge() {
-  const { resolvedTheme, setTheme } = useTheme();
+  const { resolvedMode, setMode } = useThemePrefs();
   return (
     <ThemeToggle
-      value={resolvedTheme === "dark" ? "dark" : "light"}
-      onValueChange={(next) => setTheme(next)}
+      value={resolvedMode === "dark" ? "dark" : "light"}
+      onValueChange={(next) => setMode(next)}
       className="shrink-0"
     />
   );

@@ -10,7 +10,7 @@ import { Dropzone, type DropzoneHandle } from "@/components/ui/dropzone";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MentionMenu } from "@/components/ui/mention-menu";
 import { BorderBeam } from "border-beam";
-import { useTheme } from "next-themes";
+import { useThemePrefs } from "@/components/ui/theme-style-provider";
 
 /* ─────────────────────────────────────────────────────────
  * PROMPT COMPOSER: where the conversation starts
@@ -214,7 +214,7 @@ export function PromptComposer({
   ...props
 }: PromptComposerProps) {
   const reduced = useReducedMotion();
-  const { resolvedTheme } = useTheme();
+  const { resolvedMode } = useThemePrefs();
   const [own, setOwn] = React.useState(defaultValue);
   const [dragging, setDragging] = React.useState(false);
   const [expanded, setExpanded] = React.useState(false);
@@ -837,7 +837,7 @@ export function PromptComposer({
         active={borderBeam && !reduced}
         size="md"
         colorVariant="mono"
-        theme={resolvedTheme === "dark" ? "dark" : "light"}
+        theme={resolvedMode}
         staticColors
         duration={4}
         strength={1}

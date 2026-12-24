@@ -111,10 +111,18 @@ row uses the shared optimistic update and rollback path.
 `UserAppearance` holds one owner-scoped row per account with the four
 appearance axes: palette (`theme`), surface (`appearance`), density and color
 mode. The device `localStorage` keys remain the before-paint cache for the
-inline script. On every workspace mount `AppearanceAccountSync` reads
-`/api/appearance`: a stored row is adopted, while a missing row lets a
-non-default device choice seed the account. Further changes debounce into one
-PUT that replaces all four axes.
+inline script. `ThemeStyleProvider` updates the selected control, `<html>`,
+and those keys synchronously for all four axes, including light/dark mode.
+
+`AppearanceAccountSync` is downstream of that visual path. It stores an
+account-scoped pending marker whenever a local choice still needs saving. On
+mount, a pending marker wins and resumes the write; otherwise it reads
+`/api/appearance`, adopts a stored row, and lets only a non-default first-time
+choice seed the account. Background saves wait 800 ms, serialize one PUT at a
+time, coalesce bursts, and send a trailing write if another edit lands during
+a request. Transient failures retry with capped backoff; auth and validation
+failures stay pending without a tight loop. A delayed GET never overwrites a
+choice made while it was in flight.
 
 The GET returns `null` instead of defaults when the account has never chosen
 an appearance. PUT validates every axis with `appearancePreferencesSchema`

@@ -1,6 +1,5 @@
 "use client";
 import { useId, useSyncExternalStore } from "react";
-import { useTheme } from "next-themes";
 import { Icon, PlainIcon } from "@/components/ui/icon";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { AppearancePreview } from "@/features/settings/client/appearance-preview";
@@ -16,8 +15,8 @@ const subscribe = () => () => {};
 
 /** Wait for hydration before drawing the selection restored from device storage. */
 function AppearanceControls() {
-  const { theme, setTheme, appearance, setAppearance, density, setDensity } = useThemePrefs();
-  const { theme: mode, setTheme: setMode } = useTheme();
+  const { theme, setTheme, appearance, setAppearance, density, setDensity, mode, setMode } =
+    useThemePrefs();
   const mounted = useSyncExternalStore(
     subscribe,
     () => true,
@@ -105,8 +104,8 @@ function AppearanceControls() {
           className={size}
           label="Color mode"
           options={modes}
-          value={mounted ? (mode ?? "system") : "system"}
-          onValueChange={setMode}
+          value={mounted ? mode : "system"}
+          onValueChange={(next) => setMode(next as typeof mode)}
         />
       </div>
       <div>

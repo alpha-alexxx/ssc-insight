@@ -7,7 +7,6 @@ import "@fontsource/poppins/600.css";
 import "@fontsource/poppins/700.css";
 import "./globals.css";
 import "@fontsource-variable/instrument-sans";
-import { ThemeProvider } from "@/components/ui/theme-provider";
 import { ThemeStyleProvider } from "@/components/ui/theme-style-provider";
 import { THEME_PREFS_SCRIPT } from "@/platform/theme-style";
 import { Toaster } from "@/components/ui/toast-stack";
@@ -30,14 +29,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * Theme handling is split across two providers:
- * - next-themes owns light/dark: it persists the choice under
- *   localStorage("ssc.theme"), applies it to <html class> via its own
- *   before-paint script, and re-evaluates "system" when the OS theme
- *   changes. suppressHydrationWarning is required because the server
- *   renders <html> without the class next-themes' script adds.
- * - ThemeStyleProvider owns data-theme and data-appearance. The inline script
- *   restores both before content paints, defaulting to flat graphite.
+ * ThemeStyleProvider owns all four appearance axes. The inline script restores
+ * palette, surface, density and color mode before content paints, including
+ * the resolved dark class and color scheme. suppressHydrationWarning is
+ * required because the server renders <html> without client-set attributes.
  * Toasts come from Hairline's toast-stack (toast() is module-level).
  */
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -46,20 +41,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         {/* Resolve preferences before content, even while the Next runtime loads. */}
         <script id="ssc-theme-prefs" dangerouslySetInnerHTML={{ __html: THEME_PREFS_SCRIPT }} />
-        <ThemeProvider
-          attribute="class"
-          storageKey="ssc.theme"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <ThemeStyleProvider>
-            <ErrorBoundary>
-              {children}
-              <Toaster position="bottom-right" />
-            </ErrorBoundary>
-          </ThemeStyleProvider>
-        </ThemeProvider>
+        <ThemeStyleProvider>
+          <ErrorBoundary>
+            {children}
+            <Toaster position="bottom-right" />
+          </ErrorBoundary>
+        </ThemeStyleProvider>
         <Analytics />
         <SpeedInsights />
       </body>

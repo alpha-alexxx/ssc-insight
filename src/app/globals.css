@@ -8,7 +8,7 @@
                           motion durations/easings, gutters.
    Level 2 · SEMANTIC    — the six OKLCH palettes below (meaning:
                           background, primary, danger...) on two axes:
-                          - class="dark"       light/dark (next-themes)
+                          - class="dark"       resolved light/dark (ThemeStyleProvider)
                           - data-theme="terracotta|blue|lime|violet|rose|graphite"
                                  palette (ThemeStyleProvider; default
                                  graphite = :root, no attribute)

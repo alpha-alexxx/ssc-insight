@@ -51,7 +51,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   return (
     <PrivateWorkspace key={user.id} userId={user.id} devBypass={devAuthBypassActive()}>
       <QueryProvider>
-        <AppearanceAccountSync />
+        <AppearanceAccountSync userId={user.id} />
         <CloudUploadProvider>
           <ExamScopeProvider>
             <AiWorkspaceProvider>

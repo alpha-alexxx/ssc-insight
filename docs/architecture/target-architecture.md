@@ -127,28 +127,28 @@ Upstash L2 rate limiting. No new cache layers without a requirement.
 
 ## 10. Technology compatibility matrix (programme target vs audited reality)
 
-| Programme preference                    | Audited reality                                  | Verdict                                                                          |
-| --------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------- |
-| Next.js App Router                      | Next 16.4.6 App Router                           | ✅ keep                                                                          |
-| React                                   | 19.2                                             | ✅ keep                                                                          |
-| TypeScript                              | 5.9 strict                                       | ✅ keep                                                                          |
-| Tailwind v4                             | 4.x via postcss                                  | ✅ keep                                                                          |
-| shadcn/ui component architecture        | shadcn-style house kit + `shadcn` CLI registries | ✅ keep (ADR-0004)                                                               |
-| Base UI accessible primitives           | 1 component (scroll-area)                        | ⚠️ progressive adoption only where needed (ADR-0004)                             |
-| Hairline UI visual reference            | not present                                      | 📖 reference material only, Phase 3                                              |
-| next-themes                             | in use (`ssc.theme`)                             | ✅ keep                                                                          |
-| Motion for React                        | motion 14, centralized presets                   | ✅ keep                                                                          |
-| GSAP                                    | absent                                           | ⏸ deferred (ADR-0006)                                                            |
-| @animateicons/react                     | in use behind icon facade                        | ✅ keep                                                                          |
-| TanStack Query                          | 5.x, workspace-scoped                            | ✅ keep                                                                          |
-| Zustand                                 | 5.x, single store                                | ✅ keep                                                                          |
-| RHF + Zod                               | 7.92 + 4.x                                       | ✅ keep                                                                          |
-| Better Auth                             | **Neon Auth** (managed Better Auth)              | 🔁 keep Neon Auth (ADR-0003) — adding better-auth would duplicate responsibility |
-| Database: determine via audit           | PostgreSQL (Neon) + Prisma 7                     | ✅ decided (ADR-0002)                                                            |
-| Upstash Redis + ratelimit               | in use                                           | ✅ keep                                                                          |
-| Vitest / RTL / Playwright               | in use                                           | ✅ keep                                                                          |
-| ESLint / Prettier / Husky / lint-staged | in use                                           | ✅ keep                                                                          |
-| Stylelint                               | **absent**                                       | ➕ add in Phase 2 (TD-002)                                                       |
+| Programme preference                    | Audited reality                                     | Verdict                                                                          |
+| --------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Next.js App Router                      | Next 16.4.6 App Router                              | ✅ keep                                                                          |
+| React                                   | 19.2                                                | ✅ keep                                                                          |
+| TypeScript                              | 5.9 strict                                          | ✅ keep                                                                          |
+| Tailwind v4                             | 4.x via postcss                                     | ✅ keep                                                                          |
+| shadcn/ui component architecture        | shadcn-style house kit + `shadcn` CLI registries    | ✅ keep (ADR-0004)                                                               |
+| Base UI accessible primitives           | 1 component (scroll-area)                           | ⚠️ progressive adoption only where needed (ADR-0004)                             |
+| Hairline UI visual reference            | not present                                         | 📖 reference material only, Phase 3                                              |
+| next-themes                             | removed; local-first `ThemeStyleProvider` owns mode | ✅ replaced                                                                      |
+| Motion for React                        | motion 14, centralized presets                      | ✅ keep                                                                          |
+| GSAP                                    | absent                                              | ⏸ deferred (ADR-0006)                                                            |
+| @animateicons/react                     | in use behind icon facade                           | ✅ keep                                                                          |
+| TanStack Query                          | 5.x, workspace-scoped                               | ✅ keep                                                                          |
+| Zustand                                 | 5.x, single store                                   | ✅ keep                                                                          |
+| RHF + Zod                               | 7.92 + 4.x                                          | ✅ keep                                                                          |
+| Better Auth                             | **Neon Auth** (managed Better Auth)                 | 🔁 keep Neon Auth (ADR-0003) — adding better-auth would duplicate responsibility |
+| Database: determine via audit           | PostgreSQL (Neon) + Prisma 7                        | ✅ decided (ADR-0002)                                                            |
+| Upstash Redis + ratelimit               | in use                                              | ✅ keep                                                                          |
+| Vitest / RTL / Playwright               | in use                                              | ✅ keep                                                                          |
+| ESLint / Prettier / Husky / lint-staged | in use                                              | ✅ keep                                                                          |
+| Stylelint                               | **absent**                                          | ➕ add in Phase 2 (TD-002)                                                       |
 
 ## 11. Security model (carried forward)
 
