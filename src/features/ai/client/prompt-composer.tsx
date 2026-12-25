@@ -581,7 +581,7 @@ export function PromptComposer({
                 if (!e.clipboardData.getData("text")) e.preventDefault();
               }}
               onScroll={() => paint(true)}
-              className={`block min-h-12 w-full resize-none overflow-y-hidden bg-transparent px-0 py-related text-[16px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-10 sm:text-[14px] ${
+              className={`block min-h-12 w-full resize-none overflow-y-hidden bg-transparent px-0 py-related text-[16px] leading-6 text-foreground outline-none placeholder:text-xs placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-10 sm:text-[14px] ${
                 overflows ? "pr-4" : ""
               }`}
             />

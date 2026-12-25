@@ -57,7 +57,12 @@ test("the rail keeps device-local history searchable and gives rows a compact ex
 
 test("Ask keeps a 12px readable floor with compact tool chips while phone inputs stay zoom-safe", () => {
   assert.match(markdown, /text-ask/);
-  assert.match(composer, /text-\[16px\][\s\S]{0,200}?sm:text-\[14px\]/);
+  assert.match(composer, /text-\[16px\][\s\S]{0,300}?sm:text-\[14px\]/);
+  assert.match(
+    composer,
+    /placeholder:text-xs placeholder:text-muted-foreground/,
+    "all composer modes share a 12px placeholder while typed phone input remains zoom-safe",
+  );
   assert.match(composer, /placement\?: "embedded" \| "center" \| "docked"/);
   assert.match(view, /const usageTriggerContent[\s\S]{0,350}?variant="ring"/);
   assert.match(view, /dailyAllowance \?[\s\S]{0,200}?\{dailyAllowance\}/);
