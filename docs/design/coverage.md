@@ -242,7 +242,18 @@ on every edge. The design-review build renders synthetic data only;
 authenticated workspace routes still redirect to sign-in without database and
 auth configuration.
 
-## Ask study workspace — 16 December 2026
+## Compact Ask icon controls — 25 December 2026
+
+Expand, Attach and Tools are now 28px secondary circles with 14px glyphs. Send
+and Stop retain their primary treatment. Coarse pointers receive a non-overlapping
+44px hit zone without enlarging the visible circle. The unscheduled Todo Calendar
+matches this pattern; an applied date keeps its labelled 32/44px trigger.
+
+Chromium checked 320, 390, 768 and 1440px, touch and mouse, light and dark,
+focusing and opening Tools by keyboard, Escape focus restoration, and runtime
+errors. Selected states passed axe checks. The Preview harness intentionally has
+a no-op submit callback and does not exercise live generation. Measurements and
+captures are in `output/composer-icons/`.
 
 The approved refinement gives the tracker-backed conversation more reading
 space and reduces the number of badges, filled tiles and repeated notices. The

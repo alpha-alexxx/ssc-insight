@@ -164,6 +164,13 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
 
 test("Plan Todo schedules only draft dates; Mock adds no composer fields", () => {
   assert.match(schedule, /placeholder="Plan dates"/, "the date picker uses a short placeholder");
+  assert.match(schedule, /rounded-full/, "the calendar matches the composer's circular icons");
+  assert.match(schedule, /: "size-7 px-0"/, "an unscheduled calendar is only an icon-sized circle");
+  assert.match(
+    schedule,
+    /pointer-coarse:after:-inset-2/,
+    "Calendar retains its independent 44px touch area",
+  );
   assert.match(view, /<TodoSchedulePicker/);
   assert.match(view, /value=\{todoWindow\} onValueChange=\{setTodoWindow\}/);
   assert.match(view, /controls=\{composerControls\}/);

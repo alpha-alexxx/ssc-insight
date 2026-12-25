@@ -115,13 +115,19 @@ test("the composer field and send button clear the touch minimum on phones", () 
     /type=\{action === "send" \? "submit" : "button"\}[\s\S]{0,600}?className=\{`([^`]*)`\}/,
   );
   assert.ok(send, "the send button class is found");
-  assert.match(send[1], /\$\{COMPOSER_BUTTON\}/, "shared compact icon controls use 32px");
-  assert.match(
+  assert.match(send[1], /\$\{COMPOSER_BUTTON\}/, "shared compact icon controls stay icon-sized");
+  assert.match(send[1], /\$\{COMPOSER_TOUCH_TARGET\}/, "touch size extends independently");
+  assert.doesNotMatch(
     send[1],
     /\$\{COMPOSER_INNER_RADIUS\}/,
-    "Send shares the 8px radius derived from the card and inset",
+    "Send is a circle, not a soft square",
   );
-  assert.match(send[1], /pointer-coarse:size-11/, "coarse pointers retain the 44px floor");
+  assert.match(
+    composer,
+    /pointer-coarse:after:-inset-2/,
+    "coarse pointers extend the 28px circle to 44px",
+  );
+  assert.match(composer, /before:bg-primary/, "Send and Stop retain the primary surface");
   assert.match(
     composer,
     /aria-label=\{action === "stop" \? "Stop" : action === "wait" \? "Sending" : "Send"\}/,

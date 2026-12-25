@@ -97,9 +97,12 @@ export function TodoSchedulePicker({
               title={triggerLabel ? `Schedule: ${triggerLabel}` : "Schedule"}
               disabled={disabled}
               className={cn(
-                "flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[calc(var(--radius-2xl)-var(--space-related))] bg-secondary px-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:h-11",
+                "flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-secondary px-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45",
+                !triggerLabel &&
+                  "after:absolute after:inset-0 after:content-[''] pointer-coarse:after:-inset-2",
+                triggerLabel ? "relative h-8 pointer-coarse:h-11" : "relative pointer-coarse:mx-2",
                 FOCUS,
-                triggerLabel ? "max-w-40 min-w-0" : "size-8 px-0 pointer-coarse:size-11",
+                triggerLabel ? "max-w-40 min-w-0" : "size-7 px-0",
               )}
             >
               <Icon name="calendar" size={14} className="size-3.5 shrink-0" />

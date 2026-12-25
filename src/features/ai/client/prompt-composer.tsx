@@ -113,8 +113,12 @@ const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 const MORPH = "cubic-bezier(0.16,1,0.3,1)";
 const FADE = 14;
 
-const COMPOSER_BUTTON = "flex size-8 shrink-0 items-center justify-center";
-const COMPOSER_ICON_BUTTON = `${COMPOSER_BUTTON} bg-secondary`;
+const COMPOSER_BUTTON =
+  "relative isolate flex size-7 shrink-0 items-center justify-center rounded-full";
+const COMPOSER_ICON_BUTTON = `${COMPOSER_BUTTON} before:absolute before:inset-0 before:-z-10 before:m-auto before:size-7 before:rounded-full before:bg-secondary before:content-[''] before:transition-colors hover:before:bg-accent`;
+// The visual surface stays 28px; only coarse pointers get a 44px hit area.
+const COMPOSER_TOUCH_TARGET =
+  "after:absolute after:inset-0 after:content-[''] pointer-coarse:after:-inset-2";
 // 16px surface radius − 8px inset = 8px inner radius, not two equal radii.
 const COMPOSER_INNER_RADIUS = "rounded-[calc(var(--radius-2xl)-var(--space-related))]";
 
@@ -543,7 +547,7 @@ export function PromptComposer({
             aria-expanded={expanded}
             aria-controls={textareaId}
             onClick={toggleExpanded}
-            className={`absolute right-related top-related z-10 ${COMPOSER_ICON_BUTTON} cursor-pointer items-center justify-center ${COMPOSER_INNER_RADIUS} text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:size-11 ${FOCUS}`}
+            className={`absolute right-related top-related z-10 ${COMPOSER_ICON_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} text-muted-foreground transition-colors hover:text-foreground ${FOCUS}`}
           >
             <Maximize2Icon size={14} aria-hidden="true" className="size-3.5" />
           </button>
@@ -637,7 +641,7 @@ export function PromptComposer({
             <div className="min-w-0 max-w-full overflow-hidden">{controls}</div>
           </Fold>
 
-          <div className="flex shrink-0 items-center gap-related">
+          <div className="flex shrink-0 items-center gap-related pointer-coarse:gap-4">
             {fileControlVisible &&
               (fileControlUnavailable ? (
                 <Tooltip content={filesDisabledReason}>
@@ -646,7 +650,7 @@ export function PromptComposer({
                     aria-label={`Attachments unavailable. ${filesDisabledReason}`}
                     aria-disabled="true"
                     onClick={(event) => event.preventDefault()}
-                    className={`${COMPOSER_ICON_BUTTON} cursor-not-allowed items-center justify-center ${COMPOSER_INNER_RADIUS} text-muted-foreground opacity-45 pointer-coarse:size-11 ${FOCUS}`}
+                    className={`${COMPOSER_ICON_BUTTON} cursor-not-allowed ${COMPOSER_TOUCH_TARGET} text-muted-foreground opacity-45 ${FOCUS}`}
                   >
                     <Icon name="paperclip" size={14} className="size-3.5" />
                   </button>
@@ -663,7 +667,7 @@ export function PromptComposer({
                         type="button"
                         aria-label="Add files"
                         disabled={disabled || busy}
-                        className={`${COMPOSER_ICON_BUTTON} cursor-pointer items-center justify-center ${COMPOSER_INNER_RADIUS} text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 pointer-coarse:size-11 ${FOCUS}`}
+                        className={`${COMPOSER_ICON_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
                       >
                         <Icon name="paperclip" size={14} className="size-3.5" />
                       </button>
@@ -717,7 +721,7 @@ export function PromptComposer({
                     type="button"
                     aria-label="Open tools"
                     disabled={disabled || busy}
-                    className={`${COMPOSER_ICON_BUTTON} cursor-pointer items-center justify-center ${COMPOSER_INNER_RADIUS} text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 pointer-coarse:size-11 ${FOCUS}`}
+                    className={`${COMPOSER_ICON_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
                   >
                     <CommandIcon size={14} aria-hidden="true" className="size-3.5" />
                   </button>
@@ -790,7 +794,7 @@ export function PromptComposer({
             aria-label={action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
             disabled={action === "send" ? !canSubmit : action === "wait"}
             onClick={action === "stop" ? onStop : undefined}
-            className={`${COMPOSER_BUTTON} cursor-pointer items-center justify-center ${COMPOSER_INNER_RADIUS} bg-primary text-primary-foreground transition-colors duration-150 disabled:cursor-default disabled:opacity-45 pointer-coarse:size-11 ${FOCUS}`}
+            className={`${COMPOSER_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} before:absolute before:inset-0 before:-z-10 before:m-auto before:size-7 before:rounded-full before:bg-primary before:content-[''] before:transition-colors text-primary-foreground transition-colors duration-150 disabled:cursor-default disabled:opacity-45 ${FOCUS}`}
           >
             <span aria-hidden="true" className="flex items-center justify-center">
               {action === "send" ? (

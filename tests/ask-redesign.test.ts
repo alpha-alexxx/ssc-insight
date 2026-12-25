@@ -118,12 +118,25 @@ test("Ask keeps a 12px readable floor with compact tool chips while phone inputs
   assert.doesNotMatch(messageEdit, /text-\[14px\] leading-\[1\.5\]/, "no larger user bubble copy");
 });
 
-test("composer control sizing and corners stay compact and concentric", () => {
+test("composer icons are 28px circles with a separated 44px coarse-pointer hit area", () => {
   assert.match(composer, /rounded-\[var\(--radius-2xl\)\] border bg-card/);
   assert.match(
     composer,
-    /const COMPOSER_BUTTON = "flex size-8 shrink-0 items-center justify-center"/,
+    /const COMPOSER_BUTTON =\s*\n\s*"relative isolate flex size-7 shrink-0 items-center justify-center rounded-full"/,
   );
+  assert.match(composer, /before:size-7 before:rounded-full before:bg-secondary/);
+  assert.match(
+    composer,
+    /pointer-coarse:after:-inset-2/,
+    "a 44px touch area does not enlarge the visible circle",
+  );
+  assert.match(
+    composer,
+    /className="flex shrink-0 items-center gap-related pointer-coarse:gap-4"/,
+    "adjacent coarse-pointer hit areas do not overlap",
+  );
+  assert.match(composer, /before:bg-primary/, "Send and Stop preserve their primary circle");
+  assert.match(composer, /className="relative px-related pt-attached"/);
   assert.match(
     composer,
     /const COMPOSER_INNER_RADIUS = "rounded-\[calc\(var\(--radius-2xl\)-var\(--space-related\)\)\]"/,
@@ -138,7 +151,11 @@ test("composer control sizing and corners stay compact and concentric", () => {
 
 test("attachment chips restore Hairline geometry without shrinking their touch target", () => {
   const chip = source("src/components/ui/attachment-chip.tsx");
-  assert.match(composer, /const COMPOSER_ICON_BUTTON = `\$\{COMPOSER_BUTTON\} bg-secondary`/);
+  assert.match(
+    composer,
+    /const COMPOSER_ICON_BUTTON =[^;\n]*before:size-7 before:rounded-full before:bg-secondary/,
+    "icon surfaces stay circular and secondary rather than enlarging their box",
+  );
   assert.match(chip, /h-12 max-w-65 items-center gap-2\.5 rounded-xl/);
   assert.match(chip, /relative flex size-9 shrink-0 items-center justify-center/);
   const remove = chip.match(
