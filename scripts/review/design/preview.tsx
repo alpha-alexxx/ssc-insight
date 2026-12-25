@@ -708,7 +708,9 @@ function SidebarMotionReview() {
 
 function InteractionReview() {
   const [items, setItems] = useState(reviewInbox);
-  const [prompt, setPrompt] = useState("Review my last mock and suggest three targets.");
+  const [prompt, setPrompt] = useState(
+    "Review my last three mocks and give me a clear study plan for the next two weeks, with daily practice for weaker subjects.",
+  );
   const [tool, setTool] = useState<string | null>("todo");
   const [todoWindow, setTodoWindow] = useState({ date: "", endDate: "" });
   return (
@@ -791,7 +793,7 @@ function InteractionReview() {
               borderBeam
               attachments={<SyntheticAttachment />}
               allowEmpty
-              onFilesSelected={() => undefined}
+              onFilesSelected={tool === "todo" ? undefined : () => undefined}
               expandable
               contextChip={
                 tool

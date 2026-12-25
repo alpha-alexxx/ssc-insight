@@ -190,6 +190,10 @@ function Fold({
   );
 }
 
+function countDraftWords(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
 export function PromptComposer({
   value,
   defaultValue = "",
@@ -228,6 +232,9 @@ export function PromptComposer({
   const [commandIndex, setCommandIndex] = React.useState(0);
   const [commandsDismissed, setCommandsDismissed] = React.useState(false);
   const text = value ?? own;
+  const wordCount = countDraftWords(text);
+  const expandVisible = expandable && wordCount > 20;
+  const isExpanded = expanded && expandVisible;
   const formRef = React.useRef<HTMLFormElement>(null);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const textareaId = React.useId();
@@ -296,6 +303,7 @@ export function PromptComposer({
   }, [commandMenuOpen]);
 
   const setText = (next: string) => {
+    if (countDraftWords(next) <= 20) setExpanded(false);
     if (value === undefined) setOwn(next);
     onValueChange?.(next);
   };
@@ -356,7 +364,7 @@ export function PromptComposer({
       const scrollTop = el.scrollTop;
       const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
       let maximum = expandable
-        ? expanded
+        ? isExpanded
           ? Math.max(48, Math.min(viewportHeight * 0.4, 360))
           : 128
         : 200;
@@ -379,7 +387,7 @@ export function PromptComposer({
       el.style.maxHeight = `${maximum}px`;
       el.style.height = "auto";
       const naturalHeight = el.scrollHeight;
-      const nextHeight = expanded ? maximum : Math.min(naturalHeight, maximum);
+      const nextHeight = isExpanded ? maximum : Math.min(naturalHeight, maximum);
       el.style.height = `${nextHeight}px`;
       const hasOverflow = naturalHeight > nextHeight + 1;
       el.style.overflowY = hasOverflow ? "auto" : "hidden";
@@ -404,7 +412,7 @@ export function PromptComposer({
     };
   }, [
     text,
-    expanded,
+    isExpanded,
     expandable,
     controls,
     attachments,
@@ -430,6 +438,7 @@ export function PromptComposer({
   const submit = () => {
     if (!canSubmit) return;
     onSubmit(text);
+    setExpanded(false);
     if (value === undefined) setOwn("");
   };
 
@@ -486,7 +495,7 @@ export function PromptComposer({
     <form
       ref={formRef}
       data-placement={placement}
-      data-expanded={expandable && expanded ? "true" : undefined}
+      data-expanded={isExpanded ? "true" : undefined}
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -540,20 +549,7 @@ export function PromptComposer({
       </Fold>
 
       <div className="relative px-related pt-attached">
-        {expandable && (
-          <button
-            type="button"
-            aria-label={expanded ? "Collapse prompt editor" : "Expand prompt editor"}
-            aria-expanded={expanded}
-            aria-controls={textareaId}
-            onClick={toggleExpanded}
-            className={`absolute right-related top-related z-10 ${COMPOSER_ICON_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} text-muted-foreground transition-colors hover:text-foreground ${FOCUS}`}
-          >
-            <Maximize2Icon size={14} aria-hidden="true" className="size-3.5" />
-          </button>
-        )}
-
-        <div className={`min-w-0 ${expandable ? "pr-11 pointer-coarse:pr-14" : ""}`}>
+        <div className="min-w-0">
           <Fold show={Boolean(attachments)} reduced={reduced}>
             <div className="flex flex-wrap items-center gap-related pb-related">{attachments}</div>
           </Fold>
@@ -766,7 +762,7 @@ export function PromptComposer({
           </div>
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-related">
+        <div className="ml-auto flex shrink-0 items-center gap-related pointer-coarse:gap-4">
           {maxLength !== undefined && (
             // Opens in near the limit and rolls as you type; red once you're over.
             <span
@@ -788,6 +784,18 @@ export function PromptComposer({
                 <NumberRoll value={text.length} duration={300} />/{maxLength}
               </span>
             </span>
+          )}
+          {expandVisible && (
+            <button
+              type="button"
+              aria-label={expanded ? "Collapse prompt editor" : "Expand prompt editor"}
+              aria-expanded={expanded}
+              aria-controls={textareaId}
+              onClick={toggleExpanded}
+              className={`${COMPOSER_ICON_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} text-muted-foreground transition-colors hover:text-foreground ${FOCUS}`}
+            >
+              <Maximize2Icon size={14} aria-hidden="true" className="size-3.5" />
+            </button>
           )}
           <button
             type={action === "send" ? "submit" : "button"}

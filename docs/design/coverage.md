@@ -246,14 +246,18 @@ auth configuration.
 
 Expand, Attach and Tools are now 28px secondary circles with 14px glyphs. Send
 and Stop retain their primary treatment. Coarse pointers receive a non-overlapping
-44px hit zone without enlarging the visible circle. The unscheduled Todo Calendar
-matches this pattern; an applied date keeps its labelled 32/44px trigger.
+44px hit zone without enlarging the visible circle. Expand is immediately left of
+Send once the draft exceeds 20 words; shorter or cleared drafts omit it.
+Plan Todo omits the paperclip rather than rendering a disabled copy.
+The unscheduled Todo Calendar matches this pattern; an applied date keeps its
+labelled 32/44px trigger.
 
-Chromium checked 320, 390, 768 and 1440px, touch and mouse, light and dark,
-focusing and opening Tools by keyboard, Escape focus restoration, and runtime
-errors. Selected states passed axe checks. The Preview harness intentionally has
-a no-op submit callback and does not exercise live generation. Measurements and
-captures are in `output/composer-icons/`.
+The latest interaction check covered 320 and 390px touch plus 390 and 1440px mouse,
+in light and dark themes with reduced motion. It confirmed the 20-word visibility boundary, expanded-draft collapse,
+Expand's adjacency to Send,
+reclaimed field width, mode-switched file controls, preserved drafts and keyboard
+focus, plus clean selected-state axe checks at 390px. Measurements and captures
+are in `output/composer-control-order/`.
 
 The approved refinement gives the tracker-backed conversation more reading
 space and reduces the number of badges, filled tiles and repeated notices. The

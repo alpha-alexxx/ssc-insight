@@ -204,9 +204,10 @@ test("the composer dock sits at the screen edge with safe-area padding", () => {
   assert.match(view, /flex h-full min-h-0/, "the dock shares the full-height route frame");
 });
 
-test("the ask composer expands in place and retains one field", () => {
+test("the ask composer expands in place for longer drafts and retains one field", () => {
   assert.match(view, /<PromptComposer[\s\S]{0,120}?expandable/);
   assert.match(composer, /expandable\?: boolean/);
+  assert.match(composer, /const expandVisible = expandable && wordCount > 20/);
   assert.match(composer, /aria-expanded=\{expanded\}/);
   assert.equal((composer.match(/<textarea\b/g) ?? []).length, 1);
   assert.match(composer, /el\.setSelectionRange\(\.\.\.selection\)/);

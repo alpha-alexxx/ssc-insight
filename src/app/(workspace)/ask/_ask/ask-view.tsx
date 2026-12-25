@@ -1111,11 +1111,6 @@ export function AskView({
               commands={composerCommands}
               contextChip={contextChip}
               onFilesSelected={mode === "todos" ? undefined : (files) => void acceptFiles(files)}
-              filesDisabledReason={
-                mode === "todos"
-                  ? "Plan Todo uses text and dates. Attachments are available in Chat and Add Mock."
-                  : undefined
-              }
               onOpenCloud={storageEnabled ? () => setCloudPickerOpen(true) : undefined}
               cloudDisabledReason={
                 storageEnabled ? undefined : "Cloud storage isn't set up on this deployment"

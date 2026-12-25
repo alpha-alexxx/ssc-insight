@@ -63,7 +63,16 @@ test("one composer, one field, one Send, for every mode", () => {
     /label="Composer tools"/,
     "the command button opens the shared tools menu",
   );
-  assert.match(composer, /absolute right-related top-related/, "Expand sits at the top right");
+  assert.doesNotMatch(composer, /absolute right-related top-related/, "Expand leaves the field");
+  assert.ok(
+    composer.indexOf("aria-label={expanded ?") < composer.indexOf('aria-label={action === "stop"'),
+    "Expand sits immediately to the left of Send",
+  );
+  assert.doesNotMatch(
+    composer,
+    /pr-11 pointer-coarse:pr-14/,
+    "the textarea reclaims the old top-right control's padding",
+  );
   assert.match(
     composer,
     /px-related pb-related pt-attached/,
@@ -95,6 +104,24 @@ test("one composer, one field, one Send, for every mode", () => {
   assert.ok(!/onSubmit=\{\(text\) => void send\(text\)\}/.test(view), "the submit seam is shared");
   assert.ok(!/<Dialog/.test(view), "no mode tool opens a dialog");
   assert.ok(!/toolSheet/.test(view), "the dialog's open state is gone");
+});
+
+test("Expand appears only after the twentieth word", () => {
+  assert.match(
+    composer,
+    /function countDraftWords\(text: string\): number \{\s*return text\.trim\(\)\.split\(\/\\s\+\/\)\.filter\(Boolean\)\.length/,
+    "whitespace-separated draft words are counted, not placeholders or attachments",
+  );
+  assert.match(composer, /const wordCount = countDraftWords\(text\)/);
+  assert.match(composer, /const expandVisible = expandable && wordCount > 20/);
+  assert.match(composer, /\{expandVisible && \(\s*<button/);
+  assert.match(composer, /if \(countDraftWords\(next\) <= 20\) setExpanded\(false\)/);
+  assert.match(
+    composer,
+    /const nextHeight = isExpanded \? maximum : Math\.min\(naturalHeight, maximum\)/,
+    "losing eligibility also collapses the field on a controlled-value update",
+  );
+  assert.match(composer, /data-expanded=\{isExpanded \? "true" : undefined\}/);
 });
 
 test("tools are summoned with slash commands and removed with their chips", () => {
@@ -146,17 +173,26 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
   assert.match(view, /import \{ AttachmentChip \} from "@\/components\/ui\/attachment-chip"/);
   assert.match(view, /<AttachmentChip/, "selected files render as Hairline chips");
   assert.match(view, /attachments=\{attachmentsSlot\}/, "and ride the composer slot");
-  // Todos keeps the paperclip visible in an unavailable state with a reason.
+  // Todos renders no file control at all. Other unavailable-file states retain
+  // their useful disabled button and explanation.
+  assert.doesNotMatch(
+    view,
+    /filesDisabledReason=/,
+    "Plan Todo receives no unavailable-file reason",
+  );
   assert.match(
     composer,
     /fileControlVisible = Boolean\(onFilesSelected \|\| filesDisabledReason\)/,
   );
   assert.match(composer, /fileControlUnavailable \? \(/);
-  assert.match(composer, /aria-disabled="true"/, "the Plan Todo paperclip stays discoverable");
+  assert.match(
+    composer,
+    /aria-disabled="true"/,
+    "other unavailable attachment states retain their explanation",
+  );
   assert.match(composer, /<Icon name="paperclip"/, "the attachment trigger uses a paperclip");
   assert.match(composer, /label: "Local Files"/);
   assert.match(composer, /label: "Cloud Storage"/);
-  assert.match(view, /filesDisabledReason=\{/);
   // Mock: the same list is the run's screenshots — one place to attach.
   assert.match(view, /images: readyImages,/, "the mock run reads the composer's images");
   assert.match(panels, /run=\{run\}/, "the panel is handed the run, not a file picker");
