@@ -45,7 +45,8 @@ function SyntheticAttachment() {
   const [attached, setAttached] = useState(true);
   return attached ? (
     <AttachmentChip
-      name="practice-scorecard.png"
+      name="practice-scorecard-weakest-subjects-december-2026.png"
+      data-ask-attachment-sample
       size={248_000}
       type="image/png"
       previewUrl={reviewImages[0]}
@@ -400,6 +401,17 @@ function SidebarLive() {
   const [viewIndex, setViewIndex] = useState(0);
   const [stateIndex, setStateIndex] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationItems, setNotificationItems] = useState<InboxItem[]>([
+    {
+      id: "synthetic-activity-1",
+      title: "Backup import completed",
+      body: "The selected backup was merged into your workspace.",
+      at: new Date("2026-12-17T08:45:00.000Z"),
+      href: "/settings?section=data",
+      read: false,
+    },
+  ]);
   const stateName = liveStates[stateIndex]!;
   const status =
     stateName === "loading" ? "loading" : stateName === "unavailable" ? "unavailable" : "ready";
@@ -509,6 +521,7 @@ function SidebarLive() {
               expanded={expanded}
               summary={summary}
               onAddMock={() => setViewIndex(liveViews.indexOf("ask"))}
+              onOpenNotifications={() => setNotificationsOpen(true)}
               onGoTo={(next) => setViewIndex(liveViews.indexOf(next))}
               onShowHelp={() => undefined}
               onToggleSidebar={() => setExpanded((current) => !current)}
@@ -550,6 +563,25 @@ function SidebarLive() {
             />
           </div>
         </Sheet>
+        <NotificationInbox
+          value={notificationItems}
+          onValueChange={setNotificationItems}
+          open={notificationsOpen}
+          onOpenChange={setNotificationsOpen}
+          allowMarkUnread={false}
+          label="Workspace notifications"
+          beforeList={
+            <section aria-label="Study attention" className="border-b border-border p-3 text-xs">
+              <h3 className="font-medium">Study attention</h3>
+              <a href="/my-tasks" className="mt-2 block text-muted-foreground">
+                Revise quadratic equations · Overdue since 16 Dec 2026
+              </a>
+              <a href="/plans" className="mt-2 block text-muted-foreground">
+                Full mock · 100 questions · Mock scheduled today
+              </a>
+            </section>
+          }
+        />
       </section>
     </QueryClientProvider>
   );

@@ -105,7 +105,7 @@ export interface PromptComposerProps extends Omit<
   expandable?: boolean;
   /** Where the same composer sits in the Ask conversation. */
   placement?: "embedded" | "center" | "docked";
-  /** Draws the themed beam around this composer after the Ask route arms it. */
+  /** Draws the monochrome inner-pulse beam after Ask's rest/reply schedule. */
   borderBeam?: boolean;
 }
 
@@ -835,29 +835,13 @@ export function PromptComposer({
       <BorderBeam
         data-composer-beam-effect=""
         active={borderBeam && !reduced}
-        size="md"
+        size="pulse-inner"
         colorVariant="mono"
         theme={resolvedMode}
         staticColors
-        duration={5}
-        strength={1}
-        glowSize={0.9}
+        strength={0.7}
         borderRadius={16}
         className="w-full rounded-[1rem]"
-        css={`
-          [data-beam="{id}"]::after {
-            padding: 1.5px;
-            opacity: calc(var(--beam-opacity-{id}, 1) * 0.9) !important;
-            background: conic-gradient(
-              from var(--beam-angle-{id}),
-              transparent 0deg,
-              color-mix(in oklab, var(--primary) 45%, transparent) 28deg,
-              var(--primary) 58deg,
-              color-mix(in oklab, var(--primary) 55%, transparent) 88deg,
-              transparent 126deg
-            ) !important;
-          }
-        `}
       >
         {composer}
       </BorderBeam>
@@ -865,7 +849,7 @@ export function PromptComposer({
         <span
           aria-hidden="true"
           data-composer-beam-static=""
-          className="pointer-events-none absolute inset-0 rounded-[1rem] shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--primary)_72%,transparent),0_0_18px_-6px_color-mix(in_oklab,var(--primary)_55%,transparent)]"
+          className="pointer-events-none absolute inset-0 rounded-[1rem] shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--foreground)_45%,transparent)]"
         />
       ) : null}
     </div>

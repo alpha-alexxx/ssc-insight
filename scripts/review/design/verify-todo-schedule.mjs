@@ -125,24 +125,34 @@ try {
     await page.keyboard.press("Escape");
   };
   await grid();
+  await dialog().waitFor({ state: "detached" });
 
+  await trigger().click();
+  await dialog().waitFor({ state: "visible" });
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   assert.equal(
     width,
     1440 - (await page.evaluate(() => innerWidth - document.documentElement.clientWidth)),
   );
-  const reminder = page.getByRole("link", { name: /Reminders Optional/ });
-  await trigger().click();
-  assert.equal(await reminder.getAttribute("href"), "/settings?section=reminders");
-  assert.match(
-    (await reminder.textContent()).replace(/\s+/g, " "),
-    /In-app only; no push or scheduled runs/,
+  assert.equal(
+    await dialog()
+      .getByRole("link", { name: /Reminders/ })
+      .count(),
+    0,
+    "the schedule has no settings-reminder strip",
   );
+  assert.equal(
+    await dialog()
+      .getByText(/In-app only/)
+      .count(),
+    0,
+  );
+  assert.ok(await dialog().getByRole("button", { name: "Next 7 days", exact: true }).isVisible());
+  await dialog().getByRole("button", { name: "Cancel", exact: true }).click();
+  await dialog().waitFor({ state: "detached" });
   const accessibility = await new AxeBuilder({ page })
-    .include('[role="dialog"][aria-label="Schedule task"]')
     .withTags(["wcag2a", "wcag2b", "wcag21aa"])
     .analyze();
-  await dialog().getByRole("button", { name: "Cancel", exact: true }).click();
   assert.deepEqual(errors, []);
   assert.deepEqual(
     requests.filter((url) => /\/api\//.test(url)),
@@ -151,7 +161,7 @@ try {
   );
   observations.push({
     assertions:
-      "Apply, incomplete ranges, Cancel, outside, close, Escape, focus, grid keyboard, reminders, errors and no API requests",
+      "Apply, incomplete ranges, Cancel, outside, close, Escape, focus, grid keyboard, compact dates, no reminder strip, errors and no API requests",
     first,
     violations: accessibility.violations.map(({ id, impact, nodes }) => ({
       id,
@@ -195,6 +205,15 @@ try {
     assert.ok(bounds.x >= 0 && bounds.y >= 0, `${spec.width}px dialog stays in the viewport`);
     assert.ok(bounds.x + bounds.width <= spec.width, `${spec.width}px dialog fits horizontally`);
     assert.ok(bounds.y + bounds.height <= spec.height, `${spec.width}px dialog fits vertically`);
+    await responsiveDialog.getByRole("button", { name: "Next 7 days", exact: true }).click();
+    assert.ok(
+      await responsiveDialog.evaluate((element) =>
+        [...element.querySelectorAll("[class*='truncate']")].some((date) =>
+          /\d{1,2} [A-Z][a-z]{2}/.test(date.textContent),
+        ),
+      ),
+      "the date readouts contain actual compact dates",
+    );
     await responsiveDialog.screenshot({
       path: `${output}/${spec.width}-${spec.theme}-dialog-${spec.dark ? "dark" : "light"}.png`,
     });
@@ -211,7 +230,6 @@ try {
         `schedule actions have 44px coarse targets: ${targets.join(",")}`,
       );
       const accessibility = await new AxeBuilder({ page: responsivePage })
-        .include('[role="dialog"][aria-label="Schedule task"]')
         .withTags(["wcag2a", "wcag2b", "wcag21aa"])
         .analyze();
       observations.push({
@@ -225,7 +243,6 @@ try {
         })),
       });
     }
-    await responsiveDialog.getByRole("button", { name: "Next 7 days", exact: true }).click();
     await responsiveDialog.getByRole("button", { name: "Apply", exact: true }).click();
     await responsiveDialog.waitFor({ state: "detached" });
     const chip = await responsiveReview

@@ -26,6 +26,8 @@ export type AiStatus = {
   authMode: AiAuthMode | null;
   model: string | null;
   usage: AiUsageSummary | null;
+  /** Explicit image-input preference for the personal or deployment config. */
+  visionEnabled: boolean;
   /** False when the server has no AI_CREDENTIAL_SECRET, so keys cannot be saved. */
   storageAvailable?: boolean;
   credential?: AiCredentialSummary | null;

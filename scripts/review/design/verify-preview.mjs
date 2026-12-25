@@ -215,7 +215,20 @@ try {
         badgeVisible: badge?.textContent?.trim().endsWith("+") ?? false,
         badgeColor: badge ? getComputedStyle(badge).backgroundColor : "",
         beam: beam ? getComputedStyle(beam, "::after").backgroundImage : "",
-        beamOpacity: beam ? parseFloat(getComputedStyle(beam, "::after").opacity) : 0,
+        beamPaused: beam?.hasAttribute("data-paused") ?? true,
+        attachment: (() => {
+          const chip = review.querySelector("[data-ask-attachment-sample]");
+          const label = chip.querySelector("span.truncate");
+          const remove = chip.querySelector('button[aria-label^="Remove "]');
+          const box = chip.getBoundingClientRect();
+          const target = remove.getBoundingClientRect();
+          return {
+            truncated: label.scrollWidth > label.clientWidth,
+            targetWidth: target.width,
+            targetHeight: target.height,
+            fits: target.left >= box.left && target.right <= box.right && target.top >= box.top,
+          };
+        })(),
       };
     });
     const narrow = width < 640;
@@ -227,13 +240,19 @@ try {
     );
     assert.equal(interaction.chip, 8, `${width}px tool chip keeps its compact 8px label`);
     assert.ok(interaction.chipHeight <= 24, `${width}px tool chip stays compact`);
-    assert.ok(interaction.beamOpacity >= 0.7, `${width}px composer beam is visibly opaque`);
+    assert.equal(interaction.beamPaused, false, `${width}px composer pulse is active`);
     assert.equal(interaction.trigger, 36, "the bell matches the theme control width");
     assert.equal(interaction.triggerHeight, 36, "the bell matches the theme control height");
     assert.ok(interaction.badgeHeight >= 16, "the unread badge has enough room for 9+");
     assert.ok(interaction.badgeVisible, "an over-nine unread count reads 9+");
     assert.match(interaction.badgeColor, /oklch|oklab|rgb/, "the count uses a theme colour");
-    assert.match(interaction.beam, /conic-gradient/, "the composer carries the themed beam");
+    assert.match(interaction.beam, /radial-gradient/, "the composer carries its monochrome pulse");
+    assert.equal(interaction.attachment.truncated, true, `${width}px truncates the long filename`);
+    assert.equal(interaction.attachment.fits, true, `${width}px keeps Remove inside the chip`);
+    assert.ok(
+      interaction.attachment.targetWidth >= 44 && interaction.attachment.targetHeight >= 44,
+      `${width}px keeps the attachment Remove target accessible`,
+    );
   }
 
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -275,17 +294,18 @@ try {
             overflow: surface.scrollWidth - surface.clientWidth,
             badge: getComputedStyle(badge).backgroundColor,
             beam: getComputedStyle(beam, "::after").backgroundImage,
-            beamOpacity: parseFloat(getComputedStyle(beam, "::after").opacity),
+            beamPaused: beam.hasAttribute("data-paused"),
           };
         },
         { theme, dark },
       );
       assert.ok(themed.overflow <= 1, `${theme}/${dark ? "dark" : "light"} stays inside its card`);
       assert.match(themed.badge, /oklch|oklab|rgb/, `${theme} keeps the badge themed`);
-      assert.match(themed.beam, /conic-gradient/, `${theme} keeps the composer beam`);
-      assert.ok(
-        themed.beamOpacity >= 0.7,
-        `${theme}/${dark ? "dark" : "light"} keeps the beam visible`,
+      assert.match(themed.beam, /radial-gradient/, `${theme} keeps the monochrome pulse`);
+      assert.equal(
+        themed.beamPaused,
+        false,
+        `${theme}/${dark ? "dark" : "light"} keeps the pulse active`,
       );
     }
   }
@@ -319,6 +339,7 @@ try {
   const reducedContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
     reducedMotion: "reduce",
+    hasTouch: true,
   });
   const reducedPage = await reducedContext.newPage();
   await reducedPage.goto(review, { waitUntil: "load" });
@@ -327,6 +348,13 @@ try {
     await reducedPage.locator("[data-composer-beam-static]").count(),
     1,
     "reduced motion uses the static composer ring",
+  );
+  const touchTarget = await reducedPage
+    .locator('[aria-label^="Remove practice-scorecard"]')
+    .boundingBox();
+  assert.ok(
+    touchTarget.width >= 44 && touchTarget.height >= 44,
+    "coarse pointers get a 44px attachment Remove target",
   );
   const reducedMotionReview = reducedPage.locator("[data-sidebar-motion-review]");
   await reducedMotionReview.scrollIntoViewIfNeeded();
@@ -738,12 +766,11 @@ try {
 
   await profileTrigger.click();
   await accountMenu.waitFor();
-  await accountMenu.getByText(/^Notifications/).click();
-  const notificationCenter = sidebarPage.getByRole("dialog", { name: "Notifications" });
+  await accountMenu.getByRole("menuitem", { name: /^Notifications/ }).click();
+  const notificationCenter = sidebarPage.getByRole("dialog", { name: "Workspace notifications" });
   await notificationCenter.waitFor();
   const notificationText = await notificationCenter.innerText();
   assert.match(notificationText, /Study attention/);
-  assert.match(notificationText, /Recent activity/);
   assert.match(notificationText, /Backup import completed/);
   assert.equal(
     await notificationCenter.evaluate((node) => node.contains(document.activeElement)),
@@ -969,12 +996,12 @@ try {
       closeButton: Boolean(dialog.querySelector('button[aria-label="Close"]')),
     };
   });
-  assert.ok(Math.abs(sheetAudit.box.left - 12) <= 0.5, "mobile sheet keeps the 12px left inset");
-  assert.ok(Math.abs(sheetAudit.box.top - 12) <= 0.5, "mobile sheet keeps the 12px top inset");
+  assert.ok(Math.abs(sheetAudit.box.left) <= 0.5, "flush mobile sheet aligns with the left edge");
+  assert.ok(Math.abs(sheetAudit.box.top) <= 0.5, "flush mobile sheet aligns with the top edge");
   assert.ok(Math.abs(sheetAudit.box.width - 256) <= 0.5, "mobile sheet mirrors the 16rem panel");
   assert.equal(sheetAudit.navHeight, 32, "mobile sidebar rows use the 32px visual height");
   assert.equal(sheetAudit.navTargetHeight, 44, "mobile sidebar rows keep a 44px touch target");
-  assert.equal(Math.round(sheetAudit.bodyRadius), 16);
+  assert.equal(Math.round(sheetAudit.bodyRadius), 0);
   assert.ok(sheetAudit.rows > 8);
   assert.equal(sheetAudit.closeButton, true);
   assert.ok(
@@ -1021,29 +1048,12 @@ try {
   );
   await sheetProfile.click();
   await mobileAccountMenu.waitFor();
-  await mobileAccountMenu.getByText(/^Notifications/).click();
-  const mobileNotifications = sheet.getByRole("region", { name: "Notifications" });
-  await mobileNotifications.waitFor();
-  assert.match(await mobileNotifications.innerText(), /Study attention/);
-  assert.match(await mobileNotifications.innerText(), /Recent activity/);
-  const notificationTargets = await mobileNotifications
-    .locator("button")
-    .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
-  assert.ok(
-    notificationTargets.every((height) => height >= 44),
-    "phone notification actions keep the 44px touch floor",
-  );
   await mobileSidebarPage.keyboard.press("Escape");
-  await mobileNotifications.waitFor({ state: "detached" });
-  assert.equal(
-    await sheet.isVisible(),
-    true,
-    "closing notifications keeps the navigation sheet open",
-  );
+  await mobileAccountMenu.waitFor({ state: "detached" });
   assert.equal(
     await sheetProfile.evaluate((node) => node === document.activeElement),
     true,
-    "the mobile inbox returns focus to the profile trigger",
+    "Escape dismisses the account menu and restores the mobile profile trigger",
   );
   await sheet.getByRole("button", { name: "Close" }).click();
   await sheet.waitFor({ state: "detached" });

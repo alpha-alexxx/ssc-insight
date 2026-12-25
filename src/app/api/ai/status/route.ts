@@ -7,7 +7,7 @@ import {
   getAiCredential,
 } from "@/features/ai/credentials";
 import { providerLabel } from "@/features/ai/providers";
-import { USER_KEY_SAFETY_LIMITS } from "@/features/ai/resolve-core";
+import { USER_KEY_SAFETY_LIMITS, visionPreferenceForStatus } from "@/features/ai/resolve-core";
 import { aiLimits } from "@/features/ai/server";
 import { getAiUsageToday } from "@/features/ai/usage";
 import { requireUser } from "@/features/auth/require-user";
@@ -47,6 +47,7 @@ export async function GET(request: Request) {
         authMode: null,
         model: null,
         usage: null,
+        visionEnabled: false,
         storageAvailable,
         credential: null,
       });
@@ -67,6 +68,7 @@ export async function GET(request: Request) {
           authMode: null,
           model: null,
           usage: null,
+          visionEnabled: false,
           storageAvailable,
           credential,
         });
@@ -85,6 +87,7 @@ export async function GET(request: Request) {
         // Token limit is unlimited for personal keys.
         usage: await getAiUsageToday(userId, USER_KEY_SAFETY_LIMITS),
         storageAvailable,
+        visionEnabled: visionPreferenceForStatus(credential, envConfig),
         credential,
       });
     }
@@ -101,6 +104,7 @@ export async function GET(request: Request) {
         authMode: null,
         model: null,
         usage: null,
+        visionEnabled: false,
         storageAvailable,
         credential,
       });
@@ -117,6 +121,7 @@ export async function GET(request: Request) {
       model: envConfig.model,
       usage: await getAiUsageToday(userId, aiLimits(envConfig)),
       storageAvailable,
+      visionEnabled: visionPreferenceForStatus(credential, envConfig),
       credential,
     });
   } catch (error) {

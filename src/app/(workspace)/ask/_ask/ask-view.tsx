@@ -578,7 +578,8 @@ export function AskView({
    * `onFilesSelected` in that mode (no clip, no paste, no drop: the composer
    * only offers them when there is a handler).
    */
-  const visionEnabled = ai.aiStatus?.credential?.visionEnabled === true;
+  // Ask uses the same explicit personal or deployment opt-in as generation.
+  const visionEnabled = ai.aiStatus?.visionEnabled === true;
 
   /**
    * Seat cap for one turn: 4 with a bucket (the server's MAX_CLOUD_IMAGES),
@@ -828,7 +829,9 @@ export function AskView({
   const composerBeam = useComposerBeam({
     frameRef: askFrameRef,
     hasConversation,
-    suppressed: streaming || toolBusy || !enabled || limitHit,
+    replying: streaming || toolBusy,
+    disabled: !enabled || limitHit,
+    quietKey: `${ai.chat.history.activeId ?? "new"}:${text}`,
   });
 
   const startNewChat = () => {

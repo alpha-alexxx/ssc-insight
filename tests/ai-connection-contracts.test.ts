@@ -11,9 +11,42 @@ import {
   quotaLimitsForSource,
   resolveSourcePolicy,
   userReplyCaps,
+  visionPreferenceForStatus,
 } from "../src/features/ai/resolve-core";
 
 const root = join(import.meta.dirname, "..");
+
+test("image input is an explicit status preference, not a model-name inference", () => {
+  assert.equal(
+    readAiConfig({ AI_API_KEY: "test-key", AI_MODEL: "multimodal-test" })?.visionEnabled,
+    false,
+  );
+  assert.equal(
+    readAiConfig({
+      AI_API_KEY: "test-key",
+      AI_MODEL: "multimodal-test",
+      AI_VISION: "true",
+    })?.visionEnabled,
+    true,
+  );
+  assert.equal(visionPreferenceForStatus(null, { visionEnabled: true }), true);
+  assert.equal(visionPreferenceForStatus({ visionEnabled: false }, { visionEnabled: true }), false);
+  assert.equal(visionPreferenceForStatus({ visionEnabled: true }, null), true);
+
+  const form = readFileSync(join(root, "src/features/ai/client/ai-settings-form.tsx"), "utf8");
+  assert.equal(
+    (form.match(/invalidateQueries\(\{ queryKey: aiKeys\.status\(\) \}\)/g) ?? []).length,
+    2,
+    "saving and removing personal credentials both refresh shared Ask availability and image status",
+  );
+  const status = readFileSync(join(root, "src/app/api/ai/status/route.ts"), "utf8");
+  assert.equal(
+    (status.match(/visionPreferenceForStatus\(/g) ?? []).length,
+    2,
+    "both active sources use the safe explicit preference",
+  );
+  assert.doesNotMatch(status, /envConfig\.apiKey/);
+});
 
 test("legacy environment settings default to Chat Completions while explicit protocols select their own defaults", () => {
   const legacy = readAiConfig({ AI_API_KEY: "key", AI_MODEL: "model" });

@@ -237,6 +237,7 @@ export function NotificationInbox({
   const [announce, setAnnounce] = React.useState("");
   const [bar, setBar] = React.useState({ left: 0, width: 0, ready: false });
   const wrapRef = React.useRef<HTMLDivElement>(null);
+  const returnFocusRef = React.useRef<HTMLElement | null>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
   const listRef = React.useRef<HTMLUListElement>(null);
   const ghostRef = React.useRef<HTMLDivElement>(null);
@@ -305,6 +306,8 @@ export function NotificationInbox({
 
   const open = React.useCallback(() => {
     if (phase === "open" || phase === "opening") return;
+    if (document.activeElement instanceof HTMLElement)
+      returnFocusRef.current = document.activeElement;
     onOpenChange?.(true);
     window.clearTimeout(timer.current);
     measureFit();
@@ -314,8 +317,14 @@ export function NotificationInbox({
     (refocus = true) => {
       onOpenChange?.(false);
       window.clearTimeout(timer.current);
-      if (refocus)
-        wrapRef.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+      if (refocus) {
+        const origin = returnFocusRef.current;
+        if (origin?.isConnected) origin.focus({ preventScroll: true });
+        else
+          wrapRef.current
+            ?.querySelector<HTMLButtonElement>("button")
+            ?.focus({ preventScroll: true });
+      }
       if (reduced) return setPhase("closed");
       setPhase("closing");
       timer.current = window.setTimeout(() => setPhase("closed"), DURATION);
@@ -327,6 +336,8 @@ export function NotificationInbox({
     if (controlledOpen === undefined) return;
     const frame = window.requestAnimationFrame(() => {
       if (controlledOpen && (phase === "closed" || phase === "closing")) {
+        if (document.activeElement instanceof HTMLElement)
+          returnFocusRef.current = document.activeElement;
         window.clearTimeout(timer.current);
         measureFit();
         setPhase(reduced ? "open" : "opening");

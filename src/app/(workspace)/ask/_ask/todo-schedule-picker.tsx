@@ -1,8 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { DateRangePicker, type DateRange } from "@/components/ui/date-range-picker";
 import { Icon } from "@/components/ui/icon";
 import { TextMorph } from "@/components/ui/text-morph";
@@ -37,13 +35,15 @@ function DraftDate({
   date: Date | undefined;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2 rounded-[var(--radius-control)] border border-border bg-background px-2.5 py-2">
-      <Icon name={icon} size={16} className="size-4 shrink-0 text-muted-foreground" />
-      <div className="min-w-0">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="truncate text-xs font-medium tabular-nums text-foreground">
-          <TextMorph>{dateLabel(date)}</TextMorph>
-        </p>
+    <div className="flex min-w-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-border bg-background px-2 py-1.5">
+      <Icon name={icon} size={14} className="size-3.5 shrink-0 text-muted-foreground" />
+      <div className="min-w-0 truncate text-xs font-medium tabular-nums text-foreground">
+        <span className="font-normal text-muted-foreground">{label}</span>
+        <span className="sr-only">: </span>
+        <span aria-hidden="true" className="mx-1.5 text-border">
+          /
+        </span>
+        <TextMorph>{dateLabel(date)}</TextMorph>
       </div>
     </div>
   );
@@ -126,35 +126,6 @@ export function TodoSchedulePicker({
           disabled={disabled}
           portal
           className="min-w-0 max-w-full"
-          footer={
-            <div className="border-t border-border px-3 py-2">
-              <Link
-                href="/settings?section=reminders"
-                className={cn(
-                  "group flex min-h-8 items-center gap-2 rounded-[var(--radius-control)] text-xs pointer-coarse:min-h-11",
-                  FOCUS,
-                )}
-              >
-                <Icon name="bell" size={14} className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-foreground">
-                    Reminders
-                    <Badge tone="primary" size="sm">
-                      Optional
-                    </Badge>
-                  </span>
-                  <span className="mt-0.5 block text-xs text-muted-foreground">
-                    In-app only; no push or scheduled runs.
-                  </span>
-                </span>
-                <Icon
-                  name="chevronRight"
-                  size={14}
-                  className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
-                />
-              </Link>
-            </div>
-          }
           renderPanel={({ draft, close }) => (
             <div className="px-3 pt-3">
               <div className="flex items-start gap-3">

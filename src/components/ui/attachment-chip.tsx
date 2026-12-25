@@ -158,7 +158,7 @@ export function AttachmentChip({
 
   return (
     <div
-      className={`group relative inline-flex h-12 max-w-65 items-center gap-2.5 rounded-xl border bg-card pl-1.5 pr-3 animate-[ui-fade-up_260ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none ${
+      className={`group relative inline-flex h-12 w-full min-w-0 max-w-full shrink items-center gap-2 overflow-hidden rounded-xl border bg-card pl-1.5 ${onRemove ? "pr-11" : "pr-3"} animate-[ui-fade-up_260ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none sm:w-auto sm:max-w-65 ${
         failed ? "border-destructive/40" : "border-border"
       } ${className}`}
       {...props}
@@ -209,7 +209,7 @@ export function AttachmentChip({
         </svg>
       </span>
 
-      <span className="min-w-0">
+      <span className="min-w-0 flex-1">
         <span className="block truncate text-[12px] font-medium leading-4 text-foreground">
           {name}
         </span>
@@ -253,9 +253,11 @@ export function AttachmentChip({
           type="button"
           aria-label={`Remove ${name}`}
           onClick={onRemove}
-          className={`cursor-pointer absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground opacity-0 transition-opacity after:absolute after:-inset-3 after:content-[""] hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${FOCUS}`}
+          className={`absolute inset-y-0 right-0 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${FOCUS}`}
         >
-          <Icon name="close" size={12} className="size-3" />
+          <span className="flex size-5 items-center justify-center rounded-full border border-border bg-background">
+            <Icon name="close" size={12} className="size-3" />
+          </span>
         </button>
       )}
     </div>

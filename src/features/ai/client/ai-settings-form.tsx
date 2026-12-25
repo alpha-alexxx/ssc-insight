@@ -14,6 +14,8 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { api } from "@/platform/http/browser-api-client";
+import { useQueryClient } from "@tanstack/react-query";
+import { aiKeys } from "@/features/ai/queries";
 import { toast } from "@/components/ui/toast-stack";
 import { PlainIcon } from "@/components/ui/icon";
 import { PROVIDER_PRESETS, providerPreset, type ProviderId } from "@/features/ai/providers";
@@ -98,6 +100,7 @@ const PROTOCOL_LABELS: Record<AiProtocol, string> = {
  * the save/test/model flows are the real API calls. In Settings the sticky
  * save bar drives save; the chat sheet keeps its own button. */
 export function AiSettingsForm({ onChanged, variant = "settings", showHeading = true }: Props) {
+  const queryClient = useQueryClient();
   const id = useId();
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -304,6 +307,8 @@ export function AiSettingsForm({ onChanged, variant = "settings", showHeading = 
         toast.success("AI settings saved", {
           description: `${data.model} is selected.`,
         });
+        await queryClient.invalidateQueries({ queryKey: aiKeys.status() });
+        if (!mounted.current) return;
         onChanged?.(data);
       } catch (cause) {
         if (mounted.current)
@@ -314,7 +319,7 @@ export function AiSettingsForm({ onChanged, variant = "settings", showHeading = 
         if (mounted.current) setBusy(null);
       }
     },
-    [onChanged, payloadFrom, setValue, storageAvailable],
+    [onChanged, payloadFrom, queryClient, setValue, storageAvailable],
   );
 
   const submitSave = useCallback(
@@ -367,6 +372,8 @@ export function AiSettingsForm({ onChanged, variant = "settings", showHeading = 
       toast.info("Personal AI settings removed", {
         description: "The server configuration, if available, will be used instead.",
       });
+      await queryClient.invalidateQueries({ queryKey: aiKeys.status() });
+      if (!mounted.current) return;
       onChanged?.(null);
     } catch {
       if (mounted.current) setError("Could not remove your settings. Try again.");

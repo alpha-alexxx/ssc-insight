@@ -22,14 +22,27 @@ test("Plan Todo applies draft dates without scheduling generation or writes", ()
     view,
     /<TodoSchedulePicker[\s\S]{0,200}?value=\{todoWindow\}[\s\S]{0,160}?onValueChange=\{setTodoWindow\}[\s\S]{0,160}?disabled=\{toolBusy\}/,
   );
-  assert.match(schedule, /<DateRangePicker[\s\S]{0,2200}?onOpenChange=\{setOpen\}/);
+  assert.match(schedule, /<DateRangePicker[\s\S]{0,3000}?onOpenChange=\{setOpen\}/);
   assert.match(schedule, /panelLabel="Schedule task"/);
-  assert.match(schedule, /href="\/settings\?section=reminders"/);
+  assert.doesNotMatch(
+    schedule,
+    /<a\b|In-app only|evenly-coloured/,
+    "no reminders strip, only the reminder policy comment",
+  );
+  assert.doesNotMatch(schedule, /function ReminderRow/);
+  assert.match(schedule, /px-2 py-1\.5|gap-1\.5 text-left/);
+  assert.match(datePicker, /@min-\[390px\]:grid-cols-\[112px_1fr\]/);
+  assert.match(schedule, /grid grid-cols-2 gap-2/);
+  assert.match(schedule, /<DraftDate[\s\S]{0,200}?\/>/);
+  assert.match(
+    datePicker,
+    /max-h-\[calc\(100dvh-16px\)\]/,
+    "portaled panels fit a short phone viewport",
+  );
   assert.match(
     schedule,
     /Apply keeps these dates with your prompt; it does not generate or save tasks/,
   );
-  assert.match(schedule, /In-app only; no push or scheduled runs/);
   assert.match(
     datePicker,
     /const apply = \(\) => \{[\s\S]*?onValueChange\?\.\(draft\);[\s\S]*?request\(false\);/,
@@ -156,7 +169,7 @@ test("attachment chips restore Hairline geometry without shrinking their touch t
     /const COMPOSER_ICON_BUTTON =[^;\n]*before:size-7 before:rounded-full before:bg-secondary/,
     "icon surfaces stay circular and secondary rather than enlarging their box",
   );
-  assert.match(chip, /h-12 max-w-65 items-center gap-2\.5 rounded-xl/);
+  assert.match(chip, /h-12 w-full min-w-0 max-w-full shrink items-center gap-2 overflow-hidden/);
   assert.match(chip, /relative flex size-9 shrink-0 items-center justify-center/);
   const remove = chip.match(
     /aria-label=\{`Remove \$\{name\}`\}[\s\S]{0,1600}?className=\{`([^`]*)`\}/,
@@ -164,14 +177,18 @@ test("attachment chips restore Hairline geometry without shrinking their touch t
   assert.ok(remove, "the remove control is present");
   assert.match(
     remove[1],
-    /-right-1\.5 -top-1\.5 flex size-5/,
-    "Hairline's original 20px corner button",
+    /absolute inset-y-0 right-0 flex size-11/,
+    "the 44px corner target stays inside the responsive chip",
   );
-  assert.match(remove[1], /after:absolute after:-inset-3/, "its independent hit area is 44px");
-  assert.doesNotMatch(
+  assert.match(
     remove[1],
-    /size-7|size-11/,
-    "the hit area does not enlarge the visible glyph surface",
+    /focus-visible:opacity-100/,
+    "keyboard focus reveals the compact control",
+  );
+  assert.match(
+    chip,
+    /flex size-5 items-center justify-center rounded-full/,
+    "the hit area does not enlarge the 20px visual control",
   );
   assert.match(
     remove[1],
@@ -180,7 +197,7 @@ test("attachment chips restore Hairline geometry without shrinking their touch t
   );
 });
 
-test("the Ask composer uses the Hairline badge and a visible, themed beam", () => {
+test("the Ask composer uses the Hairline badge and a monochrome pulse", () => {
   assert.match(composer, /import \{ Badge \} from "@\/components\/ui\/badge"/);
   assert.match(composer, /data-composer-command-chip=\{contextChip\.id\}[\s\S]{0,500}?trailing=\{/);
   assert.ok(
@@ -201,24 +218,22 @@ test("the Ask composer uses the Hairline badge and a visible, themed beam", () =
   assert.match(composer, /import \{ BorderBeam \} from "border-beam"/);
   assert.match(composer, /data-composer-beam-effect/);
   assert.match(composer, /active=\{borderBeam && !reduced\}/);
-  assert.match(composer, /strength=\{1\}/, "beam is not dimmed below full strength");
-  assert.match(
+  assert.match(composer, /strength=\{0\.7\}/);
+  assert.match(composer, /size="pulse-inner"/);
+  assert.match(composer, /colorVariant="mono"/);
+  assert.doesNotMatch(
     composer,
-    /opacity: calc\(var\(--beam-opacity-\{id\}, 1\) \* 0\.9\) !important/,
-    "beam overrides the package's faint light-mode stroke opacity",
+    /css=\{`/,
+    "pulse-inner retains the package's monochrome effect instead of a themed conic beam",
   );
-  assert.match(composer, /color-mix\(in oklab, var\(--primary\)/);
   assert.match(composer, /data-composer-beam-static/);
-  assert.match(beamHook, /COMPOSER_BEAM_IDLE_MS = 1_500/);
+  assert.match(beamHook, /COMPOSER_BEAM_IDLE_MS = 20_000/);
   assert.doesNotMatch(
     beamHook,
     /"input",/,
     "capture-phase input must not race the controlled field",
   );
-  assert.match(
-    beamHook,
-    /current\.active === active && current\.hasConversation === hasConversation/,
-  );
+  assert.match(beamHook, /current\.active === active && current\.quietKey === ownedKey/);
 });
 
 test("the Ask header stays fixed and both states scroll without a visible scrollbar", () => {
@@ -236,5 +251,6 @@ test("the Ask header stays fixed and both states scroll without a visible scroll
     "empty dock shares the bar",
   );
   assert.match(view, /const composerBeam = useComposerBeam/);
-  assert.match(view, /suppressed: streaming \|\| toolBusy \|\| !enabled \|\| limitHit/);
+  assert.match(view, /disabled: !enabled \|\| limitHit/);
+  assert.match(view, /replying: streaming \|\| toolBusy/);
 });

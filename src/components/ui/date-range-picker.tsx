@@ -355,7 +355,7 @@ export function DateRangePicker({
         hi = Math.min(hi, r.right);
       }
     }
-    const max = Math.max(240, hi - lo - edge * 2);
+    const max = Math.max(0, hi - lo - edge * 2);
     panel.style.maxWidth = `${max}px`;
     const p = panel.getBoundingClientRect();
     if (portal) {
@@ -386,8 +386,8 @@ export function DateRangePicker({
     });
   }, [portal]);
   React.useLayoutEffect(() => {
-    if (phase === "opening" || (phase === "open" && frame.left === 0 && frame.right === 0)) place();
-  }, [phase, place, frame.left, frame.right]);
+    if (isOpen && (phase === "opening" || (frame.left === 0 && frame.right === 0))) place();
+  }, [isOpen, phase, place, frame.left, frame.right]);
   React.useEffect(() => {
     if (!mounted) return;
     window.addEventListener("resize", place);
@@ -624,6 +624,8 @@ export function DateRangePicker({
             id={`${id}-panel`}
             role="dialog"
             aria-label={panelLabel}
+            aria-hidden={!isOpen}
+            inert={!isOpen}
             onKeyDown={(event) => {
               if (event.key !== "Escape" || !isOpen) return;
               event.stopPropagation();
@@ -631,7 +633,7 @@ export function DateRangePicker({
             }}
             className={`@container z-50 rounded-[20px] border border-border bg-popover text-popover-foreground ${
               portal
-                ? "fixed left-0 top-0"
+                ? "fixed left-0 top-0 max-h-[calc(100dvh-16px)] overflow-y-auto overscroll-contain"
                 : `absolute top-full mt-2 ${align === "end" ? "right-0" : "left-0"}`
             } ${
               presets.length ? "w-[min(400px,calc(100vw-24px))]" : "w-[min(292px,calc(100vw-24px))]"
@@ -639,6 +641,7 @@ export function DateRangePicker({
             style={
               portal
                 ? {
+                    pointerEvents: isOpen ? undefined : "none",
                     top: position.top,
                     left: position.left,
                     clipPath:
@@ -651,6 +654,7 @@ export function DateRangePicker({
                       : `clip-path ${phase === "closing" ? 240 : 440}ms ${EASE}, opacity 200ms ${EASE}`,
                   }
                 : {
+                    pointerEvents: isOpen ? undefined : "none",
                     translate: `${frame.shift}px 0`,
                     maxWidth: frame.max || undefined,
                     clipPath: phase === "open" ? "inset(0 0 0 0 round 20px)" : closedClip,
@@ -875,7 +879,9 @@ export function DateRangePicker({
             {footer}
 
             {/* The range as it stands, morphing while you pick, and the way out. */}
-            <div className="flex items-center justify-between gap-3 border-t border-border py-2 pl-3.5 pr-2">
+            <div
+              className={`flex items-center justify-between gap-3 border-t border-border bg-popover py-2 pl-3.5 pr-2 ${portal ? "sticky bottom-0" : ""}`}
+            >
               <div className="min-w-0 leading-tight">
                 <p className="truncate text-[12.5px] font-medium tabular-nums text-foreground">
                   <TextMorph>{band ? label(band) : placeholder}</TextMorph>

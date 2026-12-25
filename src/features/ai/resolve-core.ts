@@ -48,6 +48,15 @@ export function resolveSourcePolicy(
   return hasEnvironmentConfig ? "env" : null;
 }
 
+export function visionPreferenceForStatus(
+  personal: Pick<AiConfig, "visionEnabled"> | null,
+  deployment: Pick<AiConfig, "visionEnabled"> | null,
+): boolean {
+  // An explicit personal preference wins, including false. A deployment
+  // without a saved credential still needs its own opt-in in the status UI.
+  return personal?.visionEnabled ?? deployment?.visionEnabled ?? false;
+}
+
 export function quotaLimitsForSource(config: AiConfig, source: AiConfigSource): AiQuotaLimits {
   return source === "user"
     ? USER_KEY_SAFETY_LIMITS
