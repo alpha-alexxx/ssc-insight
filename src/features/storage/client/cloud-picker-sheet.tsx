@@ -7,6 +7,8 @@ import { useCloudFiles } from "@/features/storage/client/use-cloud-files";
 import { useUploadSurface } from "@/features/storage/client/cloud-upload-provider";
 import type { CloudFileView } from "@/features/storage/file-view";
 import { FileStage } from "@/features/storage/client/file-stage";
+import { attachmentKind, MAX_CHAT_DOCUMENT_BYTES } from "@/features/ai/attachments";
+import { CHAT_ATTACHMENT_ACCEPT } from "@/features/storage/chat-attachment-policy";
 import {
   CloudFileManager,
   type CloudSourceFilter,
@@ -19,7 +21,7 @@ import {
  * seconds, not a destination — and it can upload too, so "I have this file here"
  * and "I have it already" are the same two clicks.
  *
- * Selection is capped by `maxSelect` (the turn's image budget) and the cap is
+ * Selection is capped by `seats` (the turn's image/document budget) and the cap is
  * stated before it is hit: the footer counts seats and the manager greys out a
  * card that has no seat left.
  */
@@ -69,6 +71,11 @@ export function CloudPickerSheet({ open, onOpenChange, seats, onAdd }: CloudPick
   }
 
   const chosen = cloud.files.filter((file) => selected.includes(file.id));
+  const visibleFiles = cloud.files.filter(
+    (file) =>
+      attachmentKind({ name: file.name, type: file.contentType }) &&
+      file.byteSize <= MAX_CHAT_DOCUMENT_BYTES,
+  );
 
   return (
     <Sheet
@@ -78,7 +85,7 @@ export function CloudPickerSheet({ open, onOpenChange, seats, onAdd }: CloudPick
       className="tonal-sidebar bg-sidebar! text-sidebar-foreground"
       width={560}
       title="Cloud storage"
-      description={`Pick what this message needs, or upload something new. ${seats} ${seats === 1 ? "image fits" : "images fit"} in this message.`}
+      description={`Pick what this message needs, or upload something new. ${seats} ${seats === 1 ? "file fits" : "files fit"} in this message.`}
       footer={
         <div className="flex items-center justify-end gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
@@ -119,7 +126,7 @@ export function CloudPickerSheet({ open, onOpenChange, seats, onAdd }: CloudPick
         ) : (
           <CloudFileManager
             className="min-h-0 flex-1"
-            files={cloud.files}
+            files={visibleFiles}
             usage={cloud.usage}
             loading={cloud.isLoading}
             query={query}
@@ -132,7 +139,7 @@ export function CloudPickerSheet({ open, onOpenChange, seats, onAdd }: CloudPick
             onSelectedChange={setSelected}
             maxSelection={seats}
             uploading={cloud.uploading}
-            uploadAccept="image/png,image/jpeg,image/webp"
+            uploadAccept={CHAT_ATTACHMENT_ACCEPT}
             uploadMaxFiles={Math.max(0, seats - selected.length)}
             onUpload={(files) => {
               const started = generation.current;
@@ -172,7 +179,7 @@ export function CloudPickerSheet({ open, onOpenChange, seats, onAdd }: CloudPick
               // seating it — while the checkbox selects.
               setStageFile(file);
             }}
-            emptyHint="Upload a screenshot here, or attach one straight from this device."
+            emptyHint="Upload a readable image or document here, or attach one from this device."
           />
         )}
       </div>

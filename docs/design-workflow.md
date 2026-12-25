@@ -55,6 +55,10 @@ The user approved the interactive Gravity R2 browser preview for the public home
 - Reuse Hairline and shadcn controls. The app's icon facade and semantic tokens remain authoritative.
 - Verify the integrated controls in the browser with keyboard input, phone layouts, light/dark, and reduced motion.
 
+## Ask attachment refinements — 25 December 2026
+
+The requested Ask attachment work may use the existing synthetic design preview for browser review; it does not change an unrelated screen's approval. Use populated conversations, readable filenames and document/image chips, and check the horizontal chip row, 44px activation targets, keyboard scrolling and populated Ask-history scrolling at phone and desktop widths. Keep tests synthetic and distinguish a preview run from a production-stack check. `npm run verify:design` retains those row, search, keyboard, wheel and touch checks; its evidence does not approve this screen or prove live storage, provider, or account behavior.
+
 ## Product-wide UI quality pass — 17 December 2026
 
 The user approved the product-wide UI quality plan and directed direct

@@ -9,6 +9,7 @@ import "server-only";
  */
 export * from "./server/bucket-client";
 export * from "./server/cloud-image-vision";
+export * from "./server/chat-document-reader";
 export * from "./server/file-listing";
 export * from "./server/file-upload";
 export * from "./server/file-view-mapper";

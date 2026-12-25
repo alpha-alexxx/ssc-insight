@@ -156,7 +156,7 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
   );
   assert.match(
     view,
-    /accept="image\/png,image\/jpeg,image\/webp"/,
+    /accept=\{CHAT_ATTACHMENT_ACCEPT\}/,
     "the accepted formats are the ones the server carries",
   );
   assert.match(
@@ -166,8 +166,8 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
   );
   assert.match(
     view,
-    /allowEmpty=\{[\s\S]{0,100}?mode !== "todos"[\s\S]{0,150}?readyImages\.length \+ readyImageIds\.length > 0/s,
-    "inline and cloud images can send outside Todos",
+    /allowEmpty=\{[\s\S]{0,100}?mode !== "todos"[\s\S]{0,150}?readyImages\.length \+ readyImageIds\.length \+ readyCloudDocumentIds\.length > 0/s,
+    "images or inline-readable cloud documents can send outside Todos",
   );
   // The chips are the Hairline attachment chip, not a bespoke row.
   assert.match(view, /import \{ AttachmentChip \} from "@\/components\/ui\/attachment-chip"/);

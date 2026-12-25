@@ -166,6 +166,10 @@ export type InsertFileInput = {
   source: CloudFileSource;
   deleteAfter: Date | null;
   extractionState: CloudFileExtraction;
+  /** A newly uploaded object replacing the same bytes under a newer staging key.
+   * Commit that key together with staging's independent retention/readiness. */
+  stagedObjectKey?: string | null;
+  stagedExtractionState?: CloudFileExtraction;
   /** The folder the user was standing in when they uploaded (null = root). */
   folderId?: string | null;
   limits: StorageLimits;
@@ -185,18 +189,29 @@ export async function insertFile(input: InsertFileInput): Promise<InsertFileResu
     // also means the object never has to be written twice. Uploading inside a
     // folder is an explicit "I want it here", so the row is moved to it — the
     // alternative would hand back a file the user cannot see where they are.
+    const relocate = input.stagedObjectKey != null && input.stagedObjectKey !== existing.objectKey;
     const record =
-      existing.deletedAt || input.folderId !== undefined
+      existing.deletedAt || input.folderId !== undefined || relocate
         ? await db.cloudFile.update({
             where: { id: existing.id },
             data: {
               deletedAt: null,
-              deleteAfter: input.deleteAfter,
+              deleteAfter: relocate ? input.deleteAfter : existing.deleteAfter,
               ...(input.folderId !== undefined ? { folderId: input.folderId } : {}),
+              ...(relocate
+                ? {
+                    objectKey: input.stagedObjectKey ?? undefined,
+                    extractionState: input.stagedExtractionState ?? existing.extractionState,
+                  }
+                : {}),
             },
             select: FILE_SELECT,
           })
         : existing;
+    // The retry object is durable only after the row points to it. Leaving the
+    // old object in place is deliberate: a failed replacement must never strand
+    // an already kept library file before that database commit is known.
+    if (relocate) await deleteObject(existing.objectKey);
     return { record, usage: await usageFor(input.userId), deduped: true };
   }
 
@@ -456,6 +471,20 @@ export async function renameFile(userId: string, id: string, name: string): Prom
     data: { name },
   });
   return result.count > 0;
+}
+
+export async function updateChatExtraction(
+  userId: string,
+  id: string,
+  deleteAfter: Date | null = null,
+): Promise<void> {
+  await database().cloudFile.updateMany({
+    where: { id, userId, deletedAt: null, source: "chat" },
+    data: {
+      extractionState: "pending",
+      ...(deleteAfter ? { deleteAfter } : {}),
+    },
+  });
 }
 
 export async function setExtractionState(

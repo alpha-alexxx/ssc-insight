@@ -1054,7 +1054,11 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
           )}
         </div>
 
-        <ScrollArea key={menuKey} className="min-h-0 flex-1">
+        <ScrollArea
+          key={menuKey}
+          className="min-h-0 flex-1"
+          viewportClassName="overscroll-y-contain"
+        >
           <motion.div
             key={menuKey}
             data-sidebar-menu={menuKey}
@@ -1064,12 +1068,12 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
             }
             animate={{ x: 0, opacity: 1 }}
             transition={{ duration: reduced ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="min-h-full will-change-transform"
+            className="flex h-full min-h-0 flex-col will-change-transform"
           >
             {contextualPanel && expanded ? (
               <section
                 aria-label={contextualPanel.view === "ask" ? "Chat history" : "Settings navigation"}
-                className="flex min-h-full flex-col px-2 py-3"
+                className="flex min-h-0 flex-1 flex-col px-2 py-3"
               >
                 {contextualPanel.view === "ask" && (
                   <h2 className="mb-2 px-1 text-ask font-medium text-muted-foreground">

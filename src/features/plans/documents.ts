@@ -10,6 +10,7 @@ import {
   documentKind,
   htmlToRows,
   normaliseDocumentText,
+  PLAN_EXTRACTION_MAX_CHARS,
   type PlanDocumentKind,
 } from "@/features/plans/documents-core";
 
@@ -135,6 +136,14 @@ async function sheetText(bytes: Uint8Array): Promise<string> {
     .join("\n\n");
 }
 
+export async function extractFileText(kind: PlanDocumentKind, bytes: Uint8Array): Promise<string> {
+  if (kind === "pdf") return pdfText(bytes);
+  if (kind === "docx") return wordText(bytes);
+  if (kind === "xlsx") return sheetText(bytes);
+  return decodeTextDocument(bytes);
+}
+
+/** Chat shares these readers through its own byte and text bounds. */
 export async function extractDocumentText(input: {
   name: string;
   mime: string;

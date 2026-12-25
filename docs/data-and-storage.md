@@ -265,12 +265,16 @@ Dedupe uses owner plus SHA-256. Files and bytes remain outside backups and ordin
 
 Preserve three upload sources:
 
-- `chat`: images accepted by vision;
+- `chat`: verified PNG/JPEG/WebP image bytes, images normalized to JPEG, and the supported AI-text document set (PDF, DOCX, XLSX, JSON, CSV, RTF, PPTM, HTML, MHT);
 - `schedule`: documents accepted by the schedule parsers;
 - `library`: all supported image, PDF, document, sheet, text, video, audio, and archive kinds.
 
-`sniffMime` reads magic bytes. Extension distinguishes a ZIP archive from DOCX/XLSX ZIP containers.
-Do not collapse library into chat or accept a filename as proof of its content.
+`sniffMime` reads bounded magic bytes, including PNG/JPEG/WebP/GIF/BMP and an actual SVG root. Extension still distinguishes ZIP archives from the explicitly permitted DOCX/XLSX/PPTM containers.
+Do not collapse library into chat or accept a filename as proof of its content. Audio, video, and arbitrary ZIP/archive selection remain refused by the AI picker. Ask permits at most two 50 MiB documents per turn, uploaded before server extraction. Each document yields at most 20,000 extracted characters through the shared server parser. Office ZIPs require their document-specific parts and valid CRC checks; bounded text/XML checks constrain text attachments and archive contents. The current completion/read contract buffers the original bytes in memory rather than streaming a 50 MiB document; the pre-read object-size guard still prevents larger downloads. The 2 MiB image limit is distinct from the 50 MiB document limit.
+
+Common browser/document MIME aliases normalize to canonical stored MIME values where names and signatures agree. Each Ask document follows `pending` → `extracted` or `failed` when its owner-scoped read settles. A pending duplicate's new staging object swaps into the row only when its database commit succeeds; a pre-commit failure removes only staging. Pending reads retain their existing temporary-file deadline plus the one-hour grace, without promoting a legacy permanent file to temporary or deleting its live object before replacement commits.
+
+Ask images use real PNG/JPEG/WebP signatures at completion and provider reading. GIF/BMP/SVG browser preparation produces a static JPEG; the original GIF/BMP/SVG bytes never become an original provider MIME. New chat-source uploads expire through the existing daily sweep after 24 hours; dedupe never promotes an older permanent file into that lifecycle.
 
 Folders are virtual database rows, not object-key prefixes.
 A move changes pointers without copying or re-signing objects.

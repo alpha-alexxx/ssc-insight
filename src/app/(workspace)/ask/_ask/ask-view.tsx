@@ -33,8 +33,24 @@ import { useAiWorkspace } from "@/features/ai/client/use-ai-workspace";
 import { useComposerBeam } from "@/features/ai/client/use-composer-beam";
 import { WorkspaceAskSidebarContext } from "@/features/workspace/client/workspace-presentation";
 import { usePlanData } from "@/features/study-plan/client/use-plan-data";
-import { prepareImages, MAX_ATTACHED_IMAGES } from "@/features/ai/client/image";
+import { prepareAttachment, MAX_ATTACHED_IMAGES } from "@/features/ai/client/image";
+import { api } from "@/platform/http/browser-api-client";
+import {
+  attachmentKind,
+  partitionChatAttachments,
+  documentAcceptanceError,
+  documentContext,
+} from "@/features/ai/attachments";
+import {
+  CHAT_ATTACHMENT_ACCEPT,
+  MAX_CHAT_DOCUMENT_BYTES,
+  MAX_CHAT_IMAGE_BYTES,
+  MAX_CHAT_IMAGE_TOTAL_BYTES,
+  isReadableChatDocument,
+  uploadMimeType,
+} from "@/features/storage/chat-attachment-policy";
 import { CloudPickerSheet } from "@/features/storage/client/cloud-picker-sheet";
+const CANONICAL_CLOUD_IMAGE_MIME_TYPES = ["image/png", "image/jpeg", "image/webp"];
 import { useCloudUploads, useUploadSurface } from "@/features/storage/client/cloud-upload-provider";
 import { MAX_TODO_PROMPT_CHARS } from "@/features/ai/client-types";
 import { MAX_EXTRACT_CHARS } from "@/features/ai/extraction";
@@ -119,7 +135,6 @@ type ComposerMode = (typeof MODES)[number]["id"];
 
 const ASK_COMPOSER_PLACEHOLDER = "Ask the agent, / for commands, @ for files";
 
-/** One attachment the composer prepared, rendered as a Hairline chip. */
 type ChatAttachment = {
   id: string;
   name: string;
@@ -128,6 +143,9 @@ type ChatAttachment = {
   /** A downscaled data URL, shown as the chip's thumbnail and sent with the turn. */
   previewUrl?: string;
   dataUrl?: string;
+  file?: File;
+  text?: string;
+  /** Owned and persisted cloud input only; extracted text never comes from the browser. */
   /**
    * The cloud row this attachment became, once the upload landed. A chip with
    * a cloud id rides the turn as an id — the server reads the bytes back — and
@@ -177,12 +195,18 @@ export function AskView({
   const ai = useAiWorkspace();
   const { setPanel: setAskSidebarPanel } = React.useContext(WorkspaceAskSidebarContext);
   const { upload: runUpload } = useCloudUploads();
+  const cloudAvailable = storageEnabled;
   useUploadSurface();
+  const [attachmentNotice, setAttachmentNotice] = React.useState("");
   const attachmentGeneration = React.useRef(0);
+  const attachmentAbort = React.useRef(new AbortController());
   React.useLayoutEffect(() => {
     attachmentGeneration.current += 1;
+    attachmentAbort.current.abort();
+    attachmentAbort.current = new AbortController();
     return () => {
       attachmentGeneration.current += 1;
+      attachmentAbort.current.abort();
     };
   }, [ai.chat.history.activeId]);
   usePlanData();
@@ -228,6 +252,12 @@ export function AskView({
   }
   /** The composer's Cloud Storage picker. */
   const [cloudPickerOpen, setCloudPickerOpen] = React.useState(false);
+  React.useEffect(() => {
+    if (mode !== "todos") return;
+    attachmentGeneration.current += 1;
+    setAttachments([]);
+    setCloudPickerOpen(false);
+  }, [mode]);
   /** Todos apply for real, so the transcript gets a receipt, not an approval. */
   const [appliedPlan, setAppliedPlan] = React.useState<AppliedPlan | null>(null);
   /** The host's half of Stop: aborting here aborts the tool's fetch. */
@@ -343,17 +373,18 @@ export function AskView({
 
   const activeChatTitle = chats.find((chat) => chat.id === ai.chat.history.activeId)?.title;
 
-  /** Ready-to-send screenshots, the same list Chat and Mock both read. */
-  const readyImages = attachments.flatMap((item) =>
-    item.dataUrl && !item.error && !item.cloudId ? [item.dataUrl] : [],
-  );
-  /** Cloud rows riding the turn as ids — the server reads the bytes back. */
-  const readyImageIds = attachments.flatMap((item) =>
-    item.cloudId && !item.error && item.status !== "uploading" ? [item.cloudId] : [],
-  );
-  /** Transcript-only previews: inline for local files, signed for cloud ones. */
-  const readyDisplayImages = attachments.flatMap((item) =>
-    item.previewUrl && !item.error ? [item.previewUrl] : [],
+  /** One exclusive partition for the wire, previews and attachment counts. */
+  const preparedForSend = partitionChatAttachments(attachments);
+  const readyImages = preparedForSend.inlineImages;
+  const readyImageIds = preparedForSend.imageIds;
+  const readyCloudDocumentIds = preparedForSend.documentIds;
+  const readyDisplayImages = preparedForSend.displayImages;
+  const imageBytes = attachments.reduce(
+    (sum, item) =>
+      !isReadableChatDocument(item.name) && !item.error && item.status !== "error"
+        ? sum + item.size
+        : sum,
+    0,
   );
   /**
    * Hidden defaults for Add Mock. Explicit setup fields live in the draft
@@ -381,7 +412,22 @@ export function AskView({
    * whose progress and review render in the transcript below the messages.
    */
   const send = React.useCallback(
-    (value: string) => {
+    async (value: string) => {
+      if (preparedForSend.pending) {
+        setAttachmentNotice(
+          "Wait for each file to reach Cloud Storage, or remove it before sending.",
+        );
+        return;
+      }
+      if (preparedForSend.failed) {
+        setAttachmentNotice("Remove the file with an error before sending this message.");
+        return;
+      }
+      if (readyCloudDocumentIds.length > 2) {
+        setAttachmentNotice("Attach up to two documents in one message.");
+        return;
+      }
+      setAttachmentNotice("");
       if (mode === "todos") {
         const controller = new AbortController();
         toolAbort.current = controller;
@@ -397,10 +443,44 @@ export function AskView({
       }
       if (mode === "mock") {
         const controller = new AbortController();
+        let cloudDocuments: { name: string; text: string }[];
+        try {
+          setAttachments((current) =>
+            current.map((item) =>
+              item.cloudId && readyCloudDocumentIds.includes(item.cloudId)
+                ? { ...item, status: "processing" as const }
+                : item,
+            ),
+          );
+          cloudDocuments = await Promise.all(
+            readyCloudDocumentIds.map((fileId) =>
+              api<{ name: string; text: string }>("/api/ai/document-text", {
+                method: "POST",
+                body: JSON.stringify({ fileId }),
+              }),
+            ),
+          );
+        } catch (error) {
+          setAttachments((current) =>
+            current.map((item) =>
+              item.cloudId && readyCloudDocumentIds.includes(item.cloudId)
+                ? {
+                    ...item,
+                    status: "error",
+                    error:
+                      error instanceof Error
+                        ? error.message
+                        : "That cloud document could not be read.",
+                  }
+                : item,
+            ),
+          );
+          return;
+        }
         toolAbort.current = controller;
         setMockRun({
           id: crypto.randomUUID(),
-          text: value,
+          text: `${value}${cloudDocuments.map((item) => documentContext([item])).join("")}`,
           images: readyImages,
           imageIds: readyImageIds.length ? readyImageIds : undefined,
           setup: mockDefaults(),
@@ -425,6 +505,7 @@ export function AskView({
         false,
         readyImageIds.length ? readyImageIds : undefined,
         readyDisplayImages.length ? readyDisplayImages : undefined,
+        readyCloudDocumentIds,
       );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -434,6 +515,7 @@ export function AskView({
       readyImages,
       readyImageIds,
       readyDisplayImages,
+      readyCloudDocumentIds,
       mode,
       todoWindow,
       mockDefaults,
@@ -451,7 +533,7 @@ export function AskView({
         onNew={ai.chat.history.newChat}
         onRename={ai.chat.history.rename}
         onDelete={ai.chat.history.remove}
-        className="min-h-0 flex-1"
+        className="h-full min-h-0 flex-1 overflow-x-hidden"
       />
     ),
     [
@@ -538,6 +620,7 @@ export function AskView({
    * silently, so a switch asks first — in place, with the ApprovalCard.
    */
   const changeMode = (next: ComposerMode) => {
+    attachmentAbort.current.abort();
     // A run belongs to the mode that started it; leaving cancels it and drops
     // whatever it had not handed over (the ApprovalCard already asked).
     toolAbort.current?.abort();
@@ -586,37 +669,67 @@ export function AskView({
    * 2 on the inline-only path (the wire's data-URL ceiling). The picker sheet
    * uses the same number for its seat count.
    */
-  const seatCap = storageEnabled ? 4 : MAX_ATTACHED_IMAGES;
+  const seatCap = 4;
 
-  const acceptFiles = React.useCallback(
+  const seatReject = React.useCallback((message: string, file?: File) => {
+    setAttachments((current) => [
+      ...current,
+      {
+        id: crypto.randomUUID(),
+        name: file?.name || "Attachment",
+        type: file?.type || "",
+        size: file?.size || 0,
+        status: "error" as const,
+        error: message,
+      },
+    ]);
+  }, []);
+
+  const acceptImageFiles = React.useCallback(
     async (files: File[]) => {
       if (mode === "todos" || files.length === 0) return;
-      const existing = attachments.length;
-      const room = Math.max(0, seatCap - existing);
       const first = files[0];
-      const rejected = (message: string) => {
-        setAttachments((current) => [
-          ...current,
-          {
-            id: crypto.randomUUID(),
-            name: first?.name || "File",
-            type: first?.type || "",
-            size: first?.size || 0,
-            status: "error" as const,
-            error: message,
-          },
-        ]);
-      };
+      const rejected = (message: string) => seatReject(message, first);
       if (!visionEnabled) {
         rejected("Image input is off. Turn it on in Settings → AI provider.");
         return;
       }
-      if (room <= 0) return;
+      const existingImages = attachments.filter((item) => !isReadableChatDocument(item.name));
+      const room = Math.max(0, (storageEnabled ? 4 : MAX_ATTACHED_IMAGES) - existingImages.length);
+      if (room <= 0 || files.length > room) {
+        rejected(
+          storageEnabled
+            ? "Attach up to four images in one message. Remove one first."
+            : "Attach up to two images in one message. Remove one first.",
+        );
+        return;
+      }
       const started = attachmentGeneration.current;
-      const prepared = await prepareImages(files.slice(0, room), existing);
+      let prepared: Awaited<ReturnType<typeof prepareAttachment>>[];
+      try {
+        prepared = await Promise.all(
+          files.map((file) =>
+            prepareAttachment(
+              new File([file], file.name, { type: uploadMimeType(file.name, file.type) }),
+            ),
+          ),
+        );
+      } catch (error) {
+        if (started !== attachmentGeneration.current) return;
+        rejected(error instanceof Error ? error.message : "That image could not be read.");
+        return;
+      }
+      const totalBytes = [...existingImages, ...prepared].reduce((sum, item) => sum + item.size, 0);
+      if (
+        prepared.some((image) => image.size > MAX_CHAT_IMAGE_BYTES) ||
+        totalBytes > MAX_CHAT_IMAGE_TOTAL_BYTES
+      ) {
+        rejected("Images must be 2 MB each and 6 MB altogether after preparation.");
+        return;
+      }
       if (started !== attachmentGeneration.current) return;
       if (!prepared.length) {
-        rejected("Only PNG, JPEG or WebP screenshots can be sent.");
+        rejected("Choose a readable image.");
         return;
       }
 
@@ -625,14 +738,13 @@ export function AskView({
         // turn itself.
         setAttachments((current) => [
           ...current,
-          ...prepared.map((dataUrl, index) => ({
+          ...prepared.map((image) => ({
             id: crypto.randomUUID(),
-            name: `Screenshot ${existing + index + 1}`,
-            type: "image/jpeg",
-            // The data URL is base64 of the JPEG, so this is the decoded size.
-            size: Math.round((dataUrl.length * 3) / 4),
-            previewUrl: dataUrl,
-            dataUrl,
+            name: image.name,
+            type: image.type,
+            size: image.size,
+            previewUrl: image.previewUrl,
+            dataUrl: image.image,
             status: "ready" as const,
           })),
         ]);
@@ -642,24 +754,23 @@ export function AskView({
       // With a bucket, every screenshot — local or cloud-picked — becomes a
       // cloud row, so a re-pick weeks later never uploads the bytes again.
       // The chip seats as `uploading` and flips when the server answers.
-      const staged = prepared.map((dataUrl, index) => ({
+      const staged = prepared.map((image) => ({
         id: crypto.randomUUID(),
-        name: `Screenshot ${existing + index + 1}`,
-        type: "image/jpeg",
-        size: Math.round((dataUrl.length * 3) / 4),
-        previewUrl: dataUrl,
-        dataUrl,
+        name: image.name,
+        type: image.type,
+        size: image.size,
+        previewUrl: image.previewUrl,
+        file: image.file,
         status: "uploading" as const,
       }));
       setAttachments((current) => [...current, ...staged]);
 
       for (const chip of staged) {
         try {
-          const blob = await (await fetch(chip.dataUrl)).blob();
-          const [result] = await runUpload(
-            [new File([blob], chip.name, { type: "image/jpeg" })],
-            "chat",
-          );
+          const blob = chip.file!;
+          const [result] = await runUpload([blob], "chat", {
+            signal: attachmentAbort.current.signal,
+          });
           if (started !== attachmentGeneration.current) continue;
           setAttachments((current) =>
             current.map((item) =>
@@ -689,7 +800,94 @@ export function AskView({
         }
       }
     },
-    [mode, attachments.length, visionEnabled, storageEnabled, seatCap, runUpload],
+    [mode, attachments, visionEnabled, storageEnabled, runUpload, seatReject],
+  );
+
+  const acceptFiles = React.useCallback(
+    async (files: File[]) => {
+      if (mode === "todos" || files.length === 0) return;
+      const started = attachmentGeneration.current;
+      const documents = files.filter(
+        (file) => isReadableChatDocument(file.name) && !documentAcceptanceError(file),
+      );
+      if (documents.length && !cloudAvailable) {
+        seatReject(
+          "Connect Cloud Storage to attach documents. Files are stored temporarily before they are read.",
+        );
+      }
+      const documentSeats = cloudAvailable
+        ? Math.max(0, 2 - attachments.filter((item) => isReadableChatDocument(item.name)).length)
+        : 0;
+      const selectedDocuments = documents.slice(0, documentSeats);
+      const staged: ChatAttachment[] = selectedDocuments.map((file) => ({
+        id: crypto.randomUUID(),
+        name: file.name,
+        type: uploadMimeType(file.name, file.type),
+        size: file.size,
+        file,
+        status: "uploading",
+      }));
+      setAttachments((current) => [...current, ...staged]);
+      for (const chip of staged) {
+        try {
+          // Documents always go to owned cloud storage first. Avoid a large
+          // base64 request or an alternative local-byte ingestion path.
+          const [result] = await runUpload(
+            [new File([chip.file!], chip.name, { type: uploadMimeType(chip.name, chip.type) })],
+            "chat",
+            { signal: attachmentAbort.current.signal },
+          );
+          if (started !== attachmentGeneration.current) return;
+          setAttachments((current) =>
+            current.map((item) =>
+              item.id === chip.id
+                ? {
+                    ...item,
+                    cloudId: result.id,
+                    previewUrl: result.url ?? undefined,
+                    status: "ready" as const,
+                  }
+                : item,
+            ),
+          );
+        } catch (error) {
+          if (started !== attachmentGeneration.current) return;
+          setAttachments((current) =>
+            current.map((item) =>
+              item.id === chip.id
+                ? {
+                    ...item,
+                    status: "error" as const,
+                    error:
+                      error instanceof Error ? error.message : "Cloud upload failed. Try again.",
+                  }
+                : item,
+            ),
+          );
+        }
+      }
+      if (documents.length > selectedDocuments.length && cloudAvailable) {
+        seatReject("Attach up to two documents in one message.");
+      }
+      const rejected = files.filter((file) => documentAcceptanceError(file));
+      if (rejected.length) {
+        setAttachments((current) => [
+          ...current,
+          ...rejected.map((file) => ({
+            id: crypto.randomUUID(),
+            name: file.name,
+            type: file.type,
+            size: file.size,
+            status: "error" as const,
+            error: documentAcceptanceError(file)!,
+          })),
+        ]);
+      }
+      await acceptImageFiles(
+        files.filter((file) => attachmentKind(file) === "image" && !documentAcceptanceError(file)),
+      );
+    },
+    [mode, attachments, acceptImageFiles, seatReject, cloudAvailable, runUpload],
   );
 
   const removeAttachment = (id: string) => {
@@ -697,20 +895,32 @@ export function AskView({
   };
 
   const attachmentsSlot = attachments.length ? (
-    <div className="flex flex-wrap gap-1.5 sm:gap-2">
-      {attachments.map((chip) => (
-        <AttachmentChip
-          key={chip.id}
-          name={chip.name}
-          type={chip.type}
-          size={chip.size}
-          previewUrl={chip.previewUrl}
-          status={chip.status ?? "ready"}
-          error={chip.error}
-          onRemove={() => removeAttachment(chip.id)}
-        />
-      ))}
-    </div>
+    <>
+      <div
+        role="group"
+        tabIndex={attachments.length > 1 ? 0 : undefined}
+        aria-label="Attachments, scroll horizontally for more"
+        className="flex max-w-full scroll-smooth flex-nowrap gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-lg p-0.5 focus-visible:ring-2 focus-visible:ring-ring/40 motion-reduce:scroll-auto [&>*]:shrink-0"
+      >
+        {attachments.map((chip) => (
+          <AttachmentChip
+            key={chip.id}
+            name={chip.name}
+            type={chip.type}
+            size={chip.size}
+            previewUrl={chip.previewUrl}
+            status={chip.status ?? "ready"}
+            error={chip.error}
+            onRemove={() => removeAttachment(chip.id)}
+          />
+        ))}
+      </div>
+      {attachmentNotice ? (
+        <p role="status" className="pt-1.5 text-xs leading-5 text-muted-foreground">
+          {attachmentNotice}
+        </p>
+      ) : null}
+    </>
   ) : undefined;
 
   const activeMode = MODES.find((item) => item.id === mode) ?? MODES[0];
@@ -1102,25 +1312,41 @@ export function AskView({
               onSubmit={(value) => void send(value)}
               onStop={toolBusy ? () => toolAbort.current?.abort() : ai.chat.stop}
               placeholder={ASK_COMPOSER_PLACEHOLDER}
-              disabled={!enabled || limitHit}
+              disabled={
+                !enabled ||
+                limitHit ||
+                attachments.some(
+                  (item) => item.status === "uploading" || item.status === "processing",
+                ) ||
+                (!visionEnabled && readyImages.length + readyImageIds.length > 0)
+              }
               disabledReason={
                 !enabled
                   ? "Add a provider and key in Settings → AI provider."
-                  : limitHit
-                    ? "Today's limit is reached. It resets soon."
-                    : undefined
+                  : attachments.some(
+                        (item) => item.status === "uploading" || item.status === "processing",
+                      )
+                    ? "Wait for your files to finish preparing."
+                    : !visionEnabled && readyImages.length + readyImageIds.length > 0
+                      ? "Image input is off. Turn it on in Settings → AI provider."
+                      : undefined
               }
               controls={composerControls}
               commands={composerCommands}
               contextChip={contextChip}
               onFilesSelected={mode === "todos" ? undefined : (files) => void acceptFiles(files)}
-              onOpenCloud={storageEnabled ? () => setCloudPickerOpen(true) : undefined}
+              onOpenCloud={
+                mode !== "todos" && storageEnabled ? () => setCloudPickerOpen(true) : undefined
+              }
               cloudDisabledReason={
                 storageEnabled ? undefined : "Cloud storage isn't set up on this deployment"
               }
-              accept="image/png,image/jpeg,image/webp"
+              accept={CHAT_ATTACHMENT_ACCEPT}
               attachments={attachmentsSlot}
-              allowEmpty={mode !== "todos" && readyImages.length + readyImageIds.length > 0}
+              allowEmpty={
+                mode !== "todos" &&
+                readyImages.length + readyImageIds.length + readyCloudDocumentIds.length > 0
+              }
               maxLength={activeMode.maxLength}
               className="w-full"
             />
@@ -1159,19 +1385,101 @@ export function AskView({
       <CloudPickerSheet
         open={cloudPickerOpen}
         onOpenChange={setCloudPickerOpen}
-        seats={Math.max(0, seatCap - attachments.length)}
-        onAdd={(picked) => {
+        seats={Math.max(0, seatCap + 2 - attachments.length)}
+        onAdd={async (picked) => {
+          const started = attachmentGeneration.current;
+          const results = new Map<
+            string,
+            { cloudId: string; size: number; previewUrl?: string; image: boolean; error?: string }
+          >();
+          let documentSeats = Math.max(
+            0,
+            2 - attachments.filter((item) => isReadableChatDocument(item.name)).length,
+          );
+          let imageSeats = Math.max(0, seatCap - readyImages.length - readyImageIds.length);
+          let preparedImageBytes = imageBytes;
+          for (const file of picked) {
+            const document = isReadableChatDocument(file.name);
+            try {
+              if (attachments.some((item) => item.cloudId === file.id))
+                throw new Error("This file is already attached.");
+              if (document && documentSeats-- <= 0)
+                throw new Error("Attach up to two documents in one message.");
+              if (!document && imageSeats-- <= 0)
+                throw new Error("Attach up to four images in one message.");
+              if (
+                !document &&
+                attachmentKind({ name: file.name, type: file.contentType }) !== "image"
+              ) {
+                throw new Error(
+                  "This file type is not supported in Ask. ZIP, audio and video files are excluded.",
+                );
+              }
+              if (file.byteSize > MAX_CHAT_DOCUMENT_BYTES)
+                throw new Error("Attachments must be 50 MB or smaller.");
+              if (
+                !document &&
+                (!CANONICAL_CLOUD_IMAGE_MIME_TYPES.includes(file.contentType) ||
+                  file.byteSize > MAX_CHAT_IMAGE_BYTES)
+              ) {
+                if (!file.url)
+                  throw new Error(
+                    "This image is unavailable. Download it and attach it from your device.",
+                  );
+                const prepared = await prepareAttachment(
+                  new File([], file.name, { type: file.contentType }),
+                  file.url,
+                );
+                const [uploaded] = await runUpload([prepared.file], "chat", {
+                  signal: attachmentAbort.current.signal,
+                });
+                if (started !== attachmentGeneration.current) return;
+                results.set(file.id, {
+                  cloudId: uploaded.id,
+                  size: prepared.size,
+                  previewUrl: prepared.previewUrl,
+                  image: true,
+                });
+                preparedImageBytes += prepared.size;
+              } else {
+                results.set(file.id, {
+                  cloudId: file.id,
+                  size: file.byteSize,
+                  image: !document,
+                  ...(CANONICAL_CLOUD_IMAGE_MIME_TYPES.includes(file.contentType) && file.url
+                    ? { previewUrl: file.url }
+                    : {}),
+                });
+                if (!document) preparedImageBytes += file.byteSize;
+              }
+              if (!document && preparedImageBytes > MAX_CHAT_IMAGE_TOTAL_BYTES)
+                throw new Error("Images must total 6 MB or less after preparation.");
+            } catch (error) {
+              results.set(file.id, {
+                cloudId: "",
+                size: file.byteSize,
+                image: !document,
+                error: error instanceof Error ? error.message : "This file could not be prepared.",
+              });
+            }
+          }
+          if (started !== attachmentGeneration.current) return;
           setAttachments((current) => [
-            ...current,
-            ...picked.map((file) => ({
-              id: file.id,
-              name: file.name,
-              type: file.contentType,
-              size: file.byteSize,
-              previewUrl: file.url ?? undefined,
-              cloudId: file.id,
-              status: "ready" as const,
-            })),
+            ...current.filter((existing) => !picked.some((file) => file.id === existing.id)),
+            ...picked.map((file) => {
+              const result = results.get(file.id)!;
+              const failure = (result as typeof result & { error?: string }).error;
+              return {
+                id: file.id,
+                name: file.name,
+                type: file.contentType,
+                size: result.size,
+                previewUrl: result.previewUrl,
+                cloudId: failure ? undefined : result.cloudId,
+                status: failure ? ("error" as const) : ("ready" as const),
+                error: failure,
+              };
+            }),
           ]);
         }}
       />

@@ -636,6 +636,7 @@ export function ChatHistory({
       <div
         ref={listRef}
         className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]"
+        data-scroll-area="chats"
       >
         {ordered.length === 0 && (
           <p role="status" className="px-3 py-6 text-center text-ask text-muted-foreground">

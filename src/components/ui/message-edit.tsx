@@ -352,7 +352,7 @@ export function MessageEdit({
       {/* In-flow: the keyboard and coarse-pointer action rows need their own
           space, and reserving it keeps the next turn from shifting or colliding. */}
       {!editing ? (
-        <div className="mt-1.5 flex items-center gap-1 rounded-lg p-0.5 transition-opacity duration-200 opacity-0 focus-within:opacity-100 group-hover/message:opacity-100 [@media(hover:none)]:opacity-100">
+        <div className="mt-1.5 flex items-center gap-0.5 rounded-lg p-0.5 transition-opacity duration-200 opacity-0 focus-within:opacity-100 group-hover/message:opacity-100 [@media(hover:none)]:opacity-100">
           {versions && (
             // Slides open the first time there is a second version.
             <span

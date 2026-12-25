@@ -316,6 +316,16 @@ const SPECS: ApiRouteSpec[] = [
     note: "Lists the models a configured provider endpoint exposes.",
   },
   {
+    key: "POST /api/ai/document-text",
+    path: "/api/ai/document-text",
+    methods: ["POST"],
+    probe: { kind: "method" },
+    auth: "session",
+    surface: "ai",
+    factors: ["external-dependency"],
+    note: "Reads bounded, untrusted text from one owner-scoped cloud document.",
+  },
+  {
     key: "POST /api/ai/plan-import",
     path: "/api/ai/plan-import",
     methods: ["POST"],

@@ -19,7 +19,8 @@ import { captureServerError } from "@/platform/error-capture";
 import type { AccountUser } from "@/features/auth/session-policy";
 import { consumeRateLimit, requestIdentity } from "@/platform/rate-limit";
 import { aiRateLimited } from "@/features/ai/errors";
-import { MAX_CLOUD_IMAGES, resolveImageIds } from "@/features/storage/server";
+import { MAX_CLOUD_IMAGES, resolveImageIds, resolveDocumentIds } from "@/features/storage/server";
+import { documentContext } from "@/features/ai/attachments";
 
 export const runtime = "nodejs";
 // Deep questions on thinking models can run for minutes; the platform clamps
@@ -34,7 +35,7 @@ const HEARTBEAT_MS = 15_000;
 const MAX_IMAGE_CHARS = 3_500_000;
 const IMAGE_DATA_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 
-const bodySchema = z
+export const bodySchema = z
   .object({
     messages: z
       .array(
@@ -55,6 +56,7 @@ const bodySchema = z
      * reads the bytes back and builds the data URLs itself.
      */
     imageIds: z.array(z.uuid()).max(MAX_CLOUD_IMAGES).optional(),
+    documentIds: z.array(z.uuid()).max(2).optional(),
     context: z
       .object({
         // Derived from the shared list: a hand-maintained copy silently
@@ -63,6 +65,9 @@ const bodySchema = z
         date: z.iso.date().optional(),
       })
       .optional(),
+  })
+  .refine((body) => (body.documentIds?.length ?? 0) <= 2, {
+    message: "Attach up to two documents in one message.",
   })
   .refine((body) => body.messages.at(-1)?.role === "user", {
     message: "The last message must be from you.",
@@ -115,6 +120,16 @@ export async function POST(request: Request) {
         413,
       );
     const images = [...(await resolveImageIds(userId, imageIds)), ...inlineImages];
+    const referenceDocuments = await resolveDocumentIds(userId, body.documentIds ?? []);
+    if (referenceDocuments.length) {
+      const history = [...body.messages];
+      const last = history.at(-1)!;
+      history[history.length - 1] = {
+        ...last,
+        content: `${last.content}${documentContext(referenceDocuments)}`,
+      };
+      body.messages = history;
+    }
     const historyChars = body.messages.reduce(
       (total, message) => total + message.content.length,
       0,

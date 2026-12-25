@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+export { CHAT_ATTACHMENT_ACCEPT } from "./chat-attachment-policy";
 import { safeLabel } from "@/features/ai/sanitize-core";
 
 /**
@@ -28,6 +29,14 @@ export const CLOUD_FILE_SOURCES = ["chat", "schedule", "library"] as const;
 export type CloudFileSource = (typeof CLOUD_FILE_SOURCES)[number];
 
 const MIME = {
+  json: "application/json",
+  rtf: "application/rtf",
+  pptm: "application/vnd.ms-powerpoint.presentation.macroEnabled.12",
+  html: "text/html",
+  mht: "multipart/related",
+  svg: "image/svg+xml",
+  gif: "image/gif",
+  bmp: "image/bmp",
   png: "image/png",
   jpeg: "image/jpeg",
   webp: "image/webp",
@@ -47,7 +56,14 @@ const MIME = {
 } as const;
 
 /** What a chat turn may send to a vision model. */
-export const IMAGE_MIME_TYPES: readonly string[] = [MIME.png, MIME.jpeg, MIME.webp];
+export const IMAGE_MIME_TYPES: readonly string[] = [
+  MIME.png,
+  MIME.jpeg,
+  MIME.webp,
+  MIME.gif,
+  MIME.bmp,
+  MIME.svg,
+];
 
 /** What the custom-schedule importer can read. Mirrors the parsers in
  * `lib/plans/documents.ts`; anything else is a 415 there anyway, so storing it
@@ -58,6 +74,15 @@ export const DOCUMENT_MIME_TYPES: readonly string[] = [
   MIME.xlsx,
   MIME.csv,
   MIME.text,
+  MIME.json,
+];
+
+export const CHAT_DOCUMENT_MIME_TYPES: readonly string[] = [
+  ...DOCUMENT_MIME_TYPES,
+  MIME.rtf,
+  MIME.pptm,
+  MIME.html,
+  MIME.mht,
 ];
 
 /** Playable in the browser's own media elements. */
@@ -154,7 +179,7 @@ function asciiAt(bytes: Uint8Array, offset: number, text: string): boolean {
  * `name` is used only where content cannot decide: OOXML documents and plain
  * ZIP archives share the same magic bytes, and the parser contract is the
  * extension. Unzipping a container to tell them apart is far too much work for
- * an upload guard — and the app has no unzipping anyway.
+ * an upload guard. Ask validates the required OOXML members before extraction.
  */
 export function sniffMime(bytes: Uint8Array, name: string): string | null {
   const extension = name.split(".").pop()?.toLowerCase() ?? "";
@@ -162,13 +187,24 @@ export function sniffMime(bytes: Uint8Array, name: string): string | null {
   if (startsWith(bytes, [0x50, 0x4b, 0x03, 0x04])) {
     if (extension === "docx") return MIME.docx;
     if (extension === "xlsx") return MIME.xlsx;
-    if (extension === "zip") return MIME.zip;
-    return null;
+    if (extension === "pptm") return MIME.pptm;
+    return MIME.zip;
   }
   if (asciiAt(bytes, 0, "Rar!")) return MIME.rar;
 
   if (asciiAt(bytes, 0, "%PDF-")) return MIME.pdf;
 
+  if (
+    extension === "svg" &&
+    /^(?:[\w-]+:)?svg[\s>]/.test(
+      new TextDecoder()
+        .decode(bytes.slice(0, 1024))
+        .replace(/^(?:\uFEFF|\s|<\?[^>]*\?>|<!--[^]*?-->)+/, ""),
+    )
+  )
+    return MIME.svg;
+  if (asciiAt(bytes, 0, "GIF8")) return MIME.gif;
+  if (asciiAt(bytes, 0, "BM")) return MIME.bmp;
   if (startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return MIME.png;
   if (startsWith(bytes, [0xff, 0xd8, 0xff])) return MIME.jpeg;
   // RIFF is shared by WebP and WAV, so the four bytes at offset 8 decide.
@@ -184,26 +220,56 @@ export function sniffMime(bytes: Uint8Array, name: string): string | null {
   if (asciiAt(bytes, 0, "ID3")) return MIME.mp3;
   if (bytes[0] === 0xff && (bytes[1]! & 0xe0) === 0xe0) return MIME.mp3;
 
-  // Plain text has no magic number. A control byte in the first half-kilobyte
-  // is the cheapest reliable "this is not text" signal.
+  // Format has no fixed signature (RTF/MHT). Do not put PNG bytes in a PDF.
+  if (extension === "rtf" && !asciiAt(bytes, 0, "{\\rtf")) return null;
+  if (["pdf", "docx", "xlsx", "pptm"].includes(extension)) return null;
+
+  // Plain text has no magic number. Check for control bytes first so ordinary
+  // study notes are not mistaken for a binary.
   const head = bytes.subarray(0, 512);
   if (!looksLikeText(head)) return null;
+  if (extension === "rtf") return MIME.rtf;
   if (extension === "csv") return MIME.csv;
   if (extension === "txt") return MIME.text;
+  if (extension === "json") {
+    try {
+      JSON.parse(new TextDecoder("utf-8").decode(bytes));
+      return MIME.json;
+    } catch {
+      return null;
+    }
+  }
+  if (extension === "html" || extension === "htm") {
+    return /<(?:!doctype\s+html|html|head|body|title|meta|div|p|table|h[1-6])(?:\s|>)/i.test(
+      new TextDecoder("utf-8").decode(bytes.subarray(0, 8192)),
+    )
+      ? MIME.html
+      : null;
+  }
+  if (extension === "mht" || extension === "mhtml") {
+    return /^(?:from:|content-type:|mime-version:)/im.test(
+      new TextDecoder("utf-8").decode(bytes.subarray(0, 8192)),
+    )
+      ? MIME.mht
+      : null;
+  }
   return null;
 }
 
 /**
- * A byte-level sanity check for the two formats that carry no signature.
- *
- * Tab, newline and carriage return are the only control bytes legitimate in a
- * plan document; everything else below 0x20 — including the NUL that marks a
- * binary — disqualifies the file. Bytes at or above 0x80 are left alone: that
- * is UTF-8 (a Hindi or Bengali timetable is still a timetable).
+ * Only tab, newline and carriage return are legitimate ASCII control bytes in
+ * a document. A UTF-8 BOM is metadata; other malformed UTF-8 is not text.
  */
 function looksLikeText(head: Uint8Array): boolean {
-  if (head.length === 0) return false;
-  for (const byte of head) {
+  const content =
+    head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf ? head.subarray(3) : head;
+  if (content.length === 0) return false;
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(content);
+  } catch {
+    return false;
+  }
+  for (const byte of content) {
     if (byte >= 0x80) continue;
     if (byte === 0x09 || byte === 0x0a || byte === 0x0d) continue;
     if (byte < 0x20 || byte === 0x7f) return false;
@@ -215,17 +281,24 @@ function looksLikeText(head: Uint8Array): boolean {
  * Is this content acceptable for the flow that is uploading it?
  *
  * Three answers, not two, and the split is load-bearing:
- *  - `chat` is what the composer sends to a vision model, so an mp4 there would
- *    be stored and then be useless to the model — images only;
+ *  - `chat` images go through vision; documents are owner-read and reduced to
+ *    bounded text. Audio, video and arbitrary archives are never chat inputs;
  *  - `schedule` is what the plan importer parses — documents only;
  *  - `library` is an upload the user made on /storage, where anything this app
  *    can name is allowed, because that page is a file store rather than a
  *    pipeline with a reader at the end.
  */
 export function allowedForSource(source: CloudFileSource, mime: string): boolean {
-  if (source === "chat") return IMAGE_MIME_TYPES.includes(mime);
-  if (source === "schedule") return DOCUMENT_MIME_TYPES.includes(mime);
-  return LIBRARY_MIME_TYPES.includes(mime);
+  const canonical = mime.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (source === "chat")
+    return (
+      CHAT_DOCUMENT_MIME_TYPES.includes(canonical) ||
+      ([MIME.png, MIME.jpeg, MIME.webp, MIME.gif, MIME.bmp, MIME.svg] as string[]).includes(
+        canonical,
+      )
+    );
+  if (source === "schedule") return DOCUMENT_MIME_TYPES.includes(canonical);
+  return LIBRARY_MIME_TYPES.includes(canonical);
 }
 
 /**

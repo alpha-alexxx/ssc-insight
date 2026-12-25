@@ -35,6 +35,7 @@ function code(text: string) {
 const shell = code(source("src/features/workspace/client/app-shell.tsx"));
 const workspaceScroll = code(source("src/features/workspace/client/use-workspace-scroll.ts"));
 const sidebar = code(source("src/features/workspace/client/workspace-sidebar.tsx"));
+const history = code(source("src/features/ai/client/chat-history.tsx"));
 const navigation = code(source("src/features/workspace-shell/navigation.ts"));
 const chrome = code(source("src/app/(workspace)/_shell/workspace-chrome.tsx"));
 const layout = code(source("src/app/(workspace)/layout.tsx"));
@@ -321,7 +322,17 @@ test("universal and route-owned sidebar menus transition by hierarchy", () => {
   assert.match(sidebar, /previousMenu !== "universal" && menuKey === "universal"/);
   assert.match(sidebar, /x: direction > 0 \? -18 : 18/);
   assert.match(sidebar, /duration: reduced \? 0 : 0\.22/);
-  assert.match(sidebar, /<ScrollArea key=\{menuKey\}/, "each menu starts at the top");
+  assert.match(sidebar, /<ScrollArea\s+key=\{menuKey\}/, "each menu starts at the top");
+  assert.match(
+    sidebar,
+    /viewportClassName="overscroll-y-contain"/,
+    "the sidebar viewport can shrink inside its bounded shell",
+  );
+  assert.doesNotMatch(
+    history,
+    /className="flex min-h-0 flex-col gap-2 px-1\.5\.flex-none"/,
+    "history participates in the parent flex height",
+  );
   assert.match(
     sidebar,
     /contextualPanel\?\.view \?\? "universal"/,

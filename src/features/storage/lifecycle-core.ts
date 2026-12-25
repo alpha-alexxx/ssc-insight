@@ -1,17 +1,18 @@
 import { TRASH_RETENTION_MS } from "@/features/recovery/retention";
-import type { CloudFileSource } from "@/features/storage/keys-core";
+import { sniffMime, type CloudFileSource } from "@/features/storage/keys-core";
+import {
+  readChatDocumentMime,
+  MAX_CHAT_DOCUMENT_BYTES,
+} from "@/features/storage/chat-attachment-policy";
 
 /**
  * When a cloud file dies, and whether this upload is allowed at all.
  *
  * Two rules, deliberately different:
  *
- *  - A **chat** attachment is storage. It lives until the user deletes it,
- *    because re-picking a three-week-old screenshot is the entire reason the
- *    feature exists.
- *  - A **schedule document** is staging. It is read once, by the importer, and
- *    then it is somebody's exam timetable sitting in a bucket for no reason.
- *    It gets exactly one day.
+ *  - A **chat** attachment is a temporary input. It expires after one day.
+ *  - A **schedule document** is also a one-day staging input; reusing its
+ *    bytes does not clear the expiry.
  *
  * The clock starts once, at upload, and is never re-based: a second write to
  * the same row must not extend the keep-alive, or a retry loop could keep a
@@ -19,7 +20,7 @@ import type { CloudFileSource } from "@/features/storage/keys-core";
  */
 
 export const HOUR_MS = 60 * 60 * 1000;
-export const SCHEDULE_DOC_TTL_MS = 24 * HOUR_MS;
+export const TEMPORARY_FILE_TTL_MS = 24 * HOUR_MS;
 
 export type ExtractionState = "not_applicable" | "pending" | "extracted" | "failed";
 
@@ -32,7 +33,29 @@ export type CloudFileLifecycle = {
 
 /** The expiry to write at upload time, or `null` for "keep until deleted". */
 export function deleteAfterFor(source: CloudFileSource, now: Date): Date | null {
-  return source === "schedule" ? new Date(now.getTime() + SCHEDULE_DOC_TTL_MS) : null;
+  return source === "schedule" || source === "chat"
+    ? new Date(now.getTime() + TEMPORARY_FILE_TTL_MS)
+    : null;
+}
+
+/** The MIME and byte-size checked by the temporary-document gate. */
+export type ChatDocumentLifecycle = { contentType: string; name: string; byteSize: number };
+
+/**
+ * A chat document earns an expiry only after the server's cheap reader gate
+ * approves its owned bytes. Empty, renamed or arbitrary files do not inherit
+ * temporary-file treatment merely because they were labelled as documents.
+ * A malformed container must still settle its richer server extraction below.
+ */
+export function chatDocumentExpiry(
+  reference: ChatDocumentLifecycle,
+  bytes: Uint8Array,
+  now: Date,
+): Date | null {
+  if (reference.byteSize <= 0 || reference.byteSize > MAX_CHAT_DOCUMENT_BYTES) return null;
+  return readChatDocumentMime(reference, bytes, sniffMime) !== null
+    ? new Date(now.getTime() + TEMPORARY_FILE_TTL_MS)
+    : null;
 }
 
 /**
@@ -51,7 +74,7 @@ export const PENDING_GRACE_MS = 60 * 60 * 1000;
  *
  * Three gates, and each exists for a distinct failure:
  *  - a trashed row is the Trash window's responsibility, not this one's;
- *  - a row with no expiry is a chat attachment and must never be swept;
+ *  - a row with no expiry is a legacy attachment or a library file, not temporary;
  *  - `pending` means the importer is mid-parse, and deleting the source of a
  *    running extraction would fail a request that is already paid for — but
  *    only for the grace window above.
@@ -67,13 +90,27 @@ export function canSweep(file: CloudFileLifecycle, now: Date): boolean {
 }
 
 /**
- * A chat upload that happens to match a staged schedule document promotes it to
- * permanent storage rather than handing back an id that dies tomorrow. The
- * reverse — a schedule upload matching an already-permanent file — needs no
- * rule: `deleteAfterFor` only ever writes an expiry on a *new* row.
+ * An explicitly kept or library file also stays unchanged by a later upload.
  */
 export function shouldPromote(file: CloudFileLifecycle, incoming: CloudFileSource): boolean {
-  return incoming === "chat" && file.deleteAfter !== null;
+  return (
+    incoming === "chat" &&
+    file.source === "chat" &&
+    file.deleteAfter !== null &&
+    file.extractionState === "not_applicable"
+  );
+}
+
+/** Preserve a previously established expiry unless this source is newly staged. */
+export function reuseExpiry(
+  file: CloudFileLifecycle,
+  incoming: CloudFileSource,
+  provenExpiry: Date | null,
+): Date | null {
+  if (incoming === "schedule" && file.source === "library") return provenExpiry;
+  if (file.deletedAt !== null && provenExpiry !== null && file.source !== "library")
+    return provenExpiry;
+  return shouldPromote(file, incoming) ? provenExpiry : file.deleteAfter;
 }
 
 /** Whole hours until the sweep can take it; 0 once it is due. For the badge. */

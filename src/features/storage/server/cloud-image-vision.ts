@@ -2,6 +2,11 @@ import "server-only";
 import { AiError } from "@/features/ai/errors";
 import { getObject } from "@/features/storage/server/bucket-client";
 import { getOwnedFiles } from "@/features/storage/server/prisma-file-repository";
+import {
+  MAX_CHAT_IMAGE_BYTES,
+  MAX_CHAT_IMAGE_TOTAL_BYTES as MAX_TOTAL_BYTES,
+  readChatImageMime,
+} from "@/features/storage/chat-attachment-policy";
 
 /**
  * Cloud-storage images → the data URLs the provider protocols already speak.
@@ -18,18 +23,42 @@ import { getOwnedFiles } from "@/features/storage/server/prisma-file-repository"
  */
 
 /** One screenshot may not exceed this; a downscaled one is far smaller. */
-const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const MAX_IMAGE_BYTES = MAX_CHAT_IMAGE_BYTES;
 /** Four screenshots per turn, matching the picker's cap. */
 export const MAX_CLOUD_IMAGES = 4;
-const MAX_TOTAL_BYTES = 6 * 1024 * 1024;
 
 const BASE64 = "base64";
+const canon = (mime: string) => mime.split(";", 1)[0].trim().toLowerCase();
+
+function tooLarge(): AiError {
+  return new AiError(
+    "AI_INPUT_TOO_LARGE",
+    "Images must be 2 MB or smaller, with no more than 6 MB in one message.",
+    413,
+    undefined,
+    "none",
+  );
+}
+
+function missing(): AiError {
+  return new AiError("AI_IMAGE_UNAVAILABLE", "File not found", 404, undefined, "none");
+}
 
 function unavailable(): AiError {
   return new AiError(
     "AI_IMAGE_UNAVAILABLE",
-    "One of those images is no longer in cloud storage. Attach it again.",
+    "One of those images could not be read. Attach it again.",
     400,
+    undefined,
+    "none",
+  );
+}
+
+function invalid(): AiError {
+  return new AiError(
+    "AI_IMAGE_UNAVAILABLE",
+    "Images must be valid PNG, JPEG or WebP files. Attach a readable image again.",
+    422,
     undefined,
     "none",
   );
@@ -43,16 +72,16 @@ export async function resolveImageIds(userId: string, ids: readonly string[]): P
 
   // Every id must resolve, in the order the user seated them.
   const ordered = ids.map((id) => byId.get(id));
-  if (ordered.some((record) => !record)) throw unavailable();
-  if (ordered.some((record) => record!.kind !== "image")) throw unavailable();
+  if (ordered.some((record) => !record)) throw missing();
+  if (ordered.some((record) => record!.kind !== "image")) throw missing();
 
   let total = 0;
   const urls: string[] = [];
   for (const record of ordered) {
     if (!record) throw unavailable();
-    if (record.byteSize > MAX_IMAGE_BYTES) throw unavailable();
+    if (record.byteSize > MAX_IMAGE_BYTES) throw tooLarge();
     total += record.byteSize;
-    if (total > MAX_TOTAL_BYTES) throw unavailable();
+    if (total > MAX_TOTAL_BYTES) throw tooLarge();
 
     let bytes: Uint8Array;
     try {
@@ -61,7 +90,18 @@ export async function resolveImageIds(userId: string, ids: readonly string[]): P
       // A 404 (swept) and an outage are both "this turn cannot include it".
       throw unavailable();
     }
-    urls.push(`data:${record.contentType};${BASE64},${Buffer.from(bytes).toString(BASE64)}`);
+    const mime = readChatImageMime(bytes);
+    if (!mime || canon(mime) !== canon(record.contentType) || bytes.length !== record.byteSize) {
+      // A stored row is not proof that its object is still a provider-readable
+      // image. Never turn an arbitrary cloud document into a data:image URL.
+      if (
+        bytes.length > MAX_IMAGE_BYTES ||
+        total - record.byteSize + bytes.length > MAX_TOTAL_BYTES
+      )
+        throw tooLarge();
+      throw invalid();
+    }
+    urls.push(`data:${mime};${BASE64},${Buffer.from(bytes).toString(BASE64)}`);
   }
   return urls;
 }

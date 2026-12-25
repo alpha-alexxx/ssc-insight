@@ -30,6 +30,7 @@ import type {
   CoachResponse,
 } from "@/features/ai/client-types";
 import type { CoachInsight } from "@/features/ai/schemas";
+import { chatRequestBody } from "@/features/ai/chat-request";
 import { longDate } from "@/platform/format";
 
 /** One failed turn, as the ask surface needs it: a sentence to show, a code to
@@ -512,26 +513,35 @@ function useAiWorkspaceState() {
       imageIds?: string[],
       /** Transcript-only previews (signed URLs) for cloud-picked images. */
       displayImages?: string[],
+      /** Owner-scoped cloud documents. Raw browser text is never trusted. */
+      documentIds?: string[],
     ) => {
       if (chatAbort.current) return; // a stream is already in flight
       const previousAssistantId = preserveVersions
         ? messagesRef.current.findLast((message) => message.role === "assistant")?.id
         : undefined;
       const base = chatBaseForSend(messagesRef.current, retry);
-      const imageOnly = Boolean(!text.trim() && (images?.length || imageIds?.length));
+      const attachmentOnly = Boolean(
+        !text.trim() && (images?.length || imageIds?.length || documentIds?.length),
+      );
       // The transcript shows what the user attached: inline previews for local
       // files, signed URLs for cloud ones. Only the inline copy ever reaches
       // the wire as pixels.
       const shownImages = displayImages?.length ? displayImages : images;
+      const documentOnly = Boolean(documentIds?.length && !images?.length && !imageIds?.length);
       const userMessage: ChatMessage = {
         id: newId(),
         role: "user",
-        // The wire contract needs a label even for image-only turns; the
-        // transcript renders those from the images alone (imageOnly below).
-        content: imageOnly ? "Screenshot" : text,
+        content: attachmentOnly
+          ? documentOnly
+            ? `Attached document${documentIds!.length > 1 ? "s" : ""}`
+            : "Attachment"
+          : text,
         at: new Date().toISOString(),
         ...(shownImages?.length ? { images: shownImages } : {}),
-        ...(imageOnly ? { imageOnly: true } : {}),
+        // Preserve image-only presentation while leaving a document-only
+        // prompt visible as the ordinary attachment label in the transcript.
+        ...(attachmentOnly && shownImages?.length && !documentOnly ? { imageOnly: true } : {}),
       };
       const assistantId = newId();
       const preservedVersions = preserveVersions
@@ -569,12 +579,15 @@ function useAiWorkspaceState() {
           method: "POST",
           cache: "no-store",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            messages: history,
-            ...(images?.length ? { images } : {}),
-            ...(imageIds?.length ? { imageIds } : {}),
-            ...(screen ? { context: screen } : {}),
-          }),
+          body: JSON.stringify(
+            chatRequestBody({
+              messages: history,
+              images,
+              imageIds,
+              documentIds,
+              screen,
+            }),
+          ),
           signal: abort.signal,
         });
         if (!isCurrent()) {

@@ -1,4 +1,4 @@
-import { addTransitionType, startTransition, useState } from "react";
+import { addTransitionType, startTransition, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeStyleProvider } from "../../../src/components/ui/theme-style-provider";
@@ -16,7 +16,10 @@ import { NotificationInbox, type InboxItem } from "../../../src/components/notif
 import { NotificationBell } from "../../../src/components/notification-bell";
 import { PromptComposer } from "../../../src/features/ai/client/prompt-composer";
 import { TodoSchedulePicker } from "../../../src/app/(workspace)/ask/_ask/todo-schedule-picker";
-import { WorkspaceAskSidebarContext } from "../../../src/features/workspace/client/workspace-presentation";
+import {
+  WorkspaceAskSidebarContext,
+  type WorkspaceContextSidebarPanel,
+} from "../../../src/features/workspace/client/workspace-presentation";
 import { Sheet } from "../../../src/components/ui/sheet";
 import {
   WorkspaceSidebarBody,
@@ -27,6 +30,7 @@ import { notificationKeys } from "../../../src/features/workspace/notification-q
 import { FILES_KEY } from "../../../src/features/storage/queries";
 import type { LibrarySummary } from "../../../src/features/storage/file-view";
 import { AttachmentChip } from "../../../src/components/ui/attachment-chip";
+import { ChatHistory } from "../../../src/features/ai/client/chat-history";
 
 const palettes = ["graphite", "terracotta", "blue", "lime", "violet", "rose"] as const;
 
@@ -42,17 +46,39 @@ const reviewImages = [
 ];
 
 function SyntheticAttachment() {
-  const [attached, setAttached] = useState(true);
-  return attached ? (
-    <AttachmentChip
-      name="practice-scorecard-weakest-subjects-december-2026.png"
-      data-ask-attachment-sample
-      size={248_000}
-      type="image/png"
-      previewUrl={reviewImages[0]}
-      onRemove={() => setAttached(false)}
-    />
-  ) : null;
+  const [attachments, setAttachments] = useState([
+    {
+      name: "practice-scorecard-weakest-subject-performance-and-subject-level-analysis.xlsx",
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    },
+    {
+      name: "constitutional-law-and-fundamental-rights-revision-notes.pdf",
+      type: "application/pdf",
+    },
+  ]);
+  return (
+    <div
+      role="group"
+      tabIndex={attachments.length > 1 ? 0 : undefined}
+      aria-label="Attachments, scroll horizontally for more"
+      data-ask-attachments
+      // Deliberately narrow: two 260px chips must demonstrate horizontal scrolling.
+      className="flex w-80 max-w-full flex-nowrap gap-1.5 overflow-x-auto rounded-lg p-0.5 [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring/40 [&::-webkit-scrollbar]:hidden [&>*]:shrink-0"
+    >
+      {attachments.map((attachment, index) => (
+        <AttachmentChip
+          key={attachment.name}
+          {...attachment}
+          {...(index === 0 ? { "data-ask-attachment-sample": true } : {})}
+          size={248_000}
+          {...(index === 0 ? { previewUrl: reviewImages[0] } : {})}
+          onRemove={() =>
+            setAttachments((current) => current.filter((item) => item.name !== attachment.name))
+          }
+        />
+      ))}
+    </div>
+  );
 }
 
 function PaletteSample({ theme, dark }: { theme: (typeof palettes)[number]; dark: boolean }) {
@@ -401,6 +427,28 @@ function SidebarLive() {
   const [viewIndex, setViewIndex] = useState(0);
   const [stateIndex, setStateIndex] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [activeChat, setActiveChat] = useState<string | undefined>(undefined);
+  const chatHistory = useMemo(
+    () => (
+      <ChatHistory
+        chats={Array.from({ length: 24 }, (_, index) => ({
+          id: `synthetic-chat-${index}`,
+          title: `SSC CGL revision · ${index % 2 ? "Quantative aptitude" : "SSC exam orientation"}`,
+          messages: [{ content: "Synthetic revision notes for browser review." }],
+          createdAt: new Date("2026-08-04T00:00:00.000Z").getTime() - (index + 1) * 86_400_000,
+          updatedAt: new Date("2026-08-04T00:00:00.000Z").getTime() - (index + 1) * 86_400_000,
+        }))}
+        activeId={activeChat}
+        onSelect={setActiveChat}
+        onNew={() => setActiveChat(undefined)}
+        onRename={(id, title) => console.log("Rename synthetic chat", id, title)}
+        onDelete={() => undefined}
+        searchable
+        presentation="rail"
+      />
+    ),
+    [activeChat],
+  );
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationItems, setNotificationItems] = useState<InboxItem[]>([
     {
@@ -412,6 +460,10 @@ function SidebarLive() {
       read: false,
     },
   ]);
+  const [contextPanel, setPanel] = useState<WorkspaceContextSidebarPanel | null>({
+    view: "ask",
+    content: chatHistory,
+  });
   const stateName = liveStates[stateIndex]!;
   const status =
     stateName === "loading" ? "loading" : stateName === "unavailable" ? "unavailable" : "ready";
@@ -428,162 +480,169 @@ function SidebarLive() {
   };
   const view = liveViews[viewIndex]!;
   return (
-    <QueryClientProvider client={sidebarQueryClient}>
-      <section
-        data-sidebar-live
-        className="mb-8 rounded-[var(--radius-panel)] border border-border bg-card p-4"
-      >
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="font-serif text-base font-semibold">Interactive sidebar audit</h3>
-            <p className="mt-1 max-w-[64ch] text-xs leading-5 text-muted-foreground">
-              Switch the live shell through every palette, dark mode, summary state and destination.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1 text-xs text-muted-foreground">
-              Palette
-              <select
-                data-sidebar-palette
-                value={theme}
-                onChange={(event) => setTheme(event.target.value as (typeof palettes)[number])}
-                className="h-8 rounded-[var(--radius-control)] border border-border bg-background px-2 text-xs text-foreground"
+    <WorkspaceAskSidebarContext.Provider
+      value={{ panel: view === "ask" ? contextPanel : null, setPanel }}
+    >
+      <QueryClientProvider client={sidebarQueryClient}>
+        <section
+          data-sidebar-live
+          className="mb-8 rounded-[var(--radius-panel)] border border-border bg-card p-4"
+        >
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="font-serif text-base font-semibold">Interactive sidebar audit</h3>
+              <p className="mt-1 max-w-[64ch] text-xs leading-5 text-muted-foreground">
+                Switch the live shell through every palette, dark mode, summary state and
+                destination.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                Palette
+                <select
+                  data-sidebar-palette
+                  value={theme}
+                  onChange={(event) => setTheme(event.target.value as (typeof palettes)[number])}
+                  className="h-8 rounded-[var(--radius-control)] border border-border bg-background px-2 text-xs text-foreground"
+                >
+                  {palettes.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                data-sidebar-mode-toggle
+                aria-pressed={dark}
+                onClick={() => setDark((current) => !current)}
+                className="h-8 rounded-[var(--radius-control)] border border-border px-3 text-xs font-medium text-foreground hover:bg-accent"
               >
-                {palettes.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              data-sidebar-mode-toggle
-              aria-pressed={dark}
-              onClick={() => setDark((current) => !current)}
-              className="h-8 rounded-[var(--radius-control)] border border-border px-3 text-xs font-medium text-foreground hover:bg-accent"
-            >
-              {dark ? "Dark" : "Light"}
-            </button>
-            <button
-              type="button"
-              data-sidebar-nav-next
-              onClick={() => setViewIndex((index) => (index + 1) % liveViews.length)}
-              className="h-8 rounded-[var(--radius-control)] border border-border px-3 text-xs font-medium text-foreground hover:bg-accent"
-            >
-              Next destination
-            </button>
-            <button
-              type="button"
-              data-sidebar-summary-next
-              onClick={() => setStateIndex((index) => (index + 1) % liveStates.length)}
-              className="h-8 rounded-[var(--radius-control)] border border-border px-3 text-xs font-medium text-foreground hover:bg-accent"
-            >
-              Summary: {stateName}
-            </button>
-            <button
-              type="button"
-              data-sidebar-toggle
-              onClick={() => setExpanded((current) => !current)}
-              className="h-8 rounded-[var(--radius-control)] border border-border px-3 text-xs font-medium text-foreground hover:bg-accent"
-            >
-              {expanded ? "Collapse" : "Expand"}
-            </button>
-            <button
-              type="button"
-              data-sidebar-open-sheet
-              onClick={() => setSheetOpen(true)}
-              className="h-8 rounded-[var(--radius-control)] bg-primary px-3 text-xs font-medium text-primary-foreground"
-            >
-              Open mobile sheet
-            </button>
+                {dark ? "Dark" : "Light"}
+              </button>
+              <button
+                type="button"
+                data-sidebar-nav-next
+                onClick={() => setViewIndex((index) => (index + 1) % liveViews.length)}
+                className="h-8 rounded-[var(--radius-control)] border border-border px-3 text-xs font-medium text-foreground hover:bg-accent"
+              >
+                Next destination
+              </button>
+              <button
+                type="button"
+                data-sidebar-summary-next
+                onClick={() => setStateIndex((index) => (index + 1) % liveStates.length)}
+                className="h-8 rounded-[var(--radius-control)] border border-border px-3 text-xs font-medium text-foreground hover:bg-accent"
+              >
+                Summary: {stateName}
+              </button>
+              <button
+                type="button"
+                data-sidebar-toggle
+                onClick={() => setExpanded((current) => !current)}
+                className="h-8 rounded-[var(--radius-control)] border border-border px-3 text-xs font-medium text-foreground hover:bg-accent"
+              >
+                {expanded ? "Collapse" : "Expand"}
+              </button>
+              <button
+                type="button"
+                data-sidebar-open-sheet
+                onClick={() => setSheetOpen(true)}
+                className="h-8 rounded-[var(--radius-control)] bg-primary px-3 text-xs font-medium text-primary-foreground"
+              >
+                Open mobile sheet
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div
-          data-sidebar-live-frame
-          data-theme={theme}
-          className={`${dark ? "dark" : ""} overflow-x-auto rounded-[var(--radius-panel)] bg-background/45 p-3`}
-        >
           <div
-            data-sidebar-live-shell
-            data-sidebar-expanded={expanded ? "true" : "false"}
-            className={`h-[840px] transition-[width] duration-200 motion-reduce:transition-none ${
-              expanded ? "w-[var(--sidebar-width-expanded)]" : "w-[var(--sidebar-width-collapsed)]"
-            }`}
+            data-sidebar-live-frame
+            data-theme={theme}
+            className={`${dark ? "dark" : ""} overflow-x-auto rounded-[var(--radius-panel)] bg-background/45 p-3`}
           >
-            <WorkspaceSidebarBody
-              journalNavigation={view === "journal" ? liveJournalNavigation : null}
-              view={view}
-              userName="Yasir Noori"
-              userEmail="yasir@example.com"
-              userImage=""
-              expanded={expanded}
-              summary={summary}
-              onAddMock={() => setViewIndex(liveViews.indexOf("ask"))}
-              onOpenNotifications={() => setNotificationsOpen(true)}
-              onGoTo={(next) => setViewIndex(liveViews.indexOf(next))}
-              onShowHelp={() => undefined}
-              onToggleSidebar={() => setExpanded((current) => !current)}
-            />
+            <div
+              data-sidebar-live-shell
+              data-sidebar-expanded={expanded ? "true" : "false"}
+              className={`h-[840px] transition-[width] duration-200 motion-reduce:transition-none ${
+                expanded
+                  ? "w-[var(--sidebar-width-expanded)]"
+                  : "w-[var(--sidebar-width-collapsed)]"
+              }`}
+            >
+              <WorkspaceSidebarBody
+                journalNavigation={view === "journal" ? liveJournalNavigation : null}
+                view={view}
+                userName="Yasir Noori"
+                userEmail="yasir@example.com"
+                userImage=""
+                expanded={expanded}
+                summary={summary}
+                onAddMock={() => setViewIndex(liveViews.indexOf("ask"))}
+                onOpenNotifications={() => setNotificationsOpen(true)}
+                onGoTo={(next) => setViewIndex(liveViews.indexOf(next))}
+                onShowHelp={() => undefined}
+                onToggleSidebar={() => setExpanded((current) => !current)}
+              />
+            </div>
           </div>
-        </div>
 
-        <Sheet
-          open={sheetOpen}
-          onOpenChange={setSheetOpen}
-          side="left"
-          title="Navigation"
-          width="16rem"
-          flush
-          headerless
-          className="bg-sidebar text-sidebar-foreground shadow-none"
-          contentClassName="min-h-0 flex-1 overflow-hidden overscroll-contain p-0 text-sm text-foreground"
-        >
-          <div className="h-full">
-            <WorkspaceSidebarBody
-              journalNavigation={view === "journal" ? liveJournalNavigation : null}
-              view={view}
-              userName="Yasir Noori"
-              userEmail="yasir@example.com"
-              userImage=""
-              expanded
-              summary={summary}
-              onAddMock={() => {
-                setSheetOpen(false);
-                setViewIndex(liveViews.indexOf("ask"));
-              }}
-              onGoTo={(next) => {
-                setSheetOpen(false);
-                setViewIndex(liveViews.indexOf(next));
-              }}
-              onShowHelp={() => undefined}
-              onNavigate={() => setSheetOpen(false)}
-              variant="mobile"
-            />
-          </div>
-        </Sheet>
-        <NotificationInbox
-          value={notificationItems}
-          onValueChange={setNotificationItems}
-          open={notificationsOpen}
-          onOpenChange={setNotificationsOpen}
-          allowMarkUnread={false}
-          label="Workspace notifications"
-          beforeList={
-            <section aria-label="Study attention" className="border-b border-border p-3 text-xs">
-              <h3 className="font-medium">Study attention</h3>
-              <a href="/my-tasks" className="mt-2 block text-muted-foreground">
-                Revise quadratic equations · Overdue since 16 Dec 2026
-              </a>
-              <a href="/plans" className="mt-2 block text-muted-foreground">
-                Full mock · 100 questions · Mock scheduled today
-              </a>
-            </section>
-          }
-        />
-      </section>
-    </QueryClientProvider>
+          <Sheet
+            open={sheetOpen}
+            onOpenChange={setSheetOpen}
+            side="left"
+            title="Navigation"
+            width="16rem"
+            flush
+            headerless
+            className="bg-sidebar text-sidebar-foreground shadow-none"
+            contentClassName="min-h-0 flex-1 overflow-hidden overscroll-contain p-0 text-sm text-foreground"
+          >
+            <div className="h-full">
+              <WorkspaceSidebarBody
+                journalNavigation={view === "journal" ? liveJournalNavigation : null}
+                view={view}
+                userName="Yasir Noori"
+                userEmail="yasir@example.com"
+                userImage=""
+                expanded
+                summary={summary}
+                onAddMock={() => {
+                  setSheetOpen(false);
+                  setViewIndex(liveViews.indexOf("ask"));
+                }}
+                onGoTo={(next) => {
+                  setSheetOpen(false);
+                  setViewIndex(liveViews.indexOf(next));
+                }}
+                onShowHelp={() => undefined}
+                onNavigate={() => setSheetOpen(false)}
+                variant="mobile"
+              />
+            </div>
+          </Sheet>
+          <NotificationInbox
+            value={notificationItems}
+            onValueChange={setNotificationItems}
+            open={notificationsOpen}
+            onOpenChange={setNotificationsOpen}
+            allowMarkUnread={false}
+            label="Workspace notifications"
+            beforeList={
+              <section aria-label="Study attention" className="border-b border-border p-3 text-xs">
+                <h3 className="font-medium">Study attention</h3>
+                <a href="/my-tasks" className="mt-2 block text-muted-foreground">
+                  Revise quadratic equations · Overdue since 16 Dec 2026
+                </a>
+                <a href="/plans" className="mt-2 block text-muted-foreground">
+                  Full mock · 100 questions · Mock scheduled today
+                </a>
+              </section>
+            }
+          />
+        </section>
+      </QueryClientProvider>
+    </WorkspaceAskSidebarContext.Provider>
   );
 }
 
@@ -623,63 +682,63 @@ const reviewInbox: InboxItem[] = [
     id: "review-2",
     title: "Today’s plan has two open items",
     body: "Quant revision · 45 minutes",
-    at: new Date(Date.now() - 60_000),
+    at: new Date(new Date("2026-08-04T00:00:00.000Z").getTime() - 60_000),
     read: false,
   },
   {
     id: "review-3",
     title: "A task is due today",
     body: "English error log · 20 questions",
-    at: new Date(Date.now() - 3_600_000),
+    at: new Date(new Date("2026-08-04T00:00:00.000Z").getTime() - 3_600_000),
     read: false,
   },
   {
     id: "review-4",
     title: "A target check-in is waiting",
     body: "Reasoning · accuracy target",
-    at: new Date(Date.now() - 7_200_000),
+    at: new Date(new Date("2026-08-04T00:00:00.000Z").getTime() - 7_200_000),
     read: false,
   },
   {
     id: "review-5",
     title: "Practice streak continues",
     body: "Five days with a completed session.",
-    at: new Date(Date.now() - 86_400_000),
+    at: new Date(new Date("2026-08-04T00:00:00.000Z").getTime() - 86_400_000),
     read: false,
   },
   {
     id: "review-6",
     title: "Mock saved",
     body: "Weekend practice · 64 attempts",
-    at: new Date(Date.now() - 90_000_000),
+    at: new Date(new Date("2026-08-04T00:00:00.000Z").getTime() - 90_000_000),
     read: false,
   },
   {
     id: "review-7",
     title: "Study plan updated",
     body: "Two sessions moved to the weekend.",
-    at: new Date(Date.now() - 172_800_000),
+    at: new Date(new Date("2026-08-04T00:00:00.000Z").getTime() - 172_800_000),
     read: false,
   },
   {
     id: "review-8",
     title: "Revision list refreshed",
     body: "Six deterministic questions added.",
-    at: new Date(Date.now() - 180_000_000),
+    at: new Date(new Date("2026-08-04T00:00:00.000Z").getTime() - 180_000_000),
     read: false,
   },
   {
     id: "review-9",
     title: "History export finished",
     body: "Your reviewed backup is ready.",
-    at: new Date(Date.now() - 259_200_000),
+    at: new Date(new Date("2026-08-04T00:00:00.000Z").getTime() - 259_200_000),
     read: false,
   },
   {
     id: "review-10",
     title: "Settings saved",
     body: "Your provider preference changed.",
-    at: new Date(Date.now() - 300_000_000),
+    at: new Date(new Date("2026-08-04T00:00:00.000Z").getTime() - 300_000_000),
     read: false,
   },
 ];

@@ -26,6 +26,9 @@ export const DOCUMENT_LIMITS = {
   chars: 60_000,
 } as const;
 
+/** Plan parser output remains separate from Ask's smaller per-document prompt. */
+export const PLAN_EXTRACTION_MAX_CHARS = DOCUMENT_LIMITS.chars;
+
 export type PlanDocumentKind = "pdf" | "docx" | "xlsx" | "csv" | "txt";
 
 /**
@@ -170,19 +173,23 @@ function trimPartialCharacter(text: string): string {
  * AI subsystem), normalise, tidy blank lines, then cap the length on a line
  * boundary so a truncated document never ends mid-table-row.
  */
-export function normaliseDocumentText(raw: string): {
+export function normaliseDocumentText(
+  raw: string,
+  maxChars: number = DOCUMENT_LIMITS.chars,
+): {
   text: string;
   truncated: boolean;
 } {
+  if (!Number.isInteger(maxChars) || maxChars < 1) throw new Error("Invalid document text limit");
   const cleaned = normalizeText(stripUnsafeChars(raw))
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
-  if (cleaned.length <= DOCUMENT_LIMITS.chars) {
+  if (cleaned.length <= maxChars) {
     return { text: cleaned, truncated: false };
   }
 
-  const clipped = trimPartialCharacter(cleaned.slice(0, DOCUMENT_LIMITS.chars));
+  const clipped = trimPartialCharacter(cleaned.slice(0, maxChars));
   const lastBreak = clipped.lastIndexOf("\n");
   const text = (lastBreak > 0 ? clipped.slice(0, lastBreak) : clipped)
     .replace(/\n{2,}$/, "")

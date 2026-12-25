@@ -54,9 +54,10 @@ test("OOXML containers and plain archives share magic bytes, split by name", () 
   );
   // A plain archive is now storable — and explicitly never opened in the app.
   assert.equal(sniffMime(ZIP, "plan.zip"), "application/zip");
-  // A container the app cannot name is still refused rather than guessed at.
-  assert.equal(sniffMime(ZIP, "plan"), null);
-  assert.equal(sniffMime(ZIP, "plan.exe"), null);
+  // ZIP and OOXML share the same leading bytes. `sniffMime` returns an archive
+  // for other extensions; this flow never stores one as a document.
+  assert.equal(sniffMime(ZIP, "plan"), "application/zip");
+  assert.equal(sniffMime(ZIP, "plan.exe"), "application/zip");
 });
 
 test("video, audio and archives are recognised by their own signatures", () => {
@@ -106,7 +107,7 @@ test("each flow accepts only what it can actually use", () => {
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   ]) {
     assert.equal(allowedForSource("schedule", mime), true, mime);
-    assert.equal(allowedForSource("chat", mime), false, mime);
+    assert.equal(allowedForSource("chat", mime), true, mime);
     assert.equal(allowedForSource("library", mime), true, mime);
   }
   // Only the plain file store takes media and archives.
@@ -122,7 +123,7 @@ test("each flow accepts only what it can actually use", () => {
     assert.equal(allowedForSource("chat", mime), false, mime);
     assert.equal(allowedForSource("schedule", mime), false, mime);
   }
-  assert.equal(allowedForSource("library", "image/gif"), false);
+  assert.equal(allowedForSource("library", "image/gif"), true);
   assert.equal(allowedForSource("library", "application/x-msdownload"), false);
 });
 

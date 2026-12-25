@@ -45,6 +45,23 @@ test("over the per-file ceiling is refused with the number", () => {
   assert.match(decision.message, /up to 500 B/);
 });
 
+test("Ask documents accept exactly 50 MiB, while general storage keeps its configured ceiling", () => {
+  const limits = { ...LIMITS, maxUploadBytes: 100 * 1024 * 1024, quotaBytes: 150 * 1024 * 1024 };
+  const within = {
+    byteSize: 50 * 1024 * 1024,
+    contentType: "application/pdf",
+    source: "chat" as const,
+    usage: EMPTY,
+    limits,
+  };
+  assert.equal(presignDecision(within).ok, true);
+  assert.equal(presignDecision({ ...within, byteSize: within.byteSize + 1 }).ok, false);
+  assert.equal(
+    presignDecision({ ...within, source: "library" as const, byteSize: 60 * 1024 * 1024 }).ok,
+    true,
+  );
+});
+
 test("the declared type must be allowed for the source", () => {
   // The bytes have not arrived yet, so this checks the claim — File.type.
   const video = presignDecision({

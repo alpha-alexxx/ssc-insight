@@ -1,5 +1,6 @@
 import { allowedForSource, type CloudFileSource } from "@/features/storage/keys-core";
 import { formatBytes } from "@/features/storage/file-view";
+import { MAX_CHAT_DOCUMENT_BYTES } from "@/features/storage/chat-attachment-policy";
 import {
   quotaDecision,
   type StorageLimits,
@@ -33,11 +34,18 @@ export function presignDecision(input: {
   usage: StorageUsage;
   limits: StorageLimits & { maxUploadBytes: number };
 }): { ok: true } | PresignRefusal {
-  if (input.byteSize <= 0 || input.byteSize > input.limits.maxUploadBytes) {
+  const maxUploadBytes =
+    input.source === "chat"
+      ? Math.min(input.limits.maxUploadBytes, MAX_CHAT_DOCUMENT_BYTES)
+      : input.limits.maxUploadBytes;
+  if (input.byteSize <= 0 || input.byteSize > maxUploadBytes) {
     return {
       ok: false,
       code: "TOO_LARGE",
-      message: `Files up to ${formatBytes(input.limits.maxUploadBytes)} can be stored. This one is larger.`,
+      message:
+        input.source === "chat"
+          ? "Ask attachments must be 50 MB or smaller. Application images still have a 2 MB per-image and 6 MB per-turn limit."
+          : `Files up to ${formatBytes(maxUploadBytes)} can be stored. This one is larger.`,
     };
   }
   // The claim, not the bytes — the honest limit of what presign can know.
@@ -45,7 +53,12 @@ export function presignDecision(input: {
     return {
       ok: false,
       code: "UNSUPPORTED",
-      message: "That file type is not accepted. Images, documents, video, audio and archives are.",
+      message:
+        input.source === "chat"
+          ? "Ask accepts readable images and PDF, DOCX, XLSX, CSV, text, JSON, RTF, PPTM, HTML or MHT documents. ZIP, audio and video are excluded."
+          : input.source === "schedule"
+            ? "Schedule imports accept PDF, DOCX, XLSX, CSV, text or JSON files."
+            : "That file type is not accepted. Images, documents, video, audio and archives are.",
     };
   }
   // Refuse before a single byte leaves the browser: the whole point of asking

@@ -551,7 +551,15 @@ export function PromptComposer({
       <div className="relative px-related pt-attached">
         <div className="min-w-0">
           <Fold show={Boolean(attachments)} reduced={reduced}>
-            <div className="flex flex-wrap items-center gap-related pb-related">{attachments}</div>
+            <div
+              data-attachment-row
+              role="group"
+              aria-label="Attachments, scroll horizontally for more"
+              tabIndex={0}
+              className="flex max-w-full flex-nowrap gap-1.5 overflow-x-auto pb-related [scrollbar-width:thin] rounded-lg p-0.5 focus-visible:ring-2 focus-visible:ring-ring/40 motion-reduce:scroll-auto [&>*]:shrink-0"
+            >
+              {attachments}
+            </div>
           </Fold>
 
           <div className="relative">

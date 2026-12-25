@@ -349,13 +349,102 @@ try {
     1,
     "reduced motion uses the static composer ring",
   );
-  const touchTarget = await reducedPage
-    .locator('[aria-label^="Remove practice-scorecard"]')
-    .boundingBox();
+  const touchTargets = await reducedPage
+    .locator('[data-ask-attachments] button[aria-label^="Remove "]')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const box = node.getBoundingClientRect();
+        return { width: box.width, height: box.height };
+      }),
+    );
+  assert.equal(touchTargets.length, 2);
   assert.ok(
-    touchTarget.width >= 44 && touchTarget.height >= 44,
-    "coarse pointers get a 44px attachment Remove target",
+    touchTargets.every((target) => target.width >= 44 && target.height >= 44),
+    "coarse pointers get 44px attachment Remove targets",
   );
+  const attachmentRow = reducedPage.locator("[data-ask-attachments]");
+  await attachmentRow.scrollIntoViewIfNeeded();
+  const attachmentBox = await attachmentRow.boundingBox();
+  const touchDriver = await reducedContext.newCDPSession(reducedPage);
+  await touchDriver.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [
+      {
+        x: attachmentBox.x + attachmentBox.width - 24,
+        y: attachmentBox.y + attachmentBox.height / 2,
+      },
+    ],
+  });
+  await touchDriver.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: attachmentBox.x + 24, y: attachmentBox.y + attachmentBox.height / 2 }],
+  });
+  await touchDriver.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await reducedPage.waitForTimeout(250);
+  assert.ok(
+    (await attachmentRow.evaluate((node) => node.scrollLeft)) > 0,
+    "touch gestures scroll the attachment row horizontally",
+  );
+  await reducedPage.locator('[aria-label^="Remove constitutional-law"]').tap();
+  assert.equal(
+    await reducedPage.locator("[data-ask-attachments] > div").count(),
+    1,
+    "touch removal deletes only the selected attachment",
+  );
+  // Exercise the actual populated Ask panel, not the initial Dashboard rail.
+  const desktopLive = await reducedPage.locator("[data-sidebar-live-shell]").boundingBox();
+  assert.ok(desktopLive, "the populated desktop sidebar is visible");
+  await reducedPage.evaluate(
+    (x) =>
+      document
+        .elementFromPoint(x, 500)
+        ?.dispatchEvent(new WheelEvent("wheel", { deltaY: 300, bubbles: true, cancelable: true })),
+    desktopLive.x,
+  );
+  await reducedPage.waitForTimeout(70);
+  await reducedPage.locator("[data-sidebar-nav-next]").click();
+  await reducedPage.locator("[data-sidebar-live-shell] [data-sidebar-menu=ask]").waitFor();
+  const touchHistory = reducedPage.locator("[data-sidebar-live-shell] [data-scroll-area=chats]");
+  await touchHistory.scrollIntoViewIfNeeded();
+  const touchHistoryBefore = await touchHistory.evaluate((node) => node.scrollTop);
+  const touchHistoryMetrics = await touchHistory.evaluate((node) => ({
+    clientHeight: node.clientHeight,
+    scrollHeight: node.scrollHeight,
+    overflowY: getComputedStyle(node).overflowY,
+  }));
+  assert.ok(
+    touchHistoryMetrics.scrollHeight > touchHistoryMetrics.clientHeight &&
+      touchHistoryMetrics.overflowY === "auto",
+    "the phone history has a usable overflow viewport",
+  );
+  // Use a visible row on the left, clear of the row's floating actions.
+  const gestureProbe = await touchHistory.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    const x = rect.left + 80;
+    const y = rect.top + 400;
+    return { x, y, hit: document.elementFromPoint(x, y)?.outerHTML.slice(0, 240) };
+  });
+  await touchDriver.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: gestureProbe.x, y: gestureProbe.y }],
+  });
+  for (let step = 1; step <= 10; step += 1) {
+    await touchDriver.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: gestureProbe.x, y: gestureProbe.y - 20 * step }],
+    });
+    await reducedPage.waitForTimeout(35);
+  }
+  await touchDriver.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await reducedPage.waitForTimeout(300);
+  assert.ok(
+    (await touchHistory.evaluate((node) => node.scrollTop)) > touchHistoryBefore,
+    `touch gestures scroll a populated Ask history: ${JSON.stringify({ ...touchHistoryMetrics, top: await touchHistory.evaluate((node) => node.scrollTop) })}`,
+  );
+  await reducedPage.screenshot({
+    path: "output/design-review/populated-history-phone-touch.png",
+    fullPage: true,
+  });
   const reducedMotionReview = reducedPage.locator("[data-sidebar-motion-review]");
   await reducedMotionReview.scrollIntoViewIfNeeded();
   await reducedMotionReview.locator("[data-sidebar-motion-toggle]").click();
@@ -365,6 +454,25 @@ try {
     .evaluate((element) => getComputedStyle(element).transform);
   assert.equal(reducedMenu, "none", "reduced motion skips the sidebar translation");
   await reducedContext.close();
+
+  const chipRowMetrics = await page.locator("[data-ask-attachments]").evaluate((node) => ({
+    content: node.scrollWidth,
+    width: node.clientWidth,
+    text: node.textContent,
+    height: node.firstElementChild.getBoundingClientRect().height,
+  }));
+  assert.ok(
+    chipRowMetrics.content > chipRowMetrics.width,
+    `multiple chips overflow one row: ${JSON.stringify(chipRowMetrics)}`,
+  );
+  assert.equal(chipRowMetrics.height, 48, "attachment chips retain their 48px height");
+  await page.locator("[data-ask-attachments]").focus();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(80);
+  assert.ok(
+    (await page.locator("[data-ask-attachments]").evaluate((node) => node.scrollLeft)) > 0,
+    "keyboard focus allows horizontal attachment scrolling",
+  );
 
   await page.setViewportSize({ width: 1440, height: 1000 });
   const design = await page.evaluate(() => {
@@ -849,20 +957,81 @@ try {
   assert.match(await profileTrigger.getAttribute("aria-label"), /study summary unavailable/i);
   await sidebarPage.locator("[data-sidebar-summary-next]").click();
 
+  // Keep overflowing rows in the shared run so an empty/inert viewport cannot
+  // masquerade as success. The fixture begins on Dashboard; select Ask first.
+  await sidebarPage.locator("[data-sidebar-nav-next]").click();
+  await sidebarPage.locator("[data-sidebar-live-shell] [data-sidebar-menu=ask]").waitFor();
+  const historyViewport = sidebarPage.locator("[data-sidebar-live-shell] [data-scroll-area=chats]");
+  await historyViewport.scrollIntoViewIfNeeded();
+  const historyMetrics = await historyViewport.evaluate((node) => ({
+    height: node.clientHeight,
+    contentHeight: node.scrollHeight,
+    overflowY: getComputedStyle(node).overflowY,
+  }));
+  assert.ok(historyMetrics.contentHeight > historyMetrics.height, "Ask history has real overflow");
+  assert.notEqual(historyMetrics.overflowY, "hidden");
+  await sidebarPage
+    .getByRole("searchbox", { name: "Search chats" })
+    .fill("Synthetic revision notes");
+  assert.equal(
+    await sidebarPage.locator("[data-sidebar-live-shell] [data-chat]").count(),
+    24,
+    "Ask history searches populated conversation content",
+  );
+  await sidebarPage.getByRole("searchbox", { name: "Search chats" }).fill("");
+  await sidebarPage.waitForTimeout(350);
+  await historyViewport.evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  const desktopHistoryBox = await historyViewport.boundingBox();
+  await sidebarPage.mouse.move(
+    desktopHistoryBox.x + desktopHistoryBox.width / 2,
+    desktopHistoryBox.y + desktopHistoryBox.height / 2,
+  );
+  await sidebarPage.mouse.wheel(0, 180);
+  await sidebarPage.waitForTimeout(150);
+  assert.ok(
+    (await historyViewport.evaluate((node) => node.scrollTop)) > 0,
+    "wheel scrolls Ask history",
+  );
+  await historyViewport.evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  await historyViewport.focus();
+  await sidebarPage.keyboard.press("PageDown");
+  await sidebarPage.waitForTimeout(150);
+  assert.ok(
+    (await historyViewport.evaluate((node) => node.scrollTop)) > 0,
+    "the keyboard scrolls Ask history",
+  );
+
+  // Move past that contextual panel before observing the rail-to-rail spring.
+  for (let index = 0; index < 12; index += 1) {
+    if (
+      (await sidebarPage
+        .locator("[data-sidebar-live-shell]")
+        .evaluate((shell) =>
+          shell.querySelector("[data-liquid-nav-root]")?.getAttribute("data-liquid-active"),
+        )) === "tasks"
+    )
+      break;
+    await sidebarPage.locator("[data-sidebar-nav-next]").click();
+    await sidebarPage.waitForTimeout(80);
+  }
   await sidebarPage.evaluate(() => {
-    const path = document.querySelector("[data-sidebar-live-shell] [data-liquid-nav-root] path");
+    const root = document.querySelector("[data-sidebar-live-shell] [data-liquid-nav-root]");
+    const path = root?.querySelector("path");
     window.__liquidD = [path?.getAttribute("d") ?? ""];
     const observer = new MutationObserver(() => {
-      window.__liquidD.push(path?.getAttribute("d") ?? "");
+      window.__liquidD.push(root?.querySelector("path")?.getAttribute("d") ?? "");
     });
-    observer.observe(path, { attributes: true, attributeFilter: ["d"] });
+    // Navigation may replace the path; observe its stable root instead of a
+    // detached SVG node so the recorded frames describe real motion.
+    observer.observe(root, { attributes: true, subtree: true, attributeFilter: ["d"] });
     window.__liquidObserver = observer;
   });
-  for (let index = 0; index < 5; index += 1) {
-    await sidebarPage.locator("[data-sidebar-nav-next]").click();
-    await sidebarPage.waitForTimeout(25);
-  }
-  await sidebarPage.waitForTimeout(650);
+  await sidebarPage.locator("[data-sidebar-nav-next]").click();
+  await sidebarPage.waitForTimeout(720);
   const liquidMotion = await sidebarPage.evaluate(() => {
     window.__liquidObserver.disconnect();
     return {
@@ -875,8 +1044,11 @@ try {
       ).length,
     };
   });
-  assert.ok(liquidMotion.frames > 4, "the liquid drop glides through the spring frames");
-  assert.equal(liquidMotion.active, "tasks");
+  assert.ok(
+    liquidMotion.frames > 4,
+    `the liquid drop glides through the spring frames: ${JSON.stringify(liquidMotion)}`,
+  );
+  assert.equal(liquidMotion.active, "history");
 
   await sidebarPage.locator("[data-sidebar-nav-next]").click();
   await sidebarPage.waitForTimeout(350);
@@ -884,15 +1056,17 @@ try {
     await sidebarPage
       .locator("[data-sidebar-live-shell] [data-liquid-nav-root]")
       .getAttribute("data-liquid-active"),
-    "history",
+    "compare",
   );
 
   await sidebarPage.locator("[data-sidebar-nav-next]").click();
   await sidebarPage.waitForTimeout(120);
   for (let index = 0; index < 10; index += 1) {
     const active = await sidebarPage
-      .locator("[data-sidebar-live-shell] [data-liquid-nav-root]")
-      .getAttribute("data-liquid-active");
+      .locator("[data-sidebar-live-shell]")
+      .evaluate((shell) =>
+        shell.querySelector("[data-liquid-nav-root]")?.getAttribute("data-liquid-active"),
+      );
     if (active?.startsWith("journal")) break;
     await sidebarPage.locator("[data-sidebar-nav-next]").click();
     await sidebarPage.waitForTimeout(500);
@@ -922,6 +1096,8 @@ try {
   const reducedSidebarPage = await reducedSidebarContext.newPage();
   await reducedSidebarPage.goto(review, { waitUntil: "load" });
   await reducedSidebarPage.waitForSelector("[data-sidebar-live]");
+  await reducedSidebarPage.locator("[data-sidebar-nav-next]").click();
+  await reducedSidebarPage.locator("[data-sidebar-nav-next]").click();
   await reducedSidebarPage.evaluate(() => {
     const path = document.querySelector("[data-sidebar-live-shell] [data-liquid-nav-root] path");
     window.__reducedD = [path?.getAttribute("d") ?? ""];
@@ -942,7 +1118,7 @@ try {
         ?.getAttribute("data-liquid-active"),
     };
   });
-  assert.equal(reducedMotion.active, "ask");
+  assert.equal(reducedMotion.active, "calendar");
   assert.ok(reducedMotion.frames <= 2, "reduced motion places the LiquidNav selection instantly");
   await reducedSidebarPage.locator("[data-sidebar-summary-next]").click();
   assert.equal(

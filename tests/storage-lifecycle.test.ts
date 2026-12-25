@@ -6,7 +6,6 @@ import {
   hoursUntil,
   quotaDecision,
   shouldPromote,
-  SCHEDULE_DOC_TTL_MS,
   type CloudFileLifecycle,
 } from "../src/features/storage/lifecycle-core";
 
@@ -28,11 +27,11 @@ function file(over: Partial<CloudFileLifecycle> = {}): CloudFileLifecycle {
   };
 }
 
-test("chat attachments never expire; schedule documents get exactly a day", () => {
-  assert.equal(deleteAfterFor("chat", NOW), null);
-  const due = deleteAfterFor("schedule", NOW);
-  assert.equal(due?.getTime(), NOW.getTime() + SCHEDULE_DOC_TTL_MS);
-  assert.equal(SCHEDULE_DOC_TTL_MS, 24 * 60 * 60 * 1000);
+test("new chat and schedule inputs expire after one day; kept library files do not", () => {
+  const expiration = NOW.getTime() + 24 * 60 * 60 * 1000;
+  assert.equal(deleteAfterFor("chat", NOW)?.getTime(), expiration);
+  assert.equal(deleteAfterFor("schedule", NOW)?.getTime(), expiration);
+  assert.equal(deleteAfterFor("library", NOW), null);
 });
 
 test("a due, extracted, untrashed schedule document is swept", () => {
@@ -57,10 +56,10 @@ test("untrashed-but-not-yet-due, expiring chat files and trashed rows wait", () 
   assert.equal(canSweep(file({ deletedAt: new Date("2026-12-01T00:00:00.000Z") }), NOW), false);
 });
 
-test("a chat reuse promotes a staged document to permanent storage", () => {
+test("a chat reuse preserves staging expiry and never weakens ownership/retention policy", () => {
   const staged = file();
-  assert.equal(shouldPromote(staged, "chat"), true);
-  // A permanent chat file is never demoted by a schedule upload.
+  assert.equal(shouldPromote(staged, "chat"), false);
+  // An explicitly kept file also stays unchanged by a later upload.
   assert.equal(shouldPromote({ ...staged, deleteAfter: null }, "chat"), false);
   assert.equal(shouldPromote(staged, "schedule"), false);
 });

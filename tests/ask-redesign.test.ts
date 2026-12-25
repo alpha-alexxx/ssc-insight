@@ -169,7 +169,7 @@ test("attachment chips restore Hairline geometry without shrinking their touch t
     /const COMPOSER_ICON_BUTTON =[^;\n]*before:size-7 before:rounded-full before:bg-secondary/,
     "icon surfaces stay circular and secondary rather than enlarging their box",
   );
-  assert.match(chip, /h-12 w-full min-w-0 max-w-full shrink items-center gap-2 overflow-hidden/);
+  assert.match(chip, /h-12 w-auto min-w-0 max-w-full shrink-0 items-center gap-2 overflow-hidden/);
   assert.match(chip, /relative flex size-9 shrink-0 items-center justify-center/);
   const remove = chip.match(
     /aria-label=\{`Remove \$\{name\}`\}[\s\S]{0,1600}?className=\{`([^`]*)`\}/,

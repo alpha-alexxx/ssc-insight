@@ -158,7 +158,7 @@ export function AttachmentChip({
 
   return (
     <div
-      className={`group relative inline-flex h-12 w-full min-w-0 max-w-full shrink items-center gap-2 overflow-hidden rounded-xl border bg-card pl-1.5 ${onRemove ? "pr-11" : "pr-3"} animate-[ui-fade-up_260ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none sm:w-auto sm:max-w-65 ${
+      className={`group relative inline-flex h-12 w-auto min-w-0 max-w-full shrink-0 items-center gap-2 overflow-hidden rounded-xl border bg-card pl-1.5 ${onRemove ? "pr-11" : "pr-3"} animate-[ui-fade-up_260ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none sm:max-w-65 ${
         failed ? "border-destructive/40" : "border-border"
       } ${className}`}
       {...props}

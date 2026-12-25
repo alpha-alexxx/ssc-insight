@@ -5,10 +5,15 @@ import { defineRoute } from "@/platform/route-handler";
 import { deleteObject, putObject } from "@/features/storage/server";
 import { storageConfig } from "@/features/storage/server";
 import { StorageError } from "@/features/storage/errors";
-import { contentHash, objectKey } from "@/features/storage/keys-core";
+import { contentHash, objectKey, sniffMime } from "@/features/storage/keys-core";
 import { searchEverywhere, STORAGE_SOURCES } from "@/features/storage/list-query";
 import { loadLibrarySummary, loadFileList } from "@/features/storage/server";
-import { deleteAfterFor, quotaDecision } from "@/features/storage/lifecycle-core";
+import {
+  chatDocumentExpiry,
+  deleteAfterFor,
+  quotaDecision,
+  reuseExpiry,
+} from "@/features/storage/lifecycle-core";
 import {
   findFileByHash,
   getOwnedFolder,
@@ -16,7 +21,9 @@ import {
   moveFiles,
   quotaErrorFor,
   usageFor,
+  updateChatExtraction,
 } from "@/features/storage/server";
+import { readChatDocumentMime, readChatImageMime } from "@/features/storage/chat-attachment-policy";
 import { readUpload } from "@/features/storage/server";
 import { toFileView, toUsageView } from "@/features/storage/server";
 
@@ -144,11 +151,36 @@ export const GET = defineRoute({ kind: "read" }, async ({ request, user }) => {
 export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => {
   const config = requireStorage();
   const upload = await readUpload(request, config.maxFileBytes);
+  const now = new Date();
   // A folder claim is checked before any byte moves, so an upload can never
   // land in a folder the caller does not own.
   const folderId = upload.folderId ? await resolveFolderScope(user.id, upload.folderId) : null;
   const sha256 = contentHash(upload.bytes);
-
+  const documentMime =
+    upload.source === "chat"
+      ? readChatDocumentMime(
+          { name: upload.name, contentType: upload.mime, byteSize: upload.bytes.byteLength },
+          upload.bytes,
+          sniffMime,
+        )
+      : null;
+  const provenMime =
+    documentMime ?? (upload.source === "chat" ? readChatImageMime(upload.bytes) : null);
+  if (upload.source === "chat" && !provenMime) {
+    throw new StorageError(
+      "STORAGE_UNSUPPORTED_TYPE",
+      "That attachment is unsupported or exceeds its size limit.",
+      415,
+    );
+  }
+  const storedMime = provenMime ?? upload.mime;
+  const provenExpiry = documentMime
+    ? chatDocumentExpiry(
+        { name: upload.name, contentType: documentMime, byteSize: upload.bytes.byteLength },
+        upload.bytes,
+        now,
+      )
+    : null;
   // Identical bytes already in the library: hand back the existing id. The
   // quota counts the file once and no byte is written a second time.
   const existing = await findFileByHash(user.id, sha256);
@@ -158,8 +190,23 @@ export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => 
     if (existing.folderId !== folderId) {
       await moveFiles(user.id, [existing.id], folderId);
     }
+    if (provenExpiry && existing.source === "chat") {
+      await updateChatExtraction(
+        user.id,
+        existing.id,
+        reuseExpiry(existing, upload.source, provenExpiry),
+      );
+    }
     return ok({
-      file: toFileView({ ...existing, folderId }),
+      file: toFileView({
+        ...existing,
+        folderId,
+        deleteAfter: reuseExpiry(
+          existing,
+          upload.source,
+          provenExpiry ?? deleteAfterFor(upload.source, now),
+        ),
+      }),
       deduped: true,
       usage: toUsageView(await usageFor(user.id), config),
     });
@@ -179,7 +226,7 @@ export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => 
 
   const fileId = randomUUID();
   const key = objectKey(user.id, fileId);
-  await putObject(key, upload.bytes, upload.mime);
+  await putObject(key, upload.bytes, storedMime);
 
   try {
     const result = await insertFile({
@@ -187,15 +234,15 @@ export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => 
       sha256,
       objectKey: key,
       name: upload.name,
-      contentType: upload.mime,
-      kind: upload.kind,
+      contentType: storedMime,
+      kind: provenMime ? (documentMime ? upload.kind : "image") : upload.kind,
       byteSize: upload.bytes.byteLength,
       source: upload.source,
-      // The clock starts once, here, and is never re-based.
-      deleteAfter: deleteAfterFor(upload.source, new Date()),
-      // A schedule document is staging until the importer has read it; a chat
-      // image is never extracted.
-      extractionState: upload.source === "schedule" ? "pending" : "not_applicable",
+      deleteAfter:
+        upload.source === "chat" && documentMime
+          ? provenExpiry
+          : deleteAfterFor(upload.source, now),
+      extractionState: upload.source === "schedule" || documentMime ? "pending" : "not_applicable",
       folderId,
       limits: { quotaBytes: config.quotaBytes, quotaFiles: config.quotaFiles },
     });
