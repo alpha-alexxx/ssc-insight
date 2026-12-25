@@ -114,6 +114,7 @@ const MORPH = "cubic-bezier(0.16,1,0.3,1)";
 const FADE = 14;
 
 const COMPOSER_BUTTON = "flex size-8 shrink-0 items-center justify-center";
+const COMPOSER_ICON_BUTTON = `${COMPOSER_BUTTON} bg-secondary`;
 // 16px surface radius − 8px inset = 8px inner radius, not two equal radii.
 const COMPOSER_INNER_RADIUS = "rounded-[calc(var(--radius-2xl)-var(--space-related))]";
 
@@ -542,7 +543,7 @@ export function PromptComposer({
             aria-expanded={expanded}
             aria-controls={textareaId}
             onClick={toggleExpanded}
-            className={`absolute right-related top-related z-10 ${COMPOSER_BUTTON} cursor-pointer items-center justify-center ${COMPOSER_INNER_RADIUS} text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:size-11 ${FOCUS}`}
+            className={`absolute right-related top-related z-10 ${COMPOSER_ICON_BUTTON} cursor-pointer items-center justify-center ${COMPOSER_INNER_RADIUS} text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:size-11 ${FOCUS}`}
           >
             <Maximize2Icon size={14} aria-hidden="true" className="size-3.5" />
           </button>
@@ -645,7 +646,7 @@ export function PromptComposer({
                     aria-label={`Attachments unavailable. ${filesDisabledReason}`}
                     aria-disabled="true"
                     onClick={(event) => event.preventDefault()}
-                    className={`${COMPOSER_BUTTON} cursor-not-allowed items-center justify-center ${COMPOSER_INNER_RADIUS} text-muted-foreground opacity-45 pointer-coarse:size-11 ${FOCUS}`}
+                    className={`${COMPOSER_ICON_BUTTON} cursor-not-allowed items-center justify-center ${COMPOSER_INNER_RADIUS} text-muted-foreground opacity-45 pointer-coarse:size-11 ${FOCUS}`}
                   >
                     <Icon name="paperclip" size={14} className="size-3.5" />
                   </button>
@@ -662,7 +663,7 @@ export function PromptComposer({
                         type="button"
                         aria-label="Add files"
                         disabled={disabled || busy}
-                        className={`${COMPOSER_BUTTON} cursor-pointer items-center justify-center ${COMPOSER_INNER_RADIUS} text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 pointer-coarse:size-11 ${FOCUS}`}
+                        className={`${COMPOSER_ICON_BUTTON} cursor-pointer items-center justify-center ${COMPOSER_INNER_RADIUS} text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 pointer-coarse:size-11 ${FOCUS}`}
                       >
                         <Icon name="paperclip" size={14} className="size-3.5" />
                       </button>
@@ -716,7 +717,7 @@ export function PromptComposer({
                     type="button"
                     aria-label="Open tools"
                     disabled={disabled || busy}
-                    className={`${COMPOSER_BUTTON} cursor-pointer items-center justify-center ${COMPOSER_INNER_RADIUS} text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 pointer-coarse:size-11 ${FOCUS}`}
+                    className={`${COMPOSER_ICON_BUTTON} cursor-pointer items-center justify-center ${COMPOSER_INNER_RADIUS} text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 pointer-coarse:size-11 ${FOCUS}`}
                   >
                     <CommandIcon size={14} aria-hidden="true" className="size-3.5" />
                   </button>

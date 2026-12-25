@@ -105,6 +105,33 @@ test("composer control sizing and corners stay compact and concentric", () => {
   assert.match(composer, /min-h-5 gap-attached \$\{COMPOSER_INNER_RADIUS\} px-attached py-0/);
 });
 
+test("attachment chips restore Hairline geometry without shrinking their touch target", () => {
+  const chip = source("src/components/ui/attachment-chip.tsx");
+  assert.match(composer, /const COMPOSER_ICON_BUTTON = `\$\{COMPOSER_BUTTON\} bg-secondary`/);
+  assert.match(chip, /h-12 max-w-65 items-center gap-2\.5 rounded-xl/);
+  assert.match(chip, /relative flex size-9 shrink-0 items-center justify-center/);
+  const remove = chip.match(
+    /aria-label=\{`Remove \$\{name\}`\}[\s\S]{0,1600}?className=\{`([^`]*)`\}/,
+  );
+  assert.ok(remove, "the remove control is present");
+  assert.match(
+    remove[1],
+    /-right-1\.5 -top-1\.5 flex size-5/,
+    "Hairline's original 20px corner button",
+  );
+  assert.match(remove[1], /after:absolute after:-inset-3/, "its independent hit area is 44px");
+  assert.doesNotMatch(
+    remove[1],
+    /size-7|size-11/,
+    "the hit area does not enlarge the visible glyph surface",
+  );
+  assert.match(
+    remove[1],
+    /\[@media\(hover:none\)\]:opacity-100/,
+    "touch keeps the original visible",
+  );
+});
+
 test("the Ask composer uses the Hairline badge and a visible, themed beam", () => {
   assert.match(composer, /import \{ Badge \} from "@\/components\/ui\/badge"/);
   assert.match(composer, /data-composer-command-chip=\{contextChip\.id\}[\s\S]{0,500}?trailing=\{/);

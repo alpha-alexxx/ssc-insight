@@ -25,6 +25,7 @@ import type { AppView } from "../../../src/features/workspace-shell/navigation";
 import { notificationKeys } from "../../../src/features/workspace/notification-queries";
 import { FILES_KEY } from "../../../src/features/storage/queries";
 import type { LibrarySummary } from "../../../src/features/storage/file-view";
+import { AttachmentChip } from "../../../src/components/ui/attachment-chip";
 
 const palettes = ["graphite", "terracotta", "blue", "lime", "violet", "rose"] as const;
 
@@ -38,6 +39,19 @@ const reviewImages = [
   dataImage("Studio shadow", "#3f6b58", "#9cbec2"),
   dataImage("Night geometry", "#322a60", "#b26491"),
 ];
+
+function SyntheticAttachment() {
+  const [attached, setAttached] = useState(true);
+  return attached ? (
+    <AttachmentChip
+      name="practice-scorecard.png"
+      size={248_000}
+      type="image/png"
+      previewUrl={reviewImages[0]}
+      onRemove={() => setAttached(false)}
+    />
+  ) : null;
+}
 
 function PaletteSample({ theme, dark }: { theme: (typeof palettes)[number]; dark: boolean }) {
   return (
@@ -759,6 +773,10 @@ function InteractionReview() {
               placeholder="Ask the agent, / for commands, @ for files"
               placement="center"
               borderBeam
+              attachments={<SyntheticAttachment />}
+              allowEmpty
+              onFilesSelected={() => undefined}
+              expandable
               contextChip={
                 tool
                   ? {
