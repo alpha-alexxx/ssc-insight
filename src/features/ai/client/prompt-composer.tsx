@@ -113,6 +113,10 @@ const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 const MORPH = "cubic-bezier(0.16,1,0.3,1)";
 const FADE = 14;
 
+const COMPOSER_BUTTON = "flex size-8 shrink-0 items-center justify-center";
+// 16px surface radius − 8px inset = 8px inner radius, not two equal radii.
+const COMPOSER_INNER_RADIUS = "rounded-[calc(var(--radius-2xl)-var(--space-related))]";
+
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (onChange: () => void) => {
   const query = window.matchMedia(reducedQuery);
@@ -498,7 +502,7 @@ export function PromptComposer({
         setDragging(false);
         takeFiles(e.dataTransfer.files);
       }}
-      className={`@container relative rounded-[1rem] border bg-card transition-[border-color,background-color,box-shadow] focus-within:border-primary/40 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_7%,transparent)] ${
+      className={`@container relative rounded-[var(--radius-2xl)] border bg-card transition-[border-color,background-color,box-shadow] focus-within:border-primary/40 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_7%,transparent)] ${
         dragging
           ? "border-dashed border-foreground/40"
           : placement === "center"
@@ -530,7 +534,7 @@ export function PromptComposer({
         </div>
       </Fold>
 
-      <div className="relative px-grouped pt-related">
+      <div className="relative px-related pt-attached">
         {expandable && (
           <button
             type="button"
@@ -538,13 +542,13 @@ export function PromptComposer({
             aria-expanded={expanded}
             aria-controls={textareaId}
             onClick={toggleExpanded}
-            className={`absolute right-grouped top-related z-10 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:size-9 pointer-coarse:size-11 ${FOCUS}`}
+            className={`absolute right-related top-related z-10 ${COMPOSER_BUTTON} cursor-pointer items-center justify-center ${COMPOSER_INNER_RADIUS} text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:size-11 ${FOCUS}`}
           >
-            <Maximize2Icon size={16} aria-hidden="true" className="size-4" />
+            <Maximize2Icon size={14} aria-hidden="true" className="size-3.5" />
           </button>
         )}
 
-        <div className={`min-w-0 ${expandable ? "pr-11" : ""}`}>
+        <div className={`min-w-0 ${expandable ? "pr-11 pointer-coarse:pr-14" : ""}`}>
           <Fold show={Boolean(attachments)} reduced={reduced}>
             <div className="flex flex-wrap items-center gap-related pb-related">{attachments}</div>
           </Fold>
@@ -626,7 +630,7 @@ export function PromptComposer({
         </div>
       </div>
 
-      <div className="flex min-h-12 flex-wrap items-end gap-related px-grouped pb-grouped pt-related sm:min-h-11">
+      <div className="flex min-h-12 flex-wrap items-end gap-related px-related pb-related pt-attached sm:min-h-11">
         <div className="flex min-w-0 flex-1 flex-wrap items-center">
           <Fold axis="cols" show={Boolean(controls)} reduced={reduced}>
             <div className="min-w-0 max-w-full overflow-hidden">{controls}</div>
@@ -641,9 +645,9 @@ export function PromptComposer({
                     aria-label={`Attachments unavailable. ${filesDisabledReason}`}
                     aria-disabled="true"
                     onClick={(event) => event.preventDefault()}
-                    className={`flex size-10 shrink-0 cursor-not-allowed items-center justify-center rounded-[var(--radius-control)] text-muted-foreground opacity-45 sm:size-9 pointer-coarse:size-11 ${FOCUS}`}
+                    className={`${COMPOSER_BUTTON} cursor-not-allowed items-center justify-center ${COMPOSER_INNER_RADIUS} text-muted-foreground opacity-45 pointer-coarse:size-11 ${FOCUS}`}
                   >
-                    <Icon name="paperclip" size={16} className="size-4" />
+                    <Icon name="paperclip" size={14} className="size-3.5" />
                   </button>
                 </Tooltip>
               ) : onFilesSelected ? (
@@ -658,9 +662,9 @@ export function PromptComposer({
                         type="button"
                         aria-label="Add files"
                         disabled={disabled || busy}
-                        className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 sm:size-9 pointer-coarse:size-11 ${FOCUS}`}
+                        className={`${COMPOSER_BUTTON} cursor-pointer items-center justify-center ${COMPOSER_INNER_RADIUS} text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 pointer-coarse:size-11 ${FOCUS}`}
                       >
-                        <Icon name="paperclip" size={16} className="size-4" />
+                        <Icon name="paperclip" size={14} className="size-3.5" />
                       </button>
                     }
                     items={[
@@ -712,9 +716,9 @@ export function PromptComposer({
                     type="button"
                     aria-label="Open tools"
                     disabled={disabled || busy}
-                    className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 sm:size-9 pointer-coarse:size-11 ${FOCUS}`}
+                    className={`${COMPOSER_BUTTON} cursor-pointer items-center justify-center ${COMPOSER_INNER_RADIUS} text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 pointer-coarse:size-11 ${FOCUS}`}
                   >
-                    <CommandIcon size={16} aria-hidden="true" className="size-4" />
+                    <CommandIcon size={14} aria-hidden="true" className="size-3.5" />
                   </button>
                 }
                 items={commands.map((command) => ({
@@ -744,12 +748,12 @@ export function PromptComposer({
                     type="button"
                     aria-label={`Remove ${contextChip.label}`}
                     onClick={contextChip.onRemove}
-                    className={`-mr-attached grid size-5 place-items-center rounded-[var(--radius-control)] text-primary/70 transition-colors hover:bg-primary/10 hover:text-primary ${FOCUS}`}
+                    className={`-mr-attached grid size-5 place-items-center ${COMPOSER_INNER_RADIUS} text-primary/70 transition-colors hover:bg-primary/10 hover:text-primary ${FOCUS}`}
                   >
                     <Icon name="close" size={10} tone="current" />
                   </button>
                 }
-                className="h-auto min-h-5 gap-attached rounded-[var(--radius-control)] px-attached py-attached text-[0.5rem] leading-3 font-semibold [&>svg]:size-2.5"
+                className={`h-auto min-h-5 gap-attached ${COMPOSER_INNER_RADIUS} px-attached py-0 text-[0.5rem] leading-3 font-semibold [&>svg]:size-2.5`}
               >
                 {contextChip.label}
               </Badge>
@@ -785,11 +789,11 @@ export function PromptComposer({
             aria-label={action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
             disabled={action === "send" ? !canSubmit : action === "wait"}
             onClick={action === "stop" ? onStop : undefined}
-            className={`flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors duration-150 disabled:cursor-default disabled:opacity-45 sm:size-9 pointer-coarse:size-11 ${FOCUS}`}
+            className={`${COMPOSER_BUTTON} cursor-pointer items-center justify-center ${COMPOSER_INNER_RADIUS} bg-primary text-primary-foreground transition-colors duration-150 disabled:cursor-default disabled:opacity-45 pointer-coarse:size-11 ${FOCUS}`}
           >
             <span aria-hidden="true" className="flex items-center justify-center">
               {action === "send" ? (
-                <SendHorizontalIcon size={16} aria-hidden="true" className="size-4" />
+                <SendHorizontalIcon size={14} aria-hidden="true" className="size-3.5" />
               ) : action === "stop" ? (
                 <Icon name="stop" size={12} className="size-3" fill="currentColor" />
               ) : (

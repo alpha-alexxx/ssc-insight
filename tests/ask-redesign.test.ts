@@ -87,6 +87,24 @@ test("Ask keeps a 12px readable floor with compact tool chips while phone inputs
   assert.doesNotMatch(messageEdit, /text-\[14px\] leading-\[1\.5\]/, "no larger user bubble copy");
 });
 
+test("composer control sizing and corners stay compact and concentric", () => {
+  assert.match(composer, /rounded-\[var\(--radius-2xl\)\] border bg-card/);
+  assert.match(
+    composer,
+    /const COMPOSER_BUTTON = "flex size-8 shrink-0 items-center justify-center"/,
+  );
+  assert.match(
+    composer,
+    /const COMPOSER_INNER_RADIUS = "rounded-\[calc\(var\(--radius-2xl\)-var\(--space-related\)\)\]"/,
+  );
+  assert.match(composer, /className="relative px-related pt-attached"/);
+  assert.match(
+    composer,
+    /className="flex min-h-12 flex-wrap items-end gap-related px-related pb-related pt-attached sm:min-h-11"/,
+  );
+  assert.match(composer, /min-h-5 gap-attached \$\{COMPOSER_INNER_RADIUS\} px-attached py-0/);
+});
+
 test("the Ask composer uses the Hairline badge and a visible, themed beam", () => {
   assert.match(composer, /import \{ Badge \} from "@\/components\/ui\/badge"/);
   assert.match(composer, /data-composer-command-chip=\{contextChip\.id\}[\s\S]{0,500}?trailing=\{/);

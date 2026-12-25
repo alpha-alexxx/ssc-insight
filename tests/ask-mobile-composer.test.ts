@@ -115,9 +115,12 @@ test("the composer field and send button clear the touch minimum on phones", () 
     /type=\{action === "send" \? "submit" : "button"\}[\s\S]{0,600}?className=\{`([^`]*)`\}/,
   );
   assert.ok(send, "the send button class is found");
-  assert.match(send[1], /size-10/, "the phone send target is 40px");
-  assert.match(send[1], /rounded-full/, "the action control is circular");
-  assert.match(send[1], /sm:size-9/, "desktop uses a compact 36px icon button");
+  assert.match(send[1], /\$\{COMPOSER_BUTTON\}/, "shared compact icon controls use 32px");
+  assert.match(
+    send[1],
+    /\$\{COMPOSER_INNER_RADIUS\}/,
+    "Send shares the 8px radius derived from the card and inset",
+  );
   assert.match(send[1], /pointer-coarse:size-11/, "coarse pointers retain the 44px floor");
   assert.match(
     composer,

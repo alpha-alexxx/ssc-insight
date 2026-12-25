@@ -62,8 +62,12 @@ test("one composer, one field, one Send, for every mode", () => {
     /label="Composer tools"/,
     "the command button opens the shared tools menu",
   );
-  assert.match(composer, /absolute right-grouped top-related/, "Expand sits at the top right");
-  assert.match(composer, /px-grouped pb-grouped pt-related/, "the bottom row uses shared spacing");
+  assert.match(composer, /absolute right-related top-related/, "Expand sits at the top right");
+  assert.match(
+    composer,
+    /px-related pb-related pt-attached/,
+    "the bottom row uses compact shared spacing",
+  );
   assert.match(composer, /@container relative/, "the composer adapts to its own width");
   assert.ok(
     !/panel\?: React\.ReactNode/.test(composer),
