@@ -42,7 +42,7 @@ export interface DateRangePreset {
 
 export interface DateRangePickerProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
-  "onChange" | "defaultValue"
+  "onChange" | "defaultValue" | "children"
 > {
   value?: DateRange | null;
   defaultValue?: DateRange | null;
@@ -60,6 +60,14 @@ export interface DateRangePickerProps extends Omit<
   placeholder?: string;
   /** Line the panel up with the pill's left or right edge. */
   align?: "start" | "end";
+  /** Optional button composition; the picker supplies its opening, focus and ARIA wiring. */
+  trigger?: React.ReactElement<React.ComponentPropsWithRef<"button">>;
+  /** Names the dialog when a composition supplies its own visible heading. */
+  panelLabel?: string;
+  /** Content above the calendar, reading the same unconfirmed draft. */
+  renderPanel?: (context: { draft: DateRange | null; close: () => void }) => React.ReactNode;
+  /** Content below the calendar and above the shared Cancel/Apply actions. */
+  footer?: React.ReactNode;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -195,6 +203,17 @@ function Dot({
   );
 }
 
+type DateRangePanelProps = {
+  render: NonNullable<DateRangePickerProps["renderPanel"]>;
+  draft: DateRange | null;
+  close: () => void;
+};
+
+/** A component boundary keeps event closures out of render-time callback evaluation. */
+function DateRangePanel({ render, draft, close }: DateRangePanelProps) {
+  return render({ draft, close });
+}
+
 export function DateRangePicker({
   value,
   defaultValue = null,
@@ -207,6 +226,10 @@ export function DateRangePicker({
   locales,
   placeholder = "Pick dates",
   align = "start",
+  trigger,
+  panelLabel = "Choose dates",
+  renderPanel,
+  footer,
   open: openProp,
   defaultOpen = false,
   onOpenChange,
@@ -540,6 +563,11 @@ export function DateRangePicker({
   const nextOff = Boolean(hi && month >= monthOf(hi));
   const closedClip = `inset(0 ${frame.right}px calc(100% - 36px) ${frame.left}px round 18px)`;
 
+  const openFromTrigger = () => {
+    focusGrid.current = true;
+    request(!isOpen);
+  };
+
   return (
     <div
       ref={rootRef}
@@ -552,31 +580,42 @@ export function DateRangePicker({
         request(false);
       }}
     >
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={isOpen}
-        aria-controls={mounted ? `${id}-panel` : undefined}
-        disabled={disabled}
-        onClick={() => {
-          if (!isOpen) focusGrid.current = true;
-          request(!isOpen);
-        }}
-        className={`cursor-pointer inline-flex h-9 max-w-full items-center gap-2 rounded-full border border-border pl-3 pr-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:h-11 ${isOpen ? "bg-secondary" : "bg-background"} ${FOCUS}`}
-      >
-        <Icon name="calendar" size={16} className="size-4 shrink-0 text-muted-foreground" />
-        <TextMorph className="truncate tabular-nums">{label(committed)}</TextMorph>
-        <Icon
-          name="chevronDown"
-          size={14}
-          className="size-3.5 shrink-0 text-muted-foreground"
-          style={{
-            transform: isOpen ? "rotate(180deg)" : "none",
-            transition: reduced ? "none" : `transform 320ms ${EASE}`,
-          }}
-        />
-      </button>
+      {trigger ? (
+        React.cloneElement(trigger, {
+          ref: triggerRef,
+          "aria-haspopup": "dialog",
+          "aria-expanded": isOpen,
+          "aria-controls": mounted ? `${id}-panel` : undefined,
+          disabled: disabled || trigger.props.disabled,
+          onClick: (event) => {
+            trigger.props.onClick?.(event);
+            if (!event.defaultPrevented) openFromTrigger();
+          },
+        })
+      ) : (
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          aria-controls={mounted ? `${id}-panel` : undefined}
+          disabled={disabled}
+          onClick={openFromTrigger}
+          className={`cursor-pointer inline-flex h-9 max-w-full items-center gap-2 rounded-full border border-border pr-2.5 pl-3 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:h-11 ${isOpen ? "bg-secondary" : "bg-background"} ${FOCUS}`}
+        >
+          <Icon name="calendar" size={16} className="size-4 shrink-0 text-muted-foreground" />
+          <TextMorph className="truncate tabular-nums">{label(committed)}</TextMorph>
+          <Icon
+            name="chevronDown"
+            size={14}
+            className="size-3.5 shrink-0 text-muted-foreground"
+            style={{
+              transform: isOpen ? "rotate(180deg)" : "none",
+              transition: reduced ? "none" : `transform 320ms ${EASE}`,
+            }}
+          />
+        </button>
+      )}
 
       {mounted && (
         <PickerPortal dialog={portal}>
@@ -584,7 +623,7 @@ export function DateRangePicker({
             ref={panelRef}
             id={`${id}-panel`}
             role="dialog"
-            aria-label="Choose dates"
+            aria-label={panelLabel}
             onKeyDown={(event) => {
               if (event.key !== "Escape" || !isOpen) return;
               event.stopPropagation();
@@ -624,6 +663,9 @@ export function DateRangePicker({
                   }
             }
           >
+            {renderPanel ? (
+              <DateRangePanel render={renderPanel} draft={draft} close={() => request(false)} />
+            ) : null}
             <div
               className={`grid p-2 [--cell:min(40px,calc((100cqw_-_26px)/7))] [--dot:calc(var(--cell)_-_6px)] ${
                 presets.length
@@ -830,6 +872,8 @@ export function DateRangePicker({
               </div>
             </div>
 
+            {footer}
+
             {/* The range as it stands, morphing while you pick, and the way out. */}
             <div className="flex items-center justify-between gap-3 border-t border-border py-2 pl-3.5 pr-2">
               <div className="min-w-0 leading-tight">
@@ -851,7 +895,7 @@ export function DateRangePicker({
                       onClear();
                       request(false);
                     }}
-                    className={`cursor-pointer h-8 rounded-full px-3 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${FOCUS}`}
+                    className={`cursor-pointer h-8 rounded-full px-3 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground pointer-coarse:h-11 ${FOCUS}`}
                   >
                     Clear
                   </button>
@@ -859,7 +903,7 @@ export function DateRangePicker({
                 <button
                   type="button"
                   onClick={() => request(false)}
-                  className={`cursor-pointer h-8 rounded-full px-3 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${FOCUS}`}
+                  className={`cursor-pointer h-8 rounded-full px-3 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground pointer-coarse:h-11 ${FOCUS}`}
                 >
                   Cancel
                 </button>
@@ -867,7 +911,7 @@ export function DateRangePicker({
                   type="button"
                   onClick={apply}
                   disabled={!ready}
-                  className={`cursor-pointer disabled:cursor-default h-8 rounded-full bg-primary px-3.5 text-[12.5px] font-medium text-primary-foreground transition-opacity disabled:opacity-40 ${FOCUS}`}
+                  className={`cursor-pointer disabled:cursor-default h-8 rounded-full bg-primary px-3.5 text-[12.5px] font-medium text-primary-foreground transition-opacity disabled:opacity-40 pointer-coarse:h-11 ${FOCUS}`}
                 >
                   Apply
                 </button>

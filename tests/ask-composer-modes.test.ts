@@ -40,6 +40,7 @@ function code(text: string) {
 }
 
 const view = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
+const schedule = code(source("src/app/(workspace)/ask/_ask/todo-schedule-picker.tsx"));
 const panels = code(source("src/app/(workspace)/ask/_ask/ask-tool-panels.tsx"));
 const composer = code(source("src/features/ai/client/prompt-composer.tsx"));
 const todos = code(source("src/features/tasks/client/ai-composer.tsx"));
@@ -161,13 +162,14 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
   assert.match(panels, /run=\{run\}/, "the panel is handed the run, not a file picker");
 });
 
-test("Plan Todo adds only a plain date range; Mock adds nothing", () => {
-  assert.match(view, /placeholder="Plan dates"/, "the date picker uses a short placeholder");
-  assert.match(view, /const composerControls = mode === "todos" \? todoWindowSlot : undefined/);
+test("Plan Todo schedules only draft dates; Mock adds no composer fields", () => {
+  assert.match(schedule, /placeholder="Plan dates"/, "the date picker uses a short placeholder");
+  assert.match(view, /<TodoSchedulePicker/);
+  assert.match(view, /value=\{todoWindow\} onValueChange=\{setTodoWindow\}/);
   assert.match(view, /controls=\{composerControls\}/);
   assert.doesNotMatch(view, /Todo window/, "no extra label is rendered beside the date picker");
-  assert.doesNotMatch(view, /id="todo-window-label"/);
-  assert.match(view, /presets=\{PLANNING_DATE_PRESETS\}/, "it offers the planning presets");
+  assert.doesNotMatch(schedule, /id="todo-window-label"/);
+  assert.match(schedule, /presets=\{PLANNING_DATE_PRESETS\}/, "it offers the planning presets");
   assert.doesNotMatch(view, /MockReviewSetupFields/, "mock setup fields leave the composer");
   assert.match(mock, /MockReviewSetupFields/, "the AI draft dialog owns mock details");
   assert.ok(!/label="Default priority"/.test(todos), "the priority default select is gone");

@@ -1,5 +1,29 @@
 # Design coverage
 
+## Plan Todo schedule — 25 December 2026
+
+The Todo composer’s calendar icon opens the shared date-range picker with a
+compact scheduling header, unconfirmed Start date and Due date readouts, and
+an informational Reminders link to Settings. Apply leaves the chosen dates in
+the prompt draft and gives the trigger a compact date or range label. It does
+not generate or save tasks, enable push delivery, or schedule a later run.
+Existing planning presets, keyboard calendar navigation, and the reviewed task
+application flow remain unchanged.
+
+The synthetic Chromium review exercised incomplete ranges, presets, Apply,
+Cancel, close, Escape and outside dismissal, focus restoration, reminders and
+keyboard selection. It emitted no API requests and axe reported no violations
+in the scheduling dialog. Light and dark captures covered 320, 390, 768 and
+1440px widths without page or dialog overflow; coarse-pointer actions measured
+44px, while desktop controls remained 32px. The 320px dialog measured 296px
+wide and the 390px dialog 366px, both inside their viewports. Captures:
+[phone light](ask-schedule/320-rose-dialog-light.png),
+[phone dark](ask-schedule/390-violet-dialog-dark.png) and
+[applied range](ask-schedule/1440-terracotta-dark.png).
+
+The review uses synthetic prompt state, not an account, provider or database;
+it does not prove live generation, notifications or server-backed task writes.
+
 ## Workspace access splash — 18 December 2026
 
 The initial private-workspace check now renders a full-screen splash instead of

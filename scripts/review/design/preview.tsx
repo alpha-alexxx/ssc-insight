@@ -15,6 +15,7 @@ import { StatusButton } from "../../../src/components/ui/status-button";
 import { NotificationInbox, type InboxItem } from "../../../src/components/notification-inbox";
 import { NotificationBell } from "../../../src/components/notification-bell";
 import { PromptComposer } from "../../../src/features/ai/client/prompt-composer";
+import { TodoSchedulePicker } from "../../../src/app/(workspace)/ask/_ask/todo-schedule-picker";
 import { WorkspaceAskSidebarContext } from "../../../src/features/workspace/client/workspace-presentation";
 import { Sheet } from "../../../src/components/ui/sheet";
 import {
@@ -709,6 +710,7 @@ function InteractionReview() {
   const [items, setItems] = useState(reviewInbox);
   const [prompt, setPrompt] = useState("Review my last mock and suggest three targets.");
   const [tool, setTool] = useState<string | null>("todo");
+  const [todoWindow, setTodoWindow] = useState({ date: "", endDate: "" });
   return (
     <section data-interaction-review className="mb-8 border-t border-border pt-6">
       <div className="mb-4">
@@ -766,6 +768,20 @@ function InteractionReview() {
             selected-tool chips stay compact at 8px and headings step up proportionally.
           </p>
           <ThemeStyleProvider>
+            {tool === "todo" ? (
+              <div className="pb-4" data-todo-schedule-review>
+                <TodoSchedulePicker value={todoWindow} onValueChange={setTodoWindow} />
+                <output
+                  data-todo-schedule-value
+                  aria-label="Synthetic planning window"
+                  className="mt-2 block text-xs text-muted-foreground"
+                >
+                  {todoWindow.date
+                    ? `${todoWindow.date} – ${todoWindow.endDate}`
+                    : "No dates applied"}
+                </output>
+              </div>
+            ) : null}
             <PromptComposer
               value={prompt}
               onValueChange={setPrompt}

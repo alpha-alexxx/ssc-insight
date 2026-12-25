@@ -18,6 +18,7 @@ const todos = code(source("src/features/tasks/client/ai-composer.tsx"));
 const mock = code(source("src/features/ai/client/log-mock-flow.tsx"));
 const dialog = code(source("src/components/ui/dialog.tsx"));
 const panels = code(source("src/app/(workspace)/ask/_ask/ask-tool-panels.tsx"));
+const schedule = code(source("src/app/(workspace)/ask/_ask/todo-schedule-picker.tsx"));
 const parent = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
 
 test("TodoAiComposer seeds every suggestion field into editable review state", () => {
@@ -81,8 +82,8 @@ test("AI todo planning uses a timezone-safe Hairline range without changing the 
   assert.match(todos, /onRangeChange\?\.\(next\)/);
   assert.match(todos, /const date = range\?\.date \|\| ownWindow\.date/);
   assert.match(todos, /Planning window/, "the standalone planner labels its range");
-  assert.match(parent, /placeholder="Plan dates"/);
-  assert.match(parent, /presets=\{PLANNING_DATE_PRESETS\}/);
+  assert.match(schedule, /placeholder="Plan dates"/);
+  assert.match(schedule, /presets=\{PLANNING_DATE_PRESETS\}/);
   assert.match(todos, /disabled=\{busy\}/);
   assert.match(todos, /portal/);
   // A clarifying answer re-asks with the range it just picked, so the request

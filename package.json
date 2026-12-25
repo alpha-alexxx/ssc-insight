@@ -23,6 +23,7 @@
     "verify:studio": "npm run preview:studio && node scripts/review/journal/verify-preview.mjs",
     "preview:design": "node scripts/review/design/build-preview.mjs",
     "verify:design": "npm run preview:design && node scripts/review/design/verify-preview.mjs",
+    "verify:todo-schedule": "npm run preview:design && node scripts/review/design/verify-todo-schedule.mjs",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",

@@ -23,7 +23,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { Icon } from "@/components/ui/icon";
 import { Popover } from "@/components/ui/popover";
 import { Sheet } from "@/components/ui/sheet";
-import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { TodoSchedulePicker } from "./todo-schedule-picker";
 import { useExamScope } from "@/features/exams/client/use-exam-scope";
 import {
   defaultMockReviewSetup,
@@ -36,11 +36,6 @@ import { usePlanData } from "@/features/study-plan/client/use-plan-data";
 import { prepareImages, MAX_ATTACHED_IMAGES } from "@/features/ai/client/image";
 import { CloudPickerSheet } from "@/features/storage/client/cloud-picker-sheet";
 import { useCloudUploads, useUploadSurface } from "@/features/storage/client/cloud-upload-provider";
-import {
-  PLANNING_DATE_PRESETS,
-  calendarDateToIso,
-  isoToCalendarDate,
-} from "@/features/tasks/client/ai-composer";
 import { MAX_TODO_PROMPT_CHARS } from "@/features/ai/client-types";
 import { MAX_EXTRACT_CHARS } from "@/features/ai/extraction";
 import { writeMockHandoff } from "@/features/ai/mock-handoff";
@@ -758,33 +753,10 @@ export function AskView({
    * model still picks each todo's priority, every new todo starts as "to do",
    * and Mock adds nothing at all — its screenshots come from the paperclip.
    */
-  const todoWindowSlot =
+  const composerControls =
     mode === "todos" ? (
-      <DateRangePicker
-        value={
-          todoWindow.date
-            ? {
-                start: isoToCalendarDate(todoWindow.date) ?? new Date(),
-                end: isoToCalendarDate(todoWindow.endDate || todoWindow.date) ?? new Date(),
-              }
-            : null
-        }
-        onValueChange={(next) =>
-          setTodoWindow({
-            date: calendarDateToIso(next.start),
-            endDate: calendarDateToIso(next.end),
-          })
-        }
-        presets={PLANNING_DATE_PRESETS}
-        locales="en-IN"
-        placeholder="Plan dates"
-        disabled={toolBusy}
-        portal
-        className="min-w-0 max-w-full"
-      />
+      <TodoSchedulePicker value={todoWindow} onValueChange={setTodoWindow} disabled={toolBusy} />
     ) : undefined;
-
-  const composerControls = mode === "todos" ? todoWindowSlot : undefined;
 
   /** The tool run's output: progress, the review ledger, the roster. */
   const toolSurface =

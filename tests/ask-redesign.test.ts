@@ -14,6 +14,37 @@ const markdown = source("src/app/(workspace)/ask/_ask/ask-markdown.tsx");
 const composer = source("src/features/ai/client/prompt-composer.tsx");
 const messageEdit = source("src/components/ui/message-edit.tsx");
 const beamHook = source("src/features/ai/client/use-composer-beam.ts");
+const schedule = source("src/app/(workspace)/ask/_ask/todo-schedule-picker.tsx");
+const datePicker = source("src/components/ui/date-range-picker.tsx");
+
+test("Plan Todo applies draft dates without scheduling generation or writes", () => {
+  assert.match(
+    view,
+    /<TodoSchedulePicker[\s\S]{0,200}?value=\{todoWindow\}[\s\S]{0,160}?onValueChange=\{setTodoWindow\}[\s\S]{0,160}?disabled=\{toolBusy\}/,
+  );
+  assert.match(schedule, /<DateRangePicker[\s\S]{0,2200}?onOpenChange=\{setOpen\}/);
+  assert.match(schedule, /panelLabel="Schedule task"/);
+  assert.match(schedule, /href="\/settings\?section=reminders"/);
+  assert.match(
+    schedule,
+    /Apply keeps these dates with your prompt; it does not generate or save tasks/,
+  );
+  assert.match(schedule, /In-app only; no push or scheduled runs/);
+  assert.match(
+    datePicker,
+    /const apply = \(\) => \{[\s\S]*?onValueChange\?\.\(draft\);[\s\S]*?request\(false\);/,
+  );
+  assert.match(
+    datePicker,
+    /const begin = \(\) => \{\s*setDraft\(committed && order\(committed\.start, committed\.end\)\)/,
+  );
+  assert.match(datePicker, /focusGrid\.current = true/);
+  assert.match(datePicker, /triggerRef\.current\?\.focus\(\)/);
+  assert.doesNotMatch(
+    schedule,
+    /setInterval|navigator\.serviceWorker|Notification\.requestPermission/,
+  );
+});
 
 test("the Ask history is registered into the shared workspace sidebar", () => {
   assert.match(view, /setAskSidebarPanel\(\{ view: "ask", content: historyPanel \}\)/);

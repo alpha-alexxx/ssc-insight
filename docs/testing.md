@@ -92,6 +92,12 @@ and dark palettes, reduced motion, tool sheets, editor placement, focus,
 overflow, and browser errors without contacting the application's account or
 storage services.
 
+`npm run verify:todo-schedule` builds the same synthetic review and exercises
+Plan Todo's schedule popover. It proves draft-only Apply, cancellation, focus
+restoration, keyboard selection, the Settings reminder link and the absence of
+API requests, with axe and 320/390/768/1440px responsive checks. It does not
+contact an AI provider, save tasks or test actual reminder delivery.
+
 For a deployed environment, provide `PLAYWRIGHT_BASE_URL` and
 `PLAYWRIGHT_STORAGE_STATE` created from a disposable authenticated account.
 The config refuses an external URL without that state. The journey uses the
