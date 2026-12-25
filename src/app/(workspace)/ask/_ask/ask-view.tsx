@@ -70,17 +70,8 @@ import {
  * item in whichever transcript is on screen.
  * ───────────────────────────────────────────────────────── */
 
-/**
- * Both Ask scrollers take the same bar so the empty state and a conversation
- * keep one visual language. Symmetric gutters reserve the same space on both
- * sides, which keeps the 46rem column centred over the composer while the
- * transcript gains a bar.
- */
-const ASK_SCROLLBAR = cn(
-  "[scrollbar-width:thin]",
-  "[scrollbar-color:color-mix(in_oklab,var(--foreground)_22%,transparent)_transparent]",
-  "[scrollbar-gutter:stable_both-edges]",
-);
+/** Keep both Ask states scrollable without reserving or painting a scrollbar. */
+const ASK_SCROLLBAR = cn("[scrollbar-width:none]", "[&::-webkit-scrollbar]:hidden");
 
 const HIDE_CHAT_FEEDBACK_BUTTONS = cn(
   "[&_button[aria-label*='like'i]]:hidden [&_button[aria-label*='dislike'i]]:hidden",

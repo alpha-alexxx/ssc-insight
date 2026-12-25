@@ -197,7 +197,7 @@ Render device-local titles, turns, and the history drawer after mount to prevent
 - The context ring and compact daily allowance share one header button. It reports context-window usage and today's requests without swapping metrics.
 - Use a portaled Popover when the Ask header has room and a bottom Sheet in narrow canvases, with one shared `src/components/ui/usage-limits.tsx` body.
 - Keep parts visible and daily limits separate; do not add nested scrolling to that body.
-- Keep the phone field at 16 px and its empty height at 48 px. Ask prose uses the route's 12px floor at every viewport, and the composer reduces from `sm`. Both the empty-state and conversation scrollers use the same thin themed scrollbar with symmetric stable gutters so the 46rem column stays aligned over the composer.
+- Keep the phone field at 16 px and its empty height at 48 px. Ask prose uses the route's 12px floor at every viewport, and the composer reduces from `sm`. Both empty-state and conversation scrollers hide their native vertical scrollbar without reserving a gutter; touch, wheel and keyboard scrolling remain available. Wide tables retain their own named horizontal scrolling region.
 - On a new chat the composer shows a themed border beam immediately. In an existing chat it arms after 1.5 seconds without pointer, touch, keyboard, input, wheel, or scroll activity; streaming and disabled states suppress it, and reduced motion uses a static 1.5px primary ring. Any activity resets the quiet interval. The Ask override keeps the palette-primary stroke visibly opaque in light and dark modes instead of inheriting the package's faint light-mode stroke opacity.
 - Active mode shows icon plus name; inactive mode icons retain accessible names.
 

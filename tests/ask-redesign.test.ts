@@ -146,13 +146,14 @@ test("the Ask composer uses the Hairline badge and a visible, themed beam", () =
   );
 });
 
-test("the Ask header is outside the scroller and both scroll states share one bar", () => {
+test("the Ask header stays fixed and both states scroll without a visible scrollbar", () => {
   assert.match(view, /<PageHeader[\s\S]{0,3200}?hasConversation \?/);
   assert.match(view, /<PageHeader[\s\S]{0,4200}?<ChatScroll/);
   assert.doesNotMatch(view, /border-t border-border\/60 bg-gradient-to-t/);
   assert.doesNotMatch(view, /from-background via-background to-background\/88/);
-  assert.doesNotMatch(view, /INVISIBLE_TRANSCRIPT_BAR/);
-  assert.match(view, /scrollbar-gutter:stable_both-edges/);
+  assert.match(view, /\[scrollbar-width:none\]/);
+  assert.match(view, /\[&::-webkit-scrollbar\]:hidden/);
+  assert.doesNotMatch(view, /scrollbar-width:thin|scrollbar-gutter:stable_both-edges/);
   assert.match(view, /scrollerClassName=\{ASK_SCROLLBAR\}/);
   assert.match(
     view,
