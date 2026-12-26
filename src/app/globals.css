@@ -39,6 +39,7 @@
   --radius-lg: 0.5rem; /* 8px — controls (default) */
   --radius-xl: 0.75rem; /* 12px — panels, floating */
   --radius-2xl: 1rem; /* 16px — large surfaces */
+  --radius-ask: 1.125rem; /* 18px — Ask composer surface */
   --radius-full: 999rem; /* pill */
 
   /* Spacing primitives: every stop is a multiple of 4px. The suffix is
@@ -169,6 +170,10 @@
      `--font-serif`/`font-serif` remain the alias names the older markup uses
      for the heading face — the family behind them is Poppins, not a serif. */
   --font-body: "Roboto Variable", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ask: "Instrument Sans Variable", "Roboto Variable", system-ui, sans-serif;
+  --ask-beam: oklch(0.405 0.078 165);
+  --ask-beam-soft: color-mix(in oklab, var(--ask-beam) 55%, transparent);
+  --ask-beam-softer: color-mix(in oklab, var(--ask-beam) 45%, transparent);
   --font-heading:
     "Poppins", "Roboto Variable", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
 
@@ -407,6 +412,7 @@
 /* ---------- Graphite (default palette, dark) ---------- */
 .dark [data-theme="graphite"],
 .dark {
+  --ask-beam: oklch(0.79 0.082 163);
   color-scheme: dark;
   --background: oklch(0.165 0.005 260);
   --foreground: oklch(0.93 0.006 260);

@@ -31,6 +31,7 @@ import { FILES_KEY } from "../../../src/features/storage/queries";
 import type { LibrarySummary } from "../../../src/features/storage/file-view";
 import { AttachmentChip } from "../../../src/components/ui/attachment-chip";
 import { ChatHistory } from "../../../src/features/ai/client/chat-history";
+import { AskGallery } from "./ask-gallery";
 
 const palettes = ["graphite", "terracotta", "blue", "lime", "violet", "rose"] as const;
 
@@ -964,6 +965,8 @@ function Review() {
       <SidebarReview />
 
       <InteractionReview />
+
+      <AskGallery />
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <ViewerSample />

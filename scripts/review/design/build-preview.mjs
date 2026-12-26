@@ -141,6 +141,11 @@ const font = async (path, family, weight, style = "normal") => {
   return `@font-face{font-family:"${family}";font-style:${style};font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${data}) format("woff2")}`;
 };
 const fonts = [
+  await font(
+    "node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2",
+    "Instrument Sans Variable",
+    "400 700",
+  ),
   await font("brand/07-source/fonts/roboto-latin-wght-normal.woff2", "Roboto Variable", "100 900"),
   await font("brand/07-source/fonts/poppins-latin-500-normal.woff2", "Poppins", "500"),
   await font("brand/07-source/fonts/poppins-latin-600-normal.woff2", "Poppins", "600"),

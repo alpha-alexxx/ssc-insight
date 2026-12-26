@@ -48,6 +48,57 @@ export function partitionChatAttachments<
   };
 }
 
+export interface ChatAttachmentReadinessItem {
+  name: string;
+  cloudId?: string;
+  dataUrl?: string;
+  previewUrl?: string;
+  status?: "uploading" | "processing" | "ready" | "error";
+  error?: string;
+}
+
+export interface ChatAttachmentReadiness {
+  total: number;
+  ready: number;
+  pending: number;
+  failed: number;
+  readyImages: number;
+  readyDocuments: number;
+  readyEvidence: ("image" | "document")[];
+  blockedByPending: boolean;
+  failedNotice?: string;
+}
+
+/** Derived Send policy for the composer: pending blocks, failed is disclosed and excluded. */
+export function summarizeAttachmentReadiness(
+  items: readonly ChatAttachmentReadinessItem[],
+): ChatAttachmentReadiness {
+  const pending = items.filter(
+    (item) => item.status === "uploading" || item.status === "processing",
+  ).length;
+  const failed = items.filter((item) => Boolean(item.error) || item.status === "error").length;
+  const partition = partitionChatAttachments(items);
+  const readyImages = partition.inlineImages.length + partition.imageIds.length;
+  const readyDocuments = partition.documentIds.length;
+  const readyEvidence: ("image" | "document")[] = [
+    ...(readyImages > 0 ? (["image"] as const) : []),
+    ...(readyDocuments > 0 ? (["document"] as const) : []),
+  ];
+
+  return {
+    total: items.length,
+    ready: readyImages + readyDocuments,
+    pending,
+    failed,
+    readyImages,
+    readyDocuments,
+    readyEvidence,
+    blockedByPending: pending > 0,
+    failedNotice:
+      failed > 0 ? `${failed} failed ${failed === 1 ? "file" : "files"} won’t be sent.` : undefined,
+  };
+}
+
 export interface AiDocumentContext {
   name: string;
   text: string;

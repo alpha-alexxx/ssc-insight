@@ -36,6 +36,8 @@ export interface AttachmentChipProps extends React.HTMLAttributes<HTMLDivElement
   status?: AttachmentStatus;
   /** Upload progress, 0 to 1. */
   progress?: number;
+  /** Shows the numeric percentage only when the upload path supplies real progress. */
+  showProgress?: boolean;
   error?: string;
   onRemove?: () => void;
   onRetry?: () => void;
@@ -127,6 +129,7 @@ export function AttachmentChip({
   previewUrl,
   status = "ready",
   progress = 0,
+  showProgress = true,
   error,
   onRemove,
   onRetry,
@@ -222,11 +225,15 @@ export function AttachmentChip({
           >
             <TextMorph>{line}</TextMorph>
           </span>
-          <Reveal show={status === "uploading"} reduced={reduced}>
-            &nbsp;
-            <span aria-hidden="true" className="tabular-nums">
-              <NumberRoll value={pct} suffix="%" duration={400} />
-            </span>
+          <Reveal show={status === "uploading" && showProgress} reduced={reduced}>
+            {showProgress ? (
+              <>
+                &nbsp;
+                <span aria-hidden="true" className="tabular-nums">
+                  <NumberRoll value={pct} suffix="%" duration={400} />
+                </span>
+              </>
+            ) : null}
           </Reveal>
           {onRetry && (
             <Reveal show={failed} reduced={reduced}>
