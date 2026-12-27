@@ -23,23 +23,16 @@ export function partitionChatAttachments<
     cloudId?: string;
     dataUrl?: string;
     previewUrl?: string;
-    status?: "uploading" | "processing" | "ready" | "failed" | "error";
+    status?: "uploading" | "processing" | "ready" | "error";
     error?: string;
   },
 >(items: readonly T[]) {
   const images = items.filter((item) => !isReadableChatDocument(item.name));
   return {
     pending: items.some((item) => item.status === "uploading" || item.status === "processing"),
-    failed: items.some(
-      (item) => Boolean(item.error) || item.status === "failed" || item.status === "error",
-    ),
+    failed: items.some((item) => Boolean(item.error) || item.status === "error"),
     inlineImages: images.flatMap((item) =>
-      item.dataUrl &&
-      !item.cloudId &&
-      !item.error &&
-      (item.status === undefined || item.status === "ready")
-        ? [item.dataUrl]
-        : [],
+      item.dataUrl && !item.cloudId && !item.error && item.status !== "error" ? [item.dataUrl] : [],
     ),
     imageIds: images.flatMap((item) =>
       item.cloudId && !item.error && item.status === "ready" ? [item.cloudId] : [],
@@ -52,59 +45,6 @@ export function partitionChatAttachments<
         ? [item.cloudId]
         : [],
     ),
-  };
-}
-
-export interface ChatAttachmentReadinessItem {
-  name: string;
-  cloudId?: string;
-  dataUrl?: string;
-  previewUrl?: string;
-  status?: "uploading" | "processing" | "ready" | "failed" | "error";
-  error?: string;
-}
-
-export interface ChatAttachmentReadiness {
-  total: number;
-  ready: number;
-  pending: number;
-  failed: number;
-  readyImages: number;
-  readyDocuments: number;
-  readyEvidence: ("image" | "document")[];
-  blockedByPending: boolean;
-  failedNotice?: string;
-}
-
-/** Derived Send policy for the composer: pending blocks, failed is disclosed and excluded. */
-export function summarizeAttachmentReadiness(
-  items: readonly ChatAttachmentReadinessItem[],
-): ChatAttachmentReadiness {
-  const pending = items.filter(
-    (item) => item.status === "uploading" || item.status === "processing",
-  ).length;
-  const failed = items.filter(
-    (item) => Boolean(item.error) || item.status === "failed" || item.status === "error",
-  ).length;
-  const partition = partitionChatAttachments(items);
-  const readyImages = partition.inlineImages.length + partition.imageIds.length;
-  const readyDocuments = partition.documentIds.length;
-  const readyEvidence: ("image" | "document")[] = [
-    ...(readyImages > 0 ? (["image"] as const) : []),
-    ...(readyDocuments > 0 ? (["document"] as const) : []),
-  ];
-
-  return {
-    total: items.length,
-    ready: readyImages + readyDocuments,
-    pending,
-    failed,
-    readyImages,
-    readyDocuments,
-    readyEvidence,
-    blockedByPending: pending > 0,
-    failedNotice:
-      failed > 0 ? `${failed} failed ${failed === 1 ? "file" : "files"} won’t be sent.` : undefined,
   };
 }
 

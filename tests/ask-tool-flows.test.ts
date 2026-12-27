@@ -18,7 +18,7 @@ const todos = code(source("src/features/tasks/client/ai-composer.tsx"));
 const mock = code(source("src/features/ai/client/log-mock-flow.tsx"));
 const dialog = code(source("src/components/ui/dialog.tsx"));
 const panels = code(source("src/app/(workspace)/ask/_ask/ask-tool-panels.tsx"));
-const schedule = code(source("src/features/ai/client/todo-schedule-picker.tsx"));
+const schedule = code(source("src/app/(workspace)/ask/_ask/todo-schedule-picker.tsx"));
 const parent = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
 
 test("TodoAiComposer seeds every suggestion field into editable review state", () => {

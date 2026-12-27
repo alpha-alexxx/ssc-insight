@@ -1,33 +1,5 @@
 # Design coverage
 
-## Prompt composer evidence → intent → scope → action R1 — 27 December 2026
-
-The human explicitly approved the R1 composer screens for production integration in Stages 5–8. The approved scope is one horizontal image-evidence row, one shared writing field and Send/Stop action, a bottom mode dock with guarded clearing, a usage-only attached strip, and one right capsule: Todo’s real date range plus Send, or Send-only for Chat and Mock. Pointer and typed command discovery use the same keyboard-complete options and explain compatible ready-evidence ranking without selecting or sending autonomously. Pending files block submission; failed files remain disclosed and excluded; valid text and ready evidence may proceed. Semantic tokens, Instrument Sans, the green beam, all six palettes, 44px coarse-pointer targets, phone Sheets and the reduced-motion static ring are part of the approved revision.
-
-Approved revision: `c1e258cb60ba939677fb4344d08a1f10772702a5` on `feature/composer-redesign-integration`, based on `b384f4c8a48842411a4f8de4fb177a7a82b6db41`. Review evidence: [full R1 report](../../output/ask-composer-captain/stage-4-review.md), [desktop board](../../output/ask-composer-captain/desktop-contact-sheet.png) and [phone board](../../output/ask-composer-captain/phone-contact-sheet.png). The offline verifier passed 20 checks and produced 37 captures across desktop, 390px and 320px phone layouts and reduced motion, with no browser errors or external requests. Focused evidence passed 37 Node contracts and 26 Vitest tests. These are synthetic-design results, not live provider, authentication, database, storage or durable-upload verification.
-
-This entry records the R1 screen decision at approval time, not production completion. Any subsequent visual change returns the affected scope to design review. The follow-on integration record below retains the approved scope and does not approve deployment.
-
-## Prompt composer production integration — 27 December 2026
-
-The approved R1 structure is integrated into the actual `AgentComposer`, `PromptComposer` and Ask adapter. Keyboard and pointer command discovery shares the same enabled options and selection path. Full slash-token replacement preserves the literal surrounding draft, whitespace and logical caret; the separate mode picker does not remove draft tokens. Ready images alone provide declared compatibility boosts; failed and pending evidence does not. Pending uploads block Send, failed items remain disclosed, and existing Todo Apply and Mock handoff paths remain reviewed user actions. Native Sheet focus restoration handles both close and phone-to-desktop teardown without stealing focus.
-
-Production component revision: `7363804d29cb7df81eaac67a3cd137462f06d8ea`. Reviewed branch checkpoint: `6950dec8eccdc8c97135cfa3508e023b22979c3d` on `feature/composer-redesign-integration`. Work was committed locally on the isolated feature branch; there was no default-branch push or merge, PR opening or deployment.
-
-### Integrated validation
-
-- `npm run check` passed TypeScript, ESLint, Stylelint, the pixel gate, formatting, architecture, reachability, the fast suites and the Next.js production build. Results: **1,121/1,121 Node tests**, **126/126 Vitest tests**, including 31 focused composer tests and 42 Ask source/colocation contracts. ESLint reports 18 pre-existing warnings and no errors.
-- `npm run preview:design` and `node scripts/review/design/verify-production-composer.mjs` passed **21 checks with 28 captures**. These mount the real shared composer with synthetic host data and exercise mixed evidence, IME, exact submit callbacks, expanded/docked viewport measurement, pointer/keyboard command selection, literal token replacement, Todo date application, Mock no-scope actions, 320px/coarse-640 targets, 390px Sheets, phone-breakpoint focus restoration, dark appearance and reduced-motion static borders. No browser page/console errors or external requests were recorded.
-- `node scripts/review/design/verify-ask.mjs` passed **20 checks with 37 captures**, retaining the approved R1 comparison across all six palettes, light/dark, phone widths and reduced motion.
-
-Evidence: [production-browser report](../../output/design-review/ask-production/report.md), [production captures](../../output/design-review/ask-production/), [R1 verification](../../output/design-review/ask-composer/report.json), and [review instructions](../../scripts/review/design/README.md). Verification is bound to the commits recorded in the reports, not only to quoted prototype screenshots.
-
-### Remaining limits
-
-These are offline component and contract checks, not a mounted, authenticated `/ask` route test. Live AI providers, personal accounts, database rows, storage buckets, owned-upload completion and durable domain writes were not exercised. Synthetic callbacks and local source contracts do not prove those integrations.
-
-The production build completed while `ENV_CHECK` reported missing `DATABASE_URL`, `NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET`, plus the unpooled-database recommendation. Those runtime configuration checks remain unresolved; no live connection was attempted. The required `graphify update .` invocation was unavailable (`command not found`), and no generated graph output was edited by hand.
-
 ## Plan Todo schedule — 25 December 2026
 
 The Todo composer’s calendar icon opens the shared date-range picker with a

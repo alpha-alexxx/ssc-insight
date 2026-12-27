@@ -601,7 +601,7 @@ export function DateRangePicker({
           aria-controls={mounted ? `${id}-panel` : undefined}
           disabled={disabled}
           onClick={openFromTrigger}
-          className={`cursor-pointer inline-flex h-9 max-w-full items-center gap-2 rounded-full border border-border pr-2.5 pl-3 text-ask font-medium text-foreground transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:h-11 ${isOpen ? "bg-secondary" : "bg-background"} ${FOCUS}`}
+          className={`cursor-pointer inline-flex h-9 max-w-full items-center gap-2 rounded-full border border-border pr-2.5 pl-3 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:h-11 ${isOpen ? "bg-secondary" : "bg-background"} ${FOCUS}`}
         >
           <Icon name="calendar" size={16} className="size-4 shrink-0 text-muted-foreground" />
           <TextMorph className="truncate tabular-nums">{label(committed)}</TextMorph>
@@ -633,7 +633,7 @@ export function DateRangePicker({
             }}
             className={`@container z-50 rounded-[20px] border border-border bg-popover text-popover-foreground ${
               portal
-                ? "fixed left-0 top-0 max-h-[calc(100dvh-var(--space-4))] overflow-y-auto overscroll-contain"
+                ? "fixed left-0 top-0 max-h-[calc(100dvh-16px)] overflow-y-auto overscroll-contain"
                 : `absolute top-full mt-2 ${align === "end" ? "right-0" : "left-0"}`
             } ${
               presets.length ? "w-[min(400px,calc(100vw-24px))]" : "w-[min(292px,calc(100vw-24px))]"
@@ -671,9 +671,9 @@ export function DateRangePicker({
               <DateRangePanel render={renderPanel} draft={draft} close={() => request(false)} />
             ) : null}
             <div
-              className={`grid p-2 [--cell:min(2.5rem,calc((100cqw_-_1.625rem)/7))] [--dot:calc(var(--cell)_-_0.375rem)] ${
+              className={`grid p-2 [--cell:min(40px,calc((100cqw_-_26px)/7))] [--dot:calc(var(--cell)_-_6px)] ${
                 presets.length
-                  ? "@min-[24.375rem]:grid-cols-[7rem_1fr] @min-[24.375rem]:[--cell:2.25rem]"
+                  ? "@min-[390px]:grid-cols-[112px_1fr] @min-[390px]:[--cell:36px]"
                   : ""
               }`}
             >
@@ -681,11 +681,11 @@ export function DateRangePicker({
                 <div
                   role="group"
                   aria-label="Presets"
-                  className="relative -mx-2 flex gap-1 overflow-x-auto px-2 pb-2 pr-8 [mask-image:linear-gradient(to_right,transparent,black_10px,black_calc(100%_-_32px),transparent)] [scrollbar-width:none] @min-[24.375rem]:mx-0 @min-[24.375rem]:flex-col @min-[24.375rem]:overflow-visible @min-[24.375rem]:border-r @min-[24.375rem]:border-border @min-[24.375rem]:px-0 @min-[24.375rem]:pb-0 @min-[24.375rem]:pr-2 @min-[24.375rem]:[mask-image:none] [&::-webkit-scrollbar]:hidden"
+                  className="relative -mx-2 flex gap-1 overflow-x-auto px-2 pb-2 pr-8 [mask-image:linear-gradient(to_right,transparent,black_10px,black_calc(100%_-_32px),transparent)] [scrollbar-width:none] @min-[390px]:mx-0 @min-[390px]:flex-col @min-[390px]:overflow-visible @min-[390px]:border-r @min-[390px]:border-border @min-[390px]:px-0 @min-[390px]:pb-0 @min-[390px]:pr-2 @min-[390px]:[mask-image:none] [&::-webkit-scrollbar]:hidden"
                 >
                   <span
                     aria-hidden="true"
-                    className="absolute left-0 top-0 rounded-full bg-accent @min-[24.375rem]:rounded-[0.625rem]"
+                    className="absolute left-0 top-0 rounded-full bg-accent @min-[390px]:rounded-[10px]"
                     style={{
                       transform: `translate(${mark.x}px, ${mark.y}px)`,
                       width: mark.w,
@@ -705,7 +705,7 @@ export function DateRangePicker({
                       type="button"
                       aria-pressed={i === presetIndex}
                       onClick={() => choose(p)}
-                      className={`cursor-pointer relative flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-left text-[0.78125rem] transition-colors duration-200 [@media(pointer:coarse)]:h-11 @min-[24.375rem]:rounded-[0.625rem] @min-[24.375rem]:px-2.5 ${FOCUS} ${
+                      className={`cursor-pointer relative flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-left text-[12.5px] transition-colors duration-200 [@media(pointer:coarse)]:h-11 @min-[390px]:rounded-[10px] @min-[390px]:px-2.5 ${FOCUS} ${
                         i === presetIndex
                           ? "font-medium text-foreground"
                           : "text-muted-foreground hover:text-foreground"
@@ -850,7 +850,7 @@ export function DateRangePicker({
                             style={{ width: "var(--cell)", height: "var(--cell)" }}
                           >
                             <span
-                              className={`flex items-center justify-center rounded-full text-ask tabular-nums group-focus-visible:ring-2 group-focus-visible:ring-ring/40 @min-[24.375rem]:text-[0.78125rem] ${
+                              className={`flex items-center justify-center rounded-full text-[13px] tabular-nums group-focus-visible:ring-2 group-focus-visible:ring-ring/40 @min-[390px]:text-[12.5px] ${
                                 edge
                                   ? "font-medium text-primary-foreground"
                                   : off
@@ -883,7 +883,7 @@ export function DateRangePicker({
               className={`flex items-center justify-between gap-3 border-t border-border bg-popover py-2 pl-3.5 pr-2 ${portal ? "sticky bottom-0" : ""}`}
             >
               <div className="min-w-0 leading-tight">
-                <p className="truncate text-[0.78125rem] font-medium tabular-nums text-foreground">
+                <p className="truncate text-[12.5px] font-medium tabular-nums text-foreground">
                   <TextMorph>{band ? label(band) : placeholder}</TextMorph>
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground" aria-hidden="true">
@@ -901,7 +901,7 @@ export function DateRangePicker({
                       onClear();
                       request(false);
                     }}
-                    className={`cursor-pointer h-8 rounded-full px-3 text-[0.78125rem] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground pointer-coarse:h-11 ${FOCUS}`}
+                    className={`cursor-pointer h-8 rounded-full px-3 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground pointer-coarse:h-11 ${FOCUS}`}
                   >
                     Clear
                   </button>
@@ -909,7 +909,7 @@ export function DateRangePicker({
                 <button
                   type="button"
                   onClick={() => request(false)}
-                  className={`cursor-pointer h-8 rounded-full px-3 text-[0.78125rem] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground pointer-coarse:h-11 ${FOCUS}`}
+                  className={`cursor-pointer h-8 rounded-full px-3 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground pointer-coarse:h-11 ${FOCUS}`}
                 >
                   Cancel
                 </button>
@@ -917,7 +917,7 @@ export function DateRangePicker({
                   type="button"
                   onClick={apply}
                   disabled={!ready}
-                  className={`cursor-pointer disabled:cursor-default h-8 rounded-full bg-primary px-3.5 text-[0.78125rem] font-medium text-primary-foreground transition-opacity disabled:opacity-40 pointer-coarse:h-11 ${FOCUS}`}
+                  className={`cursor-pointer disabled:cursor-default h-8 rounded-full bg-primary px-3.5 text-[12.5px] font-medium text-primary-foreground transition-opacity disabled:opacity-40 pointer-coarse:h-11 ${FOCUS}`}
                 >
                   Apply
                 </button>

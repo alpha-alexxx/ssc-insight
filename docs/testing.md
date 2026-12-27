@@ -98,23 +98,6 @@ restoration, keyboard selection, the Settings reminder link and the absence of
 API requests, with axe and 320/390/768/1440px responsive checks. It does not
 contact an AI provider, save tasks or test actual reminder delivery.
 
-After `npm run preview:design`, `node scripts/review/design/verify-ask.mjs` builds
-the synthetic Ask evidence → intent → scope → action study and exercises its
-shared primitives at desktop, 390px and 320px phone widths. It covers one-row
-attachment readiness/recovery, unified typed/pointer commands, Todo dates,
-Mock's empty scope, Send/Stop, keyboard focus, palette/dark/reduced-motion
-states, geometry and the absence of network requests. It does not prove live AI,
-authentication, storage, durable upload or application of domain writes.
-
-`node scripts/review/design/verify-production-composer.mjs` then mounts the
-actual shared `PromptComposer` with synthetic host data in the offline preview.
-It checks pointer/typed command selection and token replacement, attachment
-gates, real Todo dates, usage-only scope, exact submit callbacks, IME, Dock
-measurement, native Sheet focus and phone-to-desktop restoration, and measured
-44px coarse targets. It produces numbered desktop/phone captures and records
-browser errors and forbidden requests. This is not an `/ask` route test or
-proof of live provider, authentication, storage or durable writes.
-
 For a deployed environment, provide `PLAYWRIGHT_BASE_URL` and
 `PLAYWRIGHT_STORAGE_STATE` created from a disposable authenticated account.
 The config refuses an external URL without that state. The journey uses the

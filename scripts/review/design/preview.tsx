@@ -15,7 +15,7 @@ import { StatusButton } from "../../../src/components/ui/status-button";
 import { NotificationInbox, type InboxItem } from "../../../src/components/notification-inbox";
 import { NotificationBell } from "../../../src/components/notification-bell";
 import { PromptComposer } from "../../../src/features/ai/client/prompt-composer";
-import { TodoSchedulePicker } from "../../../src/features/ai/client/todo-schedule-picker";
+import { TodoSchedulePicker } from "../../../src/app/(workspace)/ask/_ask/todo-schedule-picker";
 import {
   WorkspaceAskSidebarContext,
   type WorkspaceContextSidebarPanel,
@@ -31,8 +31,6 @@ import { FILES_KEY } from "../../../src/features/storage/queries";
 import type { LibrarySummary } from "../../../src/features/storage/file-view";
 import { AttachmentChip } from "../../../src/components/ui/attachment-chip";
 import { ChatHistory } from "../../../src/features/ai/client/chat-history";
-import { AskGallery } from "./ask-gallery";
-import { ProductionComposerGallery } from "./production-composer-gallery";
 
 const palettes = ["graphite", "terracotta", "blue", "lime", "violet", "rose"] as const;
 
@@ -966,10 +964,6 @@ function Review() {
       <SidebarReview />
 
       <InteractionReview />
-
-      <AskGallery />
-
-      <ProductionComposerGallery />
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <ViewerSample />

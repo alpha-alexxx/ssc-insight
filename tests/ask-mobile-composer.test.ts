@@ -19,7 +19,6 @@ function code(text: string) {
 
 const view = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
 const composer = code(source("src/features/ai/client/prompt-composer.tsx"));
-const shell = code(source("src/components/ui/agent-composer.tsx"));
 const answer = code(source("src/app/(workspace)/ask/_ask/ask-message.tsx"));
 const page = code(source("src/app/(workspace)/ask/page.tsx"));
 
@@ -56,14 +55,10 @@ test("tools use the same slash-command composer on phones", () => {
   assert.match(view, /label: "Plan Todo"/);
   assert.match(view, /label: "Add Mock"/);
   assert.doesNotMatch(view, /Review Mock/);
-  assert.match(
-    view,
-    /commands=\{composerCommands\.map/,
-    "the shared phone field receives the real mode commands",
-  );
-  assert.match(view, /modePicker=\{modePicker\}/);
-  assert.match(composer, /syncTypedMenu\(next, caret\)/);
-  assert.match(composer, /composerCommandMatchAt\(next, caret\)/);
+  assert.match(view, /commands=\{composerCommands\}/);
+  assert.match(view, /contextChip=\{contextChip\}/);
+  assert.match(composer, /commandMenuOpen/);
+  assert.match(composer, /commandMatch\?\.trigger === "@"/);
   assert.match(
     view,
     /onSelect: \(\) => requestModeChange\("mock"\)/,
@@ -105,44 +100,44 @@ test("the header's actions clear the touch minimum on phones", () => {
   );
 });
 
-test("the composer field and action controls retain accessible phone targets", () => {
+test("the composer field and send button clear the touch minimum on phones", () => {
   assert.match(
     composer,
-    /min-h-11[\s\S]{0,400}?sm:min-h-10/,
-    "the field uses the integrated 44px phone and 40px desktop heights",
+    /min-h-12[\s\S]{0,400}?sm:min-h-10/,
+    "the empty field clears 48px on phones and uses the denser desktop field",
   );
   assert.match(
     composer,
-    /text-base[\s\S]{0,400}?sm:text-sm/,
+    /text-\[16px\][\s\S]{0,400}?sm:text-\[14px\]/,
     "the field stays 16px on phones so iOS never zooms on focus",
   );
   const send = composer.match(
-    /type=\{action === "send" \? "submit" : "button"\}[\s\S]{0,800}?className="([^"]*)"/,
+    /type=\{action === "send" \? "submit" : "button"\}[\s\S]{0,600}?className=\{`([^`]*)`\}/,
   );
-  assert.ok(send, "the shared Send/Stop control is present");
-  assert.match(send[1], /size-10/, "Send/Stop has a 40px pointer target");
-  assert.match(send[1], /pointer-coarse:size-11/, "coarse pointers get a 44px target");
-  assert.match(send[1], /rounded-full/, "Send is circular");
-  assert.match(send[1], /bg-primary/, "Send and Stop retain the primary surface");
+  assert.ok(send, "the send button class is found");
+  assert.match(send[1], /\$\{COMPOSER_BUTTON\}/, "shared compact icon controls stay icon-sized");
+  assert.match(send[1], /\$\{COMPOSER_TOUCH_TARGET\}/, "touch size extends independently");
+  assert.doesNotMatch(
+    send[1],
+    /\$\{COMPOSER_INNER_RADIUS\}/,
+    "Send is a circle, not a soft square",
+  );
+  assert.match(
+    composer,
+    /pointer-coarse:after:-inset-2/,
+    "coarse pointers extend the 28px circle to 44px",
+  );
+  assert.match(composer, /before:bg-primary/, "Send and Stop retain the primary surface");
   assert.match(
     composer,
     /aria-label=\{action === "stop" \? "Stop" : action === "wait" \? "Sending" : "Send"\}/,
     "the icon button keeps its accessible action name",
   );
+  assert.doesNotMatch(composer, /text-\[13px\] font-medium sm:inline/, "no visible Send label");
   assert.match(
     composer,
-    /aria-label="Open tools"[\s\S]{0,700}?flex size-9[\s\S]{0,200}?rounded-full[\s\S]{0,250}?pointer-coarse:size-11/,
-    "the discover opener retains a 44px coarse-pointer target",
-  );
-  assert.match(
-    composer,
-    /aria-label="Add files"[\s\S]{0,350}?pointer-coarse:size-11/,
-    "the attachment opener gets the same touch target",
-  );
-  assert.match(
-    shell,
-    /data-agent-composer-dock=""[\s\S]{0,180}?min-h-12[\s\S]{0,180}?pointer-coarse:min-h-14[\s\S]{0,100}?sm:min-h-11/,
-    "the shared dock supplies the phone touch row and compact desktop row",
+    /flex min-h-12 flex-wrap items-end[\s\S]{0,100}?sm:min-h-11/,
+    "the action row is a 48px touch row on phones and 44px from desktop",
   );
 });
 
@@ -182,8 +177,8 @@ test("a tool's output rides the transcript, not a second scroller", () => {
   assert.ok(!/panel=\{panel\}/.test(view), "no mode takes the composer's field");
   assert.match(
     view,
-    /scope=\{composerScope\}/,
-    "Todo's real date scope rides the composer's right capsule",
+    /controls=\{composerControls\}/,
+    "a mode's own controls ride the composer's bottom control slot",
   );
   assert.ok(
     !/max-h-\[min\(calc\(100dvh-24rem\),520px\)\]/.test(panels),
@@ -210,19 +205,12 @@ test("the composer dock sits at the screen edge with safe-area padding", () => {
 });
 
 test("the ask composer expands in place for longer drafts and retains one field", () => {
-  assert.match(
-    view,
-    /\s+expandable\s*/,
-    "Ask opts the shared field into viewport-bounded expansion",
-  );
+  assert.match(view, /<PromptComposer[\s\S]{0,120}?expandable/);
   assert.match(composer, /expandable\?: boolean/);
   assert.match(composer, /const expandVisible = expandable && wordCount > 20/);
   assert.match(composer, /aria-expanded=\{expanded\}/);
   assert.equal((composer.match(/<textarea\b/g) ?? []).length, 1);
-  assert.match(
-    composer,
-    /el\?\.setSelectionRange\(selection\.current\.start, selection\.current\.end\)/,
-  );
+  assert.match(composer, /el\.setSelectionRange\(\.\.\.selection\)/);
   assert.match(composer, /el\.style\.overflowY = hasOverflow \? "auto" : "hidden"/);
   assert.match(composer, /maximum = Math\.max\(48, Math\.min\(maximum, available\)\)/);
   assert.match(
@@ -232,23 +220,8 @@ test("the ask composer expands in place for longer drafts and retains one field"
   );
   assert.match(
     composer,
-    /const frame = el\.closest<HTMLElement>\("\[data-ask-frame\]"\)/,
-    "docked measurement starts at the actual Ask frame",
-  );
-  assert.match(
-    composer,
-    /const dock = el\.closest<HTMLElement>\("\[data-composer-dock\]"\)/,
-    "the real dock supplies the composition overhead",
-  );
-  assert.match(
-    composer,
-    /const available = bottom - \(bounds\?\.top \?\? top\) - overhead/,
-    "the field uses the remaining frame budget rather than a synthetic wrapper",
-  );
-  assert.doesNotMatch(
-    composer,
-    /data-ask-main\] > header/,
-    "no obsolete header wrapper is required",
+    /frame\.querySelector<HTMLElement>\("\[data-ask-main\] > header"\)/,
+    "the header height comes from the Ask header, not the whole main column",
   );
   assert.match(composer, /const observer = new ResizeObserver/);
 });
