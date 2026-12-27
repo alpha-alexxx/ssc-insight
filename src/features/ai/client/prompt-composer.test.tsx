@@ -733,6 +733,82 @@ describe("PromptComposer baseline behavior", () => {
     );
   });
 
+  it("retains ArrowUp selection when reopening a closed typed command menu", async () => {
+    const user = userEvent.setup();
+    const onChat = vi.fn();
+    const onSubmit = vi.fn();
+    renderThemed(
+      <PromptComposer
+        onSubmit={onSubmit}
+        autoFocus={false}
+        commands={[
+          { id: "plan-todo", label: "Plan Todo", onSelect: vi.fn() },
+          { id: "add-mock", label: "Add Mock", onSelect: vi.fn() },
+          { id: "chat", label: "Chat", onSelect: onChat },
+        ]}
+      />,
+    );
+    const field = screen.getByRole("textbox");
+    fireEvent.change(field, { target: { value: "/", selectionStart: 1, selectionEnd: 1 } });
+    await user.click(field);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox", { name: "Composer tools" })).toBeNull();
+    await user.keyboard("{ArrowUp}");
+    expect(screen.getByRole("option", { name: /Chat/ })).toHaveAttribute("aria-selected", "true");
+    await user.keyboard("{Enter}");
+    expect(onChat).toHaveBeenCalledTimes(1);
+    expect(field).toHaveValue("");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("replaces the complete token when pointer opening starts within it", async () => {
+    const user = userEvent.setup();
+    const onMock = vi.fn();
+    renderThemed(
+      <PromptComposer
+        onSubmit={vi.fn()}
+        autoFocus={false}
+        commands={[
+          { id: "plan-todo", label: "Plan Todo", onSelect: vi.fn() },
+          { id: "add-mock", label: "Add Mock", onSelect: onMock },
+        ]}
+      />,
+    );
+    const field = screen.getByRole("textbox");
+    fireEvent.change(field, {
+      target: { value: "Review /mock this", selectionStart: 9, selectionEnd: 9 },
+    });
+    await user.click(screen.getByRole("button", { name: "Open tools" }));
+    await user.click(screen.getByRole("option", { name: /Add Mock/ }));
+    expect(onMock).toHaveBeenCalledTimes(1);
+    expect(field).toHaveValue("Review  this");
+    expect(field).toHaveFocus();
+    expect(field).toHaveProperty("selectionStart", 7);
+    expect(field).toHaveProperty("selectionEnd", 7);
+  });
+
+  it("does not remove a slash token through the mode picker", async () => {
+    const user = userEvent.setup();
+    const onChat = vi.fn();
+    renderThemed(
+      <PromptComposer
+        onSubmit={vi.fn()}
+        autoFocus={false}
+        modePicker={{ commandId: "chat", label: "Chat" }}
+        commands={[
+          { id: "chat", label: "Chat", onSelect: onChat },
+          { id: "add-mock", label: "Add Mock", onSelect: vi.fn() },
+        ]}
+      />,
+    );
+    const field = screen.getByRole("textbox");
+    fireEvent.change(field, { target: { value: "/mock", selectionStart: 5, selectionEnd: 5 } });
+    await user.click(screen.getByRole("button", { name: "Work mode: Chat" }));
+    await user.click(screen.getByRole("option", { name: /Chat/ }));
+    expect(onChat).toHaveBeenCalledTimes(1);
+    expect(field).toHaveValue("/mock");
+  });
+
   it("uses one mode home, Send-only Chat, and one non-submitting clear plus real Todo scope", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();

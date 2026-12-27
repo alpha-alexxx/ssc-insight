@@ -106,6 +106,15 @@ Mock's empty scope, Send/Stop, keyboard focus, palette/dark/reduced-motion
 states, geometry and the absence of network requests. It does not prove live AI,
 authentication, storage, durable upload or application of domain writes.
 
+`node scripts/review/design/verify-production-composer.mjs` then mounts the
+actual shared `PromptComposer` with synthetic host data in the offline preview.
+It checks pointer/typed command selection and token replacement, attachment
+gates, real Todo dates, usage-only scope, exact submit callbacks, IME, Dock
+measurement, native Sheet focus and phone-to-desktop restoration, and measured
+44px coarse targets. It produces numbered desktop/phone captures and records
+browser errors and forbidden requests. This is not an `/ask` route test or
+proof of live provider, authentication, storage or durable writes.
+
 For a deployed environment, provide `PLAYWRIGHT_BASE_URL` and
 `PLAYWRIGHT_STORAGE_STATE` created from a disposable authenticated account.
 The config refuses an external URL without that state. The journey uses the

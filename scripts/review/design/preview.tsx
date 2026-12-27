@@ -32,6 +32,7 @@ import type { LibrarySummary } from "../../../src/features/storage/file-view";
 import { AttachmentChip } from "../../../src/components/ui/attachment-chip";
 import { ChatHistory } from "../../../src/features/ai/client/chat-history";
 import { AskGallery } from "./ask-gallery";
+import { ProductionComposerGallery } from "./production-composer-gallery";
 
 const palettes = ["graphite", "terracotta", "blue", "lime", "violet", "rose"] as const;
 
@@ -967,6 +968,8 @@ function Review() {
       <InteractionReview />
 
       <AskGallery />
+
+      <ProductionComposerGallery />
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <ViewerSample />

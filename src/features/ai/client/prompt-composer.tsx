@@ -261,10 +261,10 @@ export const PromptComposer = React.forwardRef<HTMLFormElement, PromptComposerPr
     const evidenceNotice = attachmentMessage(attachmentReadiness);
 
     const rankedCommands = React.useMemo(() => {
-      if (menu?.trigger !== "/") return [];
+      if (menu && menu.trigger !== "/") return [];
       return rankComposerCommands(
         commands.filter((command) => command.id !== "cloud-files"),
-        menu.query,
+        menu?.trigger === "/" ? menu.query : "",
         evidenceSummary,
       ) as (PromptComposerCommand & { bestMatch: boolean; matchReason?: string })[];
     }, [commands, menu, evidenceSummary]);
@@ -318,20 +318,38 @@ export const PromptComposer = React.forwardRef<HTMLFormElement, PromptComposerPr
 
     const scheduleFocus = React.useCallback((target: HTMLElement | null, caret?: number) => {
       const revision = ++focusRevisionRef.current;
+      let completed = false;
       const restore = () => {
+        if (completed) return;
         requestAnimationFrame(() => {
-          if (revision !== focusRevisionRef.current || !target?.isConnected) return;
+          if (
+            completed ||
+            revision !== focusRevisionRef.current ||
+            !target?.isConnected ||
+            document.querySelector("dialog[open]")
+          )
+            return;
+          completed = true;
           target.focus({ preventScroll: true });
           if (caret !== undefined && target instanceof HTMLTextAreaElement) {
             target.setSelectionRange(caret, caret);
           }
         });
       };
-      // Sheet's existing 320ms exit must finish before focusing outside the native
-      // dialog; its queued close event releases the inert page before this frame.
+      // Sheet exits after 320ms. Keep a bounded fallback for a responsive
+      // unmount, which skips native dialog.close() during that exit.
       const dialog = menuRef.current?.closest("dialog");
-      if (dialog?.open) dialog.addEventListener("close", restore, { once: true });
-      else restore();
+      if (dialog?.open) {
+        const fallback = window.setTimeout(restore, 336);
+        dialog.addEventListener(
+          "close",
+          () => {
+            window.clearTimeout(fallback);
+            restore();
+          },
+          { once: true },
+        );
+      } else restore();
     }, []);
 
     const closeMenu = React.useCallback(
@@ -355,15 +373,24 @@ export const PromptComposer = React.forwardRef<HTMLFormElement, PromptComposerPr
       focusRevisionRef.current += 1;
       restoreFocusRef.current = document.activeElement as HTMLElement | null;
       const caret = textareaRef.current?.selectionStart ?? text.length;
-      const match = composerCommandMatchAt(text, caret);
+      const hasSelection =
+        textareaRef.current &&
+        textareaRef.current.selectionStart !== textareaRef.current.selectionEnd;
+      const match = hasSelection ? null : composerCommandMatchAt(text, caret);
+      const replaceable = operator === "commands" && match?.trigger === "/";
+      let end = caret;
+      if (replaceable) {
+        end = text.slice(caret).search(/\s/) + caret;
+        if (end < caret) end = text.length;
+      }
       setCaret(caret);
       setDismissed(false);
       setActiveIndex(0);
       setMenu({
         trigger: "/",
-        query: "",
-        start: match?.trigger === "/" ? match.start : caret,
-        end: match?.trigger === "/" ? match.end : caret,
+        query: replaceable ? match.query : "",
+        start: replaceable ? match.start : caret,
+        end: replaceable ? end : caret,
         operator,
       });
     };
@@ -426,8 +453,12 @@ export const PromptComposer = React.forwardRef<HTMLFormElement, PromptComposerPr
         if (match?.trigger === "/" && match.query !== undefined) {
           event.preventDefault();
           restoreFocusRef.current = event.currentTarget;
-          setActiveIndex(0);
+          setDismissed(false);
+          // A reopened menu navigates from its first enabled option too.
+          // ArrowUp from that position wraps to the last enabled option.
+          setActiveIndex(event.key === "ArrowUp" ? nextEnabled(currentOptions, 0, -1) : 0);
           setMenu({ ...match, operator: "field" });
+          return;
         }
       }
       if (event.key === "Escape") {
