@@ -903,6 +903,7 @@
    ============================================================ */
 @theme inline {
   --font-sans: var(--font-body);
+  --font-ask: var(--font-ask);
   --font-serif: var(--font-heading);
   --font-mono: var(--font-code);
 
