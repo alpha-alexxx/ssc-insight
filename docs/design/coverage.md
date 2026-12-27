@@ -1,5 +1,13 @@
 # Design coverage
 
+## Prompt composer evidence → intent → scope → action R1 — 27 December 2026
+
+The human explicitly approved the R1 composer screens for production integration in Stages 5–8. The approved scope is one horizontal image-evidence row, one shared writing field and Send/Stop action, a bottom mode dock with guarded clearing, a usage-only attached strip, and one right capsule: Todo’s real date range plus Send, or Send-only for Chat and Mock. Pointer and typed command discovery use the same keyboard-complete options and explain compatible ready-evidence ranking without selecting or sending autonomously. Pending files block submission; failed files remain disclosed and excluded; valid text and ready evidence may proceed. Semantic tokens, Instrument Sans, the green beam, all six palettes, 44px coarse-pointer targets, phone Sheets and the reduced-motion static ring are part of the approved revision.
+
+Approved revision: `c1e258cb60ba939677fb4344d08a1f10772702a5` on `feature/composer-redesign-integration`, based on `b384f4c8a48842411a4f8de4fb177a7a82b6db41`. Review evidence: [full R1 report](../../output/ask-composer-captain/stage-4-review.md), [desktop board](../../output/ask-composer-captain/desktop-contact-sheet.png) and [phone board](../../output/ask-composer-captain/phone-contact-sheet.png). The offline verifier passed 20 checks and produced 37 captures across desktop, 390px and 320px phone layouts and reduced motion, with no browser errors or external requests. Focused evidence passed 37 Node contracts and 26 Vitest tests. These are synthetic-design results, not live provider, authentication, database, storage or durable-upload verification.
+
+This entry records the screen decision, not production completion. Any subsequent visual change returns the affected scope to design review. Stages 5–8 still require their own implementation and integration validation; no deployment is approved by this entry.
+
 ## Plan Todo schedule — 25 December 2026
 
 The Todo composer’s calendar icon opens the shared date-range picker with a
