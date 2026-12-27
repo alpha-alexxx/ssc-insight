@@ -58,7 +58,7 @@ import { writeMockHandoff } from "@/features/ai/mock-handoff";
 import { readMockFormDraft } from "@/platform/mock-form-draft";
 import type { TaskSuggestion } from "@/features/ai/task-suggestion";
 import { cn } from "@/components/ui/class-names";
-import { istTodayIso } from "@/features/study-plan/view-model";
+import { addIsoDays, istTodayIso } from "@/features/study-plan/view-model";
 import { AskMessage } from "./ask-message";
 import { AskEmptyState, MockWorkspace, TodoWorkspace } from "./ask-empty-state";
 import {
@@ -184,6 +184,11 @@ function useOnline() {
   );
 }
 
+function initialTodoWindow(): TodoWindow {
+  const today = istTodayIso();
+  return { date: today, endDate: addIsoDays(today, 6) };
+}
+
 export function AskView({
   firstName,
   storageEnabled,
@@ -225,10 +230,7 @@ export function AskView({
   /** The one field every mode shares. */
   const [text, setText] = React.useState("");
   /** The Todo date range shown beside the composer (the only Todo input). */
-  const [todoWindow, setTodoWindow] = React.useState<TodoWindow>({
-    date: "",
-    endDate: "",
-  });
+  const [todoWindow, setTodoWindow] = React.useState<TodoWindow>(initialTodoWindow);
   /** The run each tool surface is showing, if any. */
   const [todoRun, setTodoRun] = React.useState<TodoToolRun | null>(null);
   const [mockRun, setMockRun] = React.useState<MockToolRun | null>(null);
@@ -628,6 +630,7 @@ export function AskView({
     setToolBusy(false);
     setTodoRun(null);
     setMockRun(null);
+    if (next === "todos" && !todoWindow.date) setTodoWindow(initialTodoWindow());
     if (next !== "todos") {
       setToolSuggestion(null);
       setToolDirty(false);
@@ -964,7 +967,7 @@ export function AskView({
    * model still picks each todo's priority, every new todo starts as "to do",
    * and Mock adds nothing at all — its screenshots come from the paperclip.
    */
-  const composerControls =
+  const composerRightAction =
     mode === "todos" ? (
       <TodoSchedulePicker value={todoWindow} onValueChange={setTodoWindow} disabled={toolBusy} />
     ) : undefined;
@@ -1331,7 +1334,7 @@ export function AskView({
                       ? "Image input is off. Turn it on in Settings → AI provider."
                       : undefined
               }
-              controls={composerControls}
+              rightAction={composerRightAction}
               commands={composerCommands}
               contextChip={contextChip}
               onFilesSelected={mode === "todos" ? undefined : (files) => void acceptFiles(files)}

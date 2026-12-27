@@ -34,12 +34,12 @@ import { useThemePrefs } from "@/components/ui/theme-style-provider";
  * Cloud Storage is disabled with a reason when the deployment has no bucket
  * configured rather than hidden, so commands stay predictable.
  *
- * One field serves every mode. The optional `controls` slot sits first in the
- * bottom control row, before the paperclip and tools. The active tool chip
- * follows the tools button in that same row; attachment chips stay in the
- * top-left row while Expand stays at the top-right and Send at the
- * bottom-right. A mode's output never renders in here: it belongs in the
- * transcript the composer sits under.
+ * One field serves every mode. The active tool chip follows the tools button
+ * in the bottom row; attachment chips stay in the top-left row while Expand
+ * stays at the top-right and Send at the bottom-right. A tool with a scope
+ * supplies `rightAction`, which joins Send in one compact capsule without
+ * changing the Send handler. A mode's output never renders in here: it
+ * belongs in the transcript the composer sits under.
  * ───────────────────────────────────────────────────────── */
 
 export type ComposerStatus = "ready" | "submitted" | "streaming" | "error";
@@ -89,8 +89,8 @@ export interface PromptComposerProps extends Omit<
   cloudDisabledReason?: string;
   /** Attachment chips, shown above the text. */
   attachments?: React.ReactNode;
-  /** Tool-owned controls that fold open before the paperclip and tools. */
-  controls?: React.ReactNode;
+  /** Optional tool scope rendered beside Send inside a right-side capsule. */
+  rightAction?: React.ReactNode;
   /** Tools offered by typing `/` in the prompt. */
   commands?: readonly PromptComposerCommand[];
   /** The active command, shown as a removable chip after the tools button. */
@@ -113,9 +113,8 @@ const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 const MORPH = "cubic-bezier(0.16,1,0.3,1)";
 const FADE = 14;
 
-const COMPOSER_BUTTON =
-  "relative isolate flex size-7 shrink-0 items-center justify-center rounded-full";
-const COMPOSER_ICON_BUTTON = `${COMPOSER_BUTTON} before:absolute before:inset-0 before:-z-10 before:m-auto before:size-7 before:rounded-full before:bg-secondary before:content-[''] before:transition-colors hover:before:bg-accent`;
+const COMPOSER_BUTTON = "relative isolate flex shrink-0 items-center justify-center rounded-full";
+const COMPOSER_ICON_BUTTON = `${COMPOSER_BUTTON} size-7 before:absolute before:inset-0 before:-z-10 before:m-auto before:size-7 before:rounded-full before:bg-secondary before:content-[''] before:transition-colors hover:before:bg-accent`;
 // The visual surface stays 28px; only coarse pointers get a 44px hit area.
 const COMPOSER_TOUCH_TARGET =
   "after:absolute after:inset-0 after:content-[''] pointer-coarse:after:-inset-2";
@@ -211,7 +210,7 @@ export function PromptComposer({
   onOpenCloud,
   cloudDisabledReason,
   attachments,
-  controls,
+  rightAction,
   commands = [],
   contextChip,
   maxLength,
@@ -414,7 +413,7 @@ export function PromptComposer({
     text,
     isExpanded,
     expandable,
-    controls,
+    rightAction,
     attachments,
     contextChip,
     disabled,
@@ -490,6 +489,31 @@ export function PromptComposer({
   const action = busy ? (status === "streaming" && onStop ? "stop" : "wait") : "send";
   const fileControlVisible = Boolean(onFilesSelected || filesDisabledReason);
   const fileControlUnavailable = !onFilesSelected && Boolean(filesDisabledReason);
+  const sendControl = (
+    <button
+      type={action === "send" ? "submit" : "button"}
+      aria-label={action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
+      disabled={action === "send" ? !canSubmit : action === "wait"}
+      onClick={(event) => {
+        if (action === "stop") {
+          // onStop may synchronously turn this back into submit before native activation.
+          event.preventDefault();
+          onStop?.();
+        }
+      }}
+      className={`${COMPOSER_BUTTON} ${rightAction ? "size-7 before:size-7" : "size-8 before:size-8"} cursor-pointer ${COMPOSER_TOUCH_TARGET} before:absolute before:inset-0 before:-z-10 before:m-auto before:rounded-full before:bg-primary before:content-[''] before:transition-colors text-primary-foreground transition-colors duration-150 disabled:cursor-default disabled:opacity-45 ${FOCUS}`}
+    >
+      <span aria-hidden="true" className="flex items-center justify-center">
+        {action === "send" ? (
+          <SendHorizontalIcon size={14} aria-hidden="true" className="size-3.5" />
+        ) : action === "stop" ? (
+          <Icon name="stop" size={12} className="size-3" fill="currentColor" />
+        ) : (
+          <span className="size-3.5 animate-spin rounded-full border-[1.5px] border-current/35 border-t-current motion-reduce:animate-none" />
+        )}
+      </span>
+    </button>
+  );
 
   const composer = (
     <form
@@ -641,10 +665,6 @@ export function PromptComposer({
 
       <div className="flex min-h-12 flex-wrap items-end gap-related px-related pb-related pt-attached sm:min-h-11">
         <div className="flex min-w-0 flex-1 flex-wrap items-center">
-          <Fold axis="cols" show={Boolean(controls)} reduced={reduced}>
-            <div className="min-w-0 max-w-full overflow-hidden">{controls}</div>
-          </Fold>
-
           <div className="flex shrink-0 items-center gap-related pointer-coarse:gap-4">
             {fileControlVisible &&
               (fileControlUnavailable ? (
@@ -770,7 +790,11 @@ export function PromptComposer({
           </div>
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-related pointer-coarse:gap-4">
+        <div
+          className={`ml-auto flex min-w-0 shrink-0 items-center gap-related pointer-coarse:gap-4 ${
+            rightAction ? "@max-[24.375rem]:basis-full @max-[24.375rem]:justify-end" : ""
+          }`}
+        >
           {maxLength !== undefined && (
             // Opens in near the limit and rolls as you type; red once you're over.
             <span
@@ -805,23 +829,17 @@ export function PromptComposer({
               <Maximize2Icon size={14} aria-hidden="true" className="size-3.5" />
             </button>
           )}
-          <button
-            type={action === "send" ? "submit" : "button"}
-            aria-label={action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
-            disabled={action === "send" ? !canSubmit : action === "wait"}
-            onClick={action === "stop" ? onStop : undefined}
-            className={`${COMPOSER_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} before:absolute before:inset-0 before:-z-10 before:m-auto before:size-7 before:rounded-full before:bg-primary before:content-[''] before:transition-colors text-primary-foreground transition-colors duration-150 disabled:cursor-default disabled:opacity-45 ${FOCUS}`}
-          >
-            <span aria-hidden="true" className="flex items-center justify-center">
-              {action === "send" ? (
-                <SendHorizontalIcon size={14} aria-hidden="true" className="size-3.5" />
-              ) : action === "stop" ? (
-                <Icon name="stop" size={12} className="size-3" fill="currentColor" />
-              ) : (
-                <span className="size-3.5 animate-spin rounded-full border-[1.5px] border-current/35 border-t-current motion-reduce:animate-none" />
-              )}
-            </span>
-          </button>
+          {rightAction ? (
+            <div
+              data-composer-scope-capsule
+              className="flex h-9 max-w-full shrink-0 items-center gap-0.5 rounded-full border border-border bg-card p-0.5 pointer-coarse:gap-4"
+            >
+              {rightAction}
+              {sendControl}
+            </div>
+          ) : (
+            sendControl
+          )}
         </div>
       </div>
 

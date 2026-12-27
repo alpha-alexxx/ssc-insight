@@ -21,5 +21,15 @@
     "tools/orbit-landing/verify-gravity.mjs",
     "tools/orbit-landing/verify.mjs"
   ],
-  "tests": ["tests/setup/server-only.ts", "tests/setup/vitest.ts"]
+  "tests": [
+    "tests/setup/server-only.ts",
+    "tests/setup/vitest.ts",
+    "scripts/test-browser/fixtures/ai-boundaries.tsx",
+    "scripts/test-browser/fixtures/ask-harness.tsx",
+    "scripts/test-browser/fixtures/cloud-picker-boundary.tsx",
+    "scripts/test-browser/fixtures/empty.ts",
+    "scripts/test-browser/fixtures/next-navigation.ts",
+    "scripts/test-browser/fixtures/qa-state.d.ts",
+    "scripts/test-browser/fixtures/tool-boundaries.tsx"
+  ]
 }

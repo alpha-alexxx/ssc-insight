@@ -124,9 +124,10 @@ test("the composer field and send button clear the touch minimum on phones", () 
   );
   assert.match(
     composer,
-    /pointer-coarse:after:-inset-2/,
-    "coarse pointers extend the 28px circle to 44px",
+    /rightAction \? "size-7 before:size-7" : "size-8 before:size-8"/,
+    "Todo embeds 28px Send while ordinary Chat retains the approved 32px target",
   );
+  assert.match(composer, /data-composer-scope-capsule/, "only scoped modes receive capsule chrome");
   assert.match(composer, /before:bg-primary/, "Send and Stop retain the primary surface");
   assert.match(
     composer,
@@ -177,8 +178,8 @@ test("a tool's output rides the transcript, not a second scroller", () => {
   assert.ok(!/panel=\{panel\}/.test(view), "no mode takes the composer's field");
   assert.match(
     view,
-    /controls=\{composerControls\}/,
-    "a mode's own controls ride the composer's bottom control slot",
+    /rightAction=\{composerRightAction\}/,
+    "the schedule rides beside Send, without a duplicate left-slot picker",
   );
   assert.ok(
     !/max-h-\[min\(calc\(100dvh-24rem\),520px\)\]/.test(panels),

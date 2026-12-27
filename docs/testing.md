@@ -7,19 +7,28 @@ calls without result assertions into behavioral evidence.
 
 ## Commands
 
-| Command                    | What it proves                                                                    |
-| -------------------------- | --------------------------------------------------------------------------------- |
-| `npm run test:node`        | Existing domain and contract checks on Node's test runner                         |
-| `npm run test:unit`        | Vitest tests beside new feature code, including jsdom hook and component behavior |
-| `npm test`                 | Both fast suites                                                                  |
-| `npm run architecture`     | Dependency direction, cycles, feature visibility, and server-only reachability    |
-| `npm run test:integration` | Services and adapters against an explicitly disposable PostgreSQL database        |
-| `npm run test:browser`     | User journeys through the application in Chromium                                 |
-| `npm run check`            | Static checks, architecture, fast tests, and the production build                 |
+| Command                    | What it proves                                                                                 |
+| -------------------------- | ---------------------------------------------------------------------------------------------- |
+| `npm run test:node`        | Existing domain and contract checks on Node's test runner                                      |
+| `npm run test:unit`        | Vitest tests beside new feature code, including jsdom hook and component behavior              |
+| `npm test`                 | Both fast suites                                                                               |
+| `npm run architecture`     | Dependency direction, cycles, feature visibility, and server-only reachability                 |
+| `npm run test:integration` | Services and adapters against an explicitly disposable PostgreSQL database                     |
+| `npm run test:browser`     | User journeys through the application in Chromium                                              |
+| `npm run test:browser:ask` | Actual AskView composer flows with synthetic provider/tool seams and phone/desktop screenshots |
+| `npm run check`            | Static checks, architecture, fast tests, and the production build                              |
 
 Existing `node:test` files remain active. Move one when its production area is
 migrated, rather than translating every test in a separate mechanical change.
 New fast tests use Vitest.
+
+The Ask-specific browser runner uses the real controlled `AskView`, `PromptComposer`
+and `DateRangePicker`, substituting only synthetic provider/tool transport. Its
+`output/qa/ask-capsule/browser-report.json` records scenario results, source identity,
+blocked requests and images. It is not evidence for live authenticated accounts, AI
+providers, database/blob storage or physical devices; the full disposable-stack
+`test:browser` check remains separate. A local Chromium executable is required,
+with `CHROMIUM_PATH` available when it is not `/usr/bin/chromium`.
 
 ## Choosing a boundary
 

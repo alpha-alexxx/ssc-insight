@@ -49,6 +49,16 @@ function DraftDate({
   );
 }
 
+/** A concise, pure calendar-day label; no timestamp conversion. */
+function rangeLabel(value: TodoWindow): string {
+  const start = isoToCalendarDate(value.date);
+  if (!start) return "Plan dates";
+  const end = isoToCalendarDate(value.endDate) ?? start;
+  return dateLabel(start, false) === dateLabel(end, false)
+    ? dateLabel(start)
+    : `${dateLabel(start, false)} – ${dateLabel(end, false)}`;
+}
+
 /**
  * Plan Todo's scheduling control. The range belongs to the unsubmitted prompt,
  * exactly like its text; Apply only confirms that range for a later generate.
@@ -69,102 +79,87 @@ export function TodoSchedulePicker({
     const start = isoToCalendarDate(value.date);
     return start ? { start, end: isoToCalendarDate(value.endDate) ?? start } : null;
   }, [value.date, value.endDate]);
-  const triggerLabel = selected
-    ? selected.start.getTime() === selected.end.getTime()
-      ? dateLabel(selected.start, false)
-      : `${dateLabel(selected.start, false)} – ${dateLabel(selected.end, false)}`
-    : null;
-  const rangeLabel = triggerLabel ? `Change task schedule, ${triggerLabel}` : "Schedule task";
+  const triggerLabel = rangeLabel(value);
+  const rangeLabelText = `Change task schedule, ${triggerLabel}`;
 
   return (
     <Tooltip content="Schedule">
-      <div data-todo-schedule>
-        <DateRangePicker
-          value={selected}
-          onValueChange={(next) =>
-            onValueChange({
-              date: calendarDateToIso(next.start),
-              endDate: calendarDateToIso(next.end),
-            })
-          }
-          open={open}
-          onOpenChange={setOpen}
-          panelLabel="Schedule task"
-          trigger={
-            <button
-              type="button"
-              aria-label={rangeLabel}
-              title={triggerLabel ? `Schedule: ${triggerLabel}` : "Schedule"}
-              disabled={disabled}
-              className={cn(
-                "flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-secondary px-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45",
-                !triggerLabel &&
-                  "after:absolute after:inset-0 after:content-[''] pointer-coarse:after:-inset-2",
-                triggerLabel ? "relative h-8 pointer-coarse:h-11" : "relative pointer-coarse:mx-2",
-                FOCUS,
-                triggerLabel ? "max-w-40 min-w-0" : "size-7 px-0",
-              )}
-            >
-              <Icon name="calendar" size={14} className="size-3.5 shrink-0" />
-              {triggerLabel ? (
-                <>
-                  <span className="truncate text-xs font-medium tabular-nums text-foreground">
-                    <TextMorph>{triggerLabel}</TextMorph>
-                  </span>
-                  <Icon
-                    name="chevronDown"
-                    size={12}
-                    className={cn("size-3 shrink-0 transition-transform", open && "rotate-180")}
-                  />
-                </>
-              ) : null}
-            </button>
-          }
-          presets={PLANNING_DATE_PRESETS}
-          locales="en-IN"
-          placeholder="Plan dates"
-          disabled={disabled}
-          portal
-          className="min-w-0 max-w-full"
-          renderPanel={({ draft, close }) => (
-            <div className="px-3 pt-3">
-              <div className="flex items-start gap-3">
-                <Icon
-                  name="calendar"
-                  size={18}
-                  className="mt-0.5 size-4.5 shrink-0 text-foreground"
-                />
-                <div className="min-w-0 flex-1">
-                  <h2 className="font-serif text-sm font-semibold text-foreground">
-                    Schedule task
-                  </h2>
-                  <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                    Choose this draft&apos;s start and due dates.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  aria-label="Close schedule"
-                  onClick={close}
-                  className={cn(
-                    "-mr-1 -mt-1 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground pointer-coarse:size-11",
-                    FOCUS,
-                  )}
-                >
-                  <Icon name="close" size={14} className="size-3.5" />
-                </button>
+      <DateRangePicker
+        value={selected}
+        onValueChange={(next) =>
+          onValueChange({
+            date: calendarDateToIso(next.start),
+            endDate: calendarDateToIso(next.end),
+          })
+        }
+        open={open}
+        onOpenChange={setOpen}
+        panelLabel="Schedule task"
+        trigger={
+          <button
+            type="button"
+            aria-label={rangeLabelText}
+            title={`Schedule: ${triggerLabel}`}
+            disabled={disabled}
+            className={cn(
+              "relative flex h-7 min-w-0 max-w-37 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45",
+              "after:absolute after:inset-0 after:content-[''] pointer-coarse:after:-inset-2",
+              FOCUS,
+            )}
+          >
+            <Icon name="calendar" size={14} className="size-3.5 shrink-0" />
+            <span className="truncate text-xs font-medium tabular-nums text-foreground">
+              <TextMorph>{triggerLabel}</TextMorph>
+            </span>
+            <Icon
+              name="chevronDown"
+              size={12}
+              className={cn("size-3 shrink-0 transition-transform", open && "rotate-180")}
+            />
+          </button>
+        }
+        presets={PLANNING_DATE_PRESETS}
+        locales="en-IN"
+        placeholder="Plan dates"
+        disabled={disabled}
+        portal
+        className="h-7 min-w-0 shrink-0"
+        renderPanel={({ draft, close }) => (
+          <div className="px-3 pt-3">
+            <div className="flex items-start gap-3">
+              <Icon
+                name="calendar"
+                size={18}
+                className="mt-0.5 size-4.5 shrink-0 text-foreground"
+              />
+              <div className="min-w-0 flex-1">
+                <h2 className="font-serif text-sm font-semibold text-foreground">Schedule task</h2>
+                <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                  Choose this draft&apos;s start and due dates.
+                </p>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2" aria-label="Unconfirmed task dates">
-                <DraftDate icon="calendar" label="Start date" date={draft?.start} />
-                <DraftDate icon="calendarCheck" label="Due date" date={draft?.end} />
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Apply keeps these dates with your prompt; it does not generate or save tasks.
-              </p>
+              <button
+                type="button"
+                aria-label="Close schedule"
+                onClick={close}
+                className={cn(
+                  "-mr-1 -mt-1 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground pointer-coarse:size-11",
+                  FOCUS,
+                )}
+              >
+                <Icon name="close" size={14} className="size-3.5" />
+              </button>
             </div>
-          )}
-        />
-      </div>
+            <div className="mt-3 grid grid-cols-2 gap-2" aria-label="Unconfirmed task dates">
+              <DraftDate icon="calendar" label="Start date" date={draft?.start} />
+              <DraftDate icon="calendarCheck" label="Due date" date={draft?.end} />
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Apply keeps these dates with your prompt; it does not generate or save tasks.
+            </p>
+          </div>
+        )}
+      />
     </Tooltip>
   );
 }

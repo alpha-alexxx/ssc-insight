@@ -53,7 +53,12 @@ const floating = code(source("src/components/ui/floating.ts"));
 test("one composer, one field, one Send, for every mode", () => {
   // The field is never swapped for a tool: a command adds a removable chip and
   // reports its run in the transcript.
-  assert.match(composer, /controls\?: React\.ReactNode/, "the composer takes one control slot");
+  assert.doesNotMatch(composer, /\bcontrols\?:/, "the retired tool-controls slot must not return");
+  assert.match(
+    composer,
+    /rightAction\?: React\.ReactNode/,
+    "tool scope joins the right Send action",
+  );
   assert.doesNotMatch(composer, /\bleading\?:/, "the old leading slot is gone");
   assert.doesNotMatch(composer, /\btoolbar\?:/, "the old responsive toolbar hack is gone");
   assert.match(composer, /commands\?: readonly PromptComposerCommand\[\]/);
@@ -65,8 +70,8 @@ test("one composer, one field, one Send, for every mode", () => {
   );
   assert.doesNotMatch(composer, /absolute right-related top-related/, "Expand leaves the field");
   assert.ok(
-    composer.indexOf("aria-label={expanded ?") < composer.indexOf('aria-label={action === "stop"'),
-    "Expand sits immediately to the left of Send",
+    composer.indexOf("aria-label={expanded ?") < composer.indexOf("{rightAction}"),
+    "the shared utilities stay left of the Send control",
   );
   assert.doesNotMatch(
     composer,
@@ -86,7 +91,21 @@ test("one composer, one field, one Send, for every mode", () => {
   assert.ok(!/\bhasPanel\b/.test(composer), "the panel's guards left with it");
   assert.ok(!/\bStage\b/.test(composer), "the panel's fold is gone");
   assert.match(view, /value=\{text\}/, "the view owns the one field's value");
-  assert.match(view, /controls=\{composerControls\}/, "Todo keeps the one tool-owned control");
+  assert.match(
+    composer,
+    /rightAction\?: React\.ReactNode/,
+    "tool scope joins the right Send action",
+  );
+  assert.match(
+    view,
+    /rightAction=\{composerRightAction\}/,
+    "the view supplies its typed right action",
+  );
+  assert.doesNotMatch(
+    view,
+    /controls=\{composerControls\}/,
+    "the old left tool-control slot is retired",
+  );
   assert.match(view, /commands=\{composerCommands\}/, "the composer receives its slash tools");
   assert.match(view, /contextChip=\{contextChip\}/, "the active tool rides as a removable chip");
   assert.match(
@@ -201,7 +220,11 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
 test("Plan Todo schedules only draft dates; Mock adds no composer fields", () => {
   assert.match(schedule, /placeholder="Plan dates"/, "the date picker uses a short placeholder");
   assert.match(schedule, /rounded-full/, "the calendar matches the composer's circular icons");
-  assert.match(schedule, /: "size-7 px-0"/, "an unscheduled calendar is only an icon-sized circle");
+  assert.match(
+    schedule,
+    /h-7\b[\s\S]{0,150}?rounded-full/,
+    "the date selector keeps a 28px visual height",
+  );
   assert.match(
     schedule,
     /pointer-coarse:after:-inset-2/,
@@ -209,7 +232,7 @@ test("Plan Todo schedules only draft dates; Mock adds no composer fields", () =>
   );
   assert.match(view, /<TodoSchedulePicker/);
   assert.match(view, /value=\{todoWindow\} onValueChange=\{setTodoWindow\}/);
-  assert.match(view, /controls=\{composerControls\}/);
+  assert.match(view, /rightAction=\{composerRightAction\}/);
   assert.doesNotMatch(view, /Todo window/, "no extra label is rendered beside the date picker");
   assert.doesNotMatch(schedule, /id="todo-window-label"/);
   assert.match(schedule, /presets=\{PLANNING_DATE_PRESETS\}/, "it offers the planning presets");

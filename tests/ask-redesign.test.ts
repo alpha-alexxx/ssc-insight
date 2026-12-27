@@ -135,18 +135,17 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
   assert.match(composer, /rounded-\[var\(--radius-2xl\)\] border bg-card/);
   assert.match(
     composer,
-    /const COMPOSER_BUTTON =\s*\n\s*"relative isolate flex size-7 shrink-0 items-center justify-center rounded-full"/,
+    /const COMPOSER_BUTTON = "relative isolate flex shrink-0 items-center justify-center rounded-full"/,
   );
   assert.match(composer, /before:size-7 before:rounded-full before:bg-secondary/);
   assert.match(
     composer,
-    /pointer-coarse:after:-inset-2/,
+    /const COMPOSER_TOUCH_TARGET =\s*\n\s*"after:absolute after:inset-0 after:content-\[''\] pointer-coarse:after:-inset-2"/,
     "a 44px touch area does not enlarge the visible circle",
   );
   assert.match(
     composer,
-    /className="flex shrink-0 items-center gap-related pointer-coarse:gap-4"/,
-    "adjacent coarse-pointer hit areas do not overlap",
+    /className="flex min-h-12 flex-wrap items-end gap-related px-related pb-related pt-attached sm:min-h-11"/,
   );
   assert.match(composer, /before:bg-primary/, "Send and Stop preserve their primary circle");
   assert.match(composer, /className="relative px-related pt-attached"/);

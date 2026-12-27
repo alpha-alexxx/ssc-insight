@@ -654,3 +654,94 @@ node contract tests cover the strict four-axis schema, per-axis normalization,
 reconciliation rules, the authenticated route with write limiting and audit,
 and the workspace mount. Live database round-trips and cross-device adoption
 need a disposable database branch; they were not exercised in this local run.
+
+### Ask composer capsule: intermediate verification, superseded — 27 December 2026
+
+**Status: pending verification, not screen approval.** The target is the delegated
+Ask capsule wireframe (S1 ordinary Chat, S2 Plan Todo, S3 schedule selection),
+not a wider redesign. Evidence is from main `a567832a` plus the reviewed working
+tree, source/test/script SHA-256
+`84c4323361b702235b799f31e5d50027e8553ae37ef3c903caabda8bb8a611a8`.
+The authoritative [browser report](../../output/qa/ask-capsule/browser-report.json)
+and its hashes supersede this summary if they differ.
+
+- The real controlled `AskView` and shared `DateRangePicker` were rendered in
+  system Chromium at 1280×900 with synthetic providers/tool transport. Measured
+  Chat Send is 32px (the deliberate baseline-28px-to-target-32px exception), with
+  no Todo capsule. Todo's capsule is 36px high with 2px block/leading padding;
+  its selector and embedded Send are each 28px high/wide.
+- Passed: [S1 Chat desktop light](../../output/qa/ask-capsule/screenshots/s1-chat-desktop-light.png)
+  independently submits and stops; its streaming draft survives blur and Stop,
+  with no form-submit event. The existing provider error notice renders. Ordinary
+  motion uses clip-path transitions; reduced motion reports none.
+- Passed: [S3 picker desktop light](../../output/qa/ask-capsule/screenshots/s3-todo-scope-desktop-light.png)
+  handles keyboard grid selection, inversion, focus restoration and Cancel/Apply.
+  [S2 range desktop light](../../output/qa/ask-capsule/screenshots/s2-todo-range-desktop-light.png)
+  preserves the prompt and uses the actual observed `1 Dec – 10 Dec` range.
+  [S2 single desktop light](../../output/qa/ask-capsule/screenshots/s2-todo-single-desktop-light.png)
+  records Send's existing prompt/date/endDate run boundary. Neither fixture
+  establishes live provider, plan, database, storage or review-save behavior.
+- Not accepted: the settled-source run is **3 passed / 3 failed**, with no
+  console errors. These are unresolved harness checks, not demonstrated product
+  defects. The Mock case expects a synthetic Chat Send (`0 !== 1` at line 401),
+  while production's Mock branch creates its own tool run and returns. The
+  dirty-tool wait reads an unrecorded QA flag at line 443 instead of waiting for
+  the actual guard after the real `onDirtyChange` callback. The responsive
+  geometry check at line 626 compares computed pseudo width `140px` with the
+  obsolete `32px` expectation; that raw width is not the inset-derived hit
+  rectangle. Coarse-pointer 44px, all-pair overlap and phone/no-overflow evidence
+  remain unproven; no passing screen matrix is claimed.
+- Only the four desktop-light images above were produced and inspected. The
+  capture set also contains the three failure diagnostics, but no passing phone,
+  dark or coarse matrix. S1/S2/S3 phone, light/dark matrix, physical touch,
+  hardware IME, screen readers, Firefox/WebKit and live signed-in `/ask` are
+  missing or blocked. After writing the report, the command independently exits
+  on `ReferenceError: requestProblems is not defined` at
+  `scripts/test-browser.mjs:215`; the empty recorded console-error list does not
+  make the command green. The separate Playwright command stops before tests
+  because `TEST_DATABASE_URL` is absent.
+- Four QA contracts: 40 passed, 0 failed, 1 explicit skip for this host's
+  UTC-midnight Asia/Kolkata formatter; this is not an IST pass. TypeScript and
+  targeted ESLint pass. After the authorized Prettier-only fixture correction,
+  `npm run format:check` passes. `graphify --update` was attempted and returned 127.
+
+### Ask composer capsule: complete local verification — 27 December 2026
+
+The bounded implementation was subsequently reviewed and its actual harness and
+mobile geometry defects were corrected. The authoritative current report is
+`output/qa/ask-capsule/browser-report.json`: **6 passed / 0 failed**, with
+`consoleProblems: []`, at base `a567832a3e26195cfe84770acf4bedd2a75e5b4e` and
+source/test/script SHA-256
+`fd19f3789d2a1aab1043c20d78ef3b30521fefc6d0cfbe5e26115163093e3e74`.
+
+- Chat stays plain, with one 32px Send circle and no decorative empty capsule.
+  Todo renders the genuine date input in a 36px capsule with 2px padding, a
+  28px selector and the same Send/Stop behavior. Narrow controls can wrap rather
+  than overlap; this is an explicit accessibility tradeoff, not a claim that the
+  Todo row stays on one line at every width.
+- [Chat 320px light](../../output/qa/ask-capsule/screenshots/s1-chat-phone-light.png),
+  [Todo 320px light](../../output/qa/ask-capsule/screenshots/s2-todo-phone-light.png),
+  [Todo 320px dark](../../output/qa/ask-capsule/screenshots/s2-todo-phone-dark.png),
+  and [phone picker light](../../output/qa/ask-capsule/screenshots/s3-todo-scope-phone-light.png)
+  were inspected. Desktop/light, desktop/dark and further phone/dark captures are
+  in the same evidence directory.
+- Measured coarse hit rectangles are at least 44px, with exact visual size plus
+  16px: standalone Chat Send is 48px, and 28px scoped controls are 44px. Gaps
+  separate the two 8px inset regions; every measured all-pair target check is
+  disjoint and horizontal-overflow checks pass.
+- The real CDP composition/Tab-commit sequence confirms composition Enter never
+  submits, preserves the composed text and then allows one ordinary Enter submit.
+  Chip removal keeps ordinary text. Mock exposes its genuine `run.text` and does
+  not become a Chat send or gain Todo's capsule.
+- The test observes the actual dirty callback and the real in-place ApprovalCard,
+  verifies Keep editing/Discard, and deliberately removes/re-enters Todo after
+  Stop before beginning a fresh dirty scenario. It does not assert that Stop
+  spontaneously converts a prior run into an unrelated clean state.
+- Real picker keyboard selection, focus return, Cancel, Apply, range normalization
+  and prompt/date/endDate boundary behavior are verified. Apply only commits
+  scope to that future prompt; it does not generate tasks or save account state.
+- This evidence uses local controlled `AskView` with synthetic provider and tool
+  transport only. It is not live AI, authentication, database/blob, production
+  account or physical-touch/hardware-IME certification. Cross-browser engines,
+  screen readers and all-user-data/timezone/device combinations were not tested.
+  This supplements rather than replaces the disposable application-stack tests.
