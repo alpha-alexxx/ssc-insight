@@ -906,7 +906,7 @@ try {
     "chat-default",
     "phone-sheet-breakpoint-focus-fallback",
     { width: 390 },
-    async ({ page, host, text, hostEvents }) => {
+    async ({ page, host, hostEvents }) => {
       await host.getByRole("button", { name: "Work mode: Chat", exact: true }).click();
       const sheet = page.getByRole("dialog", { name: "Choose a work mode", exact: true });
       await sheet.getByRole("option", { name: /Plan Todo/ }).click();
