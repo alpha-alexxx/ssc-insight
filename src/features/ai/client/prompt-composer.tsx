@@ -115,7 +115,7 @@ type ComposerMenu = {
 };
 
 const MAX_TEXTAREA = 320;
-const PHONE_QUERY = "(max-width: 639px)";
+const PHONE_QUERY = "(max-width: 39.9375rem)";
 
 function usePhoneLayout() {
   return React.useSyncExternalStore(
@@ -569,7 +569,11 @@ export const PromptComposer = React.forwardRef<HTMLFormElement, PromptComposerPr
             }}
             className="absolute right-0 top-0 z-10 flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 pointer-coarse:size-11"
           >
-            <Icon name={expanded ? "minimize" : "maximize"} size={15} className="size-[15px]" />
+            <Icon
+              name={expanded ? "minimize" : "maximize"}
+              size={15}
+              className="size-[0.9375rem]"
+            />
           </button>
         )}
         <textarea
@@ -643,7 +647,7 @@ export const PromptComposer = React.forwardRef<HTMLFormElement, PromptComposerPr
               else onFilesSelected?.(files);
             }
           }}
-          className="block min-h-11 w-full resize-none bg-transparent px-2 py-2 text-[16px] leading-relaxed text-foreground caret-primary outline-none placeholder:text-sm placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70 sm:min-h-10 sm:text-[14px] sm:placeholder:text-xs"
+          className="block min-h-11 w-full resize-none bg-transparent px-2 py-2 text-base leading-relaxed text-foreground caret-primary outline-none placeholder:text-sm placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70 sm:min-h-10 sm:text-sm sm:placeholder:text-xs"
         />
       </div>
     );
@@ -948,7 +952,7 @@ export const PromptComposer = React.forwardRef<HTMLFormElement, PromptComposerPr
           >
             <div
               ref={menuRef}
-              className="max-h-[min(calc(100dvh-16rem),480px)] overflow-y-auto px-5 pb-5"
+              className="max-h-[min(calc(100dvh-16rem),30rem)] overflow-y-auto px-5 pb-5"
             >
               <MentionMenuList
                 id={menuId}

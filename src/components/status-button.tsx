@@ -111,9 +111,9 @@ export function StatusButton({
     ref.current?.animate(
       [
         { transform: "none" },
-        { transform: "translateX(-4px)" },
-        { transform: "translateX(4px)" },
-        { transform: "translateX(-2px)" },
+        { transform: "translateX(-0.25rem)" },
+        { transform: "translateX(0.25rem)" },
+        { transform: "translateX(-0.125rem)" },
         { transform: "none" },
       ],
       { duration: 380, easing: "ease-out" },
@@ -140,7 +140,7 @@ export function StatusButton({
     // Spins only while pending, so a hidden spinner never keeps the page busy.
     pending: (
       <span
-        className={`${sm ? "size-3" : "size-3.5"} rounded-full border-[1.5px] border-current border-t-transparent opacity-80 motion-reduce:animate-none ${status === "pending" ? "animate-spin" : ""}`}
+        className={`${sm ? "size-3" : "size-3.5"} rounded-full border-[0.09375rem] border-current border-t-transparent opacity-80 motion-reduce:animate-none ${status === "pending" ? "animate-spin" : ""}`}
       />
     ),
     success: <Check drawn={status === "success"} reduced={reduced} />,
@@ -159,7 +159,7 @@ export function StatusButton({
           onClick?.(e);
         }}
         className={`cursor-pointer disabled:cursor-default aria-disabled:cursor-default inline-flex items-center justify-center whitespace-nowrap rounded-full font-medium transition-[background-color,color,box-shadow,scale,padding] duration-300 active:scale-[0.97] motion-reduce:active:scale-100 ${
-          sm ? `h-7 text-[12px] ${variant === "ghost" ? "px-2.5" : "px-3"}` : "h-9 px-4 text-[13px]"
+          sm ? `h-7 text-xs ${variant === "ghost" ? "px-2.5" : "px-3"}` : "h-9 px-4 text-ask"
         } ${FOCUS} ${tone} ${className}`}
         {...props}
       >
@@ -179,7 +179,7 @@ export function StatusButton({
               style={{
                 opacity: s === status ? 1 : 0,
                 transform: s === status ? "none" : "scale(0.6)",
-                filter: s === status ? "none" : "blur(3px)",
+                filter: s === status ? "none" : "blur(0.1875rem)",
                 transition: reduced
                   ? "none"
                   : `opacity 260ms ${EASE}, transform 380ms ${EASE}, filter 260ms ${EASE}`,

@@ -53,7 +53,7 @@ export function interactionIcon(on: boolean, reduced: boolean): React.CSSPropert
   return {
     opacity: on ? 1 : 0,
     transform: on ? "none" : "scale(0.6)",
-    filter: on ? "blur(0px)" : "blur(3px)",
+    filter: on ? "blur(0)" : "blur(0.1875rem)",
     transition: reduced
       ? "none"
       : `opacity 220ms ${EASE_OUT}, transform 380ms ${EASE_OUT}, filter 220ms ${EASE_OUT}`,

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentComposer, AgentComposerBeam } from "@/components/ui/agent-composer";
-import { TodoSchedulePicker } from "@/app/(workspace)/ask/_ask/todo-schedule-picker";
+import { TodoSchedulePicker } from "@/features/ai/client/todo-schedule-picker";
 import { AttachmentChip } from "@/components/ui/attachment-chip";
 import { MentionMenu } from "@/components/ui/mention-menu";
 import { ThemeStyleProvider } from "@/components/ui/theme-style-provider";
@@ -19,7 +19,7 @@ function installBrowserStubs() {
     matches:
       query === "(prefers-reduced-motion: reduce)"
         ? reducedMotion
-        : query === "(max-width: 639px)"
+        : query === "(max-width: 39.9375rem)"
           ? phoneLayout
           : query === "(pointer: coarse)" || query === "@media(pointer:coarse)"
             ? coarsePointer
@@ -824,7 +824,7 @@ describe("PromptComposer baseline behavior", () => {
     Object.defineProperty(field, "offsetHeight", { configurable: true, value: 40 });
     fireEvent.change(field, { target: { value: `${longDraft} retained` } });
     fireEvent.click(screen.getByRole("button", { name: "Expand prompt editor" }));
-    expect(field).toHaveStyle({ height: "120px" });
+    expect(Number.parseFloat(getComputedStyle(field).height)).toBe(120);
     expect(field).toHaveValue(`${longDraft} retained`);
     fireEvent.click(screen.getByRole("button", { name: "Collapse prompt editor" }));
     expect(field).toHaveValue(`${longDraft} retained`);

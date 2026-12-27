@@ -92,8 +92,8 @@ function LeavingGlyph({
     if (!el) return;
     const animation = el.animate(
       [
-        { opacity: 1, filter: "blur(0px)", transform: "none" },
-        { opacity: 0, filter: "blur(4px)", transform: `translateY(${lift}em)` },
+        { opacity: 1, filter: "blur(0)", transform: "none" },
+        { opacity: 0, filter: "blur(0.25rem)", transform: `translateY(${lift}em)` },
       ],
       { duration: duration * 0.6, easing: EASE, fill: "forwards" },
     );
@@ -186,8 +186,8 @@ export function TextMorph({
       } else {
         el.animate(
           [
-            { opacity: 0, filter: "blur(4px)", transform: `translateY(${rise}em)` },
-            { opacity: 1, filter: "blur(0px)", transform: "none" },
+            { opacity: 0, filter: "blur(0.25rem)", transform: `translateY(${rise}em)` },
+            { opacity: 1, filter: "blur(0)", transform: "none" },
           ],
           { duration, easing: EASE, delay: Math.min(order++ * 16, 160), fill: "backwards" },
         );

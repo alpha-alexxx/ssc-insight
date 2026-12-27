@@ -103,7 +103,7 @@ export function MentionMenuList({
                 {option.icon}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-semibold">{option.label}</span>
+                <span className="block text-ask font-semibold">{option.label}</span>
                 {option.description ? (
                   <span className="mt-attached block text-xs leading-4 text-muted-foreground">
                     {option.description}
@@ -158,7 +158,7 @@ export function MentionMenu({
   return (
     <div
       data-mention-menu=""
-      className="absolute bottom-[calc(100%+8px)] left-3 z-50 w-[min(22rem,calc(100%-1.5rem))] overflow-hidden rounded-[var(--radius-floating)] border border-border bg-popover text-popover-foreground shadow-[var(--elev-pop)]"
+      className="absolute bottom-[calc(100%+var(--space-related))] left-3 z-50 w-[min(22rem,calc(100%-var(--space-6))] overflow-hidden rounded-[var(--radius-floating)] border border-border bg-popover text-popover-foreground shadow-[var(--elev-pop)]"
     >
       <MentionMenuList
         id={id}

@@ -22,7 +22,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { Icon } from "@/components/ui/icon";
 import { Popover } from "@/components/ui/popover";
 import { Sheet } from "@/components/ui/sheet";
-import { TodoSchedulePicker } from "./todo-schedule-picker";
+import { TodoSchedulePicker } from "@/features/ai/client/todo-schedule-picker";
 import { useExamScope } from "@/features/exams/client/use-exam-scope";
 import {
   defaultMockReviewSetup,

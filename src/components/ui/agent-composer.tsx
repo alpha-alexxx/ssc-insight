@@ -185,7 +185,7 @@ const useReducedMotion = () =>
 
 /**
  * The Ask composer's racing-green ring. The moving beam is four seconds; reduced
- * motion keeps the state cue as a stationary 1.5px ring.
+ * motion keeps the state cue as a stationary 0.09375rem ring.
  */
 export function AgentComposerBeam({
   active,

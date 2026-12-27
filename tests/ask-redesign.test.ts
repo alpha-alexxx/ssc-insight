@@ -15,7 +15,7 @@ const composer = source("src/features/ai/client/prompt-composer.tsx");
 const shell = source("src/components/ui/agent-composer.tsx");
 const messageEdit = source("src/components/ui/message-edit.tsx");
 const beamHook = source("src/features/ai/client/use-composer-beam.ts");
-const schedule = source("src/app/(workspace)/ask/_ask/todo-schedule-picker.tsx");
+const schedule = source("src/features/ai/client/todo-schedule-picker.tsx");
 const datePicker = source("src/components/ui/date-range-picker.tsx");
 
 test("Plan Todo applies draft dates without scheduling generation or writes", () => {
@@ -32,12 +32,12 @@ test("Plan Todo applies draft dates without scheduling generation or writes", ()
   );
   assert.doesNotMatch(schedule, /function ReminderRow/);
   assert.match(schedule, /px-2 py-1\.5|gap-1\.5 text-left/);
-  assert.match(datePicker, /@min-\[390px\]:grid-cols-\[112px_1fr\]/);
+  assert.match(datePicker, /@min-\[24\.375rem\]:grid-cols-\[7rem_1fr\]/);
   assert.match(schedule, /grid grid-cols-2 gap-2/);
   assert.match(schedule, /<DraftDate[\s\S]{0,200}?\/>/);
   assert.match(
     datePicker,
-    /max-h-\[calc\(100dvh-16px\)\]/,
+    /max-h-\[calc\(100dvh-var\(--space-4\)\)\]/,
     "portaled panels fit a short phone viewport",
   );
   assert.match(
@@ -102,7 +102,7 @@ test("the rail keeps device-local history searchable and gives rows a compact ex
 
 test("Ask keeps a 12px readable floor with compact tool chips while phone inputs stay zoom-safe", () => {
   assert.match(markdown, /text-ask/);
-  assert.match(composer, /text-\[16px\][\s\S]{0,300}?sm:text-\[14px\]/);
+  assert.match(composer, /text-base[\s\S]{0,300}?sm:text-sm/);
   assert.match(
     composer,
     /placeholder:text-sm placeholder:text-muted-foreground[\s\S]{0,160}?sm:placeholder:text-xs/,

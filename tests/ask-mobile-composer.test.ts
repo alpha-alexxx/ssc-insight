@@ -113,7 +113,7 @@ test("the composer field and action controls retain accessible phone targets", (
   );
   assert.match(
     composer,
-    /text-\[16px\][\s\S]{0,400}?sm:text-\[14px\]/,
+    /text-base[\s\S]{0,400}?sm:text-sm/,
     "the field stays 16px on phones so iOS never zooms on focus",
   );
   const send = composer.match(

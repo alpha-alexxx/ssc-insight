@@ -15,7 +15,7 @@ import { StatusButton } from "../../../src/components/ui/status-button";
 import { NotificationInbox, type InboxItem } from "../../../src/components/notification-inbox";
 import { NotificationBell } from "../../../src/components/notification-bell";
 import { PromptComposer } from "../../../src/features/ai/client/prompt-composer";
-import { TodoSchedulePicker } from "../../../src/app/(workspace)/ask/_ask/todo-schedule-picker";
+import { TodoSchedulePicker } from "../../../src/features/ai/client/todo-schedule-picker";
 import {
   WorkspaceAskSidebarContext,
   type WorkspaceContextSidebarPanel,

@@ -40,7 +40,7 @@ function code(text: string) {
 }
 
 const view = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
-const schedule = code(source("src/app/(workspace)/ask/_ask/todo-schedule-picker.tsx"));
+const schedule = code(source("src/features/ai/client/todo-schedule-picker.tsx"));
 const panels = code(source("src/app/(workspace)/ask/_ask/ask-tool-panels.tsx"));
 const composer = code(source("src/features/ai/client/prompt-composer.tsx"));
 const shell = code(source("src/components/ui/agent-composer.tsx"));
