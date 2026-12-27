@@ -94,7 +94,7 @@ describe("Ask attachment contracts", () => {
         error: "Upload failed",
       },
     ]);
-    expect(mixed).toMatchObject({
+    expect(mixed).toEqual({
       total: 5,
       ready: 3,
       readyImages: 2,
@@ -109,8 +109,12 @@ describe("Ask attachment contracts", () => {
     const failedOnly = summarizeAttachmentReadiness([
       { name: "failed.png", status: "error" as const, error: "Upload failed" },
     ]);
-    expect(failedOnly).toMatchObject({
+    expect(failedOnly).toEqual({
+      total: 1,
       ready: 0,
+      readyImages: 0,
+      readyDocuments: 0,
+      readyEvidence: [],
       pending: 0,
       failed: 1,
       blockedByPending: false,
@@ -120,9 +124,170 @@ describe("Ask attachment contracts", () => {
     const readyOnly = summarizeAttachmentReadiness([
       { name: "ready.png", cloudId: "ready", status: "ready" as const },
     ]);
-    expect(readyOnly).toMatchObject({
+    expect(readyOnly).toEqual({
+      total: 1,
       ready: 1,
       readyImages: 1,
+      readyDocuments: 0,
+      readyEvidence: ["image"],
+      pending: 0,
+      failed: 0,
+      blockedByPending: false,
+      failedNotice: undefined,
+    });
+  });
+
+  it("keeps failed evidence from blocking Send and pluralizes its disclosure", () => {
+    expect(
+      summarizeAttachmentReadiness([
+        { name: "ready.png", cloudId: "ready", status: "ready" },
+        { name: "failed.jpg", status: "error", error: "Upload failed" },
+        { name: "also-failed.webp", status: "error", error: "Decode failed" },
+      ]),
+    ).toEqual({
+      total: 3,
+      ready: 1,
+      readyImages: 1,
+      readyDocuments: 0,
+      readyEvidence: ["image"],
+      pending: 0,
+      failed: 2,
+      blockedByPending: false,
+      failedNotice: "2 failed files won’t be sent.",
+    });
+  });
+
+  it("partitions ready inline and cloud images into exact request and preview outputs", () => {
+    expect(
+      partitionChatAttachments([
+        {
+          name: "cloud.png",
+          cloudId: "cloud-png",
+          previewUrl: "https://example.invalid/cloud.png",
+          status: "ready" as const,
+        },
+        {
+          name: "inline.jpg",
+          dataUrl: "data:image/jpeg;base64,AA==",
+          previewUrl: "data:image/jpeg;base64,AA==",
+          status: "ready" as const,
+        },
+      ]),
+    ).toEqual({
+      pending: false,
+      failed: false,
+      inlineImages: ["data:image/jpeg;base64,AA=="],
+      imageIds: ["cloud-png"],
+      displayImages: ["https://example.invalid/cloud.png", "data:image/jpeg;base64,AA=="],
+      documentIds: [],
+    });
+  });
+
+  it("excludes every pending image payload from request-ready parts and readiness", () => {
+    const items = [
+      { name: "ready.png", cloudId: "ready", status: "ready" as const },
+      {
+        name: "pending-inline.jpg",
+        dataUrl: "data:image/jpeg;base64,AA==",
+        previewUrl: "data:image/jpeg;base64,AA==",
+        status: "uploading" as const,
+      },
+      {
+        name: "pending-cloud.webp",
+        cloudId: "pending-cloud",
+        previewUrl: "https://example.invalid/pending.webp",
+        status: "processing" as const,
+      },
+    ];
+
+    expect(partitionChatAttachments(items)).toEqual({
+      pending: true,
+      failed: false,
+      inlineImages: [],
+      imageIds: ["ready"],
+      displayImages: [],
+      documentIds: [],
+    });
+    expect(summarizeAttachmentReadiness(items)).toEqual({
+      total: 3,
+      ready: 1,
+      readyImages: 1,
+      readyDocuments: 0,
+      readyEvidence: ["image"],
+      pending: 2,
+      failed: 0,
+      blockedByPending: true,
+      failedNotice: undefined,
+    });
+  });
+
+  it("excludes failed inline and cloud payloads from every request-ready part", () => {
+    const items = [
+      {
+        name: "failed-inline.png",
+        dataUrl: "data:image/png;base64,AA==",
+        previewUrl: "data:image/png;base64,AA==",
+        status: "error" as const,
+        error: "Upload failed",
+      },
+      {
+        name: "failed-cloud.jpg",
+        cloudId: "failed-cloud",
+        previewUrl: "https://example.invalid/failed.jpg",
+        status: "error" as const,
+      },
+    ];
+
+    expect(partitionChatAttachments(items)).toEqual({
+      pending: false,
+      failed: true,
+      inlineImages: [],
+      imageIds: [],
+      displayImages: [],
+      documentIds: [],
+    });
+    expect(summarizeAttachmentReadiness(items)).toEqual({
+      total: 2,
+      ready: 0,
+      readyImages: 0,
+      readyDocuments: 0,
+      readyEvidence: [],
+      pending: 0,
+      failed: 2,
+      blockedByPending: false,
+      failedNotice: "2 failed files won’t be sent.",
+    });
+  });
+
+  it("preserves duplicate cloud identities as separate ready attachments", () => {
+    const duplicates = [
+      {
+        name: "first.png",
+        cloudId: "shared-image",
+        previewUrl: "https://example.invalid/first.png",
+        status: "ready" as const,
+      },
+      {
+        name: "second.png",
+        cloudId: "shared-image",
+        previewUrl: "https://example.invalid/second.png",
+        status: "ready" as const,
+      },
+    ];
+
+    expect(partitionChatAttachments(duplicates)).toEqual({
+      pending: false,
+      failed: false,
+      inlineImages: [],
+      imageIds: ["shared-image", "shared-image"],
+      displayImages: ["https://example.invalid/first.png", "https://example.invalid/second.png"],
+      documentIds: [],
+    });
+    expect(summarizeAttachmentReadiness(duplicates)).toEqual({
+      total: 2,
+      ready: 2,
+      readyImages: 2,
+      readyDocuments: 0,
       readyEvidence: ["image"],
       pending: 0,
       failed: 0,

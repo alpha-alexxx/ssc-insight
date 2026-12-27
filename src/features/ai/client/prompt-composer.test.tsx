@@ -327,7 +327,7 @@ describe("PromptComposer baseline behavior", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Open tools" }));
-    await user.click(screen.getByRole("menuitem", { name: /Plan Todo/ }));
+    await user.click(screen.getByRole("option", { name: /Plan Todo/ }));
 
     expect(onSelectTodo).toHaveBeenCalledTimes(1);
     expect(onSelectMock).not.toHaveBeenCalled();
