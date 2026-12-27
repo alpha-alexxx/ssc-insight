@@ -108,7 +108,7 @@ test("the composer field and send button clear the touch minimum on phones", () 
   );
   assert.match(
     composer,
-    /text-\[16px\][\s\S]{0,400}?sm:text-\[14px\]/,
+    /text-\[1rem\][\s\S]{0,400}?sm:text-\[0\.875rem\]/,
     "the field stays 16px on phones so iOS never zooms on focus",
   );
   const send = composer.match(

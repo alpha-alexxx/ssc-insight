@@ -53,7 +53,7 @@ export function interactionIcon(on: boolean, reduced: boolean): React.CSSPropert
   return {
     opacity: on ? 1 : 0,
     transform: on ? "none" : "scale(0.6)",
-    filter: on ? "blur(0px)" : "blur(3px)",
+    filter: on ? "blur(0)" : "blur(0.1875rem)",
     transition: reduced
       ? "none"
       : `opacity 220ms ${EASE_OUT}, transform 380ms ${EASE_OUT}, filter 220ms ${EASE_OUT}`,
@@ -62,10 +62,10 @@ export function interactionIcon(on: boolean, reduced: boolean): React.CSSPropert
 
 /** A raised object: one tight contact shadow, one short ambient, a hairline of light on its top edge. */
 export const MATERIAL_LIFT =
-  "shadow-[0_1px_1.5px_rgb(0_0_0/0.07),0_3px_8px_-2px_rgb(0_0_0/0.1),inset_0_0.5px_0_rgb(255_255_255/0.8)] dark:shadow-[0_1px_2px_rgb(0_0_0/0.5),0_4px_10px_-2px_rgb(0_0_0/0.35),inset_0_0.5px_0_rgb(255_255_255/0.1)]";
+  "shadow-[0_0.0625rem_0.09375rem_rgb(0_0_0/0.07),0_0.1875rem_0.5rem_-0.125rem_rgb(0_0_0/0.1),inset_0_0.03125rem_0_rgb(255_255_255/0.8)] dark:shadow-[0_0.0625rem_0.125rem_rgb(0_0_0/0.5),0_0.25rem_0.625rem_-0.125rem_rgb(0_0_0/0.35),inset_0_0.03125rem_0_rgb(255_255_255/0.1)]";
 /** A trough something sits in, shaded from above, lit along its bottom edge. */
 export const MATERIAL_RECESS =
-  "shadow-[inset_0_1px_2.5px_rgb(0_0_0/0.09),inset_0_-0.5px_0_rgb(255_255_255/0.7)] dark:shadow-[inset_0_1px_3px_rgb(0_0_0/0.45),inset_0_-0.5px_0_rgb(255_255_255/0.07)]";
+  "shadow-[inset_0_0.0625rem_0.15625rem_rgb(0_0_0/0.09),inset_0_-0.03125rem_0_rgb(255_255_255/0.7)] dark:shadow-[inset_0_0.0625rem_0.1875rem_rgb(0_0_0/0.45),inset_0_-0.03125rem_0_rgb(255_255_255/0.07)]";
 
 export type SpringConfig = { stiffness: number; damping: number; mass?: number };
 export interface Spring {

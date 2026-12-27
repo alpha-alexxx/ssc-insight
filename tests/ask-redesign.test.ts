@@ -31,12 +31,12 @@ test("Plan Todo applies draft dates without scheduling generation or writes", ()
   );
   assert.doesNotMatch(schedule, /function ReminderRow/);
   assert.match(schedule, /px-2 py-1\.5|gap-1\.5 text-left/);
-  assert.match(datePicker, /@min-\[390px\]:grid-cols-\[112px_1fr\]/);
+  assert.match(datePicker, /@min-\[24\.375rem\]:grid-cols-\[7rem_1fr\]/);
   assert.match(schedule, /grid grid-cols-2 gap-2/);
   assert.match(schedule, /<DraftDate[\s\S]{0,200}?\/>/);
   assert.match(
     datePicker,
-    /max-h-\[calc\(100dvh-16px\)\]/,
+    /max-h-\[calc\(100dvh-1rem\)\]/,
     "portaled panels fit a short phone viewport",
   );
   assert.match(
@@ -101,7 +101,7 @@ test("the rail keeps device-local history searchable and gives rows a compact ex
 
 test("Ask keeps a 12px readable floor with compact tool chips while phone inputs stay zoom-safe", () => {
   assert.match(markdown, /text-ask/);
-  assert.match(composer, /text-\[16px\][\s\S]{0,300}?sm:text-\[14px\]/);
+  assert.match(composer, /text-\[1rem\][\s\S]{0,300}?sm:text-\[0\.875rem\]/);
   assert.match(
     composer,
     /placeholder:text-xs placeholder:text-muted-foreground/,

@@ -40,7 +40,7 @@ export function MentionMenu({
       id={id}
       role="listbox"
       aria-label={label}
-      className="absolute bottom-[calc(100%+8px)] left-3 z-50 w-[min(22rem,calc(100%-1.5rem))] overflow-hidden rounded-[var(--radius-floating)] border border-border bg-popover text-popover-foreground shadow-[var(--elev-pop)]"
+      className="absolute bottom-[calc(100%+0.5rem)] left-3 z-50 w-[min(22rem,calc(100%-1.5rem))] overflow-hidden rounded-[var(--radius-floating)] border border-border bg-popover text-popover-foreground shadow-[var(--elev-pop)]"
     >
       <div className="flex items-center gap-related border-b border-border px-grouped py-related">
         <CommandIcon size={15} aria-hidden="true" className="text-primary" />
@@ -78,7 +78,7 @@ export function MentionMenu({
                 {option.icon}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-semibold">{option.label}</span>
+                <span className="block text-[0.8125rem] font-semibold">{option.label}</span>
                 {option.description ? (
                   <span className="mt-attached block text-xs leading-4 text-muted-foreground">
                     {option.description}

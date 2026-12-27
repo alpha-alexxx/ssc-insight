@@ -698,7 +698,7 @@
   --app-header-h: var(--space-12); /* 48px (was 56px — density) */
   --day-nav-size: var(--space-8);
 
-  /* Ask — route-specific reading scale. Every viewport keeps a 12px copy floor;
+  /* Ask — route-specific reading scale. Every viewport keeps a 12 px copy floor;
      headings step up proportionally instead of shrinking copy on phones. */
   --ask-body-size: var(--type-sm);
   --ask-body-line: 1.55;

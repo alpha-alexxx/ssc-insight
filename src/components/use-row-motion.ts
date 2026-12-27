@@ -33,6 +33,8 @@ type Seen = { top: number; height: number; el: HTMLElement };
 
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
 const GLIDE = 480;
+/** Keep measured layout offsets proportional to the root font size. */
+const pxToRem = (pixels: number) => `${pixels / 16}rem`;
 
 export function useRowMotion(
   container: React.RefObject<HTMLElement | null>,
@@ -78,8 +80,8 @@ export function useRowMotion(
       position: "absolute",
       left: "0",
       right: "0",
-      top: `${was.top}px`,
-      height: `${was.height}px`,
+      top: pxToRem(was.top),
+      height: pxToRem(was.height),
       margin: "0",
       overflow: "hidden",
     });
@@ -87,12 +89,12 @@ export function useRowMotion(
     const a = el.animate(
       dy
         ? [
-            { transform: "translateY(0px)", opacity: 1, filter: "blur(0px)" },
-            { transform: `translateY(${dy}px)`, opacity: 0, filter: "blur(3px)" },
+            { transform: "translateY(0)", opacity: 1, filter: "blur(0)" },
+            { transform: `translateY(${pxToRem(dy)})`, opacity: 0, filter: "blur(0.1875rem)" },
           ]
         : [
-            { opacity: 1, transform: "none", filter: "blur(0px)" },
-            { opacity: 0, transform: "scale(0.985)", filter: "blur(4px)" },
+            { opacity: 1, transform: "none", filter: "blur(0)" },
+            { opacity: 0, transform: "scale(0.985)", filter: "blur(0.25rem)" },
           ],
       { duration: dy ? 360 : 280, easing: EASE, fill: "forwards" },
     );
@@ -132,8 +134,8 @@ export function useRowMotion(
         if (Math.abs(dy) < 0.5) return;
         row.animate(
           [
-            { transform: `translateY(${dy}px)`, zIndex: 1 },
-            { transform: "translateY(0px)", zIndex: 1 },
+            { transform: `translateY(${pxToRem(dy)})`, zIndex: 1 },
+            { transform: "translateY(0)", zIndex: 1 },
           ],
           { duration: GLIDE, delay, easing: EASE, composite: "add", fill: "backwards" },
         );
@@ -146,11 +148,11 @@ export function useRowMotion(
         row.animate(
           [
             {
-              transform: `translateY(${clamp((from - to) * rowH)}px)`,
+              transform: pxToRem(clamp((from - to) * rowH)),
               opacity: 0,
-              filter: "blur(3px)",
+              filter: "blur(0.1875rem)",
             },
-            { transform: "translateY(0px)", opacity: 1, filter: "blur(0px)" },
+            { transform: "translateY(0)", opacity: 1, filter: "blur(0)" },
           ],
           { duration: GLIDE, delay: delay / 2, easing: EASE, fill: "backwards" },
         );
@@ -158,8 +160,8 @@ export function useRowMotion(
       }
       row.animate(
         [
-          { opacity: 0, filter: "blur(4px)" },
-          { opacity: 1, filter: "blur(0px)" },
+          { opacity: 0, filter: "blur(0.25rem)" },
+          { opacity: 1, filter: "blur(0)" },
         ],
         { duration: 420, delay: 90, easing: EASE, fill: "backwards" },
       );
