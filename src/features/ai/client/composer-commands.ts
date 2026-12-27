@@ -6,7 +6,7 @@
  * Uploading or failed attachments never reach this function as evidence.
  */
 
-export type ComposerEvidenceKind = "image" | "document";
+export type ComposerEvidenceKind = "image" | "document" | "file";
 
 export interface ComposerCommandCompatibility {
   /** Evidence kinds this command can actually consume. */
@@ -25,7 +25,7 @@ export interface ComposerCommandCandidate {
   disabled?: boolean;
   compatibility?: ComposerCommandCompatibility;
   /** What the mode-owned scope will be if this command is chosen. */
-  scopeSummary: string;
+  scopeSummary?: string;
 }
 
 export interface ComposerEvidenceSummary {

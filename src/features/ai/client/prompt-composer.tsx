@@ -1,46 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { CommandIcon, Maximize2Icon, SendHorizontalIcon } from "@animateicons/react/lucide";
-import { Icon } from "@/components/ui/icon";
-import { NumberRoll } from "@/components/ui/number-roll";
+import { CHAT_ATTACHMENT_ACCEPT } from "@/features/storage/chat-attachment-policy";
+import { type ChatAttachmentReadiness } from "@/features/ai/attachments";
+import {
+  type ComposerCommandCompatibility,
+  type ComposerEvidenceSummary,
+  composerCommandMatchAt,
+  rankComposerCommands,
+} from "@/features/ai/client/composer-commands";
+import { AgentComposer, AgentComposerBeam } from "@/components/ui/agent-composer";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
-import { Dropzone, type DropzoneHandle } from "@/components/ui/dropzone";
-import { Tooltip } from "@/components/ui/tooltip";
-import { MentionMenu } from "@/components/ui/mention-menu";
-import { Badge } from "@/components/ui/badge";
-import { BorderBeam } from "border-beam";
-import { useThemePrefs } from "@/components/ui/theme-style-provider";
-
-/* ─────────────────────────────────────────────────────────
- * PROMPT COMPOSER: where the conversation starts
- *
- *   ready      type; Enter sends, Shift+Enter adds a line
- *   submitted  sent: the arrow blurs into a spinner
- *   streaming  the spinner blurs into Stop
- *   error      ready to try again
- *   disabled   with a reason, e.g. a rate limit, folding open
- *              above the field
- *
- * Near the limit a counter opens in and rolls as you type;
- * attachments fold open above the field as the first one lands.
- *
- * status takes useChat's status as is. Files come in through the paperclip,
- * paste or drag and drop; render them as chips in the attachments slot.
- *
- * The paperclip opens Local Files and Cloud Storage. The command button and
- * typing `/` summon the same tools as removable composer chips; typing `@`
- * points at a saved cloud file.
- * Cloud Storage is disabled with a reason when the deployment has no bucket
- * configured rather than hidden, so commands stay predictable.
- *
- * One field serves every mode. The optional `controls` slot sits first in the
- * bottom control row, before the paperclip and tools. The active tool chip
- * follows the tools button in that same row; attachment chips stay in the
- * top-left row while Expand stays at the top-right and Send at the
- * bottom-right. A mode's output never renders in here: it belongs in the
- * transcript the composer sits under.
- * ───────────────────────────────────────────────────────── */
+import { Icon } from "@/components/ui/icon";
+import { MentionMenu, MentionMenuList, type MentionMenuOption } from "@/components/ui/mention-menu";
+import { Sheet } from "@/components/ui/sheet";
+import { Spinner } from "@/components/ui/spinner";
 
 export type ComposerStatus = "ready" | "submitted" | "streaming" | "error";
 
@@ -50,14 +24,34 @@ export interface PromptComposerCommand {
   description?: string;
   keywords?: readonly string[];
   icon?: React.ReactNode;
+  compatibility?: ComposerCommandCompatibility;
+  /** What the existing mode/tool actually owns; not a promotional fake scope. */
+  scopeSummary?: string;
+  /** Existing real disabled states, such as an active tool or disabled provider. */
   disabled?: boolean;
+  /** Typed and pointer selection intentionally share this one host-owned seam. */
   onSelect: () => void;
 }
 
 export interface PromptComposerContextChip {
+  /** Retained for external tools; Ask uses modePicker as its one mode home. */
+  commandId?: string;
   id: string;
   label: string;
+  icon?: React.ReactNode;
+  scopeSummary?: string;
   onRemove: () => void;
+  clearDisabled?: boolean;
+}
+
+export interface PromptComposerModePicker {
+  commandId: string;
+  label: string;
+  icon?: React.ReactNode;
+  scopeSummary?: string;
+  disabled?: boolean;
+  clearDisabled?: boolean;
+  onClear?: () => void;
 }
 
 export interface PromptComposerProps extends Omit<
@@ -65,801 +59,911 @@ export interface PromptComposerProps extends Omit<
   "onSubmit" | "defaultValue"
 > {
   value?: string;
-  defaultValue?: string;
   onValueChange?: (value: string) => void;
+  defaultValue?: string;
   onSubmit: (value: string) => void;
   onStop?: () => void;
-  /** Pass useChat's status straight through. */
+  allowEmpty?: boolean;
+  /** Readiness is derived once by the host's single attachment partition. */
+  attachmentReadiness?: Pick<ChatAttachmentReadiness, "ready" | "pending" | "failed">;
+  /** Only ready, currently supported evidence may rank commands. */
+  evidenceSummary?: ComposerEvidenceSummary;
+  disabled?: boolean;
+  disabledReason?: React.ReactNode;
   status?: ComposerStatus;
   placeholder?: string;
-  disabled?: boolean;
-  /** Shown above the input while disabled, e.g. "You've reached today's limit." */
-  disabledReason?: React.ReactNode;
-  /** Enables the plus menu, paste and drop. */
-  onFilesSelected?: (files: File[]) => void;
-  accept?: string;
-  /**
-   * Keeps the paperclip visible in an unavailable state with a written reason.
-   * Used by tools that do not accept attachments.
-   */
-  filesDisabledReason?: string;
-  /** Opens the Cloud Storage picker; absent disables that item of the menu. */
-  onOpenCloud?: () => void;
-  /** Why Cloud Storage is unavailable here, shown inside the menu. */
-  cloudDisabledReason?: string;
-  /** Attachment chips, shown above the text. */
-  attachments?: React.ReactNode;
-  /** Tool-owned controls that fold open before the paperclip and tools. */
-  controls?: React.ReactNode;
-  /** Tools offered by typing `/` in the prompt. */
-  commands?: readonly PromptComposerCommand[];
-  /** The active command, shown as a removable chip after the tools button. */
-  contextChip?: PromptComposerContextChip;
-  maxLength?: number;
-  /** Allow sending with no text, e.g. when files are attached. */
-  allowEmpty?: boolean;
-  /** Stable accessible name; the placeholder is only a visible hint. */
   ariaLabel?: string;
   autoFocus?: boolean;
-  /** Offers a taller writing area without replacing the draft or controls. */
   expandable?: boolean;
-  /** Where the same composer sits in the Ask conversation. */
-  placement?: "embedded" | "center" | "docked";
-  /** Draws the monochrome inner-pulse beam after Ask's rest/reply schedule. */
   borderBeam?: boolean;
+  placement?: "embedded" | "center" | "docked";
+  maxLength?: number;
+  /** Host readiness is a guard, not an autonomous submission signal. */
+  canSend?: boolean;
+  commands?: readonly PromptComposerCommand[];
+  /** The existing mode and clear seam; no second home or second menu. */
+  modePicker?: PromptComposerModePicker;
+  /** Compatibility for other existing tools; never rendered alongside modePicker. */
+  contextChip?: PromptComposerContextChip;
+  cloudEnabled?: boolean;
+  cloudDisabledReason?: string;
+  /** Backward-compatible adapter to the unified Cloud Files opener. */
+  onOpenCloud?: () => void;
+  onCloudOpenChange?: (open: boolean) => void;
+  /** Instructions for the host's actual picker, never a slash command. */
+  onCloudFilesSelected?: (files: File[]) => Promise<void>;
+  onFilesSelected?: (files: File[]) => void;
+  filesDisabledReason?: string;
+  accept?: string;
+  onPasteFiles?: (files: File[]) => void;
+  attachments?: React.ReactNode;
+  usageOnly?: React.ReactNode;
+  topStrip?: React.ReactNode;
+  stripTrailing?: React.ReactNode;
+  before?: React.ReactNode;
+  statusContent?: React.ReactNode;
+  controls?: React.ReactNode;
+  scope?: React.ReactNode;
 }
 
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
-const MORPH = "cubic-bezier(0.16,1,0.3,1)";
-const FADE = 14;
-
-const COMPOSER_BUTTON =
-  "relative isolate flex size-7 shrink-0 items-center justify-center rounded-full";
-const COMPOSER_ICON_BUTTON = `${COMPOSER_BUTTON} before:absolute before:inset-0 before:-z-10 before:m-auto before:size-7 before:rounded-full before:bg-secondary before:content-[''] before:transition-colors hover:before:bg-accent`;
-// The visual surface stays 28px; only coarse pointers get a 44px hit area.
-const COMPOSER_TOUCH_TARGET =
-  "after:absolute after:inset-0 after:content-[''] pointer-coarse:after:-inset-2";
-// 16px surface radius − 8px inset = 8px inner radius, not two equal radii.
-const COMPOSER_INNER_RADIUS = "rounded-[calc(var(--radius-2xl)-var(--space-related))]";
-
-const reducedQuery = "(prefers-reduced-motion: reduce)";
-const subscribeReduced = (onChange: () => void) => {
-  const query = window.matchMedia(reducedQuery);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
-const useReducedMotion = () =>
-  React.useSyncExternalStore(
-    subscribeReduced,
-    () => window.matchMedia(reducedQuery).matches,
-    () => false,
-  );
-
-type CommandMatch = {
+type ComposerMenu = {
   trigger: "/" | "@";
   query: string;
   start: number;
   end: number;
+  operator: "field" | "commands" | "mode";
 };
 
-function commandMatchAt(text: string, caret: number): CommandMatch | null {
-  const before = text.slice(0, Math.max(0, Math.min(text.length, caret)));
-  const match = before.match(/(^|\s)([/@])([^\s/@]*)$/);
-  if (!match) return null;
-  const trigger = match[2] as "/" | "@";
-  return {
-    trigger,
-    query: match[3].toLowerCase(),
-    start: before.length - (trigger.length + match[3].length),
-    end: before.length,
-  };
-}
+const MAX_TEXTAREA = 320;
+const PHONE_QUERY = "(max-width: 639px)";
 
-/** A block that folds open to its height and shut again, keeping what it showed while it closes. */
-function Fold({
-  show,
-  reduced,
-  axis = "rows",
-  children,
-}: {
-  show: boolean;
-  reduced: boolean;
-  axis?: "rows" | "cols";
-  children: React.ReactNode;
-}) {
-  const [last, setLast] = React.useState(children);
-  if (show && children !== last) setLast(children);
-  return (
-    <div
-      aria-hidden={!show || undefined}
-      inert={!show}
-      className="grid min-w-0"
-      style={{
-        gridTemplateRows: axis === "rows" ? (show ? "minmax(0,1fr)" : "minmax(0,0fr)") : undefined,
-        gridTemplateColumns:
-          axis === "cols" ? (show ? "minmax(0,1fr)" : "minmax(0,0fr)") : undefined,
-        paddingInlineEnd: axis === "cols" ? (show ? "var(--space-related)" : "0px") : undefined,
-        opacity: show ? 1 : 0,
-        transition: reduced
-          ? "none"
-          : `${axis === "rows" ? "grid-template-rows" : "grid-template-columns"} 380ms ${MORPH}, padding-inline-end 380ms ${MORPH}, opacity ${show ? "280ms" : "140ms"} ${MORPH}`,
-      }}
-    >
-      <div className="min-h-0 overflow-hidden">{show ? children : last}</div>
-    </div>
+function usePhoneLayout() {
+  return React.useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(PHONE_QUERY);
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(PHONE_QUERY).matches,
+    () => false,
   );
 }
+const EMPTY_EVIDENCE: ComposerEvidenceSummary = {
+  readyEvidence: [],
+  readyCount: 0,
+  pendingCount: 0,
+  failedCount: 0,
+};
 
-function countDraftWords(text: string): number {
+export function countDraftWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
 }
 
-export function PromptComposer({
-  value,
-  defaultValue = "",
-  onValueChange,
-  onSubmit,
-  onStop,
-  status = "ready",
-  placeholder = "Ask anything",
-  ariaLabel,
-  disabled = false,
-  disabledReason,
-  onFilesSelected,
-  accept,
-  filesDisabledReason,
-  onOpenCloud,
-  cloudDisabledReason,
-  attachments,
-  controls,
-  commands = [],
-  contextChip,
-  maxLength,
-  allowEmpty = false,
-  autoFocus,
-  expandable = false,
-  placement = "embedded",
-  borderBeam = false,
-  className = "",
-  ...props
-}: PromptComposerProps) {
-  const reduced = useReducedMotion();
-  const { resolvedMode } = useThemePrefs();
-  const [own, setOwn] = React.useState(defaultValue);
-  const [dragging, setDragging] = React.useState(false);
-  const [expanded, setExpanded] = React.useState(false);
-  const [caret, setCaret] = React.useState(defaultValue.length);
-  const [commandIndex, setCommandIndex] = React.useState(0);
-  const [commandsDismissed, setCommandsDismissed] = React.useState(false);
-  const text = value ?? own;
-  const wordCount = countDraftWords(text);
-  const expandVisible = expandable && wordCount > 20;
-  const isExpanded = expanded && expandVisible;
-  const formRef = React.useRef<HTMLFormElement>(null);
-  const textareaRef = React.useRef<HTMLTextAreaElement>(null);
-  const textareaId = React.useId();
-  const commandMenuId = React.useId();
-  const commandMenuRef = React.useRef<HTMLDivElement>(null);
-  const fileRef = React.useRef<DropzoneHandle>(null);
-  const thumb = React.useRef<HTMLSpanElement>(null);
-  const fadeTimer = React.useRef(0);
-  const drag = React.useRef<{ y: number; top: number } | null>(null);
-  const [overflows, setOverflows] = React.useState(false);
-  const busy = status === "submitted" || status === "streaming";
-  const canSend =
-    !disabled &&
-    !busy &&
-    (allowEmpty || text.trim().length > 0) &&
-    (maxLength === undefined || text.length <= maxLength);
-  const commandMatch = commandMatchAt(text, caret);
-  const commandOptions =
-    commandMatch?.trigger === "/"
-      ? commands
-          .filter((command) => {
-            const haystack = [command.label, command.description, ...(command.keywords ?? [])]
-              .filter(Boolean)
-              .join(" ")
-              .toLowerCase();
-            return !commandMatch.query || haystack.includes(commandMatch.query);
-          })
-          .map((command) => ({
-            id: command.id,
-            label: command.label,
-            description: command.description,
-            icon: command.icon,
-            disabled: Boolean(command.disabled),
-            run: command.onSelect,
-          }))
-      : commandMatch?.trigger === "@"
-        ? [
-            {
-              id: "cloud-files",
-              label: "Cloud Files",
-              description: onOpenCloud
-                ? "Attach a file from your Storage library"
-                : (cloudDisabledReason ?? "Cloud storage isn’t available here"),
-              icon: <Icon name="cloud" size={14} tone="current" />,
-              disabled: !onOpenCloud,
-              run: () => onOpenCloud?.(),
-            },
-          ]
-        : [];
-  const commandMenuOpen =
-    Boolean(commandMatch) && !disabled && !busy && !commandsDismissed && commandOptions.length > 0;
-  const activeCommandIndex = Math.min(commandIndex, Math.max(0, commandOptions.length - 1));
-  const canSubmit = canSend && !commandMenuOpen;
+function isComposing(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+  return Boolean(event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229);
+}
 
-  React.useEffect(() => {
-    if (!commandMenuOpen) return;
-    const dismissOutside = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (commandMenuRef.current?.contains(target) || textareaRef.current?.contains(target)) {
+function nextEnabled(options: readonly MentionMenuOption[], current: number, delta: number) {
+  if (!options.length || options.every((option) => option.disabled)) return -1;
+  let index = current < 0 ? (delta > 0 ? -1 : options.length) : current;
+  for (let count = 0; count < options.length; count++) {
+    index = (index + delta + options.length) % options.length;
+    if (!options[index].disabled) return index;
+  }
+  return current;
+}
+
+function attachmentMessage(readiness: PromptComposerProps["attachmentReadiness"]) {
+  if (!readiness) return;
+  if (readiness.failed > 0) {
+    return `Evidence: ${readiness.ready} ready, ${readiness.failed} excluded from ranking and sending. Retry or remove failed files.`;
+  }
+  if (readiness.pending > 0) {
+    return `Evidence: ${readiness.ready} ready, ${readiness.pending} uploading or processing. Sending is paused; your draft remains editable.`;
+  }
+  if (readiness.ready > 0) return `Evidence: ${readiness.ready} ready`;
+}
+
+/** The production writing surface. The host owns text, commands, upload generation,
+ * mode approval and submission; this component deliberately owns no such domain state.
+ * Desktop and phone use the same ranked MentionMenuList, never two list implementations.
+ */
+export const PromptComposer = React.forwardRef<HTMLFormElement, PromptComposerProps>(
+  function PromptComposer(
+    {
+      value,
+      onValueChange,
+      defaultValue,
+      onSubmit,
+      onStop,
+      allowEmpty = false,
+      canSend,
+      attachmentReadiness,
+      evidenceSummary = EMPTY_EVIDENCE,
+      disabled = false,
+      disabledReason,
+      status = "ready",
+      placeholder = "Message…",
+      ariaLabel = "Message",
+      autoFocus = true,
+      expandable = false,
+      borderBeam = false,
+      placement = "embedded",
+      maxLength,
+      commands = [],
+      modePicker,
+      contextChip,
+      cloudEnabled,
+      cloudDisabledReason,
+      onOpenCloud,
+      onCloudOpenChange,
+      onFilesSelected,
+      filesDisabledReason,
+      accept = CHAT_ATTACHMENT_ACCEPT,
+      onPasteFiles,
+      attachments,
+      usageOnly,
+      topStrip,
+      stripTrailing,
+      before,
+      statusContent,
+      controls,
+      scope,
+      className = "",
+      ...props
+    },
+    forwardedRef,
+  ) {
+    const isPhone = usePhoneLayout();
+    const baseId = React.useId();
+    const textareaId = `${baseId}-input`;
+    const menuId = `${baseId}-menu`;
+    const descriptionId = `${baseId}-description`;
+    const lengthId = `${baseId}-length`;
+    const textareaRef = React.useRef<HTMLTextAreaElement>(null);
+    const wrapper = React.useRef<HTMLDivElement>(null);
+    const menuRef = React.useRef<HTMLDivElement>(null);
+    const restoreFocusRef = React.useRef<HTMLElement | null>(null);
+    const inputRef = React.useRef<HTMLInputElement>(null);
+    const selection = React.useRef<{ start: number; end: number }>({ start: 0, end: 0 });
+    const compositing = React.useRef(false);
+    const [inner, setInner] = React.useState(defaultValue ?? "");
+    const [expanded, setExpanded] = React.useState(false);
+    const [menu, setMenu] = React.useState<ComposerMenu | null>(null);
+    const [activeIndex, setActiveIndex] = React.useState(0);
+    const [dismissed, setDismissed] = React.useState(false);
+    const [filesOpen, setFilesOpen] = React.useState(false);
+    const [dragging, setDragging] = React.useState(false);
+    const text = value !== undefined ? value : inner;
+    const caretRef = React.useRef(text.length);
+    const wordCount = countDraftWords(text);
+    const expandVisible = expandable && wordCount > 20;
+    const isExpanded = expandVisible && expanded;
+    const busy = status === "submitted" || status === "streaming";
+    const action = busy ? (status === "submitted" ? "wait" : "stop") : "send";
+    const allowSubmit =
+      (canSend ?? (allowEmpty || Boolean(text.trim()))) &&
+      !disabled &&
+      !busy &&
+      (attachmentReadiness?.pending ?? 0) === 0 &&
+      (maxLength === undefined || text.length <= maxLength);
+    const activeCommandId = modePicker?.commandId ?? contextChip?.commandId;
+    const filesAvailable = onFilesSelected && !disabled && !filesDisabledReason;
+    const fileControlVisible = Boolean(onFilesSelected || filesDisabledReason);
+    const fileControlUnavailable = Boolean(filesDisabledReason || (disabled && fileControlVisible));
+    const canUseCommands = commands.length > 0 && !disabled;
+    const cloudAvailable = cloudEnabled ?? Boolean(onOpenCloud ?? onCloudOpenChange);
+    const openCloud = () => {
+      if (onOpenCloud) onOpenCloud();
+      else onCloudOpenChange?.(true);
+    };
+    const evidenceNotice = attachmentMessage(attachmentReadiness);
+
+    const rankedCommands = React.useMemo(() => {
+      if (menu?.trigger !== "/") return [];
+      return rankComposerCommands(
+        commands.filter((command) => command.id !== "cloud-files"),
+        menu.query,
+        evidenceSummary,
+      ) as (PromptComposerCommand & { bestMatch: boolean; matchReason?: string })[];
+    }, [commands, menu, evidenceSummary]);
+
+    const currentOptions = React.useMemo<MentionMenuOption[]>(
+      () =>
+        menu?.trigger === "@"
+          ? [
+              {
+                id: "cloud-files",
+                label: "Cloud Files",
+                description: cloudDisabledReason ?? "Choose a file from Cloud Storage.",
+                icon: <Icon name="cloud" size={15} />,
+                disabled: !cloudAvailable,
+              },
+            ]
+          : rankedCommands.map((command) => ({
+              id: command.id,
+              label: command.label,
+              description: command.description,
+              icon: command.icon,
+              disabled: command.disabled,
+              bestMatch: command.id === activeCommandId || command.bestMatch,
+              matchReason:
+                command.matchReason ??
+                (command.id === activeCommandId ? "Current mode" : undefined),
+              scopeSummary:
+                command.id === activeCommandId
+                  ? (modePicker?.scopeSummary ?? command.scopeSummary)
+                  : command.scopeSummary,
+            })),
+      [
+        rankedCommands,
+        activeCommandId,
+        modePicker?.scopeSummary,
+        menu?.trigger,
+        cloudAvailable,
+        cloudDisabledReason,
+      ],
+    );
+
+    const setText = (next: string) => {
+      if (value === undefined) setInner(next);
+      onValueChange?.(next);
+    };
+
+    const setCaret = (next: number) => {
+      caretRef.current = next;
+      selection.current = { start: next, end: next };
+    };
+
+    const closeMenu = React.useCallback((restore = true) => {
+      setMenu(null);
+      setDismissed(true);
+      setActiveIndex(0);
+      if (restore) {
+        requestAnimationFrame(() =>
+          (restoreFocusRef.current ?? textareaRef.current)?.focus({ preventScroll: true }),
+        );
+      }
+      restoreFocusRef.current = null;
+    }, []);
+
+    const openPointerMenu = (operator: "commands" | "mode") => {
+      if (!canUseCommands || disabled) return;
+      if (menu?.operator === operator) {
+        closeMenu();
         return;
       }
-      setCommandsDismissed(true);
+      restoreFocusRef.current = document.activeElement as HTMLElement | null;
+      const caret = textareaRef.current?.selectionStart ?? text.length;
+      setCaret(caret);
+      setDismissed(false);
+      setActiveIndex(0);
+      setMenu({ trigger: "/", query: "", start: caret, end: caret, operator });
     };
-    document.addEventListener("pointerdown", dismissOutside, true);
-    return () => document.removeEventListener("pointerdown", dismissOutside, true);
-  }, [commandMenuOpen]);
 
-  const setText = (next: string) => {
-    if (countDraftWords(next) <= 20) setExpanded(false);
-    if (value === undefined) setOwn(next);
-    onValueChange?.(next);
-  };
-
-  const selectCommand = (option: (typeof commandOptions)[number]) => {
-    if (!commandMatch || option.disabled) return;
-    const next = text.slice(0, commandMatch.start) + text.slice(commandMatch.end);
-    setText(next);
-    setCaret(commandMatch.start);
-    setCommandsDismissed(true);
-    option.run();
-    requestAnimationFrame(() => {
-      const el = textareaRef.current;
-      if (!el) return;
-      el.focus({ preventScroll: true });
-      el.setSelectionRange(commandMatch.start, commandMatch.start);
-    });
-  };
-
-  // Edge fades and custom scroll thumb, painted straight to the elements.
-  const paint = React.useCallback((show: boolean) => {
-    const el = textareaRef.current;
-    const t = thumb.current;
-    if (!el) return;
-    const max = el.scrollHeight - el.clientHeight;
-    const top = max > 1 ? Math.min(FADE, el.scrollTop) : 0;
-    const bottom = max > 1 ? Math.min(FADE, max - el.scrollTop) : 0;
-    const mask = `linear-gradient(to bottom, transparent 0, #000 ${top}px, #000 calc(100% - ${bottom}px), transparent 100%)`;
-    el.style.maskImage = mask;
-    el.style.webkitMaskImage = mask;
-    if (!t) return;
-    if (max <= 1) {
-      t.style.opacity = "0";
-      return;
-    }
-    const track = el.clientHeight - 12;
-    const size = Math.max(24, (el.clientHeight / el.scrollHeight) * track);
-    t.style.height = `${size}px`;
-    t.style.transform = `translateY(${6 + (el.scrollTop / max) * (track - size)}px)`;
-    if (show) {
-      t.style.opacity = "1";
-      window.clearTimeout(fadeTimer.current);
-      fadeTimer.current = window.setTimeout(() => {
-        if (!drag.current && thumb.current) thumb.current.style.opacity = "0";
-      }, 900);
-    }
-  }, []);
-
-  React.useEffect(() => () => window.clearTimeout(fadeTimer.current), []);
-
-  // Measure again when wrapping or the visible viewport changes, not only
-  // after typing. A fitting field must never become its own scroll region.
-  React.useLayoutEffect(() => {
-    const el = textareaRef.current;
-    const form = formRef.current;
-    if (!el || !form) return;
-    const measure = () => {
-      const scrollTop = el.scrollTop;
-      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
-      let maximum = expandable
-        ? isExpanded
-          ? Math.max(48, Math.min(viewportHeight * 0.4, 360))
-          : 128
-        : 200;
-      // Only the docked composer competes with the transcript for the fixed
-      // frame height. In the centered empty state the dock is the whole
-      // empty-state scroller, so subtracting its height would collapse the
-      // field to one line instead of letting the page scroll as it grows.
-      if (placement === "docked") {
-        const frame = form.closest<HTMLElement>("[data-ask-frame]");
-        const dock = form.closest<HTMLElement>("[data-composer-dock]");
-        if (frame && dock) {
-          const heading = frame.querySelector<HTMLElement>("[data-ask-main] > header");
-          const overhead = dock.offsetHeight - el.offsetHeight;
-          const padding = parseFloat(getComputedStyle(frame).paddingTop) || 0;
-          const available =
-            frame.clientHeight - padding - (heading?.offsetHeight ?? 0) - overhead - 56;
-          maximum = Math.max(48, Math.min(maximum, available));
-        }
-      }
-      el.style.maxHeight = `${maximum}px`;
-      el.style.height = "auto";
-      const naturalHeight = el.scrollHeight;
-      const nextHeight = isExpanded ? maximum : Math.min(naturalHeight, maximum);
-      el.style.height = `${nextHeight}px`;
-      const hasOverflow = naturalHeight > nextHeight + 1;
-      el.style.overflowY = hasOverflow ? "auto" : "hidden";
-      el.scrollTop = hasOverflow ? scrollTop : 0;
-      setOverflows(hasOverflow);
-      paint(false);
-    };
-    measure();
-    let width = form.clientWidth;
-    const observer = new ResizeObserver(() => {
-      if (form.clientWidth === width) return;
-      width = form.clientWidth;
-      measure();
-    });
-    observer.observe(form);
-    window.addEventListener("resize", measure);
-    window.visualViewport?.addEventListener("resize", measure);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", measure);
-      window.visualViewport?.removeEventListener("resize", measure);
-    };
-  }, [
-    text,
-    isExpanded,
-    expandable,
-    controls,
-    attachments,
-    contextChip,
-    disabled,
-    disabledReason,
-    placement,
-    paint,
-  ]);
-
-  const toggleExpanded = () => {
-    const el = textareaRef.current;
-    const selection = el ? ([el.selectionStart, el.selectionEnd] as const) : null;
-    setExpanded((current) => !current);
-    requestAnimationFrame(() => {
-      if (!el) return;
-      el.focus({ preventScroll: true });
-      if (selection) el.setSelectionRange(...selection);
-      el.scrollTop = 0;
-    });
-  };
-
-  const submit = () => {
-    if (!canSubmit) return;
-    onSubmit(text);
-    setExpanded(false);
-    if (value === undefined) setOwn("");
-  };
-
-  const moveCommand = (direction: 1 | -1) => {
-    if (commandOptions.length === 0) return;
-    let next = activeCommandIndex;
-    for (let step = 0; step < commandOptions.length; step += 1) {
-      next = (next + direction + commandOptions.length) % commandOptions.length;
-      if (!commandOptions[next]?.disabled) {
-        setCommandIndex(next);
+    const selectCommand = (option: MentionMenuOption) => {
+      if (!menu || option.disabled) {
+        if (menu && currentOptions.length > 0) textareaRef.current?.focus({ preventScroll: true });
         return;
       }
-    }
-  };
-
-  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (commandMenuOpen) {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        moveCommand(e.key === "ArrowDown" ? 1 : -1);
+      if (menu.trigger === "/") {
+        const command = rankedCommands.find((candidate) => candidate.id === option.id);
+        if (!command) return;
+        setText(text.slice(0, menu.start) + text.slice(menu.end));
+        closeMenu(false);
+        command.onSelect();
+        requestAnimationFrame(() => textareaRef.current?.focus({ preventScroll: true }));
         return;
       }
-      if (e.key === "Enter" || e.key === "Tab") {
-        const option = commandOptions[activeCommandIndex];
-        if (option && !option.disabled) {
-          e.preventDefault();
-          selectCommand(option);
+      // Cloud Files is the only @ implementation. It never enters slash ranking.
+      // Close the intent menu before opening the real, separate Cloud Files picker.
+      closeMenu();
+      openCloud();
+      requestAnimationFrame(() => textareaRef.current?.focus({ preventScroll: true }));
+    };
+
+    const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (isComposing(event) || compositing.current) return;
+      if (menu) {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          setActiveIndex((current) =>
+            nextEnabled(currentOptions, current, event.key === "ArrowDown" ? 1 : -1),
+          );
           return;
         }
+        if (event.key === "Enter" || event.key === "Tab") {
+          if (event.key === "Enter") event.preventDefault();
+          if (
+            menuActiveIndex >= 0 &&
+            currentOptions[menuActiveIndex]?.id &&
+            !currentOptions[menuActiveIndex]?.disabled
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            selectCommand(currentOptions[menuActiveIndex]);
+          }
+          return;
+        }
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          closeMenu();
+          return;
+        }
+      } else if (canUseCommands && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        const caret = event.currentTarget.selectionStart ?? event.currentTarget.value.length;
+        const match = composerCommandMatchAt(event.currentTarget.value, caret);
+        if (match?.trigger === "/" && match.query !== undefined) {
+          event.preventDefault();
+          restoreFocusRef.current = event.currentTarget;
+          setActiveIndex(0);
+          setMenu({ ...match, operator: "field" });
+        }
       }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setCommandsDismissed(true);
+      if (event.key === "Escape") {
+        setDismissed(true);
         return;
       }
-    }
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      submit();
-    }
-  };
+      if (event.key === "Enter" && !event.shiftKey) {
+        const form = event.currentTarget.form;
+        if (!form?.checkValidity()) {
+          event.preventDefault();
+          form?.reportValidity();
+          return;
+        }
+        event.preventDefault();
+        form?.requestSubmit();
+      }
+    };
 
-  const takeFiles = (list: FileList | null) => {
-    if (!list || list.length === 0 || !onFilesSelected || disabled || busy) return false;
-    fileRef.current?.add(Array.from(list));
-    return true;
-  };
+    const syncTypedMenu = (next: string, caret: number) => {
+      if (menu?.operator !== "field" && menu) {
+        setMenu(null);
+        return;
+      }
+      const match = composerCommandMatchAt(next, caret);
+      setCaret(caret);
+      setDismissed(false);
+      if (match) {
+        restoreFocusRef.current = textareaRef.current;
+        setMenu({ ...match, operator: "field" });
+        setActiveIndex(0);
+      } else closeMenu(false);
+    };
 
-  const action = busy ? (status === "streaming" && onStop ? "stop" : "wait") : "send";
-  const fileControlVisible = Boolean(onFilesSelected || filesDisabledReason);
-  const fileControlUnavailable = !onFilesSelected && Boolean(filesDisabledReason);
+    React.useEffect(() => {
+      if (!autoFocus) return;
+      textareaRef.current?.focus({ preventScroll: true });
+    }, [autoFocus]);
 
-  const composer = (
-    <form
-      ref={formRef}
-      data-placement={placement}
-      data-expanded={isExpanded ? "true" : undefined}
-      onSubmit={(e) => {
-        e.preventDefault();
-        submit();
-      }}
-      onDragOver={(e) => {
-        if (!onFilesSelected || !e.dataTransfer.types.includes("Files")) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (!disabled && !busy) setDragging(true);
-      }}
-      onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false);
-      }}
-      onDrop={(e) => {
-        if (!onFilesSelected || !e.dataTransfer.types.includes("Files")) return;
-        e.preventDefault();
-        e.stopPropagation();
-        setDragging(false);
-        takeFiles(e.dataTransfer.files);
-      }}
-      className={`@container relative rounded-[var(--radius-2xl)] border bg-card transition-[border-color,background-color,box-shadow] focus-within:border-primary/40 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_7%,transparent)] ${
-        dragging
-          ? "border-dashed border-foreground/40"
-          : placement === "center"
-            ? "border-foreground/15"
-            : "border-border"
-      } ${className}`}
-      {...props}
-    >
-      {commandMenuOpen && commandMatch ? (
-        <MentionMenu
-          id={commandMenuId}
-          label={commandMatch.trigger === "/" ? "Composer tools" : "Cloud files"}
-          trigger={commandMatch.trigger}
-          query={commandMatch.query}
-          options={commandOptions}
-          activeIndex={activeCommandIndex}
-          menuRef={commandMenuRef}
-          onActiveIndexChange={setCommandIndex}
-          onSelect={(option) => {
-            const selected = commandOptions.find((candidate) => candidate.id === option.id);
-            if (selected) selectCommand(selected);
-          }}
-        />
-      ) : null}
+    const menuActiveIndex =
+      activeIndex >= 0 && !currentOptions[activeIndex]?.disabled
+        ? activeIndex
+        : nextEnabled(currentOptions, -1, 1);
 
-      <Fold show={Boolean(disabled && disabledReason)} reduced={reduced}>
-        <div className="border-b border-border px-grouped py-related text-ask text-muted-foreground">
-          {disabledReason}
-        </div>
-      </Fold>
+    React.useLayoutEffect(() => {
+      if (!menu || menuActiveIndex < 0) return;
+      const option = document.getElementById(`${menuId}-${currentOptions[menuActiveIndex]?.id}`);
+      option?.scrollIntoView?.({ block: "nearest" });
+    }, [menuActiveIndex, currentOptions, menu, menuId]);
 
-      <div className="relative px-related pt-attached">
-        <div className="min-w-0">
-          <Fold show={Boolean(attachments)} reduced={reduced}>
-            <div
-              data-attachment-row
-              role="group"
-              aria-label="Attachments, scroll horizontally for more"
-              tabIndex={0}
-              className="flex max-w-full flex-nowrap gap-1.5 overflow-x-auto pb-related [scrollbar-width:thin] rounded-lg p-0.5 focus-visible:ring-2 focus-visible:ring-ring/40 motion-reduce:scroll-auto [&>*]:shrink-0"
-            >
-              {attachments}
-            </div>
-          </Fold>
+    const measure = React.useCallback(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top;
+      let maximum = MAX_TEXTAREA;
+      if (placement === "docked") {
+        const frame = el.closest<HTMLElement>("[data-ask-frame]");
+        const dock = el.closest<HTMLElement>("[data-composer-dock]");
+        const viewport = window.visualViewport;
+        const viewportBottom =
+          (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight);
+        const bottom = Math.min(
+          frame?.getBoundingClientRect().bottom ?? viewportBottom,
+          viewportBottom,
+        );
+        const bounds = dock?.getBoundingClientRect();
+        const overhead = dock ? dock.offsetHeight - el.offsetHeight : 0;
+        const available = bottom - (bounds?.top ?? top) - overhead;
+        maximum = Math.max(48, Math.min(maximum, available));
+      }
+      const mirror = document.createElement("textarea");
+      const style = getComputedStyle(el);
+      for (const property of [
+        "width",
+        "padding-top",
+        "padding-right",
+        "padding-bottom",
+        "padding-left",
+        "border-top-width",
+        "border-right-width",
+        "border-bottom-width",
+        "border-left-width",
+        "font-family",
+        "font-size",
+        "font-weight",
+        "font-style",
+        "line-height",
+        "letter-spacing",
+        "text-transform",
+        "text-indent",
+        "white-space",
+        "overflow-wrap",
+        "word-break",
+        "tab-size",
+        "box-sizing",
+      ])
+        mirror.style.setProperty(property, style.getPropertyValue(property));
+      mirror.style.position = "absolute";
+      mirror.style.visibility = "hidden";
+      mirror.style.pointerEvents = "none";
+      mirror.style.height = "0";
+      mirror.style.overflow = "hidden";
+      mirror.rows = 1;
+      mirror.value = el.value;
+      el.parentElement?.appendChild(mirror);
+      const naturalHeight = mirror.scrollHeight;
+      mirror.remove();
+      const nextHeight = isExpanded ? maximum : Math.min(naturalHeight, maximum);
+      el.style.height = `${nextHeight}px`;
+      const hasOverflow = naturalHeight > maximum || (isExpanded && maximum > 48);
+      el.style.overflowY = hasOverflow ? "auto" : "hidden";
+    }, [isExpanded, placement]);
 
-          <div className="relative">
-            <textarea
-              ref={textareaRef}
-              id={textareaId}
-              rows={1}
-              value={text}
-              autoFocus={autoFocus}
-              disabled={disabled}
-              placeholder={placeholder}
-              aria-label={ariaLabel ?? placeholder}
-              aria-haspopup={commandMenuOpen ? "listbox" : undefined}
-              aria-controls={commandMenuOpen ? commandMenuId : undefined}
-              aria-activedescendant={
-                commandMenuOpen && commandOptions[activeCommandIndex]
-                  ? `${commandMenuId}-${commandOptions[activeCommandIndex].id}`
-                  : undefined
-              }
-              onChange={(e) => {
-                setText(e.target.value);
-                setCaret(e.target.selectionStart ?? e.target.value.length);
-                setCommandIndex(0);
-                setCommandsDismissed(false);
-              }}
-              onKeyDown={onKeyDown}
-              onClick={(e) => setCaret(e.currentTarget.selectionStart ?? text.length)}
-              onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? text.length)}
-              onPaste={(e) => {
-                if (!takeFiles(e.clipboardData.files)) return;
-                e.stopPropagation();
-                if (!e.clipboardData.getData("text")) e.preventDefault();
-              }}
-              onScroll={() => paint(true)}
-              className={`block min-h-12 w-full resize-none overflow-y-hidden bg-transparent px-0 py-related text-[16px] leading-6 text-foreground outline-none placeholder:text-xs placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-10 sm:text-[14px] ${
-                overflows ? "pr-4" : ""
-              }`}
-            />
-            {overflows && (
-              <span
-                aria-hidden="true"
-                className="absolute right-0 top-0 h-full w-4 touch-none"
-                onPointerDown={(e) => {
-                  const el = textareaRef.current;
-                  if (!el) return;
-                  e.preventDefault();
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  drag.current = { y: e.clientY, top: el.scrollTop };
-                  paint(true);
-                }}
-                onPointerMove={(e) => {
-                  const el = textareaRef.current;
-                  const d = drag.current;
-                  if (!el || !d) return;
-                  const size = parseFloat(thumb.current?.style.height ?? "24");
-                  const track = el.clientHeight - 12 - size;
-                  el.scrollTop =
-                    d.top +
-                    ((e.clientY - d.y) / Math.max(1, track)) * (el.scrollHeight - el.clientHeight);
-                }}
-                onPointerUp={() => {
-                  drag.current = null;
-                  paint(true);
-                }}
-                onPointerCancel={() => {
-                  drag.current = null;
-                }}
-              >
-                <span
-                  ref={thumb}
-                  className="absolute right-1.5 top-0 w-[3px] rounded-full bg-foreground/25 transition-[opacity,width] duration-300 hover:w-[5px] hover:bg-foreground/35"
-                  style={{ opacity: 0 }}
-                />
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
+    React.useLayoutEffect(() => {
+      measure();
+      const el = textareaRef.current;
+      el?.setSelectionRange(selection.current.start, selection.current.end);
+    }, [text, measure]);
 
-      <div className="flex min-h-12 flex-wrap items-end gap-related px-related pb-related pt-attached sm:min-h-11">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center">
-          <Fold axis="cols" show={Boolean(controls)} reduced={reduced}>
-            <div className="min-w-0 max-w-full overflow-hidden">{controls}</div>
-          </Fold>
+    React.useEffect(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      const parent = wrapper.current;
+      const form = el.form;
+      const observer = new ResizeObserver(() => measure());
+      if (form) observer.observe(form);
+      else if (parent) observer.observe(parent);
+      window.addEventListener("resize", measure);
+      window.visualViewport?.addEventListener("resize", measure);
+      window.visualViewport?.addEventListener("scroll", measure);
+      return () => {
+        observer.disconnect();
+        window.removeEventListener("resize", measure);
+        window.visualViewport?.removeEventListener("resize", measure);
+        window.visualViewport?.removeEventListener("scroll", measure);
+      };
+    }, [measure]);
 
-          <div className="flex shrink-0 items-center gap-related pointer-coarse:gap-4">
-            {fileControlVisible &&
-              (fileControlUnavailable ? (
-                <Tooltip content={filesDisabledReason}>
-                  <button
-                    type="button"
-                    aria-label={`Attachments unavailable. ${filesDisabledReason}`}
-                    aria-disabled="true"
-                    onClick={(event) => event.preventDefault()}
-                    className={`${COMPOSER_ICON_BUTTON} cursor-not-allowed ${COMPOSER_TOUCH_TARGET} text-muted-foreground opacity-45 ${FOCUS}`}
-                  >
-                    <Icon name="paperclip" size={14} className="size-3.5" />
-                  </button>
-                </Tooltip>
-              ) : onFilesSelected ? (
-                <>
-                  <DropdownMenu
-                    label="Add files"
-                    side="top"
-                    align="start"
-                    minWidth={208}
-                    trigger={
-                      <button
-                        type="button"
-                        aria-label="Add files"
-                        disabled={disabled || busy}
-                        className={`${COMPOSER_ICON_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
-                      >
-                        <Icon name="paperclip" size={14} className="size-3.5" />
-                      </button>
-                    }
-                    items={[
-                      {
-                        id: "local",
-                        label: "Local Files",
-                        icon: <Icon name="upload" size={14} />,
-                        disabled: disabled || busy,
-                        onSelect: () => fileRef.current?.browse(),
-                      },
-                      {
-                        id: "cloud",
-                        label: "Cloud Storage",
-                        icon: <Icon name="cloud" size={14} />,
-                        disabled: disabled || busy || !onOpenCloud,
-                        onSelect: onOpenCloud,
-                      },
-                      ...(cloudDisabledReason
-                        ? [
-                            {
-                              type: "label" as const,
-                              label: cloudDisabledReason,
-                            },
-                          ]
-                        : []),
-                    ]}
-                  />
-                  <Dropzone
-                    ref={fileRef}
-                    pickerOnly
-                    onFiles={onFilesSelected}
-                    accept={accept}
-                    multiple
-                    maxFiles={500}
-                    maxSize={100 * 1024 * 1024}
-                    disabled={disabled || busy}
-                  />
-                </>
-              ) : null)}
+    const chooseFiles = (files: File[]) => {
+      if (!filesAvailable || !onFilesSelected || !files.length) return;
+      onFilesSelected(files);
+    };
 
-            {commands.length > 0 ? (
-              <DropdownMenu
-                label="Composer tools"
-                side="top"
-                align="start"
-                minWidth={232}
-                trigger={
-                  <button
-                    type="button"
-                    aria-label="Open tools"
-                    disabled={disabled || busy}
-                    className={`${COMPOSER_ICON_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
-                  >
-                    <CommandIcon size={14} aria-hidden="true" className="size-3.5" />
-                  </button>
-                }
-                items={commands.map((command) => ({
-                  id: command.id,
-                  label: command.label,
-                  description: command.description,
-                  icon: command.icon,
-                  disabled: Boolean(command.disabled) || disabled || busy,
-                  onSelect: () => {
-                    command.onSelect();
-                    requestAnimationFrame(() =>
-                      textareaRef.current?.focus({ preventScroll: true }),
-                    );
-                  },
-                }))}
-              />
-            ) : null}
-
-            {contextChip ? (
-              <Badge
-                data-composer-command-chip={contextChip.id}
-                tone="primary"
-                size="sm"
-                icon={<CommandIcon size={10} aria-hidden="true" />}
-                trailing={
-                  <button
-                    type="button"
-                    aria-label={`Remove ${contextChip.label}`}
-                    onClick={contextChip.onRemove}
-                    className={`-mr-attached grid size-5 place-items-center ${COMPOSER_INNER_RADIUS} text-primary/70 transition-colors hover:bg-primary/10 hover:text-primary ${FOCUS}`}
-                  >
-                    <Icon name="close" size={10} tone="current" />
-                  </button>
-                }
-                className={`h-auto min-h-5 gap-attached ${COMPOSER_INNER_RADIUS} px-attached py-0 text-[0.5rem] leading-3 font-semibold [&>svg]:size-2.5`}
-              >
-                {contextChip.label}
-              </Badge>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="ml-auto flex shrink-0 items-center gap-related pointer-coarse:gap-4">
-          {maxLength !== undefined && (
-            // Opens in near the limit and rolls as you type; red once you're over.
-            <span
-              aria-hidden={text.length <= maxLength * 0.8 || undefined}
-              className="grid"
-              style={{
-                gridTemplateColumns: text.length > maxLength * 0.8 ? "1fr" : "0fr",
-                opacity: text.length > maxLength * 0.8 ? 1 : 0,
-                transition: reduced
-                  ? "none"
-                  : `grid-template-columns 380ms ${MORPH}, opacity 260ms ${MORPH}`,
-              }}
-            >
-              <span
-                className={`flex min-w-0 items-baseline overflow-hidden whitespace-nowrap font-mono text-ask tabular-nums transition-colors duration-300 ${
-                  text.length > maxLength ? "text-red-500" : "text-muted-foreground"
-                }`}
-              >
-                <NumberRoll value={text.length} duration={300} />/{maxLength}
-              </span>
-            </span>
-          )}
-          {expandVisible && (
-            <button
-              type="button"
-              aria-label={expanded ? "Collapse prompt editor" : "Expand prompt editor"}
-              aria-expanded={expanded}
-              aria-controls={textareaId}
-              onClick={toggleExpanded}
-              className={`${COMPOSER_ICON_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} text-muted-foreground transition-colors hover:text-foreground ${FOCUS}`}
-            >
-              <Maximize2Icon size={14} aria-hidden="true" className="size-3.5" />
-            </button>
-          )}
+    const field = (
+      <div ref={wrapper} className="relative min-w-0 flex-1 font-ask">
+        {expandVisible && (
           <button
-            type={action === "send" ? "submit" : "button"}
-            aria-label={action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
-            disabled={action === "send" ? !canSubmit : action === "wait"}
-            onClick={action === "stop" ? onStop : undefined}
-            className={`${COMPOSER_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} before:absolute before:inset-0 before:-z-10 before:m-auto before:size-7 before:rounded-full before:bg-primary before:content-[''] before:transition-colors text-primary-foreground transition-colors duration-150 disabled:cursor-default disabled:opacity-45 ${FOCUS}`}
+            type="button"
+            aria-label={expanded ? "Collapse prompt editor" : "Expand prompt editor"}
+            aria-expanded={expanded}
+            aria-controls={textareaId}
+            onClick={() => {
+              const el = textareaRef.current;
+              const caret = el ? ([el.selectionStart, el.selectionEnd] as const) : undefined;
+              setExpanded((current) => !current);
+              requestAnimationFrame(() => {
+                if (!el) return;
+                el.focus({ preventScroll: true });
+                if (caret) el.setSelectionRange(...caret);
+                el.scrollTop = 0;
+              });
+            }}
+            className="absolute right-0 top-0 z-10 flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 pointer-coarse:size-11"
           >
-            <span aria-hidden="true" className="flex items-center justify-center">
-              {action === "send" ? (
-                <SendHorizontalIcon size={14} aria-hidden="true" className="size-3.5" />
-              ) : action === "stop" ? (
-                <Icon name="stop" size={12} className="size-3" fill="currentColor" />
-              ) : (
-                <span className="size-3.5 animate-spin rounded-full border-[1.5px] border-current/35 border-t-current motion-reduce:animate-none" />
-              )}
-            </span>
+            <Icon name={expanded ? "minimize" : "maximize"} size={15} className="size-[15px]" />
           </button>
-        </div>
-      </div>
-
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-background/85 text-ask font-medium text-foreground"
-        style={{
-          opacity: dragging ? 1 : 0,
-          transition: reduced ? "none" : `opacity 200ms ${MORPH}`,
-        }}
-      >
-        Drop files to attach
-      </div>
-    </form>
-  );
-
-  return (
-    <div className="relative w-full">
-      <BorderBeam
-        data-composer-beam-effect=""
-        active={borderBeam && !reduced}
-        size="pulse-inner"
-        colorVariant="mono"
-        theme={resolvedMode}
-        staticColors
-        strength={0.7}
-        borderRadius={16}
-        className="w-full rounded-[1rem]"
-      >
-        {composer}
-      </BorderBeam>
-      {borderBeam && reduced ? (
-        <span
-          aria-hidden="true"
-          data-composer-beam-static=""
-          className="pointer-events-none absolute inset-0 rounded-[1rem] shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--foreground)_45%,transparent)]"
+        )}
+        <textarea
+          ref={textareaRef}
+          id={textareaId}
+          data-ask-textarea=""
+          rows={isExpanded ? 5 : 1}
+          disabled={disabled}
+          placeholder={placeholder}
+          value={text}
+          autoFocus={autoFocus}
+          aria-label={ariaLabel}
+          aria-describedby={
+            [disabledReason && descriptionId, maxLength !== undefined && lengthId]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
+          aria-haspopup={menu ? (isPhone ? "dialog" : "listbox") : undefined}
+          aria-controls={menu && !isPhone ? menuId : undefined}
+          aria-activedescendant={
+            menu && !isPhone && menuActiveIndex >= 0
+              ? `${menuId}-${currentOptions[menuActiveIndex]?.id}`
+              : undefined
+          }
+          onChange={(event) => {
+            const next = event.target.value;
+            const caret = event.target.selectionStart ?? next.length;
+            setText(next);
+            if (countDraftWords(next) <= 20) setExpanded(false);
+            syncTypedMenu(next, caret);
+          }}
+          onCompositionStart={(event) => {
+            compositing.current = true;
+            if (!("isComposing" in event.nativeEvent)) {
+              Object.defineProperty(event.nativeEvent, "isComposing", { value: true });
+            }
+          }}
+          onCompositionEnd={() => {
+            compositing.current = false;
+          }}
+          onSelect={(event) => {
+            selection.current = {
+              start: event.currentTarget.selectionStart,
+              end: event.currentTarget.selectionEnd,
+            };
+            caretRef.current = event.currentTarget.selectionStart;
+          }}
+          onClick={(event) => {
+            const caret = event.currentTarget.selectionStart ?? event.currentTarget.value.length;
+            setCaret(caret);
+            if (menu?.operator !== "field") closeMenu(false);
+            else if (!dismissed) syncTypedMenu(event.currentTarget.value, caret);
+          }}
+          onKeyUp={(event) => {
+            if (
+              event.key === "Tab" ||
+              event.key === "Escape" ||
+              (menu?.operator !== "field" && menu)
+            )
+              return;
+            const caret = event.currentTarget.selectionStart ?? event.currentTarget.value.length;
+            syncTypedMenu(event.currentTarget.value, caret);
+          }}
+          onKeyDown={onKeyDown}
+          onPaste={(event) => {
+            if (!filesAvailable || (!onPasteFiles && !onFilesSelected)) return;
+            const files = Array.from(event.clipboardData.files);
+            if (files.length) {
+              event.preventDefault();
+              if (onPasteFiles) onPasteFiles(files);
+              else onFilesSelected?.(files);
+            }
+          }}
+          className="block min-h-11 w-full resize-none bg-transparent px-2 py-2 text-[16px] leading-relaxed text-foreground caret-primary outline-none placeholder:text-sm placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-70 sm:min-h-10 sm:text-[14px] sm:placeholder:text-xs"
         />
-      ) : null}
-    </div>
-  );
-}
+      </div>
+    );
+
+    const fileControl = !fileControlVisible ? null : fileControlUnavailable ? (
+      <button
+        type="button"
+        aria-disabled="true"
+        aria-label={`Attachments unavailable${filesDisabledReason || disabledReason ? `. ${filesDisabledReason ?? disabledReason}` : ""}`}
+        title={
+          filesDisabledReason ?? (typeof disabledReason === "string" ? disabledReason : undefined)
+        }
+        onClick={(event) => event.preventDefault()}
+        className="flex size-9 cursor-not-allowed items-center justify-center rounded-full border border-border bg-secondary/60 text-muted-foreground opacity-40 outline-none focus-visible:ring-2 focus-visible:ring-ring/40 pointer-coarse:size-11"
+      >
+        <Icon name="paperclip" size={15} />
+      </button>
+    ) : (
+      <DropdownMenu
+        label="Add files"
+        side="top"
+        align="start"
+        minWidth={280}
+        open={filesOpen}
+        onOpenChange={setFilesOpen}
+        trigger={
+          <button
+            type="button"
+            aria-label="Add files"
+            title="Add local or cloud files"
+            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-secondary/60 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 pointer-coarse:size-11"
+          >
+            <Icon name="paperclip" size={15} />
+          </button>
+        }
+        items={[
+          {
+            id: "local",
+            label: "Local Files",
+            icon: <Icon name="upload" size={14} />,
+            onSelect: () => inputRef.current?.click(),
+          },
+          {
+            id: "cloud",
+            label: "Cloud Storage",
+            icon: <Icon name="cloud" size={14} />,
+            disabled: !cloudAvailable,
+            ...(cloudDisabledReason ? { description: cloudDisabledReason } : {}),
+            onSelect: () => {
+              if (cloudAvailable) openCloud();
+            },
+          },
+        ]}
+      />
+    );
+
+    const chip = modePicker ? null : contextChip;
+    const modeControl = modePicker ? (
+      <div className="inline-flex h-9 min-w-0 max-w-full items-center rounded-lg border border-border bg-secondary/60 pointer-coarse:h-11">
+        <button
+          type="button"
+          data-ask-control="mode"
+          aria-label={`Work mode: ${modePicker.label}`}
+          aria-haspopup={isPhone ? "dialog" : "listbox"}
+          aria-expanded={menu?.operator === "mode"}
+          disabled={modePicker.disabled ?? disabled}
+          onClick={() => openPointerMenu("mode")}
+          className="flex h-full min-w-0 cursor-pointer items-center gap-1.5 rounded-l-lg px-2.5 text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default disabled:opacity-45"
+        >
+          {modePicker.icon}
+          <span className="max-w-28 truncate text-xs font-semibold">{modePicker.label}</span>
+          <Icon name="chevronDown" size={12} className="size-3 shrink-0 text-muted-foreground" />
+        </button>
+        {modePicker.onClear ? (
+          <button
+            type="button"
+            aria-label={`Remove ${modePicker.label} tool`}
+            disabled={modePicker.clearDisabled || disabled}
+            onClick={modePicker.onClear}
+            className="flex h-full w-9 shrink-0 cursor-pointer items-center justify-center rounded-r-lg border-l border-border/70 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default disabled:opacity-40 pointer-coarse:w-11"
+          >
+            <Icon name="close" size={13} />
+          </button>
+        ) : null}
+      </div>
+    ) : chip ? (
+      <div className="inline-flex h-9 max-w-full items-center rounded-lg border border-border bg-secondary/60 text-xs font-medium pointer-coarse:h-11">
+        <span className="flex min-w-0 items-center gap-1.5 px-2.5">
+          {chip.icon}
+          <span className="truncate">{chip.label}</span>
+          {chip.scopeSummary ? (
+            <span className="truncate text-muted-foreground">· {chip.scopeSummary}</span>
+          ) : null}
+        </span>
+        <button
+          type="button"
+          aria-label={`Remove ${chip.label}`}
+          disabled={chip.clearDisabled || disabled}
+          onClick={chip.onRemove}
+          className="flex h-full min-w-9 cursor-pointer items-center justify-center rounded-r-lg border-l border-border/70 text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default disabled:opacity-40 pointer-coarse:min-w-11"
+        >
+          <Icon name="close" size={13} />
+        </button>
+      </div>
+    ) : null;
+
+    const actionButton = (
+      <button
+        type={action === "send" ? "submit" : "button"}
+        disabled={action !== "stop" && !allowSubmit}
+        aria-label={action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
+        title={
+          action === "stop"
+            ? "Stop generation"
+            : action === "wait"
+              ? "Sending your request"
+              : typeof disabledReason === "string"
+                ? disabledReason
+                : !text.trim() && !allowEmpty
+                  ? "Write a message or attach ready evidence"
+                  : attachmentReadiness?.pending
+                    ? "Wait for evidence to finish preparing"
+                    : "Send message"
+        }
+        onClick={action === "stop" ? onStop : undefined}
+        className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none pointer-coarse:size-11"
+      >
+        {action === "send" ? (
+          <Icon name="send" size={16} className="size-4" />
+        ) : action === "stop" ? (
+          <Icon name="stop" />
+        ) : (
+          <Spinner className="size-4" />
+        )}
+      </button>
+    );
+
+    const statusNode = (
+      <>
+        {disabledReason ? (
+          <p
+            id={descriptionId}
+            role="status"
+            className="inline-flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground"
+          >
+            <Icon name="info" size={12} className="mt-0.5 shrink-0" />
+            {disabledReason}
+          </p>
+        ) : null}
+        {statusContent}
+      </>
+    );
+
+    return (
+      <>
+        {onFilesSelected ? (
+          <input
+            ref={inputRef}
+            type="file"
+            accept={accept}
+            multiple
+            className="sr-only"
+            aria-label="Local files"
+            onChange={(event) => {
+              const files = Array.from(event.target.files ?? []);
+              if (files.length) chooseFiles(files);
+              event.target.value = "";
+            }}
+          />
+        ) : null}
+        <AgentComposerBeam active={borderBeam}>
+          <AgentComposer
+            formRef={forwardedRef}
+            className={className}
+            {...props}
+            onInvalid={() => {
+              if (maxLength && text.length > maxLength) textareaRef.current?.focus();
+            }}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!allowSubmit || busy) {
+                if (!busy) textareaRef.current?.focus();
+                return;
+              }
+              if (!allowEmpty && !text.trim() && !canSend) {
+                textareaRef.current?.focus();
+                return;
+              }
+              closeMenu(false);
+              onSubmit(text);
+            }}
+            onDragEnter={(event) => {
+              if (filesAvailable) {
+                event.preventDefault();
+                setDragging(true);
+              }
+            }}
+            onDragOver={(event) => {
+              if (filesAvailable) {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "copy";
+              }
+            }}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                setDragging(false);
+              }
+            }}
+            onDrop={(event) => {
+              if (!filesAvailable) return;
+              event.preventDefault();
+              setDragging(false);
+              chooseFiles(Array.from(event.dataTransfer.files));
+            }}
+            dragging={dragging}
+            topStrip={topStrip ?? usageOnly}
+            stripTrailing={stripTrailing}
+            before={
+              <>
+                {before}
+                {controls}
+                {evidenceNotice ? (
+                  <span
+                    data-attachment-notice=""
+                    role="status"
+                    className="block px-3 pb-1 text-xs leading-relaxed text-muted-foreground"
+                  >
+                    {evidenceNotice}
+                  </span>
+                ) : null}
+                {maxLength ? (
+                  <p
+                    id={lengthId}
+                    className={`px-3 text-right text-xs ${text.length >= maxLength ? "font-medium text-destructive" : "text-muted-foreground"}`}
+                  >
+                    {text.length}/{maxLength}
+                  </p>
+                ) : null}
+                {menu && !isPhone ? (
+                  <div className="absolute inset-x-0 bottom-[calc(100%+var(--space-attached))] z-40">
+                    <MentionMenu
+                      id={menuId}
+                      label={
+                        menu.trigger === "@"
+                          ? "Cloud files"
+                          : menu.operator === "mode"
+                            ? "Work modes"
+                            : "Composer tools"
+                      }
+                      trigger={menu.trigger}
+                      query={menu.query}
+                      activeIndex={menuActiveIndex}
+                      menuRef={menuRef}
+                      onActiveIndexChange={setActiveIndex}
+                      onSelect={selectCommand}
+                      options={currentOptions}
+                    />
+                  </div>
+                ) : null}
+              </>
+            }
+            attachments={attachments}
+            attachmentsLabel="Attachments, scroll horizontally for more"
+            status={statusNode}
+            field={field}
+            leading={
+              <>
+                {fileControl}
+                {canUseCommands ? (
+                  <button
+                    type="button"
+                    data-ask-control="command"
+                    aria-label="Open tools"
+                    aria-haspopup={isPhone ? "dialog" : "listbox"}
+                    aria-expanded={menu?.operator === "commands"}
+                    onClick={() => openPointerMenu("commands")}
+                    className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-secondary/60 text-base leading-none text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 pointer-coarse:size-11"
+                  >
+                    <span aria-hidden="true">⌘</span>
+                  </button>
+                ) : null}
+                {modeControl}
+              </>
+            }
+            scope={scope}
+            trailing={actionButton}
+          />
+        </AgentComposerBeam>
+        {isPhone ? (
+          <Sheet
+            open={Boolean(menu)}
+            onOpenChange={(open) => {
+              if (!open) closeMenu();
+            }}
+            side="bottom"
+            title={menu?.operator === "mode" ? "Choose a work mode" : "Composer tools"}
+            description={
+              menu?.trigger === "@"
+                ? "Choose Cloud Files; @ never selects a tool."
+                : "Choose a tool or mode. Enter selects; it does not send your draft."
+            }
+          >
+            <div
+              ref={menuRef}
+              className="max-h-[min(calc(100dvh-16rem),480px)] overflow-y-auto px-5 pb-5"
+            >
+              <MentionMenuList
+                id={menuId}
+                label={
+                  menu?.trigger === "@"
+                    ? "Cloud files"
+                    : menu?.operator === "mode"
+                      ? "Work modes"
+                      : "Composer tools"
+                }
+                trigger={menu?.trigger ?? "/"}
+                query={menu?.query ?? ""}
+                activeIndex={menuActiveIndex}
+                listRef={menuRef}
+                onActiveIndexChange={setActiveIndex}
+                onSelect={selectCommand}
+                options={currentOptions}
+              />
+            </div>
+          </Sheet>
+        ) : null}
+      </>
+    );
+  },
+);

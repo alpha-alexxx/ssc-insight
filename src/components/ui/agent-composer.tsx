@@ -78,7 +78,7 @@ export function AgentComposer({
         ref={formRef}
         data-agent-composer=""
         onSubmit={onSubmit}
-        className={`@container relative overflow-hidden rounded-[var(--radius-ask)] border border-border bg-card text-card-foreground shadow-[0_10px_30px_color-mix(in_oklab,var(--foreground)_8%,transparent)] transition-[border-color,box-shadow] focus-within:border-primary/40 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_7%,transparent)] ${className}`}
+        className={`@container relative rounded-[var(--radius-ask)] border border-border bg-card text-card-foreground shadow-[0_10px_30px_color-mix(in_oklab,var(--foreground)_8%,transparent)] transition-[border-color,box-shadow] focus-within:border-primary/40 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_7%,transparent)] ${className}`}
         {...props}
       >
         {hasStrip ? (
@@ -98,6 +98,8 @@ export function AgentComposer({
             <div className="px-2.5 pt-2">
               <div
                 data-agent-composer-attachments=""
+                data-attachment-row=""
+                data-scroll-both-x="{}"
                 role="group"
                 aria-label={attachmentsLabel}
                 tabIndex={0}
@@ -183,8 +185,7 @@ const useReducedMotion = () =>
 
 /**
  * The Ask composer's racing-green ring. The moving beam is four seconds; reduced
- * motion keeps the state cue as a stationary 1.5px ring. Production PromptComposer
- * will adopt this wrapper after the design screen gate.
+ * motion keeps the state cue as a stationary 1.5px ring.
  */
 export function AgentComposerBeam({
   active,

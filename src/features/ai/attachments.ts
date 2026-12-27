@@ -23,16 +23,23 @@ export function partitionChatAttachments<
     cloudId?: string;
     dataUrl?: string;
     previewUrl?: string;
-    status?: "uploading" | "processing" | "ready" | "error";
+    status?: "uploading" | "processing" | "ready" | "failed" | "error";
     error?: string;
   },
 >(items: readonly T[]) {
   const images = items.filter((item) => !isReadableChatDocument(item.name));
   return {
     pending: items.some((item) => item.status === "uploading" || item.status === "processing"),
-    failed: items.some((item) => Boolean(item.error) || item.status === "error"),
+    failed: items.some(
+      (item) => Boolean(item.error) || item.status === "failed" || item.status === "error",
+    ),
     inlineImages: images.flatMap((item) =>
-      item.dataUrl && !item.cloudId && !item.error && item.status !== "error" ? [item.dataUrl] : [],
+      item.dataUrl &&
+      !item.cloudId &&
+      !item.error &&
+      (item.status === undefined || item.status === "ready")
+        ? [item.dataUrl]
+        : [],
     ),
     imageIds: images.flatMap((item) =>
       item.cloudId && !item.error && item.status === "ready" ? [item.cloudId] : [],
@@ -53,7 +60,7 @@ export interface ChatAttachmentReadinessItem {
   cloudId?: string;
   dataUrl?: string;
   previewUrl?: string;
-  status?: "uploading" | "processing" | "ready" | "error";
+  status?: "uploading" | "processing" | "ready" | "failed" | "error";
   error?: string;
 }
 
@@ -76,7 +83,9 @@ export function summarizeAttachmentReadiness(
   const pending = items.filter(
     (item) => item.status === "uploading" || item.status === "processing",
   ).length;
-  const failed = items.filter((item) => Boolean(item.error) || item.status === "error").length;
+  const failed = items.filter(
+    (item) => Boolean(item.error) || item.status === "failed" || item.status === "error",
+  ).length;
   const partition = partitionChatAttachments(items);
   const readyImages = partition.inlineImages.length + partition.imageIds.length;
   const readyDocuments = partition.documentIds.length;
