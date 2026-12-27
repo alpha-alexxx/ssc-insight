@@ -349,10 +349,17 @@ export const PromptComposer = React.forwardRef<HTMLFormElement, PromptComposerPr
       if (menu.trigger === "/") {
         const command = rankedCommands.find((candidate) => candidate.id === option.id);
         if (!command) return;
-        setText(text.slice(0, menu.start) + text.slice(menu.end));
+        const caret = menu.start;
+        setText(text.slice(0, caret) + text.slice(menu.end));
+        setCaret(caret);
         closeMenu(false);
         command.onSelect();
-        requestAnimationFrame(() => textareaRef.current?.focus({ preventScroll: true }));
+        requestAnimationFrame(() => {
+          const textarea = textareaRef.current;
+          if (!textarea) return;
+          textarea.focus({ preventScroll: true });
+          textarea.setSelectionRange(caret, caret);
+        });
         return;
       }
       // Cloud Files is the only @ implementation. It never enters slash ranking.

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/roboto/index.css";
 import "@fontsource-variable/roboto-mono/index.css";
+import "@fontsource-variable/instrument-sans/index.css";
 import "@fontsource/poppins/400.css";
 import "@fontsource/poppins/500.css";
 import "@fontsource/poppins/600.css";
