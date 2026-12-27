@@ -16,13 +16,14 @@ const messageEdit = source("src/components/ui/message-edit.tsx");
 const beamHook = source("src/features/ai/client/use-composer-beam.ts");
 const schedule = source("src/app/(workspace)/ask/_ask/todo-schedule-picker.tsx");
 const datePicker = source("src/components/ui/date-range-picker.tsx");
+const corner = source("src/app/(workspace)/ask/_ask/tool-corner-tab.tsx");
 
 test("Plan Todo applies draft dates without scheduling generation or writes", () => {
   assert.match(
     view,
     /<TodoSchedulePicker[\s\S]{0,200}?value=\{todoWindow\}[\s\S]{0,160}?onValueChange=\{setTodoWindow\}[\s\S]{0,160}?disabled=\{toolBusy\}/,
   );
-  assert.match(schedule, /<DateRangePicker[\s\S]{0,3000}?onOpenChange=\{setOpen\}/);
+  assert.match(schedule, /<DateRangePicker[\s\S]{0,3000}?onOpenChange=\{handleOpenChange\}/);
   assert.match(schedule, /panelLabel="Schedule task"/);
   assert.doesNotMatch(
     schedule,
@@ -117,15 +118,17 @@ test("Ask keeps a 12px readable floor with compact tool chips while phone inputs
   assert.match(css, /--ask-title-size:\s*var\(--type-lg\)/, "16px titles");
   assert.match(css, /--ask-display-size:\s*1\.25rem/, "20px phone display");
   assert.match(css, /--ask-display-size:\s*1\.5rem/, "24px desktop display");
-  assert.match(
-    composer,
-    /data-composer-command-chip=\{contextChip\.id\}[\s\S]{0,900}?h-auto min-h-5[\s\S]{0,220}?text-\[0\.5rem\] leading-3 font-semibold/,
-    "selected tool chip uses compact 8px copy",
-  );
+  assert.match(corner, /data-composer-command-chip=\{id\}/);
+  assert.match(corner, /text-xs/);
+  assert.match(corner, /aria-label=\{`Open \$\{label\} tool options`\}/);
+  assert.match(corner, /aria-haspopup=\{popup\}/);
+  assert.match(view, /popup=\{tool.id === "plan-todo" \? "dialog" : "menu"\}/);
+  assert.match(corner, /pointer-coarse:size-11/);
+  assert.match(view, /if \(toolDirty\)[\s\S]{0,160}?setPendingMode\(next\)/);
   assert.doesNotMatch(
     composer,
-    /data-composer-command-chip=\{contextChip\.id\}[\s\S]{0,900}?pointer-coarse:min-h-11/,
-    "selected tool chip stays compact on mobile",
+    /data-composer-command-chip=\{contextChip\.id\}/,
+    "the floating corner replaces the permanent second bottom tool chip",
   );
   assert.match(messageEdit, /text-ask leading-\[1\.6\]/, "sent user copy matches the answer scale");
   assert.doesNotMatch(messageEdit, /text-\[14px\] leading-\[1\.5\]/, "no larger user bubble copy");
@@ -149,16 +152,20 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
   );
   assert.match(composer, /before:bg-primary/, "Send and Stop preserve their primary circle");
   assert.match(composer, /className="relative px-related pt-attached"/);
-  assert.match(
-    composer,
-    /const COMPOSER_INNER_RADIUS = "rounded-\[calc\(var\(--radius-2xl\)-var\(--space-related\)\)\]"/,
-  );
+  const tray = source("src/app/(workspace)/ask/_ask/attachment-tray.tsx");
+  assert.match(tray, /rounded-\[calc\(var\(--radius-2xl\)-var\(--space-related\)\)\]/);
   assert.match(composer, /className="relative px-related pt-attached"/);
   assert.match(
     composer,
     /className="flex min-h-12 flex-wrap items-end gap-related px-related pb-related pt-attached sm:min-h-11"/,
   );
-  assert.match(composer, /min-h-5 gap-attached \$\{COMPOSER_INNER_RADIUS\} px-attached py-0/);
+  assert.match(corner, /ml-1/);
+  assert.match(corner, /pointer-coarse:ml-4/);
+  assert.match(corner, /pointer-coarse:min-h-11/);
+  assert.match(corner, /pointer-coarse:size-11/);
+  assert.match(view, /rightAction=\{composerRightAction\}/);
+  assert.match(view, /key="ask-composer"/);
+  assert.match(composer, /data-composer-scope-capsule/);
 });
 
 test("attachment chips restore Hairline geometry without shrinking their touch target", () => {
@@ -196,23 +203,28 @@ test("attachment chips restore Hairline geometry without shrinking their touch t
   );
 });
 
-test("the Ask composer uses the Hairline badge and a monochrome pulse", () => {
-  assert.match(composer, /import \{ Badge \} from "@\/components\/ui\/badge"/);
-  assert.match(composer, /data-composer-command-chip=\{contextChip\.id\}[\s\S]{0,500}?trailing=\{/);
-  assert.ok(
-    composer.indexOf('aria-label="Open tools"') <
-      composer.indexOf("data-composer-command-chip={contextChip.id}"),
-    "the active tool chip follows the command button in the bottom row",
+test("the Ask composer has one floating tool corner and a monochrome pulse", () => {
+  assert.match(corner, /data-composer-command-chip=\{id\}/);
+  assert.match(corner, /aria-label=\{`Open \$\{label\} tool options`\}/);
+  assert.match(corner, /aria-label=\{`Remove \$\{label\} tool`\}/);
+  assert.match(corner, /onClick=\{onOpen\}/);
+  assert.match(corner, /onClick=\{onRemove\}/);
+  assert.doesNotMatch(corner, /<button[^>]*>[\s\S]{0,240}?<button/);
+  assert.match(
+    view,
+    /const contextChip: PromptComposerContextChip \| undefined =[\s\S]{0,1000}?: undefined/,
+    "Chat contributes no tool corner; only the current Todo or Mock tool is active",
   );
-  assert.ok(
-    composer.indexOf("id={textareaId}") <
-      composer.indexOf("data-composer-command-chip={contextChip.id}"),
-    "the active tool chip is not placed above the prompt",
+  assert.match(view, /id: "plan-todo",\s+label: "Plan Todo"/);
+  assert.match(view, /id: "add-mock",\s+label: "Add Mock"/);
+  assert.match(
+    view,
+    /id: "plan-todo",\s+label: "Plan Todo",[\s\S]{0,200}?onOpen: \(\) => setTodoScopeOpen\(true\)/,
   );
-  assert.match(composer, /tone="primary"[\s\S]{0,160}?size="sm"/);
   assert.match(
     composer,
-    /data-composer-command-chip=\{contextChip\.id\}[\s\S]{0,900}?text-\[0\.5rem\] leading-3 font-semibold/,
+    /contextChip\.onOpen \?\?[\s\S]{0,160}?setToolsOpen\(true\)/,
+    "Mock uses the real shared tool palette from the floating corner",
   );
   assert.match(composer, /import \{ BorderBeam \} from "border-beam"/);
   assert.match(composer, /data-composer-beam-effect/);

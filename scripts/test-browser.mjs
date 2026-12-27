@@ -13,6 +13,7 @@ const artifactRoot = path.join(root, "output/qa/ask-capsule");
 const screenshotRoot = path.join(artifactRoot, "screenshots");
 const bundleRoot = path.join(artifactRoot, "bundle");
 const revision = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+const caseFilter = process.env.ASK_QA_FILTER?.trim().toLowerCase();
 const sourceDiffHash = createHash("sha256");
 sourceDiffHash.update(
   execFileSync(
@@ -85,6 +86,10 @@ await build({
       {
         find: "@/features/storage/client/cloud-picker-sheet",
         replacement: path.join(root, "scripts/test-browser/fixtures/cloud-picker-boundary.tsx"),
+      },
+      {
+        find: "@/features/storage/client/use-cloud-files",
+        replacement: path.join(root, "scripts/test-browser/fixtures/ai-boundaries.tsx"),
       },
       {
         find: "@/features/storage/client/cloud-upload-provider",
@@ -209,6 +214,7 @@ await runAskBrowserChecks({
   revision,
   sourceDiffHash: `sha256:${sourceDiffHash.digest("hex")}`,
   consoleProblems,
+  caseFilter,
 });
 await browser.close();
 assert(consoleProblems.length === 0, "The preview emitted console errors or blocked requests");

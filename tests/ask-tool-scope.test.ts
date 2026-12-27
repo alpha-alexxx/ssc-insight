@@ -106,8 +106,10 @@ test("only Send snapshots the prompt and both dates into the existing tool-run s
   assert.match(view, /rightAction=\{composerRightAction\}/);
   assert.match(
     view,
-    /<TodoSchedulePicker value=\{todoWindow\} onValueChange=\{setTodoWindow\} disabled=\{toolBusy\}/,
+    /<TodoSchedulePicker[\s\S]{0,180}?value=\{todoWindow\}[\s\S]{0,180}?onValueChange=\{setTodoWindow\}[\s\S]{0,180}?disabled=\{toolBusy\}/,
   );
+  assert.match(view, /open=\{todoScopeOpen\}\s+onOpenChange=\{setTodoScopeOpen\}/);
+  assert.match(view, /const \[todoScopeOpen, setTodoScopeOpen\] = React\.useState\(false\)/);
   assert.match(
     todos,
     /body: JSON\.stringify\(\{[\s\S]{0,450}?prompt: askPrompt,[\s\S]{0,120}?date: askDate \|\| undefined,[\s\S]{0,120}?endDate: askEndDate \|\| undefined/,

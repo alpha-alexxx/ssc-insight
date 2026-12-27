@@ -69,12 +69,22 @@ export function TodoSchedulePicker({
   value,
   onValueChange,
   disabled = false,
+  open: openProp,
+  onOpenChange,
 }: {
   value: TodoWindow;
   onValueChange: (value: TodoWindow) => void;
   disabled?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = React.useState(false);
+  const [localOpen, setLocalOpen] = React.useState(false);
+  const isControlled = openProp !== undefined && onOpenChange !== undefined;
+  const open = isControlled ? openProp : localOpen;
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (isControlled) onOpenChange(nextOpen);
+    else setLocalOpen(nextOpen);
+  };
   const selected = React.useMemo<DateRange | null>(() => {
     const start = isoToCalendarDate(value.date);
     return start ? { start, end: isoToCalendarDate(value.endDate) ?? start } : null;
@@ -92,8 +102,9 @@ export function TodoSchedulePicker({
             endDate: calendarDateToIso(next.end),
           })
         }
-        open={open}
-        onOpenChange={setOpen}
+        open={isControlled ? open : undefined}
+        defaultOpen={open}
+        onOpenChange={handleOpenChange}
         panelLabel="Schedule task"
         trigger={
           <button

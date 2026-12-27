@@ -193,6 +193,8 @@ export interface DropdownMenuProps {
   onOpenChange?: (open: boolean) => void;
   /** Accessible name of the menu. */
   label?: string;
+  /** Optional physical target layout for this menu's existing rows. */
+  rowClassName?: string;
   /** Minimum width in px; never narrower than the trigger. */
   minWidth?: number;
 }
@@ -201,6 +203,7 @@ export function DropdownMenu({
   trigger,
   triggerClassName,
   items,
+  rowClassName,
   summary,
   side = "bottom",
   align = "start",
@@ -294,7 +297,9 @@ export function DropdownMenu({
           >
             {summary ? <DropdownMenuSummaryView summary={summary} /> : null}
             <MenuList
-              items={items}
+              items={items.map((item) =>
+                "id" in item && rowClassName ? { ...item, className: rowClassName } : item,
+              )}
               label={label}
               autoFocus={focusOn}
               onClose={() => setOpen(false, true)}

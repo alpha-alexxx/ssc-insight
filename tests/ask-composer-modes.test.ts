@@ -43,6 +43,9 @@ const view = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
 const schedule = code(source("src/app/(workspace)/ask/_ask/todo-schedule-picker.tsx"));
 const panels = code(source("src/app/(workspace)/ask/_ask/ask-tool-panels.tsx"));
 const composer = code(source("src/features/ai/client/prompt-composer.tsx"));
+const corner = code(source("src/app/(workspace)/ask/_ask/tool-corner-tab.tsx"));
+const attachmentTray = code(source("src/app/(workspace)/ask/_ask/attachment-tray.tsx"));
+const rangePicker = code(source("src/components/ui/date-range-picker.tsx"));
 const todos = code(source("src/features/tasks/client/ai-composer.tsx"));
 const mock = code(source("src/features/ai/client/log-mock-flow.tsx"));
 const answer = code(source("src/app/(workspace)/ask/_ask/ask-message.tsx"));
@@ -151,7 +154,17 @@ test("tools are summoned with slash commands and removed with their chips", () =
   assert.match(view, /commands=\{composerCommands\}/);
   assert.match(view, /contextChip=\{contextChip\}/);
   assert.match(composer, /commandMatch\.trigger === "\/"/);
-  assert.match(composer, /aria-label=\{`Remove \$\{contextChip\.label\}`\}/);
+  assert.match(view, /renderToolCorner=\{\(tool\) =>/, "the route renders the actual tool tab");
+  assert.match(
+    corner,
+    /aria-label=\{`Remove \$\{label\} tool`\}/,
+    "Remove belongs to the corner tab, with its real tool label",
+  );
+  assert.match(
+    corner,
+    /aria-label=\{`Open \$\{label\} tool options`\}/,
+    "the primary tab opens tool options independently of Remove",
+  );
   assert.match(view, /onRemove: \(\) => requestModeChange\("chat"\)/);
   assert.match(
     view,
@@ -210,8 +223,66 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
     "other unavailable attachment states retain their explanation",
   );
   assert.match(composer, /<Icon name="paperclip"/, "the attachment trigger uses a paperclip");
-  assert.match(composer, /label: "Local Files"/);
-  assert.match(composer, /label: "Cloud Storage"/);
+  assert.match(composer, /id="ask-add-attachments"/, "the paperclip owns the tray disclosure");
+  assert.match(
+    composer,
+    /aria-controls=\{trayOpen \? trayId : undefined\}/,
+    "the disclosure names its real tray",
+  );
+  assert.match(composer, /aria-label="Attachment sources"/);
+  assert.match(composer, /\{attachmentTray\}/);
+  assert.match(
+    view,
+    /attachmentTray=\{\s*mode === "todos" \? undefined : \(/,
+    "Todos remains attachment-free while the other modes use the direct tray",
+  );
+  assert.match(attachmentTray, /presentation="recent"/, "the real recent-file picker is reused");
+  assert.match(attachmentTray, /files=\{recent\}/);
+  assert.match(
+    attachmentTray,
+    /\.slice\(0, 3\)/,
+    "quick selection is limited to three recent files",
+  );
+  assert.match(
+    attachmentTray,
+    /const unstarted = files\.filter\(\(file\) => !preparing\.current\.has\(file\.id\)\);/,
+    "a repeated Add cannot start a second preparation for an in-flight source file",
+  );
+  assert.match(
+    attachmentTray,
+    /aria-label=\{`Add \$\{selectedFiles\.length\} selected files`\}[\s\S]{0,180}?onClick=\{\(\) => addFiles\(selectedFiles\)\}/,
+    "the selected-files Add action enters the in-flight guard",
+  );
+  assert.match(attachmentTray, /\.then\(\(\) => onAdd\(unstarted\)\)/);
+  assert.match(attachmentTray, /\.catch\(\(\) => undefined\)/);
+  assert.match(
+    attachmentTray,
+    /\.finally\(\(\) => unstarted\.forEach\(\(file\) => preparing\.current\.delete\(file\.id\)\)\)/,
+  );
+  const tray = view.match(/<AttachmentTray([\s\S]{0,1100}?)\/>/);
+  assert.ok(tray, "the quick-selection tray is mounted at the real Composer seam");
+  assert.match(
+    tray[1],
+    /onAdd=\{addCloudFiles\}/,
+    "quick selection enters the same preparation and merge function as the full picker",
+  );
+  assert.match(tray[1], /preparedCloudIds=\{preparedCloudIds\}/);
+  assert.match(
+    view,
+    /const preparedCloudIds =[\s\S]{0,260}?item\.status === "ready" \? \[item\.sourceCloudId \?\? item\.cloudId\] : \[\]/,
+    "pending processing and failed selections do not masquerade as prepared",
+  );
+  assert.match(view, /status: "processing" as const/, "preparation is pending before completion");
+  assert.match(
+    view,
+    /status: failure \? \("error" as const\) : \("ready" as const\)/,
+    "per-file failures retain their truthful error state",
+  );
+  assert.match(
+    view,
+    /<CloudPickerSheet[\s\S]{0,180}?onAdd=\{addCloudFiles\}/,
+    "the original full picker retains the same preparation seam",
+  );
   // Mock: the same list is the run's screenshots — one place to attach.
   assert.match(view, /images: readyImages,/, "the mock run reads the composer's images");
   assert.match(panels, /run=\{run\}/, "the panel is handed the run, not a file picker");
@@ -231,7 +302,18 @@ test("Plan Todo schedules only draft dates; Mock adds no composer fields", () =>
     "Calendar retains its independent 44px touch area",
   );
   assert.match(view, /<TodoSchedulePicker/);
-  assert.match(view, /value=\{todoWindow\} onValueChange=\{setTodoWindow\}/);
+  assert.match(
+    view,
+    /<TodoSchedulePicker\s+value=\{todoWindow\}\s+onValueChange=\{setTodoWindow\}\s+disabled=\{toolBusy\}\s+open=\{todoScopeOpen\}/,
+    "the real picker shares the draft dates and controlled corner-tab visibility",
+  );
+  assert.match(view, /onOpenChange=\{setTodoScopeOpen\}/);
+  assert.match(schedule, /onOpenChange=\{handleOpenChange\}/);
+  assert.match(
+    rangePicker,
+    /triggerRef\.current\?\.focus\(\)/,
+    "the mounted scheduling selector retains its native focus return",
+  );
   assert.match(view, /rightAction=\{composerRightAction\}/);
   assert.doesNotMatch(view, /Todo window/, "no extra label is rendered beside the date picker");
   assert.doesNotMatch(schedule, /id="todo-window-label"/);

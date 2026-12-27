@@ -173,7 +173,7 @@ function SelectAll({
     if (ref.current) ref.current.indeterminate = indeterminate;
   }, [indeterminate]);
   return (
-    <label className="flex cursor-pointer items-center gap-1.5 text-[12px] text-muted-foreground">
+    <label className="flex min-h-11 cursor-pointer items-center gap-1.5 text-xs text-muted-foreground pointer-coarse:min-w-11">
       <input
         ref={ref}
         type="checkbox"
@@ -207,7 +207,8 @@ export interface CloudFileManagerProps {
   /** The flat chat picker accepts images unless its caller says otherwise. */
   uploadAccept?: string;
   uploadMaxFiles?: number;
-  onDelete: (ids: string[]) => void;
+  /** Delete menu and keyboard commands for the current selection. Omit for a read-only file surface. */
+  onDelete?: (ids: string[]) => void;
   onRename?: (id: string, name: string) => void;
   /** Opens the share dialog for one file. Omit to hide every share affordance. */
   onShare?: (file: CloudFileView) => void;
@@ -435,7 +436,11 @@ export function CloudFileManager({
       });
     }
 
-    items.push({ type: "separator" });
+    // A file-management verb needs its group separator; an empty trailing
+    // group must not remain when a capability is intentionally omitted.
+    const hasManagementCommand =
+      (!!onRename && !many) || (!!onShare && !many) || onMoveFiles !== undefined;
+    if (hasManagementCommand || onDelete) items.push({ type: "separator" });
 
     if (onRename && !many) {
       items.push({
@@ -471,15 +476,17 @@ export function CloudFileManager({
       });
     }
 
-    items.push({ type: "separator" });
-    items.push({
-      id: "delete",
-      label: many ? `Delete ${targets.length} files` : "Delete",
-      icon: <Icon name="trash" size={14} />,
-      shortcut: "Del",
-      destructive: true,
-      onSelect: () => onDelete(targets),
-    });
+    if (onDelete) {
+      if (hasManagementCommand) items.push({ type: "separator" });
+      items.push({
+        id: "delete",
+        label: many ? `Delete ${targets.length} files` : "Delete",
+        icon: <Icon name="trash" size={14} />,
+        shortcut: "Del",
+        destructive: true,
+        onSelect: () => onDelete(targets),
+      });
+    }
     return items;
   };
 
@@ -516,7 +523,7 @@ export function CloudFileManager({
       selectAll();
       return;
     }
-    if ((event.key === "Delete" || event.key === "Backspace") && selected.length) {
+    if (onDelete && (event.key === "Delete" || event.key === "Backspace") && selected.length) {
       event.preventDefault();
       onDelete(selected);
     }
@@ -537,11 +544,24 @@ export function CloudFileManager({
   const panel = presentation === "panel";
   const storage = presentation === "storage";
   const isRecent = presentation === "recent" || panel;
+  const [coarsePointer, setCoarsePointer] = React.useState(false);
+  React.useEffect(() => {
+    const query = window.matchMedia("(pointer: coarse)");
+    const update = () => setCoarsePointer(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   const isGrid = isRecent || view === "grid";
   const gridClassName = panel
-    ? "grid grid-cols-2 gap-2"
+    ? "grid grid-cols-2 gap-2 pointer-coarse:gap-4 pointer-coarse:@min-[37.5rem]:gap-6"
     : isRecent
-      ? "grid grid-cols-[repeat(2,minmax(0,132px))] gap-2 @min-[352px]:grid-cols-[repeat(3,minmax(0,132px))] @min-[592px]:grid-cols-[repeat(5,minmax(0,132px))]"
+      ? cn(
+          "grid",
+          coarsePointer
+            ? "grid-cols-1 gap-4 @min-[27.5rem]:grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]"
+            : "grid-cols-[repeat(2,minmax(0,8.25rem))] gap-2 @min-[22rem]:grid-cols-[repeat(3,minmax(0,8.25rem))] @min-[37rem]:grid-cols-[repeat(5,minmax(0,8.25rem))]",
+        )
       : storage
         ? "grid grid-cols-2 gap-3 @min-[520px]:grid-cols-3 @min-[740px]:grid-cols-4"
         : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4";
@@ -553,12 +573,14 @@ export function CloudFileManager({
       label="File actions"
       align="end"
       items={menuItemsFor(file)}
+      rowClassName="pointer-coarse:min-h-11"
+      triggerClassName="pointer-coarse:size-11"
       trigger={
         <button
           type="button"
           aria-label={"More actions for " + file.name}
           className={cn(
-            "grid size-8 cursor-pointer place-items-center rounded-lg hover:bg-muted",
+            "grid size-8 cursor-pointer place-items-center rounded-lg hover:bg-muted pointer-coarse:size-11",
             FOCUS,
           )}
         >
@@ -883,64 +905,126 @@ export function CloudFileManager({
                 className="min-w-0 rounded-xl"
               >
                 {isRecent ? (
-                  <div
-                    {...fileDrag(file)}
-                    data-file-id={file.id}
-                    className={cn(
-                      "relative aspect-square min-w-0 rounded-xl border border-border/80 bg-card text-card-foreground shadow-2xs transition-colors hover:border-primary/35 hover:bg-accent",
-                      selectedSet.has(file.id) &&
-                        "bg-primary/10 ring-1 ring-inset ring-ring hover:bg-primary/15",
-                    )}
-                  >
-                    <button
-                      type="button"
-                      title={
-                        file.name +
-                        " · " +
-                        longDate(file.createdAt) +
-                        " · " +
-                        formatBytes(file.byteSize)
-                      }
-                      onClick={() => (selected.length ? toggle(file.id) : onOpen?.(file))}
-                      className={cn(
-                        "flex size-full min-w-0 cursor-pointer flex-col items-start justify-between rounded-xl p-2.5 text-left",
-                        FOCUS,
-                      )}
-                    >
-                      <KindGlyph
-                        file={file}
-                        glyphSize={18}
-                        showExtension={false}
-                        className="size-9 shrink-0 rounded-lg"
-                      />
-                      <span className="w-full min-w-0">
-                        <span className="line-clamp-2 text-xs leading-4 font-medium [overflow-wrap:anywhere]">
-                          {file.name}
-                        </span>
-                        {file.hoursLeft !== null ? (
-                          <span className="block text-xs leading-4 text-[color-mix(in_oklab,var(--warning)_50%,var(--foreground))]">
-                            Deletes in {file.hoursLeft}h
-                          </span>
-                        ) : (
-                          <span className="block truncate text-xs leading-4 text-muted-foreground">
-                            {shortDate(file.createdAt)}
-                            {panel && " · " + formatBytes(file.byteSize)}
-                          </span>
+                  <>
+                    {coarsePointer ? (
+                      <div
+                        {...fileDrag(file)}
+                        data-file-id={file.id}
+                        className={cn(
+                          "flex min-h-40 min-w-0 flex-col gap-4 rounded-xl border border-border/80 bg-card p-3 text-card-foreground shadow-2xs",
+                          selectedSet.has(file.id) && "bg-primary/10 ring-1 ring-inset ring-ring",
                         )}
-                      </span>
-                    </button>
-                    <div className="absolute top-1 right-1 grid size-8 place-items-center">
-                      {selected.length > 0 ? (
-                        <Checkbox
-                          aria-label={"Select " + file.name}
-                          checked={selectedSet.has(file.id)}
-                          onCheckedChange={() => toggle(file.id)}
-                        />
-                      ) : (
-                        actions(file)
-                      )}
-                    </div>
-                  </div>
+                      >
+                        <div aria-hidden="true" className="flex min-w-0 flex-1 items-center gap-3">
+                          <KindGlyph
+                            file={file}
+                            glyphSize={18}
+                            showExtension={false}
+                            className="size-9 shrink-0 rounded-lg"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="line-clamp-2 text-xs leading-4 font-medium [overflow-wrap:anywhere]">
+                              {file.name}
+                            </span>
+                            <span className="block truncate text-xs leading-4 text-muted-foreground">
+                              {file.hoursLeft !== null
+                                ? `Deletes in ${file.hoursLeft}h`
+                                : shortDate(file.createdAt)}
+                              {panel && " · " + formatBytes(file.byteSize)}
+                            </span>
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap justify-start gap-4">
+                          <SelectAll
+                            label={"Select " + file.name}
+                            showText={false}
+                            checked={selectedSet.has(file.id)}
+                            indeterminate={false}
+                            onChange={() => toggle(file.id)}
+                          />
+                          {actions(file)}
+                          <button
+                            type="button"
+                            aria-label={`Open ${file.name}`}
+                            title={
+                              file.name +
+                              " · " +
+                              longDate(file.createdAt) +
+                              " · " +
+                              formatBytes(file.byteSize)
+                            }
+                            onClick={() => onOpen?.(file)}
+                            className={cn(
+                              "grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg hover:bg-muted",
+                              FOCUS,
+                            )}
+                          >
+                            <Icon name="arrowRight" size={15} />
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div
+                        {...fileDrag(file)}
+                        data-file-id={file.id}
+                        className={cn(
+                          "relative aspect-square min-w-0 rounded-xl border border-border/80 bg-card text-card-foreground shadow-2xs transition-colors hover:border-primary/35 hover:bg-accent pointer-coarse:grid pointer-coarse:aspect-auto pointer-coarse:grid-rows-[minmax(5.5rem,1fr)_2.75rem]",
+                          selectedSet.has(file.id) &&
+                            "bg-primary/10 ring-1 ring-inset ring-ring hover:bg-primary/15",
+                        )}
+                      >
+                        <button
+                          type="button"
+                          title={
+                            file.name +
+                            " · " +
+                            longDate(file.createdAt) +
+                            " · " +
+                            formatBytes(file.byteSize)
+                          }
+                          onClick={() => (selected.length ? toggle(file.id) : onOpen?.(file))}
+                          className={cn(
+                            "flex size-full min-w-0 cursor-pointer flex-col items-start justify-between rounded-xl p-2.5 text-left",
+                            FOCUS,
+                          )}
+                        >
+                          <KindGlyph
+                            file={file}
+                            glyphSize={18}
+                            showExtension={false}
+                            className="size-9 shrink-0 rounded-lg"
+                          />
+                          <span className="w-full min-w-0">
+                            <span className="line-clamp-2 text-xs leading-4 font-medium [overflow-wrap:anywhere]">
+                              {file.name}
+                            </span>
+                            {file.hoursLeft !== null ? (
+                              <span className="block text-xs leading-4 text-[color-mix(in_oklab,var(--warning)_50%,var(--foreground))]">
+                                Deletes in {file.hoursLeft}h
+                              </span>
+                            ) : (
+                              <span className="block truncate text-xs leading-4 text-muted-foreground">
+                                {shortDate(file.createdAt)}
+                                {panel && " · " + formatBytes(file.byteSize)}
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                        <div className="absolute top-1 right-1 grid size-8 place-items-center pointer-coarse:static pointer-coarse:flex pointer-coarse:size-auto pointer-coarse:min-h-11 pointer-coarse:w-full pointer-coarse:justify-center">
+                          {selected.length > 0 ? (
+                            <Checkbox
+                              aria-label={"Select " + file.name}
+                              className="pointer-coarse:size-11 pointer-coarse:justify-center"
+                              checked={selectedSet.has(file.id)}
+                              onCheckedChange={() => toggle(file.id)}
+                            />
+                          ) : (
+                            actions(file)
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <FileCard
                     {...fileDrag(file)}
@@ -1286,21 +1370,23 @@ export function CloudFileManager({
               Move to…
             </button>
           ) : null}
-          <button
-            type="button"
-            onClick={() => onDelete(selected)}
-            className={cn(
-              "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium text-destructive hover:bg-destructive/10",
-              FOCUS,
-            )}
-          >
-            Delete
-          </button>
+          {onDelete ? (
+            <button
+              type="button"
+              onClick={() => onDelete(selected)}
+              className={cn(
+                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium text-destructive hover:bg-destructive/10",
+                FOCUS,
+              )}
+            >
+              Delete
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => onSelectedChange([])}
             className={cn(
-              "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] hover:bg-accent",
+              "cursor-pointer rounded-md px-2.5 py-1 text-[0.78125rem] hover:bg-accent pointer-coarse:min-h-11",
               FOCUS,
             )}
           >

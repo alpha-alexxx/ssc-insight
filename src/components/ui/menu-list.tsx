@@ -33,6 +33,8 @@ export type MenuEntry =
         tone?: "primary" | "warning";
       };
       /** Overrides the generated name when the row contains richer text. */
+      /** Additional target/layout styles without creating another menu renderer. */
+      className?: string;
       ariaLabel?: string;
       destructive?: boolean;
       disabled?: boolean;
@@ -223,6 +225,7 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
             className={cn(
               "relative flex w-full select-none items-center gap-related rounded-[10px] px-related text-[13px] outline-none",
               rich ? "min-h-12 py-related" : "h-8",
+              "className" in row && row.className,
               row.disabled ? "cursor-default opacity-40" : "cursor-pointer",
               destructive
                 ? "text-destructive"

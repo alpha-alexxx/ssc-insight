@@ -4,13 +4,12 @@ import * as React from "react";
 import { CommandIcon, Maximize2Icon, SendHorizontalIcon } from "@animateicons/react/lucide";
 import { Icon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
-import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { Dropzone, type DropzoneHandle } from "@/components/ui/dropzone";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MentionMenu } from "@/components/ui/mention-menu";
-import { Badge } from "@/components/ui/badge";
 import { BorderBeam } from "border-beam";
 import { useThemePrefs } from "@/components/ui/theme-style-provider";
+import type { CloudFileView } from "@/features/storage/file-view";
 
 /* ─────────────────────────────────────────────────────────
  * PROMPT COMPOSER: where the conversation starts
@@ -34,9 +33,8 @@ import { useThemePrefs } from "@/components/ui/theme-style-provider";
  * Cloud Storage is disabled with a reason when the deployment has no bucket
  * configured rather than hidden, so commands stay predictable.
  *
- * One field serves every mode. The active tool chip follows the tools button
- * in the bottom row; attachment chips stay in the top-left row while Expand
- * stays at the top-right and Send at the bottom-right. A tool with a scope
+ * One field serves every mode. The active tool sits in the top-right corner,
+ * separate from the persistent Tools and attachment controls. A tool with a scope
  * supplies `rightAction`, which joins Send in one compact capsule without
  * changing the Send handler. A mode's output never renders in here: it
  * belongs in the transcript the composer sits under.
@@ -58,6 +56,10 @@ export interface PromptComposerContextChip {
   id: string;
   label: string;
   onRemove: () => void;
+  /** A real scope control; omit it to reopen this composer's tool palette. */
+  onOpen?: () => void;
+  /** The real dialog's current visibility when the tool has a scope. */
+  expanded?: boolean;
 }
 
 export interface PromptComposerProps extends Omit<
@@ -93,8 +95,12 @@ export interface PromptComposerProps extends Omit<
   rightAction?: React.ReactNode;
   /** Tools offered by typing `/` in the prompt. */
   commands?: readonly PromptComposerCommand[];
-  /** The active command, shown as a removable chip after the tools button. */
+  /** The active non-Chat tool, rendered at the composer's top-right. */
   contextChip?: PromptComposerContextChip;
+  /** The route-owned corner control; no feature-to-app dependency is introduced. */
+  renderToolCorner?: (tool: PromptComposerContextChip & { expanded?: boolean }) => React.ReactNode;
+  /** The route-owned attachment tray, mounted by this paperclip's disclosure. */
+  attachmentTray?: React.ReactElement<{ onAdd: (files: CloudFileView[]) => void | Promise<void> }>;
   maxLength?: number;
   /** Allow sending with no text, e.g. when files are attached. */
   allowEmpty?: boolean;
@@ -118,8 +124,6 @@ const COMPOSER_ICON_BUTTON = `${COMPOSER_BUTTON} size-7 before:absolute before:i
 // The visual surface stays 28px; only coarse pointers get a 44px hit area.
 const COMPOSER_TOUCH_TARGET =
   "after:absolute after:inset-0 after:content-[''] pointer-coarse:after:-inset-2";
-// 16px surface radius − 8px inset = 8px inner radius, not two equal radii.
-const COMPOSER_INNER_RADIUS = "rounded-[calc(var(--radius-2xl)-var(--space-related))]";
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (onChange: () => void) => {
@@ -213,6 +217,8 @@ export function PromptComposer({
   rightAction,
   commands = [],
   contextChip,
+  renderToolCorner,
+  attachmentTray,
   maxLength,
   allowEmpty = false,
   autoFocus,
@@ -230,6 +236,11 @@ export function PromptComposer({
   const [caret, setCaret] = React.useState(defaultValue.length);
   const [commandIndex, setCommandIndex] = React.useState(0);
   const [commandsDismissed, setCommandsDismissed] = React.useState(false);
+  const [trayOpen, setTrayOpen] = React.useState(false);
+  const [toolsOpen, setToolsOpen] = React.useState(false);
+  const [toolsQuery, setToolsQuery] = React.useState("");
+  const trayId = React.useId();
+  const trayRef = React.useRef<HTMLElement>(null);
   const text = value ?? own;
   const wordCount = countDraftWords(text);
   const expandVisible = expandable && wordCount > 20;
@@ -239,6 +250,10 @@ export function PromptComposer({
   const textareaId = React.useId();
   const commandMenuId = React.useId();
   const commandMenuRef = React.useRef<HTMLDivElement>(null);
+  const rawSlashPrompt = React.useRef<{ prompt: string; end: number } | null>(null);
+  const commandSearchRef = React.useRef<HTMLInputElement>(null);
+  const toolsButtonRef = React.useRef<HTMLButtonElement>(null);
+  const contextCornerRef = React.useRef<HTMLDivElement>(null);
   const fileRef = React.useRef<DropzoneHandle>(null);
   const thumb = React.useRef<HTMLSpanElement>(null);
   const fadeTimer = React.useRef(0);
@@ -251,24 +266,27 @@ export function PromptComposer({
     (allowEmpty || text.trim().length > 0) &&
     (maxLength === undefined || text.length <= maxLength);
   const commandMatch = commandMatchAt(text, caret);
+  const slashMatch = !toolsOpen && commandMatch?.trigger === "/" ? commandMatch : null;
+  const toolsQueryValue = toolsOpen ? toolsQuery : (slashMatch?.query ?? "");
+  const filteredTools = commands.filter(
+    (command) =>
+      !command.disabled &&
+      [command.label, command.description, ...(command.keywords ?? [])]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(toolsQueryValue.toLowerCase()),
+  );
   const commandOptions =
-    commandMatch?.trigger === "/"
-      ? commands
-          .filter((command) => {
-            const haystack = [command.label, command.description, ...(command.keywords ?? [])]
-              .filter(Boolean)
-              .join(" ")
-              .toLowerCase();
-            return !commandMatch.query || haystack.includes(commandMatch.query);
-          })
-          .map((command) => ({
-            id: command.id,
-            label: command.label,
-            description: command.description,
-            icon: command.icon,
-            disabled: Boolean(command.disabled),
-            run: command.onSelect,
-          }))
+    toolsOpen || slashMatch
+      ? filteredTools.map((command) => ({
+          id: command.id,
+          label: command.label,
+          description: command.description,
+          icon: command.icon,
+          disabled: Boolean(command.disabled),
+          run: command.onSelect,
+        }))
       : commandMatch?.trigger === "@"
         ? [
             {
@@ -283,13 +301,71 @@ export function PromptComposer({
             },
           ]
         : [];
+  const toolPaletteOpen = toolsOpen || Boolean(slashMatch);
   const commandMenuOpen =
-    Boolean(commandMatch) && !disabled && !busy && !commandsDismissed && commandOptions.length > 0;
+    (toolPaletteOpen || commandMatch?.trigger === "@") &&
+    !disabled &&
+    !busy &&
+    (toolsOpen || !commandsDismissed);
   const activeCommandIndex = Math.min(commandIndex, Math.max(0, commandOptions.length - 1));
   const canSubmit = canSend && !commandMenuOpen;
+  const setText = React.useCallback(
+    (next: string) => {
+      if (countDraftWords(next) <= 20) setExpanded(false);
+      if (value === undefined) setOwn(next);
+      onValueChange?.(next);
+    },
+    [onValueChange, value],
+  );
+  const focusPrompt = React.useCallback((position?: number) => {
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      if (position !== undefined) el.setSelectionRange(position, position);
+    });
+  }, []);
+  const dismissTools = React.useCallback(
+    (reason: "escape" | "outside" | "blur" = "escape") => {
+      if (toolsOpen) {
+        setToolsOpen(false);
+        const origin =
+          contextChip?.label === "Add Mock"
+            ? contextCornerRef.current?.querySelector<HTMLButtonElement>("button")
+            : toolsButtonRef.current;
+        if (reason !== "blur") origin?.focus({ preventScroll: true });
+      } else {
+        // Outside dismissal closes without cancelling the user's current text;
+        // Escape explicitly restores the complete prompt from before filtering.
+        const raw = reason === "escape" ? rawSlashPrompt.current : null;
+        rawSlashPrompt.current = null;
+        if (raw) {
+          setText(raw.prompt);
+          setCaret(raw.end);
+        }
+        setCommandsDismissed(true);
+        if (reason !== "blur") focusPrompt(raw?.end ?? caret);
+      }
+    },
+    [caret, contextChip?.label, focusPrompt, setText, toolsOpen],
+  );
 
   React.useEffect(() => {
-    if (!commandMenuOpen) return;
+    // A cancelled command still has a syntactic slash in the restored prompt.
+    // Only an actually open tools palette may establish the pre-filter snapshot.
+    if (!toolPaletteOpen || !commandMenuOpen) {
+      rawSlashPrompt.current = null;
+      return;
+    }
+    if (!rawSlashPrompt.current) {
+      rawSlashPrompt.current = { prompt: text, end: slashMatch?.end ?? caret };
+    }
+  }, [commandMenuOpen, toolPaletteOpen, slashMatch, text, caret]);
+
+  // File mentions keep their prompt-owned outside dismissal; the shared tools
+  // palette owns its input, Escape and outside handling while it is searchable.
+  React.useEffect(() => {
+    if (!commandMenuOpen || toolPaletteOpen) return;
     const dismissOutside = (event: PointerEvent) => {
       const target = event.target as Node;
       if (commandMenuRef.current?.contains(target) || textareaRef.current?.contains(target)) {
@@ -299,27 +375,67 @@ export function PromptComposer({
     };
     document.addEventListener("pointerdown", dismissOutside, true);
     return () => document.removeEventListener("pointerdown", dismissOutside, true);
-  }, [commandMenuOpen]);
+  }, [commandMenuOpen, toolPaletteOpen]);
 
-  const setText = (next: string) => {
-    if (countDraftWords(next) <= 20) setExpanded(false);
-    if (value === undefined) setOwn(next);
-    onValueChange?.(next);
-  };
+  React.useEffect(() => {
+    if (!trayOpen) return;
+    const frame = requestAnimationFrame(() => {
+      trayRef.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+    });
+    const dismiss = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!trayRef.current?.contains(target) && !formRef.current?.contains(target)) {
+        const menu =
+          target instanceof Element
+            ? target.closest('[role="menu"]')?.parentElement?.id
+            : undefined;
+        const ownedFloatingMenu = menu
+          ? Array.from(trayRef.current?.querySelectorAll("[aria-controls]") ?? []).some(
+              (trigger) => trigger.getAttribute("aria-controls") === menu,
+            )
+          : false;
+        // A nested file menu is portalled, but its owning row's aria-controls
+        // identifies the same disclosure. Unrelated outside menus still dismiss.
+        if (!ownedFloatingMenu) setTrayOpen(false);
+      }
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setTrayOpen(false);
+      document.getElementById("ask-add-attachments")?.focus({ preventScroll: true });
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [trayOpen]);
 
   const selectCommand = (option: (typeof commandOptions)[number]) => {
-    if (!commandMatch || option.disabled) return;
-    const next = text.slice(0, commandMatch.start) + text.slice(commandMatch.end);
-    setText(next);
-    setCaret(commandMatch.start);
+    if (option.disabled) return;
+    if (toolPaletteOpen && slashMatch) {
+      rawSlashPrompt.current = null;
+      setText(text.slice(0, slashMatch.start) + text.slice(slashMatch.end));
+      setCaret(slashMatch.start);
+    }
+    setToolsOpen(false);
     setCommandsDismissed(true);
     option.run();
-    requestAnimationFrame(() => {
-      const el = textareaRef.current;
-      if (!el) return;
-      el.focus({ preventScroll: true });
-      el.setSelectionRange(commandMatch.start, commandMatch.start);
-    });
+    focusPrompt(slashMatch?.start);
+  };
+
+  const updateToolsQuery = (query: string) => {
+    setCommandIndex(0);
+    if (toolsOpen) {
+      setToolsQuery(query);
+      return;
+    }
+    if (!slashMatch) return;
+    rawSlashPrompt.current ??= { prompt: text, end: slashMatch.end };
+    setText(`${text.slice(0, slashMatch.start + 1)}${query}${text.slice(slashMatch.end)}`);
+    setCaret(slashMatch.start + 1 + query.length);
   };
 
   // Edge fades and custom scroll thumb, painted straight to the elements.
@@ -420,6 +536,7 @@ export function PromptComposer({
     disabledReason,
     placement,
     paint,
+    trayOpen,
   ]);
 
   const toggleExpanded = () => {
@@ -453,27 +570,31 @@ export function PromptComposer({
     }
   };
 
-  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (commandMenuOpen) {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        moveCommand(e.key === "ArrowDown" ? 1 : -1);
-        return;
-      }
-      if (e.key === "Enter" || e.key === "Tab") {
-        const option = commandOptions[activeCommandIndex];
-        if (option && !option.disabled) {
-          e.preventDefault();
-          selectCommand(option);
-          return;
-        }
-      }
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setCommandsDismissed(true);
-        return;
-      }
+  const handleCommandKeyDown = (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    if (!commandMenuOpen || e.nativeEvent.isComposing) return false;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      moveCommand(e.key === "ArrowDown" ? 1 : -1);
+      return true;
     }
+    if (e.key === "Enter" || (e.key === "Tab" && e.currentTarget === textareaRef.current)) {
+      const option = commandOptions[activeCommandIndex];
+      // An empty filtered palette has no implicit submit or unknown command.
+      e.preventDefault();
+      if (option && !option.disabled) selectCommand(option);
+      return true;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (toolPaletteOpen) dismissTools();
+      else setCommandsDismissed(true);
+      return true;
+    }
+    return false;
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (handleCommandKeyDown(e)) return;
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       submit();
@@ -546,9 +667,39 @@ export function PromptComposer({
           : placement === "center"
             ? "border-foreground/15"
             : "border-border"
-      } ${className}`}
+      } ${contextChip ? "pt-4" : ""} ${className}`}
       {...props}
     >
+      {contextChip ? (
+        <div
+          ref={contextCornerRef}
+          className="absolute -top-3 right-attached z-10 max-w-[calc(100%-var(--space-12))]"
+        >
+          {renderToolCorner?.({
+            ...contextChip,
+            onOpen:
+              contextChip.label === "Add Mock"
+                ? () => {
+                    setCommandIndex(0);
+                    setToolsQuery("");
+                    setCommandsDismissed(false);
+                    setToolsOpen(true);
+                  }
+                : (contextChip.onOpen ??
+                  (() => {
+                    setToolsQuery("");
+                    setToolsOpen(true);
+                  })),
+            expanded:
+              contextChip.label === "Add Mock"
+                ? toolsOpen
+                : contextChip.onOpen
+                  ? contextChip.expanded
+                  : toolsOpen,
+          })}
+        </div>
+      ) : null}
+
       {commandMenuOpen && commandMatch ? (
         <MentionMenu
           id={commandMenuId}
@@ -557,8 +708,23 @@ export function PromptComposer({
           query={commandMatch.query}
           options={commandOptions}
           activeIndex={activeCommandIndex}
+          inputRef={commandSearchRef}
           menuRef={commandMenuRef}
           onActiveIndexChange={setCommandIndex}
+          search={
+            toolPaletteOpen
+              ? {
+                  label: "Search tools",
+                  value: toolsQueryValue,
+                  emptyText: "No matching commands.",
+                  onValueChange: updateToolsQuery,
+                  onKeyDown: (event) => handleCommandKeyDown(event),
+                  anchorRef: formRef,
+                }
+              : undefined
+          }
+          insideRefs={[toolsButtonRef, textareaRef, contextCornerRef]}
+          onDismiss={dismissTools}
           onSelect={(option) => {
             const selected = commandOptions.find((candidate) => candidate.id === option.id);
             if (selected) selectCommand(selected);
@@ -596,16 +762,37 @@ export function PromptComposer({
               disabled={disabled}
               placeholder={placeholder}
               aria-label={ariaLabel ?? placeholder}
-              aria-haspopup={commandMenuOpen ? "listbox" : undefined}
-              aria-controls={commandMenuOpen ? commandMenuId : undefined}
+              aria-haspopup={commandMenuOpen ? (toolPaletteOpen ? "dialog" : "listbox") : undefined}
+              aria-controls={
+                commandMenuOpen
+                  ? toolPaletteOpen
+                    ? `${commandMenuId}-options`
+                    : commandMenuId
+                  : undefined
+              }
               aria-activedescendant={
-                commandMenuOpen && commandOptions[activeCommandIndex]
+                !toolPaletteOpen && commandMenuOpen && commandOptions[activeCommandIndex]
                   ? `${commandMenuId}-${commandOptions[activeCommandIndex].id}`
                   : undefined
               }
               onChange={(e) => {
-                setText(e.target.value);
-                setCaret(e.target.selectionStart ?? e.target.value.length);
+                const next = e.target.value;
+                const nextCaret = e.target.selectionStart ?? next.length;
+                // Capture the user's literal input before search autofocus and
+                // controlled query filtering can make a partial token the
+                // cancellation baseline. The effect below remains the fallback
+                // for existing imperative integrations.
+                if (
+                  !toolPaletteOpen &&
+                  rawSlashPrompt.current === null &&
+                  commandMatchAt(next, nextCaret)?.trigger === "/"
+                ) {
+                  rawSlashPrompt.current = { prompt: next, end: nextCaret };
+                }
+                setToolsOpen(false);
+                setToolsQuery("");
+                setText(next);
+                setCaret(nextCaret);
                 setCommandIndex(0);
                 setCommandsDismissed(false);
               }}
@@ -618,7 +805,7 @@ export function PromptComposer({
                 if (!e.clipboardData.getData("text")) e.preventDefault();
               }}
               onScroll={() => paint(true)}
-              className={`block min-h-12 w-full resize-none overflow-y-hidden bg-transparent px-0 py-related text-[1rem] leading-6 text-foreground outline-none placeholder:text-xs placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-10 sm:text-[0.875rem] ${
+              className={`block min-h-12 w-full resize-none overflow-y-hidden bg-transparent px-0 py-related text-[1rem] leading-6 text-foreground outline-none placeholder:text-xs placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-h-10 sm:text-[0.875rem] pointer-coarse:min-h-11 ${
                 overflows ? "pr-4" : ""
               }`}
             />
@@ -681,46 +868,18 @@ export function PromptComposer({
                 </Tooltip>
               ) : onFilesSelected ? (
                 <>
-                  <DropdownMenu
-                    label="Add files"
-                    side="top"
-                    align="start"
-                    minWidth={208}
-                    trigger={
-                      <button
-                        type="button"
-                        aria-label="Add files"
-                        disabled={disabled || busy}
-                        className={`${COMPOSER_ICON_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
-                      >
-                        <Icon name="paperclip" size={14} className="size-3.5" />
-                      </button>
-                    }
-                    items={[
-                      {
-                        id: "local",
-                        label: "Local Files",
-                        icon: <Icon name="upload" size={14} />,
-                        disabled: disabled || busy,
-                        onSelect: () => fileRef.current?.browse(),
-                      },
-                      {
-                        id: "cloud",
-                        label: "Cloud Storage",
-                        icon: <Icon name="cloud" size={14} />,
-                        disabled: disabled || busy || !onOpenCloud,
-                        onSelect: onOpenCloud,
-                      },
-                      ...(cloudDisabledReason
-                        ? [
-                            {
-                              type: "label" as const,
-                              label: cloudDisabledReason,
-                            },
-                          ]
-                        : []),
-                    ]}
-                  />
+                  <button
+                    type="button"
+                    id="ask-add-attachments"
+                    aria-label="Add attachments"
+                    aria-expanded={trayOpen}
+                    aria-controls={trayOpen ? trayId : undefined}
+                    onClick={() => setTrayOpen((open) => !open)}
+                    disabled={disabled || busy}
+                    className={`${COMPOSER_ICON_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
+                  >
+                    <Icon name="paperclip" size={14} className="size-3.5" />
+                  </button>
                   <Dropzone
                     ref={fileRef}
                     pickerOnly
@@ -735,57 +894,56 @@ export function PromptComposer({
               ) : null)}
 
             {commands.length > 0 ? (
-              <DropdownMenu
-                label="Composer tools"
-                side="top"
-                align="start"
-                minWidth={232}
-                trigger={
-                  <button
-                    type="button"
-                    aria-label="Open tools"
-                    disabled={disabled || busy}
-                    className={`${COMPOSER_ICON_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
-                  >
-                    <CommandIcon size={14} aria-hidden="true" className="size-3.5" />
-                  </button>
-                }
-                items={commands.map((command) => ({
-                  id: command.id,
-                  label: command.label,
-                  description: command.description,
-                  icon: command.icon,
-                  disabled: Boolean(command.disabled) || disabled || busy,
-                  onSelect: () => {
-                    command.onSelect();
-                    requestAnimationFrame(() =>
-                      textareaRef.current?.focus({ preventScroll: true }),
-                    );
-                  },
-                }))}
-              />
-            ) : null}
-
-            {contextChip ? (
-              <Badge
-                data-composer-command-chip={contextChip.id}
-                tone="primary"
-                size="sm"
-                icon={<CommandIcon size={10} aria-hidden="true" />}
-                trailing={
-                  <button
-                    type="button"
-                    aria-label={`Remove ${contextChip.label}`}
-                    onClick={contextChip.onRemove}
-                    className={`-mr-attached grid size-5 place-items-center ${COMPOSER_INNER_RADIUS} text-primary/70 transition-colors hover:bg-primary/10 hover:text-primary ${FOCUS}`}
-                  >
-                    <Icon name="close" size={10} tone="current" />
-                  </button>
-                }
-                className={`h-auto min-h-5 gap-attached ${COMPOSER_INNER_RADIUS} px-attached py-0 text-[0.5rem] leading-3 font-semibold [&>svg]:size-2.5`}
-              >
-                {contextChip.label}
-              </Badge>
+              <>
+                <button
+                  ref={toolsButtonRef}
+                  type="button"
+                  aria-label="Open tools"
+                  aria-haspopup="dialog"
+                  aria-expanded={toolsOpen}
+                  aria-controls={toolsOpen ? commandMenuId : undefined}
+                  onClick={() => {
+                    if (!toolsOpen) {
+                      setToolsQuery("");
+                      setCommandIndex(0);
+                    }
+                    setToolsOpen((open) => !open);
+                  }}
+                  disabled={disabled || busy}
+                  className={`${COMPOSER_ICON_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
+                >
+                  <CommandIcon size={14} aria-hidden="true" className="size-3.5" />
+                </button>
+                {toolsOpen && !commandMatch ? (
+                  <MentionMenu
+                    id={commandMenuId}
+                    label="Composer tools"
+                    trigger="/"
+                    query={toolsQuery}
+                    options={commandOptions}
+                    activeIndex={activeCommandIndex}
+                    inputRef={commandSearchRef}
+                    menuRef={commandMenuRef}
+                    onActiveIndexChange={setCommandIndex}
+                    search={{
+                      label: "Search tools",
+                      value: toolsQuery,
+                      emptyText: "No matching commands.",
+                      onValueChange: updateToolsQuery,
+                      onKeyDown: (event) => handleCommandKeyDown(event),
+                      anchorRef: formRef,
+                    }}
+                    insideRefs={[toolsButtonRef, textareaRef, contextCornerRef]}
+                    onDismiss={dismissTools}
+                    onSelect={(option) => {
+                      const selected = commandOptions.find(
+                        (candidate) => candidate.id === option.id,
+                      );
+                      if (selected) selectCommand(selected);
+                    }}
+                  />
+                ) : null}
+              </>
             ) : null}
           </div>
         </div>
@@ -856,6 +1014,29 @@ export function PromptComposer({
     </form>
   );
 
+  const attachmentsPanel = trayOpen ? (
+    <section
+      ref={trayRef}
+      id={trayId}
+      role="dialog"
+      aria-label="Attachment sources"
+      aria-modal="false"
+      tabIndex={-1}
+      className="mt-related rounded-[var(--radius-2xl)] border border-border bg-card px-related pb-related text-ask outline-none"
+    >
+      {attachmentTray ? (
+        React.cloneElement(attachmentTray, {
+          onAdd: async (files: CloudFileView[]) => {
+            setTrayOpen(false);
+            await attachmentTray.props.onAdd(files);
+          },
+        })
+      ) : (
+        <>{attachmentTray}</>
+      )}
+    </section>
+  ) : null;
+
   return (
     <div className="relative w-full">
       <BorderBeam
@@ -870,6 +1051,7 @@ export function PromptComposer({
         className="w-full rounded-[1rem]"
       >
         {composer}
+        {attachmentsPanel}
       </BorderBeam>
       {borderBeam && reduced ? (
         <span

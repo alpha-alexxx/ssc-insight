@@ -21,9 +21,12 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Icon } from "@/components/ui/icon";
+import { CloudPickerSheet } from "@/features/storage/client/cloud-picker-sheet";
 import { Popover } from "@/components/ui/popover";
 import { Sheet } from "@/components/ui/sheet";
 import { TodoSchedulePicker } from "./todo-schedule-picker";
+import { AttachmentTray } from "./attachment-tray";
+import { ToolCornerTab } from "./tool-corner-tab";
 import { useExamScope } from "@/features/exams/client/use-exam-scope";
 import {
   defaultMockReviewSetup,
@@ -43,13 +46,14 @@ import {
 } from "@/features/ai/attachments";
 import {
   CHAT_ATTACHMENT_ACCEPT,
+  CHAT_DOCUMENT_ACCEPT,
   MAX_CHAT_DOCUMENT_BYTES,
   MAX_CHAT_IMAGE_BYTES,
   MAX_CHAT_IMAGE_TOTAL_BYTES,
   isReadableChatDocument,
   uploadMimeType,
 } from "@/features/storage/chat-attachment-policy";
-import { CloudPickerSheet } from "@/features/storage/client/cloud-picker-sheet";
+import type { CloudFileView } from "@/features/storage/file-view";
 const CANONICAL_CLOUD_IMAGE_MIME_TYPES = ["image/png", "image/jpeg", "image/webp"];
 import { useCloudUploads, useUploadSurface } from "@/features/storage/client/cloud-upload-provider";
 import { MAX_TODO_PROMPT_CHARS } from "@/features/ai/client-types";
@@ -152,6 +156,8 @@ type ChatAttachment = {
    * only a storage-less deployment still sends inline data URLs.
    */
   cloudId?: string;
+  /** The originating recent-file id; this is local UI state, never a server payload field. */
+  sourceCloudId?: string;
   status?: "uploading" | "processing" | "ready" | "error";
   error?: string;
 };
@@ -254,6 +260,10 @@ export function AskView({
   }
   /** The composer's Cloud Storage picker. */
   const [cloudPickerOpen, setCloudPickerOpen] = React.useState(false);
+  const [todoScopeOpen, setTodoScopeOpen] = React.useState(false);
+  React.useEffect(() => {
+    if (mode !== "todos") setTodoScopeOpen(false);
+  }, [mode]);
   React.useEffect(() => {
     if (mode !== "todos") return;
     attachmentGeneration.current += 1;
@@ -953,6 +963,8 @@ export function AskView({
           id: "plan-todo",
           label: "Plan Todo",
           onRemove: () => requestModeChange("chat"),
+          onOpen: () => setTodoScopeOpen(true),
+          expanded: todoScopeOpen,
         }
       : mode === "mock"
         ? {
@@ -969,7 +981,13 @@ export function AskView({
    */
   const composerRightAction =
     mode === "todos" ? (
-      <TodoSchedulePicker value={todoWindow} onValueChange={setTodoWindow} disabled={toolBusy} />
+      <TodoSchedulePicker
+        value={todoWindow}
+        onValueChange={setTodoWindow}
+        disabled={toolBusy}
+        open={todoScopeOpen}
+        onOpenChange={setTodoScopeOpen}
+      />
     ) : undefined;
 
   /** The tool run's output: progress, the review ledger, the roster. */
@@ -1051,6 +1069,138 @@ export function AskView({
     setAppliedPlan(null);
     ai.chat.history.newChat();
   };
+
+  const preparedCloudIds = React.useMemo(
+    () =>
+      new Set(
+        attachments
+          .flatMap((item) => (item.status === "ready" ? [item.sourceCloudId ?? item.cloudId] : []))
+          .filter((id): id is string => Boolean(id)),
+      ),
+    [attachments],
+  );
+
+  /** Both cloud choosers share these exact seats, storage, preparation and dedupe semantics. */
+  const addCloudFiles = React.useCallback(
+    async (picked: CloudFileView[]) => {
+      const started = attachmentGeneration.current;
+      // Show the real preparation immediately; failure and completion replace
+      // these chips through the same snapshot path. Selection alone adds nothing.
+      setAttachments((current) => [
+        ...current.filter((existing) => !picked.some((file) => file.id === existing.id)),
+        ...picked.map((file) => ({
+          id: file.id,
+          name: file.name,
+          type: file.contentType,
+          size: file.byteSize,
+          sourceCloudId: file.id,
+          status: "processing" as const,
+        })),
+      ]);
+      const results = new Map<
+        string,
+        { cloudId: string; size: number; previewUrl?: string; image: boolean; error?: string }
+      >();
+      let documentSeats = Math.max(
+        0,
+        2 - attachments.filter((item) => isReadableChatDocument(item.name)).length,
+      );
+      let imageSeats = Math.max(0, seatCap - readyImages.length - readyImageIds.length);
+      let preparedImageBytes = imageBytes;
+      for (const file of picked) {
+        const document = isReadableChatDocument(file.name);
+        try {
+          if (
+            attachments.some(
+              (item) =>
+                item.status !== "error" &&
+                (item.cloudId === file.id || item.sourceCloudId === file.id),
+            )
+          )
+            throw new Error("This file is already attached.");
+          if (document && documentSeats-- <= 0)
+            throw new Error("Attach up to two documents in one message.");
+          if (!document && imageSeats-- <= 0)
+            throw new Error("Attach up to four images in one message.");
+          if (
+            !document &&
+            attachmentKind({ name: file.name, type: file.contentType }) !== "image"
+          ) {
+            throw new Error(
+              "This file type is not supported in Ask. ZIP, audio and video files are excluded.",
+            );
+          }
+          if (file.byteSize > MAX_CHAT_DOCUMENT_BYTES)
+            throw new Error("Attachments must be 50 MB or smaller.");
+          if (
+            !document &&
+            (!CANONICAL_CLOUD_IMAGE_MIME_TYPES.includes(file.contentType) ||
+              file.byteSize > MAX_CHAT_IMAGE_BYTES)
+          ) {
+            if (!file.url)
+              throw new Error(
+                "This image is unavailable. Download it and attach it from your device.",
+              );
+            const response = await fetch(file.url);
+            if (!response.ok) throw new Error("Cloud image unavailable");
+            const prepared = await prepareAttachment(
+              new File([await response.blob()], file.name, { type: file.contentType }),
+            );
+            const [uploaded] = await runUpload([prepared.file], "chat", {
+              signal: attachmentAbort.current.signal,
+            });
+            if (started !== attachmentGeneration.current) return;
+            results.set(file.id, {
+              cloudId: uploaded.id,
+              size: prepared.size,
+              previewUrl: prepared.previewUrl,
+              image: true,
+            });
+            preparedImageBytes += prepared.size;
+          } else {
+            results.set(file.id, {
+              cloudId: file.id,
+              size: file.byteSize,
+              image: !document,
+              ...(CANONICAL_CLOUD_IMAGE_MIME_TYPES.includes(file.contentType) && file.url
+                ? { previewUrl: file.url }
+                : {}),
+            });
+            if (!document) preparedImageBytes += file.byteSize;
+          }
+          if (!document && preparedImageBytes > MAX_CHAT_IMAGE_TOTAL_BYTES)
+            throw new Error("Images must total 6 MB or less after preparation.");
+        } catch (error) {
+          results.set(file.id, {
+            cloudId: "",
+            size: file.byteSize,
+            image: !document,
+            error: error instanceof Error ? error.message : "This file could not be prepared.",
+          });
+        }
+      }
+      if (started !== attachmentGeneration.current) return;
+      setAttachments((current) => [
+        ...current.filter((existing) => !picked.some((file) => file.id === existing.id)),
+        ...picked.map((file) => {
+          const result = results.get(file.id)!;
+          const failure = (result as typeof result & { error?: string }).error;
+          return {
+            id: file.id,
+            name: file.name,
+            type: file.contentType,
+            size: result.size,
+            previewUrl: result.previewUrl,
+            cloudId: failure ? undefined : result.cloudId,
+            sourceCloudId: file.id,
+            status: failure ? ("error" as const) : ("ready" as const),
+            error: failure,
+          };
+        }),
+      ]);
+    },
+    [attachments, imageBytes, readyImageIds.length, readyImages.length, runUpload, seatCap],
+  );
 
   return (
     // Fill the frame the shell gives Ask. The app header sits outside it, and
@@ -1336,6 +1486,34 @@ export function AskView({
               }
               rightAction={composerRightAction}
               commands={composerCommands}
+              renderToolCorner={(tool) => (
+                <ToolCornerTab
+                  {...tool}
+                  onOpen={tool.onOpen ?? (() => {})}
+                  popup={tool.id === "plan-todo" ? "dialog" : "menu"}
+                  disabled={toolBusy}
+                />
+              )}
+              attachmentTray={
+                mode === "todos" ? undefined : (
+                  <AttachmentTray
+                    onAdd={addCloudFiles}
+                    preparedCloudIds={preparedCloudIds}
+                    onOpenCloud={storageEnabled ? () => setCloudPickerOpen(true) : undefined}
+                    onFilesSelected={(files) => void acceptFiles(files)}
+                    accept={!visionEnabled ? CHAT_DOCUMENT_ACCEPT : CHAT_ATTACHMENT_ACCEPT}
+                    imageInputDisabledReason={
+                      !visionEnabled
+                        ? "Image input is off. Turn it on in Settings → AI provider. Documents can still be attached."
+                        : undefined
+                    }
+                    disabled={toolBusy || streaming}
+                    disabledReason="Tool generation is in progress. You can attach a file after it stops."
+                    cloudAvailable={cloudAvailable}
+                    cloudReason="Cloud Storage is not set up on this deployment. Attachments from this device are still available."
+                  />
+                )
+              }
               contextChip={contextChip}
               onFilesSelected={mode === "todos" ? undefined : (files) => void acceptFiles(files)}
               onOpenCloud={
@@ -1389,102 +1567,7 @@ export function AskView({
         open={cloudPickerOpen}
         onOpenChange={setCloudPickerOpen}
         seats={Math.max(0, seatCap + 2 - attachments.length)}
-        onAdd={async (picked) => {
-          const started = attachmentGeneration.current;
-          const results = new Map<
-            string,
-            { cloudId: string; size: number; previewUrl?: string; image: boolean; error?: string }
-          >();
-          let documentSeats = Math.max(
-            0,
-            2 - attachments.filter((item) => isReadableChatDocument(item.name)).length,
-          );
-          let imageSeats = Math.max(0, seatCap - readyImages.length - readyImageIds.length);
-          let preparedImageBytes = imageBytes;
-          for (const file of picked) {
-            const document = isReadableChatDocument(file.name);
-            try {
-              if (attachments.some((item) => item.cloudId === file.id))
-                throw new Error("This file is already attached.");
-              if (document && documentSeats-- <= 0)
-                throw new Error("Attach up to two documents in one message.");
-              if (!document && imageSeats-- <= 0)
-                throw new Error("Attach up to four images in one message.");
-              if (
-                !document &&
-                attachmentKind({ name: file.name, type: file.contentType }) !== "image"
-              ) {
-                throw new Error(
-                  "This file type is not supported in Ask. ZIP, audio and video files are excluded.",
-                );
-              }
-              if (file.byteSize > MAX_CHAT_DOCUMENT_BYTES)
-                throw new Error("Attachments must be 50 MB or smaller.");
-              if (
-                !document &&
-                (!CANONICAL_CLOUD_IMAGE_MIME_TYPES.includes(file.contentType) ||
-                  file.byteSize > MAX_CHAT_IMAGE_BYTES)
-              ) {
-                if (!file.url)
-                  throw new Error(
-                    "This image is unavailable. Download it and attach it from your device.",
-                  );
-                const prepared = await prepareAttachment(
-                  new File([], file.name, { type: file.contentType }),
-                  file.url,
-                );
-                const [uploaded] = await runUpload([prepared.file], "chat", {
-                  signal: attachmentAbort.current.signal,
-                });
-                if (started !== attachmentGeneration.current) return;
-                results.set(file.id, {
-                  cloudId: uploaded.id,
-                  size: prepared.size,
-                  previewUrl: prepared.previewUrl,
-                  image: true,
-                });
-                preparedImageBytes += prepared.size;
-              } else {
-                results.set(file.id, {
-                  cloudId: file.id,
-                  size: file.byteSize,
-                  image: !document,
-                  ...(CANONICAL_CLOUD_IMAGE_MIME_TYPES.includes(file.contentType) && file.url
-                    ? { previewUrl: file.url }
-                    : {}),
-                });
-                if (!document) preparedImageBytes += file.byteSize;
-              }
-              if (!document && preparedImageBytes > MAX_CHAT_IMAGE_TOTAL_BYTES)
-                throw new Error("Images must total 6 MB or less after preparation.");
-            } catch (error) {
-              results.set(file.id, {
-                cloudId: "",
-                size: file.byteSize,
-                image: !document,
-                error: error instanceof Error ? error.message : "This file could not be prepared.",
-              });
-            }
-          }
-          if (started !== attachmentGeneration.current) return;
-          setAttachments((current) => [
-            ...current.filter((existing) => !picked.some((file) => file.id === existing.id)),
-            ...picked.map((file) => {
-              const result = results.get(file.id)!;
-              const failure = (result as typeof result & { error?: string }).error;
-              return {
-                id: file.id,
-                name: file.name,
-                type: file.contentType,
-                size: result.size,
-                previewUrl: result.previewUrl,
-                cloudId: failure ? undefined : result.cloudId,
-                status: failure ? ("error" as const) : ("ready" as const),
-                error: failure,
-              };
-            }),
-          ]);
-        }}
+        onAdd={addCloudFiles}
       />
     </div>
   );

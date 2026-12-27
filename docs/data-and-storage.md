@@ -181,6 +181,14 @@ keeps the index (folders, names, quota, share tokens). Full story:
   `/api/cron/storage-cleanup` (see below).
 - CORS on the bucket is restricted to the app origin; signed URL lifetime is
   minutes, not hours.
+- The Ask attachment tray uses the existing owner-scoped recent-files query
+  and `CloudFileManager` recent presentation rather than a second permission
+  or storage path. Its quick choices and full-picker choices share AskView's
+  preparation, dedupe and attachment state. A selection is not permitted,
+  uploaded or ready until those existing checks succeed. The compact chooser
+  has no destructive manager callback; `onDelete` is optional and omitting it
+  removes Delete menus, bulk buttons, tooltips and keyboard actions without
+  changing deletion through the existing full picker.
 - Every S3 call retries transient failures (network, 5xx, 429) up to 3
   attempts with 250/500ms backoff; real 4xx answers are never retried.
 

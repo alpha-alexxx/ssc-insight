@@ -22,13 +22,29 @@ Existing `node:test` files remain active. Move one when its production area is
 migrated, rather than translating every test in a separate mechanical change.
 New fast tests use Vitest.
 
-The Ask-specific browser runner uses the real controlled `AskView`, `PromptComposer`
-and `DateRangePicker`, substituting only synthetic provider/tool transport. Its
+The Ask-specific browser runner uses the real controlled `AskView`, `PromptComposer`,
+`CloudFileManager` and `DateRangePicker`, substituting synthetic provider/tool transport,
+recent-file queries/uploads, and the cloud picker's callback boundary. Its
 `output/qa/ask-capsule/browser-report.json` records scenario results, source identity,
 blocked requests and images. It is not evidence for live authenticated accounts, AI
-providers, database/blob storage or physical devices; the full disposable-stack
-`test:browser` check remains separate. A local Chromium executable is required,
-with `CHROMIUM_PATH` available when it is not `/usr/bin/chromium`.
+providers, database/blob storage, the complete cloud-picker/library journey or physical
+devices; the full disposable-stack `test:browser` check remains separate. A local Chromium
+executable is required, with `CHROMIUM_PATH` available when it is not `/usr/bin/chromium`.
+
+The Ask source contracts preserve imperative scheduling, slash-token/guard behavior,
+raw prompts, date payloads and dirty-draft transitions when moving the selected tool
+to its corner tab. Colocated tests render the controlled picker, corner/tray interactions,
+and `CloudFileManager` with omitted and supplied Delete callbacks. The command button,
+`/` and Mock corner must each reach the same filtered palette, including keyboard
+selection and explicit no-results behavior. For both entries, real browser Tab and
+non-pointer focusout verify dismissal, prompt retention and the actual focus
+recipient without prematurely dismissing contained option focus. The browser journey checks storage-unavailable
+and vision-disabled states independently, recent selection and preparation failures,
+the full-picker callback and coarse-pointer layout at 320, 390 and 1280 pixels. Its
+physical geometry observations cover every visible enabled interactive control in the
+open attachment tray, including compact file/selection/bulk actions and actual upload
+or retry actions, rather than a curated subset of dock buttons. Synthetic fixtures are
+never authenticated file content or upload evidence.
 
 ## Choosing a boundary
 
