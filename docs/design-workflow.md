@@ -57,13 +57,12 @@ The user approved the interactive Gravity R2 browser preview for the public home
 
 ## Ask attachment refinements — 25 December 2026
 
-The requested Ask attachment work may use the existing synthetic design preview for browser review; it does not change an unrelated screen's approval. Use populated conversations, readable filenames and document/image chips, and check the horizontal chip row, 44px activation targets, keyboard scrolling and populated Ask-history scrolling at phone and desktop widths. Keep tests synthetic and distinguish a preview run from a production-stack check. `npm run verify:design` retains those row, search, keyboard, wheel and touch checks; its evidence does not approve this screen or prove live storage, provider, or account behavior.
+The requested Ask attachment work may use a synthetic browser review without changing an unrelated screen's approval. Check populated conversations, readable filenames and document/image chips, the horizontal chip row, 44px activation targets, keyboard scrolling and populated Ask-history scrolling at phone and desktop widths. Keep tests synthetic and distinguish a preview run from a production-stack check. Such evidence does not approve the screen or prove live storage, provider, or account behavior.
 
 ## Product-wide UI quality pass — 17 December 2026
 
 The user approved the product-wide UI quality plan and directed direct
-implementation. The synthetic review board (`npm run preview:design`) is the
-comparison surface, and `npm run verify:design` exercises all six palettes in
+implementation. The synthetic review board used for that comparison was retired with the optional design tooling; its evidence is retained for historical context. `npm run verify:design` used to exercise all six palettes in
 both modes, the shared controls, viewer guides, route motion and responsive
 widths. Integrated landing, authentication and metadata checks follow in the
 [coverage record](design/coverage.md#product-wide-ui-quality-pass--17-december-2026).

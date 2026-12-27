@@ -1,8 +1,6 @@
 {
   "framework": ["src/instrumentation.ts", "src/proxy.ts"],
   "review": [
-    "scripts/review/design/preview.tsx",
-    "scripts/review/design/preview.css",
     "scripts/review/journal/preview-entry.tsx",
     "scripts/review/journal/preview-offline.tsx",
     "tools/orbit-auth/build.mjs",
