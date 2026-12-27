@@ -183,8 +183,11 @@ keep ordinary instant navigation. Auth pages retain their existing Orbit
 animation shell.
 
 Cross-route quick-add uses request/consume counters in the UI store, not user text in a query string.
-The reviewed mock handoff uses device storage with a 30-minute TTL; `/add` consumes it after the form merges it.
-Do not put draft content in navigation history or access logs.
+`/ask` routes typed commands, pointer commands and mode clearing through `requestModeChange`. Dirty Todo or Mock work stays in place until the user chooses Discard or Keep editing in `ApprovalCard`; a mode switch never silently applies or discards it. Plan Todo's scheduling Apply retains only a draft date window, and an explicit Send starts the existing mode run. The reviewed mock draft still uses device storage with a 30-minute TTL; `/add` consumes it only after the form merges it.
+
+The shared command/intent surface uses one phone `Sheet` at `(max-width: 639px)`, while coarse-pointer targets use CSS media variants rather than a secondary JavaScript layout. The horizontal evidence group exposes ready, pending and failed states, with Remove and available Retry on a retained local `File` or owned `cloudId`. Pending evidence pauses Send but not editing; failed evidence is visibly excluded from ranking and sending. Valid text or available ready evidence can proceed, but failure-only input cannot. Generation and ID/status checks reject stale asynchronous results, and the shared field preserves over-limit text rather than truncating or navigating it away. No command selection, mode switch, expansion or evidence-readiness transition submits or navigates autonomously.
+
+Do not put draft content in navigation history or access logs. Cloud-file selection and attachment preparation happen before route navigation and do not imply durable local-selection recovery or a cloud library for ordinary inline images. Source inspection does not establish live storage availability, provider behavior, or authentication reliability.
 Date-bearing sidebar links resolve at render time so today's IST date does not freeze at module load.
 
 ## Workspace shell and Settings
