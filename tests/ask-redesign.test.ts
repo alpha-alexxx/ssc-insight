@@ -12,6 +12,7 @@ const action = source("src/app/(workspace)/ask/_ask/ask-action-block.tsx");
 const history = source("src/features/ai/client/chat-history.tsx");
 const markdown = source("src/app/(workspace)/ask/_ask/ask-markdown.tsx");
 const composer = source("src/features/ai/client/prompt-composer.tsx");
+const shell = source("src/components/ui/agent-composer.tsx");
 const messageEdit = source("src/components/ui/message-edit.tsx");
 const beamHook = source("src/features/ai/client/use-composer-beam.ts");
 const schedule = source("src/app/(workspace)/ask/_ask/todo-schedule-picker.tsx");
@@ -104,8 +105,8 @@ test("Ask keeps a 12px readable floor with compact tool chips while phone inputs
   assert.match(composer, /text-\[16px\][\s\S]{0,300}?sm:text-\[14px\]/);
   assert.match(
     composer,
-    /placeholder:text-xs placeholder:text-muted-foreground/,
-    "all composer modes share a 12px placeholder while typed phone input remains zoom-safe",
+    /placeholder:text-sm placeholder:text-muted-foreground[\s\S]{0,160}?sm:placeholder:text-xs/,
+    "all composer modes retain readable placeholder copy while phone input remains zoom-safe",
   );
   assert.match(composer, /placement\?: "embedded" \| "center" \| "docked"/);
   assert.match(view, /const usageTriggerContent[\s\S]{0,350}?variant="ring"/);
@@ -117,57 +118,53 @@ test("Ask keeps a 12px readable floor with compact tool chips while phone inputs
   assert.match(css, /--ask-title-size:\s*var\(--type-lg\)/, "16px titles");
   assert.match(css, /--ask-display-size:\s*1\.25rem/, "20px phone display");
   assert.match(css, /--ask-display-size:\s*1\.5rem/, "24px desktop display");
-  assert.match(
-    composer,
-    /data-composer-command-chip=\{contextChip\.id\}[\s\S]{0,900}?h-auto min-h-5[\s\S]{0,220}?text-\[0\.5rem\] leading-3 font-semibold/,
-    "selected tool chip uses compact 8px copy",
-  );
-  assert.doesNotMatch(
-    composer,
-    /data-composer-command-chip=\{contextChip\.id\}[\s\S]{0,900}?pointer-coarse:min-h-11/,
-    "selected tool chip stays compact on mobile",
+  assert.match(composer, /id=\{textareaId\}/);
+  assert.match(view, /const activeMode = MODES\.find\(\(item\) => item\.id === mode\)/);
+  assert.equal(
+    (view.match(/contextChip=/g) ?? []).length,
+    0,
+    "Ask supplies only the mode picker, not a duplicate tool chip",
   );
   assert.match(messageEdit, /text-ask leading-\[1\.6\]/, "sent user copy matches the answer scale");
   assert.doesNotMatch(messageEdit, /text-\[14px\] leading-\[1\.5\]/, "no larger user bubble copy");
 });
 
-test("composer icons are 28px circles with a separated 44px coarse-pointer hit area", () => {
-  assert.match(composer, /rounded-\[var\(--radius-2xl\)\] border bg-card/);
+test("the composer separates circular actions from its 44px coarse-pointer targets", () => {
   assert.match(
-    composer,
-    /const COMPOSER_BUTTON =\s*\n\s*"relative isolate flex size-7 shrink-0 items-center justify-center rounded-full"/,
-  );
-  assert.match(composer, /before:size-7 before:rounded-full before:bg-secondary/);
-  assert.match(
-    composer,
-    /pointer-coarse:after:-inset-2/,
-    "a 44px touch area does not enlarge the visible circle",
+    shell,
+    /data-agent-composer=""[\s\S]{0,450}?rounded-\[var\(--radius-ask\)\]/,
+    "the one AgentComposer owns the rounded shell",
   );
   assert.match(
-    composer,
-    /className="flex shrink-0 items-center gap-related pointer-coarse:gap-4"/,
-    "adjacent coarse-pointer hit areas do not overlap",
+    shell,
+    /data-agent-composer-capsule=""[\s\S]{0,200}?rounded-full/,
+    "scope and Send share one capsule, not a nested toolbar row",
   );
-  assert.match(composer, /before:bg-primary/, "Send and Stop preserve their primary circle");
-  assert.match(composer, /className="relative px-related pt-attached"/);
+  const send = composer.match(
+    /type=\{action === "send" \? "submit" : "button"\}[\s\S]{0,800}?className="([^"]*)"/,
+  );
+  assert.ok(send, "the send button class is found");
+  assert.match(send[1], /size-10/, "Send and Stop keep a circular action target");
+  assert.match(send[1], /pointer-coarse:size-11/, "coarse pointers retain 44px controls");
+  assert.doesNotMatch(
+    send[1],
+    /before:/,
+    "the integrated action has no overlapping pseudo-element",
+  );
   assert.match(
     composer,
-    /const COMPOSER_INNER_RADIUS = "rounded-\[calc\(var\(--radius-2xl\)-var\(--space-related\)\)\]"/,
+    /aria-label="Open tools"[\s\S]{0,700}?flex size-9[\s\S]{0,200}?rounded-full[\s\S]{0,250}?pointer-coarse:size-11/,
+    "the discovery control stays compact with an accessible phone target",
   );
-  assert.match(composer, /className="relative px-related pt-attached"/);
-  assert.match(
-    composer,
-    /className="flex min-h-12 flex-wrap items-end gap-related px-related pb-related pt-attached sm:min-h-11"/,
-  );
-  assert.match(composer, /min-h-5 gap-attached \$\{COMPOSER_INNER_RADIUS\} px-attached py-0/);
+  assert.match(shell, /data-agent-composer-dock=""[\s\S]{0,200}?pointer-coarse:min-h-14/);
 });
 
 test("attachment chips restore Hairline geometry without shrinking their touch target", () => {
   const chip = source("src/components/ui/attachment-chip.tsx");
-  assert.match(
+  assert.doesNotMatch(
     composer,
-    /const COMPOSER_ICON_BUTTON =[^;\n]*before:size-7 before:rounded-full before:bg-secondary/,
-    "icon surfaces stay circular and secondary rather than enlarging their box",
+    /const COMPOSER_ICON_BUTTON|before:size-7 before:rounded-full before:bg-secondary/,
+    "the old overlapping icon pseudo-elements cannot return with the attached chip",
   );
   assert.match(chip, /h-12 w-auto min-w-0 max-w-full shrink-0 items-center gap-2 overflow-hidden/);
   assert.match(chip, /relative flex size-9 shrink-0 items-center justify-center/);
@@ -197,36 +194,25 @@ test("attachment chips restore Hairline geometry without shrinking their touch t
   );
 });
 
-test("the Ask composer uses the Hairline badge and a monochrome pulse", () => {
-  assert.match(composer, /import \{ Badge \} from "@\/components\/ui\/badge"/);
-  assert.match(composer, /data-composer-command-chip=\{contextChip\.id\}[\s\S]{0,500}?trailing=\{/);
-  assert.ok(
-    composer.indexOf('aria-label="Open tools"') <
-      composer.indexOf("data-composer-command-chip={contextChip.id}"),
-    "the active tool chip follows the command button in the bottom row",
-  );
-  assert.ok(
-    composer.indexOf("id={textareaId}") <
-      composer.indexOf("data-composer-command-chip={contextChip.id}"),
-    "the active tool chip is not placed above the prompt",
-  );
-  assert.match(composer, /tone="primary"[\s\S]{0,160}?size="sm"/);
+test("the integrated composer keeps the approved green prompt beam accessible", () => {
+  const beam = shell.slice(shell.indexOf("export function AgentComposerBeam"));
+  assert.ok(beam, "the shared AgentComposer owns the single prompt ring");
+  assert.match(beam, /colorVariant="mono"/, "the library uses its monochrome configuration");
   assert.match(
-    composer,
-    /data-composer-command-chip=\{contextChip\.id\}[\s\S]{0,900}?text-\[0\.5rem\] leading-3 font-semibold/,
+    beam,
+    /background: conic-gradient\([\s\S]*?var\(--ask-beam\)/,
+    "the library ring keeps the app's approved green token in its actual gradient",
   );
-  assert.match(composer, /import \{ BorderBeam \} from "border-beam"/);
-  assert.match(composer, /data-composer-beam-effect/);
-  assert.match(composer, /active=\{borderBeam && !reduced\}/);
-  assert.match(composer, /strength=\{0\.7\}/);
-  assert.match(composer, /size="pulse-inner"/);
-  assert.match(composer, /colorVariant="mono"/);
-  assert.doesNotMatch(
-    composer,
-    /css=\{`/,
-    "pulse-inner retains the package's monochrome effect instead of a themed conic beam",
+  assert.match(shell, /data-composer-beam-effect=""/);
+  assert.match(shell, /active=\{active && !reduced\}/);
+  assert.match(shell, /data-composer-beam-static=""/);
+  assert.match(composer, /<AgentComposerBeam active=\{borderBeam\}>/);
+  assert.match(view, /borderBeam=\{composerBeam\}/);
+  assert.ok(
+    composer.indexOf('aria-label="Open tools"') > composer.indexOf("id={textareaId}"),
+    "the command button follows the message field in the one dock",
   );
-  assert.match(composer, /data-composer-beam-static/);
+  assert.match(composer, /const chip = modePicker \? null : contextChip/);
   assert.match(beamHook, /COMPOSER_BEAM_IDLE_MS = 20_000/);
   assert.doesNotMatch(
     beamHook,
@@ -234,6 +220,20 @@ test("the Ask composer uses the Hairline badge and a monochrome pulse", () => {
     "capture-phase input must not race the controlled field",
   );
   assert.match(beamHook, /current\.active === active && current\.quietKey === ownedKey/);
+});
+
+test("Ask loads Instrument Sans and exposes its app font through Tailwind", () => {
+  const css = source("src/app/globals.css");
+  assert.match(css, /--ask-beam:\s*oklch\(0\.405 0\.078 165\)/, "the light racing green");
+  assert.match(css, /--ask-beam:\s*oklch\(0\.79 0\.082 163\)/, "the dark racing green");
+  const rootLayout = source("src/app/layout.tsx");
+  assert.ok(
+    rootLayout.includes('import "@fontsource-variable/instrument-sans/index.css";'),
+    "the root layout loads the app face rather than silently falling back to Roboto",
+  );
+  const theme = css.match(/@theme inline\s*\{([\s\S]*?)\n}/);
+  assert.ok(theme, "the Tailwind v4 inline theme is present");
+  assert.match(theme[1], /^\s*--font-ask: var\(--font-ask\);$/m);
 });
 
 test("the Ask header stays fixed and both states scroll without a visible scrollbar", () => {

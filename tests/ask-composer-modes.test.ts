@@ -43,6 +43,7 @@ const view = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
 const schedule = code(source("src/app/(workspace)/ask/_ask/todo-schedule-picker.tsx"));
 const panels = code(source("src/app/(workspace)/ask/_ask/ask-tool-panels.tsx"));
 const composer = code(source("src/features/ai/client/prompt-composer.tsx"));
+const shell = code(source("src/components/ui/agent-composer.tsx"));
 const todos = code(source("src/features/tasks/client/ai-composer.tsx"));
 const mock = code(source("src/features/ai/client/log-mock-flow.tsx"));
 const answer = code(source("src/app/(workspace)/ask/_ask/ask-message.tsx"));
@@ -53,32 +54,31 @@ const floating = code(source("src/components/ui/floating.ts"));
 test("one composer, one field, one Send, for every mode", () => {
   // The field is never swapped for a tool: a command adds a removable chip and
   // reports its run in the transcript.
-  assert.match(composer, /controls\?: React\.ReactNode/, "the composer takes one control slot");
+  assert.match(composer, /scope\?: React\.ReactNode/, "Todo can supply its real date scope");
   assert.doesNotMatch(composer, /\bleading\?:/, "the old leading slot is gone");
   assert.doesNotMatch(composer, /\btoolbar\?:/, "the old responsive toolbar hack is gone");
   assert.match(composer, /commands\?: readonly PromptComposerCommand\[\]/);
-  assert.match(composer, /contextChip\?: PromptComposerContextChip/);
+  assert.match(composer, /modePicker\?: PromptComposerModePicker/);
+  assert.match(composer, /data-ask-control="command"/);
   assert.match(
     composer,
-    /label="Composer tools"/,
-    "the command button opens the shared tools menu",
+    /aria-label="Open tools"/,
+    "the command button opens the shared tools listbox",
   );
-  assert.doesNotMatch(composer, /absolute right-related top-related/, "Expand leaves the field");
-  assert.ok(
-    composer.indexOf("aria-label={expanded ?") < composer.indexOf('aria-label={action === "stop"'),
-    "Expand sits immediately to the left of Send",
-  );
-  assert.doesNotMatch(
-    composer,
-    /pr-11 pointer-coarse:pr-14/,
-    "the textarea reclaims the old top-right control's padding",
-  );
+  assert.match(composer, /MentionMenuList/, "pointer and typed commands share the ranked options");
   assert.match(
     composer,
-    /px-related pb-related pt-attached/,
-    "the bottom row uses compact shared spacing",
+    /className="absolute right-0 top-0/,
+    "Expand remains attached to the one field",
   );
-  assert.match(composer, /@container relative/, "the composer adapts to its own width");
+  assert.match(shell, /data-agent-composer-dock/, "the shared shell owns the bottom dock");
+  assert.match(shell, /data-agent-composer-capsule/, "scope and Send share the right capsule");
+  assert.match(
+    shell,
+    /className="flex max-w-full[\s\S]*?flex-nowrap[\s\S]*?overflow-x-auto overflow-y-hidden/,
+    "the shared attachments group owns the only horizontal evidence scroller",
+  );
+  assert.match(shell, /className="relative w-full"/, "the shared shell spans the Ask column");
   assert.ok(
     !/panel\?: React\.ReactNode/.test(composer),
     "no tool panel slot: it replaced the field",
@@ -86,9 +86,9 @@ test("one composer, one field, one Send, for every mode", () => {
   assert.ok(!/\bhasPanel\b/.test(composer), "the panel's guards left with it");
   assert.ok(!/\bStage\b/.test(composer), "the panel's fold is gone");
   assert.match(view, /value=\{text\}/, "the view owns the one field's value");
-  assert.match(view, /controls=\{composerControls\}/, "Todo keeps the one tool-owned control");
-  assert.match(view, /commands=\{composerCommands\}/, "the composer receives its slash tools");
-  assert.match(view, /contextChip=\{contextChip\}/, "the active tool rides as a removable chip");
+  assert.match(view, /scope=\{composerScope\}/, "Todo keeps the real schedule scope");
+  assert.match(view, /commands=\{composerCommands\.map/, "the composer receives its slash tools");
+  assert.match(view, /modePicker=\{modePicker\}/, "the active mode has one home");
   assert.match(
     view,
     /placeholder=\{ASK_COMPOSER_PLACEHOLDER\}/,
@@ -121,19 +121,20 @@ test("Expand appears only after the twentieth word", () => {
     /const nextHeight = isExpanded \? maximum : Math\.min\(naturalHeight, maximum\)/,
     "losing eligibility also collapses the field on a controlled-value update",
   );
-  assert.match(composer, /data-expanded=\{isExpanded \? "true" : undefined\}/);
+  assert.match(composer, /rows=\{isExpanded \? 5 : 1\}/);
+  assert.match(composer, /aria-expanded=\{expanded\}/);
 });
 
-test("tools are summoned with slash commands and removed with their chips", () => {
+test("tools share slash commands and one guarded mode picker", () => {
   assert.doesNotMatch(view, /LiquidTabs/, "the tool tabs are retired");
   assert.match(view, /label: "Plan Todo"/);
   assert.match(view, /label: "Add Mock"/);
   assert.doesNotMatch(view, /Review Mock/);
-  assert.match(view, /commands=\{composerCommands\}/);
-  assert.match(view, /contextChip=\{contextChip\}/);
-  assert.match(composer, /commandMatch\.trigger === "\/"/);
-  assert.match(composer, /aria-label=\{`Remove \$\{contextChip\.label\}`\}/);
-  assert.match(view, /onRemove: \(\) => requestModeChange\("chat"\)/);
+  assert.match(view, /commands=\{composerCommands\.map/);
+  assert.match(view, /modePicker=\{modePicker\}/);
+  assert.match(composer, /match\?\.trigger === "\/" && match\.query !== undefined/);
+  assert.match(composer, /aria-label=\{`Remove \$\{modePicker\.label\} tool`\}/);
+  assert.match(view, /onClear: mode === "chat" \? undefined : \(\) => requestModeChange\("chat"\)/);
   assert.match(
     view,
     /onSelect: \(\) => requestModeChange\("todos"\)/,
@@ -166,9 +167,11 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
   );
   assert.match(
     view,
-    /allowEmpty=\{[\s\S]{0,100}?mode !== "todos"[\s\S]{0,150}?readyImages\.length \+ readyImageIds\.length \+ readyCloudDocumentIds\.length > 0/s,
-    "images or inline-readable cloud documents can send outside Todos",
+    /\(text\.trim\(\)\.length > 0 \|\| \(mode !== "todos" && attachmentReadiness\.ready > 0\)\)/,
+    "text or ready evidence can send outside Todos",
   );
+  assert.match(view, /allowEmpty=\{mode !== "todos" && evidenceSummary\.readyCount > 0\}/);
+  assert.match(view, /canSend=\{canSend\}/, "the host retains the final readiness guard");
   // The chips are the Hairline attachment chip, not a bespoke row.
   assert.match(view, /import \{ AttachmentChip \} from "@\/components\/ui\/attachment-chip"/);
   assert.match(view, /<AttachmentChip/, "selected files render as Hairline chips");
@@ -207,9 +210,11 @@ test("Plan Todo schedules only draft dates; Mock adds no composer fields", () =>
     /pointer-coarse:after:-inset-2/,
     "Calendar retains its independent 44px touch area",
   );
-  assert.match(view, /<TodoSchedulePicker/);
-  assert.match(view, /value=\{todoWindow\} onValueChange=\{setTodoWindow\}/);
-  assert.match(view, /controls=\{composerControls\}/);
+  assert.match(
+    view,
+    /<TodoSchedulePicker value=\{todoWindow\}[\s\S]{0,1200}?onValueChange=\{setTodoWindow\}[\s\S]{0,100}?disabled=\{toolBusy\}/,
+  );
+  assert.match(view, /scope=\{composerScope\}/);
   assert.doesNotMatch(view, /Todo window/, "no extra label is rendered beside the date picker");
   assert.doesNotMatch(schedule, /id="todo-window-label"/);
   assert.match(schedule, /presets=\{PLANNING_DATE_PRESETS\}/, "it offers the planning presets");
@@ -305,6 +310,56 @@ test("a run is one object the host submits and can abort", () => {
   // The host owns Stop: it aborts the controller the run carries.
   assert.match(view, /toolAbort\.current = controller/, "the view creates the run's abort");
   assert.match(view, /toolBusy[\s\S]{0,120}?toolAbort\.current\?\.abort\(\)/, "and Stop aborts it");
+});
+
+test("the integrated shell keeps one attachments group, message field, and Send/Stop action", () => {
+  assert.equal((shell.match(/data-agent-composer-attachments/g) ?? []).length, 1);
+  assert.equal((composer.match(/<textarea\b/g) ?? []).length, 1);
+  assert.equal((composer.match(/<AgentComposer\b/g) ?? []).length, 1);
+  assert.equal((composer.match(/data-ask-control="command"/g) ?? []).length, 1);
+  assert.equal((composer.match(/<MentionMenuList\b/g) ?? []).length, 1);
+  assert.equal((composer.match(/data-ask-control="mode"/g) ?? []).length, 1);
+  assert.equal(
+    (composer.match(/type=\{action === "send" \? "submit" : "button"\}/g) ?? []).length,
+    1,
+  );
+  assert.match(composer, /action === "stop"/, "Stop replaces Send inside the one action capsule");
+  assert.match(shell, /rounded-\[var\(--radius-ask\)\]/);
+  assert.equal(
+    (shell.match(/overflow-x-auto/g) ?? []).length,
+    1,
+    "only evidence scrolls horizontally",
+  );
+  assert.ok(
+    !(
+      composer.includes("<AgentComposerBeam active={borderBeam}>") &&
+      composer.includes(
+        "<AgentComposerBeam active={borderBeam}>",
+        composer.indexOf("<AgentComposerBeam active={borderBeam}>") + 1,
+      )
+    ),
+    "the styling beam is not a second composer shell",
+  );
+  assert.equal((composer.match(/<AgentComposerBeam\b/g) ?? []).length, 1);
+  assert.match(
+    shell,
+    /data-agent-composer-dock=""[\s\S]{0,350}?flex-wrap/,
+    "the compact dock can wrap without a second shell",
+  );
+});
+
+test("host readiness waits for all evidence while Send retains a deliberate pending gate", () => {
+  assert.match(view, /canSend=\{canSend\}/);
+  assert.match(view, /!attachmentReadiness\.blockedByPending/);
+  assert.match(
+    view,
+    /text\.trim\(\)\.length > 0 \|\| \(mode !== "todos" && attachmentReadiness\.ready > 0\)/,
+    "the host permits ready evidence while retaining its failed-evidence guard",
+  );
+  assert.match(composer, /\(canSend \?\? \(allowEmpty \|\| Boolean\(text\.trim\(\)\)\)\)/);
+  assert.match(composer, /\(attachmentReadiness\?\.pending \?\? 0\) === 0/);
+  assert.match(composer, /disabled=\{action !== "stop" && !allowSubmit\}/);
+  assert.match(composer, /if \(!allowSubmit \|\| busy\)/, "a blocked submit retains the draft");
 });
 
 test("Add Mock keeps its editable setup inside the AI draft dialog", () => {
