@@ -224,6 +224,7 @@ export const PromptComposer = React.forwardRef<HTMLFormElement, PromptComposerPr
     const wrapper = React.useRef<HTMLDivElement>(null);
     const menuRef = React.useRef<HTMLDivElement>(null);
     const restoreFocusRef = React.useRef<HTMLElement | null>(null);
+    const focusRevisionRef = React.useRef(0);
     const inputRef = React.useRef<HTMLInputElement>(null);
     const selection = React.useRef<{ start: number; end: number }>({ start: 0, end: 0 });
     const compositing = React.useRef(false);
@@ -315,17 +316,35 @@ export const PromptComposer = React.forwardRef<HTMLFormElement, PromptComposerPr
       selection.current = { start: next, end: next };
     };
 
-    const closeMenu = React.useCallback((restore = true) => {
-      setMenu(null);
-      setDismissed(true);
-      setActiveIndex(0);
-      if (restore) {
-        requestAnimationFrame(() =>
-          (restoreFocusRef.current ?? textareaRef.current)?.focus({ preventScroll: true }),
-        );
-      }
-      restoreFocusRef.current = null;
+    const scheduleFocus = React.useCallback((target: HTMLElement | null, caret?: number) => {
+      const revision = ++focusRevisionRef.current;
+      const restore = () => {
+        requestAnimationFrame(() => {
+          if (revision !== focusRevisionRef.current || !target?.isConnected) return;
+          target.focus({ preventScroll: true });
+          if (caret !== undefined && target instanceof HTMLTextAreaElement) {
+            target.setSelectionRange(caret, caret);
+          }
+        });
+      };
+      // Sheet's existing 320ms exit must finish before focusing outside the native
+      // dialog; its queued close event releases the inert page before this frame.
+      const dialog = menuRef.current?.closest("dialog");
+      if (dialog?.open) dialog.addEventListener("close", restore, { once: true });
+      else restore();
     }, []);
+
+    const closeMenu = React.useCallback(
+      (restore = true) => {
+        setMenu(null);
+        setDismissed(true);
+        setActiveIndex(0);
+        if (restore) scheduleFocus(restoreFocusRef.current ?? textareaRef.current);
+        else focusRevisionRef.current += 1;
+        restoreFocusRef.current = null;
+      },
+      [scheduleFocus],
+    );
 
     const openPointerMenu = (operator: "commands" | "mode") => {
       if (!canUseCommands || disabled) return;
@@ -333,12 +352,20 @@ export const PromptComposer = React.forwardRef<HTMLFormElement, PromptComposerPr
         closeMenu();
         return;
       }
+      focusRevisionRef.current += 1;
       restoreFocusRef.current = document.activeElement as HTMLElement | null;
       const caret = textareaRef.current?.selectionStart ?? text.length;
+      const match = composerCommandMatchAt(text, caret);
       setCaret(caret);
       setDismissed(false);
       setActiveIndex(0);
-      setMenu({ trigger: "/", query: "", start: caret, end: caret, operator });
+      setMenu({
+        trigger: "/",
+        query: "",
+        start: match?.trigger === "/" ? match.start : caret,
+        end: match?.trigger === "/" ? match.end : caret,
+        operator,
+      });
     };
 
     const selectCommand = (option: MentionMenuOption) => {
@@ -354,12 +381,7 @@ export const PromptComposer = React.forwardRef<HTMLFormElement, PromptComposerPr
         setCaret(caret);
         closeMenu(false);
         command.onSelect();
-        requestAnimationFrame(() => {
-          const textarea = textareaRef.current;
-          if (!textarea) return;
-          textarea.focus({ preventScroll: true });
-          textarea.setSelectionRange(caret, caret);
-        });
+        scheduleFocus(textareaRef.current, caret);
         return;
       }
       // Cloud Files is the only @ implementation. It never enters slash ranking.
@@ -631,6 +653,9 @@ export const PromptComposer = React.forwardRef<HTMLFormElement, PromptComposerPr
             if (
               event.key === "Tab" ||
               event.key === "Escape" ||
+              event.key === "Enter" ||
+              event.key === "ArrowDown" ||
+              event.key === "ArrowUp" ||
               (menu?.operator !== "field" && menu)
             )
               return;
@@ -706,7 +731,7 @@ export const PromptComposer = React.forwardRef<HTMLFormElement, PromptComposerPr
 
     const chip = modePicker ? null : contextChip;
     const modeControl = modePicker ? (
-      <div className="inline-flex h-9 min-w-0 max-w-full items-center rounded-lg border border-border bg-secondary/60 pointer-coarse:h-11">
+      <div className="inline-flex h-9 min-w-0 max-w-full items-center rounded-lg border border-border bg-secondary/60 pointer-coarse:relative pointer-coarse:h-11">
         <button
           type="button"
           data-ask-control="mode"
@@ -715,7 +740,7 @@ export const PromptComposer = React.forwardRef<HTMLFormElement, PromptComposerPr
           aria-expanded={menu?.operator === "mode"}
           disabled={modePicker.disabled ?? disabled}
           onClick={() => openPointerMenu("mode")}
-          className="flex h-full min-w-0 cursor-pointer items-center gap-1.5 rounded-l-lg px-2.5 text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default disabled:opacity-45"
+          className="flex h-full min-w-0 cursor-pointer items-center gap-1.5 rounded-l-lg px-2.5 text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default disabled:opacity-45 pointer-coarse:min-h-11"
         >
           {modePicker.icon}
           <span className="max-w-28 truncate text-xs font-semibold">{modePicker.label}</span>

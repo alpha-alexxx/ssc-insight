@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import * as React from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -59,6 +60,7 @@ function installBrowserStubs() {
     configurable: true,
     value(this: HTMLDialogElement) {
       this.open = false;
+      setTimeout(() => this.dispatchEvent(new Event("close")), 0);
     },
   });
 }
@@ -210,6 +212,34 @@ describe("PromptComposer baseline behavior", () => {
     expect(onOpenCloud).toHaveBeenCalledTimes(1);
   });
 
+  it("preserves the arrow-selected command through keyup and Enter without submitting", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const onChat = vi.fn();
+    renderThemed(
+      <PromptComposer
+        onSubmit={onSubmit}
+        commands={[
+          { id: "plan-todo", label: "Plan Todo", onSelect: vi.fn() },
+          { id: "add-mock", label: "Add Mock", onSelect: vi.fn() },
+          { id: "chat", label: "Chat", onSelect: onChat },
+        ]}
+        autoFocus={false}
+      />,
+    );
+    const field = screen.getByRole("textbox");
+    await user.type(field, "/");
+    const chat = screen.getByRole("option", { name: /Chat/ });
+    expect(chat).toHaveAttribute("aria-selected", "false");
+    await user.keyboard("{ArrowUp}");
+    expect(chat).toHaveAttribute("aria-selected", "true");
+    await user.keyboard("{Enter}");
+    expect(onChat).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(field).toHaveValue("");
+    expect(field).toHaveFocus();
+  });
+
   it("keeps an unavailable attachment control visible with its reason, or hides it when omitted", () => {
     const { rerender } = renderThemed(
       <PromptComposer
@@ -348,14 +378,21 @@ describe("PromptComposer baseline behavior", () => {
       />,
     );
 
+    const message = screen.getByRole("textbox", { name: "Message" }) as HTMLTextAreaElement;
+    message.focus();
+    message.setSelectionRange(message.value.length, message.value.length);
+    fireEvent.select(message);
+
     await user.click(screen.getByRole("button", { name: "Open tools" }));
     await user.click(screen.getByRole("option", { name: /Plan Todo/ }));
 
     expect(onSelectTodo).toHaveBeenCalledTimes(1);
     expect(onSelectMock).not.toHaveBeenCalled();
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Keep this draft");
-    expect(screen.getByRole("textbox", { name: "Message" })).toHaveFocus();
+    expect(message).toHaveValue("Keep this draft");
+    expect(message).toHaveFocus();
+    expect(message).toHaveProperty("selectionStart", 15);
+    expect(message).toHaveProperty("selectionEnd", 15);
   });
 
   it("removes a context chip through its callback without submitting", async () => {
@@ -583,6 +620,45 @@ describe("PromptComposer baseline behavior", () => {
     expect(field).toHaveProperty("selectionEnd", 7);
   });
 
+  it("replaces a mid-paragraph token after asynchronous close and controlled pointer selection", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    function ControlledComposer() {
+      const [value, setValue] = React.useState("Review /mock this before after");
+      const [mode, setMode] = React.useState("chat");
+      return (
+        <PromptComposer
+          value={value}
+          onValueChange={setValue}
+          onSubmit={onSubmit}
+          commands={[
+            { id: "plan-todo", label: "Plan Todo", onSelect: () => setMode("plan-todo") },
+            { id: "add-mock", label: "Add Mock", onSelect: () => setMode("add-mock") },
+            { id: "chat", label: "Chat", onSelect: () => setMode("chat") },
+          ]}
+          modePicker={{ commandId: mode, label: mode === "chat" ? "Chat" : "Add Mock" }}
+          autoFocus={false}
+        />
+      );
+    }
+    renderThemed(<ControlledComposer />);
+    const field = screen.getByRole("textbox") as HTMLTextAreaElement;
+    field.focus();
+    field.setSelectionRange(12, 12);
+    fireEvent.select(field);
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("listbox", { name: "Composer tools" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await user.click(screen.getByRole("button", { name: "Open tools" }));
+    await user.click(screen.getByRole("option", { name: /Add Mock/ }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(field).toHaveValue("Review  this before after");
+    expect(field).toHaveFocus();
+    expect(field).toHaveProperty("selectionStart", 7);
+    expect(field).toHaveProperty("selectionEnd", 7);
+  });
+
   it("opens only the cloud picker from both @ and the attached Cloud Storage action", async () => {
     const user = userEvent.setup();
     const onOpenCloud = vi.fn();
@@ -733,48 +809,62 @@ describe("PromptComposer baseline behavior", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("uses the real bottom Sheet at max-width 639 and selects without submitting", async () => {
+  it("uses the real bottom Sheet at max-width 639 and restores the field after its native close", async () => {
     phoneLayout = true;
     const user = userEvent.setup();
     const onSubmit = vi.fn();
     const onPlan = vi.fn();
     renderThemed(
       <PromptComposer
-        commands={[{ id: "plan-todo", label: "Plan Todo", onSelect: onPlan }]}
+        commands={[
+          { id: "plan-todo", label: "Plan Todo", onSelect: onPlan },
+          { id: "chat", label: "Chat", onSelect: vi.fn() },
+        ]}
+        modePicker={{ commandId: "chat", label: "Chat" }}
         onSubmit={onSubmit}
         autoFocus={false}
       />,
     );
     const field = screen.getByRole("textbox");
-    await user.type(field, "/");
-    const dialog = screen.getByRole("dialog", { name: "Composer tools" });
+    const opener = screen.getByRole("button", { name: "Work mode: Chat" });
+    await user.click(opener);
+    const dialog = screen.getByRole("dialog", { name: "Choose a work mode" });
     expect(dialog.tagName).toBe("DIALOG");
     expect(field).toHaveAttribute("aria-haspopup", "dialog");
     await user.click(within(dialog).getByRole("option", { name: /Plan Todo/ }));
     expect(onPlan).toHaveBeenCalledTimes(1);
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(field).toHaveValue("");
+    expect(dialog).toBeVisible();
+    expect(field).not.toHaveFocus();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(field).toHaveFocus();
+    expect(field).toHaveProperty("selectionStart", 0);
   });
 
-  it("does not treat a coarse pointer alone as a phone and restores the desktop opener on Escape", async () => {
+  it("resolves the mode wrapper and its actual button at the coarse target minimum", async () => {
     coarsePointer = true;
     const user = userEvent.setup();
     renderThemed(
       <PromptComposer
-        commands={[{ id: "plan-todo", label: "Plan Todo", onSelect: vi.fn() }]}
+        commands={[
+          { id: "plan-todo", label: "Plan Todo", onSelect: vi.fn() },
+          { id: "chat", label: "Chat", onSelect: vi.fn() },
+        ]}
+        modePicker={{ commandId: "chat", label: "Chat" }}
         onSubmit={vi.fn()}
         autoFocus={false}
       />,
     );
-    const opener = screen.getByRole("button", { name: "Open tools" });
+    const opener = screen.getByRole("button", { name: "Work mode: Chat" });
+    expect(opener).toHaveClass("pointer-coarse:min-h-11");
+    expect(opener.parentElement).toHaveClass("pointer-coarse:relative");
     await user.click(opener);
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("listbox", { name: "Composer tools" })).toBeInTheDocument();
+    expect(screen.getByRole("listbox", { name: "Work modes" })).toBeInTheDocument();
     const field = screen.getByRole("textbox");
     field.focus();
     fireEvent.keyDown(field, { key: "Escape" });
-    expect(screen.queryByRole("listbox", { name: "Composer tools" })).toBeNull();
+    expect(screen.queryByRole("listbox", { name: "Work modes" })).toBeNull();
     expect(opener).toHaveFocus();
   });
 
