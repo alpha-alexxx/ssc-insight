@@ -98,6 +98,14 @@ restoration, keyboard selection, the Settings reminder link and the absence of
 API requests, with axe and 320/390/768/1440px responsive checks. It does not
 contact an AI provider, save tasks or test actual reminder delivery.
 
+After `npm run preview:design`, `node scripts/review/design/verify-ask.mjs` builds
+the synthetic Ask evidence → intent → scope → action study and exercises its
+shared primitives at desktop, 390px and 320px phone widths. It covers one-row
+attachment readiness/recovery, unified typed/pointer commands, Todo dates,
+Mock's empty scope, Send/Stop, keyboard focus, palette/dark/reduced-motion
+states, geometry and the absence of network requests. It does not prove live AI,
+authentication, storage, durable upload or application of domain writes.
+
 For a deployed environment, provide `PLAYWRIGHT_BASE_URL` and
 `PLAYWRIGHT_STORAGE_STATE` created from a disposable authenticated account.
 The config refuses an external URL without that state. The journey uses the
