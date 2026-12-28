@@ -157,8 +157,8 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
   assert.match(tray, /flex items-center gap-2 text-xs/, "the two source chips share one row");
   assert.match(
     tray,
-    /min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1\.5[^"]*whitespace-nowrap/,
-    "each chip sizes to its icon, label and padding on a single line",
+    /min-h-11 min-w-0 flex-1 basis-0 cursor-pointer items-center justify-center gap-1\.5[^"]*whitespace-nowrap/,
+    "each chip grows to fill its half of the row on a single line",
   );
   assert.match(
     tray,

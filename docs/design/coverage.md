@@ -748,8 +748,8 @@ source/test/script SHA-256
 
 ### Ask attachment source chips, tool chip and entrance motion — 28 December 2026
 
-- The Ask attachment tray is one row of two content-sized source chips ordered
-  Upload files and Cloud files, replacing the two-row source cards, browse-more
+- The Ask attachment tray is one full-width row of two equal `flex-1` source
+  chips that fill it with no trailing space, ordered Upload files and Cloud files, replacing the two-row source cards, browse-more
   card, 72px squares, inline recent-cloud list and the separate Camera capture
   option. Upload files keeps the supported native image/document accept
   contract with no capture attribute; Cloud files opens the existing
@@ -775,8 +775,8 @@ source/test/script SHA-256
   transition.
 - Synthetic Chromium evidence in `output/qa/ask-capsule/browser-report.json`
   covers the two-chip single-row geometry at 320, 390 and 1280px (shared top
-  edge, left-to-right order, no truncation, no cloud fetch, no Camera source or
-  capture input), the entrance-motion and reduced-motion probe, 44px-plus
+  edge, left-to-right order, equal widths filling the row with no trailing gap,
+  8px gap, no truncation, no cloud fetch, no Camera source or capture input), the entrance-motion and reduced-motion probe, 44px-plus
   coarse targets with no overlap, storage disabled/enabled, vision-gated
   media, and the full picker callback. Captures are in
   `output/qa/ask-capsule/screenshots/`.

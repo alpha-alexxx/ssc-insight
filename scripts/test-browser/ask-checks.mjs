@@ -1379,13 +1379,27 @@ export async function runAskBrowserChecks({
         assert.equal(chip.lines, 1, `${width}: ${chip.name} stays on one line`);
         assert.equal(chip.clipped, false, `${width}: ${chip.name} label is not truncated`);
         assert(
-          chip.width < 160 && chip.width < sources.rowRect.width,
-          `${width}: ${chip.name} sizes to its content ${JSON.stringify(sources)}`,
+          Math.abs(chip.width - sources.chips[0].width) <= 1,
+          `${width}: ${chip.name} shares the row evenly ${JSON.stringify(sources)}`,
         );
       }
       assert.ok(
         sources.chips[0].left < sources.chips[1].left,
         `${width}: ${JSON.stringify(sources)}`,
+      );
+      assert(
+        Math.abs(sources.chips[0].left - Math.round(sources.rowRect.left)) <= 1,
+        `${width}: the first chip starts at the row edge ${JSON.stringify(sources)}`,
+      );
+      assert(
+        Math.abs(
+          sources.chips[1].left + sources.chips[1].width - Math.round(sources.rowRect.right),
+        ) <= 1,
+        `${width}: the last chip ends at the row edge with no trailing gap ${JSON.stringify(sources)}`,
+      );
+      assert(
+        Math.abs(sources.chips[1].left - (sources.chips[0].left + sources.chips[0].width) - 8) <= 1,
+        `${width}: the chips keep the 8px gap ${JSON.stringify(sources)}`,
       );
       assert.equal(
         sources.recentQueries.filter((request) => request.enabled).length,

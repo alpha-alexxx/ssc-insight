@@ -4,10 +4,11 @@ import * as React from "react";
 import { Icon } from "@/components/ui/icon";
 import { CHAT_DOCUMENT_ACCEPT, CHAT_IMAGE_ACCEPT } from "@/features/storage/chat-attachment-policy";
 
-// Two content-sized chips share one row. The radius reuses the composer's card
-// geometry, every chip keeps a 44px touch target, and labels stay on one line.
+// Two equal chips share one full-width row. Each grows to half the row minus
+// the gap so there is no trailing dead space. The radius reuses the composer's
+// card geometry, every chip keeps a 44px touch target, and labels stay on one line.
 const CHIP =
-  "relative inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[calc(var(--radius-2xl)-var(--space-related))] bg-muted/70 px-3 text-xs leading-4 font-medium whitespace-nowrap text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50";
+  "relative inline-flex min-h-11 min-w-0 flex-1 basis-0 cursor-pointer items-center justify-center gap-1.5 rounded-[calc(var(--radius-2xl)-var(--space-related))] bg-muted/70 px-3 text-xs leading-4 font-medium whitespace-nowrap text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50";
 
 function NativeSource({
   label,
