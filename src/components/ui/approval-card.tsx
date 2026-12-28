@@ -1,9 +1,12 @@
+// Hairline UI · approval-card · MIT License
+// Copyright (c) 2026 Hairline UI · https://hairlineui.com/license#components
+
 "use client";
 
 import * as React from "react";
 import { Icon } from "@/components/ui/icon";
-import { NumberRoll } from "@/components/ui/number-roll";
-import { TextMorph } from "@/components/ui/text-morph";
+import { NumberRoll } from "./number-roll";
+import { TextMorph } from "./text-morph";
 
 /* ─────────────────────────────────────────────────────────
  * APPROVAL CARD: the agent asks before it acts
@@ -49,8 +52,6 @@ export interface ApprovalCardProps extends Omit<React.HTMLAttributes<HTMLDivElem
   /** When the request lapses (ms). Shows a countdown, then expires. */
   expiresAt?: number;
   onExpire?: () => void;
-  /** A docked decision belongs to the current composer and stays compact. */
-  presentation?: "card" | "dock";
 }
 
 const MORPH = "cubic-bezier(0.16,1,0.3,1)";
@@ -103,7 +104,6 @@ export function ApprovalCard({
   destructive = false,
   expiresAt,
   onExpire,
-  presentation = "card",
   className = "",
   ...props
 }: ApprovalCardProps) {
@@ -112,25 +112,60 @@ export function ApprovalCard({
   const current = status ?? ownStatus;
   const decided = current !== "pending";
   const [now, setNow] = React.useState(expiresAt ?? 0);
+  const [deadlineExpired, setDeadlineExpired] = React.useState(false);
+  const [seenExpiresAt, setSeenExpiresAt] = React.useState(expiresAt);
+  if (seenExpiresAt !== expiresAt) {
+    setSeenExpiresAt(expiresAt);
+    setDeadlineExpired(false);
+  }
   const cardRef = React.useRef<HTMLDivElement>(null);
+  const onExpireRef = React.useRef(onExpire);
+  React.useLayoutEffect(() => {
+    onExpireRef.current = onExpire;
+  });
+  const expiredForRef = React.useRef<number | null>(null);
 
-  // Count down while pending; expire on time.
+  // Count down while pending; expire at most once per deadline even if a controlled parent keeps status="pending".
   React.useEffect(() => {
-    if (current !== "pending" || expiresAt === undefined) return;
+    if (current !== "pending" || expiresAt === undefined) {
+      expiredForRef.current = null;
+      return;
+    }
+    let timer = 0;
+    const stop = () => {
+      if (timer) {
+        window.clearInterval(timer);
+        timer = 0;
+      }
+    };
     const tick = () => {
       const t = Date.now();
       setNow(t);
       if (t >= expiresAt) {
-        if (status === undefined) setOwnStatus("expired");
-        onExpire?.();
+        stop();
+        setDeadlineExpired(true);
+        if (expiredForRef.current !== expiresAt) {
+          expiredForRef.current = expiresAt;
+          if (status === undefined) setOwnStatus("expired");
+          onExpireRef.current?.();
+        }
       }
     };
     tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, [current, expiresAt, status, onExpire]);
+    if (expiredForRef.current !== expiresAt) {
+      timer = window.setInterval(tick, 1000);
+    }
+    return stop;
+  }, [current, expiresAt, status]);
 
   const decide = (next: "approved" | "denied") => {
+    if (current !== "pending") return;
+    if (
+      expiresAt !== undefined &&
+      (deadlineExpired || expiredForRef.current === expiresAt || Date.now() >= expiresAt)
+    ) {
+      return;
+    }
     // The buttons are about to fold away: keep focus on the card instead of dropping it on the page.
     if (cardRef.current?.contains(document.activeElement))
       cardRef.current.focus({ preventScroll: true });
@@ -170,12 +205,9 @@ export function ApprovalCard({
       tabIndex={-1}
       role="group"
       aria-label={decided ? `${LABELS[current]}: ${title}` : `Approval needed: ${title}`}
-      data-presentation={presentation}
-      className={`rounded-[14px] border bg-card outline-none animate-[ui-fade-up_280ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none ${
-        destructive ? "border-destructive/25" : "border-border"
-      } ${presentation === "dock" ? "shadow-[0_10px_32px_-24px_color-mix(in_oklab,var(--foreground)_52%,transparent)]" : ""} ${className}`}
+      className={`rounded-xl border border-border bg-background outline-none animate-[ui-fade-up_320ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none ${className}`}
       style={{
-        padding: decided ? "9px 11px" : presentation === "dock" ? 12 : 16,
+        padding: decided ? "10px 12px" : 16,
         transition: reduced ? "none" : `padding 480ms ${MORPH}`,
       }}
       {...props}
@@ -251,13 +283,15 @@ export function ApprovalCard({
       >
         <div className="min-h-0 overflow-hidden">
           <div style={fade(!decided)}>
-            <p className="pt-2 text-[13px] font-medium leading-snug text-foreground">{title}</p>
+            <p className="pt-2 text-[14px] font-medium leading-snug text-foreground">{title}</p>
             {description && (
-              <p className="mt-1 text-[12px] leading-[1.5] text-muted-foreground">{description}</p>
+              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+                {description}
+              </p>
             )}
 
             {details && details.length > 0 && (
-              <dl className="mt-2.5 grid grid-cols-[minmax(0,auto)_1fr] gap-x-4 gap-y-1 rounded-lg bg-muted/65 px-3 py-2 text-xs">
+              <dl className="mt-3 grid grid-cols-[minmax(0,auto)_1fr] gap-x-4 gap-y-1.5 rounded-lg bg-muted px-3 py-2.5 text-[12.5px]">
                 {details.map((d) => (
                   <React.Fragment key={d.label}>
                     <dt className="text-muted-foreground">{d.label}</dt>
@@ -267,20 +301,24 @@ export function ApprovalCard({
               </dl>
             )}
 
-            {reason && <p className="mt-2 text-xs leading-[1.5] text-muted-foreground">{reason}</p>}
+            {reason && (
+              <p className="mt-2.5 text-[12px] leading-relaxed text-muted-foreground">{reason}</p>
+            )}
 
-            <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
+                disabled={deadlineExpired}
                 onClick={() => decide("denied")}
-                className={`cursor-pointer h-9 rounded-lg px-3 text-[12px] font-medium text-foreground transition-colors hover:bg-accent [@media(pointer:coarse)]:h-11 ${FOCUS}`}
+                className={`cursor-pointer disabled:cursor-default disabled:opacity-45 h-8 rounded-lg border border-border px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-accent ${FOCUS}`}
               >
                 {denyLabel}
               </button>
               <button
                 type="button"
+                disabled={deadlineExpired}
                 onClick={() => decide("approved")}
-                className={`cursor-pointer h-9 rounded-lg px-3.5 text-[12px] font-medium transition-[background-color,transform] active:scale-[0.98] [@media(pointer:coarse)]:h-11 ${FOCUS} ${
+                className={`cursor-pointer disabled:cursor-default disabled:opacity-45 h-8 rounded-lg px-3.5 text-[12.5px] font-medium transition-[background-color,transform] active:scale-[0.98] ${FOCUS} ${
                   destructive
                     ? "bg-red-600 text-white hover:bg-red-700"
                     : "bg-primary text-primary-foreground hover:bg-primary/90"

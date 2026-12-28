@@ -170,11 +170,11 @@ Reuse the installed Hairline chat parts rather than a second conversation system
 - Clear the submitted field in all three modes. Preserve the current window when a clarification re-asks.
 
 `ThinkingTrace` reflects actual reasoning and folds to a measured duration.
-`TaskProgress` uses real phases, start time, cancellation, and classified retry, never simulated work.
-`ReviewLedger` reflects proposed rows, checked/unchecked rows, and in-flight apply. The applied receipt uses `Plan` and shows the final set.
+`Plan` shows each tool run as a live Hairline checklist: real running, failed, and pending rows, the failure reason on the failed row, Cancel while running, and Retry after a classified failure, never simulated work. The applied receipt also uses `Plan` and shows the final set.
+`ReviewLedger` reflects proposed rows, checked/unchecked rows, and in-flight apply.
 After successful Apply, show a receipt and View My Tasks, not another approval.
 A chat suggestion opens an editable Todo review card instead of raw fenced code or an immediate write.
-Switching away from an unapplied draft asks Discard or Keep editing in place through `ApprovalCard`.
+`ClarifyingQuestion` and `ApprovalCard` are the Hairline registry components (`@hairline/clarifying-question`, `@hairline/approval-card`) vendored under `components/ui` with the icon facade and the 12px floor. The Todo run asks for a missing window through `ClarifyingQuestion`; switching away from an unapplied draft asks Discard or Keep editing in place through `ApprovalCard`.
 Cancel keeps the draft. A confirmed discard aborts the old mode and clears its draft.
 
 Add Mock calls extraction with the composer prompt, inline images, and separately bounded reference text from owner-checked cloud documents. It adds no setup controls to the composer. A completed extraction opens the shared responsive dialog with editable date, platform (including Others), name, type, subject results, and additional results. AI-extracted values take precedence; saved `/add` setup values and active scope only fill missing fields.

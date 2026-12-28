@@ -1,10 +1,13 @@
+// Hairline UI · clarifying-question · MIT License
+// Copyright (c) 2026 Hairline UI · https://hairlineui.com/license#components
+
 "use client";
 
 import * as React from "react";
 import { Icon } from "@/components/ui/icon";
 import { IconDriveButton } from "@/components/ui/icon-drive";
-import { NumberRoll } from "@/components/ui/number-roll";
-import { TextMorph } from "@/components/ui/text-morph";
+import { NumberRoll } from "./number-roll";
+import { TextMorph } from "./text-morph";
 
 /* ─────────────────────────────────────────────────────────
  * CLARIFYING QUESTION: the agent pauses to ask
@@ -414,7 +417,7 @@ export function ClarifyingQuestion({
                         onChange={(e) => setOtherText(e.target.value)}
                         onFocus={() => setActive(i)}
                         onKeyDown={(e) => {
-                          if (e.nativeEvent.isComposing) return;
+                          if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                           if (e.key === "Enter") {
                             e.preventDefault();
                             submitOther();

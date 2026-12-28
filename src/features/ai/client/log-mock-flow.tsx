@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { TaskProgress } from "@/components/ui/task-progress";
+import { Plan, type PlanTask } from "@/components/ui/plan";
 import { ThinkingTrace } from "@/features/ai/client/thinking-trace";
 import {
   Dialog,
@@ -479,7 +479,7 @@ export function LogMockFlow({
   const [reviewedSetup, setReviewedSetup] = useState<MockReviewSetup | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  /** A real start time, so the progress card can time the extraction. */
+  /** A real start time, so the reasoning trace and review cards can time the extraction. */
   const [startedAt, setStartedAt] = useState<number | null>(null);
   /** Live reasoning from a thinking model; empty when it emits none. */
   const [reasoning, setReasoning] = useState("");
@@ -545,7 +545,7 @@ export function LogMockFlow({
     const controller = new AbortController();
     abortRef.current = controller;
     // The host's Stop is one more way to abort, so the composer's send button
-    // and the progress card's Cancel land on the same fetch.
+    // and the plan card's Cancel land on the same fetch.
     next.signal?.addEventListener("abort", () => controller.abort(), {
       once: true,
     });
@@ -847,6 +847,16 @@ export function LogMockFlow({
     if (last) void extract(last);
   };
 
+  const tasks: PlanTask[] = [
+    {
+      id: "read",
+      label: "Reading the report",
+      status: busy ? "running" : aiFailed ? "failed" : "pending",
+      detail: aiFailed ? error || "Could not arrange this report." : undefined,
+    },
+    { id: "arrange", label: "Arranging the scores", status: "pending" },
+  ];
+
   return (
     <div className="flex flex-col gap-3">
       {reasoning && (
@@ -860,16 +870,31 @@ export function LogMockFlow({
       )}
 
       {(busy || aiFailed) && (
-        <TaskProgress
-          title="Reading your mock report"
-          status={busy ? "running" : "error"}
-          phases={["Reading the report", "Arranging the scores"]}
-          phase={0}
-          startedAt={startedAt ?? undefined}
-          errorText={aiFailed ? error : undefined}
-          onCancel={busy ? () => abortRef.current?.abort() : undefined}
-          onRetry={aiFailed ? retry : undefined}
-        />
+        <div className="flex flex-col gap-2">
+          <Plan title="Reading your mock report" tasks={tasks} />
+          <div className="flex justify-end">
+            {busy ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => abortRef.current?.abort()}
+              >
+                Cancel
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                icon={<Icon name="rotateCcw" size={13} />}
+                onClick={retry}
+              >
+                Retry
+              </Button>
+            )}
+          </div>
+        </div>
       )}
 
       {error && !aiFailed && (

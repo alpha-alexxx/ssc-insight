@@ -1465,7 +1465,6 @@ export function AskView({
 
             {pendingMode ? (
               <ApprovalCard
-                presentation="dock"
                 title="Discard this unapplied draft?"
                 description={`The ${MODES.find((item) => item.id === mode)?.label ?? "tool"} panel has work it has not applied. Switching drops it.`}
                 details={[

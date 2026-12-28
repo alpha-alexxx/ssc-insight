@@ -12,9 +12,9 @@ import {
 } from "@/components/ui/date-range-picker";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { TaskProgress } from "@/components/ui/task-progress";
+import { Plan, type PlanTask } from "@/components/ui/plan";
 import { ThinkingTrace } from "@/features/ai/client/thinking-trace";
-import { ClarifyingQuestion } from "@/features/ai/client/clarifying-question";
+import { ClarifyingQuestion } from "@/components/ui/clarifying-question";
 import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
 import { api, apiStream, ApiError } from "@/platform/http/browser-api-client";
 import { MAX_TODO_PROMPT_CHARS, type AiCredentialSummary } from "@/features/ai/client-types";
@@ -325,7 +325,6 @@ function GenerationStatus({
   busy,
   genFailed,
   error,
-  startedAt,
   title,
   onRetry,
   onCancel,
@@ -333,39 +332,48 @@ function GenerationStatus({
   busy: boolean;
   genFailed: boolean;
   error: string;
-  startedAt: number | null;
   title: string;
   onRetry: () => void;
   onCancel: () => void;
 }) {
-  const phases = ["Reading your request", "Drafting changes"];
-  if (busy) {
-    return (
-      <TaskProgress
-        title={title}
-        status="running"
-        phases={phases}
-        phase={0}
-        startedAt={startedAt ?? undefined}
-        message="Nothing is saved until you apply the draft."
-        onCancel={onCancel}
-      />
-    );
-  }
-  if (error && genFailed) {
-    return (
-      <TaskProgress
-        title={title}
-        status="error"
-        phases={phases}
-        phase={0}
-        startedAt={startedAt ?? undefined}
-        errorText={error}
-        onRetry={onRetry}
-      />
-    );
-  }
-  return null;
+  if (!busy && !(error && genFailed)) return null;
+  const failed = !busy;
+  const tasks: PlanTask[] = [
+    {
+      id: "read",
+      label: "Reading your request",
+      status: busy ? "running" : "failed",
+      detail: failed ? error || "Could not prepare todos." : undefined,
+    },
+    {
+      id: "draft",
+      label: "Drafting changes",
+      status: "pending",
+      detail: busy ? "Nothing is saved until you apply the draft." : undefined,
+    },
+  ];
+  return (
+    <div className="flex flex-col gap-2">
+      <Plan title={title} tasks={tasks} />
+      <div className="flex justify-end">
+        {busy ? (
+          <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+            Cancel
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            icon={<PlainIcon name="rotateCcw" size={13} />}
+            onClick={onRetry}
+          >
+            Retry
+          </Button>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function StatusCard({
@@ -1157,7 +1165,6 @@ function PanelView({
         busy={busy}
         genFailed={genFailed}
         error={error}
-        startedAt={startedAt}
         title={draft ? "Revising the draft" : "Preparing a draft"}
         onRetry={onRetry}
         onCancel={onCancel}
@@ -1778,7 +1785,6 @@ function TodoAiComposerInner({
               busy={busy}
               genFailed={genFailed}
               error={error}
-              startedAt={startedAt}
               title={draft ? "Revising the draft" : "Preparing a draft"}
               onRetry={() => void generate()}
               onCancel={() => abortRef.current?.abort()}

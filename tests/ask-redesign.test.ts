@@ -87,7 +87,7 @@ test("action blocks only render controls supplied by known Ask records", () => {
   assert.ok(!/<a\b|href=/.test(action), "prose cannot become an executable link");
   assert.match(message, /<AskActionBlock[\s\S]{0,400}?kind="proposal"/);
   assert.match(message, /onClick=\{\(\) => onReviewTask\(suggestion\)\}/);
-  assert.match(view, /presentation="dock"[\s\S]{0,700}?approveLabel="Discard"/);
+  assert.match(view, /<ApprovalCard[\s\S]{0,700}?approveLabel="Discard"/);
   assert.match(view, /presentation="receipt"[\s\S]{0,200}?appliedPlan\.tasks/);
 });
 

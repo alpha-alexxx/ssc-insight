@@ -20,7 +20,7 @@ import { test } from "node:test";
  *      parser picker, so one screenshot could be attached in two places and two
  *      readings of one scorecard could disagree. It is the AI panel only.
  *   5. Switching tools threw an unapplied draft away without asking.
- *   6. A long generation showed a bare spinner: no phase, no timer, no cancel.
+ *   6. A long generation showed a bare spinner: no live plan, no retry, no cancel.
  *   7. A missing date was a warning paragraph instead of a question you answer.
  *   8. Todos asked the person to choose a priority and a status for every run,
  *      on top of a date range: the model picks a new todo's priority and a new
@@ -326,12 +326,21 @@ test("Plan Todo schedules only draft dates; Mock adds no composer fields", () =>
   assert.ok(!/label="Parser"/.test(mock), "no parser picker");
   assert.ok(!/Standard parser/.test(mock), "no rule-based fallback");
   assert.ok(!/<Textarea/.test(mock), "no field of its own");
-  assert.match(mock, /phases=\{\["Reading the report", "Arranging the scores"\]\}/);
+  assert.match(mock, /label: "Reading the report"/, "the extraction is a live plan");
+  assert.match(mock, /label: "Arranging the scores"/);
 });
 
 test("switching away from unapplied work asks in place, with the ApprovalCard", () => {
   assert.match(view, /if \(toolDirty\) \{\s*setPendingMode\(next\);/, "the switch is held");
   assert.match(view, /import \{ ApprovalCard \} from "@\/components\/ui\/approval-card"/);
+  assert.match(
+    source("src/components/ui/approval-card.tsx"),
+    /^\/\/ Hairline UI · approval-card · MIT License/,
+  );
+  assert.match(
+    source("src/components/ui/clarifying-question.tsx"),
+    /^\/\/ Hairline UI · clarifying-question · MIT License/,
+  );
   assert.match(view, /<ApprovalCard/, "the confirmation is the Hairline approval card");
   assert.match(view, /approveLabel="Discard"/, "Discard is the sensitive action");
   assert.match(view, /denyLabel="Keep editing"/, "and the safe path keeps the draft");
@@ -356,7 +365,11 @@ test("a tool's output renders in the transcript, never over the field", () => {
 
 test("the agent lifecycle parts are fed live state, not decoration", () => {
   // A missing date is a question with answers, not a warning paragraph.
-  assert.match(todos, /import \{ ClarifyingQuestion \}/);
+  assert.match(
+    todos,
+    /import \{ ClarifyingQuestion \} from "@\/components\/ui\/clarifying-question"/,
+    "the Todo run uses the Hairline clarifying question",
+  );
   assert.match(todos, /<ClarifyingQuestion/, "the model asks; the options answer");
   assert.match(todos, /onAnswer=\{answer\}/, "the question receives the live answer handler");
   assert.match(
@@ -370,17 +383,35 @@ test("the agent lifecycle parts are fed live state, not decoration", () => {
     /onRangeChange/,
     "a window picked in the tool reports back to the composer's pill",
   );
-  // A long generation is a timed, cancellable progress card.
-  assert.match(todos, /import \{ TaskProgress \}/);
-  assert.match(todos, /const phases = \["Reading your request", "Drafting changes"\]/);
-  assert.match(todos, /phases=\{phases\}/);
-  assert.match(todos, /startedAt=\{startedAt \?\? undefined\}/, "the timer is a real start time");
+  // A long generation is a live Hairline Plan, never a progress stepper.
+  assert.match(todos, /import \{ Plan, type PlanTask \} from "@\/components\/ui\/plan"/);
+  assert.match(todos, /label: "Reading your request"/);
+  assert.match(todos, /label: "Drafting changes"/);
+  assert.match(todos, /status: busy \? "running" : "failed"/, "the row reports real state");
+  assert.match(todos, /detail: busy \? "Nothing is saved until you apply the draft\." : undefined/);
+  assert.match(todos, /<Plan title=\{title\} tasks=\{tasks\} \/>/);
   assert.match(
     todos,
-    /onCancel=\{[\s\S]{0,80}abortRef\.current\?\.abort\(\)/,
+    /<Button[\s\S]{0,160}?onClick=\{onCancel\}[\s\S]{0,80}?Cancel/,
     "Cancel aborts the request",
   );
-  assert.match(mock, /<TaskProgress/, "the extraction reports real phases too");
+  assert.match(
+    todos,
+    /<Button[\s\S]{0,220}?onClick=\{onRetry\}[\s\S]{0,80}?Retry/,
+    "a failed run keeps its classified retry",
+  );
+  assert.match(mock, /import \{ Plan, type PlanTask \} from "@\/components\/ui\/plan"/);
+  assert.match(mock, /<Plan title="Reading your mock report" tasks=\{tasks\} \/>/);
+  assert.match(mock, /label: "Reading the report"/);
+  assert.match(mock, /label: "Arranging the scores"/);
+  assert.match(
+    mock,
+    /onClick=\{\(\) => abortRef\.current\?\.abort\(\)\}/,
+    "Cancel aborts extraction",
+  );
+  assert.match(mock, /onClick=\{retry\}/, "a failed extraction can retry");
+  assert.doesNotMatch(todos, /TaskProgress/, "the progress stepper is gone from the Todo tool");
+  assert.doesNotMatch(mock, /TaskProgress/, "the progress stepper is gone from Mock");
   // The proposal is an editable review ledger; the applied receipt is a plan.
   assert.match(todos, /function ReviewLedger\(/, "the ledger summarises the proposal");
   assert.match(todos, /aria-label="Review proposed todos"/);
