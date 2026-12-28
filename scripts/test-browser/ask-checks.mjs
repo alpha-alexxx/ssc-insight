@@ -164,6 +164,8 @@ export async function runAskBrowserChecks({
                 ? "Schedule tasks"
                 : element.getAttribute("aria-label") || element.textContent?.trim() || "unnamed",
               accessibleName: element.getAttribute("aria-label"),
+              // Compact corner-chip controls take a wider coarse inset to stay 44px.
+              chip: Boolean(element.closest("[data-composer-command-chip]")),
               visual: {
                 left: rect.left,
                 right: rect.right,
@@ -243,16 +245,17 @@ export async function runAskBrowserChecks({
     const overlaps = [];
     for (const target of targets) {
       // A 32px standalone Send has a 48px hit area; a 28px scoped Send has 44.
-      // Preserve minimum 44px, the 8px inset, and the actual illustrated geometry.
+      // The compact 20px corner-chip controls take a 12px inset to reach 44px.
+      const expectedExpansion = target.chip ? 24 : 16;
       assert.equal(
         target.hit.width,
-        target.visual.width + 16,
+        target.visual.width + expectedExpansion,
         `${target.name}: ${JSON.stringify(target)}`,
       );
       assert.ok(target.hit.width >= 44, `${target.name}: ${JSON.stringify(target)}`);
       assert.equal(
         target.hit.height,
-        target.visual.height + 16,
+        target.visual.height + expectedExpansion,
         `${target.name}: ${JSON.stringify(target)}`,
       );
       assert.ok(target.hit.height >= 44, `${target.name}: ${JSON.stringify(target)}`);
@@ -1757,7 +1760,7 @@ export async function runAskBrowserChecks({
       assert.equal(cornerGeometry.documentWidth, width);
       assert.equal(
         cornerGeometry.visual.height,
-        32,
+        20,
         `the floating tool pill stays compact: ${JSON.stringify(cornerGeometry)}`,
       );
       assert.equal(
@@ -1772,7 +1775,7 @@ export async function runAskBrowserChecks({
       for (const target of cornerGeometry.targets) {
         assert.equal(
           target.visual.height,
-          28,
+          20,
           `visible control stays compact: ${JSON.stringify(target)}`,
         );
         assert(

@@ -641,7 +641,7 @@ export function PromptComposer({
   const cornerTab = contextChip ? (
     <div
       ref={contextCornerRef}
-      className="absolute -top-4 right-4 z-10 max-w-[calc(100%-var(--space-12))]"
+      className="absolute -top-2.5 right-4 z-10 max-w-[calc(100%-var(--space-12))]"
     >
       {renderToolCorner?.({
         ...contextChip,
