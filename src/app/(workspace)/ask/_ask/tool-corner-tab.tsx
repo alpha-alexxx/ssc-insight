@@ -39,7 +39,7 @@ export function ToolCornerTab({
       data-composer-command-chip={id}
       tone="primary"
       size="sm"
-      className="h-5 max-w-full min-w-0 justify-start gap-0.5 overflow-visible border-0 px-0.5 py-0 text-primary [--shadow-tint:var(--primary)] [background:color-mix(in_oklab,var(--primary)_12%,var(--card))] shadow-[var(--elev-pop)]"
+      className="h-5 max-w-full min-w-0 justify-start gap-0.5 overflow-visible rounded-[7px] border-0 px-0 py-0 text-primary [corner-shape:squircle] [--shadow-tint:var(--primary)] [background:color-mix(in_oklab,var(--primary)_12%,var(--card))] shadow-[var(--elev-pop)]"
       trailing={
         <Tooltip content={`Remove ${label} tool`}>
           <button
@@ -47,7 +47,7 @@ export function ToolCornerTab({
             aria-label={`Remove ${label} tool`}
             onClick={onRemove}
             disabled={disabled}
-            className={`${FOCUS} ${TOUCH_TARGET} ${REMOVE_TOUCH_TARGET} grid size-5 shrink-0 place-items-center rounded-full text-primary transition-colors duration-150 hover:bg-primary/15 disabled:hover:bg-transparent`}
+            className={`${FOCUS} ${TOUCH_TARGET} ${REMOVE_TOUCH_TARGET} grid size-5 shrink-0 place-items-center rounded-r-[7px] rounded-l-[4px] text-primary [corner-shape:squircle] transition-colors duration-150 hover:bg-primary/15 disabled:hover:bg-transparent`}
           >
             <Icon name="close" size={10} tone="current" />
           </button>
@@ -61,7 +61,7 @@ export function ToolCornerTab({
           aria-expanded={expanded}
           aria-haspopup={popup}
           onClick={onOpen}
-          className={`${FOCUS} ${TOUCH_TARGET} ${PRIMARY_TOUCH_TARGET} flex h-5 min-w-0 items-center gap-1 rounded-full pr-1 pl-2 transition-colors duration-150 hover:bg-primary/15 aria-expanded:bg-primary/15`}
+          className={`${FOCUS} ${TOUCH_TARGET} ${PRIMARY_TOUCH_TARGET} flex h-5 min-w-0 items-center gap-1 rounded-l-[7px] rounded-r-[4px] pr-1 pl-1.5 [corner-shape:squircle] transition-colors duration-150 hover:bg-primary/15 aria-expanded:bg-primary/15`}
         >
           <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-current" />
           <span className="max-w-36 truncate font-mono text-[0.5rem] leading-3 tracking-[0.12em] uppercase">

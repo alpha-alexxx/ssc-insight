@@ -754,10 +754,11 @@ source/test/script SHA-256
   Upload files keeps the supported native image/document accept contract with
   no capture attribute; Cloud files reuses the existing picker callback and
   disabled-storage reason.
-- An armed tool stays one compact 20px borderless Badge centered on the
-  composer's top border; its coarse hit areas expand vertically (Remove also
-  into the trailing gutter) so the visible pill and its gap stay compact at
-  phone and desktop widths.
+- An armed tool stays one compact 20px borderless squircle Badge centered on
+  the composer's top border; its width hugs the dot, label and remove control
+  with no outer padding, and its coarse hit areas expand vertically (Remove
+  also into the trailing gutter) so the visible chip and its gap stay compact
+  at phone and desktop widths.
 - Synthetic Chromium evidence in `output/qa/ask-capsule/browser-report.json`
   covers the two-chip geometry at 320, 390 and 1280px (72px squares, shared
   top edge, left-to-right order, no Camera source or capture input), 44px-plus

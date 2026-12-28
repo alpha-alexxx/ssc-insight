@@ -183,7 +183,18 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
     "the badge fill is opaque and theme-tinted",
   );
   assert.match(corner, /h-5 max-w-full min-w-0/, "the badge keeps its compact 20px pill");
-  assert.match(corner, /gap-0\.5 overflow-visible border-0/, "the badge has no border or clip");
+  assert.match(corner, /gap-0\.5 overflow-visible/, "the badge clip stays visible");
+  assert.match(corner, /border-0/, "the badge has no border");
+  assert.match(
+    corner,
+    /rounded-\[7px\][\s\S]*?\[corner-shape:squircle\]|\[corner-shape:squircle\][\s\S]*?rounded-\[7px\]/,
+    "the compact chip is a squircle, not a stretched pill",
+  );
+  assert.match(
+    corner,
+    /px-0 py-0 text-primary/,
+    "the chip adds no outer padding beyond icon, label and control",
+  );
   assert.doesNotMatch(corner, /pointer-coarse:gap-/, "touch keeps the compact gap");
   assert.match(
     corner,
@@ -191,6 +202,7 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
     "a 44px touch area does not enlarge the visible pill",
   );
   assert.match(corner, /flex h-5 min-w-0 items-center/, "the pill action stays 20px on touch");
+  assert.match(corner, /pl-1\.5/, "the leading icon sits in its own 6px inset");
   assert.match(corner, /grid size-5 shrink-0 place-items-center/, "remove stays a 20px control");
   assert.match(corner, /pointer-coarse:after:-top-3/, "coarse hits grow vertically");
   assert.match(corner, /pointer-coarse:after:-right-6/, "remove grows into the trailing gutter");
