@@ -321,7 +321,12 @@ export function useCloudUploads() {
         deleteAfter: null,
         hoursLeft: null,
         folderId: options.folderId ?? null,
-        url: null,
+        // Production signs a GET for every stored object, a PDF included.
+        // Documents get one here too so a chip can never mistake a signed
+        // document URL for a thumbnail source.
+        url: file.type.startsWith("image/")
+          ? null
+          : "data:application/pdf;base64,JVBERi0xLjQKJSVFT0YK",
         downloadUrl: null,
       }));
     },

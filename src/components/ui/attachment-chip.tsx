@@ -166,9 +166,20 @@ export function AttachmentChip({
 }: AttachmentChipProps) {
   const { triggers, Scope } = useIconDrive();
   const reduced = useReducedMotion();
+  const [failedPreview, setFailedPreview] = React.useState<string | null>(null);
   const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100);
   const circumference = 2 * Math.PI * 16;
   const failed = status === "error";
+  // Only a real image can be painted in the 36px thumbnail. A document's
+  // signed GET URL is a PDF/DOCX body, never an image, so an `<img>` built
+  // from it collapses to the browser's broken-image glyph; such files keep
+  // their type icon instead. A failed image load (expired signature) also
+  // falls back to the icon rather than showing a broken picture.
+  const mime = (type ?? "").toLowerCase();
+  const imagePreview =
+    mime.startsWith("image/") || (!mime && /\.(png|jpe?g|webp|gif|bmp|svg|avif)$/i.test(name));
+  const thumbnail =
+    imagePreview && previewUrl && failedPreview !== previewUrl ? previewUrl : undefined;
 
   // One line for the whole journey: it morphs from "Uploading" to "Reading" to "PDF · 2.4 MB" (or the error).
   const line =
@@ -214,10 +225,11 @@ export function AttachmentChip({
             className="absolute inset-0 flex items-center justify-center"
             style={swap(!failed, reduced)}
           >
-            {previewUrl ? (
+            {thumbnail ? (
               <img
-                src={previewUrl}
+                src={thumbnail}
                 alt=""
+                onError={() => setFailedPreview(thumbnail)}
                 className={`size-full object-cover transition-opacity duration-300 ${status === "ready" ? "opacity-100" : "opacity-50"}`}
               />
             ) : (

@@ -1648,6 +1648,7 @@ export async function runAskBrowserChecks({
               hoverTitle: title?.getAttribute("title") ?? "",
               maxWidth: title ? getComputedStyle(title).maxWidth : "",
               label: root.textContent ?? "",
+              thumbs: root.querySelectorAll("img").length,
               glyph: glyph?.getAttribute("class") ?? "",
               glyphPath: Array.from(glyph?.querySelectorAll("path") ?? [])
                 .map((path) => path.getAttribute("d") ?? "")
@@ -1664,6 +1665,8 @@ export async function runAskBrowserChecks({
         assert.match(pdfChip.label, /PDF · /, "the sub-line still prints the extension");
         assert.equal(csvChip.title, "chapter-4-ratios-practice-set");
         assert.match(csvChip.label, /CSV · /);
+        assert.equal(pdfChip.thumbs, 0, "a signed PDF URL never renders as an image");
+        assert.equal(csvChip.thumbs, 0, "a CSV keeps its table glyph, not a thumbnail");
         assert.match(pdfChip.glyph, /animated-icon/);
         assert.match(csvChip.glyph, /animated-icon/);
         assert.notEqual(

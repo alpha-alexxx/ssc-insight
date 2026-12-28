@@ -331,6 +331,26 @@ test("attachment chips restore Hairline geometry without shrinking their touch t
     "names shorten with the device width",
   );
   assert.match(chip, /useIconDrive\(\)/, "the whole chip drives the animated file glyph");
+  assert.match(
+    chip,
+    /const imagePreview =\s*mime\.startsWith\("image\/"\) \|\|/,
+    "only an image MIME may paint the thumbnail",
+  );
+  assert.match(
+    chip,
+    /const thumbnail =\s*imagePreview && previewUrl && failedPreview !== previewUrl \? previewUrl : undefined/,
+    "a signed document URL or a failed image load falls back to the type glyph",
+  );
+  assert.match(
+    chip,
+    /onError=\{\(\) => setFailedPreview\(thumbnail\)\}/,
+    "an expired signed URL drops to the glyph instead of a broken image",
+  );
+  assert.doesNotMatch(
+    view,
+    /previewUrl: result\.url \?\? undefined/,
+    "a document upload never hands its signed PDF URL to the chip as a thumbnail",
+  );
   const fileGlyphs = [...chip.matchAll(/<Icon name="(image|fileText|table|fileCode|file)"/g)].map(
     (match) => match[1],
   );

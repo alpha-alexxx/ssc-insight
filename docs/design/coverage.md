@@ -785,6 +785,13 @@ source/test/script SHA-256
   the whole chip. A Chromium case uploads a long PDF and CSV at 390 and 1280px
   and asserts the stem text, the extension on the sub-line, `animated-icon`
   glyphs with distinct paths, and the wider desktop truncation budget.
+- Attachment chips never paint a document as a thumbnail: the chip accepts
+  a `previewUrl` only for an image MIME (or an extensionless name that is one),
+  and an image whose `onError` fires falls back to its animated type glyph. The
+  Ask document upload no longer copies the stored object's signed GET URL into
+  `previewUrl`, and the synthetic upload fixture now returns that URL for
+  documents as production does, so the stem-only Chromium case also asserts
+  zero `<img>` nodes inside PDF and CSV chips.
 - Synthetic Chromium evidence in `output/qa/ask-capsule/browser-report.json`
   covers the two-chip single-row geometry at 320, 390 and 1280px (shared top
   edge, left-to-right order, equal widths filling the row with no trailing gap,

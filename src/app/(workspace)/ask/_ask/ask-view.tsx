@@ -884,7 +884,6 @@ export function AskView({
                 ? {
                     ...item,
                     cloudId: result.id,
-                    previewUrl: result.url ?? undefined,
                     status: "ready" as const,
                   }
                 : item,
