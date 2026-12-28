@@ -42,10 +42,30 @@ test("shared button sizes map geometry to the spacing scale", () => {
   assert.doesNotMatch(css, /\dpx\b/, "button geometry must not use fixed pixel lengths");
 });
 
-test("phone heights preserve the touch floor through spacing tokens", () => {
-  assert.match(css, /@media \(max-width: 39\.9375rem\)/);
-  assert.match(css, /--button-height:\s*var\(--space-11\);/);
-  assert.match(css, /--button-height:\s*var\(--space-12\);/);
+test("phone buttons stay compact while coarse pointers get a touch box", () => {
+  const phone = css.slice(css.indexOf("@media (max-width: 39.9375rem)"));
+  assert.ok(phone.length > 0, "missing the phone button scale");
+  const expected = {
+    xs: "var(--space-7)",
+    sm: "var(--space-8)",
+    md: "var(--space-9)",
+    lg: "var(--space-10)",
+    icon: "var(--space-9)",
+  };
+  for (const [size, height] of Object.entries(expected)) {
+    assert.match(
+      phone,
+      new RegExp(
+        `\\.geometry\\[data-size="${size}"\\]\\s*\\{[^}]*--button-height:\\s*${height.replace(/[()]/g, "\\$&")};`,
+      ),
+      `phone ${size} keeps its compact height`,
+    );
+  }
+  assert.ok(!phone.includes("--space-11"), "phone buttons no longer inflate to the touch floor");
+  assert.match(css, /@media \(pointer: coarse\)/);
+  assert.match(css, /\.geometry:not\(\.link\)::after/);
+  assert.match(css, /inline-size:\s*max\(100%, var\(--tap-min\)\)/);
+  assert.match(css, /block-size:\s*max\(100%, var\(--tap-min\)\)/);
 });
 
 test("animated icon geometry follows the shared em scale", () => {

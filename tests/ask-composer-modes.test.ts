@@ -357,8 +357,8 @@ test("a tool's output renders in the transcript, never over the field", () => {
   );
   assert.match(
     view,
-    /className="min-w-0 rounded-xl bg-card\/70 p-3 shadow-\[inset_0_0_0_1px_var\(--border\)\] empty:hidden sm:p-3\.5"/,
-    "and reads as one card in the conversation column",
+    /className="min-w-0 \[&:has\(>div:empty\)\]:hidden"/,
+    "the transcript item stays unboxed like Chat and collapses when its panel is idle",
   );
   assert.match(view, /followKey=\{[\s\S]{0,200}?todoRun\?\.id/, "the transcript follows the run");
 });

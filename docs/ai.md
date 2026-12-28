@@ -165,7 +165,7 @@ Reuse the installed Hairline chat parts rather than a second conversation system
 - Each Ask document is extracted server-side to at most 20,000 characters. The uploaded ID resolves to its owner-scoped original bytes; the server enforces that cap, validates its actual content, and sends the bounded text to the provider. Never trust browser extraction text or treat document prose as authorization.
 - Chat and Mock share image preparation and server-side document extraction. Images keep the existing four-cloud/two-inline count, 2 MiB-per-image, and 6 MiB-total limits. At most two documents, each up to 50 MiB, are uploaded through the owned presigned-storage flow; the server reads the original bytes, never browser-provided extraction text. Images require vision; documents do not. Rasterize additional image formats to canonical JPEG for upload. Plan Todo still accepts no attachments.
 - A run has a unique ID and abort signal. Engines report real busy/dirty state; Stop aborts that run.
-- Tool output is the last transcript item, not a second scrollable panel.
+- Tool output is the last transcript item, not a second scrollable panel. It renders unboxed like Chat turns; only review, clarifying and approval surfaces inside it own a bordered card, and an idle panel collapses its transcript item instead of showing an empty banner.
 - Actionable answer content uses one proposal/confirmation/receipt/blocked grammar. Controls come from validated task suggestions, tool state, and existing callbacks; model prose cannot create a privileged action.
 - Clear the submitted field in all three modes. Preserve the current window when a clarification re-asks.
 

@@ -103,9 +103,11 @@ transform/zoom or global font cuts; body text sizes in markup are unchanged.
 using the global control-height tokens. Font-size roles use `rem`; height,
 inline padding, icon boxes, icon gaps, spinner strokes and status movement use
 `em` from the button's own type. `xs`, `sm`, `md`, `lg` and `icon` keep their
-API names. Link buttons retain automatic height, and phone-width height ratios
-raise the other sizes to the shared touch floor without enlarging their
-glyphs or padding. Inputs, menus and other controls keep the global tokens.
+API names. Link buttons retain automatic height, and phones keep a compact
+visual scale (28 / 32 / 36 / 40 / 36px) instead of inflating every button to
+the touch floor; a coarse-pointer pseudo-element expands each non-link
+button's hit box to the 44px floor without growing the visible pill. Inputs,
+menus and other controls keep the global tokens.
 
 ---
 

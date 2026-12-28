@@ -124,8 +124,13 @@ test("button spacing stays on the token scale", () => {
   for (const value of spacing) {
     assert.match(value, /^(?:var\(--space-\d+\)|0)$/);
   }
-  assert.match(source, /--button-height:\s*var\(--space-11\)/);
+  assert.match(source, /--button-height:\s*var\(--space-9\)/);
   assert.match(source, /--button-icon-gap:\s*var\(--space-2\)/);
+  assert.match(
+    source,
+    /var\(--tap-min\)/,
+    "coarse pointers keep the touch box on the shared button",
+  );
 });
 
 test("named spacing utilities still respect component className overrides", () => {

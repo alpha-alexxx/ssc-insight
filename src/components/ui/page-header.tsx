@@ -5,12 +5,12 @@ import { cn } from "@/components/ui/class-names";
  * actions — deliberately smaller than the landing-page display typography.
  *
  * The default density is a **one-column / two-column grid**: on phones
- * everything stacks (title block, then the actions as a full-width row with
- * its buttons sharing the line evenly), and from `md` the actions sit in
- * their own right-hand column at the title's top edge. The old flex-wrap
- * version let long titles and action clusters negotiate for one line, which
- * wrapped arbitrarily mid-title on phones. The compact density (/ask) keeps
- * title and description inline, with the actions at the far right.
+ * everything stacks (title block, then a compact, wrapping action row), and
+ * from `md` the actions sit in their own right-hand column at the title's top
+ * edge. The old flex-wrap-at-the-root version let long titles and action
+ * clusters negotiate for one line, which wrapped arbitrarily mid-title on
+ * phones. The compact density (/ask) keeps title and description inline, with
+ * the actions at the far right.
  */
 export function PageHeader({
   title,
@@ -100,7 +100,7 @@ export function PageHeader({
               ? "ml-auto flex shrink-0 items-center gap-1"
               : compact
                 ? "ml-auto flex shrink-0 items-center gap-1"
-                : "flex items-center gap-2 [&>*]:flex-1 md:flex-wrap md:justify-end md:[&>*]:flex-none",
+                : "flex flex-wrap items-center gap-x-2 gap-y-3 md:justify-end",
           )}
         >
           {actions}

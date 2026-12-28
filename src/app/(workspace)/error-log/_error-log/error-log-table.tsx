@@ -305,7 +305,7 @@ export const ErrorLogTable = memo(function ErrorLogTable({
                       disabled={disabled}
                       onClick={() => onOpenDetail(row.id)}
                       aria-label={`View details for ${row.message.slice(0, 80)}`}
-                      className="min-h-9 whitespace-nowrap [@media(pointer:coarse)]:min-h-11"
+                      className="whitespace-nowrap"
                     >
                       <PlainIcon name="eye" size={13} aria-hidden="true" />
                       <span>View details</span>

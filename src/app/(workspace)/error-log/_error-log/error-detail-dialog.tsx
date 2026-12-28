@@ -159,7 +159,6 @@ export function ErrorDetailDialog({
                     showLabel
                     size="md"
                     variant="outline"
-                    className="min-h-11 sm:min-h-9"
                   />
                 </div>
                 <p className="mt-2 min-w-0 whitespace-pre-wrap break-words rounded-[var(--radius-card)] bg-muted/60 px-3.5 py-3 font-mono text-[12.5px] leading-relaxed text-foreground [overflow-wrap:anywhere]">
@@ -219,7 +218,6 @@ export function ErrorDetailDialog({
                       showLabel
                       size="md"
                       variant="outline"
-                      className="min-h-11 sm:min-h-9"
                     />
                   </div>
                   <pre
@@ -269,16 +267,9 @@ export function ErrorDetailDialog({
           {!row ? (
             <>
               <DialogClose asChild>
-                <Button variant="outline" className="min-h-11 sm:min-h-9">
-                  Close
-                </Button>
+                <Button variant="outline">Close</Button>
               </DialogClose>
-              <Button
-                variant="primary"
-                onClick={() => void refetch()}
-                disabled={isFetching}
-                className="min-h-11 sm:min-h-9"
-              >
+              <Button variant="primary" onClick={() => void refetch()} disabled={isFetching}>
                 {isFetching ? "Retrying…" : "Retry"}
               </Button>
             </>
@@ -288,7 +279,7 @@ export function ErrorDetailDialog({
                 variant="outline"
                 onClick={() => onDelete(row.id)}
                 disabled={isDeleting || isResolving}
-                className="min-h-11 gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive sm:min-h-9"
+                className="gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
                 <PlainIcon name="trash" size={14} />
                 {isDeleting ? "Deleting…" : "Delete"}
@@ -297,7 +288,7 @@ export function ErrorDetailDialog({
                 variant={row.resolved ? "outline" : "primary"}
                 onClick={() => onResolve(row.id, !row.resolved)}
                 disabled={isResolving || isDeleting}
-                className="min-h-11 gap-2 sm:min-h-9"
+                className="gap-2"
               >
                 <PlainIcon name={row.resolved ? "refresh" : "check"} size={14} />
                 {isResolving

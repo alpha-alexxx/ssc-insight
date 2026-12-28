@@ -1068,18 +1068,16 @@ export function AskView({
     ) : null;
 
   /**
-   * The mode's run as one transcript item, wrapped once so both transcript
-   * states render the identical card.
+   * The mode's run as one transcript item, unboxed like the Chat turns around
+   * it. Review and approval surfaces inside the run own their own framing.
    *
    * Neither panel has anything to say before a run starts — and nothing again
-   * once a run is discarded — and both then render null. That leaves this
-   * section with no children at all, so `empty:hidden` collapses it.
+   * once a run is discarded — and both then render null inside their tool
+   * wrapper. A wrapper with no children collapses the whole transcript item so
+   * selecting a tool never paints an empty banner.
    */
   const toolCard = toolSurface ? (
-    <section
-      aria-label={`${activeMode.label} tool`}
-      className="min-w-0 rounded-xl bg-card/70 p-3 shadow-[inset_0_0_0_1px_var(--border)] empty:hidden sm:p-3.5"
-    >
+    <section aria-label={`${activeMode.label} tool`} className="min-w-0 [&:has(>div:empty)]:hidden">
       {toolSurface}
     </section>
   ) : null;
@@ -1347,7 +1345,6 @@ export function AskView({
               {appliedPlan !== null ? (
                 <div className="flex min-w-0 flex-col gap-1.5">
                   <Plan
-                    presentation="receipt"
                     title="Applied to My Tasks"
                     tasks={appliedPlan.tasks}
                     collapseWhenDone={false}

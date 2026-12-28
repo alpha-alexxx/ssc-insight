@@ -286,8 +286,8 @@ test("an idle tool never paints an empty card, and each mode has its own first s
   // fresh transcript shows the mode's first screen instead of a blank strip.
   assert.match(
     parent,
-    /className="min-w-0 rounded-xl bg-card\/70 p-3 shadow-\[inset_0_0_0_1px_var\(--border\)\] empty:hidden sm:p-3\.5"/,
-    "the tool card removes itself while the panel has nothing to say",
+    /className="min-w-0 \[&:has\(>div:empty\)\]:hidden"/,
+    "the unboxed transcript item collapses while its panel has nothing to say",
   );
 
   // Every mode splits its explanation around the same centered composer.

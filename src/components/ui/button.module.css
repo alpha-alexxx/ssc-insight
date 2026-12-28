@@ -62,21 +62,42 @@
 }
 
 /*
- * Phone heights resolve to the same touch floor as --tap-min without
- * changing glyph size or inline padding.
+ * Phones keep a compact visual scale instead of inflating every button to
+ * the touch floor. The coarse-pointer rule below supplies an invisible hit
+ * box, so the target stays comfortable without growing the visible pill.
  */
 @media (max-width: 39.9375rem) {
-  .geometry[data-size="xs"],
-  .geometry[data-size="sm"] {
-    --button-height: var(--space-11);
+  .geometry[data-size="xs"] {
+    --button-height: var(--space-7);
   }
 
-  .geometry[data-size="md"],
-  .geometry[data-size="icon"] {
-    --button-height: var(--space-11);
+  .geometry[data-size="sm"] {
+    --button-height: var(--space-8);
+  }
+
+  .geometry[data-size="md"] {
+    --button-height: var(--space-9);
+    --button-pad-x: var(--space-3);
   }
 
   .geometry[data-size="lg"] {
-    --button-height: var(--space-12);
+    --button-height: var(--space-10);
+    --button-pad-x: var(--space-4);
+  }
+
+  .geometry[data-size="icon"] {
+    --button-height: var(--space-9);
+  }
+}
+
+@media (pointer: coarse) {
+  .geometry:not(.link)::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    inline-size: max(100%, var(--tap-min));
+    block-size: max(100%, var(--tap-min));
+    transform: translate(-50%, -50%);
   }
 }

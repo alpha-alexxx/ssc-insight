@@ -76,10 +76,7 @@ function FilterMenu({
           variant="outline"
           size="sm"
           aria-expanded={open}
-          className={cn(
-            "min-h-10 gap-1.5 sm:min-h-8",
-            active && "border-primary/30 bg-primary/10 text-primary",
-          )}
+          className={cn("gap-1.5", active && "border-primary/30 bg-primary/10 text-primary")}
         >
           <PlainIcon name={icon} size={14} aria-hidden="true" />
           <span>{label}</span>
@@ -265,7 +262,7 @@ export const ErrorFilters = memo(function ErrorFilters({
               onChange({});
               onSortChange("lastSeenAt", "desc");
             }}
-            className="min-h-10 gap-1.5 sm:min-h-8"
+            className="gap-1.5"
           >
             <PlainIcon name="close" size={12} aria-hidden="true" />
             Clear filters

@@ -142,7 +142,7 @@ export const ErrorLogView = memo(function ErrorLogView({
                 variant="ghost"
                 size="sm"
                 onClick={onRetryStats}
-                className="min-h-8 px-2 text-xs [@media(pointer:coarse)]:min-h-11"
+                className="px-2 text-xs"
               >
                 Retry
               </Button>
@@ -166,13 +166,7 @@ export const ErrorLogView = memo(function ErrorLogView({
           <span className="mr-auto text-[13px] font-medium text-foreground">
             {selectedIds.length} selected on this page
           </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onSelectedChange([])}
-            className="min-h-9 [@media(pointer:coarse)]:min-h-11"
-          >
+          <Button type="button" variant="ghost" size="sm" onClick={() => onSelectedChange([])}>
             Clear selection
           </Button>
           <Button
@@ -181,7 +175,6 @@ export const ErrorLogView = memo(function ErrorLogView({
             size="sm"
             onClick={() => onBulkResolve(selectedIds)}
             disabled={isBulkResolving || isPlaceholderData || resolvableSelected === 0}
-            className="min-h-9 [@media(pointer:coarse)]:min-h-11"
           >
             <PlainIcon name="check" size={14} aria-hidden="true" />
             {isBulkResolving
@@ -217,7 +210,7 @@ export const ErrorLogView = memo(function ErrorLogView({
             variant="ghost"
             size="sm"
             onClick={onRetry}
-            className="min-h-9 text-destructive hover:bg-destructive/10 [@media(pointer:coarse)]:min-h-11"
+            className="text-destructive hover:bg-destructive/10"
           >
             Retry
           </Button>
@@ -249,13 +242,7 @@ export const ErrorLogView = memo(function ErrorLogView({
           <p className="mx-auto mt-1 max-w-[48ch] text-[13px] leading-relaxed text-muted-foreground">
             Nothing has been lost — this view just couldn’t be read right now.
           </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onRetry}
-            className="mt-4 min-h-9 [@media(pointer:coarse)]:min-h-11"
-          >
+          <Button type="button" variant="outline" size="sm" onClick={onRetry} className="mt-4">
             Try again
           </Button>
         </div>

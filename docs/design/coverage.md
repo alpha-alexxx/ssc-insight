@@ -1,5 +1,35 @@
 # Design coverage
 
+## Compact responsive buttons and dashboard actions — 28 December 2026
+
+The shared `Button` phone scale no longer inflates every visible pill to the
+44px touch floor. Phones keep compact heights (xs 28px, sm 32px, md 36px, lg
+40px, icon 36px) with reduced md/lg horizontal padding; a coarse-pointer
+pseudo-element expands the hit box to 44px without changing the visible button.
+Dashboard lead actions and shared `PageHeader` actions now wrap inline instead
+of stretching every button across the phone width. Error Log and Status
+`Button` min-height overrides were removed so the shared scale applies.
+
+A synthetic Chromium component sheet measured 320, 390 and 1280px widths in
+light and dark mode, with fine and coarse pointer emulation: heights were 28 /
+32 / 36 / 40 / 36px for `xs/sm/md/lg/icon` on phones (24px `xs` at desktop),
+with no horizontal overflow; coarse pointer hit testing reached the 44px touch
+floor around every compact button. This used a local component sheet, not a
+live account or provider.
+
+## Ask unboxed tool output — 28 December 2026
+
+The Ask transcript no longer wraps a mode's live output in a bordered card.
+`Plan` progress and status lines render unboxed in the same column rhythm as
+Chat turns; review ledger rows, the mock draft card, clarifying questions and
+approval surfaces keep their own boxed framing. An idle tool engine collapses
+its transcript item instead of leaving an empty banner in both the empty and
+active conversation states.
+
+The Ask contract and synthetic harness suites cover the unboxed transcript
+item, its idle collapse and the existing tool flows; live authenticated Ask
+and provider responses were not exercised.
+
 ## Ask chat history sidebar — 28 December 2026
 
 The Ask history rail drops the active row's bent left accent bar and ring. A

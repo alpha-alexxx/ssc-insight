@@ -53,10 +53,12 @@ relationship tokens. Controls use 12px horizontal and 4px vertical padding,
 use 16px inset. Tables use 12px horizontal and 8px vertical padding. Responsive
 gutters resolve to 16/24px and 24/32px.
 
-The button keeps its continuous 44px phone target floor. Its sizing table
-uses named spacing primitives for height, inline padding, and icon gaps; the
-icon glyph itself still scales with type. No animation duration, easing,
-transform, or state transition changes.
+The button keeps its continuous 44px coarse-pointer target floor through an
+invisible pseudo hit box, while its visible surface stays compact on phones
+instead of inflating every size to the touch floor. Its sizing table uses named
+spacing primitives for height, inline padding, and icon gaps; the icon glyph
+itself still scales with type. No animation duration, easing, transform, or
+state transition changes.
 
 ## Gestalt rules
 

@@ -156,7 +156,7 @@ export function DashboardLead({
               {findingsLine({ plan, focus, stats, remaining, isToday })}
             </p>
           </div>
-          <div className="flex w-full items-center gap-related sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">
+          <div className="flex flex-wrap items-center gap-x-related gap-y-grouped">
             <Button size="sm" onClick={onAdd} icon={<Icon name="plus" size={13} />}>
               Log a mock
             </Button>

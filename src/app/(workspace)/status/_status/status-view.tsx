@@ -134,7 +134,6 @@ export const StatusView = memo(function StatusView({
             size="sm"
             onClick={onCheck}
             disabled={sweepRunning}
-            className="min-h-9 [@media(pointer:coarse)]:min-h-11"
           >
             <PlainIcon name="refresh" size={14} aria-hidden="true" />
             {sweepRunning ? "Checking…" : "Check now"}
@@ -192,7 +191,7 @@ export const StatusView = memo(function StatusView({
             variant="ghost"
             size="sm"
             onClick={onCheck}
-            className="min-h-9 text-destructive hover:bg-destructive/10 [@media(pointer:coarse)]:min-h-11"
+            className="text-destructive hover:bg-destructive/10"
           >
             Try again
           </Button>
@@ -246,7 +245,7 @@ export const StatusView = memo(function StatusView({
               variant="outline"
               size="sm"
               onClick={onRetryHistory}
-              className="mt-4 min-h-9 [@media(pointer:coarse)]:min-h-11"
+              className="mt-4"
             >
               Try again
             </Button>

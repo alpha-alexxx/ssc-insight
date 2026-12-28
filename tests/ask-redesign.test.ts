@@ -88,7 +88,8 @@ test("action blocks only render controls supplied by known Ask records", () => {
   assert.match(message, /<AskActionBlock[\s\S]{0,400}?kind="proposal"/);
   assert.match(message, /onClick=\{\(\) => onReviewTask\(suggestion\)\}/);
   assert.match(view, /<ApprovalCard[\s\S]{0,700}?approveLabel="Discard"/);
-  assert.match(view, /presentation="receipt"[\s\S]{0,200}?appliedPlan\.tasks/);
+  assert.match(view, /<Plan[\s\S]{0,120}?appliedPlan\.tasks/);
+  assert.doesNotMatch(view, /presentation="receipt"/, "the applied plan stays unboxed like Chat");
 });
 
 test("the rail keeps device-local history searchable and gives rows a compact excerpt", () => {
