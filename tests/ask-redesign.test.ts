@@ -161,10 +161,16 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
   );
   assert.match(
     corner,
-    /rounded-full border-2 border-foreground bg-card/,
-    "the tool corner is the wireframe's outlined floating pill",
+    /import \{ Badge \} from "@\/components\/ui\/badge"/,
+    "the tool corner reuses the shared themed Badge",
   );
-  assert.match(corner, /gap-0\.5 rounded-full/);
+  assert.match(corner, /<Badge[\s\S]*?tone="primary"/, "the chip takes the active palette");
+  assert.match(
+    corner,
+    /\[background:color-mix\(in_oklab,var\(--primary\)_12%,var\(--card\)\)\]/,
+    "the badge fill is opaque and theme-tinted",
+  );
+  assert.match(corner, /gap-0\.5 overflow-visible border-0/, "the badge has no border or clip");
   assert.match(corner, /pointer-coarse:gap-4/, "coarse hit areas keep a 16px gap");
   assert.match(
     corner,
@@ -174,7 +180,11 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
   assert.match(corner, /flex h-7 min-w-0 items-center/, "the pill action stays 28px on touch");
   assert.match(corner, /grid size-7 shrink-0 place-items-center/, "remove stays a 28px control");
   assert.match(corner, /font-mono text-xs tracking-\[0\.12em\] uppercase/);
-  assert.match(corner, /border border-dashed border-current/, "remove carries the dashed keyline");
+  assert.doesNotMatch(
+    corner,
+    /border-(?:2|dashed|current|foreground)/,
+    "the chip draws no outline or dashed keyline",
+  );
   assert.doesNotMatch(
     corner,
     /pointer-coarse:(?:min-h-11|size-11|ml-4)/,
@@ -231,7 +241,11 @@ test("the Ask composer has one floating tool corner and a monochrome pulse", () 
   assert.match(corner, /aria-label=\{`Remove \$\{label\} tool`\}/);
   assert.match(corner, /onClick=\{onOpen\}/);
   assert.match(corner, /onClick=\{onRemove\}/);
-  assert.doesNotMatch(corner, /<button[^>]*>[\s\S]{0,240}?<button/);
+  assert.match(
+    corner,
+    /trailing=\{[\s\S]*?aria-label=\{`Remove \$\{label\} tool`\}[\s\S]*?<Tooltip content=\{`Open \$\{label\} tool options`\}>/,
+    "Remove is the badge's trailing action beside the independent primary button",
+  );
   assert.match(
     view,
     /const contextChip: PromptComposerContextChip \| undefined =[\s\S]{0,1000}?: undefined/,

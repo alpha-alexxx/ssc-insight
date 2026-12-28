@@ -6,6 +6,7 @@ import { PromptComposer } from "@/features/ai/client/prompt-composer";
 import { TodoSchedulePicker } from "@/app/(workspace)/ask/_ask/todo-schedule-picker";
 import type { TodoWindow } from "./ask-tool-panels";
 import { ThemeStyleProvider } from "@/components/ui/theme-style-provider";
+import { calendarDateToIso, PLANNING_DATE_PRESETS } from "@/features/tasks/client/ai-composer";
 
 beforeAll(() => {
   vi.stubGlobal(
@@ -60,10 +61,9 @@ describe("Ask Todo scope capsule", () => {
     expect(screen.getByLabelText("Ask question")).toHaveValue("Keep this ordinary draft");
     expect(send.parentElement).toHaveAttribute("data-composer-scope-capsule");
     expect(send.parentElement).toHaveClass("h-9", "p-0.5", "rounded-full");
-    expect(send.parentElement?.parentElement).toHaveClass(
-      "@max-[24.375rem]:basis-full",
-      "@max-[24.375rem]:justify-end",
-    );
+    const rightGroup = send.parentElement?.parentElement;
+    expect(rightGroup).toHaveClass("ml-auto", "shrink-0", "pointer-coarse:gap-4");
+    expect(rightGroup).not.toHaveClass("@max-[24.375rem]:basis-full");
 
     rerender(
       <ThemeStyleProvider>
@@ -143,9 +143,8 @@ describe("Ask Todo scope capsule", () => {
         <button type="submit">Send</button>
       </form>,
     );
-    expect(
-      screen.getByRole("button", { name: "Change task schedule, 27 Dec – 2 Jan" }),
-    ).toBeInTheDocument();
+    const ranged = screen.getByRole("button", { name: "Change task schedule, 27 Dec – 2 Jan" });
+    expect(ranged).toHaveTextContent("27 Dec–2 Jan");
     rerender(
       <form onSubmit={submit}>
         <TodoSchedulePicker
@@ -155,16 +154,23 @@ describe("Ask Todo scope capsule", () => {
         <button type="submit">Send</button>
       </form>,
     );
-    expect(
-      screen.getByRole("button", { name: "Change task schedule, 27 Dec 2026" }),
-    ).toBeInTheDocument();
+    const singleDay = screen.getByRole("button", {
+      name: "Change task schedule, 27 Dec 2026",
+    });
+    expect(singleDay).toHaveTextContent("27 Dec 2026");
 
-    fireEvent.click(screen.getByRole("button", { name: "Change task schedule, 27 Dec 2026" }));
+    const nextSevenDays = PLANNING_DATE_PRESETS.find(
+      (preset) => preset.label === "Next 7 days",
+    )!.range(new Date());
+    fireEvent.click(singleDay);
     fireEvent.click(await screen.findByRole("button", { name: "Next 7 days" }));
     expect(change).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     await waitFor(() =>
-      expect(change).toHaveBeenCalledWith({ date: "2026-12-27", endDate: "2027-01-02" }),
+      expect(change).toHaveBeenCalledWith({
+        date: calendarDateToIso(nextSevenDays.start),
+        endDate: calendarDateToIso(nextSevenDays.end),
+      }),
     );
     expect(submit).not.toHaveBeenCalled();
   });

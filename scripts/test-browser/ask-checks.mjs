@@ -1067,6 +1067,16 @@ export async function runAskBrowserChecks({
               `${name} horizontally overflows: ${JSON.stringify(nested)}`,
             );
           const selector = geometry.data["Schedule tasks"];
+          const tools = geometry.targets.find((target) => target.accessibleName === "Open tools");
+          assert.ok(tools, "the tools button is measured beside the capsule");
+          assert.ok(
+            selector.top < tools.visual.bottom && tools.visual.top < selector.bottom,
+            `Todo schedule shares the tools row instead of wrapping: ${JSON.stringify({
+              selector,
+              tools: tools.visual,
+            })}`,
+          );
+          assert.ok(selector.width <= 130, `the range trigger stays compact: ${selector.width}`);
           assert.equal(selector.height, 28);
           assert.equal(selector.parent.height, 36);
           assert.equal(selector.parent.paddingLeft, "2px");

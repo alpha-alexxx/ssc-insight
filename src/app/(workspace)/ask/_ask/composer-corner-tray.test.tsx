@@ -178,6 +178,9 @@ describe("selected tool corner", () => {
         onRemove={remove}
       />,
     );
+    const group = document.querySelector('[data-composer-command-chip="plan-todo"]');
+    expect(group).toHaveAttribute("data-slot", "badge");
+    expect(group).toHaveAttribute("data-tone", "primary");
     const primary = screen.getByRole("button", { name: "Open Plan Todo tool options" });
     expect(primary).toHaveAttribute("aria-haspopup", "dialog");
     expect(primary).toHaveAttribute("aria-expanded", "true");

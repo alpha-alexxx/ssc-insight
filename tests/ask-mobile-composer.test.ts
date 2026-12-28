@@ -128,6 +128,11 @@ test("the composer field and send button clear the touch minimum on phones", () 
     "Todo embeds 28px Send while ordinary Chat retains the approved 32px target",
   );
   assert.match(composer, /data-composer-scope-capsule/, "only scoped modes receive capsule chrome");
+  assert.doesNotMatch(
+    composer,
+    /@max-\[24\.375rem\]:basis-full/,
+    "the scoped capsule shares one action row with the tools instead of wrapping",
+  );
   assert.match(composer, /before:bg-primary/, "Send and Stop retain the primary surface");
   assert.match(
     composer,

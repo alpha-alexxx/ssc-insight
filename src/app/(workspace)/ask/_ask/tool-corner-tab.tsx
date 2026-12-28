@@ -1,5 +1,6 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import { Tooltip } from "@/components/ui/tooltip";
 
@@ -28,11 +29,26 @@ export function ToolCornerTab({
   disabled?: boolean;
 }) {
   return (
-    <div
+    <Badge
       role="group"
       aria-label={`${label} tool`}
       data-composer-command-chip={id}
-      className="flex max-w-full items-center gap-0.5 rounded-full border-2 border-foreground bg-card text-xs leading-none font-medium text-foreground shadow-[var(--elev-pop)] pointer-coarse:gap-4"
+      tone="primary"
+      size="md"
+      className="h-8 max-w-full min-w-0 justify-start gap-0.5 overflow-visible border-0 px-0.5 py-0 text-primary [--shadow-tint:var(--primary)] [background:color-mix(in_oklab,var(--primary)_12%,var(--card))] shadow-[var(--elev-pop)] pointer-coarse:gap-4"
+      trailing={
+        <Tooltip content={`Remove ${label} tool`}>
+          <button
+            type="button"
+            aria-label={`Remove ${label} tool`}
+            onClick={onRemove}
+            disabled={disabled}
+            className={`${FOCUS} ${TOUCH_TARGET} grid size-7 shrink-0 place-items-center rounded-full text-primary transition-colors duration-150 hover:bg-primary/15 disabled:hover:bg-transparent`}
+          >
+            <Icon name="close" size={13} tone="current" />
+          </button>
+        </Tooltip>
+      }
     >
       <Tooltip content={`Open ${label} tool options`}>
         <button
@@ -41,30 +57,14 @@ export function ToolCornerTab({
           aria-expanded={expanded}
           aria-haspopup={popup}
           onClick={onOpen}
-          className={`${FOCUS} ${TOUCH_TARGET} flex h-7 min-w-0 items-center gap-1.5 rounded-full pr-1 pl-3 hover:bg-accent`}
+          className={`${FOCUS} ${TOUCH_TARGET} flex h-7 min-w-0 items-center gap-1.5 rounded-full pr-1.5 pl-2.5 transition-colors duration-150 hover:bg-primary/15 aria-expanded:bg-primary/15`}
         >
-          <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-foreground" />
+          <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
           <span className="max-w-36 truncate font-mono text-xs tracking-[0.12em] uppercase">
             {label}
           </span>
         </button>
       </Tooltip>
-      <Tooltip content={`Remove ${label} tool`}>
-        <button
-          type="button"
-          aria-label={`Remove ${label} tool`}
-          onClick={onRemove}
-          disabled={disabled}
-          className={`${FOCUS} ${TOUCH_TARGET} grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground disabled:hover:bg-transparent`}
-        >
-          <span
-            aria-hidden="true"
-            className="grid size-5 place-items-center rounded-[5px] border border-dashed border-current"
-          >
-            <Icon name="close" size={10} tone="current" />
-          </span>
-        </button>
-      </Tooltip>
-    </div>
+    </Badge>
   );
 }

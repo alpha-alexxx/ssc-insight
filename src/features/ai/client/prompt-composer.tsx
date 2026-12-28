@@ -950,11 +950,7 @@ export function PromptComposer({
           </div>
         </div>
 
-        <div
-          className={`ml-auto flex min-w-0 shrink-0 items-center gap-related pointer-coarse:gap-4 ${
-            rightAction ? "@max-[24.375rem]:basis-full @max-[24.375rem]:justify-end" : ""
-          }`}
-        >
+        <div className="ml-auto flex min-w-0 shrink-0 items-center gap-related pointer-coarse:gap-4">
           {maxLength !== undefined && (
             // Opens in near the limit and rolls as you type; red once you're over.
             <span

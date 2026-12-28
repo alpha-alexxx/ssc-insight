@@ -59,6 +59,11 @@ function rangeLabel(value: TodoWindow): string {
     : `${dateLabel(start, false)} – ${dateLabel(end, false)}`;
 }
 
+/** The same range set closed so the capsule trigger keeps its width on phones. */
+function compactRangeLabel(value: TodoWindow): string {
+  return rangeLabel(value).replace(/ – /g, "–");
+}
+
 /**
  * Plan Todo's scheduling control. The range belongs to the unsubmitted prompt,
  * exactly like its text; Apply only confirms that range for a later generate.
@@ -90,6 +95,7 @@ export function TodoSchedulePicker({
     return start ? { start, end: isoToCalendarDate(value.endDate) ?? start } : null;
   }, [value.date, value.endDate]);
   const triggerLabel = rangeLabel(value);
+  const compactLabel = compactRangeLabel(value);
   const rangeLabelText = `Change task schedule, ${triggerLabel}`;
 
   return (
@@ -113,14 +119,14 @@ export function TodoSchedulePicker({
             title={`Schedule: ${triggerLabel}`}
             disabled={disabled}
             className={cn(
-              "relative flex h-7 min-w-0 max-w-37 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45",
+              "relative flex h-7 min-w-0 max-w-37 cursor-pointer items-center justify-center gap-1 rounded-full pr-1 pl-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-45",
               "after:absolute after:inset-0 after:content-[''] pointer-coarse:after:-inset-2",
               FOCUS,
             )}
           >
-            <Icon name="calendar" size={14} className="size-3.5 shrink-0" />
+            <Icon name="calendar" size={12} className="size-3 shrink-0" />
             <span className="truncate text-xs font-medium tabular-nums text-foreground">
-              <TextMorph>{triggerLabel}</TextMorph>
+              <TextMorph>{compactLabel}</TextMorph>
             </span>
             <Icon
               name="chevronDown"
