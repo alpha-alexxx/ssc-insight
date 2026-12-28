@@ -1160,7 +1160,7 @@ export function PromptComposer({
         aria-label="Attachment sources"
         aria-modal="false"
         tabIndex={-1}
-        className="mt-related rounded-[var(--radius-2xl)] border border-border bg-card px-related pb-related text-ask outline-none"
+        className="mt-related rounded-[var(--radius-2xl)] border border-border bg-card p-related text-ask outline-none"
       >
         {attachmentTray}
       </section>

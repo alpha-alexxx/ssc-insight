@@ -95,6 +95,8 @@ test("the rail keeps device-local history searchable and gives rows a compact ex
   assert.match(history, /presentation\?: "sheet" \| "rail"/);
   assert.match(history, /New conversation/);
   assert.match(history, /Search chats/);
+  assert.match(history, /<SearchInput/, "the history search uses the shared Hairline field");
+  assert.doesNotMatch(history, /type="search"/, "no route-private search input");
   assert.match(history, /chat\.messages[\s\S]{0,180}?slice\(0, 96\)/);
   assert.match(history, /showExcerpt=\{presentation === "rail"\}/);
   assert.match(history, /group-focus-within\/row:opacity-100/);

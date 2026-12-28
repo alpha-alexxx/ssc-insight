@@ -1336,6 +1336,7 @@ export async function runAskBrowserChecks({
         const row = root?.querySelector("button[aria-label='Upload files']")?.parentElement;
         const buttons = [...(row?.querySelectorAll("button") ?? [])];
         return {
+          panelRect: root ? root.getBoundingClientRect().toJSON() : null,
           rowRect: row ? row.getBoundingClientRect().toJSON() : null,
           chips: buttons.map((button) => {
             const rect = button.getBoundingClientRect();
@@ -1400,6 +1401,28 @@ export async function runAskBrowserChecks({
       assert(
         Math.abs(sources.chips[1].left - (sources.chips[0].left + sources.chips[0].width) - 8) <= 1,
         `${width}: the chips keep the 8px gap ${JSON.stringify(sources)}`,
+      );
+      const panel = sources.panelRect;
+      const firstChip = sources.chips[0];
+      const lastChip = sources.chips[1];
+      const topInset = Math.round(firstChip.top - panel.top);
+      const bottomInset = Math.round(panel.bottom - (firstChip.top + firstChip.height));
+      const leftInset = Math.round(firstChip.left - panel.left);
+      const rightInset = Math.round(panel.right - (lastChip.left + lastChip.width));
+      assert.equal(
+        topInset,
+        bottomInset,
+        `${width}: the tray panel pads top and bottom evenly ${JSON.stringify({ panel, topInset, bottomInset })}`,
+      );
+      assert.equal(
+        leftInset,
+        rightInset,
+        `${width}: the tray panel pads left and right evenly ${JSON.stringify({ panel, leftInset, rightInset })}`,
+      );
+      assert.equal(
+        topInset,
+        leftInset,
+        `${width}: the tray panel pads all sides evenly ${JSON.stringify({ panel, topInset, leftInset })}`,
       );
       assert.equal(
         sources.recentQueries.filter((request) => request.enabled).length,

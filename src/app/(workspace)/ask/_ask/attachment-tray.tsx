@@ -82,7 +82,7 @@ export function AttachmentTray({
 }) {
   const acceptsImages = accept !== CHAT_DOCUMENT_ACCEPT;
   return (
-    <div className="space-y-2 pt-1">
+    <div className="space-y-2">
       <div className="flex items-center gap-2 text-xs">
         <NativeSource
           label="Upload files"

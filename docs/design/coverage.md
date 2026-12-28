@@ -10,7 +10,8 @@ Rename, Delete) collapse into one trailing More actions menu instead of three
 inline icon buttons; it appears on hover, keyboard focus-within and coarse
 pointers, and the rename field, delete-undo and search highlighting keep their
 existing flows. New conversation becomes an outlined card with a tinted primary
-icon tile, and search is a quiet filled field with a focus ring. Rows stay 32px
+icon tile, and search uses the shared Hairline `SearchInput` with its own
+hairline ring, animated magnifier and clear control. Rows stay 32px
 on desktop and 44px on phones, and motion honours prefers-reduced-motion.
 
 The synthetic review rendered the real `WorkspaceSidebarBody` and `ChatHistory`
@@ -808,6 +809,11 @@ source/test/script SHA-256
   the whole chip. A Chromium case uploads a long PDF and CSV at 390 and 1280px
   and asserts the stem text, the extension on the sub-line, `animated-icon`
   glyphs with distinct paths, and the wider desktop truncation budget.
+- The tray panel now pads all four sides evenly (`p-related`, 8px): the old
+  `px-related pb-related` plus the child's `pt-1` left a larger top inset than
+  the sides and bottom, which read as leftover margin above the chips. The
+  two-chip Chromium case additionally measures the panel rect and asserts equal
+  top/bottom and left/right insets against the chip row at 320, 390 and 1280px.
 - Attachment chips never paint a document as a thumbnail: the chip accepts
   a `previewUrl` only for an image MIME (or an extensionless name that is one),
   and an image whose `onError` fires falls back to its animated type glyph. The

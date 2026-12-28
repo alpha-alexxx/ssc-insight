@@ -4,6 +4,7 @@ import * as React from "react";
 import { DropdownMenu, type MenuEntry } from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
 import { IconDriveButton } from "@/components/ui/icon-drive";
+import { SearchInput } from "@/components/ui/search-input";
 
 /* ─────────────────────────────────────────────────────────
  * CHAT HISTORY: past conversations, findable and tidy
@@ -64,7 +65,6 @@ export interface ChatHistoryProps extends Omit<React.HTMLAttributes<HTMLElement>
 const EASE = "cubic-bezier(0.23,1,0.32,1)";
 const MORPH = "cubic-bezier(0.16,1,0.3,1)";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
-const ICON = `cursor-pointer flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground [@media(pointer:coarse)]:size-11 [&_svg]:size-3.5 ${FOCUS}`;
 /** The one tonal surface the sidebar uses for a selected row. */
 const ROW_ACTIVE = "bg-[color-mix(in_oklab,var(--primary)_12%,var(--sidebar))]";
 const ROW_HOVER =
@@ -605,38 +605,23 @@ export function ChatHistory({
       {(searchable || (onNew && presentation !== "rail")) && (
         <div className="flex items-center gap-1.5 pb-2">
           {searchable && (
-            <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-control)] bg-[color-mix(in_oklab,var(--foreground)_4%,var(--sidebar))] px-2.5 transition-[background-color,box-shadow] duration-200 focus-within:bg-card focus-within:shadow-[inset_0_0_0_1px_var(--sidebar-border)] focus-within:ring-2 focus-within:ring-ring/25 motion-reduce:transition-none hover:bg-[color-mix(in_oklab,var(--foreground)_6%,var(--sidebar))] [@media(pointer:coarse)]:h-11">
-              <Icon name="search" size={14} className="size-3.5 shrink-0 text-muted-foreground" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => {
-                  capture();
-                  setQuery(e.target.value);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key !== "Escape") return;
-                  capture();
-                  setQuery("");
-                }}
-                placeholder="Search chats"
-                aria-label="Search chats"
-                className="h-full min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
-              />
-              {query && (
-                <IconDriveButton
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => {
-                    capture();
-                    setQuery("");
-                  }}
-                  className={`-mr-1 cursor-pointer ${ICON}`}
-                >
-                  <Icon name="close" size={14} />
-                </IconDriveButton>
-              )}
-            </label>
+            <SearchInput
+              shortcut={null}
+              placeholder="Search chats"
+              aria-label="Search chats"
+              value={query}
+              onValueChange={(next) => {
+                capture();
+                setQuery(next);
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== "Escape") return;
+                e.preventDefault();
+                capture();
+                setQuery("");
+              }}
+              className="min-w-0 flex-1"
+            />
           )}
           {onNew && presentation !== "rail" && (
             <IconDriveButton

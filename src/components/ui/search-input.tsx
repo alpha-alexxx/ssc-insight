@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Icon } from "@/components/ui/icon";
 import { Input, type InputProps } from "@/components/ui/input";
 import {
   EASE_OUT,
@@ -31,17 +32,7 @@ export interface SearchInputProps extends Omit<InputProps, "leading" | "type" | 
 }
 
 function Magnifier() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" className="size-3.5">
-      <circle cx="7" cy="7" r="4.6" stroke="currentColor" strokeWidth="1.5" />
-      <path
-        d="M10.4 10.4 13.5 13.5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
+  return <Icon name="search" size={14} className="size-3.5" />;
 }
 
 const subscribeNoop = () => () => {};
@@ -137,6 +128,7 @@ export function SearchInput({
       }}
       onKeyDown={(e) => {
         onKeyDown?.(e);
+        if (e.defaultPrevented) return;
         if (e.key === "Enter") onSearch?.(current);
         if (e.key === "Escape" && current) {
           e.preventDefault();
