@@ -1470,7 +1470,15 @@ export async function runAskBrowserChecks({
       await dialog.getByRole("checkbox", { name: "Select scorecard.png", exact: true }).click();
       await dialog.getByRole("button", { name: "Add 1 to message", exact: true }).click();
       await dialog.waitFor({ state: "detached" });
-      await page.getByText("scorecard.png", { exact: true }).waitFor();
+      await page
+        .locator("[data-attachment-chip]")
+        .getByText("scorecard", { exact: true })
+        .waitFor();
+      assert.match(
+        (await page.locator("[data-attachment-chip]").first().textContent()) ?? "",
+        /PNG · /,
+        "the extension stays on the sub-line",
+      );
       const chosen = await page.evaluate(() => window.qaState.syntheticStorage?.recentAdds);
       assert.equal(chosen?.length, 1);
       assert.deepEqual(
@@ -1519,7 +1527,7 @@ export async function runAskBrowserChecks({
         "base64",
       ),
     });
-    await page.getByText("upload.png", { exact: true }).waitFor();
+    await page.locator("[data-attachment-chip]").getByText("upload", { exact: true }).waitFor();
     await addAttachments().click();
     await page.getByRole("dialog", { name: "Attachment sources" }).waitFor({ state: "detached" });
     assert.equal(await page.getByRole("button", { name: /Remove upload\.png/ }).count(), 1);
@@ -1604,6 +1612,87 @@ export async function runAskBrowserChecks({
     assert.equal(settled.spoken, "upload.png is ready");
     return { uploading, settled };
   });
+
+  await run(
+    "Attachment chips print the stem only, keep the extension on the sub-line, and truncate by device width",
+    async () => {
+      const pdfName = "class-12-physics-electrostatics-notes.pdf";
+      const csvName = "chapter-4-ratios-practice-set.csv";
+      const observed = {};
+      for (const width of [390, 1280]) {
+        await reset({ width, theme: "light" });
+        await enableSyntheticStorage();
+        await addAttachments().click();
+        const upload = page.getByLabel("Upload files native file choice", { exact: true });
+        await upload.waitFor({ state: "attached" });
+        await upload.setInputFiles({
+          name: pdfName,
+          mimeType: "application/pdf",
+          buffer: Buffer.from("%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"),
+        });
+        await page.getByText(`${pdfName} is ready`, { exact: true }).waitFor();
+        await upload.setInputFiles({
+          name: csvName,
+          mimeType: "text/csv",
+          buffer: Buffer.from("question,answer\n1,1\n"),
+        });
+        await page.getByText(`${csvName} is ready`, { exact: true }).waitFor();
+        await addAttachments().click();
+
+        const chips = await page.locator("[data-attachment-chip]").evaluateAll((roots) =>
+          roots.map((root) => {
+            const title = root.querySelector("[title]");
+            const glyph = root.querySelector(".animated-icon");
+            return {
+              title: title?.textContent ?? "",
+              hoverTitle: title?.getAttribute("title") ?? "",
+              maxWidth: title ? getComputedStyle(title).maxWidth : "",
+              label: root.textContent ?? "",
+              glyph: glyph?.getAttribute("class") ?? "",
+              glyphPath: Array.from(glyph?.querySelectorAll("path") ?? [])
+                .map((path) => path.getAttribute("d") ?? "")
+                .join("|")
+                .slice(0, 120),
+              width: root.getBoundingClientRect().width,
+            };
+          }),
+        );
+        assert.equal(chips.length, 2, `two chips at ${width}: ${JSON.stringify(chips)}`);
+        const [pdfChip, csvChip] = chips;
+        assert.equal(pdfChip.title, "class-12-physics-electrostatics-notes");
+        assert.equal(pdfChip.hoverTitle, pdfName, "the hover title keeps the whole name");
+        assert.match(pdfChip.label, /PDF · /, "the sub-line still prints the extension");
+        assert.equal(csvChip.title, "chapter-4-ratios-practice-set");
+        assert.match(csvChip.label, /CSV · /);
+        assert.match(pdfChip.glyph, /animated-icon/);
+        assert.match(csvChip.glyph, /animated-icon/);
+        assert.notEqual(
+          pdfChip.glyphPath,
+          csvChip.glyphPath,
+          "a CSV reads as a table, a PDF as a page",
+        );
+        assert.ok(
+          pdfChip.width <= 260 && csvChip.width <= 260,
+          `chips stay within the 260px cap at ${width}: ${JSON.stringify(chips)}`,
+        );
+        observed[width] = {
+          maxWidth: pdfChip.maxWidth,
+          widths: chips.map((chip) => Math.round(chip.width)),
+        };
+        await shot(`attachment-chip-stem-${width}-light`);
+      }
+      assert.notEqual(
+        observed[390].maxWidth,
+        observed[1280].maxWidth,
+        "the title's truncation budget grows with the viewport",
+      );
+      assert.ok(
+        Number.parseFloat(observed[1280].maxWidth) > Number.parseFloat(observed[390].maxWidth),
+        `desktop shows more of the name: ${JSON.stringify(observed)}`,
+      );
+      return observed;
+    },
+  );
 
   await run(
     "One corner opens Todo or the real Mock palette; removal preserves the draft",

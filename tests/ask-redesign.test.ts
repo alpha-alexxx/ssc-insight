@@ -320,6 +320,40 @@ test("attachment chips restore Hairline geometry without shrinking their touch t
     /\[@media\(hover:none\)\]:opacity-100/,
     "touch keeps the original visible",
   );
+  assert.match(
+    chip,
+    /function stem\(name: string\)/,
+    "the title drops the extension the sub-line already shows",
+  );
+  assert.match(
+    chip,
+    /max-w-\[15ch\] truncate[^"]*sm:max-w-\[20ch\] lg:max-w-\[26ch\]/,
+    "names shorten with the device width",
+  );
+  assert.match(chip, /useIconDrive\(\)/, "the whole chip drives the animated file glyph");
+  const fileGlyphs = [...chip.matchAll(/<Icon name="(image|fileText|table|fileCode|file)"/g)].map(
+    (match) => match[1],
+  );
+  assert.deepEqual(
+    [...new Set(fileGlyphs)].sort(),
+    ["file", "fileCode", "fileText", "image", "table"],
+    "every file meaning stays on the animated icon facade",
+  );
+});
+
+test("attachment file glyphs resolve to Huge animated icons", () => {
+  const facade = source("src/components/ui/icon.tsx");
+  assert.match(facade, /fileText: toIcon\(GoogleDocIcon\)/);
+  assert.match(facade, /fileCode: toIcon\(CodeXmlIcon\)/);
+  assert.match(facade, /table: toIcon\(TableIcon\)/);
+  assert.match(facade, /file: toIcon\(File01Icon\)/);
+  assert.match(facade, /image: toIcon\(Image01Icon\)/);
+  const hugeBlock = facade.match(/import \{[^}]*\} from "@animateicons\/react\/huge";/)?.[0] ?? "";
+  const lucideBlock =
+    facade.match(/import \{[^}]*\} from "@animateicons\/react\/lucide";/)?.[0] ?? "";
+  for (const glyph of ["GoogleDocIcon", "CodeXmlIcon", "TableIcon", "File01Icon", "Image01Icon"])
+    assert.match(hugeBlock, new RegExp(`\\b${glyph}\\b`), `${glyph} comes from the Huge barrel`);
+  assert.doesNotMatch(lucideBlock, /\bFileTextIcon\b/, "no lucide file glyph remains");
 });
 
 test("attachment chips show the real upload fraction while bytes are in flight", () => {

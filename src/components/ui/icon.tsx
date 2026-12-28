@@ -40,7 +40,8 @@
 //   arrow-up-0-2 attachment-0-1 bell-ring bookmark bot calendar-0-1
 //   calendar-check-0-1 calendar-add-0-1 cancel-0-1 cancel-circle chart-line
 //   check chevron-down chevron-left chevron-right clock-0-1 compass-0-1
-//   copy-01→copy delete-0-2 download eye eye-off file-0-1 file-check
+//   code-xml copy-01→copy delete-0-2 download eye eye-off file-0-1
+//   file-check google-doc (document with text lines: PDFs, DOCX, text)
 //   filter finger-print fire flash flag-0-1 globe-0-2 hourglass
 //   information-circle key-0-1 layers-0-1 layout-dashboard loading-0-2
 //   lock-keyhole logout-0-1 mail-0-1 menu-0-1 mic-0-1 minus-sign moon-0-1
@@ -48,11 +49,11 @@
 //   refresh-0-1 rocket-0-1 save search settings-0-2 share-0-1 shield-check
 //   sliders-horizontal sparkles stop sun-0-1 target-0-1 terminal
 //   thumbs-down thumbs-up trophy undo upload-0-1 wifi-off-0-1 image-0-1
-//   calculator book-0-1 corner-down-left kanban
+//   calculator book-0-1 corner-down-left kanban table
 // LUCIDE (from the `@animateicons/react/lucide` barrel, huge lacks the meaning):
 //   brain chart-column chart-bar-increasing circle-check-big
 //   circle-question-mark clipboard clipboard-check clipboard-list cloud
-//   file-code file-text folder-open gauge list message-square-plus
+//   folder-open gauge list message-square-plus
 //   message-square-text notebook-pen pin pin-off plus rotate-ccw
 //   send-horizontal square-arrow-out-down-right square-arrow-out-up-right
 //   trending-down trending-up triangle-alert user-round wand-sparkles
@@ -100,6 +101,7 @@ import {
   ChevronRightIcon,
   Clock01Icon,
   Compass01Icon,
+  CodeXmlIcon,
   CopyIcon,
   CornerDownLeftIcon,
   Database01,
@@ -116,6 +118,7 @@ import {
   Flag01Icon,
   FlashIcon,
   Globe02Icon,
+  GoogleDocIcon,
   HourglassIcon,
   Image01Icon,
   InformationCircleIcon,
@@ -152,6 +155,7 @@ import {
   StarIcon,
   StopIcon,
   Sun01Icon,
+  TableIcon,
   Target01Icon,
   TerminalIcon,
   ThumbsDownIcon,
@@ -186,8 +190,6 @@ import {
   ClipboardListIcon,
   CloudIcon,
   CodeIcon,
-  FileCodeIcon,
-  FileTextIcon,
   FolderOpenIcon,
   GaugeIcon,
   GitCompareArrowsIcon,
@@ -298,6 +300,7 @@ export type IconName =
   | "fileCheck"
   | "fileText"
   | "fileCode"
+  | "table"
   | "image"
   | "report"
   | "trash"
@@ -455,8 +458,10 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   upload: toIcon(Upload01Icon),
   file: toIcon(File01Icon),
   fileCheck: toIcon(FileCheckIcon),
-  fileText: toIcon(FileTextIcon),
-  fileCode: toIcon(FileCodeIcon),
+  fileText: toIcon(GoogleDocIcon),
+  // Huge's code and table glyphs keep every file meaning in the house set.
+  fileCode: toIcon(CodeXmlIcon),
+  table: toIcon(TableIcon),
   image: toIcon(Image01Icon),
   report: toIcon(ChartBarIncreasingIcon),
   trash: toIcon(Delete02Icon),

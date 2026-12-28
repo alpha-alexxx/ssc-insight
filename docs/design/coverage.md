@@ -778,6 +778,13 @@ source/test/script SHA-256
   and cloud picks that re-upload) and renders it as whole percents on the
   chip's ring and `Uploading NN%` label, with a synthetic-held Chromium case
   asserting 42% while the transfer is open and the ready state once it lands.
+- Attachment chips now print only the file stem in the title (the extension
+  stays on the sub-line and the full name in the hover title), cap the title at
+  15ch / 20ch from `sm` / 26ch on large screens, and carry animated Huge file
+  glyphs (page, table for CSV/XLSX, code glyph for source and JSON) driven by
+  the whole chip. A Chromium case uploads a long PDF and CSV at 390 and 1280px
+  and asserts the stem text, the extension on the sub-line, `animated-icon`
+  glyphs with distinct paths, and the wider desktop truncation budget.
 - Synthetic Chromium evidence in `output/qa/ask-capsule/browser-report.json`
   covers the two-chip single-row geometry at 320, 390 and 1280px (shared top
   edge, left-to-right order, equal widths filling the row with no trailing gap,

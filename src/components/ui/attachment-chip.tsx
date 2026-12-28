@@ -5,6 +5,7 @@
 
 import * as React from "react";
 import { Icon } from "@/components/ui/icon";
+import { useIconDrive } from "@/components/ui/icon-drive";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { TextMorph } from "@/components/ui/text-morph";
 
@@ -110,13 +111,40 @@ function extension(name: string) {
   return dot > 0 ? name.slice(dot + 1).toUpperCase() : "FILE";
 }
 
+/**
+ * The extension is already printed on the sub-line (`PDF · 2.4 MB`), so the
+ * title drops it and shows the stem only. The full name stays in the
+ * accessible labels and the hover title.
+ */
+function stem(name: string) {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(0, dot) : name;
+}
+
+/**
+ * Non-image files use Huge animated glyphs through the shared facade: a
+ * document with text lines for PDFs and documents, a table for spreadsheets
+ * and CSV, a code glyph for source and JSON. Hovering or tapping anywhere on
+ * the chip drives the glyph.
+ */
 function TypeIcon({ type, name }: { type?: string; name: string }) {
-  const t = type ?? "";
-  if (t.startsWith("image/")) return <Icon name="image" size={16} className="size-4" />;
-  if (t === "application/pdf" || t.startsWith("text/") || /\.(pdf|txt|md|docx?)$/i.test(name))
-    return <Icon name="fileText" size={16} className="size-4" />;
-  if (/\.(tsx?|jsx?|py|go|rs|json|css|html)$/i.test(name))
+  const mime = (type ?? "").toLowerCase();
+  if (mime.startsWith("image/")) return <Icon name="image" size={16} className="size-4" />;
+  if (mime === "text/csv" || mime.includes("spreadsheet") || /\.(csv|tsv|xlsx?|ods)$/i.test(name))
+    return <Icon name="table" size={16} className="size-4" />;
+  if (
+    mime === "application/json" ||
+    mime.includes("javascript") ||
+    /\.(tsx?|jsx?|py|go|rs|json|css|html|sql|sh)$/i.test(name)
+  )
     return <Icon name="fileCode" size={16} className="size-4" />;
+  if (
+    mime === "application/pdf" ||
+    mime.startsWith("text/") ||
+    mime.startsWith("application/vnd.openxmlformats") ||
+    /\.(pdf|txt|md|rtf|docx?|pptm?|mht)$/i.test(name)
+  )
+    return <Icon name="fileText" size={16} className="size-4" />;
   return <Icon name="file" size={16} className="size-4" />;
 }
 
@@ -131,8 +159,12 @@ export function AttachmentChip({
   onRemove,
   onRetry,
   className = "",
+  onMouseEnter,
+  onMouseLeave,
+  onClick,
   ...props
 }: AttachmentChipProps) {
+  const { triggers, Scope } = useIconDrive();
   const reduced = useReducedMotion();
   const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100);
   const circumference = 2 * Math.PI * 16;
@@ -157,109 +189,127 @@ export function AttachmentChip({
           : `${name} is ready`;
 
   return (
-    <div
-      className={`group relative inline-flex h-12 w-auto min-w-0 max-w-full shrink-0 items-center gap-2 overflow-hidden rounded-xl border bg-card pl-1.5 ${onRemove ? "pr-11" : "pr-3"} animate-[ui-fade-up_260ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none sm:max-w-65 ${
-        failed ? "border-destructive/40" : "border-border"
-      } ${className}`}
-      {...props}
-    >
-      <span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
-        <span
-          className="absolute inset-0 flex items-center justify-center"
-          style={swap(!failed, reduced)}
-        >
-          {previewUrl ? (
-            <img
-              src={previewUrl}
-              alt=""
-              className={`size-full object-cover transition-opacity duration-300 ${status === "ready" ? "opacity-100" : "opacity-50"}`}
-            />
-          ) : (
-            <TypeIcon type={type} name={name} />
-          )}
-        </span>
-        <span
-          className="absolute inset-0 flex items-center justify-center"
-          style={swap(failed, reduced)}
-        >
-          <Icon name="warning" size={16} className="size-4 text-destructive" />
-        </span>
-        {/* The ring fills while it uploads, then fades rather than vanishing. */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 36 36"
-          className="absolute inset-0 size-full -rotate-90"
-          style={{
-            opacity: status === "uploading" ? 1 : 0,
-            transition: reduced ? "none" : `opacity 360ms ${MORPH}`,
-          }}
-        >
-          <circle cx="18" cy="18" r="16" fill="none" strokeWidth="2" className="stroke-border" />
-          <circle
-            cx="18"
-            cy="18"
-            r="16"
-            fill="none"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={circumference * (1 - (status === "uploading" ? pct : 100) / 100)}
-            className="stroke-foreground transition-[stroke-dashoffset] duration-300 motion-reduce:transition-none"
-          />
-        </svg>
-      </span>
-
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[12px] font-medium leading-4 text-foreground">
-          {name}
-        </span>
-        <span
-          className={`mt-0.5 flex min-w-0 items-baseline text-xs leading-4 transition-colors duration-300 ${failed ? "text-destructive" : "text-muted-foreground"}`}
-        >
+    <Scope>
+      <div
+        data-attachment-chip=""
+        className={`group relative inline-flex h-12 w-auto min-w-0 max-w-full shrink-0 items-center gap-2 overflow-hidden rounded-xl border bg-card pl-1.5 ${onRemove ? "pr-11" : "pr-3"} animate-[ui-fade-up_260ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none sm:max-w-65 ${
+          failed ? "border-destructive/40" : "border-border"
+        } ${className}`}
+        {...props}
+        onMouseEnter={(event) => {
+          triggers.onMouseEnter();
+          onMouseEnter?.(event);
+        }}
+        onMouseLeave={(event) => {
+          triggers.onMouseLeave();
+          onMouseLeave?.(event);
+        }}
+        onClick={(event) => {
+          triggers.onClick();
+          onClick?.(event);
+        }}
+      >
+        <span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
           <span
-            aria-hidden="true"
-            className={`min-w-0 truncate ${status === "processing" ? SHEEN : ""}`}
+            className="absolute inset-0 flex items-center justify-center"
+            style={swap(!failed, reduced)}
           >
-            <TextMorph>{line}</TextMorph>
+            {previewUrl ? (
+              <img
+                src={previewUrl}
+                alt=""
+                className={`size-full object-cover transition-opacity duration-300 ${status === "ready" ? "opacity-100" : "opacity-50"}`}
+              />
+            ) : (
+              <TypeIcon type={type} name={name} />
+            )}
           </span>
-          <Reveal show={status === "uploading"} reduced={reduced}>
-            &nbsp;
-            <span aria-hidden="true" className="tabular-nums">
-              <NumberRoll value={pct} suffix="%" duration={400} />
-            </span>
-          </Reveal>
-          {onRetry && (
-            <Reveal show={failed} reduced={reduced}>
-              <span aria-hidden="true">&nbsp;·&nbsp;</span>
-              <button
-                type="button"
-                inert={!failed}
-                onClick={onRetry}
-                className={`cursor-pointer rounded font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground ${FOCUS}`}
-              >
-                Retry
-              </button>
-            </Reveal>
-          )}
+          <span
+            className="absolute inset-0 flex items-center justify-center"
+            style={swap(failed, reduced)}
+          >
+            <Icon name="warning" size={16} className="size-4 text-destructive" />
+          </span>
+          {/* The ring fills while it uploads, then fades rather than vanishing. */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 36 36"
+            className="absolute inset-0 size-full -rotate-90"
+            style={{
+              opacity: status === "uploading" ? 1 : 0,
+              transition: reduced ? "none" : `opacity 360ms ${MORPH}`,
+            }}
+          >
+            <circle cx="18" cy="18" r="16" fill="none" strokeWidth="2" className="stroke-border" />
+            <circle
+              cx="18"
+              cy="18"
+              r="16"
+              fill="none"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeDasharray={circumference}
+              strokeDashoffset={circumference * (1 - (status === "uploading" ? pct : 100) / 100)}
+              className="stroke-foreground transition-[stroke-dashoffset] duration-300 motion-reduce:transition-none"
+            />
+          </svg>
         </span>
-        {/* Announces each step, never every percent. */}
-        <span role="status" aria-live="polite" className="sr-only">
-          {spoken}
-        </span>
-      </span>
 
-      {onRemove && (
-        <button
-          type="button"
-          aria-label={`Remove ${name}`}
-          onClick={onRemove}
-          className={`absolute inset-y-0 right-0 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${FOCUS}`}
-        >
-          <span className="flex size-5 items-center justify-center rounded-full border border-border bg-background">
-            <Icon name="close" size={12} className="size-3" />
+        <span className="min-w-0 flex-1">
+          <span
+            title={name}
+            className="block max-w-[15ch] truncate text-[12px] font-medium leading-4 text-foreground sm:max-w-[20ch] lg:max-w-[26ch]"
+          >
+            {stem(name)}
           </span>
-        </button>
-      )}
-    </div>
+          <span
+            className={`mt-0.5 flex min-w-0 items-baseline text-xs leading-4 transition-colors duration-300 ${failed ? "text-destructive" : "text-muted-foreground"}`}
+          >
+            <span
+              aria-hidden="true"
+              className={`min-w-0 truncate ${status === "processing" ? SHEEN : ""}`}
+            >
+              <TextMorph>{line}</TextMorph>
+            </span>
+            <Reveal show={status === "uploading"} reduced={reduced}>
+              &nbsp;
+              <span aria-hidden="true" className="tabular-nums">
+                <NumberRoll value={pct} suffix="%" duration={400} />
+              </span>
+            </Reveal>
+            {onRetry && (
+              <Reveal show={failed} reduced={reduced}>
+                <span aria-hidden="true">&nbsp;·&nbsp;</span>
+                <button
+                  type="button"
+                  inert={!failed}
+                  onClick={onRetry}
+                  className={`cursor-pointer rounded font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground ${FOCUS}`}
+                >
+                  Retry
+                </button>
+              </Reveal>
+            )}
+          </span>
+          {/* Announces each step, never every percent. */}
+          <span role="status" aria-live="polite" className="sr-only">
+            {spoken}
+          </span>
+        </span>
+
+        {onRemove && (
+          <button
+            type="button"
+            aria-label={`Remove ${name}`}
+            onClick={onRemove}
+            className={`absolute inset-y-0 right-0 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${FOCUS}`}
+          >
+            <span className="flex size-5 items-center justify-center rounded-full border border-border bg-background">
+              <Icon name="close" size={12} className="size-3" />
+            </span>
+          </button>
+        )}
+      </div>
+    </Scope>
   );
 }
