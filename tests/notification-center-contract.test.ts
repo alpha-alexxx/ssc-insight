@@ -69,6 +69,14 @@ test("Read all is explicit, stateful and disabled when nothing is unread", () =>
   assert.match(inbox, /onReset=\{\(\) => setMarkAll\("idle"\)\}/);
 });
 
+test("the phone navigation sheet closes before its Notifications item opens the inbox", () => {
+  assert.match(
+    appShell,
+    /onOpenNotifications=\{\(\) => \{\s*setMobileOpen\(false\);\s*setNotificationsOpen\(true\);\s*\}\}[\s\S]{0,200}?variant="mobile"/,
+    "the modal navigation sheet leaves the top layer before the inbox opens",
+  );
+});
+
 test("swipe actions reuse the inbox mutations without duplicating keyboard controls", () => {
   const swipe = read("src/components/swipe-actions.tsx");
   const engine = read("src/components/use-swipe-row.ts");

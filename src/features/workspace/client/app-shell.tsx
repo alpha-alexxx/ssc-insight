@@ -247,7 +247,10 @@ export function AppFrame({
                   setMobileOpen(false);
                   onAddMock();
                 }}
-                onOpenNotifications={() => setNotificationsOpen(true)}
+                onOpenNotifications={() => {
+                  setMobileOpen(false);
+                  setNotificationsOpen(true);
+                }}
                 onGoTo={go}
                 onShowHelp={onShowHelp}
                 onNavigate={() => setMobileOpen(false)}

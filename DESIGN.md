@@ -186,7 +186,7 @@ its category split and Empty Trash control. Exam and tier selection lives
 beside the records or analysis that it changes through the shared page-level
 Study context control.
 
-Notifications opens a bounded panel with two distinct groups. Study attention
+Choosing Notifications from the phone navigation sheet closes that modal sheet before the inbox opens, so the sheet's scrim never sits over or blocks the inbox's swipe actions. Notifications opens a bounded panel with two distinct groups. Study attention
 is derived from current overdue tasks and today's work. Recent activity is an
 owner-scoped 90-day receipt log for durable server outcomes. The avatar marks
 unread activity, while current attention counts stay separate. Activity

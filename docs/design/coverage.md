@@ -1,5 +1,19 @@
 # Design coverage
 
+## Notification inbox phone-sheet handoff — 28 December 2026
+
+On phones the account menu's Notifications item opened the inbox while the
+navigation Sheet's native modal dialog stayed open in the top layer. Its scrim
+inerted the inbox underneath, so touch swipes and actions never reached the
+rows. The mobile sidebar handler now closes the navigation sheet before opening
+the notification inbox; the desktop sidebar and header bell keep their existing
+behaviour.
+
+A synthetic Chromium phone harness at 390px confirmed the Sheet closes, the
+inbox row is hit-testable, a left touch swipe reveals Mark read and Archive, and
+tapping Archive dismisses the row through the mutation callback. This used
+synthetic notifications and no live account or database.
+
 ## Dashboard lead stepper alignment and outside-window stepping — 28 December 2026
 
 The dashboard lead stepper now fills the phone card width, lets its date label
