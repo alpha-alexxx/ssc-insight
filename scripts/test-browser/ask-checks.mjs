@@ -135,28 +135,22 @@ export async function runAskBrowserChecks({
             after.position === "static"
           )
             return [];
-          const px = (value) =>
-            value === "auto" || value === "none" ? 0 : Number.parseFloat(value);
+          const px = (value) => {
+            if (value === "auto" || value === "none") return 0;
+            const parsed = Number.parseFloat(value);
+            return Number.isFinite(parsed) ? parsed : 0;
+          };
           const style = getComputedStyle(element);
           const owner = element.closest("[data-composer-scope-capsule]") ?? element.parentElement;
           const parent = owner.getBoundingClientRect();
           const parentStyle = getComputedStyle(owner);
-          // These targets use uniform after:inset / coarse:-inset-2. An auto
-          // pseudo width is its available inline size, not its painted hit width.
-          if (
-            after.top !== after.right ||
-            after.top !== after.bottom ||
-            after.top !== after.left ||
-            after.transform !== "none"
-          ) {
-            throw new Error(`Unsupported non-uniform hit area: ${after.cssText}`);
-          }
-          const inset = px(after.top);
+          // Pseudo hit rectangles use explicit insets; the corner chip's coarse
+          // targets expand vertically and into the trailing gutter, not wider.
           const hit = {
-            left: rect.left + inset,
-            right: rect.right - inset,
-            top: rect.top + inset,
-            bottom: rect.bottom - inset,
+            left: rect.left + px(after.left),
+            right: rect.right - px(after.right),
+            top: rect.top + px(after.top),
+            bottom: rect.bottom - px(after.bottom),
           };
           return [
             {
@@ -246,18 +240,15 @@ export async function runAskBrowserChecks({
     for (const target of targets) {
       // A 32px standalone Send has a 48px hit area; a 28px scoped Send has 44.
       // The compact 20px corner-chip controls take a 12px inset to reach 44px.
-      const expectedExpansion = target.chip ? 24 : 16;
-      assert.equal(
-        target.hit.width,
-        target.visual.width + expectedExpansion,
-        `${target.name}: ${JSON.stringify(target)}`,
-      );
+      const expectedHeight = target.visual.height + (target.chip ? 24 : 16);
+      const expectedWidth = target.chip
+        ? target.accessibleName?.startsWith("Remove ")
+          ? target.visual.width + 24
+          : target.visual.width
+        : target.visual.width + 16;
+      assert.equal(target.hit.width, expectedWidth, `${target.name}: ${JSON.stringify(target)}`);
       assert.ok(target.hit.width >= 44, `${target.name}: ${JSON.stringify(target)}`);
-      assert.equal(
-        target.hit.height,
-        target.visual.height + expectedExpansion,
-        `${target.name}: ${JSON.stringify(target)}`,
-      );
+      assert.equal(target.hit.height, expectedHeight, `${target.name}: ${JSON.stringify(target)}`);
       assert.ok(target.hit.height >= 44, `${target.name}: ${JSON.stringify(target)}`);
       assert.notEqual(target.pseudo.pointerEvents, "none", `${target.name} pseudo target is inert`);
       for (const other of targets) {
@@ -358,7 +349,7 @@ export async function runAskBrowserChecks({
           after.pointerEvents !== "none"
         ) {
           bounds = {
-            left: rect.left + px(after.top),
+            left: rect.left + px(after.left),
             top: rect.top + px(after.top),
             right: rect.right - px(after.right),
             bottom: rect.bottom - px(after.bottom),
@@ -1209,14 +1200,14 @@ export async function runAskBrowserChecks({
     );
   }
 
-  await run("File sources render as three squared chips in one row", async () => {
+  await run("File sources render as two squared chips in one row", async () => {
     for (const width of [320, 390, 1280]) {
       await reset({ width, theme: "light" });
       await addAttachments().click();
       await enableSyntheticStorage();
       const sources = await page.evaluate(() => {
         const root = document.querySelector('[role="dialog"][aria-label="Attachment sources"]');
-        return ["Camera", "Files", "Cloud Storage"].map((name) => {
+        return ["Upload files", "Cloud files"].map((name) => {
           const button = root?.querySelector(`button[aria-label="${name}"]`);
           if (!(button instanceof HTMLElement)) return { name, missing: true };
           const rect = button.getBoundingClientRect();
@@ -1237,13 +1228,20 @@ export async function runAskBrowserChecks({
         assert.equal(source.top, sources[0].top, `${width}: ${JSON.stringify(sources)}`);
         assert.equal(source.text, source.name, JSON.stringify(source));
       }
-      assert.ok(
-        sources[0].left < sources[1].left && sources[1].left < sources[2].left,
-        `${width}: ${JSON.stringify(sources)}`,
+      assert.ok(sources[0].left < sources[1].left, `${width}: ${JSON.stringify(sources)}`);
+      assert.equal(
+        await page.getByRole("button", { name: "Camera", exact: true }).count(),
+        0,
+        `${width}: camera source stays removed`,
+      );
+      assert.equal(
+        await page.getByLabel("Camera native file choice", { exact: true }).count(),
+        0,
+        `${width}: no camera capture input`,
       );
       await shot(`file-source-chips-${width}-light`);
     }
-    return { order: ["Camera", "Files", "Cloud Storage"], squared: 72, widths: [320, 390, 1280] };
+    return { order: ["Upload files", "Cloud files"], squared: 72, widths: [320, 390, 1280] };
   });
 
   await run(
@@ -1255,7 +1253,7 @@ export async function runAskBrowserChecks({
       await page.getByText("Cloud Storage is not set up on this deployment.").waitFor();
       assert.equal(await page.getByTitle(/^scorecard\.png ·/).count(), 0);
       assert.equal(
-        await page.getByRole("button", { name: "Cloud Storage", exact: true }).isDisabled(),
+        await page.getByRole("button", { name: "Cloud files", exact: true }).isDisabled(),
         true,
       );
       const recentRequests = await page.evaluate(
@@ -1383,7 +1381,10 @@ export async function runAskBrowserChecks({
     await page.getByText("Synthetic recent-file query failure", { exact: true }).waitFor();
     assert.equal(await page.getByTitle(/^scorecard\.png ·/).count(), 0);
     assert.equal(await page.getByText("Nothing stored yet", { exact: true }).count(), 0);
-    assert.equal(await page.getByRole("button", { name: "Camera", exact: true }).isEnabled(), true);
+    assert.equal(
+      await page.getByRole("button", { name: "Upload files", exact: true }).isEnabled(),
+      true,
+    );
     await shot("recent-query-error-320-light");
     await page.getByRole("button", { name: "Retry recent files", exact: true }).click();
     await page.getByTitle(/^scorecard\.png ·/).waitFor();
@@ -1402,7 +1403,7 @@ export async function runAskBrowserChecks({
       await reset({ width: 1280, theme: "light" });
       await addAttachments().click();
       await enableSyntheticStorage();
-      await page.getByRole("button", { name: "Cloud Storage", exact: true }).click();
+      await page.getByRole("button", { name: "Cloud files", exact: true }).click();
       const dialog = page.getByRole("dialog", {
         name: "Cloud file choices (synthetic)",
         exact: true,
@@ -1435,48 +1436,40 @@ export async function runAskBrowserChecks({
         { exact: true },
       )
       .waitFor();
-    assert.equal(await page.getByRole("button", { name: /^(Photo|Document)$/ }).count(), 0);
-    assert.equal(
-      await page.getByRole("button", { name: "Camera", exact: true }).isDisabled(),
-      true,
-    );
-    assert.equal(
-      await page.getByLabel("Camera native file choice", { exact: true }).isDisabled(),
-      true,
-    );
-    assert.equal(
-      await page.getByLabel("Camera native file choice", { exact: true }).getAttribute("capture"),
-      "environment",
-    );
-    assert.equal(await page.getByRole("button", { name: "Files", exact: true }).isEnabled(), true);
+    assert.equal(await page.getByRole("button", { name: /^(Photo|Document|Camera)$/ }).count(), 0);
+    assert.equal(await page.getByLabel("Camera native file choice", { exact: true }).count(), 0);
+    const uploadInput = page.getByLabel("Upload files native file choice", { exact: true });
+    assert.equal(await uploadInput.isEnabled(), true);
+    assert.equal(await uploadInput.getAttribute("capture"), null);
+    assert.match((await uploadInput.getAttribute("accept")) ?? "", /\.pdf/);
+    assert.doesNotMatch((await uploadInput.getAttribute("accept")) ?? "", /image/);
     await shot("vision-disabled-document-390-light");
     return { imageSourcesHidden: true, documentInputEnabled: true };
   });
 
-  await run("Native photo choice reaches the existing preparation path", async () => {
+  await run("Upload files choice reaches the existing preparation path", async () => {
     await reset({ width: 320, theme: "dark" });
     await addAttachments().click();
-    const camera = page.getByLabel("Camera native file choice", { exact: true });
-    await camera.waitFor({ state: "attached" });
-    assert.equal(await camera.getAttribute("capture"), "environment");
-    await camera.setInputFiles({
-      name: "camera.png",
+    const upload = page.getByLabel("Upload files native file choice", { exact: true });
+    await upload.waitFor({ state: "attached" });
+    assert.equal(await upload.getAttribute("capture"), null);
+    await upload.setInputFiles({
+      name: "upload.png",
       mimeType: "image/png",
       buffer: Buffer.from(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
         "base64",
       ),
     });
-    await page.getByText("camera.png", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Files", exact: true }).click();
-    await page.keyboard.press("Escape");
+    await page.getByText("upload.png", { exact: true }).waitFor();
+    await addAttachments().click();
     await page.getByRole("dialog", { name: "Attachment sources" }).waitFor({ state: "detached" });
-    assert.equal(await page.getByRole("button", { name: /Remove camera\.png/ }).count(), 1);
-    await shot("native-photo-prepared-320-dark");
+    assert.equal(await page.getByRole("button", { name: /Remove upload\.png/ }).count(), 1);
+    await shot("upload-file-prepared-320-dark");
     return {
-      captureAttribute: "environment",
+      captureAttribute: null,
       fileChoicePrepared: true,
-      cameraHardwareAccessed: false,
+      cameraOptionRemoved: true,
     };
   });
 
@@ -1550,7 +1543,7 @@ export async function runAskBrowserChecks({
         '[role="dialog"][aria-label="Attachment sources"]',
       );
       const selectedNames = measured.targets.map((target) => target.name);
-      assert(selectedNames.includes("Cloud Storage"), JSON.stringify(selectedNames));
+      assert(selectedNames.includes("Cloud files"), JSON.stringify(selectedNames));
       const geometry = await page.evaluate(() => {
         const container = (selector) => {
           const element = document.querySelector(selector);
@@ -1752,12 +1745,19 @@ export async function runAskBrowserChecks({
           const targets = [...group.querySelectorAll("button")].map((element) => {
             const rect = element.getBoundingClientRect();
             const after = getComputedStyle(element, "::after");
-            const inset = px(after.top);
+            // Pseudo hit rectangles use per-side insets: the corner chip expands
+            // vertically and lets Remove grow into the trailing gutter.
+            const inset = {
+              top: px(after.top),
+              right: px(after.right),
+              bottom: px(after.bottom),
+              left: px(after.left),
+            };
             const hit = {
-              left: rect.left + inset,
-              right: rect.right - inset,
-              top: rect.top + inset,
-              bottom: rect.bottom - inset,
+              left: rect.left + inset.left,
+              right: rect.right - inset.right,
+              top: rect.top + inset.top,
+              bottom: rect.bottom - inset.bottom,
             };
             return {
               name: element.getAttribute("aria-label"),

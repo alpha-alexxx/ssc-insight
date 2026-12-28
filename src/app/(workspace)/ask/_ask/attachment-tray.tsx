@@ -13,7 +13,7 @@ import {
 import { useUploadSurface } from "@/features/storage/client/cloud-upload-provider";
 import type { CloudFileView } from "@/features/storage/file-view";
 
-// Three equal squared source chips share one row. The radius reuses the
+// Two equal squared source chips share one row. The radius reuses the
 // composer's card geometry and every chip stays a 44px touch target.
 const SOURCE =
   "relative flex size-[4.5rem] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[calc(var(--radius-2xl)-var(--space-related))] bg-muted/70 p-1.5 text-center text-xs leading-4 font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50";
@@ -24,15 +24,13 @@ function NativeSource({
   label,
   icon,
   accept,
-  capture,
   disabled,
   title,
   onFiles,
 }: {
-  label: "Camera" | "Files";
-  icon: "camera" | "folder";
+  label: "Upload files";
+  icon: "folder";
   accept: string;
-  capture?: "environment";
   disabled?: boolean;
   title?: string;
   onFiles?: (files: File[]) => void;
@@ -55,7 +53,6 @@ function NativeSource({
         ref={input}
         type="file"
         accept={accept}
-        capture={capture}
         disabled={disabled || !onFiles}
         aria-label={`${label} native file choice`}
         className="sr-only"
@@ -99,13 +96,13 @@ export function AttachmentTray({
   const [selected, setSelected] = React.useState<string[]>([]);
   const preparing = React.useRef(new Set<string>());
   const uploadAccept = accept || undefined;
-  const photosAvailable = accept !== CHAT_DOCUMENT_ACCEPT;
+  const acceptsImages = accept !== CHAT_DOCUMENT_ACCEPT;
   const open = React.useRef<HTMLInputElement>(null);
   const recent = cloud.recent
     .filter((file) =>
       isReadableChatDocument(file.name)
         ? accept.includes(".pdf")
-        : accept !== CHAT_DOCUMENT_ACCEPT && isChatAttachment(file.name, file.contentType),
+        : acceptsImages && isChatAttachment(file.name, file.contentType),
     )
     .slice(0, 3);
   // The tray is mounted only when open, so cloud upload registration is scoped
@@ -209,19 +206,8 @@ export function AttachmentTray({
         }}
       />
       <div className="flex items-start gap-2 text-xs">
-        {photosAvailable || imageInputDisabledReason ? (
-          <NativeSource
-            label="Camera"
-            icon="camera"
-            accept={accept}
-            capture="environment"
-            disabled={disabled || Boolean(imageInputDisabledReason)}
-            title={disabledReason ?? imageInputDisabledReason}
-            onFiles={onFilesSelected}
-          />
-        ) : null}
         <NativeSource
-          label="Files"
+          label="Upload files"
           icon="folder"
           accept={accept}
           disabled={disabled}
@@ -230,17 +216,17 @@ export function AttachmentTray({
         />
         <button
           type="button"
-          aria-label="Cloud Storage"
+          aria-label="Cloud files"
           onClick={() => onOpenCloud?.()}
           disabled={disabled || !cloudAvailable || !onOpenCloud}
           title={cloudReason}
           className={SOURCE}
         >
           <Icon name="cloud" size={18} tone="current" />
-          <span className="w-full text-balance">Cloud Storage</span>
+          <span className="w-full text-balance">Cloud files</span>
         </button>
       </div>
-      {!photosAvailable && !imageInputDisabledReason ? (
+      {!acceptsImages && !imageInputDisabledReason ? (
         <p className="text-xs leading-normal text-muted-foreground">
           The selected model accepts readable documents, not image understanding.
         </p>
@@ -249,7 +235,7 @@ export function AttachmentTray({
         <p role="status" className="text-xs leading-normal text-muted-foreground">
           {imageInputDisabledReason ??
             cloudReason ??
-            "Cloud Storage is unavailable. You can still choose an attachment from this device."}
+            "Cloud files are unavailable. You can still upload files from this device."}
         </p>
       ) : (
         recentPanel

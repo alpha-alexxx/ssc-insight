@@ -123,7 +123,7 @@ test("Ask keeps a 12px readable floor with compact tool chips while phone inputs
   assert.match(corner, /aria-label=\{`Open \$\{label\} tool options`\}/);
   assert.match(corner, /aria-haspopup=\{popup\}/);
   assert.match(view, /popup=\{tool.id === "plan-todo" \? "dialog" : "menu"\}/);
-  assert.match(corner, /pointer-coarse:after:-inset-3/, "only the coarse hit area grows");
+  assert.match(corner, /pointer-coarse:after:-top-3/, "only the coarse hit area grows");
   assert.match(view, /if \(toolDirty\)[\s\S]{0,160}?setPendingMode\(next\)/);
   assert.doesNotMatch(
     composer,
@@ -158,13 +158,13 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
   assert.match(tray, /size-\[4\.5rem\]/, "the source chips are equal squared chips");
   assert.match(
     tray,
-    /label="Camera"[\s\S]*?label="Files"[\s\S]*?aria-label="Cloud Storage"/,
-    "the row orders Camera, Files and Cloud Storage",
+    /label="Upload files"[\s\S]*?aria-label="Cloud files"/,
+    "the row offers Upload files then Cloud files",
   );
   assert.doesNotMatch(
     tray,
-    /label="Photo"|label="Document"|Browse more|Upload from device/,
-    "the retired split tiles and browse-more card stay gone",
+    /label="Photo"|label="Document"|Browse more|Upload from device|label="Camera"|capture="environment"/,
+    "the retired camera option, split tiles and browse-more card stay gone",
   );
   assert.match(composer, /className="relative px-related pt-attached"/);
   assert.match(
@@ -184,14 +184,16 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
   );
   assert.match(corner, /h-5 max-w-full min-w-0/, "the badge keeps its compact 20px pill");
   assert.match(corner, /gap-0\.5 overflow-visible border-0/, "the badge has no border or clip");
-  assert.match(corner, /pointer-coarse:gap-6/, "coarse hit areas keep a 24px gap");
+  assert.doesNotMatch(corner, /pointer-coarse:gap-/, "touch keeps the compact gap");
   assert.match(
     corner,
-    /const TOUCH_TARGET =\s*"after:absolute after:inset-0 after:content-\[''\] pointer-coarse:after:-inset-3"/,
+    /const TOUCH_TARGET = "after:absolute after:inset-0 after:content-\[''\]"/,
     "a 44px touch area does not enlarge the visible pill",
   );
   assert.match(corner, /flex h-5 min-w-0 items-center/, "the pill action stays 20px on touch");
   assert.match(corner, /grid size-5 shrink-0 place-items-center/, "remove stays a 20px control");
+  assert.match(corner, /pointer-coarse:after:-top-3/, "coarse hits grow vertically");
+  assert.match(corner, /pointer-coarse:after:-right-6/, "remove grows into the trailing gutter");
   assert.match(corner, /font-mono text-\[0\.5rem\] leading-3 tracking-\[0\.12em\] uppercase/);
   assert.doesNotMatch(
     corner,
@@ -205,7 +207,7 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
   );
   assert.match(
     composer,
-    /className="absolute -top-2\.5 right-4 z-10 max-w-\[calc\(100%-var\(--space-12\)\)\]"/,
+    /className="absolute top-0 right-4 z-10 flex max-w-\[calc\(100%-var\(--space-12\)\)\] -translate-y-1\/2"/,
     "the pill straddles the composer border inside its corner radius",
   );
   assert.match(view, /rightAction=\{composerRightAction\}/);

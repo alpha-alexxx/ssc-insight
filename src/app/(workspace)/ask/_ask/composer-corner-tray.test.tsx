@@ -520,13 +520,12 @@ describe("recent attachment tray", () => {
     expect(cloud).toHaveBeenCalledWith({ enabled: true, withTree: false });
     expect(surface).toHaveBeenCalledWith(true);
     expect(manager?.files.map((file) => file.id)).toEqual(["1", "2", "3"]);
-    const camera = screen.getByLabelText("Camera native file choice");
-    expect(camera).toHaveAttribute("capture", "environment");
-    expect(camera).toHaveAttribute("accept", CHAT_ATTACHMENT_ACCEPT);
-    const files = screen.getByLabelText("Files native file choice");
+    expect(screen.queryByRole("button", { name: /camera/i })).not.toBeInTheDocument();
+    const files = screen.getByLabelText("Upload files native file choice");
     expect(files).not.toHaveAttribute("capture");
     expect(files).toHaveAttribute("accept", CHAT_ATTACHMENT_ACCEPT);
-    expect(screen.getByRole("button", { name: "Cloud Storage" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Upload files" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Cloud files" })).toBeEnabled();
     const file = new File(["pdf"], "scorecard.pdf", { type: "application/pdf" });
     fireEvent.change(files, {
       target: { files: [file] },
@@ -563,7 +562,7 @@ describe("recent attachment tray", () => {
       />,
     );
     expect(screen.getByText("Added to your next message")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Cloud Storage" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cloud files" }));
     expect(onOpenCloud).toHaveBeenCalledOnce();
   });
 
@@ -619,8 +618,8 @@ describe("recent attachment tray", () => {
     expect(cloud).toHaveBeenCalledWith({ enabled: false, withTree: false });
     expect(surface).toHaveBeenCalledWith(false);
     expect(screen.getByRole("status")).toHaveTextContent("Cloud Storage is not configured.");
-    expect(screen.getByRole("button", { name: "Files" })).not.toBeDisabled();
-    expect(screen.getByRole("button", { name: "Cloud Storage" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Upload files" })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cloud files" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Select recent" })).not.toBeInTheDocument();
     rerender(
       <AttachmentTray
@@ -633,7 +632,7 @@ describe("recent attachment tray", () => {
     );
     expect(screen.queryByLabelText("Camera native file choice")).not.toBeInTheDocument();
     expect(screen.queryByText("Open first.png")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Files native file choice")).toHaveAttribute(
+    expect(screen.getByLabelText("Upload files native file choice")).toHaveAttribute(
       "accept",
       CHAT_DOCUMENT_ACCEPT,
     );

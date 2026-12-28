@@ -55,6 +55,10 @@ function QaHost() {
         lastCompositionKey: null,
         draftEvents: [],
       });
+      // Synthetic storage observations belong to one generation; never let an
+      // earlier case's requests leak into the next case's assertions.
+      delete (window.qaState as typeof window.qaState & { syntheticStorage?: unknown })
+        .syntheticStorage;
       window.qaState.generationTarget++;
       setQaSyntheticStorageEnabled(false);
       setGeneration(window.qaState.generationTarget);

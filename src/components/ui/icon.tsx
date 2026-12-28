@@ -173,7 +173,6 @@ import {
   BookOpenIcon,
   BrainIcon,
   CalendarClockIcon,
-  CameraIcon,
   CaptionsIcon,
   ChartBarIncreasingIcon,
   ChartColumnIcon,
@@ -300,7 +299,6 @@ export type IconName =
   | "fileText"
   | "fileCode"
   | "image"
-  | "camera"
   | "report"
   | "trash"
   | "clipboard"
@@ -460,7 +458,6 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   fileText: toIcon(FileTextIcon),
   fileCode: toIcon(FileCodeIcon),
   image: toIcon(Image01Icon),
-  camera: toIcon(CameraIcon),
   report: toIcon(ChartBarIncreasingIcon),
   trash: toIcon(Delete02Icon),
   clipboard: toIcon(ClipboardIcon),
