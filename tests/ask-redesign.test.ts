@@ -123,7 +123,7 @@ test("Ask keeps a 12px readable floor with compact tool chips while phone inputs
   assert.match(corner, /aria-label=\{`Open \$\{label\} tool options`\}/);
   assert.match(corner, /aria-haspopup=\{popup\}/);
   assert.match(view, /popup=\{tool.id === "plan-todo" \? "dialog" : "menu"\}/);
-  assert.match(corner, /pointer-coarse:size-11/);
+  assert.match(corner, /pointer-coarse:after:-inset-2/, "only the coarse hit area grows");
   assert.match(view, /if \(toolDirty\)[\s\S]{0,160}?setPendingMode\(next\)/);
   assert.doesNotMatch(
     composer,
@@ -159,10 +159,32 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
     composer,
     /className="flex min-h-12 flex-wrap items-end gap-related px-related pb-related pt-attached sm:min-h-11"/,
   );
-  assert.match(corner, /ml-1/);
-  assert.match(corner, /pointer-coarse:ml-4/);
-  assert.match(corner, /pointer-coarse:min-h-11/);
-  assert.match(corner, /pointer-coarse:size-11/);
+  assert.match(
+    corner,
+    /rounded-full border-2 border-foreground bg-card/,
+    "the tool corner is the wireframe's outlined floating pill",
+  );
+  assert.match(corner, /gap-0\.5 rounded-full/);
+  assert.match(corner, /pointer-coarse:gap-4/, "coarse hit areas keep a 16px gap");
+  assert.match(
+    corner,
+    /const TOUCH_TARGET =\s*"after:absolute after:inset-0 after:content-\[''\] pointer-coarse:after:-inset-2"/,
+    "a 44px touch area does not enlarge the visible pill",
+  );
+  assert.match(corner, /flex h-7 min-w-0 items-center/, "the pill action stays 28px on touch");
+  assert.match(corner, /grid size-7 shrink-0 place-items-center/, "remove stays a 28px control");
+  assert.match(corner, /font-mono text-xs tracking-\[0\.12em\] uppercase/);
+  assert.match(corner, /border border-dashed border-current/, "remove carries the dashed keyline");
+  assert.doesNotMatch(
+    corner,
+    /pointer-coarse:(?:min-h-11|size-11|ml-4)/,
+    "touch no longer bloats the visible chip",
+  );
+  assert.match(
+    composer,
+    /className="absolute -top-4 right-4 z-10 max-w-\[calc\(100%-var\(--space-12\)\)\]"/,
+    "the pill straddles the composer border inside its corner radius",
+  );
   assert.match(view, /rightAction=\{composerRightAction\}/);
   assert.match(view, /key="ask-composer"/);
   assert.match(composer, /data-composer-scope-capsule/);

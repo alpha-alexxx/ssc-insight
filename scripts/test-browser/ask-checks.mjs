@@ -1701,26 +1701,77 @@ export async function runAskBrowserChecks({
       const cornerGeometry = await page
         .locator("[data-composer-command-chip]")
         .evaluate((group) => {
+          const px = (value) =>
+            value === "auto" || value === "none" ? 0 : Number.parseFloat(value);
+          const rectData = (rect) => ({
+            left: rect.left,
+            right: rect.right,
+            top: rect.top,
+            bottom: rect.bottom,
+            width: rect.width,
+            height: rect.height,
+          });
+          const visual = rectData(group.getBoundingClientRect());
           const targets = [...group.querySelectorAll("button")].map((element) => {
-            const r = element.getBoundingClientRect();
+            const rect = element.getBoundingClientRect();
+            const after = getComputedStyle(element, "::after");
+            const inset = px(after.top);
+            const hit = {
+              left: rect.left + inset,
+              right: rect.right - inset,
+              top: rect.top + inset,
+              bottom: rect.bottom - inset,
+            };
             return {
               name: element.getAttribute("aria-label"),
-              x: r.x,
-              y: r.y,
-              width: r.width,
-              height: r.height,
+              visual: rectData(rect),
+              hit: { ...hit, width: hit.right - hit.left, height: hit.bottom - hit.top },
+              inset,
             };
           });
-          return { targets, documentWidth: document.documentElement.scrollWidth };
+          const promptTop = document
+            .querySelector('textarea[aria-label="Ask the agent, / for commands, @ for files"]')
+            .getBoundingClientRect().top;
+          const topPoint = document.elementFromPoint(
+            visual.left + visual.width / 2,
+            visual.top + 4,
+          );
+          return {
+            visual,
+            targets,
+            promptTop,
+            pillTopVisible: Boolean(topPoint?.closest("[data-composer-command-chip]")),
+            documentWidth: document.documentElement.scrollWidth,
+          };
         });
       assert.equal(cornerGeometry.documentWidth, width);
-      for (const target of cornerGeometry.targets)
-        assert(target.width >= 44 && target.height >= 44);
-      assert(
-        cornerGeometry.targets[1].x -
-          (cornerGeometry.targets[0].x + cornerGeometry.targets[0].width) >=
-          16,
+      assert.equal(
+        cornerGeometry.visual.height,
+        32,
+        `the floating tool pill stays compact: ${JSON.stringify(cornerGeometry)}`,
       );
+      assert.equal(
+        cornerGeometry.pillTopVisible,
+        true,
+        `the tool pill must not be clipped by the composer frame: ${JSON.stringify(cornerGeometry)}`,
+      );
+      assert(
+        cornerGeometry.visual.bottom <= cornerGeometry.promptTop,
+        `the tool pill must not cover the prompt: ${JSON.stringify(cornerGeometry)}`,
+      );
+      for (const target of cornerGeometry.targets) {
+        assert.equal(
+          target.visual.height,
+          28,
+          `visible control stays compact: ${JSON.stringify(target)}`,
+        );
+        assert(
+          target.hit.width >= 44 && target.hit.height >= 44,
+          `coarse pointer gets a 44px hit area: ${JSON.stringify(target)}`,
+        );
+      }
+      const [cornerPrimary, cornerRemove] = cornerGeometry.targets;
+      assert(cornerRemove.hit.left - cornerPrimary.hit.right >= 0);
       await shot(`coarse-tool-corner-${width}-${theme}`);
       await page.getByRole("button", { name: "Open Add Mock tool options", exact: true }).click();
       const cornerSearch = page.getByRole("combobox", { name: "Search tools", exact: true });

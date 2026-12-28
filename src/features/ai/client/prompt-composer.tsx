@@ -636,6 +636,38 @@ export function PromptComposer({
     </button>
   );
 
+  // The beam wrapper clips its children, so the floating corner lives beside it,
+  // aligned to the composer's top border instead of inside the clipped form.
+  const cornerTab = contextChip ? (
+    <div
+      ref={contextCornerRef}
+      className="absolute -top-4 right-4 z-10 max-w-[calc(100%-var(--space-12))]"
+    >
+      {renderToolCorner?.({
+        ...contextChip,
+        onOpen:
+          contextChip.label === "Add Mock"
+            ? () => {
+                setCommandIndex(0);
+                setToolsQuery("");
+                setCommandsDismissed(false);
+                setToolsOpen(true);
+              }
+            : (contextChip.onOpen ??
+              (() => {
+                setToolsQuery("");
+                setToolsOpen(true);
+              })),
+        expanded:
+          contextChip.label === "Add Mock"
+            ? toolsOpen
+            : contextChip.onOpen
+              ? contextChip.expanded
+              : toolsOpen,
+      })}
+    </div>
+  ) : null;
+
   const composer = (
     <form
       ref={formRef}
@@ -670,36 +702,6 @@ export function PromptComposer({
       } ${contextChip ? "pt-4" : ""} ${className}`}
       {...props}
     >
-      {contextChip ? (
-        <div
-          ref={contextCornerRef}
-          className="absolute -top-3 right-attached z-10 max-w-[calc(100%-var(--space-12))]"
-        >
-          {renderToolCorner?.({
-            ...contextChip,
-            onOpen:
-              contextChip.label === "Add Mock"
-                ? () => {
-                    setCommandIndex(0);
-                    setToolsQuery("");
-                    setCommandsDismissed(false);
-                    setToolsOpen(true);
-                  }
-                : (contextChip.onOpen ??
-                  (() => {
-                    setToolsQuery("");
-                    setToolsOpen(true);
-                  })),
-            expanded:
-              contextChip.label === "Add Mock"
-                ? toolsOpen
-                : contextChip.onOpen
-                  ? contextChip.expanded
-                  : toolsOpen,
-          })}
-        </div>
-      ) : null}
-
       {commandMenuOpen && commandMatch ? (
         <MentionMenu
           id={commandMenuId}
@@ -1039,6 +1041,7 @@ export function PromptComposer({
 
   return (
     <div className="relative w-full">
+      {cornerTab}
       <BorderBeam
         data-composer-beam-effect=""
         active={borderBeam && !reduced}
