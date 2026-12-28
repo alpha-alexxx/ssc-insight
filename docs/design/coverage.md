@@ -746,24 +746,32 @@ source/test/script SHA-256
   screen readers and all-user-data/timezone/device combinations were not tested.
   This supplements rather than replaces the disposable application-stack tests.
 
-### Ask attachment source chips and compact tool chip — 28 December 2026
+### Ask attachment source chips, tool chip and entrance motion — 28 December 2026
 
-- The Ask attachment tray now leads with one row of two equal 72px squared
-  source chips ordered Upload files and Cloud files, replacing the two-row
-  source cards, browse-more card and the separate Camera capture option.
-  Upload files keeps the supported native image/document accept contract with
-  no capture attribute; Cloud files reuses the existing picker callback and
-  disabled-storage reason.
+- The Ask attachment tray is one row of two content-sized source chips ordered
+  Upload files and Cloud files, replacing the two-row source cards, browse-more
+  card, 72px squares, inline recent-cloud list and the separate Camera capture
+  option. Upload files keeps the supported native image/document accept
+  contract with no capture attribute; Cloud files opens the existing
+  `CloudPickerSheet` and keeps its disabled-storage reason. Opening the tray
+  performs no cloud query and renders no recent-file list below the chips.
 - An armed tool stays one compact 20px borderless squircle Badge centered on
   the composer's top border; its width hugs the dot, label and remove control
-  with no outer padding, and its coarse hit areas expand vertically (Remove
-  also into the trailing gutter) so the visible chip and its gap stay compact
-  at phone and desktop widths.
+  with no outer padding. Its 8px uppercase label now uses the universal sans
+  face (not mono), matching the rest of the UI, and its coarse hit areas expand
+  vertically (Remove also into the trailing gutter) so the visible chip and
+  its gap stay compact at phone and desktop widths.
+- Entrance motion: the armed tool chip and the tool palette pop in with the
+  shared `ui-pop-in` keyframes, the attachment tray folds open and shut via a
+  grid-row transition, and the scoped Todo capsule expands from the Send side
+  via a grid-column reveal. Reduced motion renders each state without
+  animation or transition.
 - Synthetic Chromium evidence in `output/qa/ask-capsule/browser-report.json`
-  covers the two-chip geometry at 320, 390 and 1280px (72px squares, shared
-  top edge, left-to-right order, no Camera source or capture input), 44px-plus
+  covers the two-chip single-row geometry at 320, 390 and 1280px (shared top
+  edge, left-to-right order, no truncation, no cloud fetch, no Camera source or
+  capture input), the entrance-motion and reduced-motion probe, 44px-plus
   coarse targets with no overlap, storage disabled/enabled, vision-gated
-  media, recent-file selection and the full picker callback. Captures are in
+  media, and the full picker callback. Captures are in
   `output/qa/ask-capsule/screenshots/`.
 - This is synthetic-provider and synthetic-storage evidence only; it does not
   certify live storage, signed-in routing, physical touch or non-Chromium

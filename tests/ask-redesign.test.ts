@@ -154,12 +154,21 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
   assert.match(composer, /className="relative px-related pt-attached"/);
   const tray = source("src/app/(workspace)/ask/_ask/attachment-tray.tsx");
   assert.match(tray, /rounded-\[calc\(var\(--radius-2xl\)-var\(--space-related\)\)\]/);
-  assert.match(tray, /flex items-start gap-2/, "the source chips share one row");
-  assert.match(tray, /size-\[4\.5rem\]/, "the source chips are equal squared chips");
+  assert.match(tray, /flex items-center gap-2 text-xs/, "the two source chips share one row");
+  assert.match(
+    tray,
+    /min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1\.5[^"]*whitespace-nowrap/,
+    "each chip sizes to its icon, label and padding on a single line",
+  );
   assert.match(
     tray,
     /label="Upload files"[\s\S]*?aria-label="Cloud files"/,
     "the row offers Upload files then Cloud files",
+  );
+  assert.match(
+    composer,
+    /<Fold show=\{trayOpen\} reduced=\{reduced\}>[\s\S]{0,400}?aria-label="Attachment sources"[\s\S]{0,260}?\{attachmentTray\}/,
+    "the paperclip tray folds open and shut instead of popping",
   );
   assert.doesNotMatch(
     tray,
@@ -206,7 +215,17 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
   assert.match(corner, /grid size-5 shrink-0 place-items-center/, "remove stays a 20px control");
   assert.match(corner, /pointer-coarse:after:-top-3/, "coarse hits grow vertically");
   assert.match(corner, /pointer-coarse:after:-right-6/, "remove grows into the trailing gutter");
-  assert.match(corner, /font-mono text-\[0\.5rem\] leading-3 tracking-\[0\.12em\] uppercase/);
+  assert.match(
+    corner,
+    /font-sans text-\[0\.5rem\] leading-3 font-medium tracking-\[0\.1em\] uppercase/,
+    "the chip uses the universal sans face, not mono",
+  );
+  assert.doesNotMatch(corner, /font-mono/, "the chip label leaves the mono face behind");
+  assert.match(
+    corner,
+    /animate-\[ui-pop-in_220ms_[^\]]+\] motion-reduce:animate-none/,
+    "the tool chip pops in on mount and skips motion when reduced",
+  );
   assert.doesNotMatch(
     corner,
     /border-(?:2|dashed|current|foreground)/,
@@ -225,6 +244,22 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
   assert.match(view, /rightAction=\{composerRightAction\}/);
   assert.match(view, /key="ask-composer"/);
   assert.match(composer, /data-composer-scope-capsule/);
+  assert.match(
+    composer,
+    /animate-\[ui-pop-in_200ms_[^\]]+\] motion-reduce:animate-none/,
+    "the composite capsule pops in from its trailing edge",
+  );
+  assert.match(
+    composer,
+    /gridTemplateColumns: expanded \? "minmax\(0,1fr\)" : "minmax\(0,0fr\)"/,
+    "the scoped control expands into the capsule instead of popping",
+  );
+  assert.match(composer, /<Reveal reduced=\{reduced\}>\{rightAction\}<\/Reveal>/);
+  assert.match(
+    source("src/components/ui/mention-menu.tsx"),
+    /origin-bottom[^"]*animate-\[ui-pop-in_180ms_[^\]]+\] motion-reduce:animate-none/,
+    "the tool menu pops in from its anchored edge",
+  );
 });
 
 test("attachment chips restore Hairline geometry without shrinking their touch target", () => {

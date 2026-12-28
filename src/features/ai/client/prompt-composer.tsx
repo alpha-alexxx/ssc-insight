@@ -9,7 +9,6 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { MentionMenu } from "@/components/ui/mention-menu";
 import { BorderBeam } from "border-beam";
 import { useThemePrefs } from "@/components/ui/theme-style-provider";
-import type { CloudFileView } from "@/features/storage/file-view";
 
 /* ─────────────────────────────────────────────────────────
  * PROMPT COMPOSER: where the conversation starts
@@ -100,7 +99,7 @@ export interface PromptComposerProps extends Omit<
   /** The route-owned corner control; no feature-to-app dependency is introduced. */
   renderToolCorner?: (tool: PromptComposerContextChip & { expanded?: boolean }) => React.ReactNode;
   /** The route-owned attachment tray, mounted by this paperclip's disclosure. */
-  attachmentTray?: React.ReactElement<{ onAdd: (files: CloudFileView[]) => void | Promise<void> }>;
+  attachmentTray?: React.ReactNode;
   maxLength?: number;
   /** Allow sending with no text, e.g. when files are attached. */
   allowEmpty?: boolean;
@@ -189,6 +188,34 @@ function Fold({
       }}
     >
       <div className="min-h-0 overflow-hidden">{show ? children : last}</div>
+    </div>
+  );
+}
+
+/** Replays a width expansion when a scoped control first joins the Send capsule. */
+function Reveal({ reduced, children }: { reduced: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = React.useState(false);
+  React.useEffect(() => {
+    if (reduced) return;
+    const frame = requestAnimationFrame(() => setOpen(true));
+    return () => cancelAnimationFrame(frame);
+  }, [reduced]);
+  const expanded = reduced || open;
+  return (
+    <div
+      data-composer-scope-reveal=""
+      className="grid min-w-0"
+      style={{
+        gridTemplateColumns: expanded ? "minmax(0,1fr)" : "minmax(0,0fr)",
+        opacity: expanded ? 1 : 0,
+        transition: reduced
+          ? "none"
+          : `grid-template-columns 260ms ${MORPH}, opacity 200ms ${MORPH}`,
+      }}
+    >
+      <div className="min-h-0 min-w-0 overflow-hidden">
+        <div className="w-max min-w-0">{children}</div>
+      </div>
     </div>
   );
 }
@@ -988,9 +1015,9 @@ export function PromptComposer({
           {rightAction ? (
             <div
               data-composer-scope-capsule
-              className="flex h-9 max-w-full shrink-0 items-center gap-0.5 rounded-full border border-border bg-card p-0.5 pointer-coarse:gap-4"
+              className="flex h-9 max-w-full shrink-0 origin-right items-center gap-0.5 rounded-full border border-border bg-card p-0.5 pointer-coarse:gap-4 animate-[ui-pop-in_200ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none"
             >
-              {rightAction}
+              <Reveal reduced={reduced}>{rightAction}</Reveal>
               {sendControl}
             </div>
           ) : (
@@ -1012,27 +1039,20 @@ export function PromptComposer({
     </form>
   );
 
-  const attachmentsPanel = trayOpen ? (
-    <section
-      ref={trayRef}
-      id={trayId}
-      role="dialog"
-      aria-label="Attachment sources"
-      aria-modal="false"
-      tabIndex={-1}
-      className="mt-related rounded-[var(--radius-2xl)] border border-border bg-card px-related pb-related text-ask outline-none"
-    >
-      {attachmentTray ? (
-        React.cloneElement(attachmentTray, {
-          onAdd: async (files: CloudFileView[]) => {
-            setTrayOpen(false);
-            await attachmentTray.props.onAdd(files);
-          },
-        })
-      ) : (
-        <>{attachmentTray}</>
-      )}
-    </section>
+  const attachmentsPanel = attachmentTray ? (
+    <Fold show={trayOpen} reduced={reduced}>
+      <section
+        ref={trayRef}
+        id={trayId}
+        role="dialog"
+        aria-label="Attachment sources"
+        aria-modal="false"
+        tabIndex={-1}
+        className="mt-related rounded-[var(--radius-2xl)] border border-border bg-card px-related pb-related text-ask outline-none"
+      >
+        {attachmentTray}
+      </section>
+    </Fold>
   ) : null;
 
   return (

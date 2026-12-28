@@ -181,11 +181,11 @@ keeps the index (folders, names, quota, share tokens). Full story:
   `/api/cron/storage-cleanup` (see below).
 - CORS on the bucket is restricted to the app origin; signed URL lifetime is
   minutes, not hours.
-- The Ask attachment tray uses the existing owner-scoped recent-files query
-  and `CloudFileManager` recent presentation rather than a second permission
-  or storage path. Its quick choices and full-picker choices share AskView's
-  preparation, dedupe and attachment state. A selection is not permitted,
-  uploaded or ready until those existing checks succeed. The compact chooser
+- The Ask attachment tray renders only its Upload files and Cloud files
+  sources and performs no recent-files query of its own. Cloud files opens the
+  existing `CloudPickerSheet` (`CloudFileManager` full picker), whose choices
+  share AskView's preparation, dedupe and attachment state. A selection is not
+  permitted, uploaded or ready until those existing checks succeed. The picker
   has no destructive manager callback; `onDelete` is optional and omitting it
   removes Delete menus, bulk buttons, tooltips and keyboard actions without
   changing deletion through the existing full picker.

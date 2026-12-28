@@ -2,23 +2,12 @@
 
 import * as React from "react";
 import { Icon } from "@/components/ui/icon";
-import { useCloudFiles } from "@/features/storage/client/use-cloud-files";
-import { CloudFileManager } from "@/features/storage/client/cloud-file-manager";
-import {
-  CHAT_DOCUMENT_ACCEPT,
-  CHAT_IMAGE_ACCEPT,
-  isChatAttachment,
-  isReadableChatDocument,
-} from "@/features/storage/chat-attachment-policy";
-import { useUploadSurface } from "@/features/storage/client/cloud-upload-provider";
-import type { CloudFileView } from "@/features/storage/file-view";
+import { CHAT_DOCUMENT_ACCEPT, CHAT_IMAGE_ACCEPT } from "@/features/storage/chat-attachment-policy";
 
-// Two equal squared source chips share one row. The radius reuses the
-// composer's card geometry and every chip stays a 44px touch target.
-const SOURCE =
-  "relative flex size-[4.5rem] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[calc(var(--radius-2xl)-var(--space-related))] bg-muted/70 p-1.5 text-center text-xs leading-4 font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50";
-const ACTION =
-  "relative flex min-h-11 w-full min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-[calc(var(--radius-2xl)-var(--space-related))] bg-muted/70 px-2 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto";
+// Two content-sized chips share one row. The radius reuses the composer's card
+// geometry, every chip keeps a 44px touch target, and labels stay on one line.
+const CHIP =
+  "relative inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[calc(var(--radius-2xl)-var(--space-related))] bg-muted/70 px-3 text-xs leading-4 font-medium whitespace-nowrap text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50";
 
 function NativeSource({
   label,
@@ -44,10 +33,10 @@ function NativeSource({
         disabled={disabled || !onFiles}
         title={title}
         onClick={() => input.current?.click()}
-        className={SOURCE}
+        className={CHIP}
       >
-        <Icon name={icon} size={18} tone="current" />
-        <span className="w-full text-balance">{label}</span>
+        <Icon name={icon} size={16} tone="current" />
+        <span>{label}</span>
       </button>
       <input
         ref={input}
@@ -68,9 +57,8 @@ function NativeSource({
   );
 }
 
-/** A small recent-file chooser, not a second storage manager or upload engine. */
+/** Two attachment sources: this device and the existing Cloud picker. */
 export function AttachmentTray({
-  onAdd,
   onOpenCloud,
   onFilesSelected,
   accept = CHAT_IMAGE_ACCEPT,
@@ -79,9 +67,7 @@ export function AttachmentTray({
   cloudAvailable = false,
   cloudReason,
   imageInputDisabledReason,
-  preparedCloudIds = new Set<string>(),
 }: {
-  onAdd: (files: CloudFileView[]) => void | Promise<void>;
   onOpenCloud?: () => void;
   onFilesSelected?: (files: File[]) => void;
   accept?: string;
@@ -90,122 +76,11 @@ export function AttachmentTray({
   cloudAvailable?: boolean;
   cloudReason?: string;
   imageInputDisabledReason?: string;
-  preparedCloudIds?: ReadonlySet<string>;
 }) {
-  const cloud = useCloudFiles({ enabled: cloudAvailable, withTree: false });
-  const [selected, setSelected] = React.useState<string[]>([]);
-  const preparing = React.useRef(new Set<string>());
-  const uploadAccept = accept || undefined;
   const acceptsImages = accept !== CHAT_DOCUMENT_ACCEPT;
-  const open = React.useRef<HTMLInputElement>(null);
-  const recent = cloud.recent
-    .filter((file) =>
-      isReadableChatDocument(file.name)
-        ? accept.includes(".pdf")
-        : acceptsImages && isChatAttachment(file.name, file.contentType),
-    )
-    .slice(0, 3);
-  // The tray is mounted only when open, so cloud upload registration is scoped
-  // to this disclosure. Native files still use the same preparation callback.
-  useUploadSurface(cloudAvailable);
-  const preparedCount = recent.filter((file) => preparedCloudIds.has(file.id)).length;
-  const selectedFiles = recent.filter((file) => selected.includes(file.id));
-
-  const addFiles = React.useCallback(
-    (files: CloudFileView[]) => {
-      const unstarted = files.filter((file) => !preparing.current.has(file.id));
-      if (!unstarted.length) return;
-      unstarted.forEach((file) => preparing.current.add(file.id));
-      setSelected((current) => current.filter((id) => !files.some((file) => file.id === id)));
-      // Catch both synchronous failures and asynchronous preparation. Completion
-      // never implies success: only preparedCloudIds controls that distinction.
-      void Promise.resolve()
-        .then(() => onAdd(unstarted))
-        .catch(() => undefined)
-        .finally(() => unstarted.forEach((file) => preparing.current.delete(file.id)));
-    },
-    [onAdd],
-  );
-
-  const recentPanel =
-    cloudAvailable && !imageInputDisabledReason ? (
-      <div className="@container min-w-0 space-y-2">
-        {cloud.error ? (
-          <p
-            role="alert"
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-normal text-muted-foreground"
-          >
-            <span>{cloud.error.message}</span>
-            <button
-              type="button"
-              className="min-h-11 cursor-pointer underline underline-offset-[0.1875rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-              onClick={() => void cloud.refresh()}
-            >
-              Retry recent files
-            </button>
-          </p>
-        ) : null}
-        {!cloud.error && (cloud.isLoading || recent.length > 0) ? (
-          <CloudFileManager
-            presentation="recent"
-            files={recent}
-            usage={cloud.usage}
-            loading={cloud.isLoading}
-            query=""
-            onQueryChange={() => {}}
-            source="all"
-            onSourceChange={() => {}}
-            view="grid"
-            onViewChange={() => {}}
-            selected={selected}
-            onSelectedChange={setSelected}
-            onUpload={(files) => onFilesSelected?.(files)}
-            onBrowseUpload={() => open.current?.click()}
-            uploadAccept={uploadAccept}
-            uploadMaxFiles={6}
-            onOpen={(file) => addFiles([file])}
-            className="min-w-0 [&>div:last-child]:grid-cols-2 [&>div:last-child]:gap-2 @min-[30rem]:[&>div:last-child]:grid-cols-3 [&_h3]:text-xs [&_img]:aspect-square [&_img]:object-cover"
-          />
-        ) : null}
-        {selectedFiles.length ? (
-          <button
-            type="button"
-            aria-label={`Add ${selectedFiles.length} selected files`}
-            disabled={disabled}
-            onClick={() => addFiles(selectedFiles)}
-            className={ACTION}
-          >
-            Add {selectedFiles.length}
-          </button>
-        ) : null}
-        {preparedCount || selected.length ? (
-          <p role="status" className="text-xs leading-normal text-muted-foreground">
-            {preparedCount ? <span>Added to your next message</span> : null}
-            {preparedCount && selected.length ? <span aria-hidden="true"> · </span> : null}
-            {selected.length ? <span>{selected.length} selected</span> : null}
-          </p>
-        ) : null}
-      </div>
-    ) : null;
-
   return (
     <div className="space-y-2 pt-1">
-      <input
-        ref={open}
-        type="file"
-        multiple
-        accept={uploadAccept}
-        aria-label="Upload attachment from device"
-        className="sr-only"
-        tabIndex={-1}
-        disabled={disabled}
-        onChange={(event) => {
-          const files = Array.from(event.target.files ?? []);
-          event.target.value = "";
-          if (files.length) onFilesSelected?.(files);
-        }}
-      />
-      <div className="flex items-start gap-2 text-xs">
+      <div className="flex items-center gap-2 text-xs">
         <NativeSource
           label="Upload files"
           icon="folder"
@@ -220,10 +95,10 @@ export function AttachmentTray({
           onClick={() => onOpenCloud?.()}
           disabled={disabled || !cloudAvailable || !onOpenCloud}
           title={cloudReason}
-          className={SOURCE}
+          className={CHIP}
         >
-          <Icon name="cloud" size={18} tone="current" />
-          <span className="w-full text-balance">Cloud files</span>
+          <Icon name="cloud" size={16} tone="current" />
+          <span>Cloud files</span>
         </button>
       </div>
       {!acceptsImages && !imageInputDisabledReason ? (
@@ -237,9 +112,7 @@ export function AttachmentTray({
             cloudReason ??
             "Cloud files are unavailable. You can still upload files from this device."}
         </p>
-      ) : (
-        recentPanel
-      )}
+      ) : null}
     </div>
   );
 }

@@ -1196,205 +1196,195 @@ export async function runAskBrowserChecks({
   async function enableSyntheticStorage() {
     await page.evaluate(() => window.qaState.setSyntheticStorageEnabled(true));
     await page.waitForFunction(
-      () => window.qaState.syntheticStorage?.recentRequests.at(-1)?.enabled === true,
+      () =>
+        document.querySelector("[data-qa-harness]")?.getAttribute("data-qa-synthetic-storage") ===
+        "true",
     );
   }
 
-  await run("File sources render as two squared chips in one row", async () => {
-    for (const width of [320, 390, 1280]) {
-      await reset({ width, theme: "light" });
-      await addAttachments().click();
-      await enableSyntheticStorage();
-      const sources = await page.evaluate(() => {
-        const root = document.querySelector('[role="dialog"][aria-label="Attachment sources"]');
-        return ["Upload files", "Cloud files"].map((name) => {
-          const button = root?.querySelector(`button[aria-label="${name}"]`);
-          if (!(button instanceof HTMLElement)) return { name, missing: true };
-          const rect = button.getBoundingClientRect();
+  await run(
+    "Entrance motion animates the chip, tray fold, tool menu and scope capsule; reduced motion removes it",
+    async () => {
+      const observe = async () => {
+        await page.getByRole("button", { name: "Open tools", exact: true }).click();
+        const menu = page.getByRole("dialog", { name: "Composer tools" });
+        await menu.waitFor({ state: "visible" });
+        const menuAnimation = await menu.evaluate(
+          (element) => getComputedStyle(element).animationName,
+        );
+        await page.keyboard.press("Escape");
+        await menu.waitFor({ state: "detached" });
+
+        await addAttachments().click();
+        const tray = page.getByRole("dialog", { name: "Attachment sources", exact: true });
+        await tray.waitFor({ state: "visible" });
+        const trayFold = await tray.evaluate((element) => {
+          const fold = element.parentElement?.parentElement;
+          if (!(fold instanceof HTMLElement)) return null;
           return {
-            name,
-            left: Math.round(rect.left),
-            top: Math.round(rect.top),
-            width: Math.round(rect.width),
-            height: Math.round(rect.height),
-            text: button.textContent?.trim(),
+            transition: getComputedStyle(fold).transitionProperty,
+            rows: getComputedStyle(fold).gridTemplateRows,
           };
         });
-      });
-      for (const source of sources) {
-        assert.ok(!("missing" in source), `${width}: missing ${source.name}`);
-        assert.equal(source.width, 72, JSON.stringify(source));
-        assert.equal(source.height, 72, JSON.stringify(source));
-        assert.equal(source.top, sources[0].top, `${width}: ${JSON.stringify(sources)}`);
-        assert.equal(source.text, source.name, JSON.stringify(source));
-      }
-      assert.ok(sources[0].left < sources[1].left, `${width}: ${JSON.stringify(sources)}`);
-      assert.equal(
-        await page.getByRole("button", { name: "Camera", exact: true }).count(),
-        0,
-        `${width}: camera source stays removed`,
-      );
-      assert.equal(
-        await page.getByLabel("Camera native file choice", { exact: true }).count(),
-        0,
-        `${width}: no camera capture input`,
-      );
-      await shot(`file-source-chips-${width}-light`);
-    }
-    return { order: ["Upload files", "Cloud files"], squared: 72, widths: [320, 390, 1280] };
-  });
+        await page.keyboard.press("Escape");
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector('button[aria-label="Add attachments"]')
+              ?.getAttribute("aria-expanded") === "false",
+        );
 
-  await run(
-    "Default storage-unavailable case stays intact before synthetic recent files",
-    async () => {
-      await reset({ width: 1280, theme: "dark" });
+        await arm("Plan Todo");
+        const chipAnimation = await page
+          .locator('[data-composer-command-chip="plan-todo"]')
+          .evaluate((element) => getComputedStyle(element).animationName);
+        const reveal = await page.locator("[data-composer-scope-reveal]").evaluate((element) => {
+          const style = getComputedStyle(element);
+          return {
+            transition: style.transitionProperty,
+            columns: style.gridTemplateColumns,
+          };
+        });
+        return { menuAnimation, trayFold, chipAnimation, reveal };
+      };
+
+      await reset({ width: 390, theme: "light" });
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const animated = await observe();
+      assert.equal(animated.menuAnimation, "ui-pop-in", JSON.stringify(animated));
+      assert.equal(animated.chipAnimation, "ui-pop-in", JSON.stringify(animated));
+      assert.match(
+        animated.trayFold?.transition ?? "",
+        /grid-template-rows/,
+        JSON.stringify(animated),
+      );
+      assert.match(animated.reveal.transition, /grid-template-columns/, JSON.stringify(animated));
+
+      await reset({ width: 390, theme: "light" });
+      const reduced = await observe();
+      assert.equal(reduced.menuAnimation, "none", JSON.stringify(reduced));
+      assert.equal(reduced.chipAnimation, "none", JSON.stringify(reduced));
+      assert.equal(reduced.trayFold?.transition, "none", JSON.stringify(reduced));
+      assert.equal(reduced.reveal.transition, "none", JSON.stringify(reduced));
+      return { animated, reduced };
+    },
+  );
+
+  await run("File sources render as two chips in one row", async () => {
+    const geometry = [];
+    for (const width of [320, 390, 1280]) {
+      await reset({ width, theme: "light" });
+      await enableSyntheticStorage();
       await addAttachments().click();
       await page.getByRole("dialog", { name: "Attachment sources" }).waitFor();
-      await page.getByText("Cloud Storage is not set up on this deployment.").waitFor();
-      assert.equal(await page.getByTitle(/^scorecard\.png ·/).count(), 0);
-      assert.equal(
-        await page.getByRole("button", { name: "Cloud files", exact: true }).isDisabled(),
-        true,
-      );
-      const recentRequests = await page.evaluate(
-        () => window.qaState.syntheticStorage?.recentRequests,
-      );
-      assert(recentRequests?.every((request) => !request.enabled));
+      const sources = await page.evaluate(() => {
+        const root = document.querySelector('[role="dialog"][aria-label="Attachment sources"]');
+        const row = root?.querySelector("button[aria-label='Upload files']")?.parentElement;
+        const buttons = [...(row?.querySelectorAll("button") ?? [])];
+        return {
+          rowRect: row ? row.getBoundingClientRect().toJSON() : null,
+          chips: buttons.map((button) => {
+            const rect = button.getBoundingClientRect();
+            const label = button.querySelector("span");
+            const labelRects = label?.getClientRects() ?? [];
+            return {
+              name: button.getAttribute("aria-label"),
+              text: button.textContent?.trim(),
+              left: Math.round(rect.left),
+              top: Math.round(rect.top),
+              width: Math.round(rect.width),
+              height: Math.round(rect.height),
+              lines: labelRects.length,
+              clipped: Boolean(label && label.scrollWidth > label.clientWidth + 1),
+            };
+          }),
+          documentWidth: document.documentElement.scrollWidth,
+          recentRequests: window.qaState.syntheticStorage?.recentRequests?.length ?? 0,
+          recentQueries: window.qaState.syntheticStorage?.recentRequests ?? [],
+          checkboxes: root?.querySelectorAll('[role="checkbox"]').length ?? 0,
+          cameraButtons: root?.querySelectorAll('button[aria-label="Camera"]').length ?? 0,
+          cameraInputs:
+            root?.querySelectorAll('input[aria-label="Camera native file choice"]').length ?? 0,
+        };
+      });
+      assert.equal(sources.documentWidth, width, `${width}: no horizontal overflow`);
+      assert.equal(sources.chips.length, 2, JSON.stringify(sources));
       assert.deepEqual(
-        recentRequests?.filter((request) => !request.everywhere),
-        [{ enabled: false, withTree: false, everywhere: false }],
+        sources.chips.map((chip) => chip.name),
+        ["Upload files", "Cloud files"],
+        JSON.stringify(sources),
       );
-      await shot("default-storage-unavailable-1280-dark");
-      await enableSyntheticStorage();
-      await page.getByTitle(/^scorecard\.png ·/).waitFor();
-      await page.waitForFunction(
-        () => window.qaState.syntheticStorage?.uploadSurface.at(-1) === true,
-      );
-      await shot("recent-files-1280-dark");
-      const observation = await page.evaluate(() => ({
-        queries: window.qaState.syntheticStorage?.recentRequests,
-        surface: window.qaState.syntheticStorage?.uploadSurface,
-        blockedRequests: window.qaState.blockedRequests,
-      }));
-      assert.equal(observation.surface?.at(-1), true);
-      return observation;
-    },
-  );
-
-  await run(
-    "Recent multi-selection uses shared preparation and deduplicates a ready source",
-    async () => {
-      await reset({ width: 390, theme: "light" });
-      await addAttachments().click();
-      await enableSyntheticStorage();
-      // The compact shared manager enters multi-selection through the file's
-      // own menu; unselected compact tiles open rather than invent a checkbox.
-      await page
-        .getByRole("button", { name: "More actions for scorecard.png", exact: true })
-        .click();
-      for (const action of ["Rename", "Share", "Delete"]) {
-        assert.equal(await page.getByRole("menuitem", { name: action, exact: true }).count(), 0);
+      for (const chip of sources.chips) {
+        assert.equal(chip.text, chip.name, JSON.stringify(chip));
+        assert.equal(
+          chip.top,
+          sources.chips[0].top,
+          `${width}: one row ${JSON.stringify(sources)}`,
+        );
+        assert.equal(chip.height, 44, `${width}: ${chip.name} keeps its 44px target`);
+        assert.equal(chip.lines, 1, `${width}: ${chip.name} stays on one line`);
+        assert.equal(chip.clipped, false, `${width}: ${chip.name} label is not truncated`);
+        assert(
+          chip.width < 160 && chip.width < sources.rowRect.width,
+          `${width}: ${chip.name} sizes to its content ${JSON.stringify(sources)}`,
+        );
       }
-      await page.getByRole("menuitem", { name: "Select", exact: true }).click();
-      await shot("recent-selection-mode-390-light");
-      await page
-        .getByRole("toolbar", { name: "Actions for the selected files" })
-        .getByText("1 selected", { exact: true })
-        .waitFor();
-      await page.getByRole("checkbox", { name: "Select notes.pdf", exact: true }).click();
-      await page
-        .getByRole("toolbar", { name: "Actions for the selected files" })
-        .getByText("2 selected", { exact: true })
-        .waitFor();
-      await shot("recent-selected-390-light");
-      await page.getByRole("button", { name: "Add 2 selected files", exact: true }).click();
-      await page.getByRole("dialog", { name: "Attachment sources" }).waitFor({ state: "detached" });
-      await page.getByText("scorecard.png", { exact: true }).waitFor();
-      await page.getByText("notes.pdf", { exact: true }).waitFor();
-      // Canonical, within-limit recent images use their owned cloud IDs directly.
-      assert.equal(
-        await page.evaluate(() => window.qaState.syntheticStorage?.uploadStarts.length),
-        0,
+      assert.ok(
+        sources.chips[0].left < sources.chips[1].left,
+        `${width}: ${JSON.stringify(sources)}`,
       );
-      await addAttachments().click();
-      await page.getByTitle(/^scorecard\.png ·/).waitFor();
-      assert.equal(await page.getByText("Added to your next message", { exact: true }).count(), 1);
-      await page
-        .getByRole("button", { name: "More actions for scorecard.png", exact: true })
-        .click();
-      await page.getByRole("menuitem", { name: "Select", exact: true }).click();
-      await page.getByRole("button", { name: "Add 1 selected files", exact: true }).click();
-      await page.getByText("This file is already attached.", { exact: true }).waitFor();
       assert.equal(
-        await page.evaluate(() => window.qaState.syntheticStorage?.uploadStarts.length),
+        sources.recentQueries.filter((request) => request.enabled).length,
         0,
+        `${width}: opening the tray fetches no cloud list ${JSON.stringify(sources.recentQueries)}`,
       );
-      await shot("recent-deduplicate-390-light");
-      return { uploadStarts: 0, selectedBeforeAdd: 2, noOptimisticAddedText: true };
-    },
-  );
-
-  await run("Recent image preparation failure is visible, removable, and retryable", async () => {
-    await reset({ width: 390, theme: "dark" });
-    await addAttachments().click();
-    await enableSyntheticStorage();
-    await page.evaluate(() => {
-      window.qaState.syntheticStorage.failNextUpload = true;
-    });
-    await page
-      .getByRole("button", { name: "More actions for retry-shot.bmp", exact: true })
-      .click();
-    await page.getByTitle(/^retry-shot\.bmp ·/).click();
-    await page.getByText("Synthetic image preparation failure", { exact: true }).waitFor();
-    await shot("recent-preparation-error-390-dark");
-    await page.getByRole("button", { name: /Remove retry-shot\.bmp/ }).click();
-    await page
-      .getByRole("button", { name: /Remove retry-shot\.bmp/ })
-      .waitFor({ state: "detached" });
-    await addAttachments().click();
-    await page
-      .getByRole("button", { name: "More actions for retry-shot.bmp", exact: true })
-      .click();
-    await page.getByRole("menuitem", { name: "Open", exact: true }).click();
-    await page.getByText("retry-shot.bmp", { exact: true }).waitFor();
-    const raw = "Original synthetic text: {keep}; punctuation!";
-    await text().fill(raw);
-    await send().click();
-    const evidence = await page.evaluate(() => ({
-      uploads: window.qaState.syntheticStorage?.uploadStarts,
-      sends: window.qaState.chatSends,
-      blockedRequests: window.qaState.blockedRequests,
-    }));
-    assert.equal(evidence.uploads?.length, 2);
-    assert.equal(evidence.sends[0]?.value, raw);
-    assert.equal(evidence.sends[0]?.imageCount, 1);
-    assert.deepEqual(evidence.blockedRequests, []);
-    await shot("recent-preparation-retry-390-dark");
-    return evidence;
+      assert.equal(sources.checkboxes, 0, `${width}: no inline recent selection list`);
+      assert.equal(sources.cameraButtons, 0, `${width}: camera source stays removed`);
+      assert.equal(sources.cameraInputs, 0, `${width}: no camera capture input`);
+      geometry.push({ width, chips: sources.chips });
+      await shot(`file-source-chips-${width}-light`);
+    }
+    return geometry;
   });
 
-  await run("Recent query failure is not an empty library; real refresh recovers", async () => {
-    await reset({ width: 320, theme: "light" });
+  await run("Storage-unavailable tray stays local with no cloud fetch", async () => {
+    await reset({ width: 1280, theme: "dark" });
+    const surfaceBefore = await page.evaluate(
+      () => window.qaState.syntheticStorage?.uploadSurface?.length ?? 0,
+    );
     await addAttachments().click();
-    await enableSyntheticStorage();
-    await page.evaluate(() => window.qaState.syntheticStorage.setSyntheticRecent("error"));
-    await page.getByText("Synthetic recent-file query failure", { exact: true }).waitFor();
-    assert.equal(await page.getByTitle(/^scorecard\.png ·/).count(), 0);
-    assert.equal(await page.getByText("Nothing stored yet", { exact: true }).count(), 0);
+    await page.getByRole("dialog", { name: "Attachment sources" }).waitFor();
+    await page.getByText("Cloud Storage is not set up on this deployment.").waitFor();
+    assert.equal(
+      await page.getByRole("button", { name: "Cloud files", exact: true }).isDisabled(),
+      true,
+    );
     assert.equal(
       await page.getByRole("button", { name: "Upload files", exact: true }).isEnabled(),
       true,
     );
-    await shot("recent-query-error-320-light");
-    await page.getByRole("button", { name: "Retry recent files", exact: true }).click();
-    await page.getByTitle(/^scorecard\.png ·/).waitFor();
+    const observation = await page.evaluate(() => ({
+      queries: window.qaState.syntheticStorage?.recentRequests ?? [],
+      surface: window.qaState.syntheticStorage?.uploadSurface ?? [],
+      recentItems: document.querySelectorAll(
+        '[role="dialog"][aria-label="Attachment sources"] [role="checkbox"], [role="dialog"][aria-label="Attachment sources"] [title*=" ·"]',
+      ).length,
+      blockedRequests: window.qaState.blockedRequests,
+    }));
     assert.equal(
-      await page.getByText("Synthetic recent-file query failure", { exact: true }).count(),
+      observation.queries.filter((request) => request.enabled || request.withTree).length,
       0,
+      "the tray never queries recent cloud files",
     );
-    assert.equal(await page.evaluate(() => window.qaState.syntheticStorage?.queryRetries), 1);
-    await shot("recent-query-recovered-320-light");
-    return { retryCount: 1, nativeSourcesRemainEnabled: true, errorDistinctFromEmpty: true };
+    assert.equal(
+      observation.surface.length,
+      surfaceBefore,
+      "opening the tray registers no upload surface",
+    );
+    assert.equal(observation.recentItems, 0, "no recent files list is rendered inline");
+    assert.deepEqual(observation.blockedRequests, []);
+    await shot("default-storage-unavailable-1280-dark");
+    return observation;
   });
 
   await run(
@@ -1523,26 +1513,11 @@ export async function runAskBrowserChecks({
       assertCoarseHits(await rects());
       await addAttachments().click();
       await enableSyntheticStorage();
-      await page.evaluate(() => window.qaState.syntheticStorage.setSyntheticRecent("error"));
-      await page.getByRole("button", { name: "Retry recent files", exact: true }).waitFor();
-      const errorState = (
-        await assertVisibleCoarseControls('[role="dialog"][aria-label="Attachment sources"]')
-      ).targets;
-      assert(errorState.some((target) => target.name === "Retry recent files"));
-      assertTargets([...errorState], `error + composer ${width}`);
-      await shot(`coarse-error-${width}-${theme}`);
-      await page.getByRole("button", { name: "Retry recent files", exact: true }).click();
-      await page
-        .getByRole("button", { name: "More actions for scorecard.png", exact: true })
-        .waitFor();
-      const recoveredState = (
-        await assertVisibleCoarseControls('[role="dialog"][aria-label="Attachment sources"]')
-      ).targets;
-      assertTargets([...recoveredState], `retry + composer ${width}`);
       const measured = await assertVisibleCoarseControls(
         '[role="dialog"][aria-label="Attachment sources"]',
       );
       const selectedNames = measured.targets.map((target) => target.name);
+      assert(selectedNames.includes("Upload files"), JSON.stringify(selectedNames));
       assert(selectedNames.includes("Cloud files"), JSON.stringify(selectedNames));
       const geometry = await page.evaluate(() => {
         const container = (selector) => {
@@ -1613,115 +1588,12 @@ export async function runAskBrowserChecks({
           }
         }
       }
-      const sources = measured.targets;
-      assert(sources.some((target) => /More actions for/.test(target.name)));
-      assertTargets([...sources], `sources + composer ${width}`);
+      assertTargets([...measured.targets], `sources + composer ${width}`);
       await shot(`coarse-sources-${width}-${theme}`);
-      await page
-        .getByRole("button", { name: "More actions for scorecard.png", exact: true })
-        .click();
-      await page.getByRole("menuitem", { name: "Open", exact: true }).waitFor();
-      const more = (await assertVisibleCoarseControls('[role="menu"][aria-label="File actions"]'))
-        .targets;
-      assert.equal(more.length, 2);
-      assertTargets([...more], `More + composer ${width}`);
-      await shot(`coarse-more-${width}-${theme}`);
-      await page
-        .getByRole("button", { name: "More actions for scorecard.png", exact: true })
-        .click();
-      await page
-        .getByRole("menuitem", { name: "Open", exact: true })
-        .waitFor({ state: "detached" });
-      for (const name of ["scorecard.png", "retry-shot.bmp"]) {
-        await page.getByRole("checkbox", { name: `Select ${name}`, exact: true }).click();
-      }
-      await page
-        .getByRole("dialog")
-        .getByRole("checkbox", { name: "Select all", exact: true })
-        .waitFor();
-      const selected = (
-        await assertVisibleCoarseControls('[role="dialog"][aria-label="Attachment sources"]')
-      ).targets;
-      for (const name of ["Add 2 selected files", "Select all", "Clear"]) {
-        assert(
-          selected.some((target) => target.name === name),
-          `Missing selected control: ${name}`,
-        );
-      }
-      for (const name of ["scorecard.png", "retry-shot.bmp"]) {
-        assert.equal(
-          await page.getByRole("checkbox", { name: `Select ${name}`, exact: true }).isChecked(),
-          true,
-        );
-        assert.match(
-          await page.getByRole("checkbox", { name: `Select ${name}`, exact: true }).ariaSnapshot(),
-          /\[checked\]/,
-        );
-      }
-      assert.deepEqual(
-        await page
-          .getByRole("dialog")
-          .getByRole("checkbox", { name: "Select all", exact: true })
-          .evaluate((input) => ({
-            checked: input.checked,
-            indeterminate: input.indeterminate,
-            ariaChecked: input.getAttribute("aria-checked"),
-          })),
-        { checked: false, indeterminate: true, ariaChecked: null },
-      );
-      assert.match(
-        await page
-          .getByRole("dialog")
-          .getByRole("checkbox", { name: "Select all", exact: true })
-          .ariaSnapshot(),
-        /checked=mixed/,
-      );
-      assertTargets([...selected], `selection + composer ${width}`);
-      await shot(`coarse-selected-${width}-${theme}`);
-      await page.getByRole("dialog").getByRole("button", { name: "Clear", exact: true }).click();
-      const cleared = (
-        await assertVisibleCoarseControls('[role="dialog"][aria-label="Attachment sources"]')
-      ).targets;
-      assertTargets([...cleared], `cleared + composer ${width}`);
-      assert.equal(
-        await page.getByRole("checkbox", { name: "Select all", exact: true }).count(),
-        0,
-      );
-      await page.getByRole("checkbox", { name: "Select scorecard.png", exact: true }).click();
-      await page
-        .getByRole("dialog")
-        .getByRole("checkbox", { name: "Select all", exact: true })
-        .click();
-      for (const name of ["scorecard.png", "retry-shot.bmp", "notes.pdf"]) {
-        assert.equal(
-          await page.getByRole("checkbox", { name: `Select ${name}`, exact: true }).isChecked(),
-          true,
-        );
-      }
-      assert.equal(
-        await page
-          .getByRole("dialog")
-          .getByRole("checkbox", { name: "Select all", exact: true })
-          .isChecked(),
-        true,
-      );
-      const selectAll = (
-        await assertVisibleCoarseControls('[role="dialog"][aria-label="Attachment sources"]')
-      ).targets;
-      assert(selectAll.some((target) => target.name === "Add 3 selected files"));
-      assert.equal(
-        selectAll.filter((target) => /^Open (retry-shot|notes|scorecard)/.test(target.name)).length,
-        3,
-      );
-      assertTargets([...selectAll], `select all + composer ${width}`);
-      await shot(`coarse-select-all-${width}-${theme}`);
-      await page.getByRole("dialog").getByRole("button", { name: "Clear", exact: true }).click();
-      const clearedAgain = (
-        await assertVisibleCoarseControls('[role="dialog"][aria-label="Attachment sources"]')
-      ).targets;
-      assert.equal(await page.locator("form").count(), 1);
+      await page.getByRole("dialog", { name: "Attachment sources" }).press("Escape");
+      await page.getByRole("dialog", { name: "Attachment sources" }).waitFor({ state: "hidden" });
       const controls = await assertVisibleCoarseControls("form");
-      assertTargets(controls.targets, `cleared again + composer ${width}`);
+      assertTargets(controls.targets, `composer ${width}`);
       await arm("Add Mock");
       const closeAttachments = addAttachments();
       if ((await closeAttachments.getAttribute("aria-expanded")) === "true") {
@@ -1823,14 +1695,7 @@ export async function runAskBrowserChecks({
       await shot(`coarse-corner-search-${width}-${theme}`);
       await page.keyboard.press("Escape");
       return {
-        sources,
-        more,
-        selected,
-        cleared,
-        selectAll,
-        clearedAgain,
-        errorState,
-        recoveredState,
+        sources: selectedNames,
         cornerGeometry,
         cornerSearchControls,
       };

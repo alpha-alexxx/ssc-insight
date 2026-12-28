@@ -1070,17 +1070,7 @@ export function AskView({
     ai.chat.history.newChat();
   };
 
-  const preparedCloudIds = React.useMemo(
-    () =>
-      new Set(
-        attachments
-          .flatMap((item) => (item.status === "ready" ? [item.sourceCloudId ?? item.cloudId] : []))
-          .filter((id): id is string => Boolean(id)),
-      ),
-    [attachments],
-  );
-
-  /** Both cloud choosers share these exact seats, storage, preparation and dedupe semantics. */
+  /** The cloud picker enters these exact seats, storage, preparation and dedupe semantics. */
   const addCloudFiles = React.useCallback(
     async (picked: CloudFileView[]) => {
       const started = attachmentGeneration.current;
@@ -1497,8 +1487,6 @@ export function AskView({
               attachmentTray={
                 mode === "todos" ? undefined : (
                   <AttachmentTray
-                    onAdd={addCloudFiles}
-                    preparedCloudIds={preparedCloudIds}
                     onOpenCloud={storageEnabled ? () => setCloudPickerOpen(true) : undefined}
                     onFilesSelected={(files) => void acceptFiles(files)}
                     accept={!visionEnabled ? CHAT_DOCUMENT_ACCEPT : CHAT_ATTACHMENT_ACCEPT}

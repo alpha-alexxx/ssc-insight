@@ -236,42 +236,31 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
     /attachmentTray=\{\s*mode === "todos" \? undefined : \(/,
     "Todos remains attachment-free while the other modes use the direct tray",
   );
-  assert.match(attachmentTray, /presentation="recent"/, "the real recent-file picker is reused");
-  assert.match(attachmentTray, /files=\{recent\}/);
-  assert.match(
+  assert.doesNotMatch(
     attachmentTray,
-    /\.slice\(0, 3\)/,
-    "quick selection is limited to three recent files",
+    /useCloudFiles|CloudFileManager|useUploadSurface|presentation="recent"/,
+    "the tray no longer fetches or lists recent cloud files inline",
+  );
+  assert.doesNotMatch(
+    attachmentTray,
+    /onAdd|preparedCloudIds|\.slice\(0, 3\)|\$\{selectedFiles\.length\} selected files/,
+    "no inline cloud selection or preparation plumbing remains in the tray",
   );
   assert.match(
     attachmentTray,
-    /const unstarted = files\.filter\(\(file\) => !preparing\.current\.has\(file\.id\)\);/,
-    "a repeated Add cannot start a second preparation for an in-flight source file",
-  );
-  assert.match(
-    attachmentTray,
-    /aria-label=\{`Add \$\{selectedFiles\.length\} selected files`\}[\s\S]{0,180}?onClick=\{\(\) => addFiles\(selectedFiles\)\}/,
-    "the selected-files Add action enters the in-flight guard",
-  );
-  assert.match(attachmentTray, /\.then\(\(\) => onAdd\(unstarted\)\)/);
-  assert.match(attachmentTray, /\.catch\(\(\) => undefined\)/);
-  assert.match(
-    attachmentTray,
-    /\.finally\(\(\) => unstarted\.forEach\(\(file\) => preparing\.current\.delete\(file\.id\)\)\)/,
+    /label="Upload files"[\s\S]*?aria-label="Cloud files"/,
+    "only the two source chips remain, in one row",
   );
   const tray = view.match(/<AttachmentTray([\s\S]{0,1100}?)\/>/);
   assert.ok(tray, "the quick-selection tray is mounted at the real Composer seam");
   assert.match(
     tray[1],
-    /onAdd=\{addCloudFiles\}/,
-    "quick selection enters the same preparation and merge function as the full picker",
+    /onOpenCloud=\{storageEnabled \? \(\) => setCloudPickerOpen\(true\) : undefined\}/,
+    "Cloud files opens the full picker instead of an inline recent list",
   );
-  assert.match(tray[1], /preparedCloudIds=\{preparedCloudIds\}/);
-  assert.match(
-    view,
-    /const preparedCloudIds =[\s\S]{0,260}?item\.status === "ready" \? \[item\.sourceCloudId \?\? item\.cloudId\] : \[\]/,
-    "pending processing and failed selections do not masquerade as prepared",
-  );
+  assert.match(tray[1], /onFilesSelected=\{\(files\) => void acceptFiles\(files\)\}/);
+  assert.doesNotMatch(tray[1], /onAdd=|preparedCloudIds=/);
+  assert.doesNotMatch(view, /const preparedCloudIds =/);
   assert.match(view, /status: "processing" as const/, "preparation is pending before completion");
   assert.match(
     view,

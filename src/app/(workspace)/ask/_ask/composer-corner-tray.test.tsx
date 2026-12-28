@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import * as React from "react";
 import { cleanup, fireEvent, render as baseRender, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { PromptComposer } from "@/features/ai/client/prompt-composer";
 import {
   CHAT_ATTACHMENT_ACCEPT,
@@ -9,8 +9,6 @@ import {
 } from "@/features/storage/chat-attachment-policy";
 import { ThemeStyleProvider } from "@/components/ui/theme-style-provider";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
-import type { CloudFileView } from "@/features/storage/file-view";
-import type { CloudFileManagerProps } from "@/features/storage/client/cloud-file-manager";
 import { AttachmentTray } from "./attachment-tray";
 import { ToolCornerTab } from "./tool-corner-tab";
 
@@ -25,8 +23,6 @@ function TestTray({ onSelect }: { onSelect: () => void }) {
   );
 }
 
-const cloud = vi.fn();
-const surface = vi.fn();
 function render(ui: React.ReactElement) {
   const result = baseRender(<ThemeStyleProvider>{ui}</ThemeStyleProvider>);
   return {
@@ -35,52 +31,6 @@ function render(ui: React.ReactElement) {
       result.rerender(<ThemeStyleProvider>{next}</ThemeStyleProvider>),
   };
 }
-let manager: CloudFileManagerProps | undefined;
-const realManager = { enabled: false };
-
-vi.mock("@/features/storage/client/use-cloud-files", () => ({
-  useCloudFiles: (options: unknown) => cloud(options),
-}));
-vi.mock("@/features/storage/client/cloud-upload-provider", () => ({
-  useUploadSurface: (enabled: boolean) => surface(enabled),
-}));
-vi.mock("@/features/storage/client/cloud-file-manager", async () => {
-  const actual = await vi.importActual<
-    typeof import("@/features/storage/client/cloud-file-manager")
-  >("@/features/storage/client/cloud-file-manager");
-  return {
-    CloudFileManager: (props: CloudFileManagerProps) => {
-      manager = props;
-      if (realManager.enabled) return <actual.CloudFileManager {...props} />;
-      return (
-        <div>
-          {props.files.map((file) => (
-            <span key={file.id}>
-              <button type="button" onClick={() => props.onOpen?.(file)}>
-                Open {file.name}
-              </button>
-              <input
-                type="checkbox"
-                aria-label={`Select ${file.name}`}
-                checked={props.selected.includes(file.id)}
-                onChange={() =>
-                  props.onSelectedChange(
-                    props.selected.includes(file.id)
-                      ? props.selected.filter((id) => id !== file.id)
-                      : [...props.selected, file.id],
-                  )
-                }
-              />
-            </span>
-          ))}
-          <button onClick={() => props.onSelectedChange([props.files[0]?.id ?? ""])}>
-            Select recent
-          </button>
-        </div>
-      );
-    },
-  };
-});
 
 beforeAll(() => {
   vi.stubGlobal(
@@ -108,60 +58,6 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
-  manager = undefined;
-  realManager.enabled = false;
-});
-
-function recent(id: string, name: string, type = "image/png"): CloudFileView {
-  return {
-    id,
-    name,
-    source: "chat",
-    contentType: type,
-    byteSize: 16,
-    kind: type === "image/png" ? "image" : "other",
-    createdAt: "2026-12-27T10:00:00Z",
-    deleteAfter: null,
-    hoursLeft: null,
-    folderId: null,
-    url: `/signed/${id}`,
-    downloadUrl: "",
-  };
-}
-
-const defaults = {
-  recent: [
-    recent("1", "first.png"),
-    recent("2", "notes.pdf", "application/pdf"),
-    recent("3", "third.png"),
-    recent("4", "fourth.png"),
-  ],
-  usage: null,
-  isLoading: false,
-  error: null,
-  errorCode: null,
-  uploading: 0,
-  refresh: vi.fn(),
-};
-
-beforeEach(() => {
-  cloud.mockReturnValue({
-    ...defaults,
-    fetchNextPage: () => Promise.resolve(),
-    refresh: () => Promise.resolve(),
-    upload: () => Promise.resolve([]),
-    uploadFiles: () => Promise.resolve([]),
-    cloudRemove: () => Promise.resolve(),
-    remove: () => Promise.resolve(),
-    refs: [],
-    markUnused: () => {},
-    release: () => {},
-    reset: () => {},
-    busy: false,
-    atCapacity: false,
-    scopes: {},
-    limits: {},
-  });
 });
 
 describe("selected tool corner", () => {
@@ -281,24 +177,6 @@ describe("attachment sources", () => {
     expect(paperclip).toHaveAttribute("aria-expanded", "false");
     expect(paperclip).toHaveFocus();
     expect(screen.getByRole("textbox")).toHaveValue("Keep my raw draft");
-  });
-
-  it("closes its disclosure only after the supplied real tray invokes add", async () => {
-    cloud.mockReturnValue(defaults);
-    const onAdd = vi.fn();
-    render(
-      <PromptComposer
-        onSubmit={vi.fn()}
-        onFilesSelected={vi.fn()}
-        attachmentTray={<AttachmentTray cloudAvailable onAdd={onAdd} />}
-      />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Add attachments" }));
-    fireEvent.click(screen.getByRole("button", { name: "Open first.png" }));
-    await waitFor(() => expect(onAdd).toHaveBeenCalledWith([expect.objectContaining({ id: "1" })]));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "Attachment sources" })).not.toBeInTheDocument(),
-    );
   });
 
   it("shares supported tools, keyword filtering and keyboard selection between both entries", () => {
@@ -503,139 +381,95 @@ describe("attachment sources", () => {
   });
 });
 
-describe("recent attachment tray", () => {
-  it("uses the enabled owner query, limits recent files and forwards native documents to the same preparation callback", () => {
-    cloud.mockReturnValue(defaults);
-    const onAdd = vi.fn();
+describe("two-chip attachment tray", () => {
+  it("offers Upload files then Cloud files in one row without fetching cloud files", () => {
     const onFiles = vi.fn();
+    const onOpenCloud = vi.fn();
     render(
       <AttachmentTray
         accept={CHAT_ATTACHMENT_ACCEPT}
         cloudAvailable
-        onAdd={onAdd}
         onFilesSelected={onFiles}
-        onOpenCloud={vi.fn()}
+        onOpenCloud={onOpenCloud}
       />,
     );
-    expect(cloud).toHaveBeenCalledWith({ enabled: true, withTree: false });
-    expect(surface).toHaveBeenCalledWith(true);
-    expect(manager?.files.map((file) => file.id)).toEqual(["1", "2", "3"]);
+    const upload = screen.getByRole("button", { name: "Upload files" });
+    const cloud = screen.getByRole("button", { name: "Cloud files" });
+    expect(upload.parentElement).toBe(cloud.parentElement);
+    expect(upload.parentElement?.className).toContain("flex items-center gap-2");
+    expect(upload.className).toContain("whitespace-nowrap");
+    expect(cloud.className).toContain("whitespace-nowrap");
     expect(screen.queryByRole("button", { name: /camera/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+
     const files = screen.getByLabelText("Upload files native file choice");
     expect(files).not.toHaveAttribute("capture");
     expect(files).toHaveAttribute("accept", CHAT_ATTACHMENT_ACCEPT);
-    expect(screen.getByRole("button", { name: "Upload files" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Cloud files" })).toBeEnabled();
     const file = new File(["pdf"], "scorecard.pdf", { type: "application/pdf" });
-    fireEvent.change(files, {
-      target: { files: [file] },
-    });
+    fireEvent.change(files, { target: { files: [file] } });
     expect(onFiles).toHaveBeenCalledWith([file]);
-    expect(onAdd).not.toHaveBeenCalled();
-  });
 
-  it("routes real recent files, including multi-selection, through the shared preparation callback", async () => {
-    cloud.mockReturnValue(defaults);
-    const onAdd = vi.fn(() => Promise.resolve());
-    const onOpenCloud = vi.fn();
-    const { rerender } = render(
-      <AttachmentTray cloudAvailable onAdd={onAdd} onOpenCloud={onOpenCloud} />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Open first.png" }));
-    await waitFor(() => expect(onAdd).toHaveBeenCalledWith([defaults.recent[0]]));
-    const boxes = screen.getAllByRole("checkbox");
-    fireEvent.click(boxes[0]!);
-    fireEvent.click(boxes[2]!);
-    expect(screen.getByText("2 selected")).toBeInTheDocument();
-    expect(screen.queryByText("Added to your next message")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Add 2 selected files" }));
-    await waitFor(() =>
-      expect(onAdd).toHaveBeenLastCalledWith([defaults.recent[0], defaults.recent[3]]),
-    );
-    expect(screen.queryByText("Added to your next message")).not.toBeInTheDocument();
-    rerender(
-      <AttachmentTray
-        cloudAvailable
-        onAdd={onAdd}
-        onOpenCloud={onOpenCloud}
-        preparedCloudIds={new Set(["1", "4"])}
-      />,
-    );
-    expect(screen.getByText("Added to your next message")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Cloud files" }));
+    fireEvent.click(cloud);
     expect(onOpenCloud).toHaveBeenCalledOnce();
   });
 
-  it("keeps real manager multi-selection controlled through preparation", async () => {
-    realManager.enabled = true;
-    cloud.mockReturnValue({ ...defaults, recent: defaults.recent.slice(0, 3) });
-    const onAdd = vi.fn(() => Promise.resolve());
-    render(<AttachmentTray cloudAvailable onAdd={onAdd} onOpenCloud={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "More actions for first.png" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Open" }));
-    await waitFor(() => expect(onAdd).toHaveBeenLastCalledWith([defaults.recent[0]]));
-    fireEvent.click(screen.getByRole("button", { name: "More actions for first.png" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Select" }));
-    const boxes = [
-      await screen.findByRole("checkbox", { name: "Select first.png" }),
-      await screen.findByRole("checkbox", { name: "Select third.png" }),
-    ];
-    fireEvent.click(boxes[1]!);
-    expect(boxes[0]).toBeChecked();
-    expect(boxes[1]).toBeChecked();
-    fireEvent.click(screen.getByRole("button", { name: "Add 2 selected files" }));
-    await waitFor(() =>
-      expect(onAdd).toHaveBeenLastCalledWith([defaults.recent[0], defaults.recent[2]]),
-    );
-  });
-
-  it("does not claim preparation succeeded and keeps a failed recent choice retryable", async () => {
-    cloud.mockReturnValue(defaults);
-    const onAdd = vi
-      .fn<(_: CloudFileView[]) => Promise<void>>()
-      .mockRejectedValueOnce(new Error("Synthetic preparation failure"))
-      .mockResolvedValueOnce();
-    render(<AttachmentTray cloudAvailable onAdd={onAdd} />);
-    const recent = () => screen.getByRole("button", { name: "Open first.png" });
-    fireEvent.click(recent());
-    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
-    expect(screen.queryByText("Added to your next message")).not.toBeInTheDocument();
-    fireEvent.click(recent());
-    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(2));
-    expect(onAdd).toHaveBeenLastCalledWith([defaults.recent[0]]);
-  });
-
-  it("separates disabled cloud storage from local documents and document-only vision limits without fabricating photos", () => {
-    cloud.mockReturnValue(defaults);
-    const { rerender } = render(
+  it("keeps Upload files local when Cloud Storage is unavailable and explains why", () => {
+    render(
       <AttachmentTray
-        onAdd={vi.fn()}
         onFilesSelected={vi.fn()}
         accept={CHAT_ATTACHMENT_ACCEPT}
         cloudReason="Cloud Storage is not configured."
       />,
     );
-    expect(cloud).toHaveBeenCalledWith({ enabled: false, withTree: false });
-    expect(surface).toHaveBeenCalledWith(false);
     expect(screen.getByRole("status")).toHaveTextContent("Cloud Storage is not configured.");
     expect(screen.getByRole("button", { name: "Upload files" })).not.toBeDisabled();
     expect(screen.getByRole("button", { name: "Cloud files" })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Select recent" })).not.toBeInTheDocument();
-    rerender(
-      <AttachmentTray
-        onAdd={vi.fn()}
-        onFilesSelected={vi.fn()}
-        accept={CHAT_DOCUMENT_ACCEPT}
-        cloudAvailable
-        cloudReason="Image understanding is off."
-      />,
+  });
+
+  it("keeps documents readable without fabricating photo support", () => {
+    const { rerender } = render(
+      <AttachmentTray onFilesSelected={vi.fn()} accept={CHAT_DOCUMENT_ACCEPT} cloudAvailable />,
     );
-    expect(screen.queryByLabelText("Camera native file choice")).not.toBeInTheDocument();
-    expect(screen.queryByText("Open first.png")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Upload files native file choice")).toHaveAttribute(
       "accept",
       CHAT_DOCUMENT_ACCEPT,
     );
     expect(screen.getByText(/readable documents, not image understanding/)).toBeInTheDocument();
+    rerender(
+      <ThemeStyleProvider>
+        <AttachmentTray
+          onFilesSelected={vi.fn()}
+          accept={CHAT_DOCUMENT_ACCEPT}
+          cloudAvailable
+          imageInputDisabledReason="Image understanding is off."
+        />
+      </ThemeStyleProvider>,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Image understanding is off.");
+  });
+
+  it("folds the tray open and shut while keeping it inert when closed", async () => {
+    render(
+      <PromptComposer
+        defaultValue="Keep my raw draft"
+        onSubmit={vi.fn()}
+        onFilesSelected={vi.fn()}
+        attachmentTray={<AttachmentTray cloudAvailable onFilesSelected={vi.fn()} />}
+      />,
+    );
+    const paperclip = screen.getByRole("button", { name: "Add attachments" });
+    expect(screen.queryByRole("dialog", { name: "Attachment sources" })).not.toBeInTheDocument();
+    fireEvent.click(paperclip);
+    const panel = await screen.findByRole("dialog", { name: "Attachment sources" });
+    const fold = panel.parentElement?.parentElement;
+    expect(fold).not.toHaveAttribute("aria-hidden");
+    expect(fold?.style.gridTemplateRows).toMatch(/minmax\(0(px)?, 1fr\)/);
+    expect(fold?.style.transition).toContain("grid-template-rows 380ms");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(paperclip).toHaveAttribute("aria-expanded", "false");
+    expect(paperclip).toHaveFocus();
+    expect(fold).toHaveAttribute("aria-hidden", "true");
+    expect(fold?.style.gridTemplateRows).toMatch(/minmax\(0(px)?, 0fr\)/);
+    expect(screen.getByRole("textbox")).toHaveValue("Keep my raw draft");
   });
 });

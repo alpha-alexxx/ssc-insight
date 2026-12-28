@@ -128,7 +128,7 @@ export function MentionMenu({
       }}
       style={searchable ? position : undefined}
       className={cn(
-        "overflow-hidden rounded-[var(--radius-floating)] border border-border bg-popover text-popover-foreground shadow-[var(--elev-pop)]",
+        "origin-bottom overflow-hidden rounded-[var(--radius-floating)] border border-border bg-popover text-popover-foreground shadow-[var(--elev-pop)] animate-[ui-pop-in_180ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
         searchable
           ? "fixed left-0 top-0 z-50"
           : "absolute bottom-[calc(100%+0.5rem)] left-3 z-50 w-[min(22rem,calc(100%-1.5rem))]",
