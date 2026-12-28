@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/components/ui/class-names";
 import { useIconDrive } from "@/components/ui/icon-drive";
 import { TextMorph } from "@/components/ui/text-morph";
@@ -84,36 +85,6 @@ const useReducedMotion = () =>
     () => window.matchMedia(reducedQuery).matches,
     () => false,
   );
-
-function SelfDrawingCheck({ drawn, reduced }: { drawn: boolean; reduced: boolean }) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" className={`${styles.glyph} shrink-0`}>
-      <path
-        d="M3.5 8.5 6.5 11.5 12.5 4.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength={1}
-        strokeDasharray={1}
-        style={{
-          strokeDashoffset: drawn ? 0 : 1,
-          transition: drawn && !reduced ? `stroke-dashoffset 420ms ${EASE_OUT} 100ms` : "none",
-        }}
-      />
-    </svg>
-  );
-}
-
-function StatusAlert() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" className={`${styles.glyph} shrink-0`}>
-      <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M8 4.75v3.75" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-      <circle cx="8" cy="11" r="1" fill="currentColor" />
-    </svg>
-  );
-}
 
 const DEFAULT_LABELS: Record<ActionStatus, string> = {
   idle: "Save",
@@ -200,21 +171,15 @@ export function Button({
 
   const icons: Record<ActionStatus, React.ReactNode> = {
     idle: icon,
-    pending: (
-      <span
-        className={`${styles.glyph} rounded-full border-[0.125em] border-current border-t-transparent opacity-85 motion-reduce:animate-none ${
-          currentStatus === "pending" ? "animate-spin" : ""
-        }`}
-      />
-    ),
+    pending: isBusy ? <Icon name="loading" size={14} /> : null,
     success: (
       <span className={variant === "primary" ? "text-primary-foreground" : "text-success"}>
-        <SelfDrawingCheck drawn={currentStatus === "success"} reduced={reduced} />
+        <Icon name="check" size={14} active={currentStatus === "success"} animateOnHover={false} />
       </span>
     ),
     error: (
       <span className="text-destructive">
-        <StatusAlert />
+        <Icon name="danger" size={14} />
       </span>
     ),
   };

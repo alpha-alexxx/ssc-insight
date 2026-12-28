@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Icon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { TextMorph } from "@/components/ui/text-morph";
 import { EASE_OUT, useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
@@ -38,24 +39,8 @@ export interface ProgressProps {
   className?: string;
 }
 
-function Check({ on, reduced }: { on: boolean; reduced: boolean }) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" className="size-3.5">
-      <path
-        d="M3.5 8.5 6.5 11.5 12.5 4.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength={1}
-        strokeDasharray={1}
-        style={{
-          strokeDashoffset: on ? 0 : 1,
-          transition: reduced ? "none" : `stroke-dashoffset 360ms ${EASE_OUT} 160ms`,
-        }}
-      />
-    </svg>
-  );
+function Check({ on }: { on: boolean }) {
+  return <Icon name="check" size={14} className="size-3.5" active={on} animateOnHover={false} />;
 }
 
 export function Progress({
@@ -157,7 +142,7 @@ export function Progress({
           className={`relative flex items-center justify-center text-xs font-medium tabular-nums ${text}`}
         >
           {done ? (
-            <Check on reduced={reduced} />
+            <Check on />
           ) : known && showValue ? (
             <NumberRoll value={Math.round(v)} suffix="%" />
           ) : null}
@@ -181,7 +166,7 @@ export function Progress({
               }}
             >
               <span className="min-w-0 overflow-hidden">
-                <Check on={done} reduced={reduced} />
+                <Check on={done} />
               </span>
             </span>
             {label && <TextMorph>{done ? doneLabel : label}</TextMorph>}

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { DateRangePicker, type DateRange } from "@/components/ui/date-range-picker";
 import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { TextMorph } from "@/components/ui/text-morph";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/components/ui/class-names";
@@ -113,7 +114,7 @@ export function TodoSchedulePicker({
         onOpenChange={handleOpenChange}
         panelLabel="Schedule task"
         trigger={
-          <button
+          <IconDriveButton
             type="button"
             aria-label={rangeLabelText}
             title={`Schedule: ${triggerLabel}`}
@@ -133,7 +134,7 @@ export function TodoSchedulePicker({
               size={12}
               className={cn("size-3 shrink-0 transition-transform", open && "rotate-180")}
             />
-          </button>
+          </IconDriveButton>
         }
         presets={PLANNING_DATE_PRESETS}
         locales="en-IN"
@@ -155,7 +156,7 @@ export function TodoSchedulePicker({
                   Choose this draft&apos;s start and due dates.
                 </p>
               </div>
-              <button
+              <IconDriveButton
                 type="button"
                 aria-label="Close schedule"
                 onClick={close}
@@ -165,7 +166,7 @@ export function TodoSchedulePicker({
                 )}
               >
                 <Icon name="close" size={14} className="size-3.5" />
-              </button>
+              </IconDriveButton>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2" aria-label="Unconfirmed task dates">
               <DraftDate icon="calendar" label="Start date" date={draft?.start} />

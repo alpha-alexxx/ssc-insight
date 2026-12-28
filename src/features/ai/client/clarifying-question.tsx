@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { TextMorph } from "@/components/ui/text-morph";
 
@@ -114,32 +115,8 @@ function Reveal({
   );
 }
 
-function DrawnCheck({
-  drawn,
-  reduced,
-  className = "size-3",
-}: {
-  drawn: boolean;
-  reduced: boolean;
-  className?: string;
-}) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" className={className}>
-      <path
-        d="M3.5 8.5 6.5 11.5 12.5 4.5"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength={1}
-        strokeDasharray={1}
-        style={{
-          strokeDashoffset: drawn ? 0 : 1,
-          transition: drawn && !reduced ? `stroke-dashoffset 320ms ${MORPH} 60ms` : "none",
-        }}
-      />
-    </svg>
-  );
+function DrawnCheck({ drawn, className = "size-3" }: { drawn: boolean; className?: string }) {
+  return <Icon name="check" size={12} className={className} active={drawn} />;
 }
 
 export function ClarifyingQuestion({
@@ -322,7 +299,7 @@ export function ClarifyingQuestion({
             className="absolute inset-0 flex items-center justify-center rounded-full bg-muted text-muted-foreground"
             style={swap(done, reduced)}
           >
-            <DrawnCheck drawn={done} reduced={reduced} className="size-2.5" />
+            <DrawnCheck drawn={done} className="size-2.5" />
           </span>
         </span>
         <span aria-hidden={done || undefined} className="shrink-0 text-muted-foreground">
@@ -406,7 +383,7 @@ export function ClarifyingQuestion({
                         : "shadow-[inset_0_0_0_1.5px_var(--border)]"
                     }`}
                   >
-                    <DrawnCheck drawn={checked} reduced={reduced} />
+                    <DrawnCheck drawn={checked} />
                   </span>
                 ) : (
                   <kbd
@@ -454,7 +431,7 @@ export function ClarifyingQuestion({
                         className="h-8 min-w-0 flex-1 bg-transparent text-[13.5px] text-foreground outline-none placeholder:text-muted-foreground animate-[ui-fade-in_200ms_ease-out_both] motion-reduce:animate-none"
                       />
                       {!multiple && (
-                        <button
+                        <IconDriveButton
                           type="button"
                           aria-label="Send answer"
                           disabled={!otherText.trim()}
@@ -462,14 +439,14 @@ export function ClarifyingQuestion({
                           className={`cursor-pointer disabled:cursor-default flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-[opacity,transform] active:scale-[0.94] disabled:opacity-30 ${FOCUS}`}
                         >
                           <Icon name="arrowUp" size={14} className="size-3.5" strokeWidth={2.4} />
-                        </button>
+                        </IconDriveButton>
                       )}
                     </div>
                   );
                 }
 
                 return (
-                  <button
+                  <IconDriveButton
                     key={row.id}
                     ref={(el) => {
                       rowRefs.current[i] = el;
@@ -496,7 +473,7 @@ export function ClarifyingQuestion({
                         </span>
                       )}
                     </span>
-                  </button>
+                  </IconDriveButton>
                 );
               })}
             </div>

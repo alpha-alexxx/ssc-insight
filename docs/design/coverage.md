@@ -1,5 +1,28 @@
 # Design coverage
 
+## Ask chat history sidebar — 28 December 2026
+
+The Ask history rail drops the active row's bent left accent bar and ring. A
+conversation row is now a rounded tonal row with the same palette-aware 12%
+primary mixture as the workspace nav's LiquidNav drop, paired with a 20px icon
+tile that fills with primary ink when the row is active. Row actions (Pin,
+Rename, Delete) collapse into one trailing More actions menu instead of three
+inline icon buttons; it appears on hover, keyboard focus-within and coarse
+pointers, and the rename field, delete-undo and search highlighting keep their
+existing flows. New conversation becomes an outlined card with a tinted primary
+icon tile, and search is a quiet filled field with a focus ring. Rows stay 32px
+on desktop and 44px on phones, and motion honours prefers-reduced-motion.
+
+The synthetic review rendered the real `WorkspaceSidebarBody` and `ChatHistory`
+with a stubbed shell at 1280px and 390px in light and dark mode. Captures:
+[desktop light](ask-sidebar/after-1280-light.png),
+[desktop dark](ask-sidebar/after-1280-dark.png),
+[phone light](ask-sidebar/after-390-light.png) and
+[phone dark](ask-sidebar/after-390-dark.png). Type checking, changed-file lint,
+Prettier, and the sidebar shell, Ask redesign, mobile composer and chat-history
+contracts passed. The review used synthetic conversations; live authenticated
+Ask history was not exercised.
+
 ## Plan Todo schedule — 25 December 2026
 
 The Todo composer’s calendar icon opens the shared date-range picker with a

@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { MODAL_ROOT, SCRIM, useModal } from "@/components/ui/modal";
 import {
   EASE_OUT,
@@ -224,22 +226,14 @@ export function DialogContent({
           </DialogContentContext.Provider>
 
           {showClose && (
-            <button
-              type="button"
+            <IconDriveButton
               aria-label="Close"
               onClick={close}
               data-slot="dialog-close"
               className={`absolute right-grouped top-grouped flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent/60 text-muted-foreground hover:bg-accent hover:text-foreground sm:right-region sm:top-region pointer-coarse:size-11 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
             >
-              <svg viewBox="0 0 16 16" fill="none" className="size-3.5" aria-hidden>
-                <path
-                  d="M4 4l8 8M12 4l-8 8"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
+              <Icon name="close" size={14} className="size-3.5" />
+            </IconDriveButton>
           )}
         </div>
       </div>

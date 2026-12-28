@@ -11,6 +11,8 @@ import {
   textRect,
   type Snapshot,
 } from "@/components/ui/combobox-motion";
+import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { StatusButton } from "@/components/ui/status-button";
 import { TextMorph } from "@/components/ui/text-morph";
@@ -354,67 +356,33 @@ function Chevron({
   className?: string;
 }) {
   return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
+    <Icon
+      name="chevronDown"
+      size={14}
+      active={up}
+      animateOnHover={false}
       className={`shrink-0 text-muted-foreground ${className}`}
       style={{
         transform: up ? "rotate(180deg)" : "none",
         transition: reduced ? "none" : `transform 320ms ${EASE}`,
       }}
-    >
-      <path
-        d="M4.5 6.25 8 9.75l3.5-3.5"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    />
   );
 }
 
 function Cross({ className = "size-3" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 12 12" className={className} fill="none" aria-hidden="true">
-      <path
-        d="M3.5 3.5 8.5 8.5M8.5 3.5 3.5 8.5"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
+  return <Icon name="close" size={12} className={className} />;
 }
 
-function Check({
-  drawn,
-  reduced,
-  className = "size-3.5",
-}: {
-  drawn: boolean;
-  reduced: boolean;
-  className?: string;
-}) {
+function Check({ drawn, className = "size-3.5" }: { drawn: boolean; className?: string }) {
   return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={`shrink-0 ${className}`}>
-      <path
-        d="M3.5 8.5 6.5 11.5 12.5 4.5"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength={1}
-        strokeDasharray={1}
-        style={{
-          strokeDashoffset: drawn ? 0 : 1,
-          transition: reduced
-            ? "none"
-            : `stroke-dashoffset ${drawn ? 380 : 200}ms ${EASE} ${drawn ? 80 : 0}ms`,
-        }}
-      />
-    </svg>
+    <Icon
+      name="check"
+      size={14}
+      active={drawn}
+      animateOnHover={false}
+      className={`shrink-0 ${className}`}
+    />
   );
 }
 
@@ -433,33 +401,17 @@ function Box({ on, reduced }: { on: boolean; reduced: boolean }) {
         transition: reduced ? "none" : `background-color 200ms ${EASE}, box-shadow 200ms ${EASE}`,
       }}
     >
-      <Check drawn={on} reduced={reduced} className="size-3" />
+      {on && <Check drawn={on} className="size-3" />}
     </span>
   );
 }
 
 function SearchIcon() {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-      className="size-3.5 shrink-0 text-muted-foreground"
-    >
-      <circle cx="7" cy="7" r="4.25" stroke="currentColor" strokeWidth="1.5" />
-      <path d="m10.25 10.25 3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
+  return <Icon name="search" size={14} className="size-3.5 shrink-0 text-muted-foreground" />;
 }
 
 function AlertIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="size-3.5 shrink-0">
-      <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M8 4.75v3.75" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-      <circle cx="8" cy="11" r="1" fill="currentColor" />
-    </svg>
-  );
+  return <Icon name="danger" size={14} className="size-3.5 shrink-0" />;
 }
 
 const shake = (el: Element | null | undefined, reduced: boolean) => {
@@ -1071,8 +1023,7 @@ export function Combobox(props: ComboboxProps) {
                 >
                   {o.label}
                 </span>
-                <button
-                  type="button"
+                <IconDriveButton
                   data-chip-remove=""
                   tabIndex={-1}
                   aria-label={`Remove ${o.label}`}
@@ -1082,11 +1033,12 @@ export function Combobox(props: ComboboxProps) {
                   className="relative mr-1 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default"
                 >
                   <Cross />
-                </button>
+                </IconDriveButton>
               </span>
             ))}
-            <button
+            <IconDriveButton
               {...triggerProps}
+              type="button"
               onClick={(e) => {
                 // The field's own press handles the mouse; this is Enter and Space.
                 if (e.detail === 0) toggle();
@@ -1097,7 +1049,7 @@ export function Combobox(props: ComboboxProps) {
               {!selected.length && (
                 <span className="min-w-0 flex-1 truncate text-muted-foreground">{placeholder}</span>
               )}
-            </button>
+            </IconDriveButton>
             {/* In the first line's corner, so it never wraps onto a line of its own. */}
             <Chevron
               up={expanded}
@@ -1116,8 +1068,9 @@ export function Combobox(props: ComboboxProps) {
   } else {
     const leadSize = pill ? 18 : 22;
     field = (
-      <button
+      <IconDriveButton
         {...triggerProps}
+        type="button"
         onClick={toggle}
         className={`relative flex w-full min-w-0 cursor-pointer items-center whitespace-nowrap text-left transition-[background-color,border-color] duration-200 disabled:cursor-default disabled:opacity-60 ${
           pill
@@ -1145,7 +1098,7 @@ export function Combobox(props: ComboboxProps) {
           reduced={reduced}
           className={pill ? "ml-1.5 size-3" : "ml-2 size-3.5"}
         />
-      </button>
+      </IconDriveButton>
     );
   }
 
@@ -1214,7 +1167,7 @@ export function Combobox(props: ComboboxProps) {
             </span>
           )}
         </span>
-        {!multiple && <Check drawn={on && expanded} reduced={reduced} />}
+        {!multiple && <Check drawn={on && expanded} />}
       </div>,
     );
   });
@@ -1237,19 +1190,9 @@ export function Combobox(props: ComboboxProps) {
             className="absolute inset-0 flex items-center justify-center"
             style={{ opacity: creating === "pending" ? 0 : 1, transition: `opacity 200ms ${EASE}` }}
           >
-            <svg viewBox="0 0 12 12" className="size-3" fill="none" aria-hidden="true">
-              <path
-                d="M6 2.5v7M2.5 6h7"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-              />
-            </svg>
+            <Icon name="add" size={12} className="size-3" />
           </span>
-          <span
-            className={`size-3 rounded-full border-[1.5px] border-current border-t-transparent motion-reduce:animate-none ${creating === "pending" ? "animate-spin" : ""}`}
-            style={{ opacity: creating === "pending" ? 1 : 0, transition: `opacity 200ms ${EASE}` }}
-          />
+          {creating === "pending" && <Icon name="loading" size={12} className="size-3" />}
         </span>
         <span data-label="" className="min-w-0 truncate">
           <TextMorph>{creating === "pending" ? `Creating “${q}”` : createLabel(q)}</TextMorph>
@@ -1265,7 +1208,7 @@ export function Combobox(props: ComboboxProps) {
         role="presentation"
         className="flex min-h-9 items-center gap-2.5 px-2 text-[13px] text-muted-foreground"
       >
-        <span className="size-3 rounded-full border-[1.5px] border-current border-t-transparent motion-safe:animate-spin" />
+        <Icon name="loading" size={12} className="size-3" />
         Searching
       </div>,
     );
@@ -1500,8 +1443,7 @@ export function Combobox(props: ComboboxProps) {
     >
       {field}
       {clearable && !multiple && (
-        <button
-          type="button"
+        <IconDriveButton
           aria-label={`Clear ${label.toLowerCase()}`}
           tabIndex={single ? 0 : -1}
           disabled={disabled || !single}
@@ -1519,7 +1461,7 @@ export function Combobox(props: ComboboxProps) {
           }}
         >
           <Cross />
-        </button>
+        </IconDriveButton>
       )}
       {panel}
       {name &&

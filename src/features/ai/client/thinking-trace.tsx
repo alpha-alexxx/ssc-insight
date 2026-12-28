@@ -159,24 +159,8 @@ function Elapsed({ ms, reduced }: { ms: number; reduced: boolean }) {
   );
 }
 
-function StepCheck({ drawn, reduced }: { drawn: boolean; reduced: boolean }) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" className="size-3.5">
-      <path
-        d="M3.5 8.5 6.5 11.5 12.5 4.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength={1}
-        strokeDasharray={1}
-        style={{
-          strokeDashoffset: drawn ? 0 : 1,
-          transition: drawn && !reduced ? `stroke-dashoffset 380ms ${MORPH} 100ms` : "none",
-        }}
-      />
-    </svg>
-  );
+function StepCheck({ drawn }: { drawn: boolean }) {
+  return <Icon name="check" size={14} className="size-3.5" active={drawn} />;
 }
 
 function toneFor(key: string) {
@@ -417,7 +401,7 @@ export function ThinkingTrace({
                         className="absolute inset-0 flex items-center justify-center text-muted-foreground"
                         style={swap(stepStatus === "done", reduced)}
                       >
-                        <StepCheck drawn={stepStatus === "done"} reduced={reduced} />
+                        <StepCheck drawn={stepStatus === "done"} />
                       </span>
                       <span
                         className="absolute inset-0 flex items-center justify-center text-red-500"

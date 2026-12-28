@@ -3,6 +3,8 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { findFloatingPortal } from "./floating";
+import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { TextMorph } from "@/components/ui/text-morph";
 
 /* ─────────────────────────────────────────────────────────
@@ -101,24 +103,17 @@ const useReducedMotion = () =>
 
 function Chevron({ up, reduced }: { up: boolean; reduced: boolean }) {
   return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
+    <Icon
+      name="chevronDown"
+      size={14}
+      active={up}
+      animateOnHover={false}
       className="size-3 shrink-0 text-muted-foreground"
       style={{
         transform: up ? "rotate(180deg)" : "none",
         transition: reduced ? "none" : `transform 320ms ${EASE}`,
       }}
-    >
-      <path
-        d="M4.5 6.25 8 9.75l3.5-3.5"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    />
   );
 }
 
@@ -387,9 +382,8 @@ export function PillSelect({
           close(false);
       }}
     >
-      <button
+      <IconDriveButton
         ref={triggerRef}
-        type="button"
         aria-haspopup="listbox"
         aria-expanded={expanded}
         aria-controls={mounted ? listId : undefined}
@@ -406,7 +400,7 @@ export function PillSelect({
         className={`inline-flex ${PILL_SIZE[size]} min-w-0 cursor-pointer items-center gap-1.5 rounded-full font-medium whitespace-nowrap shadow-[inset_0_0_0_1px_var(--border)] transition-colors duration-150 hover:bg-accent disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent ${block ? "w-full" : ""} ${quiet ? "outline-none" : FOCUS}`}
       >
         {renderValue ? renderValue(selected, expanded) : pillText}
-      </button>
+      </IconDriveButton>
 
       {mounted &&
         portalEl &&
@@ -520,28 +514,13 @@ export function PillSelect({
                             </span>
                           )}
                         </span>
-                        <svg
-                          viewBox="0 0 16 16"
-                          fill="none"
-                          aria-hidden="true"
+                        <Icon
+                          name="check"
+                          size={14}
+                          active={on && expanded}
+                          animateOnHover={false}
                           className="mt-0.5 size-3.5 shrink-0"
-                        >
-                          <path
-                            d="M3.5 8.5 6.5 11.5 12.5 4.5"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            pathLength={1}
-                            strokeDasharray={1}
-                            style={{
-                              strokeDashoffset: on && expanded ? 0 : 1,
-                              transition: reduced
-                                ? "none"
-                                : `stroke-dashoffset 380ms ${EASE} 160ms`,
-                            }}
-                          />
-                        </svg>
+                        />
                       </div>
                     );
                   })}

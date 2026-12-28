@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { TextMorph } from "@/components/ui/text-morph";
 
 /* ─────────────────────────────────────────────────────────
@@ -56,36 +58,6 @@ const useReducedMotion = () =>
     () => false,
   );
 
-function Check({ drawn, reduced }: { drawn: boolean; reduced: boolean }) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none">
-      <path
-        d="M3.5 8.5 6.5 11.5 12.5 4.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength={1}
-        strokeDasharray={1}
-        style={{
-          strokeDashoffset: drawn ? 0 : 1,
-          transition: drawn && !reduced ? `stroke-dashoffset 420ms ${EASE} 120ms` : "none",
-        }}
-      />
-    </svg>
-  );
-}
-
-function Alert() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none">
-      <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M8 4.75v3.75" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-      <circle cx="8" cy="11" r="1" fill="currentColor" />
-    </svg>
-  );
-}
-
 export function StatusButton({
   status = "idle",
   labels,
@@ -139,19 +111,17 @@ export function StatusButton({
 
   const icons: Record<ActionStatus, React.ReactNode> = {
     idle: icon,
-    // Spins only while pending, so a hidden spinner never keeps the page busy.
-    pending: (
-      <span
-        className={`${sm ? "size-3" : "size-3.5"} rounded-full border-[1.5px] border-current border-t-transparent opacity-80 motion-reduce:animate-none ${status === "pending" ? "animate-spin" : ""}`}
-      />
+    // Mounts only while pending, so a hidden loader never keeps the page busy.
+    pending: status === "pending" ? <Icon name="loading" size={iconSize} /> : null,
+    success: (
+      <Icon name="check" size={iconSize} active={status === "success"} animateOnHover={false} />
     ),
-    success: <Check drawn={status === "success"} reduced={reduced} />,
-    error: <Alert />,
+    error: <Icon name="danger" size={iconSize} />,
   };
 
   return (
     <>
-      <button
+      <IconDriveButton
         ref={ref}
         type="button"
         aria-busy={busy || undefined}
@@ -201,7 +171,7 @@ export function StatusButton({
         ) : (
           <TextMorph>{label}</TextMorph>
         )}
-      </button>
+      </IconDriveButton>
       {/* Outside the button, so the announcement isn't read as part of its name. */}
       <span className="sr-only" role="status">
         {status === "idle" ? "" : label}

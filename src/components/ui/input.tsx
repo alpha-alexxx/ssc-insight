@@ -9,6 +9,8 @@ import {
   useShake,
   type FieldSize,
 } from "@/components/ui/field";
+import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import {
   EASE_OUT,
   INTERACTION_FOCUS,
@@ -47,19 +49,6 @@ export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
   className?: string;
   /** Class for the input element itself. */
   inputClassName?: string;
-}
-
-function ClearIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" className="size-3.5">
-      <path
-        d="M4.5 4.5l7 7M11.5 4.5l-7 7"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
 }
 
 export function Input({
@@ -151,8 +140,7 @@ export function Input({
             }}
           >
             <span className="min-w-0 overflow-hidden">
-              <button
-                type="button"
+              <IconDriveButton
                 tabIndex={showClear ? 0 : -1}
                 aria-hidden={!showClear}
                 aria-label="Clear"
@@ -164,8 +152,8 @@ export function Input({
                 className={`mr-attached flex items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${sm ? "size-5" : "size-7"} ${INTERACTION_FOCUS}`}
                 style={interactionIcon(showClear, reduced)}
               >
-                <ClearIcon />
-              </button>
+                <Icon name="close" size={14} className="size-3.5" />
+              </IconDriveButton>
             </span>
           </span>
         )}

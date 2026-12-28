@@ -51,7 +51,7 @@ test("phone heights preserve the touch floor through spacing tokens", () => {
 test("animated icon geometry follows the shared em scale", () => {
   assert.match(source, /inlineSize: showLeadingSlot \? "var\(--button-icon-size\)" : 0/);
   assert.match(source, /marginInlineEnd: showLeadingSlot \? "var\(--button-icon-gap\)" : 0/);
-  assert.match(source, /border-\[0\.125em\]/);
+  assert.match(source, /<Icon name="loading"/);
   assert.match(source, /translateX\(-0\.3em\)/);
   assert.match(source, /marginInlineStart: "var\(--button-icon-gap\)"/);
 });

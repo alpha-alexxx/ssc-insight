@@ -55,15 +55,16 @@
 //   circle-question-mark clipboard clipboard-check clipboard-list cloud
 //   folder-open gauge list message-square-plus
 //   message-square-text notebook-pen pin pin-off plus rotate-ccw
-//   send-horizontal square-arrow-out-down-right square-arrow-out-up-right
+//   square-arrow-out-down-right square-arrow-out-up-right
 //   trending-down trending-up triangle-alert user-round wand-sparkles
 //   calendar-clock wrap-text chevrons-up-down
 //   2026-12 revamp additions (journal editor/players/moods, replacing direct
 //   lucide-react imports): bold italic heading-2 list-ordered quote code
-//   skip-back skip-forward volume-x volume-high captions maximize minimize
+//   skip-back skip-forward volume-x volume-high captions
 //   picture-in-picture undo layout-template book-open chart-no-axes-combined
 //   annoyed wind sprout link
-//   HUGE additions: sad-01 smile volume-high panel-right
+//   HUGE additions: sad-01 smile volume-high panel-right command send
+//   maximize-screen minimize-screen
 // STATIC ONLY (no animated match anywhere):
 //   ban, circleSlash — plus the deliberate AI Canvas statics
 //   `compare` (GitCompare) and `storage` (Database).
@@ -100,6 +101,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   Clock01Icon,
+  CommandIcon,
   Compass01Icon,
   CodeXmlIcon,
   CopyIcon,
@@ -131,8 +133,10 @@ import {
   LockKeyholeIcon,
   Logout01Icon,
   Mail01Icon,
+  MaximizeScreenIcon,
   Menu01Icon,
   Mic01Icon,
+  MinimizeScreenIcon,
   MinusSignIcon,
   Moon01Icon,
   MoreHorizontalIcon,
@@ -146,6 +150,7 @@ import {
   Sad01Icon,
   SaveIcon,
   SearchIcon,
+  SendIcon,
   Settings02Icon,
   Share01Icon,
   ShieldCheckIcon,
@@ -199,10 +204,8 @@ import {
   LinkIcon,
   ListIcon,
   ListOrderedIcon,
-  MaximizeIcon,
   MessageSquarePlusIcon,
   MessageSquareTextIcon,
-  MinimizeIcon,
   NotebookPenIcon,
   PictureInPictureIcon,
   PinIcon,
@@ -210,7 +213,6 @@ import {
   PlusIcon,
   QuoteIcon,
   RotateCcwIcon,
-  SendHorizontalIcon,
   SkipBackIcon,
   SkipForwardIcon,
   SproutIcon,
@@ -264,6 +266,7 @@ export type IconName =
   | "pause"
   | "stop"
   | "send"
+  | "command"
   | "mic"
   | "wand"
   | "thumbsUp"
@@ -448,7 +451,8 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   play: toIcon(PlayIcon),
   pause: toIcon(PauseIcon),
   stop: toIcon(StopIcon),
-  send: toIcon(SendHorizontalIcon),
+  send: toIcon(SendIcon),
+  command: toIcon(CommandIcon),
   mic: toIcon(Mic01Icon),
   wand: toIcon(WandSparklesIcon),
   thumbsUp: toIcon(ThumbsUpIcon),
@@ -563,8 +567,8 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   volumeHigh: toIcon(VolumeHighIcon),
   volumeX: toIcon(VolumeXIcon),
   captions: toIcon(CaptionsIcon),
-  maximize: toIcon(MaximizeIcon),
-  minimize: toIcon(MinimizeIcon),
+  maximize: toIcon(MaximizeScreenIcon),
+  minimize: toIcon(MinimizeScreenIcon),
   pip: toIcon(PictureInPictureIcon),
   undo: toIcon(UndoIcon),
   layoutTemplate: toIcon(LayoutTemplateIcon),
@@ -722,6 +726,10 @@ export function Icon({
   }, [active, play, stop]);
 
   if (Animated) {
+    // `animateOnHover={false}` has to silence the glyph's own hover, not just
+    // the package's internal trigger: a glyph that controls its own state
+    // (a stacked tone icon, an `active` glyph) still fires these handlers.
+    const hover = ownTrigger && (animateOnHover ?? true);
     const glyph = (
       <Animated
         ref={handle}
@@ -734,9 +742,9 @@ export function Icon({
             "--icon-sw": strokeWidth,
           } as React.CSSProperties
         }
-        isAnimated={ownTrigger && (animateOnHover ?? true)}
-        onMouseEnter={ownTrigger ? play : undefined}
-        onMouseLeave={ownTrigger ? stop : undefined}
+        isAnimated={hover}
+        onMouseEnter={hover ? play : undefined}
+        onMouseLeave={hover ? stop : undefined}
         onClick={ownTrigger && (animateOnTap ?? true) ? play : undefined}
         {...a11y}
       />

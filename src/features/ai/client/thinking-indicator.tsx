@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Icon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { TextMorph } from "@/components/ui/text-morph";
 
@@ -197,22 +198,7 @@ export function ThinkingIndicator({
           className="absolute inset-0 flex items-center justify-center text-muted-foreground"
           style={swap(!running, reduced)}
         >
-          <svg viewBox="0 0 16 16" fill="none" className="size-4">
-            <path
-              d="M3.5 8.5 6.5 11.5 12.5 4.5"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              pathLength={1}
-              strokeDasharray={1}
-              style={{
-                strokeDashoffset: running ? 1 : 0,
-                transition:
-                  !running && !reduced ? `stroke-dashoffset 420ms ${MORPH} 120ms` : "none",
-              }}
-            />
-          </svg>
+          <Icon name="check" size={16} className="size-4" active={!running} />
         </span>
       </span>
       <span aria-hidden="true" className="inline-flex items-baseline gap-2">

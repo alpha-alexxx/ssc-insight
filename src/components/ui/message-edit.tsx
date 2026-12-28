@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { Tooltip } from "@/components/ui/tooltip";
 
@@ -78,21 +79,7 @@ function CopyGlyph({ copied, reduced }: { copied: boolean; reduced: boolean }) {
         className="absolute inset-0 flex items-center justify-center text-foreground"
         style={swap(copied, reduced)}
       >
-        <svg viewBox="0 0 16 16" fill="none">
-          <path
-            d="M3.5 8.5 6.5 11.5 12.5 4.5"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            pathLength={1}
-            strokeDasharray={1}
-            style={{
-              strokeDashoffset: copied ? 0 : 1,
-              transition: copied && !reduced ? `stroke-dashoffset 380ms ${MORPH} 100ms` : "none",
-            }}
-          />
-        </svg>
+        <Icon name="check" size={14} active={copied} animateOnHover={false} />
       </span>
     </span>
   );
@@ -368,15 +355,14 @@ export function MessageEdit({
             >
               <span className="flex min-w-0 items-center overflow-hidden">
                 <span className="mr-1 flex shrink-0 items-center">
-                  <button
-                    type="button"
+                  <IconDriveButton
                     aria-label="Previous version"
                     disabled={versions.index <= 0}
                     onClick={() => versions.onIndexChange(versions.index - 1)}
                     className={ICON}
                   >
                     <Icon name="chevronLeft" size={14} />
-                  </button>
+                  </IconDriveButton>
                   <span
                     aria-live="polite"
                     className="flex min-w-[2.5rem] justify-center gap-[0.5ch] font-mono text-xs tabular-nums text-muted-foreground"
@@ -387,15 +373,14 @@ export function MessageEdit({
                     <span className="sr-only">of</span>
                     <NumberRoll value={versions.count} duration={700} />
                   </span>
-                  <button
-                    type="button"
+                  <IconDriveButton
                     aria-label="Next version"
                     disabled={versions.index >= versions.count - 1}
                     onClick={() => versions.onIndexChange(versions.index + 1)}
                     className={ICON}
                   >
                     <Icon name="chevronRight" size={14} />
-                  </button>
+                  </IconDriveButton>
                 </span>
               </span>
             </span>
@@ -409,21 +394,20 @@ export function MessageEdit({
                   : "Copy message"
             }
           >
-            <button type="button" aria-label="Copy message" onClick={copy} className={ICON}>
+            <IconDriveButton aria-label="Copy message" onClick={copy} className={ICON}>
               <CopyGlyph copied={copyState === "copied"} reduced={reduced} />
-            </button>
+            </IconDriveButton>
           </Tooltip>
           <Tooltip content={disabled ? disabledReason : "Edit and resend"}>
-            <button
+            <IconDriveButton
               ref={editRef}
-              type="button"
               aria-label="Edit message"
               aria-disabled={disabled || undefined}
               onClick={start}
               className={`${ICON} aria-disabled:cursor-not-allowed aria-disabled:opacity-35 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground`}
             >
               <Icon name="edit" size={14} />
-            </button>
+            </IconDriveButton>
           </Tooltip>
         </div>
       ) : null}

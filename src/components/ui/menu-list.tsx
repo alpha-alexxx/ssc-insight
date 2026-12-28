@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { Icon } from "@/components/ui/icon";
+import { useIconDrive } from "@/components/ui/icon-drive";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/components/ui/class-names";
 import { EASE_OUT, useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
@@ -63,23 +65,59 @@ export interface MenuListProps {
   label?: string;
 }
 
-function Tick({ on, reduced }: { on: boolean; reduced: boolean }) {
+function Tick({ on }: { on: boolean }) {
+  return <Icon name="check" size={14} className="size-3.5" active={on} animateOnHover={false} />;
+}
+
+/**
+ * One row owns the gesture: hovering or tapping anywhere on it plays the
+ * glyph it carries, the way a sidebar row does, instead of waiting for the
+ * pointer to land on the 14px icon inside it.
+ */
+function RowSurface({
+  pick,
+  focusRow,
+  activeId,
+  row,
+  role,
+  checked,
+  ariaLabel,
+  className,
+  children,
+}: {
+  pick: (item: Row) => void;
+  focusRow: (id: string) => void;
+  activeId: string | null;
+  row: Row;
+  role: string;
+  checked?: boolean;
+  ariaLabel?: string;
+  className: string;
+  children: React.ReactNode;
+}) {
+  const { triggers, Scope } = useIconDrive();
   return (
-    <svg viewBox="0 0 16 16" fill="none" className="size-3.5">
-      <path
-        d="M3.5 8.5 6.5 11.5 12.5 4.5"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength={1}
-        strokeDasharray={1}
-        style={{
-          strokeDashoffset: on ? 0 : 1,
-          transition: reduced ? "none" : `stroke-dashoffset ${on ? 280 : 140}ms ${EASE_OUT}`,
+    <Scope>
+      <div
+        data-menu-row={row.id}
+        role={role}
+        aria-checked={checked}
+        aria-label={ariaLabel}
+        aria-disabled={row.disabled || undefined}
+        tabIndex={-1}
+        onMouseEnter={triggers.onMouseEnter}
+        onMouseLeave={triggers.onMouseLeave}
+        onPointerMove={() => !row.disabled && activeId !== row.id && focusRow(row.id)}
+        onClick={() => {
+          if (row.disabled) return;
+          triggers.onClick?.();
+          pick(row);
         }}
-      />
-    </svg>
+        className={className}
+      >
+        {children}
+      </div>
+    </Scope>
   );
 }
 
@@ -212,16 +250,15 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
         const destructive = !check && "destructive" in row && row.destructive;
         const rich = !check && ("description" in row || "trailing" in row || "progress" in row);
         return (
-          <div
+          <RowSurface
             key={row.id}
-            data-menu-row={row.id}
+            row={row}
+            pick={pick}
+            focusRow={focusRow}
+            activeId={active}
             role={check ? "menuitemcheckbox" : "menuitem"}
-            aria-checked={check ? row.checked : undefined}
-            aria-label={!check && "ariaLabel" in row ? row.ariaLabel : undefined}
-            aria-disabled={row.disabled || undefined}
-            tabIndex={-1}
-            onPointerMove={() => !row.disabled && active !== row.id && focusRow(row.id)}
-            onClick={() => !row.disabled && pick(row)}
+            checked={check ? row.checked : undefined}
+            ariaLabel={!check && "ariaLabel" in row ? row.ariaLabel : undefined}
             className={cn(
               "relative flex w-full select-none items-center gap-related rounded-[10px] px-related text-[13px] outline-none",
               rich ? "min-h-12 py-related" : "h-8",
@@ -236,7 +273,7 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
           >
             {check ? (
               <span className="flex size-4 items-center justify-center text-foreground">
-                <Tick on={row.checked} reduced={reduced} />
+                <Tick on={row.checked} />
               </span>
             ) : (
               row.icon && (
@@ -278,7 +315,7 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
                 )}
               </>
             )}
-          </div>
+          </RowSurface>
         );
       })}
     </div>

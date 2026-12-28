@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Chevron, Fold } from "@/components/ui/accordion";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { TextMorph } from "@/components/ui/text-morph";
 import { cn } from "@/components/ui/class-names";
 import {
@@ -61,7 +62,7 @@ export function Collapsible({
   const open = controlled ?? own;
 
   const button = (
-    <button
+    <IconDriveButton
       {...buttonProps}
       type="button"
       aria-expanded={open}
@@ -87,7 +88,7 @@ export function Collapsible({
         <TextMorph>{open ? labels.open : labels.closed}</TextMorph>
       </span>
       <Chevron open={open} reduced={reduced} />
-    </button>
+    </IconDriveButton>
   );
 
   return (

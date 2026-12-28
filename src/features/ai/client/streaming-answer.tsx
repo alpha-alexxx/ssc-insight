@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { Tooltip } from "@/components/ui/tooltip";
 
@@ -244,7 +245,7 @@ function IconButton({
   children: React.ReactNode;
 }) {
   return (
-    <button
+    <IconDriveButton
       type="button"
       aria-label={label}
       aria-pressed={pressed}
@@ -255,7 +256,7 @@ function IconButton({
       } ${FOCUS}`}
     >
       {children}
-    </button>
+    </IconDriveButton>
   );
 }
 
@@ -381,24 +382,7 @@ export function AnswerActions({
                 className="absolute inset-0 flex items-center justify-center text-emerald-600 dark:text-emerald-400"
                 style={swap(copyState === "copied", reduced)}
               >
-                <svg viewBox="0 0 16 16" fill="none" className="size-3.5">
-                  <path
-                    d="M3.5 8.5 6.5 11.5 12.5 4.5"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    pathLength={1}
-                    strokeDasharray={1}
-                    style={{
-                      strokeDashoffset: copyState === "copied" ? 0 : 1,
-                      transition:
-                        copyState === "copied" && !reduced
-                          ? `stroke-dashoffset 380ms ${MORPH} 100ms`
-                          : "none",
-                    }}
-                  />
-                </svg>
+                <Icon name="check" size={14} className="size-3.5" active={copyState === "copied"} />
               </span>
             </IconButton>
           </Tooltip>
@@ -476,16 +460,18 @@ export function FollowUps({
       <ul className="flex flex-col">
         {items.map((item) => (
           <li key={item}>
-            <button
+            <IconDriveButton
               type="button"
               onClick={() => onSelect?.(item)}
               className={`cursor-pointer -mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-ask text-foreground transition-colors duration-150 hover:bg-accent ${FOCUS}`}
             >
-              <span aria-hidden="true" className="text-muted-foreground">
-                ↳
-              </span>
+              <Icon
+                name="cornerDownLeft"
+                size={13}
+                className="size-3 shrink-0 text-muted-foreground"
+              />
               {item}
-            </button>
+            </IconDriveButton>
           </li>
         ))}
       </ul>

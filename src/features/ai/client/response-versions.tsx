@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { NumberRoll } from "@/components/ui/number-roll";
 
 /* ─────────────────────────────────────────────────────────
@@ -159,7 +160,7 @@ export function ResponseVersions({
       </div>
 
       <div className="mt-3 flex items-center gap-1">
-        <button
+        <IconDriveButton
           type="button"
           aria-label="Previous version"
           disabled={index <= 0}
@@ -167,7 +168,7 @@ export function ResponseVersions({
           className={ICON}
         >
           <Icon name="chevronLeft" size={16} className="size-4" />
-        </button>
+        </IconDriveButton>
         <span
           aria-live="polite"
           className="flex min-w-[3.25rem] justify-center gap-[0.5ch] font-mono text-ask tabular-nums text-muted-foreground"
@@ -178,7 +179,7 @@ export function ResponseVersions({
           <span className="sr-only">of</span>
           <NumberRoll value={count} duration={600} />
         </span>
-        <button
+        <IconDriveButton
           type="button"
           aria-label="Next version"
           disabled={index >= count - 1}
@@ -186,9 +187,9 @@ export function ResponseVersions({
           className={ICON}
         >
           <Icon name="chevronRight" size={16} className="size-4" />
-        </button>
+        </IconDriveButton>
         {onRegenerate && (
-          <button
+          <IconDriveButton
             type="button"
             aria-label={regenerating ? "Regenerating" : "Regenerate"}
             disabled={regenerating}
@@ -211,7 +212,7 @@ export function ResponseVersions({
                 className={`size-3.5 rounded-full border-[1.5px] border-border border-t-foreground/70 motion-reduce:animate-none ${regenerating ? "animate-spin" : ""}`}
               />
             </span>
-          </button>
+          </IconDriveButton>
         )}
       </div>
     </div>

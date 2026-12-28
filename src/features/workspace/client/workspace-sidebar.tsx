@@ -1076,7 +1076,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                 className="flex min-h-0 flex-1 flex-col px-2 py-3"
               >
                 {contextualPanel.view === "ask" && (
-                  <h2 className="mb-2 px-1 text-ask font-medium text-muted-foreground">
+                  <h2 className="mb-2 px-1 text-xs font-medium text-muted-foreground">
                     Your chats
                   </h2>
                 )}

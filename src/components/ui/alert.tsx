@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { cn } from "@/components/ui/class-names";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import {
   EASE_OUT,
   INTERACTION_FOCUS,
@@ -57,45 +59,11 @@ const ICON_TONE: Record<AlertTone, string> = {
   danger: "text-destructive",
 };
 
-const ICONS: Record<AlertTone, React.ReactNode> = {
-  info: (
-    <svg viewBox="0 0 16 16" fill="none" className="size-4">
-      <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M8 7.25v3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="8" cy="5" r="0.9" fill="currentColor" />
-    </svg>
-  ),
-  success: (
-    <svg viewBox="0 0 16 16" fill="none" className="size-4">
-      <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-      <path
-        d="M5.4 8.2 7.2 10l3.4-3.8"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  ),
-  warning: (
-    <svg viewBox="0 0 16 16" fill="none" className="size-4">
-      <path
-        d="M8 2.2 14.3 13H1.7L8 2.2Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path d="M8 6.3v3.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="8" cy="11.2" r="0.85" fill="currentColor" />
-    </svg>
-  ),
-  danger: (
-    <svg viewBox="0 0 16 16" fill="none" className="size-4">
-      <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M8 4.75v3.75" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="8" cy="11" r="0.9" fill="currentColor" />
-    </svg>
-  ),
+const ICONS: Record<AlertTone, IconName> = {
+  info: "info",
+  success: "success",
+  warning: "warning",
+  danger: "danger",
 };
 
 export function Alert({
@@ -156,10 +124,16 @@ export function Alert({
               : (Object.keys(ICONS) as AlertTone[]).map((t) => (
                   <span
                     key={t}
-                    className="absolute inset-0"
+                    className="absolute inset-0 flex items-center justify-center"
                     style={interactionIcon(t === tone, reduced)}
                   >
-                    {ICONS[t]}
+                    <Icon
+                      name={ICONS[t]}
+                      size={16}
+                      className="size-4"
+                      active={t === tone}
+                      animateOnHover={false}
+                    />
                   </span>
                 ))}
           </span>
@@ -173,21 +147,14 @@ export function Alert({
             {action && <div className="flex shrink-0 items-center gap-related">{action}</div>}
           </div>
           {onDismiss && (
-            <button
+            <IconDriveButton
               type="button"
               aria-label="Dismiss"
               onClick={() => setDismissed(true)}
               className={`-mr-1 -mt-1 flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
             >
-              <svg viewBox="0 0 16 16" fill="none" className="size-3.5">
-                <path
-                  d="M4 4l8 8M12 4l-8 8"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
+              <Icon name="close" size={14} className="size-3.5" />
+            </IconDriveButton>
           )}
         </div>
       </div>

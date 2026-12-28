@@ -136,7 +136,7 @@ test("Expand appears only after the twentieth word", () => {
   );
   assert.match(composer, /const wordCount = countDraftWords\(text\)/);
   assert.match(composer, /const expandVisible = expandable && wordCount > 20/);
-  assert.match(composer, /\{expandVisible && \(\s*<button/);
+  assert.match(composer, /\{expandVisible && \(\s*<IconDriveButton/);
   assert.match(composer, /if \(countDraftWords\(next\) <= 20\) setExpanded\(false\)/);
   assert.match(
     composer,

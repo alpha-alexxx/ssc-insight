@@ -90,24 +90,16 @@ function Mark({ status, reduced }: { status: PlanTaskStatus; reduced: boolean })
         />
       </span>
       <span className={layer} style={swap(status === "done", reduced)}>
-        <svg viewBox="0 0 16 16" className="size-3.5">
-          <circle cx="8" cy="8" r="8" className="fill-foreground" />
-          <path
-            d="M4.8 8.3l2.1 2.1 4.3-4.6"
-            fill="none"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            pathLength={1}
-            strokeDasharray={1}
-            className="stroke-background"
-            style={{
-              strokeDashoffset: status === "done" ? 0 : 1,
-              transition:
-                status === "done" && !reduced ? `stroke-dashoffset 420ms ${MORPH} 140ms` : "none",
-            }}
+        <span className="flex size-3.5 items-center justify-center rounded-full bg-foreground text-background">
+          <Icon
+            name="check"
+            size={11}
+            className="size-3"
+            active={status === "done"}
+            strokeWidth={2.6}
+            animateOnHover={false}
           />
-        </svg>
+        </span>
       </span>
       <span className={layer} style={swap(status === "skipped", reduced)}>
         <span className="flex size-3.5 items-center justify-center rounded-full border-[1.5px] border-border">

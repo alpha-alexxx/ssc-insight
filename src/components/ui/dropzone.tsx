@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 
 export type DropzoneStatus =
   "ready" | "queued" | "preparing" | "uploading" | "saving" | "done" | "error" | "cancelled";
@@ -249,8 +251,6 @@ const css = `
 }
 .hb-drz-pct { flex: none; min-width: 2rem; color: var(--muted-foreground); font-size: 0.71875rem; font-variant-numeric: tabular-nums; text-align: right; }
 .hb-drz-check { width: 1.125rem; height: 1.125rem; margin-right: 0.375rem; color: var(--success); }
-.hb-drz-check circle { fill: color-mix(in srgb, var(--success) 14%, transparent); stroke: none; }
-.hb-drz-check path { stroke-dasharray: 14; stroke-dashoffset: 14; animation: hb-drz-draw 0.35s 0.05s ease forwards; }
 .hb-drz-side { display: flex; align-items: center; gap: 0.125rem; }
 .hb-drz-actions { display: flex; align-items: center; gap: 0.125rem; }
 .hb-drz-rm {
@@ -280,7 +280,6 @@ const css = `
 .hb-drz[data-picker-only="true"] .hb-drz-list { display: none; }
 @keyframes hb-drz-march { to { stroke-dashoffset: -24; } }
 @keyframes hb-drz-sweep { to { background-position: 100% 0; } }
-@keyframes hb-drz-draw { to { stroke-dashoffset: 0; } }
 @keyframes hb-drz-rise { from { opacity: 0; transform: translateY(0.25rem); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .hb-drz-zone, .hb-drz-icon, .hb-drz-bar, .hb-drz-rm, .hb-drz-border rect { transition: none; }
@@ -288,7 +287,6 @@ const css = `
   .hb-drz-bar[data-live="true"]::-webkit-progress-value,
   .hb-drz-bar[data-live="true"]::-moz-progress-bar,
   .hb-drz-file, .hb-drz-error { animation: none; }
-  .hb-drz-check path { animation: none; stroke-dashoffset: 0; }
 }
 @media (forced-colors: active) {
   .hb-drz-zone:focus-visible, .hb-drz-rm:focus-visible { outline: 0.125rem solid CanvasText; }
@@ -380,35 +378,9 @@ export function validateDropzoneFiles(
   return { accepted, rejected };
 }
 
-const uploadIcon = (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.75"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" />
-    <path d="M4 15v2a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-2" />
-  </svg>
-);
+const uploadIcon = <Icon name="upload" size={24} className="size-6" />;
 
-const alertIcon = (
-  <svg
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.75"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <circle cx="8" cy="8" r="6.25" />
-    <path d="M8 4.75v3.5M8 11h.01" />
-  </svg>
-);
+const alertIcon = <Icon name="danger" size={14} className="size-3.5" />;
 
 type LocalSelection = { row: DropzoneFile; file: File };
 
@@ -639,8 +611,7 @@ export function Dropzone({
       <style href="hb-dropzone" precedence="default">
         {css}
       </style>
-      <button
-        type="button"
+      <IconDriveButton
         disabled={disabled}
         aria-describedby={hintId}
         className="hb-drz-zone"
@@ -698,7 +669,7 @@ export function Dropzone({
             event.currentTarget.value = "";
           }}
         />
-      </button>
+      </IconDriveButton>
       {errors.length > 0 && (
         <ul className="hb-drz-errors" role="alert">
           {errors.slice(0, 3).map((rejection, index) => (
@@ -756,20 +727,14 @@ export function Dropzone({
                 </div>
                 <div className="hb-drz-side">
                   {row.status === "done" ? (
-                    <svg
+                    <Icon
+                      name="success"
+                      size={18}
+                      title="Saved"
+                      active
+                      animateOnHover={false}
                       className="hb-drz-check"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      role="img"
-                      aria-label="Saved"
-                    >
-                      <circle cx="10" cy="10" r="9" />
-                      <path d="m6 10.3 2.7 2.7L14 7.6" />
-                    </svg>
+                    />
                   ) : null}
                   <div className="hb-drz-actions">
                     {row.status === "error" && onRetry && (
@@ -784,24 +749,14 @@ export function Dropzone({
                       </button>
                     )}
                     {canRemove && (
-                      <button
-                        type="button"
+                      <IconDriveButton
                         className="hb-drz-rm"
                         disabled={disabled}
                         aria-label={`${active ? "Cancel" : "Remove"} ${row.name}`}
                         onClick={() => remove(row)}
                       >
-                        <svg
-                          viewBox="0 0 16 16"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.75"
-                          strokeLinecap="round"
-                          aria-hidden="true"
-                        >
-                          <path d="m3.5 3.5 9 9m0-9-9 9" />
-                        </svg>
-                      </button>
+                        <Icon name="close" size={13} />
+                      </IconDriveButton>
                     )}
                   </div>
                 </div>

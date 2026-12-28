@@ -3,6 +3,8 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { Field, fieldSurface, useFieldIds, useShake } from "@/components/ui/field";
+import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import {
   enterStyle,
   findFloatingPortal,
@@ -141,17 +143,7 @@ function withYear(d: number, mo: number, y: string | undefined, today: string) {
 }
 
 function Arrow({ back }: { back?: boolean }) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="size-3.5">
-      <path
-        d={back ? "M10 3.5 5.5 8l4.5 4.5" : "M6 3.5 10.5 8 6 12.5"}
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  return <Icon name={back ? "chevronLeft" : "chevronRight"} size={14} className="size-3.5" />;
 }
 
 export function DatePicker({
@@ -410,8 +402,7 @@ export function DatePicker({
             }}
             className="h-full min-w-0 flex-1 bg-transparent pl-4 pr-1 outline-none placeholder:text-muted-foreground/70"
           />
-          <button
-            type="button"
+          <IconDriveButton
             aria-label="Choose date"
             aria-haspopup="dialog"
             aria-expanded={open}
@@ -419,24 +410,8 @@ export function DatePicker({
             onClick={() => (open ? close(false) : openCalendar())}
             className={`mr-1 flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
           >
-            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="size-3.5">
-              <rect
-                x="2.5"
-                y="3.5"
-                width="11"
-                height="10"
-                rx="2"
-                stroke="currentColor"
-                strokeWidth="1.4"
-              />
-              <path
-                d="M2.5 6.5h11M5.5 2v3M10.5 2v3"
-                stroke="currentColor"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
+            <Icon name="calendar" size={14} className="size-3.5" />
+          </IconDriveButton>
         </div>
       </div>
       {mounted &&
@@ -461,15 +436,14 @@ export function DatePicker({
               </span>
               <div className="flex">
                 {[-1, 1].map((n) => (
-                  <button
+                  <IconDriveButton
                     key={n}
-                    type="button"
                     aria-label={n < 0 ? "Previous month" : "Next month"}
                     onClick={() => goMonth(n)}
                     className={`flex size-7 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
                   >
                     <Arrow back={n < 0} />
-                  </button>
+                  </IconDriveButton>
                 ))}
               </div>
             </div>

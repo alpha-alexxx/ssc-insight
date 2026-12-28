@@ -67,3 +67,43 @@ export function useIconDrive() {
 
   return { triggers, Scope };
 }
+
+/**
+ * A native `<button>` that owns the icon gesture for the glyphs inside it —
+ * the same behaviour `Button` and the sidebar rows get from `useIconDrive`:
+ * hovering anywhere in the control plays every descendant `Icon`, not just
+ * the glyph's own hit box. Use it for custom-styled controls that cannot use
+ * the shared `Button` (composer icon buttons, chips, icon-only actions).
+ */
+export function IconDriveButton({
+  ref,
+  onClick,
+  onMouseEnter,
+  onMouseLeave,
+  children,
+  ...props
+}: React.ComponentPropsWithRef<"button">) {
+  const { triggers, Scope } = useIconDrive();
+  return (
+    <Scope>
+      <button
+        ref={ref}
+        {...props}
+        onMouseEnter={(event) => {
+          triggers.onMouseEnter?.();
+          onMouseEnter?.(event);
+        }}
+        onMouseLeave={(event) => {
+          triggers.onMouseLeave?.();
+          onMouseLeave?.(event);
+        }}
+        onClick={(event) => {
+          triggers.onClick?.();
+          onClick?.(event);
+        }}
+      >
+        {children}
+      </button>
+    </Scope>
+  );
+}

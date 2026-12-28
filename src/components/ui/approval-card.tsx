@@ -85,24 +85,8 @@ const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
     : `opacity 260ms ${MORPH}, transform 380ms ${MORPH}, filter 260ms ${MORPH}`,
 });
 
-function DrawnCheck({ drawn, reduced }: { drawn: boolean; reduced: boolean }) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" className="size-3.5">
-      <path
-        d="M3.5 8.5 6.5 11.5 12.5 4.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength={1}
-        strokeDasharray={1}
-        style={{
-          strokeDashoffset: drawn ? 0 : 1,
-          transition: drawn && !reduced ? `stroke-dashoffset 420ms ${MORPH} 160ms` : "none",
-        }}
-      />
-    </svg>
-  );
+function DrawnCheck({ drawn }: { drawn: boolean }) {
+  return <Icon name="check" size={14} className="size-3.5" active={drawn} animateOnHover={false} />;
 }
 
 export function ApprovalCard({
@@ -160,7 +144,7 @@ export function ApprovalCard({
     pending: <Icon name="shield" size={14} className="size-3.5" />,
     approved: (
       <span className="text-emerald-600 dark:text-emerald-400">
-        <DrawnCheck drawn={current === "approved"} reduced={reduced} />
+        <DrawnCheck drawn={current === "approved"} />
       </span>
     ),
     denied: <Icon name="ban" size={14} className="size-3.5" />,

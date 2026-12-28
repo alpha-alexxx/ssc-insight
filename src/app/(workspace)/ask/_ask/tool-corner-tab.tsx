@@ -2,6 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { TextMorph } from "@/components/ui/text-morph";
 import { Tooltip } from "@/components/ui/tooltip";
 
@@ -47,7 +48,7 @@ export function ToolCornerTab({
       className="h-5 max-w-full min-w-0 justify-start gap-0.5 overflow-visible rounded-[7px] border-0 px-0 py-0 text-primary [corner-shape:squircle] [--shadow-tint:var(--primary)] [background:color-mix(in_oklab,var(--primary)_12%,var(--card))] shadow-[var(--elev-pop)]"
       trailing={
         <Tooltip content={`Remove ${label} tool`}>
-          <button
+          <IconDriveButton
             type="button"
             aria-label={`Remove ${label} tool`}
             onClick={onRemove}
@@ -55,12 +56,12 @@ export function ToolCornerTab({
             className={`${FOCUS} ${TOUCH_TARGET} ${REMOVE_TOUCH_TARGET} grid size-5 shrink-0 place-items-center rounded-r-[7px] rounded-l-[4px] text-primary [corner-shape:squircle] transition-[background-color,scale] duration-150 ease-[var(--ease-spring)] hover:bg-primary/15 active:scale-90 disabled:hover:bg-transparent motion-reduce:transition-none motion-reduce:active:scale-100`}
           >
             <Icon name="close" size={10} tone="current" />
-          </button>
+          </IconDriveButton>
         </Tooltip>
       }
     >
       <Tooltip content={`Open ${label} tool options`}>
-        <button
+        <IconDriveButton
           type="button"
           aria-label={`Open ${label} tool options`}
           aria-expanded={expanded}
@@ -72,7 +73,7 @@ export function ToolCornerTab({
           <span className="max-w-36 truncate font-sans text-[0.5rem] leading-3 font-medium tracking-[0.1em] uppercase">
             <TextMorph duration={180}>{label}</TextMorph>
           </span>
-        </button>
+        </IconDriveButton>
       </Tooltip>
     </Badge>
   );

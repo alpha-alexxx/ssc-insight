@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { StatusButton } from "@/components/ui/status-button";
 import { TextMorph } from "@/components/ui/text-morph";
@@ -204,22 +205,7 @@ export function ChatNotice({
     offline: <Icon name="wifiOff" size={16} className="size-4 text-muted-foreground" />,
     "rate-limit": <Icon name="hourglass" size={16} className="size-4 text-warning" />,
     ready: (
-      <svg viewBox="0 0 16 16" fill="none" className="size-4 text-success">
-        <path
-          d="M3.5 8.5 6.5 11.5 12.5 4.5"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          pathLength={1}
-          strokeDasharray={1}
-          style={{
-            strokeDashoffset: iconKey === "ready" ? 0 : 1,
-            transition:
-              iconKey === "ready" && !reduced ? `stroke-dashoffset 420ms ${MORPH} 140ms` : "none",
-          }}
-        />
-      </svg>
+      <Icon name="check" size={16} className="size-4 text-success" active={iconKey === "ready"} />
     ),
     context: <Icon name="layers" size={16} className="size-4 text-muted-foreground" />,
   };
@@ -280,7 +266,7 @@ export function ChatNotice({
               </p>
               {details && (
                 <>
-                  <button
+                  <IconDriveButton
                     type="button"
                     aria-expanded={detailsOpen}
                     aria-controls={detailsId}
@@ -297,7 +283,7 @@ export function ChatNotice({
                         transitionTimingFunction: MORPH,
                       }}
                     />
-                  </button>
+                  </IconDriveButton>
                   <div
                     id={detailsId}
                     inert={!detailsOpen}

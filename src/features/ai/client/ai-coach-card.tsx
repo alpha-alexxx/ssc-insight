@@ -3,6 +3,7 @@ import { Panel } from "@/features/analytics/client/dashboard-panels";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { PlainIcon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import type { AiStatus } from "@/features/ai/client-types";
 import type { CoachInsight } from "@/features/ai/schemas";
 
@@ -50,7 +51,7 @@ export function AiCoachCard({
         {error && <Alert tone="warning" title={error} className="mb-region" />}
 
         {insight ? (
-          <button
+          <IconDriveButton
             type="button"
             onClick={onOpenChat}
             className="block w-full rounded-[14px] bg-background px-region py-grouped text-left shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
@@ -64,7 +65,7 @@ export function AiCoachCard({
             <span className="mt-attached block truncate text-xs text-muted-foreground">
               Open the chat to read the full breakdown
             </span>
-          </button>
+          </IconDriveButton>
         ) : (
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
             {busy

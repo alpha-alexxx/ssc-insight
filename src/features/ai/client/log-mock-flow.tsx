@@ -314,8 +314,14 @@ function SubjectRoster({
                     ) : (
                       <span className="flex shrink-0 items-baseline gap-2.5 text-xs tabular-nums text-muted-foreground">
                         <span>{subject.questions}Q</span>
-                        <span className="font-medium text-success">{subject.correct} ✓</span>
-                        <span className="font-medium text-destructive">{subject.incorrect} ✗</span>
+                        <span className="inline-flex items-center gap-1 font-medium text-success">
+                          {subject.correct}
+                          <Icon name="check" size={12} className="size-3" />
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-medium text-destructive">
+                          {subject.incorrect}
+                          <Icon name="close" size={12} className="size-3" />
+                        </span>
                         {subjectUnattempted != null && (
                           <span className="hidden text-xs text-muted-foreground/80 sm:inline">
                             ({subjectUnattempted} skip)

@@ -169,6 +169,8 @@ neutral accent and focus keeps its independent ring. The spring, pinch and
 rubber-band motion stays intact and reduced motion places the selection
 instantly.
 
+In the Ask history panel, each conversation row is a rounded tonal row on the same palette-aware 12% primary mixture when active, with a 20px filled primary icon tile; hover and focus-within tint the tile instead. Row actions (Pin, Rename, Delete) sit behind one quiet trailing More actions menu revealed on hover, focus or coarse pointers; the active row carries no left accent bar or ring. New conversation is an outlined card with a tinted primary icon tile, and search is a quiet filled field.
+
 The footer is one account-and-summary trigger. Study-plan completion leads;
 storage occupancy and open todos sit on its supporting line beside the avatar
 and menu cue. The collapsed rail keeps the avatar and carries the same summary

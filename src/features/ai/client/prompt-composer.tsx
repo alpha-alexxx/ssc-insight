@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { CommandIcon, Maximize2Icon, SendHorizontalIcon } from "@animateicons/react/lucide";
 import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { Dropzone, type DropzoneHandle } from "@/components/ui/dropzone";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -330,7 +330,7 @@ function ActionGlyph({ action, reduced }: { action: "send" | "stop" | "wait"; re
         className="col-start-1 row-start-1 grid place-items-center"
         style={layer(action === "send")}
       >
-        <SendHorizontalIcon size={14} aria-hidden="true" className="size-3.5" />
+        <Icon name="send" size={14} className="size-3.5" />
       </span>
       <span
         className="col-start-1 row-start-1 grid place-items-center"
@@ -772,7 +772,7 @@ export function PromptComposer({
   const fileControlVisible = Boolean(onFilesSelected || filesDisabledReason);
   const fileControlUnavailable = !onFilesSelected && Boolean(filesDisabledReason);
   const sendControl = (
-    <button
+    <IconDriveButton
       type={action === "send" ? "submit" : "button"}
       aria-label={action === "stop" ? "Stop" : action === "wait" ? "Sending" : "Send"}
       disabled={action === "send" ? !canSubmit : action === "wait"}
@@ -786,7 +786,7 @@ export function PromptComposer({
       className={`${COMPOSER_BUTTON} ${rightAction ? "size-7 before:size-7" : "size-8 before:size-8"} cursor-pointer ${COMPOSER_TOUCH_TARGET} before:absolute before:inset-0 before:-z-10 before:m-auto before:rounded-full before:bg-primary before:content-[''] before:transition-colors text-primary-foreground transition-colors duration-150 disabled:cursor-default disabled:opacity-45 ${FOCUS}`}
     >
       <ActionGlyph action={action} reduced={reduced} />
-    </button>
+    </IconDriveButton>
   );
 
   // The beam wrapper clips its children, so the floating corner lives beside it,
@@ -1006,7 +1006,7 @@ export function PromptComposer({
             {fileControlVisible &&
               (fileControlUnavailable ? (
                 <Tooltip content={filesDisabledReason}>
-                  <button
+                  <IconDriveButton
                     type="button"
                     aria-label={`Attachments unavailable. ${filesDisabledReason}`}
                     aria-disabled="true"
@@ -1014,11 +1014,11 @@ export function PromptComposer({
                     className={`${COMPOSER_ICON_BUTTON} cursor-not-allowed ${COMPOSER_TOUCH_TARGET} text-muted-foreground opacity-45 ${FOCUS}`}
                   >
                     <Icon name="paperclip" size={14} className="size-3.5" />
-                  </button>
+                  </IconDriveButton>
                 </Tooltip>
               ) : onFilesSelected ? (
                 <>
-                  <button
+                  <IconDriveButton
                     type="button"
                     id="ask-add-attachments"
                     aria-label="Add attachments"
@@ -1029,7 +1029,7 @@ export function PromptComposer({
                     className={`${COMPOSER_ICON_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
                   >
                     <Icon name="paperclip" size={14} className="size-3.5" />
-                  </button>
+                  </IconDriveButton>
                   <Dropzone
                     ref={fileRef}
                     pickerOnly
@@ -1045,7 +1045,7 @@ export function PromptComposer({
 
             {commands.length > 0 ? (
               <>
-                <button
+                <IconDriveButton
                   ref={toolsButtonRef}
                   type="button"
                   aria-label="Open tools"
@@ -1063,8 +1063,8 @@ export function PromptComposer({
                   disabled={disabled || busy}
                   className={`${COMPOSER_ICON_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} text-muted-foreground transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
                 >
-                  <CommandIcon size={14} aria-hidden="true" className="size-3.5" />
-                </button>
+                  <Icon name="command" size={14} className="size-3.5" />
+                </IconDriveButton>
               </>
             ) : null}
           </div>
@@ -1094,7 +1094,7 @@ export function PromptComposer({
             </span>
           )}
           {expandVisible && (
-            <button
+            <IconDriveButton
               type="button"
               aria-label={expanded ? "Collapse prompt editor" : "Expand prompt editor"}
               aria-expanded={expanded}
@@ -1102,8 +1102,8 @@ export function PromptComposer({
               onClick={toggleExpanded}
               className={`${COMPOSER_ICON_BUTTON} cursor-pointer ${COMPOSER_TOUCH_TARGET} text-muted-foreground transition-colors hover:text-foreground ${FOCUS}`}
             >
-              <Maximize2Icon size={14} aria-hidden="true" className="size-3.5" />
-            </button>
+              <Icon name="maximize" size={14} className="size-3.5" />
+            </IconDriveButton>
           )}
           {rightAction ? (
             <div

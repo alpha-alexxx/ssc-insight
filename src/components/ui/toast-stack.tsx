@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { TextMorph } from "@/components/ui/text-morph";
 import {
   createSpring,
@@ -141,8 +143,6 @@ const TONES: Record<Exclude<ToastType, "default">, string> = {
 const POP = { stiffness: 520, damping: 30 };
 // critically damped, so the tile eases in smoothly without the glyph's bounce
 const SETTLE = { stiffness: 320, damping: 36 };
-const DRAW_MS = 300;
-const DRAW_DELAY_MS = 100;
 // the card enters first (~400ms), so the icon waits for most of it before smoothly blooming in
 const ARRIVAL_MS = 320;
 // a promise result waits for the spinner to leave, then the tile gives one soft bump
@@ -279,68 +279,26 @@ const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:rin
 
 /* ── Vector Glyphs with Stroke Animations ── */
 
-/** A stroke that draws itself once, after `delay` ms. */
-function Stroke({ d, delay, reduced }: { d: string; delay: number; reduced: boolean }) {
-  const ref = React.useRef<SVGPathElement>(null);
-  React.useLayoutEffect(() => {
-    if (reduced) return;
-    ref.current?.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
-      duration: DRAW_MS,
-      delay: DRAW_DELAY_MS + delay,
-      easing: "ease-out",
-      fill: "backwards",
-    });
-  }, [delay, reduced]);
-  return <path ref={ref} d={d} pathLength={1} strokeDasharray={reduced ? undefined : 1} />;
-}
+const GLYPH: Record<ToastType, IconName> = {
+  default: "info",
+  success: "success",
+  error: "danger",
+  warning: "warning",
+  info: "info",
+  loading: "loading",
+};
 
 function Glyph({ type, reduced, delay }: { type: ToastType; reduced: boolean; delay: number }) {
-  if (type === "loading") {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        className="size-[18px] animate-spin motion-reduce:animate-none"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2.75}
-        strokeLinecap="round"
-      >
-        <circle cx="12" cy="12" r="8" strokeOpacity={0.25} />
-        <path d="M12 4a8 8 0 0 1 8 8" />
-      </svg>
-    );
-  }
-
+  void reduced;
+  void delay;
   return (
-    <svg
-      viewBox="0 0 24 24"
-      className="size-[18px]"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={3}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {type === "success" && <Stroke d="M6 12.5l4 4 8-9" delay={delay} reduced={reduced} />}
-      {type === "error" && (
-        <>
-          <Stroke d="M7.5 7.5l9 9" delay={delay} reduced={reduced} />
-          <Stroke d="M16.5 7.5l-9 9" delay={delay} reduced={reduced} />
-        </>
-      )}
-      {type === "warning" && (
-        <>
-          <Stroke d="M12 6v7" delay={delay} reduced={reduced} />
-          <circle cx="12" cy="18" r="1.6" fill="currentColor" stroke="none" />
-        </>
-      )}
-      {type === "info" && (
-        <>
-          <circle cx="12" cy="6.25" r="1.6" fill="currentColor" stroke="none" />
-          <Stroke d="M12 11v7" delay={delay} reduced={reduced} />
-        </>
-      )}
-    </svg>
+    <Icon
+      key={`${type}-${delay}`}
+      name={GLYPH[type]}
+      size={18}
+      active={type !== "loading"}
+      animateOnHover={false}
+    />
   );
 }
 
@@ -713,22 +671,13 @@ function ToastCard({
 
           {/* Close Button */}
           {data.dismissible && (
-            <button
-              type="button"
+            <IconDriveButton
               aria-label="Dismiss"
               onClick={() => toast.dismiss(data.id)}
               className={`cursor-pointer absolute right-2.5 top-2.5 flex size-6 items-center justify-center rounded-full text-muted-foreground ${data.closeButtonVisibility === "always" ? "opacity-100" : "opacity-0"} transition-[opacity,color,background-color] duration-200 hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover/toast:opacity-100 [@media(hover:none)]:opacity-100 ${FOCUS}`}
             >
-              <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3">
-                <path
-                  d="M3 3l6 6M9 3l-6 6"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
+              <Icon name="close" size={12} className="size-3" />
+            </IconDriveButton>
           )}
         </div>
       </div>

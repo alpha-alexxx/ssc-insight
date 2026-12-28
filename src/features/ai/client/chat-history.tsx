@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { DropdownMenu, type MenuEntry } from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 
 /* ─────────────────────────────────────────────────────────
  * CHAT HISTORY: past conversations, findable and tidy
@@ -63,6 +65,12 @@ const EASE = "cubic-bezier(0.23,1,0.32,1)";
 const MORPH = "cubic-bezier(0.16,1,0.3,1)";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 const ICON = `cursor-pointer flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground [@media(pointer:coarse)]:size-11 [&_svg]:size-3.5 ${FOCUS}`;
+/** The one tonal surface the sidebar uses for a selected row. */
+const ROW_ACTIVE = "bg-[color-mix(in_oklab,var(--primary)_12%,var(--sidebar))]";
+const ROW_HOVER =
+  "hover:bg-[color-mix(in_oklab,var(--primary)_6%,var(--sidebar))] focus-within:bg-[color-mix(in_oklab,var(--primary)_6%,var(--sidebar))]";
+/** A quiet trailing button that only shows itself when its row is in play. */
+const ROW_ACTION = `relative grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground aria-expanded:bg-background aria-expanded:text-foreground [@media(pointer:coarse)]:before:absolute [@media(pointer:coarse)]:before:inset-x-0 [@media(pointer:coarse)]:before:top-1/2 [@media(pointer:coarse)]:before:h-11 [@media(pointer:coarse)]:before:-translate-y-1/2 [@media(pointer:coarse)]:before:content-[''] ${FOCUS}`;
 const SHIMMER =
   "bg-[linear-gradient(90deg,color-mix(in_oklab,var(--muted-foreground)_55%,transparent)_35%,var(--foreground)_50%,color-mix(in_oklab,var(--muted-foreground)_55%,transparent)_65%)] bg-[length:200%_100%] bg-clip-text text-transparent animate-[ui-shimmer_1.4s_linear_infinite] motion-reduce:animate-none motion-reduce:bg-none motion-reduce:text-foreground/70";
 
@@ -279,36 +287,74 @@ function Row({
   const mode = deleted ? "deleted" : renaming ? "renaming" : "row";
 
   // One surface: the row, its rename field and its "deleted" note are layers of the same box.
-  const rowHeight = showExcerpt ? "min-h-[3.25rem]" : "h-9";
+  const rowHeight = showExcerpt ? "min-h-11" : "min-h-8";
+
+  // Row actions live behind one quiet trailing trigger, like the task rows.
+  const actions: MenuEntry[] = [];
+  if (onPin) {
+    actions.push({
+      id: "pin",
+      label: chat.pinned ? "Unpin chat" : "Pin chat",
+      icon: <Icon name={chat.pinned ? "pinOff" : "pin"} size={13} />,
+      onSelect: onPin,
+    });
+  }
+  if (onRename) {
+    actions.push({
+      id: "rename",
+      label: "Rename chat",
+      icon: <Icon name="edit" size={13} />,
+      onSelect: () => {
+        setDraft(chat.title ?? "");
+        setRenaming(true);
+      },
+    });
+  }
+  if (onDelete) {
+    if (actions.length) actions.push({ type: "separator" });
+    actions.push({
+      id: "delete",
+      label: "Delete chat",
+      icon: <Icon name="trash" size={13} />,
+      destructive: true,
+      onSelect: onDelete,
+    });
+  }
 
   return (
     <div
-      className={`group/row relative flex ${rowHeight} items-center rounded-[10px] transition-[background-color,box-shadow] duration-200 ${
-        mode === "renaming"
-          ? "bg-transparent shadow-none"
-          : mode === "deleted"
-            ? "shadow-[0_0_0_1px_transparent]"
-            : active
-              ? "bg-card shadow-[inset_2px_0_0_var(--primary),0_0_0_1px_color-mix(in_oklab,var(--border)_72%,transparent)]"
-              : "shadow-[0_0_0_1px_transparent] hover:bg-card/65 focus-within:bg-card/65"
+      className={`group/row relative flex ${rowHeight} items-center rounded-[var(--radius-control)] transition-[background-color,color] duration-200 motion-reduce:transition-none ${
+        mode !== "row" ? "" : active ? `${ROW_ACTIVE} text-primary` : ROW_HOVER
       }`}
     >
       <div
         ref={rowContentRef}
         inert={mode !== "row"}
-        className={`flex ${rowHeight} min-w-0 flex-1 items-center`}
+        className={`flex ${rowHeight} min-w-0 flex-1 items-center pr-1`}
         style={layer(mode === "row", reduced)}
       >
-        <button
+        <IconDriveButton
           ref={rowRef}
           type="button"
           data-chat=""
           aria-current={active ? "page" : undefined}
           onClick={onSelect}
-          className={`cursor-pointer flex ${rowHeight} min-w-0 flex-1 items-center rounded-[0.625rem] py-1.5 pl-3 pr-2 text-left text-ask outline-none transition-[padding] duration-150 group-hover/row:pr-24 group-focus-within/row:pr-24 focus-visible:ring-2 focus-visible:ring-ring/40 ${active ? "font-medium text-foreground" : "text-foreground/80"}`}
+          className={`focus-ring cursor-pointer flex ${rowHeight} min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-control)] py-1 pl-1.5 pr-1 text-left text-ask text-foreground/85 transition-colors duration-200 motion-reduce:transition-none`}
         >
+          <span
+            aria-hidden="true"
+            className={`grid size-5 shrink-0 place-items-center rounded-md transition-[background-color,color,box-shadow] duration-200 motion-reduce:transition-none ${
+              active
+                ? "bg-primary text-primary-foreground shadow-[0_1px_2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
+                : "text-muted-foreground/80 group-hover/row:bg-primary/10 group-hover/row:text-primary group-focus-within/row:bg-primary/10 group-focus-within/row:text-primary"
+            }`}
+          >
+            <Icon name="chat" size={13} active={active || undefined} animateOnHover={false} />
+          </span>
           <span className="block min-w-0 flex-1">
-            <span className="block truncate leading-5">
+            <span
+              className={`block truncate leading-5 ${active ? "font-semibold" : "font-medium"}`}
+            >
               {generating ? (
                 <span className={SHIMMER}>New chat</span>
               ) : (
@@ -316,62 +362,29 @@ function Row({
               )}
             </span>
             {showExcerpt && excerpt ? (
-              <span className="mt-0.5 block truncate text-ask font-normal leading-4 text-muted-foreground">
+              <span className="mt-px block truncate text-ask font-normal leading-4 text-muted-foreground">
                 {excerpt}
               </span>
             ) : null}
           </span>
-        </button>
-        {!generating && (onPin || onRename || onDelete) && (
-          <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center justify-end pl-8 pr-1.5 rounded-r-[10px] opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100 bg-gradient-to-l from-card via-card/90 to-transparent">
-            <span className="pointer-events-auto flex items-center gap-0.5">
-              {onPin && (
-                <button
+        </IconDriveButton>
+        {!generating && actions.length > 0 && (
+          <span className="pointer-events-none flex shrink-0 items-center opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto group-hover/row:pointer-events-auto group-focus-within/row:pointer-events-auto">
+            <DropdownMenu
+              trigger={
+                <IconDriveButton
                   type="button"
-                  aria-label={chat.pinned ? `Unpin ${chat.title}` : `Pin ${chat.title}`}
-                  onClick={onPin}
-                  className={`cursor-pointer relative ${ICON}`}
+                  aria-label={`More actions for ${chat.title}`}
+                  className={ROW_ACTION}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 flex items-center justify-center"
-                    style={swap(!chat.pinned, reduced)}
-                  >
-                    <Icon name="pin" size={14} />
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 flex items-center justify-center"
-                    style={swap(Boolean(chat.pinned), reduced)}
-                  >
-                    <Icon name="pinOff" size={14} />
-                  </span>
-                </button>
-              )}
-              {onRename && (
-                <button
-                  type="button"
-                  aria-label={`Rename ${chat.title}`}
-                  onClick={() => {
-                    setDraft(chat.title ?? "");
-                    setRenaming(true);
-                  }}
-                  className={ICON}
-                >
-                  <Icon name="edit" size={14} />
-                </button>
-              )}
-              {onDelete && (
-                <button
-                  type="button"
-                  aria-label={`Delete ${chat.title}`}
-                  onClick={onDelete}
-                  className={`cursor-pointer ${ICON} hover:text-red-600`}
-                >
-                  <Icon name="trash" size={14} />
-                </button>
-              )}
-            </span>
+                  <Icon name="more" size={14} />
+                </IconDriveButton>
+              }
+              align="end"
+              label={`Actions for ${chat.title}`}
+              minWidth={168}
+              items={actions}
+            />
           </span>
         )}
       </div>
@@ -401,9 +414,9 @@ function Row({
                 requestAnimationFrame(() => rowRef.current?.focus({ preventScroll: true }));
               }
             }}
-            className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-muted px-2.5 text-[13px] text-foreground outline-none transition-colors duration-150 focus:border-primary"
+            className="h-8 min-w-0 flex-1 rounded-[var(--radius-control)] border border-border bg-muted px-2.5 text-xs text-foreground outline-none transition-colors duration-150 focus:border-primary"
           />
-          <button
+          <IconDriveButton
             type="button"
             aria-label="Save title"
             tabIndex={mode === "renaming" ? 0 : -1}
@@ -412,18 +425,18 @@ function Row({
               e.preventDefault();
             }}
             onClick={save}
-            className={`cursor-pointer flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground transition-all duration-200 hover:border-primary/50 hover:bg-primary/10 hover:text-primary active:scale-95 [@media(pointer:coarse)]:size-11 ${FOCUS}`}
+            className={`cursor-pointer flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-border bg-muted text-muted-foreground transition-all duration-200 hover:border-primary/50 hover:bg-primary/10 hover:text-primary active:scale-95 [@media(pointer:coarse)]:size-11 ${FOCUS}`}
             style={swap(mode === "renaming", reduced)}
           >
             <Icon name="check" size={14} className="size-3.5" />
-          </button>
+          </IconDriveButton>
         </div>
       )}
 
       <div
         ref={deletedContentRef}
         inert={mode !== "deleted"}
-        className="absolute inset-0 flex items-center justify-between gap-2 px-3 text-ask text-muted-foreground"
+        className="absolute inset-0 flex items-center justify-between gap-2 px-2 text-ask text-muted-foreground"
         style={layer(mode === "deleted", reduced)}
       >
         <span role="status" className="truncate">
@@ -573,21 +586,26 @@ export function ChatHistory({
       {...props}
     >
       {onNew && presentation === "rail" ? (
-        <button
+        <IconDriveButton
           type="button"
           aria-label="New chat"
           onClick={onNew}
-          className={`mb-2 flex h-10 w-full shrink-0 cursor-pointer items-center gap-2 rounded-[0.625rem] border border-border bg-card px-3 text-left text-ask font-medium text-foreground shadow-[0_1px_1px_color-mix(in_oklab,var(--foreground)_4%,transparent)] transition-colors hover:border-foreground/15 hover:bg-accent [@media(pointer:coarse)]:h-11 ${FOCUS}`}
+          className={`group/new mb-2 flex h-9 w-full shrink-0 cursor-pointer items-center gap-2 rounded-[var(--radius-control)] pl-1.5 pr-3 text-left text-xs font-semibold text-foreground shadow-[inset_0_0_0_1px_var(--sidebar-border)] transition-[background-color,box-shadow,transform] duration-200 hover:bg-accent hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_32%,transparent)] active:scale-[0.99] motion-reduce:transition-none [@media(pointer:coarse)]:h-11 ${FOCUS}`}
         >
-          <Icon name="chatPlus" size={15} className="size-[15px] text-primary" />
-          <span>New conversation</span>
-        </button>
+          <span
+            aria-hidden="true"
+            className="grid size-5 shrink-0 place-items-center rounded-md bg-primary/10 text-primary transition-transform duration-200 group-hover/new:scale-105 motion-reduce:transition-none"
+          >
+            <Icon name="chatPlus" size={12} animateOnHover={false} />
+          </span>
+          <span className="min-w-0 flex-1 truncate">New conversation</span>
+        </IconDriveButton>
       ) : null}
 
       {(searchable || (onNew && presentation !== "rail")) && (
-        <div className={`flex items-center gap-1.5 ${presentation === "rail" ? "pb-2" : "pb-2"}`}>
+        <div className="flex items-center gap-1.5 pb-2">
           {searchable && (
-            <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border px-3 transition-colors focus-within:border-foreground/25 [@media(pointer:coarse)]:h-11">
+            <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-control)] bg-[color-mix(in_oklab,var(--foreground)_4%,var(--sidebar))] px-2.5 transition-[background-color,box-shadow] duration-200 focus-within:bg-card focus-within:shadow-[inset_0_0_0_1px_var(--sidebar-border)] focus-within:ring-2 focus-within:ring-ring/25 motion-reduce:transition-none hover:bg-[color-mix(in_oklab,var(--foreground)_6%,var(--sidebar))] [@media(pointer:coarse)]:h-11">
               <Icon name="search" size={14} className="size-3.5 shrink-0 text-muted-foreground" />
               <input
                 type="search"
@@ -603,32 +621,32 @@ export function ChatHistory({
                 }}
                 placeholder="Search chats"
                 aria-label="Search chats"
-                className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+                className="h-full min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
               />
               {query && (
-                <button
+                <IconDriveButton
                   type="button"
                   aria-label="Clear search"
                   onClick={() => {
                     capture();
                     setQuery("");
                   }}
-                  className={`cursor-pointer -mr-1.5 ${ICON}`}
+                  className={`-mr-1 cursor-pointer ${ICON}`}
                 >
                   <Icon name="close" size={14} />
-                </button>
+                </IconDriveButton>
               )}
             </label>
           )}
           {onNew && presentation !== "rail" && (
-            <button
+            <IconDriveButton
               type="button"
               aria-label="New chat"
               onClick={onNew}
-              className={`cursor-pointer flex size-9 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&_svg]:size-4 ${FOCUS}`}
+              className={`grid size-8 shrink-0 cursor-pointer place-items-center rounded-[var(--radius-control)] bg-primary text-primary-foreground shadow-[0_1px_2px_color-mix(in_oklab,var(--primary)_40%,transparent)] transition-[background-color,transform] duration-200 hover:bg-primary/90 active:scale-95 motion-reduce:transition-none [@media(pointer:coarse)]:size-11 ${FOCUS}`}
             >
-              <Icon name="chatPlus" size={16} />
-            </button>
+              <Icon name="chatPlus" size={15} animateOnHover={false} />
+            </IconDriveButton>
           )}
         </div>
       )}
@@ -639,13 +657,15 @@ export function ChatHistory({
         data-scroll-area="chats"
       >
         {ordered.length === 0 && (
-          <p role="status" className="px-3 py-6 text-center text-ask text-muted-foreground">
+          <p role="status" className="px-3 py-6 text-center text-xs text-muted-foreground">
             {q ? `No chats match “${query.trim()}”` : "No chats yet"}
           </p>
         )}
         {ordered.map(([name, items]) => (
-          <section key={name} aria-label={name} className="pb-2">
-            <h3 className="px-3 pb-1 pt-2 text-ask font-medium text-muted-foreground">{name}</h3>
+          <section key={name} aria-label={name} className="pb-1">
+            <h3 className="px-2 pb-1 pt-2.5 text-xs font-medium text-muted-foreground/85">
+              {name}
+            </h3>
             <ul>
               {items.map((chat) => (
                 <li
@@ -660,7 +680,7 @@ export function ChatHistory({
                       : `grid-template-rows 340ms ${EASE}, opacity 240ms ease-out`,
                   }}
                 >
-                  <div className="min-h-0 overflow-hidden px-1 py-0.5">
+                  <div className="min-h-0 overflow-hidden px-1 py-px">
                     <Arrive id={chat.id} isFresh={isFresh} reduced={reduced}>
                       <Row
                         chat={chat}

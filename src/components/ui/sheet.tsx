@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { MODAL_ROOT, SCRIM, useModal } from "@/components/ui/modal";
 import {
   EASE_OUT,
@@ -247,21 +249,13 @@ export function Sheet({
                     <h2 id={titleId} className="sr-only">
                       {title}
                     </h2>
-                    <button
-                      type="button"
+                    <IconDriveButton
                       aria-label="Close"
                       onClick={close}
                       className={`absolute right-2 top-2 z-10 flex size-8 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
                     >
-                      <svg viewBox="0 0 16 16" fill="none" className="size-3.5">
-                        <path
-                          d="M4 4l8 8M12 4l-8 8"
-                          stroke="currentColor"
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </button>
+                      <Icon name="close" size={14} className="size-3.5" />
+                    </IconDriveButton>
                   </>
                 ) : (
                   <div
@@ -281,21 +275,13 @@ export function Sheet({
                         </p>
                       )}
                     </div>
-                    <button
-                      type="button"
+                    <IconDriveButton
                       aria-label="Close"
                       onClick={close}
                       className={`-mr-1.5 flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
                     >
-                      <svg viewBox="0 0 16 16" fill="none" className="size-3.5">
-                        <path
-                          d="M4 4l8 8M12 4l-8 8"
-                          stroke="currentColor"
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </button>
+                      <Icon name="close" size={14} className="size-3.5" />
+                    </IconDriveButton>
                   </div>
                 )}
                 <div

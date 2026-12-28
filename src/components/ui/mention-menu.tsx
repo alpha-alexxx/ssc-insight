@@ -2,10 +2,10 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
+import { Icon } from "@/components/ui/icon";
 import { cn } from "@/components/ui/class-names";
 import { surfaceStyle, usePresence } from "@/components/ui/floating";
 import { useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
-import { CommandIcon } from "@animateicons/react/lucide";
 
 export interface MentionMenuOption {
   id: string;
@@ -172,7 +172,7 @@ export function MentionMenu({
     >
       {search ? (
         <div className="flex items-center gap-related border-b border-border px-grouped py-related">
-          <CommandIcon size={15} aria-hidden="true" className="shrink-0 text-primary" />
+          <Icon name="command" size={15} className="shrink-0 text-primary" />
           <input
             ref={inputRef}
             id={`${id}-search`}
@@ -212,7 +212,7 @@ export function MentionMenu({
         </div>
       ) : (
         <div className="flex items-center gap-related border-b border-border px-grouped py-related">
-          <CommandIcon size={15} aria-hidden="true" className="text-primary" />
+          <Icon name="command" size={15} className="text-primary" />
           <span className="text-xs font-semibold text-foreground">
             {trigger === "/" ? "Tools" : "Attach"}
           </span>

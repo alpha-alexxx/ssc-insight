@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { CHAT_DOCUMENT_ACCEPT, CHAT_IMAGE_ACCEPT } from "@/features/storage/chat-attachment-policy";
 
 // Two equal chips share one full-width row. Each grows to half the row minus
@@ -28,7 +29,7 @@ function NativeSource({
   const input = React.useRef<HTMLInputElement>(null);
   return (
     <>
-      <button
+      <IconDriveButton
         type="button"
         aria-label={label}
         disabled={disabled || !onFiles}
@@ -39,7 +40,7 @@ function NativeSource({
       >
         <Icon name={icon} size={16} tone="current" />
         <span>{label}</span>
-      </button>
+      </IconDriveButton>
       <input
         ref={input}
         type="file"
@@ -91,7 +92,7 @@ export function AttachmentTray({
           title={disabledReason}
           onFiles={onFilesSelected}
         />
-        <button
+        <IconDriveButton
           type="button"
           aria-label="Cloud files"
           onClick={() => onOpenCloud?.()}
@@ -103,7 +104,7 @@ export function AttachmentTray({
         >
           <Icon name="cloud" size={16} tone="current" />
           <span>Cloud files</span>
-        </button>
+        </IconDriveButton>
       </div>
       {!acceptsImages && !imageInputDisabledReason ? (
         <p className="text-xs leading-normal text-muted-foreground">

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { MAX_ATTACHED_IMAGES } from "@/features/ai/client/image";
 import { cn } from "@/components/ui/class-names";
 
@@ -265,7 +266,7 @@ export function AskEmptyState({
         <ul aria-label="Suggested questions" className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
           {STARTERS.map((item) => (
             <li key={item.title} className="flex min-w-0">
-              <button
+              <IconDriveButton
                 type="button"
                 disabled={disabled}
                 onClick={() => onPick(item.prompt)}
@@ -289,7 +290,7 @@ export function AskEmptyState({
                   size={14}
                   className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover/starter:translate-x-0.5 motion-reduce:transition-none"
                 />
-              </button>
+              </IconDriveButton>
             </li>
           ))}
         </ul>

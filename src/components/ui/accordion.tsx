@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import {
   EASE_OUT,
   INTERACTION_FOCUS,
@@ -91,24 +93,17 @@ export function Fold({
 
 export function Chevron({ open, reduced }: { open: boolean; reduced: boolean }) {
   return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
+    <Icon
+      name="chevronDown"
+      size={14}
+      active={open}
+      animateOnHover={false}
       className="size-3.5 shrink-0 text-muted-foreground"
       style={{
         transform: open ? "rotate(180deg)" : "none",
         transition: reduced ? "none" : `transform 420ms ${EASE_OUT}`,
       }}
-    >
-      <path
-        d="M4 6l4 4 4-4"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    />
   );
 }
 
@@ -176,7 +171,7 @@ export function Accordion({
             }
           >
             <h3 className="m-0">
-              <button
+              <IconDriveButton
                 type="button"
                 id={head}
                 data-accordion-head=""
@@ -193,7 +188,7 @@ export function Accordion({
                   )}
                 </span>
                 <Chevron open={on} reduced={reduced} />
-              </button>
+              </IconDriveButton>
             </h3>
             <Fold open={on} reduced={reduced} id={panel} labelledBy={head}>
               <div

@@ -194,7 +194,7 @@ Render device-local titles, turns, and the history drawer after mount to prevent
 
 - Empty state has one native scroller; it must not contain another scroller.
 - Populated state uses `ChatScroll` alone with a real flex height. Never wrap it in `ScrollArea` or an auto-height percentage parent.
-- The history surface is a remembered rail on wide Ask canvases and a left sheet elsewhere. Search, rename, pin, undo-delete, grouping, and device-local persistence stay in `ChatHistory`.
+- The history surface is a remembered rail on wide Ask canvases and a left sheet elsewhere. Search, rename, pin, undo-delete, grouping, and device-local persistence stay in `ChatHistory`. The active row uses a palette-aware primary tonal fill with a filled primary icon tile and no left accent bar; Pin, Rename and Delete live behind a single trailing More actions menu, and New conversation is an outlined card with a tinted icon tile.
 - Selecting a conversation closes history. New chat and History retain 44 px touch targets.
 - The header shows the conversation title and Study coach subtitle, not the model ID.
 - The context ring and compact daily allowance share one header button. It reports context-window usage and today's requests without swapping metrics.

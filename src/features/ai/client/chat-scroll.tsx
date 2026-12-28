@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Icon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
 import { TextMorph } from "@/components/ui/text-morph";
 
 /* ─────────────────────────────────────────────────────────
@@ -205,7 +206,7 @@ export function ChatScroll({
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
-        <button
+        <IconDriveButton
           type="button"
           inert={!away}
           onClick={() => toBottom(true)}
@@ -248,7 +249,7 @@ export function ChatScroll({
             </span>
           </span>
           <Icon name="arrowDown" size={16} className="size-4" />
-        </button>
+        </IconDriveButton>
       </div>
     </div>
   );
