@@ -1,5 +1,19 @@
 # Design coverage
 
+## Dashboard lead stepper alignment and outside-window stepping — 28 December 2026
+
+The dashboard lead stepper now fills the phone card width, lets its date label
+truncate while the previous/next arrows stay fixed, and returns to content
+width from `sm`. Stepping uses the shared `stepPlanDate` plan-window helper, so
+an outside date (today after the plan ended) enters the window on its last day
+with Previous and on its first day with Next instead of doing nothing.
+
+A synthetic Chromium card harness at 320, 390 and 768px in light and dark modes
+measured zero horizontal overflow, the stepper inside the card bounds, Previous
+enabled from the outside date, and clicking Previous landing on 14 December
+with Next disabled at the plan end. Live account data and production auth were
+not exercised.
+
 ## Compact responsive buttons and dashboard actions — 28 December 2026
 
 The shared `Button` phone scale no longer inflates every visible pill to the

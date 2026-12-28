@@ -10,6 +10,7 @@ import {
   nextRecommendedAction,
   planProgressStats,
   revisionQueue,
+  stepPlanDate,
   subtaskCounts,
   subtaskWrite,
   weekRange,
@@ -452,4 +453,25 @@ test("subtaskWrite sends status so partial progress survives the write", () => {
     reopened.subtasks.map((subtask) => subtask.completed),
     [false, true],
   );
+});
+
+test("plan day stepping stays within the window and enters it from outside", () => {
+  const start = "2026-10-26";
+  const end = "2026-12-14";
+  assert.equal(stepPlanDate("2026-12-10", 1, start, end), "2026-12-11");
+  assert.equal(stepPlanDate("2026-12-10", -1, start, end), "2026-12-09");
+  assert.equal(stepPlanDate(start, -1, start, end), null, "no day before the plan starts");
+  assert.equal(stepPlanDate(end, 1, start, end), null, "no day after the plan ends");
+  assert.equal(
+    stepPlanDate("2026-12-28", -1, start, end),
+    end,
+    "a backward step from after the window enters on its last day",
+  );
+  assert.equal(stepPlanDate("2026-12-28", 1, start, end), null);
+  assert.equal(
+    stepPlanDate("2026-10-20", 1, start, end),
+    start,
+    "a forward step from before the window enters on its first day",
+  );
+  assert.equal(stepPlanDate("2026-10-20", -1, start, end), null);
 });

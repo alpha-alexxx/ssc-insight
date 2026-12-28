@@ -12,7 +12,7 @@ Completions must not rewrite this schedule or create duplicate schedule rows.
 
 - `src/features/study-plan/plan.ts` is the server-only reader.
 - `src/features/study-plan/view-model.ts` is the client-safe view and date layer.
-- Reuse `planProgressStats`, `nextRecommendedAction`, `upcomingMocks`, `nextMockDay`, `monthGridDays`, and `revisionQueue`.
+- Reuse `planProgressStats`, `nextRecommendedAction`, `upcomingMocks`, `nextMockDay`, `monthGridDays`, `stepPlanDate`, and `revisionQueue`.
 - `src/features/study-plan/progress.ts` merges source rows with progress and owns mutations.
 - `PlanTaskProgress` uses deterministic `d{day}:{taskIndex}` keys. `PlanDayProgress` uses the plan day number.
 - `GET /api/plan` returns the merged view. `POST /api/plan/progress` validates task, checklist, revision, or notes writes.
@@ -22,6 +22,7 @@ Completions must not rewrite this schedule or create duplicate schedule rows.
 `usePlanData` reads the merged plan; todo queries use the TanStack cache, not a separate Map cache.
 The dashboard keeps today's assignments separate from the selected personal-task date and the calendar selection.
 Its overdue preview excludes the selected personal date.
+The dashboard day stepper stays inside the plan window; from an outside date (today after the plan ends), stepping back enters on the window's last day and stepping forward from before the window enters on its first day.
 The day workspace and dashboard do not include custom schedule rows.
 
 ## Day and week workspaces

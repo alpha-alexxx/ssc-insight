@@ -94,7 +94,7 @@ export function DashboardLead({
             <div
               role="group"
               aria-label="Change the plan day"
-              className="flex h-9 shrink-0 items-stretch divide-x divide-border overflow-hidden rounded-[10px] border border-border bg-card"
+              className="flex h-9 w-full min-w-0 items-stretch divide-x divide-border overflow-hidden rounded-[10px] border border-border bg-card sm:w-auto sm:shrink-0"
             >
               <Tooltip content="Previous day">
                 <button
@@ -102,20 +102,23 @@ export function DashboardLead({
                   aria-label="Previous day"
                   disabled={!canStepBack}
                   onClick={() => onStep(-1)}
-                  className="flex size-9 items-center justify-center text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-35 motion-reduce:transition-none"
+                  className="flex size-9 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-35 motion-reduce:transition-none"
                 >
                   <PlainIcon name="chevronRight" size={15} className="rotate-180" />
                 </button>
               </Tooltip>
               <p
                 className={cn(
-                  "flex items-center justify-center gap-attached px-grouped font-serif text-[14px] font-medium tabular-nums tracking-[-0.01em]",
+                  "flex min-w-0 flex-1 items-center justify-center gap-attached px-related font-serif text-[14px] font-medium tabular-nums tracking-[-0.01em] sm:flex-none sm:px-grouped",
                   isToday ? "text-foreground" : "text-primary",
                 )}
               >
-                {isoWeekdayShort(date)}, {longDate(date)}
+                <span className="truncate sm:hidden">{longDate(date)}</span>
+                <span className="hidden truncate sm:inline">
+                  {isoWeekdayShort(date)}, {longDate(date)}
+                </span>
                 {isToday && (
-                  <span className="rounded-full bg-primary px-related py-attached font-sans text-xs font-semibold uppercase tracking-[0.08em] text-primary-foreground">
+                  <span className="shrink-0 rounded-full bg-primary px-related py-attached font-sans text-xs font-semibold uppercase tracking-[0.08em] text-primary-foreground">
                     Today
                   </span>
                 )}
@@ -126,7 +129,7 @@ export function DashboardLead({
                   aria-label="Next day"
                   disabled={!canStepForward}
                   onClick={() => onStep(1)}
-                  className="flex size-9 items-center justify-center text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-35 motion-reduce:transition-none"
+                  className="flex size-9 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-35 motion-reduce:transition-none"
                 >
                   <PlainIcon name="chevronRight" size={15} />
                 </button>

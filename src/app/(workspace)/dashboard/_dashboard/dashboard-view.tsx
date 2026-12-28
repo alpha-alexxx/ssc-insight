@@ -17,7 +17,7 @@ import type { usePlanData } from "@/features/study-plan/client/use-plan-data";
 import type { Analytics } from "@/platform/analytics";
 import type { Attempt } from "@/features/attempts/domain";
 import { PersonalTodos } from "@/features/tasks/client/personal-todos";
-import { addIsoDays, istTodayIso } from "@/features/study-plan/view-model";
+import { istTodayIso, stepPlanDate } from "@/features/study-plan/view-model";
 import { cn } from "@/components/ui/class-names";
 import { StudyContextControl } from "@/app/(workspace)/_shell/study-context-control";
 
@@ -70,8 +70,8 @@ export function DashboardView({
   const activeDate = focusDate ?? today;
   const shiftFocus = (delta: number) => {
     if (!plan) return;
-    const next = addIsoDays(activeDate, delta);
-    if (next >= plan.startDate && next <= plan.endDate) setFocusDate(next);
+    const next = stepPlanDate(activeDate, delta, plan.startDate, plan.endDate);
+    if (next) setFocusDate(next);
   };
   const personalOverdue =
     planApi.personalTasks?.filter(

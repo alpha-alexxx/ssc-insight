@@ -109,6 +109,29 @@ export function addIsoDays(iso: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/**
+ * Step the dashboard's plan-day selector within the plan window.
+ *
+ * A date view outside the window (today after the plan ends) must still be
+ * able to re-enter it: a backward step from after the window lands on the
+ * plan's last day, and a forward step from before it lands on the first day.
+ * Returns null when the requested direction is already past an edge.
+ */
+export function stepPlanDate(
+  date: string,
+  delta: number,
+  startDate: string,
+  endDate: string,
+): string | null {
+  if (delta === 0) return date >= startDate && date <= endDate ? date : null;
+  if (delta < 0 && date <= startDate) return null;
+  if (delta > 0 && date >= endDate) return null;
+  const next = addIsoDays(date, delta);
+  if (next < startDate) return startDate;
+  if (next > endDate) return endDate;
+  return next;
+}
+
 /** Monday-based week start of the given ISO date. */
 export function weekStartIso(iso: string): string {
   const date = new Date(`${iso}T12:00:00Z`);
