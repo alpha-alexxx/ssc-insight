@@ -1531,6 +1531,80 @@ export async function runAskBrowserChecks({
     };
   });
 
+  await run("Uploading chip shows the provider's fraction until the upload lands", async () => {
+    await reset({ width: 390, theme: "light" });
+    await enableSyntheticStorage();
+    await page.evaluate(() => {
+      const qa = window.qaState;
+      qa.syntheticStorage ??= {
+        recentRequests: [],
+        recentAdds: [],
+        uploadSurface: [],
+        uploadStarts: [],
+        failNextUpload: false,
+      };
+      qa.syntheticStorage.holdUploads = { progress: 0.42 };
+    });
+    await addAttachments().click();
+    const upload = page.getByLabel("Upload files native file choice", { exact: true });
+    await upload.waitFor({ state: "attached" });
+    await upload.setInputFiles({
+      name: "upload.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+        "base64",
+      ),
+    });
+    const chip = page
+      .getByRole("button", { name: "Remove upload.png", exact: true })
+      .locator("xpath=..");
+    await chip.waitFor();
+    await page.waitForFunction(() => {
+      const ring = document.querySelector(
+        '[role="group"][aria-label^="Attachments"] svg circle:last-child',
+      );
+      if (!(ring instanceof SVGCircleElement)) return false;
+      const circumference = 2 * Math.PI * 16;
+      const fraction = 1 - Number(ring.getAttribute("stroke-dashoffset")) / circumference;
+      return Math.abs(fraction - 0.42) < 0.01;
+    });
+    const uploading = await chip.evaluate((root) => {
+      const ring = root.querySelector("svg circle:last-child");
+      const circumference = 2 * Math.PI * 16;
+      const digits = [...root.querySelectorAll("span.invisible")]
+        .map((span) => span.textContent ?? "")
+        .join("");
+      const svg = root.querySelector("svg");
+      return {
+        spoken: root.querySelector('[role="status"]')?.textContent ?? "",
+        fraction:
+          ring === null ? null : 1 - Number(ring.getAttribute("stroke-dashoffset")) / circumference,
+        ringOpacity: svg ? getComputedStyle(svg).opacity : null,
+        percent: digits,
+      };
+    });
+    assert.equal(uploading.spoken, "Uploading upload.png");
+    assert.equal(uploading.percent, "42");
+    assert.ok(
+      uploading.fraction !== null && Math.abs(uploading.fraction - 0.42) < 0.01,
+      `the ring follows the reported fraction ${JSON.stringify(uploading)}`,
+    );
+    assert.equal(uploading.ringOpacity, "1");
+    await shot("upload-progress-chip-390-light");
+    await page.evaluate(() => {
+      const storage = window.qaState.syntheticStorage;
+      storage.holdUploads?.release?.();
+      delete storage.holdUploads;
+    });
+    await page.getByText("upload.png is ready", { exact: true }).waitFor();
+    const settled = await chip.evaluate((root) => ({
+      spoken: root.querySelector('[role="status"]')?.textContent ?? "",
+    }));
+    assert.equal(settled.spoken, "upload.png is ready");
+    return { uploading, settled };
+  });
+
   await run(
     "One corner opens Todo or the real Mock palette; removal preserves the draft",
     async () => {

@@ -159,6 +159,8 @@ type ChatAttachment = {
   /** The originating recent-file id; this is local UI state, never a server payload field. */
   sourceCloudId?: string;
   status?: "uploading" | "processing" | "ready" | "error";
+  /** Bytes transferred, 0 to 1, while this chip's upload is in flight. */
+  progress?: number;
   error?: string;
 };
 
@@ -684,6 +686,27 @@ export function AskView({
    */
   const seatCap = 4;
 
+  /**
+   * The provider reports every XHR progress event; the chip renders whole
+   * percents, so a fraction that rounds to the same percent writes no state.
+   * A cloud pick re-uploads from `processing`, which becomes `uploading` once
+   * bytes actually move.
+   */
+  const reportUploadProgress = React.useCallback((id: string, fraction: number) => {
+    const percent = Math.round(Math.min(1, Math.max(0, fraction)) * 100);
+    setAttachments((current) => {
+      let changed = false;
+      const next = current.map((item) => {
+        if (item.id !== id) return item;
+        if (item.status !== "uploading" && item.status !== "processing") return item;
+        if (item.status === "uploading" && item.progress === percent / 100) return item;
+        changed = true;
+        return { ...item, status: "uploading" as const, progress: percent / 100 };
+      });
+      return changed ? next : current;
+    });
+  }, []);
+
   const seatReject = React.useCallback((message: string, file?: File) => {
     setAttachments((current) => [
       ...current,
@@ -783,6 +806,7 @@ export function AskView({
           const blob = chip.file!;
           const [result] = await runUpload([blob], "chat", {
             signal: attachmentAbort.current.signal,
+            onProgress: (fraction) => reportUploadProgress(chip.id, fraction),
           });
           if (started !== attachmentGeneration.current) continue;
           setAttachments((current) =>
@@ -813,7 +837,7 @@ export function AskView({
         }
       }
     },
-    [mode, attachments, visionEnabled, storageEnabled, runUpload, seatReject],
+    [mode, attachments, visionEnabled, storageEnabled, runUpload, seatReject, reportUploadProgress],
   );
 
   const acceptFiles = React.useCallback(
@@ -848,7 +872,10 @@ export function AskView({
           const [result] = await runUpload(
             [new File([chip.file!], chip.name, { type: uploadMimeType(chip.name, chip.type) })],
             "chat",
-            { signal: attachmentAbort.current.signal },
+            {
+              signal: attachmentAbort.current.signal,
+              onProgress: (fraction) => reportUploadProgress(chip.id, fraction),
+            },
           );
           if (started !== attachmentGeneration.current) return;
           setAttachments((current) =>
@@ -900,7 +927,15 @@ export function AskView({
         files.filter((file) => attachmentKind(file) === "image" && !documentAcceptanceError(file)),
       );
     },
-    [mode, attachments, acceptImageFiles, seatReject, cloudAvailable, runUpload],
+    [
+      mode,
+      attachments,
+      acceptImageFiles,
+      seatReject,
+      cloudAvailable,
+      runUpload,
+      reportUploadProgress,
+    ],
   );
 
   const removeAttachment = (id: string) => {
@@ -923,6 +958,7 @@ export function AskView({
             size={chip.size}
             previewUrl={chip.previewUrl}
             status={chip.status ?? "ready"}
+            progress={chip.progress}
             error={chip.error}
             onRemove={() => removeAttachment(chip.id)}
           />
@@ -1138,6 +1174,7 @@ export function AskView({
             );
             const [uploaded] = await runUpload([prepared.file], "chat", {
               signal: attachmentAbort.current.signal,
+              onProgress: (fraction) => reportUploadProgress(file.id, fraction),
             });
             if (started !== attachmentGeneration.current) return;
             results.set(file.id, {
@@ -1189,7 +1226,15 @@ export function AskView({
         }),
       ]);
     },
-    [attachments, imageBytes, readyImageIds.length, readyImages.length, runUpload, seatCap],
+    [
+      attachments,
+      imageBytes,
+      readyImageIds.length,
+      readyImages.length,
+      runUpload,
+      reportUploadProgress,
+      seatCap,
+    ],
   );
 
   return (

@@ -322,6 +322,17 @@ test("attachment chips restore Hairline geometry without shrinking their touch t
   );
 });
 
+test("attachment chips show the real upload fraction while bytes are in flight", () => {
+  assert.match(
+    view,
+    /const reportUploadProgress = React\.useCallback\(\(id: string, fraction: number\)/,
+    "AskView owns the fraction-to-percent report",
+  );
+  assert.match(view, /progress=\{chip\.progress\}/, "the chip receives its upload fraction");
+  const reports = view.match(/onProgress: \(fraction\) => reportUploadProgress\(/g) ?? [];
+  assert.equal(reports.length, 3, "images, documents and cloud re-uploads all report progress");
+});
+
 test("the Ask composer has one floating tool corner and a monochrome pulse", () => {
   assert.match(corner, /data-composer-command-chip=\{id\}/);
   assert.match(corner, /aria-label=\{`Open \$\{label\} tool options`\}/);

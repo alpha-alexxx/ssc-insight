@@ -773,6 +773,11 @@ source/test/script SHA-256
   the spinner and Stop share one face through crossfading glyphs instead of
   remounting. Reduced motion swaps each state without translation, scale or
   transition.
+- Attachment chips now render live upload progress: AskView passes the
+  provider's `onProgress` fraction into each `runUpload` call (images, documents
+  and cloud picks that re-upload) and renders it as whole percents on the
+  chip's ring and `Uploading NN%` label, with a synthetic-held Chromium case
+  asserting 42% while the transfer is open and the ready state once it lands.
 - Synthetic Chromium evidence in `output/qa/ask-capsule/browser-report.json`
   covers the two-chip single-row geometry at 320, 390 and 1280px (shared top
   edge, left-to-right order, equal widths filling the row with no trailing gap,

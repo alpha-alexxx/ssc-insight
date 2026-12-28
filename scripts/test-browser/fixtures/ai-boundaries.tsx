@@ -14,6 +14,8 @@ type SyntheticObservation = {
   uploadSurface: boolean[];
   uploadStarts: { name: string; type: string; size: number }[];
   failNextUpload: boolean;
+  /** A case can hold a synthetic transfer open at a fraction to assert chip progress. */
+  holdUploads?: { progress: number; release?: () => void };
   recentSetters?: Set<React.Dispatch<React.SetStateAction<SyntheticRecentMode>>>;
   setSyntheticRecent?: (mode: SyntheticRecentMode) => void;
   refreshSyntheticRecent?: () => Promise<void>;
@@ -298,6 +300,14 @@ export function useCloudUploads() {
       if (observation.failNextUpload) {
         observation.failNextUpload = false;
         throw new Error("Synthetic image preparation failure");
+      }
+      if (observation.holdUploads) {
+        const hold = observation.holdUploads;
+        options.onProgress?.(hold.progress);
+        await new Promise<void>((resolve) => {
+          hold.release = resolve;
+        });
+        if (options.signal?.aborted) throw options.signal.reason;
       }
       options.onProgress?.(1);
       return files.map((file, index): CloudFileView => ({
