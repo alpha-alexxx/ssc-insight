@@ -761,11 +761,18 @@ source/test/script SHA-256
   face (not mono), matching the rest of the UI, and its coarse hit areas expand
   vertically (Remove also into the trailing gutter) so the visible chip and
   its gap stay compact at phone and desktop widths.
-- Entrance motion: the armed tool chip and the tool palette pop in with the
-  shared `ui-pop-in` keyframes, the attachment tray folds open and shut via a
-  grid-row transition, and the scoped Todo capsule expands from the Send side
-  via a grid-column reveal. Reduced motion renders each state without
-  animation or transition.
+- Entrance and exit motion: the armed tool chip rises out of the composer border
+  (4px, 0.9 scale, 180ms `--ease-out-soft`) and sinks back over 140ms while
+  staying mounted through its exit; an in-place tool switch keeps the chip and
+  morphs its label/width. The tool palette rises 4px from the bottom-edge point
+  nearest its trigger (200ms enter with 4px blur, 140ms sink back) through the
+  shared `surfaceStyle` helper. The attachment tray folds downward (200ms
+  `--ease-out-soft` open, 160ms collapse home) with its two chips rising 6px on
+  a 40ms stagger that replays on each open. The scoped Todo capsule is one
+  leftward morph (200ms enter, 140ms collapse) with no separate pop, and Send,
+  the spinner and Stop share one face through crossfading glyphs instead of
+  remounting. Reduced motion swaps each state without translation, scale or
+  transition.
 - Synthetic Chromium evidence in `output/qa/ask-capsule/browser-report.json`
   covers the two-chip single-row geometry at 320, 390 and 1280px (shared top
   edge, left-to-right order, no truncation, no cloud fetch, no Camera source or

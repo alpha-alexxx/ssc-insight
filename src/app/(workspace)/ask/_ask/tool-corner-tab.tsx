@@ -2,6 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
+import { TextMorph } from "@/components/ui/text-morph";
 import { Tooltip } from "@/components/ui/tooltip";
 
 const FOCUS =
@@ -14,7 +15,11 @@ const PRIMARY_TOUCH_TARGET = "pointer-coarse:after:-top-3 pointer-coarse:after:-
 const REMOVE_TOUCH_TARGET =
   "pointer-coarse:after:-top-3 pointer-coarse:after:-bottom-3 pointer-coarse:after:-right-6";
 
-/** One selected tool; its open and remove actions are sibling buttons. */
+/**
+ * One selected tool; its open and remove actions are sibling buttons.
+ * The composer's corner slot owns the chip's entrance and exit; this chip
+ * animates its own label when the armed tool changes in place.
+ */
 export function ToolCornerTab({
   id,
   label,
@@ -39,7 +44,7 @@ export function ToolCornerTab({
       data-composer-command-chip={id}
       tone="primary"
       size="sm"
-      className="h-5 max-w-full min-w-0 origin-bottom justify-start gap-0.5 overflow-visible rounded-[7px] border-0 px-0 py-0 text-primary [corner-shape:squircle] [--shadow-tint:var(--primary)] [background:color-mix(in_oklab,var(--primary)_12%,var(--card))] shadow-[var(--elev-pop)] animate-[ui-pop-in_220ms_cubic-bezier(0.34,1.3,0.64,1)_both] motion-reduce:animate-none"
+      className="h-5 max-w-full min-w-0 justify-start gap-0.5 overflow-visible rounded-[7px] border-0 px-0 py-0 text-primary [corner-shape:squircle] [--shadow-tint:var(--primary)] [background:color-mix(in_oklab,var(--primary)_12%,var(--card))] shadow-[var(--elev-pop)]"
       trailing={
         <Tooltip content={`Remove ${label} tool`}>
           <button
@@ -47,7 +52,7 @@ export function ToolCornerTab({
             aria-label={`Remove ${label} tool`}
             onClick={onRemove}
             disabled={disabled}
-            className={`${FOCUS} ${TOUCH_TARGET} ${REMOVE_TOUCH_TARGET} grid size-5 shrink-0 place-items-center rounded-r-[7px] rounded-l-[4px] text-primary [corner-shape:squircle] transition-colors duration-150 hover:bg-primary/15 disabled:hover:bg-transparent`}
+            className={`${FOCUS} ${TOUCH_TARGET} ${REMOVE_TOUCH_TARGET} grid size-5 shrink-0 place-items-center rounded-r-[7px] rounded-l-[4px] text-primary [corner-shape:squircle] transition-[background-color,scale] duration-150 ease-[var(--ease-spring)] hover:bg-primary/15 active:scale-90 disabled:hover:bg-transparent motion-reduce:transition-none motion-reduce:active:scale-100`}
           >
             <Icon name="close" size={10} tone="current" />
           </button>
@@ -65,7 +70,7 @@ export function ToolCornerTab({
         >
           <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-current" />
           <span className="max-w-36 truncate font-sans text-[0.5rem] leading-3 font-medium tracking-[0.1em] uppercase">
-            {label}
+            <TextMorph duration={180}>{label}</TextMorph>
           </span>
         </button>
       </Tooltip>

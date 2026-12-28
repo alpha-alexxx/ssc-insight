@@ -1203,27 +1203,41 @@ export async function runAskBrowserChecks({
   }
 
   await run(
-    "Entrance motion animates the chip, tray fold, tool menu and scope capsule; reduced motion removes it",
+    "Entrance motion: menu rises out of its trigger, tray folds down with staggered chips, chip surfaces from the border, scope capsule morphs; reduced motion removes it",
     async () => {
       const observe = async () => {
         await page.getByRole("button", { name: "Open tools", exact: true }).click();
         const menu = page.getByRole("dialog", { name: "Composer tools" });
         await menu.waitFor({ state: "visible" });
-        const menuAnimation = await menu.evaluate(
-          (element) => getComputedStyle(element).animationName,
-        );
+        const menuMotion = await menu.evaluate((element) => {
+          const style = getComputedStyle(element);
+          return {
+            transition: style.transitionProperty,
+            originY: Number.parseFloat(style.transformOrigin.split(" ")[1] ?? "0"),
+            height: element.offsetHeight,
+          };
+        });
         await page.keyboard.press("Escape");
         await menu.waitFor({ state: "detached" });
 
         await addAttachments().click();
         const tray = page.getByRole("dialog", { name: "Attachment sources", exact: true });
         await tray.waitFor({ state: "visible" });
-        const trayFold = await tray.evaluate((element) => {
+        const trayMotion = await tray.evaluate((element) => {
           const fold = element.parentElement?.parentElement;
-          if (!(fold instanceof HTMLElement)) return null;
+          const chips = [...element.querySelectorAll("[data-fold-stagger]")];
           return {
-            transition: getComputedStyle(fold).transitionProperty,
-            rows: getComputedStyle(fold).gridTemplateRows,
+            foldTransition:
+              fold instanceof HTMLElement ? getComputedStyle(fold).transitionProperty : null,
+            foldOpen: fold instanceof HTMLElement && fold.hasAttribute("data-fold-open"),
+            chips: chips.map((chip) => {
+              const style = getComputedStyle(chip);
+              return {
+                name: style.animationName,
+                delay: style.animationDelay,
+                duration: style.animationDuration,
+              };
+            }),
           };
         });
         await page.keyboard.press("Escape");
@@ -1235,37 +1249,77 @@ export async function runAskBrowserChecks({
         );
 
         await arm("Plan Todo");
-        const chipAnimation = await page
-          .locator('[data-composer-command-chip="plan-todo"]')
-          .evaluate((element) => getComputedStyle(element).animationName);
-        const reveal = await page.locator("[data-composer-scope-reveal]").evaluate((element) => {
-          const style = getComputedStyle(element);
+        const chipMotion = await page.evaluate(() => {
+          const slot = document.querySelector("[data-composer-tool-corner]");
+          const chip = document.querySelector('[data-composer-command-chip="plan-todo"]');
+          const reveal = document.querySelector("[data-composer-scope-reveal]");
+          if (!slot || !chip || !reveal) return null;
+          const slotStyle = getComputedStyle(slot);
+          const chipStyle = getComputedStyle(chip);
+          const revealStyle = getComputedStyle(reveal);
           return {
-            transition: style.transitionProperty,
-            columns: style.gridTemplateColumns,
+            slotTransition: slotStyle.transitionProperty,
+            chipAnimation: chipStyle.animationName,
+            revealTransition: revealStyle.transitionProperty,
+            revealColumns: revealStyle.gridTemplateColumns,
           };
         });
-        return { menuAnimation, trayFold, chipAnimation, reveal };
+        return { menuMotion, trayMotion, chipMotion };
       };
 
       await reset({ width: 390, theme: "light" });
       await page.emulateMedia({ reducedMotion: "no-preference" });
       const animated = await observe();
-      assert.equal(animated.menuAnimation, "ui-pop-in", JSON.stringify(animated));
-      assert.equal(animated.chipAnimation, "ui-pop-in", JSON.stringify(animated));
       assert.match(
-        animated.trayFold?.transition ?? "",
+        animated.menuMotion.transition,
+        /translate/,
+        `the menu rises out of its trigger: ${JSON.stringify(animated)}`,
+      );
+      assert.ok(
+        Math.abs(animated.menuMotion.originY - animated.menuMotion.height) <= 1,
+        `the menu grows from the middle of its bottom edge: ${JSON.stringify(animated)}`,
+      );
+      assert.match(
+        animated.trayMotion.foldTransition ?? "",
         /grid-template-rows/,
         JSON.stringify(animated),
       );
-      assert.match(animated.reveal.transition, /grid-template-columns/, JSON.stringify(animated));
+      assert.equal(animated.trayMotion.foldOpen, true, JSON.stringify(animated));
+      assert.deepEqual(
+        animated.trayMotion.chips.map((chip) => chip.name),
+        ["ui-tray-chip-in", "ui-tray-chip-in"],
+        JSON.stringify(animated),
+      );
+      assert.notEqual(
+        animated.trayMotion.chips[0].delay,
+        animated.trayMotion.chips[1].delay,
+        "the two chips rise one after the other",
+      );
+      assert.match(
+        animated.chipMotion?.slotTransition ?? "",
+        /translate/,
+        JSON.stringify(animated),
+      );
+      assert.equal(animated.chipMotion?.chipAnimation, "none", JSON.stringify(animated));
+      assert.match(
+        animated.chipMotion?.revealTransition ?? "",
+        /grid-template-columns/,
+        JSON.stringify(animated),
+      );
 
       await reset({ width: 390, theme: "light" });
       const reduced = await observe();
-      assert.equal(reduced.menuAnimation, "none", JSON.stringify(reduced));
-      assert.equal(reduced.chipAnimation, "none", JSON.stringify(reduced));
-      assert.equal(reduced.trayFold?.transition, "none", JSON.stringify(reduced));
-      assert.equal(reduced.reveal.transition, "none", JSON.stringify(reduced));
+      assert.equal(reduced.menuMotion.transition, "none", JSON.stringify(reduced));
+      assert.equal(reduced.trayMotion.foldTransition, "none", JSON.stringify(reduced));
+      for (const chip of reduced.trayMotion.chips) {
+        assert.equal(
+          chip.name,
+          "none",
+          `reduced motion removes the chip rise: ${JSON.stringify(chip)}`,
+        );
+      }
+      assert.equal(reduced.chipMotion?.slotTransition, "none", JSON.stringify(reduced));
+      assert.equal(reduced.chipMotion?.revealTransition, "none", JSON.stringify(reduced));
       return { animated, reduced };
     },
   );

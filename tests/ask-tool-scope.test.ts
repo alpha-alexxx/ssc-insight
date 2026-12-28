@@ -78,7 +78,7 @@ test("scope selection is independent from Send, with draft-only Apply and focus-
   );
   assert.match(datePicker, /triggerRef\.current\?\.focus\(\)/);
   assert.doesNotMatch(schedule, /fetch\(|api\(|setInterval|Notification/);
-  assert.match(composer, /\{rightAction\}\s*\{sendControl\}/);
+  assert.match(composer, /<Reveal[^>]*>\{rightAction\}<\/Reveal>\s*\{sendControl\}/);
   assert.match(composer, /type=\{action === "send" \? "submit" : "button"\}/);
   const stop = section(composer, 'if (action === "stop")', "        }");
   assert.ok(stop.indexOf("event.preventDefault();") >= 0);

@@ -3,6 +3,8 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/components/ui/class-names";
+import { surfaceStyle, usePresence } from "@/components/ui/floating";
+import { useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
 import { CommandIcon } from "@animateicons/react/lucide";
 
 export interface MentionMenuOption {
@@ -21,6 +23,8 @@ interface MentionMenuSearch {
   onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => void;
   /** The existing composer anchors the searchable portal; file mentions stay inline. */
   anchorRef: React.RefObject<HTMLElement | null>;
+  /** The control that opened the menu; the surface grows from the point nearest it. */
+  originRef?: React.RefObject<HTMLElement | null>;
 }
 
 export interface MentionMenuProps {
@@ -38,6 +42,13 @@ export interface MentionMenuProps {
   inputRef?: React.Ref<HTMLInputElement>;
   insideRefs?: readonly React.RefObject<HTMLElement | null>[];
   onDismiss?: (reason: "escape" | "outside" | "blur") => void;
+  /**
+   * The host keeps the menu mounted while it closes and flips this to false:
+   * the surface sinks back toward its trigger and unmounts after the exit.
+   */
+  open?: boolean;
+  /** Exit time in ms before the surface unmounts. */
+  exitMs?: number;
 }
 
 export function MentionMenu({
@@ -54,7 +65,12 @@ export function MentionMenu({
   search,
   insideRefs = [],
   onDismiss,
+  open = true,
+  exitMs = 140,
 }: MentionMenuProps) {
+  const reduced = useInteractionReducedMotion();
+  const { mounted, shown: entered } = usePresence(open, reduced ? 0 : exitMs);
+  const shown = reduced ? open : entered;
   const dismissRef = React.useRef(onDismiss);
   const insideRef = React.useRef(insideRefs);
   React.useEffect(() => {
@@ -65,20 +81,33 @@ export function MentionMenu({
   const listId = `${id}-options`;
   const [position, setPosition] = React.useState<React.CSSProperties>();
 
+  // The surface stays mounted through its exit, so native autoFocus only fires
+  // on the very first open. Put focus back in the field whenever it reopens.
   React.useLayoutEffect(() => {
-    if (!search || !menuRef.current) return;
+    if (!open || !searchable) return;
+    const field = menuRef.current?.querySelector<HTMLInputElement>('input[type="search"]');
+    if (field && document.activeElement !== field) field.focus({ preventScroll: true });
+  }, [menuRef, open, searchable]);
+
+  React.useLayoutEffect(() => {
+    if (!search || !open || !menuRef.current) return;
     const anchor = search.anchorRef.current;
     const menu = menuRef.current;
-    if (!anchor) return;
+    if (!anchor || !menu) return;
     const positionMenu = () => {
       if (!menuRef.current) return;
       const anchorRect = anchor.getBoundingClientRect();
-      const menuRect = menuRef.current.getBoundingClientRect();
+      const left = anchorRect.left;
+      const width = Math.min(352, anchorRect.width - 12);
+      // Grow from the point on the bottom edge nearest the trigger control,
+      // not from the middle of the whole composer.
+      const origin = (search.originRef?.current ?? anchor).getBoundingClientRect();
       setPosition({
-        left: anchorRect.left,
-        top: Math.max(8, anchorRect.top - menuRect.height - 8),
-        width: Math.min(352, anchorRect.width - 12),
+        left,
+        top: Math.max(8, anchorRect.top - menu.offsetHeight - 8),
+        width,
         maxHeight: Math.max(96, anchorRect.top - 16),
+        transformOrigin: `${Math.max(0, Math.min(width, origin.left + origin.width / 2 - left))}px 100%`,
       });
     };
     positionMenu();
@@ -90,10 +119,10 @@ export function MentionMenu({
       observer.disconnect();
       window.removeEventListener("resize", positionMenu);
     };
-  }, [menuRef, options, search]);
+  }, [menuRef, open, options, search]);
 
   React.useEffect(() => {
-    if (!searchable) return;
+    if (!searchable || !open) return;
     const outside = (event: PointerEvent) => {
       const target = event.target as Node;
       if (
@@ -106,7 +135,9 @@ export function MentionMenu({
     };
     document.addEventListener("pointerdown", outside, true);
     return () => document.removeEventListener("pointerdown", outside, true);
-  }, [menuRef, searchable]);
+  }, [menuRef, open, searchable]);
+
+  if (!mounted) return null;
 
   const menu = (
     <div
@@ -115,8 +146,10 @@ export function MentionMenu({
       role={searchable ? "dialog" : "listbox"}
       aria-label={label}
       aria-modal={searchable ? false : undefined}
+      aria-hidden={!open || undefined}
+      inert={!open}
       onBlur={(event) => {
-        if (!searchable) return;
+        if (!searchable || !open) return;
         const next = event.relatedTarget;
         if (
           next instanceof Node &&
@@ -126,9 +159,12 @@ export function MentionMenu({
           return;
         dismissRef.current?.("blur");
       }}
-      style={searchable ? position : undefined}
+      style={{
+        ...(searchable ? position : { transformOrigin: "left bottom" }),
+        ...surfaceStyle(shown, reduced, { lift: 4, scale: 0.97, blur: 4, enterMs: 200, exitMs }),
+      }}
       className={cn(
-        "origin-bottom overflow-hidden rounded-[var(--radius-floating)] border border-border bg-popover text-popover-foreground shadow-[var(--elev-pop)] animate-[ui-pop-in_180ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none",
+        "overflow-hidden rounded-[var(--radius-floating)] border border-border bg-popover text-popover-foreground shadow-[var(--elev-pop)]",
         searchable
           ? "fixed left-0 top-0 z-50"
           : "absolute bottom-[calc(100%+0.5rem)] left-3 z-50 w-[min(22rem,calc(100%-1.5rem))]",

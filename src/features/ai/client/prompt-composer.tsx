@@ -6,7 +6,8 @@ import { Icon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { Dropzone, type DropzoneHandle } from "@/components/ui/dropzone";
 import { Tooltip } from "@/components/ui/tooltip";
-import { MentionMenu } from "@/components/ui/mention-menu";
+import { MentionMenu, type MentionMenuProps } from "@/components/ui/mention-menu";
+import { usePresence } from "@/components/ui/floating";
 import { BorderBeam } from "border-beam";
 import { useThemePrefs } from "@/components/ui/theme-style-provider";
 
@@ -157,24 +158,44 @@ function commandMatchAt(text: string, caret: number): CommandMatch | null {
   };
 }
 
-/** A block that folds open to its height and shut again, keeping what it showed while it closes. */
+/**
+ * A block that folds open to its height and shut again, keeping what it showed
+ * while it closes. It mounts on the first open so contents that animate in
+ * (the attachment tray's chips) surface with the fold, not while hidden.
+ */
 function Fold({
   show,
   reduced,
   axis = "rows",
+  enterMs = 380,
+  exitMs = 380,
+  enterEase = MORPH,
+  exitEase = MORPH,
+  fadeInMs = 280,
+  fadeOutMs = 140,
   children,
 }: {
   show: boolean;
   reduced: boolean;
   axis?: "rows" | "cols";
+  enterMs?: number;
+  exitMs?: number;
+  enterEase?: string;
+  exitEase?: string;
+  fadeInMs?: number;
+  fadeOutMs?: number;
   children: React.ReactNode;
 }) {
-  const [last, setLast] = React.useState(children);
+  const [last, setLast] = React.useState<React.ReactNode>(null);
   if (show && children !== last) setLast(children);
+  // Enter decelerates into place; dismissal accelerates out, so it reads decisive.
+  const foldEase = show ? enterEase : exitEase;
+  const foldMs = show ? enterMs : exitMs;
   return (
     <div
       aria-hidden={!show || undefined}
       inert={!show}
+      data-fold-open={show || undefined}
       className="grid min-w-0"
       style={{
         gridTemplateRows: axis === "rows" ? (show ? "minmax(0,1fr)" : "minmax(0,0fr)") : undefined,
@@ -184,7 +205,7 @@ function Fold({
         opacity: show ? 1 : 0,
         transition: reduced
           ? "none"
-          : `${axis === "rows" ? "grid-template-rows" : "grid-template-columns"} 380ms ${MORPH}, padding-inline-end 380ms ${MORPH}, opacity ${show ? "280ms" : "140ms"} ${MORPH}`,
+          : `${axis === "rows" ? "grid-template-rows" : "grid-template-columns"} ${foldMs}ms ${foldEase}, padding-inline-end ${foldMs}ms ${foldEase}, opacity ${show ? fadeInMs : fadeOutMs}ms ${foldEase}`,
       }}
     >
       <div className="min-h-0 overflow-hidden">{show ? children : last}</div>
@@ -192,7 +213,11 @@ function Fold({
   );
 }
 
-/** Replays a width expansion when a scoped control first joins the Send capsule. */
+/**
+ * Replays a width expansion when a scoped control first joins the Send capsule.
+ * One morph: the scope grows out from behind Send while its own content fades
+ * in once there is room, so the capsule reads as one pill stretching leftward.
+ */
 function Reveal({ reduced, children }: { reduced: boolean; children: React.ReactNode }) {
   const [open, setOpen] = React.useState(false);
   React.useEffect(() => {
@@ -210,13 +235,116 @@ function Reveal({ reduced, children }: { reduced: boolean; children: React.React
         opacity: expanded ? 1 : 0,
         transition: reduced
           ? "none"
-          : `grid-template-columns 260ms ${MORPH}, opacity 200ms ${MORPH}`,
+          : `grid-template-columns ${expanded ? "200ms var(--ease-out-soft)" : "140ms var(--ease-in-soft)"}, opacity ${expanded ? "120ms var(--ease-out-soft) 60ms" : "80ms var(--ease-in-soft)"}`,
       }}
     >
       <div className="min-h-0 min-w-0 overflow-hidden">
         <div className="w-max min-w-0">{children}</div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Keeps the floating tools/mention menu mounted through its exit so the
+ * surface can sink back into the control that opened it. Children freeze
+ * while closed because this component re-renders only when its own props change.
+ */
+function FloatingMenu({ menu }: { menu: MentionMenuProps | null }) {
+  const [last, setLast] = React.useState<MentionMenuProps | null>(menu);
+  if (menu && menu !== last) setLast(menu);
+  const current = menu ?? last;
+  if (!current) return null;
+  return <MentionMenu {...current} open={Boolean(menu)} />;
+}
+
+/**
+ * The active tool chip's corner slot. The chip surfaces from the composer's
+ * top border and sinks back into it when cleared; when the armed tool changes
+ * in place the same chip stays mounted and only its label morphs.
+ */
+function ToolCornerSlot({
+  chip,
+  expanded,
+  reduced,
+  render,
+  onOpen,
+  slotRef,
+}: {
+  chip: PromptComposerContextChip | null;
+  expanded: boolean;
+  reduced: boolean;
+  render?: (tool: PromptComposerContextChip & { expanded?: boolean }) => React.ReactNode;
+  onOpen: () => void;
+  slotRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  const open = Boolean(chip);
+  const exitMs = reduced ? 0 : 140;
+  const { mounted, shown: entered } = usePresence(open, exitMs);
+  const [last, setLast] = React.useState(chip);
+  if (open && chip !== last) setLast(chip);
+  if (!mounted) return null;
+  const current = chip ?? last;
+  if (!current) return null;
+  const shown = reduced ? open : entered;
+  const ease = open ? "180ms var(--ease-out-soft)" : "140ms var(--ease-in-soft)";
+  return (
+    <div
+      ref={slotRef}
+      aria-hidden={!open || undefined}
+      inert={!open}
+      data-composer-tool-corner=""
+      className="absolute top-0 right-4 z-10 flex max-w-[calc(100%-var(--space-12))]"
+      style={{
+        opacity: shown ? 1 : 0,
+        translate: shown || reduced ? "0 -50%" : "0 calc(-50% + 4px)",
+        scale: shown || reduced ? "1" : "0.9",
+        transformOrigin: "center bottom",
+        transition: reduced ? "none" : `opacity ${ease}, translate ${ease}, scale ${ease}`,
+      }}
+    >
+      {render?.({ ...current, onOpen, expanded })}
+    </div>
+  );
+}
+
+/**
+ * The Send control's face. One button never remounts between Send, the busy
+ * spinner and Stop: the old glyph leaves downward while the new one settles in,
+ * so the surface colour can keep its own transition underneath.
+ */
+function ActionGlyph({ action, reduced }: { action: "send" | "stop" | "wait"; reduced: boolean }) {
+  const layer = (on: boolean): React.CSSProperties => ({
+    opacity: on ? 1 : 0,
+    translate: on ? "0 0" : "0 3px",
+    scale: on ? "1" : "0.9",
+    transition: reduced
+      ? "none"
+      : on
+        ? "opacity 140ms var(--ease-out-soft), translate 140ms var(--ease-out-soft), scale 140ms var(--ease-out-soft)"
+        : "opacity 90ms var(--ease-in-soft), translate 90ms var(--ease-in-soft), scale 90ms var(--ease-in-soft)",
+  });
+  return (
+    <span aria-hidden="true" className="relative grid place-items-center">
+      <span
+        className="col-start-1 row-start-1 grid place-items-center"
+        style={layer(action === "send")}
+      >
+        <SendHorizontalIcon size={14} aria-hidden="true" className="size-3.5" />
+      </span>
+      <span
+        className="col-start-1 row-start-1 grid place-items-center"
+        style={layer(action === "stop")}
+      >
+        <Icon name="stop" size={12} className="size-3" fill="currentColor" />
+      </span>
+      <span
+        className="col-start-1 row-start-1 grid place-items-center"
+        style={layer(action === "wait")}
+      >
+        <span className="size-3.5 animate-spin rounded-full border-[1.5px] border-current/35 border-t-current motion-reduce:animate-none" />
+      </span>
+    </span>
   );
 }
 
@@ -280,6 +408,7 @@ export function PromptComposer({
   const rawSlashPrompt = React.useRef<{ prompt: string; end: number } | null>(null);
   const commandSearchRef = React.useRef<HTMLInputElement>(null);
   const toolsButtonRef = React.useRef<HTMLButtonElement>(null);
+  const toolsOriginRef = React.useRef<HTMLElement | null>(null);
   const contextCornerRef = React.useRef<HTMLDivElement>(null);
   const fileRef = React.useRef<DropzoneHandle>(null);
   const thumb = React.useRef<HTMLSpanElement>(null);
@@ -451,6 +580,11 @@ export function PromptComposer({
     setCommandsDismissed(true);
     option.run();
     focusPrompt(slashMatch?.start);
+  };
+
+  const handleMenuSelect = (option: { id: string }) => {
+    const selected = commandOptions.find((candidate) => candidate.id === option.id);
+    if (selected) selectCommand(selected);
   };
 
   const updateToolsQuery = (query: string) => {
@@ -651,49 +785,66 @@ export function PromptComposer({
       }}
       className={`${COMPOSER_BUTTON} ${rightAction ? "size-7 before:size-7" : "size-8 before:size-8"} cursor-pointer ${COMPOSER_TOUCH_TARGET} before:absolute before:inset-0 before:-z-10 before:m-auto before:rounded-full before:bg-primary before:content-[''] before:transition-colors text-primary-foreground transition-colors duration-150 disabled:cursor-default disabled:opacity-45 ${FOCUS}`}
     >
-      <span aria-hidden="true" className="flex items-center justify-center">
-        {action === "send" ? (
-          <SendHorizontalIcon size={14} aria-hidden="true" className="size-3.5" />
-        ) : action === "stop" ? (
-          <Icon name="stop" size={12} className="size-3" fill="currentColor" />
-        ) : (
-          <span className="size-3.5 animate-spin rounded-full border-[1.5px] border-current/35 border-t-current motion-reduce:animate-none" />
-        )}
-      </span>
+      <ActionGlyph action={action} reduced={reduced} />
     </button>
   );
 
   // The beam wrapper clips its children, so the floating corner lives beside it,
   // aligned to the composer's top border instead of inside the clipped form.
-  const cornerTab = contextChip ? (
-    <div
-      ref={contextCornerRef}
-      className="absolute top-0 right-4 z-10 flex max-w-[calc(100%-var(--space-12))] -translate-y-1/2"
-    >
-      {renderToolCorner?.({
-        ...contextChip,
-        onOpen:
-          contextChip.label === "Add Mock"
-            ? () => {
-                setCommandIndex(0);
-                setToolsQuery("");
-                setCommandsDismissed(false);
-                setToolsOpen(true);
+  // The palette opens from whichever control summoned it so the menu rises out
+  // of that control rather than the middle of the composer.
+  const openPaletteFromCorner = () => {
+    toolsOriginRef.current =
+      contextCornerRef.current?.querySelector<HTMLButtonElement>("button") ?? null;
+    setCommandIndex(0);
+    setToolsQuery("");
+    setCommandsDismissed(false);
+    setToolsOpen(true);
+  };
+  const openPalette = () => {
+    setToolsQuery("");
+    setToolsOpen(true);
+  };
+  const cornerOpen =
+    contextChip?.label === "Add Mock"
+      ? openPaletteFromCorner
+      : (contextChip?.onOpen ?? openPalette);
+  const cornerExpanded = contextChip
+    ? contextChip.label === "Add Mock"
+      ? toolsOpen
+      : contextChip.onOpen
+        ? Boolean(contextChip.expanded)
+        : toolsOpen
+    : false;
+  const searchableMenu = toolPaletteOpen;
+  const menuProps: MentionMenuProps | null =
+    commandMenuOpen && (searchableMenu || commandMatch)
+      ? {
+          id: commandMenuId,
+          label: searchableMenu ? "Composer tools" : "Cloud files",
+          trigger: searchableMenu ? "/" : "@",
+          query: searchableMenu ? toolsQueryValue : (commandMatch?.query ?? ""),
+          options: commandOptions,
+          activeIndex: activeCommandIndex,
+          inputRef: commandSearchRef,
+          menuRef: commandMenuRef,
+          onActiveIndexChange: setCommandIndex,
+          search: searchableMenu
+            ? {
+                label: "Search tools",
+                value: toolsQueryValue,
+                emptyText: "No matching commands.",
+                onValueChange: updateToolsQuery,
+                onKeyDown: (event) => handleCommandKeyDown(event),
+                anchorRef: formRef,
+                originRef: toolsOpen ? toolsOriginRef : textareaRef,
               }
-            : (contextChip.onOpen ??
-              (() => {
-                setToolsQuery("");
-                setToolsOpen(true);
-              })),
-        expanded:
-          contextChip.label === "Add Mock"
-            ? toolsOpen
-            : contextChip.onOpen
-              ? contextChip.expanded
-              : toolsOpen,
-      })}
-    </div>
-  ) : null;
+            : undefined,
+          insideRefs: [toolsButtonRef, textareaRef, contextCornerRef],
+          onDismiss: dismissTools,
+          onSelect: handleMenuSelect,
+        }
+      : null;
 
   const composer = (
     <form
@@ -729,37 +880,7 @@ export function PromptComposer({
       } ${contextChip ? "pt-4" : ""} ${className}`}
       {...props}
     >
-      {commandMenuOpen && commandMatch ? (
-        <MentionMenu
-          id={commandMenuId}
-          label={commandMatch.trigger === "/" ? "Composer tools" : "Cloud files"}
-          trigger={commandMatch.trigger}
-          query={commandMatch.query}
-          options={commandOptions}
-          activeIndex={activeCommandIndex}
-          inputRef={commandSearchRef}
-          menuRef={commandMenuRef}
-          onActiveIndexChange={setCommandIndex}
-          search={
-            toolPaletteOpen
-              ? {
-                  label: "Search tools",
-                  value: toolsQueryValue,
-                  emptyText: "No matching commands.",
-                  onValueChange: updateToolsQuery,
-                  onKeyDown: (event) => handleCommandKeyDown(event),
-                  anchorRef: formRef,
-                }
-              : undefined
-          }
-          insideRefs={[toolsButtonRef, textareaRef, contextCornerRef]}
-          onDismiss={dismissTools}
-          onSelect={(option) => {
-            const selected = commandOptions.find((candidate) => candidate.id === option.id);
-            if (selected) selectCommand(selected);
-          }}
-        />
-      ) : null}
+      <FloatingMenu menu={menuProps} />
 
       <Fold show={Boolean(disabled && disabledReason)} reduced={reduced}>
         <div className="border-b border-border px-grouped py-related text-ask text-muted-foreground">
@@ -933,6 +1054,7 @@ export function PromptComposer({
                   aria-controls={toolsOpen ? commandMenuId : undefined}
                   onClick={() => {
                     if (!toolsOpen) {
+                      toolsOriginRef.current = toolsButtonRef.current;
                       setToolsQuery("");
                       setCommandIndex(0);
                     }
@@ -943,35 +1065,6 @@ export function PromptComposer({
                 >
                   <CommandIcon size={14} aria-hidden="true" className="size-3.5" />
                 </button>
-                {toolsOpen && !commandMatch ? (
-                  <MentionMenu
-                    id={commandMenuId}
-                    label="Composer tools"
-                    trigger="/"
-                    query={toolsQuery}
-                    options={commandOptions}
-                    activeIndex={activeCommandIndex}
-                    inputRef={commandSearchRef}
-                    menuRef={commandMenuRef}
-                    onActiveIndexChange={setCommandIndex}
-                    search={{
-                      label: "Search tools",
-                      value: toolsQuery,
-                      emptyText: "No matching commands.",
-                      onValueChange: updateToolsQuery,
-                      onKeyDown: (event) => handleCommandKeyDown(event),
-                      anchorRef: formRef,
-                    }}
-                    insideRefs={[toolsButtonRef, textareaRef, contextCornerRef]}
-                    onDismiss={dismissTools}
-                    onSelect={(option) => {
-                      const selected = commandOptions.find(
-                        (candidate) => candidate.id === option.id,
-                      );
-                      if (selected) selectCommand(selected);
-                    }}
-                  />
-                ) : null}
               </>
             ) : null}
           </div>
@@ -1015,7 +1108,7 @@ export function PromptComposer({
           {rightAction ? (
             <div
               data-composer-scope-capsule
-              className="flex h-9 max-w-full shrink-0 origin-right items-center gap-0.5 rounded-full border border-border bg-card p-0.5 pointer-coarse:gap-4 animate-[ui-pop-in_200ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none"
+              className="flex h-9 max-w-full shrink-0 origin-right items-center gap-0.5 rounded-full border border-border bg-card p-0.5 pointer-coarse:gap-4"
             >
               <Reveal reduced={reduced}>{rightAction}</Reveal>
               {sendControl}
@@ -1039,8 +1132,27 @@ export function PromptComposer({
     </form>
   );
 
+  const cornerTab = (
+    <ToolCornerSlot
+      chip={contextChip ?? null}
+      expanded={cornerExpanded}
+      reduced={reduced}
+      render={renderToolCorner}
+      onOpen={cornerOpen}
+      slotRef={contextCornerRef}
+    />
+  );
+
   const attachmentsPanel = attachmentTray ? (
-    <Fold show={trayOpen} reduced={reduced}>
+    <Fold
+      show={trayOpen}
+      reduced={reduced}
+      enterMs={200}
+      exitMs={160}
+      enterEase="var(--ease-out-soft)"
+      fadeInMs={120}
+      fadeOutMs={100}
+    >
       <section
         ref={trayRef}
         id={trayId}

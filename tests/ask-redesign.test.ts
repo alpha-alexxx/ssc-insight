@@ -167,7 +167,7 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
   );
   assert.match(
     composer,
-    /<Fold show=\{trayOpen\} reduced=\{reduced\}>[\s\S]{0,400}?aria-label="Attachment sources"[\s\S]{0,260}?\{attachmentTray\}/,
+    /<Fold\s+show=\{trayOpen\}\s+reduced=\{reduced\}[\s\S]{0,260}?aria-label="Attachment sources"/,
     "the paperclip tray folds open and shut instead of popping",
   );
   assert.doesNotMatch(
@@ -222,9 +222,24 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
   );
   assert.doesNotMatch(corner, /font-mono/, "the chip label leaves the mono face behind");
   assert.match(
-    corner,
-    /animate-\[ui-pop-in_220ms_[^\]]+\] motion-reduce:animate-none/,
-    "the tool chip pops in on mount and skips motion when reduced",
+    composer,
+    /function ToolCornerSlot/,
+    "the composer's corner slot owns the chip's entrance and exit",
+  );
+  assert.match(
+    composer,
+    /translate: shown \|\| reduced \? "0 -50%" : "0 calc\(-50% \+ 4px\)"/,
+    "the chip rises out of the composer border instead of popping on top of it",
+  );
+  assert.match(
+    composer,
+    /const \{ mounted, shown: entered \} = usePresence\(open, exitMs\)/,
+    "the chip stays mounted through its exit so removal sinks back into the border",
+  );
+  assert.doesNotMatch(
+    composer,
+    /animate-\[ui-pop-in/,
+    "no part of the Ask chrome bounces in with the shared drop keyframe",
   );
   assert.doesNotMatch(
     corner,
@@ -236,29 +251,39 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
     /pointer-coarse:(?:min-h-11|size-11|ml-4)/,
     "touch no longer bloats the visible chip",
   );
-  assert.match(
-    composer,
-    /className="absolute top-0 right-4 z-10 flex max-w-\[calc\(100%-var\(--space-12\)\)\] -translate-y-1\/2"/,
-    "the pill straddles the composer border inside its corner radius",
-  );
   assert.match(view, /rightAction=\{composerRightAction\}/);
   assert.match(view, /key="ask-composer"/);
   assert.match(composer, /data-composer-scope-capsule/);
   assert.match(
     composer,
-    /animate-\[ui-pop-in_200ms_[^\]]+\] motion-reduce:animate-none/,
-    "the composite capsule pops in from its trailing edge",
+    /className="absolute top-0 right-4 z-10 flex max-w-\[calc\(100%-var\(--space-12\)\)\]"/,
+    "the pill slot straddles the composer border inside its corner radius",
   );
   assert.match(
     composer,
     /gridTemplateColumns: expanded \? "minmax\(0,1fr\)" : "minmax\(0,0fr\)"/,
-    "the scoped control expands into the capsule instead of popping",
+    "the scoped control grows out from behind Send",
+  );
+  assert.match(
+    composer,
+    /grid-template-columns \$\{expanded \? "200ms var\(--ease-out-soft\)" : "140ms var\(--ease-in-soft\)"\}/,
+    "one leftward morph: faster enter, faster collapse home",
   );
   assert.match(composer, /<Reveal reduced=\{reduced\}>\{rightAction\}<\/Reveal>/);
   assert.match(
+    composer,
+    /function ActionGlyph/,
+    "Send, the spinner and Stop share one face and crossfade without remounting",
+  );
+  assert.match(
     source("src/components/ui/mention-menu.tsx"),
-    /origin-bottom[^"]*animate-\[ui-pop-in_180ms_[^\]]+\] motion-reduce:animate-none/,
-    "the tool menu pops in from its anchored edge",
+    /surfaceStyle\(shown, reduced, \{ lift: 4, scale: 0\.97, blur: 4, enterMs: 200, exitMs \}\)/,
+    "the tool menu rises from its trigger and sinks back on exit",
+  );
+  assert.match(
+    source("src/components/ui/mention-menu.tsx"),
+    /usePresence\(open, reduced \? 0 : exitMs\)/,
+    "the menu stays mounted while it animates out",
   );
 });
 
@@ -321,7 +346,7 @@ test("the Ask composer has one floating tool corner and a monochrome pulse", () 
   );
   assert.match(
     composer,
-    /contextChip\.onOpen \?\?[\s\S]{0,160}?setToolsOpen\(true\)/,
+    /contextChip\?\.label === "Add Mock"\s*\n\s*\? openPaletteFromCorner\s*\n\s*: \(contextChip\?\.onOpen \?\? openPalette\)/,
     "Mock uses the real shared tool palette from the floating corner",
   );
   assert.match(composer, /import \{ BorderBeam \} from "border-beam"/);

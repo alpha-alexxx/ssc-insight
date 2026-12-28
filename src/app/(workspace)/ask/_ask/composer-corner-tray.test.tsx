@@ -464,12 +464,13 @@ describe("two-chip attachment tray", () => {
     const fold = panel.parentElement?.parentElement;
     expect(fold).not.toHaveAttribute("aria-hidden");
     expect(fold?.style.gridTemplateRows).toMatch(/minmax\(0(px)?, 1fr\)/);
-    expect(fold?.style.transition).toContain("grid-template-rows 380ms");
+    expect(fold?.style.transition).toContain("grid-template-rows 200ms var(--ease-out-soft)");
     fireEvent.keyDown(document, { key: "Escape" });
     expect(paperclip).toHaveAttribute("aria-expanded", "false");
     expect(paperclip).toHaveFocus();
     expect(fold).toHaveAttribute("aria-hidden", "true");
     expect(fold?.style.gridTemplateRows).toMatch(/minmax\(0(px)?, 0fr\)/);
+    expect(fold?.style.transition).toContain("grid-template-rows 160ms");
     expect(screen.getByRole("textbox")).toHaveValue("Keep my raw draft");
   });
 });

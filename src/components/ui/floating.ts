@@ -275,3 +275,38 @@ export function enterStyle(
         : `opacity 140ms ${ease}, translate 180ms ${ease}, scale 180ms ${ease}, filter 140ms ${ease}`,
   };
 }
+
+/**
+ * A control surfacing out of its trigger and sinking back into it. The enter
+ * settles with the house curve; the exit is shorter and accelerates home.
+ * Transition-driven so a reversal continues from the current pose instead of
+ * snapping, and reduced motion swaps the state with no travel.
+ */
+export function surfaceStyle(
+  shown: boolean,
+  reduced: boolean,
+  {
+    lift = 4,
+    scale = 0.96,
+    blur = 0,
+    enterMs = 200,
+    exitMs = 140,
+  }: { lift?: number; scale?: number; blur?: number; enterMs?: number; exitMs?: number } = {},
+): React.CSSProperties {
+  const still = shown || reduced;
+  const parts = (ms: number, ease: string) =>
+    ["opacity", ...(blur ? ["filter"] : []), "translate", "scale"]
+      .map((part) => `${part} ${ms}ms ${ease}`)
+      .join(", ");
+  return {
+    opacity: shown ? 1 : 0,
+    translate: still ? "0 0" : `0 ${lift}px`,
+    scale: still ? "1" : `${scale}`,
+    ...(blur ? { filter: still ? "blur(0px)" : `blur(${blur}px)` } : null),
+    transition: reduced
+      ? "none"
+      : shown
+        ? parts(enterMs, "var(--ease-out-soft)")
+        : parts(exitMs, "var(--ease-in-soft)"),
+  };
+}

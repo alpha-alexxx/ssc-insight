@@ -34,6 +34,7 @@ function NativeSource({
         title={title}
         onClick={() => input.current?.click()}
         className={CHIP}
+        data-fold-stagger=""
       >
         <Icon name={icon} size={16} tone="current" />
         <span>{label}</span>
@@ -96,6 +97,8 @@ export function AttachmentTray({
           disabled={disabled || !cloudAvailable || !onOpenCloud}
           title={cloudReason}
           className={CHIP}
+          data-fold-stagger=""
+          style={{ animationDelay: "40ms" }}
         >
           <Icon name="cloud" size={16} tone="current" />
           <span>Cloud files</span>

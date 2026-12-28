@@ -68,7 +68,7 @@ test("one composer, one field, one Send, for every mode", () => {
   assert.match(composer, /contextChip\?: PromptComposerContextChip/);
   assert.match(
     composer,
-    /label="Composer tools"/,
+    /label: searchableMenu \? "Composer tools" : "Cloud files"/,
     "the command button opens the shared tools menu",
   );
   assert.doesNotMatch(composer, /absolute right-related top-related/, "Expand leaves the field");
@@ -153,7 +153,7 @@ test("tools are summoned with slash commands and removed with their chips", () =
   assert.doesNotMatch(view, /Review Mock/);
   assert.match(view, /commands=\{composerCommands\}/);
   assert.match(view, /contextChip=\{contextChip\}/);
-  assert.match(composer, /commandMatch\.trigger === "\/"/);
+  assert.match(composer, /commandMatch\?\.trigger === "\/"/);
   assert.match(view, /renderToolCorner=\{\(tool\) =>/, "the route renders the actual tool tab");
   assert.match(
     corner,

@@ -96,6 +96,7 @@
   --dur-exit: 160ms;
   --dur-view: 200ms;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-soft: cubic-bezier(0.4, 0, 1, 1);
   --ease-in-out-soft: cubic-bezier(0.45, 0, 0.55, 1);
   --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
 
@@ -1059,6 +1060,18 @@
     }
   }
 
+  /* Attachment source chips surface as the tray unfolds beneath them. */
+  @keyframes ui-tray-chip-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
   @keyframes ui-empty-in {
     from {
       opacity: 0;
@@ -1229,6 +1242,18 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/* A tray's contents rise in with the fold: the rule matches only while the
+   wrapper is open, so closing and reopening replays the stagger. */
+[data-fold-open] [data-fold-stagger] {
+  animation: ui-tray-chip-in 160ms var(--ease-out-soft) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-fold-open] [data-fold-stagger] {
+    animation: none;
   }
 }
 
