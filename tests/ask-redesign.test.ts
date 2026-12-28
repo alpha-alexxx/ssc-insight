@@ -154,6 +154,18 @@ test("composer icons are 28px circles with a separated 44px coarse-pointer hit a
   assert.match(composer, /className="relative px-related pt-attached"/);
   const tray = source("src/app/(workspace)/ask/_ask/attachment-tray.tsx");
   assert.match(tray, /rounded-\[calc\(var\(--radius-2xl\)-var\(--space-related\)\)\]/);
+  assert.match(tray, /flex items-start gap-2/, "the source chips share one row");
+  assert.match(tray, /size-\[4\.5rem\]/, "the source chips are equal squared chips");
+  assert.match(
+    tray,
+    /label="Camera"[\s\S]*?label="Files"[\s\S]*?aria-label="Cloud Storage"/,
+    "the row orders Camera, Files and Cloud Storage",
+  );
+  assert.doesNotMatch(
+    tray,
+    /label="Photo"|label="Document"|Browse more|Upload from device/,
+    "the retired split tiles and browse-more card stay gone",
+  );
   assert.match(composer, /className="relative px-related pt-attached"/);
   assert.match(
     composer,

@@ -1209,6 +1209,43 @@ export async function runAskBrowserChecks({
     );
   }
 
+  await run("File sources render as three squared chips in one row", async () => {
+    for (const width of [320, 390, 1280]) {
+      await reset({ width, theme: "light" });
+      await addAttachments().click();
+      await enableSyntheticStorage();
+      const sources = await page.evaluate(() => {
+        const root = document.querySelector('[role="dialog"][aria-label="Attachment sources"]');
+        return ["Camera", "Files", "Cloud Storage"].map((name) => {
+          const button = root?.querySelector(`button[aria-label="${name}"]`);
+          if (!(button instanceof HTMLElement)) return { name, missing: true };
+          const rect = button.getBoundingClientRect();
+          return {
+            name,
+            left: Math.round(rect.left),
+            top: Math.round(rect.top),
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+            text: button.textContent?.trim(),
+          };
+        });
+      });
+      for (const source of sources) {
+        assert.ok(!("missing" in source), `${width}: missing ${source.name}`);
+        assert.equal(source.width, 72, JSON.stringify(source));
+        assert.equal(source.height, 72, JSON.stringify(source));
+        assert.equal(source.top, sources[0].top, `${width}: ${JSON.stringify(sources)}`);
+        assert.equal(source.text, source.name, JSON.stringify(source));
+      }
+      assert.ok(
+        sources[0].left < sources[1].left && sources[1].left < sources[2].left,
+        `${width}: ${JSON.stringify(sources)}`,
+      );
+      await shot(`file-source-chips-${width}-light`);
+    }
+    return { order: ["Camera", "Files", "Cloud Storage"], squared: 72, widths: [320, 390, 1280] };
+  });
+
   await run(
     "Default storage-unavailable case stays intact before synthetic recent files",
     async () => {
@@ -1218,8 +1255,8 @@ export async function runAskBrowserChecks({
       await page.getByText("Cloud Storage is not set up on this deployment.").waitFor();
       assert.equal(await page.getByTitle(/^scorecard\.png ·/).count(), 0);
       assert.equal(
-        await page.getByRole("button", { name: /^Cloud Storage,\s*Browse more$/ }).count(),
-        0,
+        await page.getByRole("button", { name: "Cloud Storage", exact: true }).isDisabled(),
+        true,
       );
       const recentRequests = await page.evaluate(
         () => window.qaState.syntheticStorage?.recentRequests,
@@ -1346,12 +1383,7 @@ export async function runAskBrowserChecks({
     await page.getByText("Synthetic recent-file query failure", { exact: true }).waitFor();
     assert.equal(await page.getByTitle(/^scorecard\.png ·/).count(), 0);
     assert.equal(await page.getByText("Nothing stored yet", { exact: true }).count(), 0);
-    assert.equal(
-      await page
-        .getByRole("button", { name: "Camera or choose an image", exact: true })
-        .isEnabled(),
-      true,
-    );
+    assert.equal(await page.getByRole("button", { name: "Camera", exact: true }).isEnabled(), true);
     await shot("recent-query-error-320-light");
     await page.getByRole("button", { name: "Retry recent files", exact: true }).click();
     await page.getByTitle(/^scorecard\.png ·/).waitFor();
@@ -1370,7 +1402,7 @@ export async function runAskBrowserChecks({
       await reset({ width: 1280, theme: "light" });
       await addAttachments().click();
       await enableSyntheticStorage();
-      await page.getByRole("button", { name: /^Cloud Storage,\s*Browse more$/ }).click();
+      await page.getByRole("button", { name: "Cloud Storage", exact: true }).click();
       const dialog = page.getByRole("dialog", {
         name: "Cloud file choices (synthetic)",
         exact: true,
@@ -1403,11 +1435,9 @@ export async function runAskBrowserChecks({
         { exact: true },
       )
       .waitFor();
-    assert.equal(await page.getByRole("button", { name: "Photo", exact: true }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: /^(Photo|Document)$/ }).count(), 0);
     assert.equal(
-      await page
-        .getByRole("button", { name: "Camera or choose an image", exact: true })
-        .isDisabled(),
+      await page.getByRole("button", { name: "Camera", exact: true }).isDisabled(),
       true,
     );
     assert.equal(
@@ -1418,10 +1448,7 @@ export async function runAskBrowserChecks({
       await page.getByLabel("Camera native file choice", { exact: true }).getAttribute("capture"),
       "environment",
     );
-    assert.equal(
-      await page.getByRole("button", { name: "Document", exact: true }).isEnabled(),
-      true,
-    );
+    assert.equal(await page.getByRole("button", { name: "Files", exact: true }).isEnabled(), true);
     await shot("vision-disabled-document-390-light");
     return { imageSourcesHidden: true, documentInputEnabled: true };
   });
@@ -1441,7 +1468,7 @@ export async function runAskBrowserChecks({
       ),
     });
     await page.getByText("camera.png", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Document", exact: true }).click();
+    await page.getByRole("button", { name: "Files", exact: true }).click();
     await page.keyboard.press("Escape");
     await page.getByRole("dialog", { name: "Attachment sources" }).waitFor({ state: "detached" });
     assert.equal(await page.getByRole("button", { name: /Remove camera\.png/ }).count(), 1);
@@ -1523,10 +1550,7 @@ export async function runAskBrowserChecks({
         '[role="dialog"][aria-label="Attachment sources"]',
       );
       const selectedNames = measured.targets.map((target) => target.name);
-      assert(
-        selectedNames.some((name) => /Cloud Storage.*Browse more/.test(name)),
-        JSON.stringify(selectedNames),
-      );
+      assert(selectedNames.includes("Cloud Storage"), JSON.stringify(selectedNames));
       const geometry = await page.evaluate(() => {
         const container = (selector) => {
           const element = document.querySelector(selector);

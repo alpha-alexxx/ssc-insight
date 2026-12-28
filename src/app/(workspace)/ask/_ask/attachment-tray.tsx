@@ -13,7 +13,11 @@ import {
 import { useUploadSurface } from "@/features/storage/client/cloud-upload-provider";
 import type { CloudFileView } from "@/features/storage/file-view";
 
+// Three equal squared source chips share one row. The radius reuses the
+// composer's card geometry and every chip stays a 44px touch target.
 const SOURCE =
+  "relative flex size-[4.5rem] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-[calc(var(--radius-2xl)-var(--space-related))] bg-muted/70 p-1.5 text-center text-xs leading-4 font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50";
+const ACTION =
   "relative flex min-h-11 w-full min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-[calc(var(--radius-2xl)-var(--space-related))] bg-muted/70 px-2 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto";
 
 function NativeSource({
@@ -25,8 +29,8 @@ function NativeSource({
   title,
   onFiles,
 }: {
-  label: "Camera" | "Photo" | "Document";
-  icon: "image" | "fileText";
+  label: "Camera" | "Files";
+  icon: "camera" | "folder";
   accept: string;
   capture?: "environment";
   disabled?: boolean;
@@ -38,14 +42,14 @@ function NativeSource({
     <>
       <button
         type="button"
-        aria-label={label === "Camera" ? "Camera or choose an image" : label}
+        aria-label={label}
         disabled={disabled || !onFiles}
         title={title}
         onClick={() => input.current?.click()}
         className={SOURCE}
       >
-        <Icon name={icon} size={15} tone="current" />
-        <span className="truncate">{label}</span>
+        <Icon name={icon} size={18} tone="current" />
+        <span className="w-full text-balance">{label}</span>
       </button>
       <input
         ref={input}
@@ -126,25 +130,25 @@ export function AttachmentTray({
     [onAdd],
   );
 
-  const panel = (
-    <div className="@container min-w-0">
-      {cloud.error ? (
-        <p
-          role="alert"
-          className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-normal text-muted-foreground"
-        >
-          <span>{cloud.error.message}</span>
-          <button
-            type="button"
-            className="min-h-11 cursor-pointer underline underline-offset-[0.1875rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-            onClick={() => void cloud.refresh()}
+  const recentPanel =
+    cloudAvailable && !imageInputDisabledReason ? (
+      <div className="@container min-w-0 space-y-2">
+        {cloud.error ? (
+          <p
+            role="alert"
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-normal text-muted-foreground"
           >
-            Retry recent files
-          </button>
-        </p>
-      ) : null}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
-        {cloud.error ? null : (
+            <span>{cloud.error.message}</span>
+            <button
+              type="button"
+              className="min-h-11 cursor-pointer underline underline-offset-[0.1875rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              onClick={() => void cloud.refresh()}
+            >
+              Retry recent files
+            </button>
+          </p>
+        ) : null}
+        {!cloud.error && (cloud.isLoading || recent.length > 0) ? (
           <CloudFileManager
             presentation="recent"
             files={recent}
@@ -164,48 +168,28 @@ export function AttachmentTray({
             uploadMaxFiles={6}
             onOpen={(file) => addFiles([file])}
             className="min-w-0 [&>div:last-child]:grid-cols-2 [&>div:last-child]:gap-2 @min-[30rem]:[&>div:last-child]:grid-cols-3 [&_h3]:text-xs [&_img]:aspect-square [&_img]:object-cover"
-            emptyHint={
-              <button type="button" onClick={() => open.current?.click()} className={SOURCE}>
-                <Icon name="upload" size={14} tone="current" /> Upload from device
-              </button>
-            }
           />
-        )}
-        <div className="flex w-[5.75rem] flex-col gap-2">
+        ) : null}
+        {selectedFiles.length ? (
           <button
             type="button"
-            onClick={() => onOpenCloud?.()}
-            disabled={disabled || !cloudAvailable || !onOpenCloud}
-            title={cloudReason}
-            className="group flex min-h-11 cursor-pointer flex-col items-center justify-center gap-2 self-stretch rounded-[calc(var(--radius-2xl)-var(--space-related))] bg-muted px-1 text-center text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:cursor-not-allowed disabled:opacity-50"
+            aria-label={`Add ${selectedFiles.length} selected files`}
+            disabled={disabled}
+            onClick={() => addFiles(selectedFiles)}
+            className={ACTION}
           >
-            <Icon name="folder" size={17} tone="current" />
-            <span>
-              <span className="sr-only">Cloud Storage, </span>Browse more
-            </span>
+            Add {selectedFiles.length}
           </button>
-          {selectedFiles.length ? (
-            <button
-              type="button"
-              aria-label={`Add ${selectedFiles.length} selected files`}
-              disabled={disabled}
-              onClick={() => addFiles(selectedFiles)}
-              className={SOURCE}
-            >
-              Add {selectedFiles.length}
-            </button>
-          ) : null}
-        </div>
+        ) : null}
+        {preparedCount || selected.length ? (
+          <p role="status" className="text-xs leading-normal text-muted-foreground">
+            {preparedCount ? <span>Added to your next message</span> : null}
+            {preparedCount && selected.length ? <span aria-hidden="true"> · </span> : null}
+            {selected.length ? <span>{selected.length} selected</span> : null}
+          </p>
+        ) : null}
       </div>
-      {preparedCount || selected.length ? (
-        <p role="status" className="mt-2 text-xs leading-normal text-muted-foreground">
-          {preparedCount ? <span>Added to your next message</span> : null}
-          {preparedCount && selected.length ? <span aria-hidden="true"> · </span> : null}
-          {selected.length ? <span>{selected.length} selected</span> : null}
-        </p>
-      ) : null}
-    </div>
-  );
+    ) : null;
 
   return (
     <div className="space-y-2 pt-1">
@@ -224,43 +208,43 @@ export function AttachmentTray({
           if (files.length) onFilesSelected?.(files);
         }}
       />
-      <div className="grid grid-flow-col grid-cols-2 grid-rows-2 gap-2 text-xs sm:flex sm:flex-wrap sm:gap-3">
+      <div className="flex items-start gap-2 text-xs">
         {photosAvailable || imageInputDisabledReason ? (
-          <>
-            <NativeSource
-              label="Camera"
-              icon="image"
-              accept={accept}
-              capture="environment"
-              disabled={disabled || Boolean(imageInputDisabledReason)}
-              title={disabledReason ?? imageInputDisabledReason}
-              onFiles={onFilesSelected}
-            />
-            {!imageInputDisabledReason && photosAvailable ? (
-              <NativeSource
-                label="Photo"
-                icon="image"
-                accept={accept}
-                disabled={disabled}
-                title={disabledReason}
-                onFiles={onFilesSelected}
-              />
-            ) : null}
-          </>
-        ) : (
-          <p className="col-span-2 flex min-h-11 items-center text-xs leading-normal text-muted-foreground">
-            The selected model accepts readable documents, not image understanding.
-          </p>
-        )}
+          <NativeSource
+            label="Camera"
+            icon="camera"
+            accept={accept}
+            capture="environment"
+            disabled={disabled || Boolean(imageInputDisabledReason)}
+            title={disabledReason ?? imageInputDisabledReason}
+            onFiles={onFilesSelected}
+          />
+        ) : null}
         <NativeSource
-          label="Document"
-          icon="fileText"
+          label="Files"
+          icon="folder"
           accept={accept}
           disabled={disabled}
           title={disabledReason}
           onFiles={onFilesSelected}
         />
+        <button
+          type="button"
+          aria-label="Cloud Storage"
+          onClick={() => onOpenCloud?.()}
+          disabled={disabled || !cloudAvailable || !onOpenCloud}
+          title={cloudReason}
+          className={SOURCE}
+        >
+          <Icon name="cloud" size={18} tone="current" />
+          <span className="w-full text-balance">Cloud Storage</span>
+        </button>
       </div>
+      {!photosAvailable && !imageInputDisabledReason ? (
+        <p className="text-xs leading-normal text-muted-foreground">
+          The selected model accepts readable documents, not image understanding.
+        </p>
+      ) : null}
       {!cloudAvailable || imageInputDisabledReason ? (
         <p role="status" className="text-xs leading-normal text-muted-foreground">
           {imageInputDisabledReason ??
@@ -268,7 +252,7 @@ export function AttachmentTray({
             "Cloud Storage is unavailable. You can still choose an attachment from this device."}
         </p>
       ) : (
-        panel
+        recentPanel
       )}
     </div>
   );

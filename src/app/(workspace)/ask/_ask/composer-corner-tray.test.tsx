@@ -523,9 +523,12 @@ describe("recent attachment tray", () => {
     const camera = screen.getByLabelText("Camera native file choice");
     expect(camera).toHaveAttribute("capture", "environment");
     expect(camera).toHaveAttribute("accept", CHAT_ATTACHMENT_ACCEPT);
-    expect(screen.getByLabelText("Photo native file choice")).not.toHaveAttribute("capture");
+    const files = screen.getByLabelText("Files native file choice");
+    expect(files).not.toHaveAttribute("capture");
+    expect(files).toHaveAttribute("accept", CHAT_ATTACHMENT_ACCEPT);
+    expect(screen.getByRole("button", { name: "Cloud Storage" })).toBeEnabled();
     const file = new File(["pdf"], "scorecard.pdf", { type: "application/pdf" });
-    fireEvent.change(screen.getByLabelText("Document native file choice"), {
+    fireEvent.change(files, {
       target: { files: [file] },
     });
     expect(onFiles).toHaveBeenCalledWith([file]);
@@ -560,7 +563,7 @@ describe("recent attachment tray", () => {
       />,
     );
     expect(screen.getByText("Added to your next message")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Cloud Storage.*Browse more/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Cloud Storage" }));
     expect(onOpenCloud).toHaveBeenCalledOnce();
   });
 
@@ -616,7 +619,8 @@ describe("recent attachment tray", () => {
     expect(cloud).toHaveBeenCalledWith({ enabled: false, withTree: false });
     expect(surface).toHaveBeenCalledWith(false);
     expect(screen.getByRole("status")).toHaveTextContent("Cloud Storage is not configured.");
-    expect(screen.getByRole("button", { name: "Document" })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: "Files" })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cloud Storage" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Select recent" })).not.toBeInTheDocument();
     rerender(
       <AttachmentTray
@@ -629,7 +633,7 @@ describe("recent attachment tray", () => {
     );
     expect(screen.queryByLabelText("Camera native file choice")).not.toBeInTheDocument();
     expect(screen.queryByText("Open first.png")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Document native file choice")).toHaveAttribute(
+    expect(screen.getByLabelText("Files native file choice")).toHaveAttribute(
       "accept",
       CHAT_DOCUMENT_ACCEPT,
     );
