@@ -188,7 +188,12 @@ Study context control.
 
 Choosing Notifications from the phone navigation sheet closes that modal sheet before the inbox opens, so the sheet's scrim never sits over or blocks the inbox's swipe actions. Notifications opens a bounded panel with two distinct groups. Study attention
 is derived from current overdue tasks and today's work. Recent activity is an
-owner-scoped 90-day receipt log for durable server outcomes. The avatar marks
+owner-scoped 90-day receipt log for durable server outcomes. Only Recent activity
+rows carry swipe actions (left swipe: Mark read when unread, Archive); Study
+attention rows are direct outcome links without read/archive state. Swipe rows
+cancel native `dragstart` on links and images so a mouse drag moves the row
+instead of launching a browser link drag; Escape closes an open swipe row and
+returns to the inbox, and a second Escape closes the inbox. The avatar marks
 unread activity, while current attention counts stay separate. Activity
 producers run only in canonical server services, use a unique source key for
 retry safety, and store outcome metadata without record content or signed

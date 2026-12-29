@@ -1,5 +1,22 @@
 # Design coverage
 
+## Notification activity swipe drag fix — 29 December 2026
+
+**Status: functional fix verified synthetically; screen approval pending.** Mouse
+drags on Recent activity notification rows did nothing when the row was an
+anchor: the browser started a native link drag (`dragstart` then
+`pointercancel`), which cancelled the swipe pointer stream before the row could
+move. `SwipeActions` now cancels `dragstart` on its surface so links and images
+inside the row cannot interrupt a swipe. Escape in an open swipe row also stops
+propagating, so it closes the row without collapsing the inbox; the inbox checks
+`defaultPrevented` before closing.
+
+Synthetic Chromium at 390px verified both touch and mouse drags move the anchor
+row (`translate3d(-110px)` during the drag, opening to `-152px`) and reveal Mark
+read and Archive, with no console errors. Study attention rows remain plain
+outcome links without swipe actions. This is a local synthetic preview, not a
+signed-in application-stack or physical-device check.
+
 ## Notification inbox phone-sheet handoff — 28 December 2026
 
 On phones the account menu's Notifications item opened the inbox while the

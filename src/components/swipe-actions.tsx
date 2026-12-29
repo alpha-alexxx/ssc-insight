@@ -266,8 +266,14 @@ export function SwipeActions({
           onKeyDown={(e) => {
             if (e.key === "Escape" && row.open) {
               e.preventDefault();
+              e.stopPropagation();
               row.close();
             }
+          }}
+          onDragStart={(e) => {
+            // Links and images inside the row are natively draggable on a mouse; a dragstart there
+            // cancels the pointer stream before the swipe can start, so the row never moves.
+            e.preventDefault();
           }}
           className={`group/row relative isolate touch-pan-y overflow-hidden ${divider ? "border-b border-border" : ""}`}
         >

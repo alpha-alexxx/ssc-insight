@@ -476,7 +476,7 @@ export function NotificationInbox({
       ref={wrapRef}
       className={`relative inline-flex ${className}`}
       onKeyDown={(e) => {
-        if (e.key === "Escape" && expanded) {
+        if (e.key === "Escape" && expanded && !e.defaultPrevented) {
           e.preventDefault();
           close();
         }

@@ -87,4 +87,19 @@ test("swipe actions reuse the inbox mutations without duplicating keyboard contr
   assert.match(swipe, /tabIndex=\{-1\}/, "swipe cells stay out of the tab order");
   assert.match(swipe, /aria-label=\{a\.label\}/, "pointer buttons remain keyboard reachable");
   assert.match(engine, /openRows\.forEach\(\(close\) =>/, "only one row opens at a time");
+  assert.match(
+    swipe,
+    /onDragStart=\{\(e\) => \{[\s\S]*?e\.preventDefault\(\);[\s\S]*?\}\}/,
+    "native link/image dragging cannot cancel the pointer swipe stream",
+  );
+  assert.match(
+    swipe,
+    /e\.stopPropagation\(\);/,
+    "closing an open swipe row with Escape leaves the inbox open",
+  );
+  assert.match(
+    inbox,
+    /e\.key === "Escape" && expanded && !e\.defaultPrevented/,
+    "the inbox ignores the Escape a swipe row already consumed",
+  );
 });
