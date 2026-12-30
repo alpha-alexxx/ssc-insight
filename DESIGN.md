@@ -192,8 +192,14 @@ owner-scoped 90-day receipt log for durable server outcomes. Only Recent activit
 rows carry swipe actions (left swipe: Mark read when unread, Archive); Study
 attention rows are direct outcome links without read/archive state. Swipe rows
 cancel native `dragstart` on links and images so a mouse drag moves the row
-instead of launching a browser link drag; Escape closes an open swipe row and
-returns to the inbox, and a second Escape closes the inbox. The avatar marks
+instead of launching a browser link drag. Touch pointers are driven by the
+row's own touch listeners (not pointer events): the move that crosses the
+horizontal slop calls `preventDefault` when cancelable, and every following
+move keeps `preventDefault` so the browser cannot turn the gesture into a
+vertical scroll, selection or `pointercancel`. Rows are `select-none` with
+`-webkit-touch-callout: none` and `touch-action: pan-y`; a vertically dominant
+gesture is still left to the page. Escape closes an open swipe row and returns
+to the inbox, and a second Escape closes the inbox. The avatar marks
 unread activity, while current attention counts stay separate. Activity
 producers run only in canonical server services, use a unique source key for
 retry safety, and store outcome metadata without record content or signed

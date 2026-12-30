@@ -260,19 +260,21 @@ export function useSwipeRow(options: Options) {
     settle(0);
   }, [settle]);
 
-  // Pointer and trackpad gestures.
+  // Pointer, touch and trackpad gestures.
   React.useEffect(() => {
     const el = surface.current;
     if (!el) return;
     const s = sim.current;
-    let drag: {
+    type Drag = {
+      kind: "pointer" | "touch";
       id: number;
       x: number;
       y: number;
       origin: number;
       started: boolean;
       samples: { x: number; t: number }[];
-    } | null = null;
+    };
+    let drag: Drag | null = null;
     let quiet: ReturnType<typeof setTimeout> | null = null;
     let wheelV = 0,
       wheelT = 0;
@@ -343,30 +345,20 @@ export function useSwipeRow(options: Options) {
       }
     };
 
-    const down = (e: PointerEvent) => {
-      suppress = false;
-      if (opts.current.disabled || e.button !== 0 || !e.isPrimary) return;
+    const startDrag = (kind: Drag["kind"], id: number, x: number, y: number, t: number) => {
       if (s.spring === "out") return;
-      const W = surface.current?.offsetWidth ?? 0;
-      s.width = W;
+      s.width = surface.current?.offsetWidth ?? 0;
       cancelAnimationFrame(frame.current);
       frame.current = 0;
       s.spring = "none";
       s.v = 0;
-      drag = {
-        id: e.pointerId,
-        x: e.clientX,
-        y: e.clientY,
-        origin: s.x,
-        started: false,
-        samples: [{ x: e.clientX, t: e.timeStamp }],
-      };
+      drag = { kind, id, x, y, origin: s.x, started: false, samples: [{ x, t }] };
     };
-    const move = (e: PointerEvent) => {
-      if (!drag || e.pointerId !== drag.id) return;
-      const dx = e.clientX - drag.x,
-        dy = e.clientY - drag.y;
-      if (!drag.started) {
+
+    const track = (d: Drag, x: number, y: number, t: number, stopScroll?: Event) => {
+      const dx = x - d.x,
+        dy = y - d.y;
+      if (!d.started) {
         if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
         // Mostly vertical: it's a scroll, not a swipe.
         if (Math.abs(dy) > Math.abs(dx)) {
@@ -374,23 +366,22 @@ export function useSwipeRow(options: Options) {
           if (s.x !== 0 || s.arm) settle(openRef.current ? s.x : 0);
           return;
         }
-        drag.started = true;
+        d.started = true;
         // Compensate slop so drag originates seamlessly with zero initial jump:
-        drag.x = e.clientX;
-        drag.y = e.clientY;
-        el.setPointerCapture(e.pointerId);
+        d.x = x;
+        d.y = y;
+        if (d.kind === "pointer") el.setPointerCapture(d.id);
+        else if (stopScroll && stopScroll.cancelable) stopScroll.preventDefault();
       }
-      drag.samples.push({ x: e.clientX, t: e.timeStamp });
-      while (drag.samples.length > 2 && e.timeStamp - drag.samples[0].t > 90) drag.samples.shift();
-      follow(drag.origin + (e.clientX - drag.x));
+      d.samples.push({ x, t });
+      while (d.samples.length > 2 && t - d.samples[0].t > 90) d.samples.shift();
+      follow(d.origin + (x - d.x));
     };
-    const up = (e: PointerEvent) => {
-      if (!drag || e.pointerId !== drag.id) return;
-      const d = drag;
-      drag = null;
+
+    const finishDrag = (d: Drag, t: number, target: EventTarget | null) => {
       if (!d.started) {
         // A tap on an open row's face closes it instead of opening whatever is under it.
-        if (openRef.current && front.current?.contains(e.target as Node)) {
+        if (openRef.current && front.current?.contains(target as Node)) {
           suppress = true;
           close();
         } else if (s.x !== 0 && !openRef.current) settle(0);
@@ -399,12 +390,11 @@ export function useSwipeRow(options: Options) {
       suppress = true;
       const first = d.samples[0],
         last = d.samples[d.samples.length - 1];
-      const fresh = e.timeStamp - last.t < 80 && last.t > first.t;
+      const fresh = t - last.t < 80 && last.t > first.t;
       release(fresh ? (last.x - first.x) / (last.t - first.t) : 0);
     };
-    const cancel = (e: PointerEvent) => {
-      if (!drag || e.pointerId !== drag.id) return;
-      drag = null;
+
+    const settleOpen = () => {
       settle(
         openRef.current
           ? openRef.current === "trailing"
@@ -412,6 +402,64 @@ export function useSwipeRow(options: Options) {
             : rail("leading")
           : 0,
       );
+    };
+
+    const down = (e: PointerEvent) => {
+      suppress = false;
+      if (opts.current.disabled || e.button !== 0 || !e.isPrimary) return;
+      // Touch pointers are driven by the touch listeners below: they can stop the browser
+      // from turning a horizontal drag into a scroll (pointer events get canceled instead).
+      if (e.pointerType === "touch") return;
+      startDrag("pointer", e.pointerId, e.clientX, e.clientY, e.timeStamp);
+    };
+    const move = (e: PointerEvent) => {
+      if (!drag || drag.kind !== "pointer" || e.pointerId !== drag.id) return;
+      track(drag, e.clientX, e.clientY, e.timeStamp);
+    };
+    const up = (e: PointerEvent) => {
+      if (!drag || drag.kind !== "pointer" || e.pointerId !== drag.id) return;
+      const d = drag;
+      drag = null;
+      finishDrag(d, e.timeStamp, e.target);
+    };
+    const cancel = (e: PointerEvent) => {
+      if (!drag || drag.kind !== "pointer" || e.pointerId !== drag.id) return;
+      drag = null;
+      settleOpen();
+    };
+    const findTouch = (list: TouchList, id: number): Touch | null => {
+      for (let i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i];
+      return null;
+    };
+    const touchStart = (e: TouchEvent) => {
+      suppress = false;
+      if (opts.current.disabled || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      startDrag("touch", t.identifier, t.clientX, t.clientY, e.timeStamp);
+    };
+    const touchMove = (e: TouchEvent) => {
+      const d = drag;
+      if (!d || d.kind !== "touch") return;
+      const t = findTouch(e.touches, d.id);
+      if (!t) return;
+      // Once the swipe is clearly horizontal, keep the browser from scrolling or selecting
+      // and from canceling the gesture mid-way.
+      if (d.started && e.cancelable) e.preventDefault();
+      track(d, t.clientX, t.clientY, e.timeStamp, e);
+    };
+    const touchEnd = (e: TouchEvent) => {
+      const d = drag;
+      if (!d || d.kind !== "touch") return;
+      if (findTouch(e.touches, d.id)) return;
+      drag = null;
+      finishDrag(d, e.timeStamp, e.target);
+    };
+    const touchCancel = (e: TouchEvent) => {
+      const d = drag;
+      if (!d || d.kind !== "touch") return;
+      if (findTouch(e.touches, d.id)) return;
+      drag = null;
+      settleOpen();
     };
     const click = (e: MouseEvent) => {
       if (!suppress) return;
@@ -457,6 +505,10 @@ export function useSwipeRow(options: Options) {
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", cancel);
+    el.addEventListener("touchstart", touchStart, { passive: true });
+    el.addEventListener("touchmove", touchMove, { passive: false });
+    el.addEventListener("touchend", touchEnd, { passive: true });
+    el.addEventListener("touchcancel", touchCancel, { passive: true });
     el.addEventListener("click", click, true);
     el.addEventListener("wheel", wheel, { passive: false });
     document.addEventListener("pointerdown", away);
@@ -472,6 +524,10 @@ export function useSwipeRow(options: Options) {
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", cancel);
+      el.removeEventListener("touchstart", touchStart);
+      el.removeEventListener("touchmove", touchMove);
+      el.removeEventListener("touchend", touchEnd);
+      el.removeEventListener("touchcancel", touchCancel);
       el.removeEventListener("click", click, true);
       el.removeEventListener("wheel", wheel);
       document.removeEventListener("pointerdown", away);

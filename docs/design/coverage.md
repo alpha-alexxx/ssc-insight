@@ -1,5 +1,26 @@
 # Design coverage
 
+## Notification swipe touch path — 29 December 2026
+
+**Status: functional fix verified synthetically; screen approval pending.** On
+real touch devices the swipe row still did not move: the gesture was driven by
+pointer events alone, so the browser's touch handling could claim a horizontal
+drag as a vertical scroll/selection and issue `pointercancel` before the row
+moved. `useSwipeRow` now drives touch pointers from `touchstart`/`touchmove`/
+`touchend`/`touchcancel` listeners (pointerdown ignores `pointerType ===
+"touch"`): the move crossing the horizontal slop and all following moves call
+`preventDefault` when cancelable so scrolling/cancellation cannot steal the
+gesture, while a vertically dominant gesture is left to the page. Swipe rows
+add `select-none` and `-webkit-touch-callout: none` so text selection cannot
+seize the drag on iOS. Mouse and pen keep the pointer path.
+
+Synthetic Chromium at 390px with touch emulation verified a left touch swipe
+moves the row (`translate3d`) and opens to the action rail with Mark read and
+Archive revealed, the action fires, a vertical touch drag does not move the row,
+mouse drag still works through pointer events, and the row computes
+`touch-action: pan-y` / `user-select: none`. This is a local synthetic preview,
+not a physical-device or iOS Safari check.
+
 ## Notification activity swipe drag fix — 29 December 2026
 
 **Status: functional fix verified synthetically; screen approval pending.** Mouse

@@ -275,7 +275,7 @@ export function SwipeActions({
             // cancels the pointer stream before the swipe can start, so the row never moves.
             e.preventDefault();
           }}
-          className={`group/row relative isolate touch-pan-y overflow-hidden ${divider ? "border-b border-border" : ""}`}
+          className={`group/row relative isolate touch-pan-y select-none overflow-hidden [-webkit-touch-callout:none] ${divider ? "border-b border-border" : ""}`}
         >
           {cellsFor("leading", leading)}
           {cellsFor("trailing", trailing)}

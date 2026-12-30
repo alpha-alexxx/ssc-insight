@@ -103,3 +103,32 @@ test("swipe actions reuse the inbox mutations without duplicating keyboard contr
     "the inbox ignores the Escape a swipe row already consumed",
   );
 });
+
+test("touch swipes use touch events that stop the browser from scrolling mid-gesture", () => {
+  const swipe = read("src/components/swipe-actions.tsx");
+  const engine = read("src/components/use-swipe-row.ts");
+  assert.match(
+    engine,
+    /if \(e\.pointerType === "touch"\) return;/,
+    "touch pointers defer to the touch listeners that can prevent scrolling",
+  );
+  assert.match(engine, /el\.addEventListener\("touchstart", touchStart, \{ passive: true \}\)/);
+  assert.match(engine, /el\.addEventListener\("touchmove", touchMove, \{ passive: false \}\)/);
+  assert.match(engine, /el\.addEventListener\("touchend", touchEnd, \{ passive: true \}\)/);
+  assert.match(engine, /el\.addEventListener\("touchcancel", touchCancel, \{ passive: true \}\)/);
+  assert.match(
+    engine,
+    /if \(d\.started && e\.cancelable\) e\.preventDefault\(\);/,
+    "once the swipe is horizontal, the browser must not scroll or cancel it",
+  );
+  assert.match(
+    engine,
+    /if \(stopScroll && stopScroll\.cancelable\) stopScroll\.preventDefault\(\);/,
+    "the move that crosses the slop locks the gesture horizontally",
+  );
+  assert.match(
+    swipe,
+    /touch-pan-y select-none overflow-hidden \[-webkit-touch-callout:none\]/,
+    "the row disables text selection and callouts so iOS does not steal the drag",
+  );
+});
