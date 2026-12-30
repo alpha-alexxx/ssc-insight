@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import * as React from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type {
   MockAnalysisMeasured,
@@ -189,13 +189,27 @@ describe("MockAnalysisFlow", () => {
   it("streams a real busy plan, reasoning, cancel abort and retry-after error", async () => {
     const pending = deferred<MockAnalysisResult>();
     let signal: AbortSignal | undefined;
+    let handlers:
+      | {
+          onReasoning?: (text: string) => void;
+          onStage?: (stage: { id: string; label: string }) => void;
+        }
+      | undefined;
     apiStream.mockImplementationOnce(
-      (_url: string, init: RequestInit, handlers?: { onReasoning?: (text: string) => void }) => {
+      (
+        _url: string,
+        init: RequestInit,
+        streamHandlers?: {
+          onReasoning?: (text: string) => void;
+          onStage?: (stage: { id: string; label: string }) => void;
+        },
+      ) => {
+        handlers = streamHandlers;
         signal = init.signal ?? undefined;
         signal?.addEventListener("abort", () =>
           pending.reject(new DOMException("Aborted", "AbortError")),
         );
-        handlers?.onReasoning?.("Checking the trend. Reviewing GA.");
+        streamHandlers?.onReasoning?.("Checking the trend. Reviewing GA.");
         return pending.promise;
       },
     );
@@ -207,8 +221,20 @@ describe("MockAnalysisFlow", () => {
       />,
     );
     expect(await screen.findByText("Analysing your mocks")).toBeInTheDocument();
-    expect(screen.getByText("Reading your selected mocks")).toBeInTheDocument();
-    expect(screen.getByText("Preparing your analysis")).toBeInTheDocument();
+    const plan = screen.getByRole("list", { name: "Analysing your mocks" });
+    const rows = within(plan).getAllByRole("listitem");
+    expect(rows).toHaveLength(5);
+    expect(rows[0]).toHaveTextContent("Reading your selected mocks, In progress");
+    expect(rows[1]).toHaveTextContent("Measuring forecast and weak areas, Not started");
+    expect(rows[2]).toHaveTextContent("Writing the explanation, Not started");
+    expect(rows[3]).toHaveTextContent("Checking weak areas and suggested to-dos, Not started");
+    expect(rows[4]).toHaveTextContent("Preparing your report, Not started");
+    act(() => {
+      handlers?.onStage?.({ id: "read", label: "Reading your selected mocks" });
+      handlers?.onStage?.({ id: "measure", label: "Measuring forecast and weak areas" });
+    });
+    expect(rows[0]).toHaveTextContent("Reading your selected mocks, Done");
+    expect(rows[1]).toHaveTextContent("Measuring forecast and weak areas, In progress");
     expect(await screen.findByTestId("reasoning")).toHaveTextContent(
       "Checking the trend. Reviewing GA.",
     );

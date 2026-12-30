@@ -26,14 +26,16 @@ export type AiChatEvent =
   | { type: "error"; code: string; message: string; retryAfter?: number };
 
 /**
- * A tool run (Todo / Mock) speaks its own NDJSON grammar: reasoning streams
- * while the model thinks, and one `result` event carries the fully parsed
- * payload the route validated. The chat `done` event is deliberately not
- * reused — it validates chat usage, not a tool payload.
+ * A tool run (Todo / Mock / Analyse) speaks its own NDJSON grammar: reasoning
+ * streams while the model thinks, explicit `stage` checkpoints report real
+ * pipeline work as it is reached, and one `result` event carries the fully
+ * parsed payload the route validated. The chat `done` event is deliberately
+ * not reused — it validates chat usage, not a tool payload.
  */
 export type AiToolEvent<T> =
   | { type: "start" }
   | { type: "ping" }
+  | { type: "stage"; id: string; label: string }
   | { type: "reasoning"; text: string }
   | { type: "result"; data: T }
   | { type: "error"; code: string; message: string; retryAfter?: number };
@@ -146,6 +148,16 @@ export function parseToolEvent<T>(line: string): AiToolEvent<T> | null {
   const event = value as Record<string, unknown>;
   if (event.type === "start") return { type: "start" };
   if (event.type === "ping") return { type: "ping" };
+  if (
+    event.type === "stage" &&
+    typeof event.id === "string" &&
+    event.id.length > 0 &&
+    event.id.length <= 64 &&
+    typeof event.label === "string" &&
+    event.label.length > 0 &&
+    event.label.length <= 160
+  )
+    return { type: "stage", id: event.id, label: event.label };
   if (event.type === "reasoning" && typeof event.text === "string")
     return { type: "reasoning", text: event.text };
   if (event.type === "result" && "data" in event) return { type: "result", data: event.data as T };

@@ -6,16 +6,13 @@ import { todoBoardStats, todoDayLoad } from "@/features/tasks/server/task-reposi
 import { resolveAiConfig } from "@/features/ai/resolve";
 import { outputReserveForSource } from "@/features/ai/resolve-core";
 import { createAiProvider } from "@/features/ai/provider";
-import { aiNotConfigured, aiProviderError, aiRateLimited, AiError } from "@/features/ai/errors";
+import { aiNotConfigured, aiRateLimited } from "@/features/ai/errors";
 import { aiLimits, loadAiContext } from "@/features/ai/server";
 import { reservationTokens, chargedForAiFailure } from "@/features/ai/quota";
-import {
-  TOOL_AI_DEADLINE_MS,
-  classifyDeadlineError,
-  combinedSignal,
-} from "@/features/ai/route-deadline";
+import { TOOL_AI_DEADLINE_MS, combinedSignal } from "@/features/ai/route-deadline";
 import { NDJSON_HEADERS, encodeToolNdjson, type AiToolEvent } from "@/features/ai/ndjson";
 import { captureServerError } from "@/platform/error-capture";
+import { classifyToolStreamFailure, sendToolStage } from "@/features/ai/tool-stream";
 import { consumeRateLimit, requestIdentity } from "@/platform/rate-limit";
 import { reserveAiUsage, settleSafely } from "@/features/ai/usage";
 import { getPlanDays } from "@/features/study-plan/plan";
@@ -56,66 +53,10 @@ export const POST = defineRoute({ kind: "write", rateLimit: false }, async ({ re
   const hasPersonalKey = resolved.source === "user";
   const limit = await consumeRateLimit("ai", requestIdentity(user.id, request), hasPersonalKey);
   if (limit.outcome === "denied") throw aiRateLimited(limit.retryAfter);
-  const db = database();
-  const [rows, groups, performance, board] = await Promise.all([
-    db.personalTask.findMany({
-      where: { userId: user.id, deletedAt: null },
-      orderBy: { createdAt: "desc" },
-      take: 101,
-    }),
-    db.todoGroup.findMany({
-      where: { userId: user.id, deletedAt: null },
-      select: { id: true, name: true, orderIndex: true },
-      take: 100,
-    }),
-    loadAiContext(user.id),
-    todoBoardStats(user.id, dayKey()),
-  ]);
-  // Explicit fields only: no account IDs, credentials, bookkeeping, or trash.
-  const groupNames = new Map(groups.map((group) => [group.id, group.name]));
-  const todos = rows.slice(0, 100).map((row) => ({
-    id: row.id,
-    version: row.version,
-    title: row.title,
-    dueDate: row.dueDate,
-    notes: (row.notes ?? "").slice(0, 500),
-    priority: row.priority,
-    groupId: row.groupId,
-    groupName: row.groupId ? (groupNames.get(row.groupId) ?? null) : null,
-    status: row.status,
-    subtasks: normalizeSubtasks(row.subtasks).slice(0, 20),
-  }));
-  // Bound aggregate context without cutting JSON strings or hiding included targets.
-  while (JSON.stringify(todos).length > 25000) todos.pop();
-  const end = input.endDate ?? input.date;
-  const plan = getPlanDays()
-    .filter((day) => day.date >= input.date! && day.date <= end)
-    .slice(0, 14);
-  // Aggregate board picture for scheduling proposals: status rollup,
-  // completion streak, 7-day rate, and per-day load across the requested
-  // interval. Counts only — no ids, titles, or notes.
-  const load = await todoDayLoad(user.id, input.date, end);
-  const messages = todoDraftMessages(input.prompt, input.date, input.endDate, dayKey(), {
-    todos,
-    groups,
-    board: { ...board, load },
-    performance,
-    studyPlan: plan,
-  });
-  const reservation = await reserveAiUsage(user.id, {
-    feature: "todos",
-    model: resolved.config.model,
-    provider: resolved.config.provider,
-    protocol: resolved.config.protocol,
-    limits: aiLimits(resolved.config),
-    reservedTokens: reservationTokens({
-      promptText: messages.map((m) => m.content).join("\n"),
-      outputTokens: outputReserveForSource(resolved.source),
-      providerCalls: 2,
-    }),
-  });
   const deadline = AbortSignal.timeout(TOOL_AI_DEADLINE_MS);
+  let reservation: Awaited<ReturnType<typeof reserveAiUsage>> | null = null;
   let settled = false;
+  let providerStarted = false;
   const settle = async (
     status: "success" | "error" | "aborted",
     completion?: {
@@ -129,7 +70,7 @@ export const POST = defineRoute({ kind: "write", rateLimit: false }, async ({ re
     errorCode?: string,
     failure?: unknown,
   ) => {
-    if (settled) return;
+    if (settled || !reservation) return;
     settled = true;
     await settleSafely({
       id: reservation.id,
@@ -161,19 +102,88 @@ export const POST = defineRoute({ kind: "write", rateLimit: false }, async ({ re
       }, 15_000);
       try {
         send({ type: "start" });
+        sendToolStage(send, "todos", "read");
+        const startDate = input.date!;
+        const db = database();
+        const [rows, groups, performance, board] = await Promise.all([
+          db.personalTask.findMany({
+            where: { userId: user.id, deletedAt: null },
+            orderBy: { createdAt: "desc" },
+            take: 101,
+          }),
+          db.todoGroup.findMany({
+            where: { userId: user.id, deletedAt: null },
+            select: { id: true, name: true, orderIndex: true },
+            take: 100,
+          }),
+          loadAiContext(user.id),
+          todoBoardStats(user.id, dayKey()),
+        ]);
+        // Explicit fields only: no account IDs, credentials, bookkeeping, or trash.
+        const groupNames = new Map(groups.map((group) => [group.id, group.name]));
+        const todos = rows.slice(0, 100).map((row) => ({
+          id: row.id,
+          version: row.version,
+          title: row.title,
+          dueDate: row.dueDate,
+          notes: (row.notes ?? "").slice(0, 500),
+          priority: row.priority,
+          groupId: row.groupId,
+          groupName: row.groupId ? (groupNames.get(row.groupId) ?? null) : null,
+          status: row.status,
+          subtasks: normalizeSubtasks(row.subtasks).slice(0, 20),
+        }));
+        // Bound aggregate context without cutting JSON strings or hiding included targets.
+        while (JSON.stringify(todos).length > 25000) todos.pop();
+        const end = input.endDate ?? startDate;
+        const plan = getPlanDays()
+          .filter((day) => day.date >= startDate && day.date <= end)
+          .slice(0, 14);
+        // Aggregate board picture for scheduling proposals: status rollup,
+        // completion streak, 7-day rate, and per-day load across the requested
+        // interval. Counts only — no ids, titles, or notes.
+        const load = await todoDayLoad(user.id, startDate, end);
+        const messages = todoDraftMessages(input.prompt, startDate, input.endDate, dayKey(), {
+          todos,
+          groups,
+          board: { ...board, load },
+          performance,
+          studyPlan: plan,
+        });
+        reservation = await reserveAiUsage(user.id, {
+          feature: "todos",
+          model: resolved.config.model,
+          provider: resolved.config.provider,
+          protocol: resolved.config.protocol,
+          limits: aiLimits(resolved.config),
+          reservedTokens: reservationTokens({
+            promptText: messages.map((m) => m.content).join("\n"),
+            outputTokens: outputReserveForSource(resolved.source),
+            providerCalls: 2,
+          }),
+        });
+        sendToolStage(send, "todos", "draft");
+        providerStarted = true;
+        let checked = false;
         const completion = await createAiProvider(resolved.config).streamJson({
           messages,
           signal: combinedSignal(request.signal, deadline),
           onReasoning: (text) => send({ type: "reasoning", text }),
-          parse: (raw) =>
-            parseTodoProposals(
+          parse: (raw) => {
+            if (!checked) {
+              checked = true;
+              sendToolStage(send, "todos", "check");
+            }
+            return parseTodoProposals(
               raw,
               todos,
               groups.map((group) => group.id),
-              { start: input.date!, end },
-            ),
+              { start: startDate, end },
+            );
+          },
         });
         await settle("success", completion);
+        sendToolStage(send, "todos", "ready");
         const ids = new Set(
           completion.value.operations.flatMap((operation) =>
             operation.type === "create" ? [] : [operation.id],
@@ -212,18 +222,26 @@ export const POST = defineRoute({ kind: "write", rateLimit: false }, async ({ re
       } catch (original) {
         // Settle from the ORIGINAL failure (an aborted request is not billed)
         // and answer with the classified one (a deadline is a timeout).
-        const error = classifyDeadlineError(deadline, request.signal, original);
-        const code = error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
-        await settle(code === "AI_ABORTED" ? "aborted" : "error", undefined, code, original);
+        const failure = classifyToolStreamFailure(original, {
+          requestSignal: request.signal,
+          deadline,
+          providerStarted,
+        });
+        await settle(
+          failure.code === "AI_ABORTED" ? "aborted" : "error",
+          undefined,
+          failure.code,
+          original,
+        );
         // The stream swallowed the throw, so this is the only place the
         // failure can reach /error-log. Capture never blocks the close.
-        void captureServerError({ user, request, error });
+        void captureServerError({ user, request, error: failure.error });
         try {
           send({
             type: "error",
-            code,
-            message: error instanceof AiError ? error.message : aiProviderError().message,
-            retryAfter: error instanceof AiError ? error.retryAfterSeconds : undefined,
+            code: failure.code,
+            message: failure.message,
+            retryAfter: failure.retryAfter,
           });
         } catch {
           // The client is already gone.

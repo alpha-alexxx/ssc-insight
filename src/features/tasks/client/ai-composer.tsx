@@ -12,11 +12,12 @@ import {
 } from "@/components/ui/date-range-picker";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Plan, type PlanTask } from "@/components/ui/plan";
+import { Plan } from "@/components/ui/plan";
 import { ThinkingTrace } from "@/features/ai/client/thinking-trace";
 import { ClarifyingQuestion } from "@/components/ui/clarifying-question";
 import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
 import { api, apiStream, ApiError } from "@/platform/http/browser-api-client";
+import { stagePlanFor } from "@/features/ai/tool-stages";
 import { MAX_TODO_PROMPT_CHARS, type AiCredentialSummary } from "@/features/ai/client-types";
 import { addIsoDays, istTodayIso } from "@/features/study-plan/view-model";
 import { weekdayDate, shortDate } from "@/platform/format";
@@ -335,6 +336,7 @@ function GenerationStatus({
   busy,
   genFailed,
   error,
+  stages,
   title,
   onRetry,
   onCancel,
@@ -342,29 +344,25 @@ function GenerationStatus({
   busy: boolean;
   genFailed: boolean;
   error: string;
+  stages: string[];
   title: string;
   onRetry: () => void;
   onCancel: () => void;
 }) {
   if (!busy && !(error && genFailed)) return null;
-  const failed = !busy;
-  const tasks: PlanTask[] = [
-    {
-      id: "read",
-      label: "Reading your request",
-      status: busy ? "running" : "failed",
-      detail: failed ? error || "Could not prepare todos." : undefined,
-    },
-    {
-      id: "draft",
-      label: "Drafting changes",
-      status: "pending",
-      detail: busy ? "Nothing is saved until you apply the draft." : undefined,
-    },
-  ];
+  const tasks = stagePlanFor("todos", stages, {
+    busy,
+    failed: genFailed,
+    error: error || "Could not prepare todos.",
+  });
   return (
     <div className="flex flex-col gap-2">
       <Plan title={title} tasks={tasks} />
+      {busy ? (
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Nothing is saved until you apply the draft.
+        </p>
+      ) : null}
       <div className="flex justify-end">
         {busy ? (
           <Button type="button" variant="outline" size="sm" onClick={onCancel}>
@@ -1127,6 +1125,7 @@ function PanelView({
   success,
   reasoning,
   genFailed,
+  stages,
   startedAt,
   draft,
   answering,
@@ -1140,6 +1139,7 @@ function PanelView({
   success: string;
   reasoning: string;
   genFailed: boolean;
+  stages: string[];
   startedAt: number | null;
   draft: DraftResponse | null;
   answering: { ids: string[]; labels: string[] } | null;
@@ -1175,6 +1175,7 @@ function PanelView({
         busy={busy}
         genFailed={genFailed}
         error={error}
+        stages={stages}
         title={draft ? "Revising the draft" : "Preparing a draft"}
         onRetry={onRetry}
         onCancel={onCancel}
@@ -1338,6 +1339,8 @@ function TodoAiComposerInner({
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [reasoning, setReasoning] = useState("");
+  /** Real server stage checkpoints reached for this run. */
+  const [stages, setStages] = useState<string[]>([]);
   const [genFailed, setGenFailed] = useState(false);
   const [applying, setApplying] = useState(false);
 
@@ -1420,6 +1423,7 @@ function TodoAiComposerInner({
     setSuccess("");
     setGenFailed(false);
     setReasoning("");
+    setStages([]);
     setStartedAt(null);
   }
 
@@ -1449,6 +1453,7 @@ function TodoAiComposerInner({
     setSuccess("");
     setGenFailed(false);
     setReasoning("");
+    setStages([]);
     setStartedAt(Date.now());
     try {
       const result = await apiStream<DraftResponse>(
@@ -1463,6 +1468,8 @@ function TodoAiComposerInner({
           }),
         },
         {
+          onStage: (stage) =>
+            setStages((current) => (current.includes(stage.id) ? current : [...current, stage.id])),
           onReasoning: (text) => setReasoning((prev) => prev + text),
         },
       );
@@ -1608,6 +1615,7 @@ function TodoAiComposerInner({
         success={success}
         reasoning={reasoning}
         genFailed={genFailed}
+        stages={stages}
         startedAt={startedAt}
         draft={draft}
         answering={clarifyingAnswer}
@@ -1812,6 +1820,7 @@ function TodoAiComposerInner({
               busy={busy}
               genFailed={genFailed}
               error={error}
+              stages={stages}
               title={draft ? "Revising the draft" : "Preparing a draft"}
               onRetry={() => void generate()}
               onCancel={() => abortRef.current?.abort()}

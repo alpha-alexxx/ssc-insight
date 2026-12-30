@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plan, type PlanTask } from "@/components/ui/plan";
+import { Plan } from "@/components/ui/plan";
 import { ThinkingTrace } from "@/features/ai/client/thinking-trace";
 import {
   Dialog,
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/components/ui/class-names";
 import { apiStream } from "@/platform/http/browser-api-client";
+import { stagePlanFor } from "@/features/ai/tool-stages";
 import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
 import { ExtractionReview } from "@/features/attempts/client/extraction-review";
 import { useExamScope } from "@/features/exams/client/use-exam-scope";
@@ -483,6 +484,8 @@ export function LogMockFlow({
   const [startedAt, setStartedAt] = useState<number | null>(null);
   /** Live reasoning from a thinking model; empty when it emits none. */
   const [reasoning, setReasoning] = useState("");
+  /** Real server stage checkpoints reached for this run. */
+  const [stages, setStages] = useState<string[]>([]);
   /** The AI parse failed (as opposed to a hand-off refusal). */
   const [aiFailed, setAiFailed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -525,6 +528,7 @@ export function LogMockFlow({
     setError("");
     setAiFailed(false);
     setReasoning("");
+    setStages([]);
     setStartedAt(null);
   }
 
@@ -557,6 +561,7 @@ export function LogMockFlow({
     setDetailView(false);
     setReviewedSetup(next.setup ?? null);
     setReasoning("");
+    setStages([]);
     setStartedAt(Date.now());
     try {
       const result = await apiStream<{ draft?: ExtractionDraft }>(
@@ -571,7 +576,11 @@ export function LogMockFlow({
             ...(next.setup ? { examId: next.setup.examId, tierId: next.setup.tierId } : {}),
           }),
         },
-        { onReasoning: (text) => setReasoning((prev) => prev + text) },
+        {
+          onStage: (stage) =>
+            setStages((current) => (current.includes(stage.id) ? current : [...current, stage.id])),
+          onReasoning: (text) => setReasoning((prev) => prev + text),
+        },
       );
       if (controller.signal.aborted) return;
       if (!result.draft) throw new Error("Could not arrange this report.");
@@ -847,15 +856,11 @@ export function LogMockFlow({
     if (last) void extract(last);
   };
 
-  const tasks: PlanTask[] = [
-    {
-      id: "read",
-      label: "Reading the report",
-      status: busy ? "running" : aiFailed ? "failed" : "pending",
-      detail: aiFailed ? error || "Could not arrange this report." : undefined,
-    },
-    { id: "arrange", label: "Arranging the scores", status: "pending" },
-  ];
+  const tasks = stagePlanFor("mock", stages, {
+    busy,
+    failed: aiFailed,
+    error: error || "Could not arrange this report.",
+  });
 
   return (
     <div className="flex flex-col gap-3">

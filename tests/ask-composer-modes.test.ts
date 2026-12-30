@@ -48,6 +48,8 @@ const attachmentTray = code(source("src/app/(workspace)/ask/_ask/attachment-tray
 const rangePicker = code(source("src/components/ui/date-range-picker.tsx"));
 const todos = code(source("src/features/tasks/client/ai-composer.tsx"));
 const mock = code(source("src/features/ai/client/log-mock-flow.tsx"));
+const analysisFlow = code(source("src/features/ai/client/mock-analysis-flow.tsx"));
+const toolStages = code(source("src/features/ai/tool-stages.ts"));
 const answer = code(source("src/app/(workspace)/ask/_ask/ask-message.tsx"));
 const rewrite = code(source("src/app/api/ai/rewrite/route.ts"));
 const datePicker = code(source("src/components/ui/date-picker.tsx"));
@@ -332,8 +334,9 @@ test("Plan Todo schedules only draft dates; Mock adds no composer fields", () =>
   assert.ok(!/label="Parser"/.test(mock), "no parser picker");
   assert.ok(!/Standard parser/.test(mock), "no rule-based fallback");
   assert.ok(!/<Textarea/.test(mock), "no field of its own");
-  assert.match(mock, /label: "Reading the report"/, "the extraction is a live plan");
-  assert.match(mock, /label: "Arranging the scores"/);
+  assert.match(mock, /stagePlanFor\("mock", stages/, "the extraction is a live plan");
+  assert.match(toolStages, /Reading the scorecard/);
+  assert.match(toolStages, /Matching subjects and marks/);
 });
 
 test("switching away from unapplied work asks in place, with the ApprovalCard", () => {
@@ -390,11 +393,11 @@ test("the agent lifecycle parts are fed live state, not decoration", () => {
     "a window picked in the tool reports back to the composer's pill",
   );
   // A long generation is a live Hairline Plan, never a progress stepper.
-  assert.match(todos, /import \{ Plan, type PlanTask \} from "@\/components\/ui\/plan"/);
-  assert.match(todos, /label: "Reading your request"/);
-  assert.match(todos, /label: "Drafting changes"/);
-  assert.match(todos, /status: busy \? "running" : "failed"/, "the row reports real state");
-  assert.match(todos, /detail: busy \? "Nothing is saved until you apply the draft\." : undefined/);
+  assert.match(todos, /import \{ Plan \} from "@\/components\/ui\/plan"/);
+  assert.match(todos, /import \{ stagePlanFor \} from "@\/features\/ai\/tool-stages"/);
+  assert.match(todos, /stagePlanFor\("todos", stages/);
+  assert.match(todos, /stages: string\[\]/);
+  assert.match(todos, /Nothing is saved until you apply the draft\./);
   assert.match(todos, /<Plan title=\{title\} tasks=\{tasks\} \/>/);
   assert.match(
     todos,
@@ -406,10 +409,13 @@ test("the agent lifecycle parts are fed live state, not decoration", () => {
     /<Button[\s\S]{0,220}?onClick=\{onRetry\}[\s\S]{0,80}?Retry/,
     "a failed run keeps its classified retry",
   );
-  assert.match(mock, /import \{ Plan, type PlanTask \} from "@\/components\/ui\/plan"/);
+  assert.match(mock, /import \{ Plan \} from "@\/components\/ui\/plan"/);
+  assert.match(mock, /import \{ stagePlanFor \} from "@\/features\/ai\/tool-stages"/);
   assert.match(mock, /<Plan title="Reading your mock report" tasks=\{tasks\} \/>/);
-  assert.match(mock, /label: "Reading the report"/);
-  assert.match(mock, /label: "Arranging the scores"/);
+  assert.match(mock, /stagePlanFor\("mock", stages/);
+  assert.match(analysisFlow, /stagePlanFor\("analyse", stages/);
+  assert.match(toolStages, /Reading your request and current tasks/);
+  assert.match(toolStages, /Drafting proposed changes/);
   assert.match(
     mock,
     /onClick=\{\(\) => abortRef\.current\?\.abort\(\)\}/,

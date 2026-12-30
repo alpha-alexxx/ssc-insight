@@ -3,19 +3,16 @@ import { readBody } from "@/platform/http/server-http";
 import { resolveAiConfig } from "@/features/ai/resolve";
 import { outputReserveForSource } from "@/features/ai/resolve-core";
 import { createAiProvider, messageText } from "@/features/ai/provider";
-import { aiNotConfigured, aiProviderError, aiRateLimited, AiError } from "@/features/ai/errors";
+import { aiNotConfigured, aiRateLimited } from "@/features/ai/errors";
 import { aiLimits, loadMockAnalysisBundle } from "@/features/ai/server";
 import { reservationTokens, chargedForAiFailure } from "@/features/ai/quota";
-import {
-  TOOL_AI_DEADLINE_MS,
-  classifyDeadlineError,
-  combinedSignal,
-} from "@/features/ai/route-deadline";
+import { TOOL_AI_DEADLINE_MS, combinedSignal } from "@/features/ai/route-deadline";
 import { NDJSON_HEADERS, encodeToolNdjson, type AiToolEvent } from "@/features/ai/ndjson";
 import { captureServerError } from "@/platform/error-capture";
 import { consumeRateLimit, requestIdentity } from "@/platform/rate-limit";
 import { reserveAiUsage, settleSafely } from "@/features/ai/usage";
 import { mockAnalysisMessages } from "@/features/ai/prompts";
+import { classifyToolStreamFailure, sendToolStage } from "@/features/ai/tool-stream";
 import {
   buildMockAnalysisPayload,
   mockAnalysisRequestSchema,
@@ -27,14 +24,6 @@ import {
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
-/** A streamed response that carries exactly one already-validated result. */
-function singleResult(data: MockAnalysisResult) {
-  return new Response(encodeToolNdjson({ type: "result", data }), {
-    status: 200,
-    headers: NDJSON_HEADERS,
-  });
-}
-
 export const POST = defineRoute({ kind: "write", rateLimit: false }, async ({ request, user }) => {
   const input = mockAnalysisRequestSchema.parse(await readBody(request, 32 * 1024));
   const resolved = await resolveAiConfig(user.id);
@@ -44,43 +33,10 @@ export const POST = defineRoute({ kind: "write", rateLimit: false }, async ({ re
   const limit = await consumeRateLimit("ai", requestIdentity(user.id, request), hasPersonalKey);
   if (limit.outcome === "denied") throw aiRateLimited(limit.retryAfter);
 
-  const bundle = await loadMockAnalysisBundle(user.id);
-  const payload = buildMockAnalysisPayload({
-    attempts: bundle.attempts,
-    window: input.window,
-    pattern: bundle.shape,
-    examName: bundle.examName,
-    tierLabel: bundle.tierLabel,
-    target: bundle.target,
-    combinedTier: bundle.combinedTier,
-    prompt: input.prompt,
-  });
-
-  // Empty data is free: no provider call, no quota reservation, no charge.
-  if (payload.measured.coverage.includedCount === 0) {
-    return singleResult({
-      empty: true,
-      message:
-        "No saved tests in this exam and tier yet. Log a mock first, then choose Analyse Mocks again.",
-    });
-  }
-
-  const messages = mockAnalysisMessages(payload, bundle.shape, bundle.examName);
-  const reservation = await reserveAiUsage(user.id, {
-    feature: "analyse",
-    model: config.model,
-    provider: config.provider,
-    protocol: config.protocol,
-    limits: aiLimits(config),
-    reservedTokens: reservationTokens({
-      promptText: messages.map((message) => messageText(message)).join("\n"),
-      outputTokens: outputReserveForSource(resolved.source),
-      providerCalls: 2,
-    }),
-  });
-
   const deadline = AbortSignal.timeout(TOOL_AI_DEADLINE_MS);
+  let reservation: Awaited<ReturnType<typeof reserveAiUsage>> | null = null;
   let settled = false;
+  let providerStarted = false;
   const settle = async (
     status: "success" | "error" | "aborted",
     completion?: {
@@ -94,7 +50,7 @@ export const POST = defineRoute({ kind: "write", rateLimit: false }, async ({ re
     errorCode?: string,
     failure?: unknown,
   ) => {
-    if (settled) return;
+    if (settled || !reservation) return;
     settled = true;
     await settleSafely({
       id: reservation.id,
@@ -125,13 +81,61 @@ export const POST = defineRoute({ kind: "write", rateLimit: false }, async ({ re
       }, 15_000);
       try {
         send({ type: "start" });
+        sendToolStage(send, "analyse", "read");
+        const bundle = await loadMockAnalysisBundle(user.id);
+        sendToolStage(send, "analyse", "measure");
+        const payload = buildMockAnalysisPayload({
+          attempts: bundle.attempts,
+          window: input.window,
+          pattern: bundle.shape,
+          examName: bundle.examName,
+          tierLabel: bundle.tierLabel,
+          target: bundle.target,
+          combinedTier: bundle.combinedTier,
+          prompt: input.prompt,
+        });
+
+        // Empty data is free: no provider call, no quota reservation, no charge.
+        if (payload.measured.coverage.includedCount === 0) {
+          const data: MockAnalysisResult = {
+            empty: true,
+            message:
+              "No saved tests in this exam and tier yet. Log a mock first, then choose Analyse Mocks again.",
+          };
+          send({ type: "result", data });
+          return;
+        }
+
+        const messages = mockAnalysisMessages(payload, bundle.shape, bundle.examName);
+        reservation = await reserveAiUsage(user.id, {
+          feature: "analyse",
+          model: config.model,
+          provider: config.provider,
+          protocol: config.protocol,
+          limits: aiLimits(config),
+          reservedTokens: reservationTokens({
+            promptText: messages.map((message) => messageText(message)).join("\n"),
+            outputTokens: outputReserveForSource(resolved.source),
+            providerCalls: 2,
+          }),
+        });
+        sendToolStage(send, "analyse", "explain");
+        providerStarted = true;
+        let checked = false;
         const completion = await createAiProvider(config).streamJson({
           messages,
           signal: combinedSignal(request.signal, deadline),
           onReasoning: (text) => send({ type: "reasoning", text }),
-          parse: (raw) => parseMockAnalysisReport(payload.measured, raw),
+          parse: (raw) => {
+            if (!checked) {
+              checked = true;
+              sendToolStage(send, "analyse", "check");
+            }
+            return parseMockAnalysisReport(payload.measured, raw);
+          },
         });
         await settle("success", completion);
+        sendToolStage(send, "analyse", "ready");
         const data: MockAnalysisResult = {
           empty: false,
           analysis: payload.measured,
@@ -145,16 +149,24 @@ export const POST = defineRoute({ kind: "write", rateLimit: false }, async ({ re
         mockAnalysisResultSchema.parse(data);
         send({ type: "result", data });
       } catch (original) {
-        const error = classifyDeadlineError(deadline, request.signal, original);
-        const code = error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
-        await settle(code === "AI_ABORTED" ? "aborted" : "error", undefined, code, original);
-        void captureServerError({ user, request, error });
+        const failure = classifyToolStreamFailure(original, {
+          requestSignal: request.signal,
+          deadline,
+          providerStarted,
+        });
+        await settle(
+          failure.code === "AI_ABORTED" ? "aborted" : "error",
+          undefined,
+          failure.code,
+          original,
+        );
+        void captureServerError({ user, request, error: failure.error });
         try {
           send({
             type: "error",
-            code,
-            message: error instanceof AiError ? error.message : aiProviderError().message,
-            retryAfter: error instanceof AiError ? error.retryAfterSeconds : undefined,
+            code: failure.code,
+            message: failure.message,
+            retryAfter: failure.retryAfter,
           });
         } catch {
           // The client is already gone.

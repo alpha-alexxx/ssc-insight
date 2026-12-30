@@ -66,6 +66,8 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
 
 /** Live events a tool stream can surface while the answer is being built. */
 export type StreamHandlers = {
+  /** Real pipeline checkpoints reported by the tool route, in arrival order. */
+  onStage?: (stage: { id: string; label: string }) => void;
   /** Hidden reasoning text from a thinking model; appended, never stored. */
   onReasoning?: (text: string) => void;
   /** Keepalive: proof the connection is alive while the provider is silent. */
@@ -74,8 +76,8 @@ export type StreamHandlers = {
 
 /**
  * NDJSON sibling of `api()` for the AI tool routes (Todo drafts, Mock
- * extraction). Those routes stream reasoning first and one validated `result`
- * event at the end, so the JSON envelope helper cannot read them. Auth and
+ * extraction, Analyse Mocks). Those routes stream stage checkpoints and
+ * reasoning, then one validated `result` event at the end, so the JSON envelope helper cannot read them. Auth and
  * error handling mirror `api()` exactly: a non-ok response is still a normal
  * JSON error envelope, parsed before the stream is touched.
  */
@@ -113,6 +115,10 @@ export async function apiStream<T>(
       for (const line of lines) {
         const event = parseToolEvent<T>(line);
         if (!event) continue;
+        if (event.type === "stage") {
+          handlers.onStage?.({ id: event.id, label: event.label });
+          continue;
+        }
         if (event.type === "reasoning") {
           handlers.onReasoning?.(event.text);
           continue;

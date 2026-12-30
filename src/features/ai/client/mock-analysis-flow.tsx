@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { Plan, type PlanTask } from "@/components/ui/plan";
+import { Plan } from "@/components/ui/plan";
 import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
 import { ThinkingTrace } from "@/features/ai/client/thinking-trace";
 import { MockAnalysisReportView } from "@/features/ai/client/mock-analysis-report";
 import { apiStream, ApiError } from "@/platform/http/browser-api-client";
+import { stagePlanFor } from "@/features/ai/tool-stages";
 import {
   mockAnalysisResultSchema,
   type MockAnalysisResult,
@@ -55,6 +56,7 @@ export function MockAnalysisFlow({
   const [error, setError] = useState("");
   const [aiFailed, setAiFailed] = useState(false);
   const [reasoning, setReasoning] = useState("");
+  const [stages, setStages] = useState<string[]>([]);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const lastRun = useRef<string | null>(null);
@@ -78,6 +80,7 @@ export function MockAnalysisFlow({
     setAiFailed(false);
     setResult(null);
     setReasoning("");
+    setStages([]);
     setStartedAt(Date.now());
     try {
       const data = await apiStream<MockAnalysisResult>(
@@ -87,7 +90,11 @@ export function MockAnalysisFlow({
           signal: controller.signal,
           body: JSON.stringify({ prompt: next.prompt, window: next.window }),
         },
-        { onReasoning: (text) => setReasoning((previous) => previous + text) },
+        {
+          onStage: (stage) =>
+            setStages((current) => (current.includes(stage.id) ? current : [...current, stage.id])),
+          onReasoning: (text) => setReasoning((previous) => previous + text),
+        },
       );
       if (controller.signal.aborted) return;
       setResult(mockAnalysisResultSchema.parse(data));
@@ -160,15 +167,11 @@ export function MockAnalysisFlow({
     if (last) void analyse(last);
   };
 
-  const tasks: PlanTask[] = [
-    {
-      id: "read",
-      label: "Reading your selected mocks",
-      status: busy ? "running" : aiFailed ? "failed" : "pending",
-      detail: aiFailed ? error || "Could not analyse your saved mocks." : undefined,
-    },
-    { id: "prepare", label: "Preparing your analysis", status: "pending" },
-  ];
+  const tasks = stagePlanFor("analyse", stages, {
+    busy,
+    failed: aiFailed,
+    error: error || "Could not analyse your saved mocks.",
+  });
 
   return (
     <section aria-label="Mock analysis run" className="flex flex-col gap-3">

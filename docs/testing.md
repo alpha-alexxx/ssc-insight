@@ -32,7 +32,7 @@ devices; the full disposable-stack `test:browser` check remains separate. A loca
 executable is required, with `CHROMIUM_PATH` available when it is not `/usr/bin/chromium`.
 
 The Ask browser runner also exercises the Analyse Mocks host seam: optional focus prompt, empty prompt, window choice from the pill and corner, host Stop, suggestion handoff and phone geometry.
-The Ask source contracts preserve imperative scheduling, slash-token/guard behavior,
+`tests/ai-tool-stages.test.ts` covers the shared 4–5 stage definitions, plan progression/failure state and stage NDJSON round trips; route tests cover the Todo, Mock and Analyse stage sequences. The Ask source contracts preserve imperative scheduling, slash-token/guard behavior,
 raw prompts, date payloads and dirty-draft transitions when moving the selected tool
 to its corner tab. Colocated tests render the controlled pickers (including Analyse's
 data-window picker), corner/tray interactions, `CloudFileManager` with omitted and

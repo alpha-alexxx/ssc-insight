@@ -153,7 +153,18 @@ function events(text: string) {
     .trim()
     .split("\n")
     .filter(Boolean)
-    .map((line) => JSON.parse(line) as { type: string; data?: unknown });
+    .map(
+      (line) =>
+        JSON.parse(line) as {
+          type: string;
+          data?: unknown;
+          id?: string;
+          label?: string;
+          code?: string;
+          message?: string;
+          retryAfter?: number;
+        },
+    );
 }
 
 describe("Analyse Mocks route through the shared HTTP wrapper", () => {
@@ -186,9 +197,12 @@ describe("Analyse Mocks route through the shared HTTP wrapper", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/x-ndjson");
     const parsed = events(await response.text());
-    expect(parsed).toHaveLength(1);
-    expect(parsed[0]!.type).toBe("result");
-    expect(mockAnalysisResultSchema.parse(parsed[0]!.data)).toMatchObject({
+    expect(parsed.map((event) => event.type)).toEqual(["start", "stage", "stage", "result"]);
+    expect(parsed.filter((event) => event.type === "stage").map((event) => event.id)).toEqual([
+      "read",
+      "measure",
+    ]);
+    expect(mockAnalysisResultSchema.parse(parsed[3]!.data)).toMatchObject({
       empty: true,
     });
     expect(mocks.reserveAiUsage).not.toHaveBeenCalled();
@@ -199,8 +213,23 @@ describe("Analyse Mocks route through the shared HTTP wrapper", () => {
     const response = await call({ window: "last-50", prompt: "focus on Quant" });
     expect(response.status).toBe(200);
     const parsed = events(await response.text());
-    expect(parsed.map((event) => event.type)).toEqual(["start", "result"]);
-    const result = mockAnalysisResultSchema.parse(parsed[1]!.data);
+    expect(parsed.map((event) => event.type)).toEqual([
+      "start",
+      "stage",
+      "stage",
+      "stage",
+      "stage",
+      "stage",
+      "result",
+    ]);
+    expect(parsed.filter((event) => event.type === "stage").map((event) => event.id)).toEqual([
+      "read",
+      "measure",
+      "explain",
+      "check",
+      "ready",
+    ]);
+    const result = mockAnalysisResultSchema.parse(parsed[6]!.data);
     expect(result.empty).toBe(false);
     if (!result.empty) {
       expect(result.analysis.coverage.window).toBe("last-50");
@@ -236,8 +265,14 @@ describe("Analyse Mocks route through the shared HTTP wrapper", () => {
     const response = await call({ window: "last-20" });
     expect(response.status).toBe(200);
     const parsed = events(await response.text());
-    expect(parsed.map((event) => event.type)).toEqual(["start", "error"]);
-    expect(parsed[1]).toMatchObject({ code: "AI_TIMEOUT" });
+    expect(parsed.map((event) => event.type)).toEqual([
+      "start",
+      "stage",
+      "stage",
+      "stage",
+      "error",
+    ]);
+    expect(parsed[4]).toMatchObject({ code: "AI_TIMEOUT" });
     expect(mocks.settleSafely).toHaveBeenCalledWith(
       expect.objectContaining({
         id: "usage-1",

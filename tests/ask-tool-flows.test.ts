@@ -247,7 +247,7 @@ test("the page-side hand-off is read once and cleared only after the merge", () 
   assert.ok(!/useUiStore|mockPrefill/.test(addRoute), "the Zustand prefill path is gone");
 });
 
-test("both tool runs show a live reasoning trace while the model thinks", () => {
+test("both tool runs show a live reasoning trace and server stage checkpoints", () => {
   for (const [name, flow] of [
     ["todos", todos],
     ["mock", mock],
@@ -257,6 +257,9 @@ test("both tool runs show a live reasoning trace while the model thinks", () => 
       /onReasoning: \(text\) => setReasoning\(\(prev\) => prev \+ text\)/,
       `${name} accumulates reasoning deltas in run order`,
     );
+    assert.match(flow, /onStage: \(stage\) =>/, `${name} consumes real stage checkpoints`);
+    assert.match(flow, /stagePlanFor\(\s*"(?:todos|mock)",\s*stages,/);
+    assert.match(flow, /current\.includes\(stage\.id\) \? current : \[\.\.\.current, stage\.id\]/);
     assert.match(flow, /<ThinkingTrace/, `${name} renders the trace`);
     assert.match(flow, /steps=\{reasoningSteps\(reasoning\)\}/, `${name} turns the text into rows`);
     // A run that settles keeps its trace, so the reader can still open it.
@@ -266,6 +269,8 @@ test("both tool runs show a live reasoning trace while the model thinks", () => 
       `${name} reports running/done/error rather than only rendering mid-run`,
     );
   }
+  assert.match(analysisFlow, /onStage: \(stage\) =>/);
+  assert.match(analysisFlow, /stagePlanFor\("analyse", stages/);
 });
 
 test("the extraction review edits through house controls, never raw fields", () => {

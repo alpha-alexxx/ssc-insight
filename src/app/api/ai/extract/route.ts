@@ -1,14 +1,10 @@
 import { z } from "zod";
 import { apiError, readBody } from "@/platform/http/server-http";
-import { aiNotConfigured, AiError, aiProviderError } from "@/features/ai/errors";
+import { aiNotConfigured, AiError } from "@/features/ai/errors";
 import { parseExtraction } from "@/features/ai/extraction";
 import { MAX_EXTRACT_CHARS, extractionMessages, sanitizeReport } from "@/features/ai/prompts";
 import { reservationTokens, chargedForAiFailure } from "@/features/ai/quota";
-import {
-  TOOL_AI_DEADLINE_MS,
-  classifyDeadlineError,
-  combinedSignal,
-} from "@/features/ai/route-deadline";
+import { TOOL_AI_DEADLINE_MS, combinedSignal } from "@/features/ai/route-deadline";
 import { NDJSON_HEADERS, encodeToolNdjson, type AiToolEvent } from "@/features/ai/ndjson";
 import { createAiProvider, messageText } from "@/features/ai/provider";
 import { resolveAiConfig } from "@/features/ai/resolve";
@@ -20,6 +16,7 @@ import { requireUser } from "@/features/auth/require-user";
 import { consumeRateLimit, requestIdentity } from "@/platform/rate-limit";
 import { aiRateLimited } from "@/features/ai/errors";
 import { captureServerError } from "@/platform/error-capture";
+import { classifyToolStreamFailure, sendToolStage } from "@/features/ai/tool-stream";
 import type { AccountUser } from "@/features/auth/session-policy";
 import { MAX_CLOUD_IMAGES, resolveImageIds } from "@/features/storage/server";
 
@@ -102,41 +99,17 @@ export async function POST(request: Request) {
         "Those images are too large. Attach one or two screenshots.",
         413,
       );
-    // Cloud images are read after the cheap validation, so a bad request never
-    // costs a bucket round trip.
-    const images = [...(await resolveImageIds(userId, imageIds)), ...inlineImages];
     if (body.text.length > MAX_EXTRACT_CHARS)
       throw new AiError(
         "AI_INPUT_TOO_LARGE",
         `AI extraction accepts up to ${MAX_EXTRACT_CHARS.toLocaleString("en-IN")} characters. Use the manual parser for a longer report.`,
         413,
       );
-
     const report = sanitizeReport(body.text);
-    const examCtx = await loadExamContext(userId);
-    const claim = body as { examId?: string; tierId?: string };
-    const { shape, resolved: pattern } = requirePattern(examCtx, claim.examId, claim.tierId);
-    const messages = extractionMessages(
-      report,
-      shape,
-      pattern.examName,
-      images.length ? images : undefined,
-    );
-    const reservation = await reserveAiUsage(userId, {
-      feature: "extract",
-      model: config.model,
-      provider: config.provider,
-      protocol: config.protocol,
-      limits: aiLimits(config),
-      reservedTokens: reservationTokens({
-        promptText: messages.map((message) => messageText(message)).join("\n"),
-        outputTokens: outputReserveForSource(resolved.source),
-        providerCalls: 2,
-      }),
-    });
-
     const deadline = AbortSignal.timeout(TOOL_AI_DEADLINE_MS);
+    let reservation: Awaited<ReturnType<typeof reserveAiUsage>> | null = null;
     let settled = false;
+    let providerStarted = false;
     const settle = async (
       status: "success" | "error" | "aborted",
       completion?: {
@@ -150,7 +123,7 @@ export async function POST(request: Request) {
       errorCode?: string,
       failure?: unknown,
     ) => {
-      if (settled) return;
+      if (settled || !reservation) return;
       settled = true;
       await settleSafely({
         id: reservation.id,
@@ -182,13 +155,48 @@ export async function POST(request: Request) {
         }, 15_000);
         try {
           send({ type: "start" });
+          sendToolStage(send, "mock", "read");
+          // Cloud images are read after the cheap validation, so a bad request
+          // never costs a bucket round trip.
+          const images = [...(await resolveImageIds(userId, imageIds)), ...inlineImages];
+          const examCtx = await loadExamContext(userId);
+          const claim = body as { examId?: string; tierId?: string };
+          const { shape, resolved: pattern } = requirePattern(examCtx, claim.examId, claim.tierId);
+          const messages = extractionMessages(
+            report,
+            shape,
+            pattern.examName,
+            images.length ? images : undefined,
+          );
+          reservation = await reserveAiUsage(userId, {
+            feature: "extract",
+            model: config.model,
+            provider: config.provider,
+            protocol: config.protocol,
+            limits: aiLimits(config),
+            reservedTokens: reservationTokens({
+              promptText: messages.map((message) => messageText(message)).join("\n"),
+              outputTokens: outputReserveForSource(resolved.source),
+              providerCalls: 2,
+            }),
+          });
+          sendToolStage(send, "mock", "match");
+          providerStarted = true;
+          let checked = false;
           const completion = await createAiProvider(config).streamJson({
             messages,
             signal: combinedSignal(request.signal, deadline),
             onReasoning: (text) => send({ type: "reasoning", text }),
-            parse: (raw: string) => parseExtraction(shape, raw),
+            parse: (raw: string) => {
+              if (!checked) {
+                checked = true;
+                sendToolStage(send, "mock", "check");
+              }
+              return parseExtraction(shape, raw);
+            },
           });
           await settle("success", completion);
+          sendToolStage(send, "mock", "ready");
           send({
             type: "result",
             data: {
@@ -200,16 +208,24 @@ export async function POST(request: Request) {
             },
           });
         } catch (original) {
-          const error = classifyDeadlineError(deadline, request.signal, original);
-          const code = error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
-          await settle(code === "AI_ABORTED" ? "aborted" : "error", undefined, code, original);
-          void captureServerError({ user, request, error });
+          const failure = classifyToolStreamFailure(original, {
+            requestSignal: request.signal,
+            deadline,
+            providerStarted,
+          });
+          await settle(
+            failure.code === "AI_ABORTED" ? "aborted" : "error",
+            undefined,
+            failure.code,
+            original,
+          );
+          void captureServerError({ user, request, error: failure.error });
           try {
             send({
               type: "error",
-              code,
-              message: error instanceof AiError ? error.message : aiProviderError().message,
-              retryAfter: error instanceof AiError ? error.retryAfterSeconds : undefined,
+              code: failure.code,
+              message: failure.message,
+              retryAfter: failure.retryAfter,
             });
           } catch {
             // The client is already gone.
