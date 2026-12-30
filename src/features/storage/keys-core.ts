@@ -259,16 +259,40 @@ export function sniffMime(bytes: Uint8Array, name: string): string | null {
 /**
  * Only tab, newline and carriage return are legitimate ASCII control bytes in
  * a document. A UTF-8 BOM is metadata; other malformed UTF-8 is not text.
+ *
+ * `head` is a fixed 512-byte slice, so it can end in the middle of a valid
+ * multi-byte character. Trim only that incomplete trailing sequence before
+ * the fatal decode — interior garbage must still reject the file.
  */
+function decodeTextHead(content: Uint8Array): string | null {
+  let end = content.length;
+  let lead = content.length - 1;
+  while (lead >= 0 && (content[lead]! & 0xc0) === 0x80) lead -= 1;
+  if (lead >= 0 && content.length - lead <= 3) {
+    const byte = content[lead]!;
+    const expected =
+      byte >= 0xc2 && byte <= 0xdf
+        ? 2
+        : byte >= 0xe0 && byte <= 0xef
+          ? 3
+          : byte >= 0xf0 && byte <= 0xf4
+            ? 4
+            : 0;
+    if (expected > 0 && lead + expected > content.length) end = lead;
+  }
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(content.subarray(0, end));
+  } catch {
+    return null;
+  }
+}
+
 function looksLikeText(head: Uint8Array): boolean {
   const content =
     head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf ? head.subarray(3) : head;
   if (content.length === 0) return false;
-  try {
-    new TextDecoder("utf-8", { fatal: true }).decode(content);
-  } catch {
-    return false;
-  }
+  const text = decodeTextHead(content);
+  if (text === null) return false;
   for (const byte of content) {
     if (byte >= 0x80) continue;
     if (byte === 0x09 || byte === 0x0a || byte === 0x0d) continue;

@@ -120,11 +120,18 @@ async function searchAttempts(
       take: remaining + 1,
     });
     if (rows.length > remaining) {
-      const boundary = rows[remaining]!;
+      if (remaining === 0) {
+        // The previous phase filled the page exactly. This row proves the
+        // current phase has more results; resume at its first row next time.
+        return { items, cursor: { p: phase } };
+      }
       for (const row of rows.slice(0, remaining)) items.push(attemptItem(row));
+      // The keyset filter is strict-after, so the cursor must carry the LAST
+      // returned row — pointing at the first unreturned row skips it.
+      const last = rows[remaining - 1]!;
       return {
         items,
-        cursor: { p: phase, at: boundary.completedAt.toISOString(), id: boundary.id },
+        cursor: { p: phase, at: last.completedAt.toISOString(), id: last.id },
       };
     }
     for (const row of rows) items.push(attemptItem(row));
@@ -189,18 +196,24 @@ async function searchTasksPhasewise(
       ...(keysetAfter(keyset, "createdAt") as Prisma.PersonalTaskWhereInput),
       ...taskPhaseWhere(tier, q),
     };
+    const remaining = input.limit - items.length;
     const rows = await db.personalTask.findMany({
       where,
       select: { id: true, title: true, status: true, dueDate: true, createdAt: true },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: input.limit - items.length + 1,
+      take: remaining + 1,
     });
-    const remaining = input.limit - items.length;
     if (rows.length > remaining) {
-      const boundary = rows[remaining]!;
+      if (remaining === 0) {
+        // Previous phase filled the page; this row proves the phase continues.
+        return { items, cursor: { p: phase } };
+      }
       for (const row of rows.slice(0, remaining)) items.push(taskItem(row, today));
-      keyset = { at: boundary.createdAt.toISOString(), id: boundary.id };
-      return { items, cursor: { p: phase, at: keyset.at, id: keyset.id } };
+      const last = rows[remaining - 1]!;
+      return {
+        items,
+        cursor: { p: phase, at: last.createdAt.toISOString(), id: last.id },
+      };
     }
     for (const row of rows) items.push(taskItem(row, today));
     phase += 1;

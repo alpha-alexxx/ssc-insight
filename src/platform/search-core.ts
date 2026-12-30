@@ -94,14 +94,30 @@ export function decodeSearchCursors(value: string | undefined): SearchCursors {
       const entry = (parsed as Record<string, unknown>)[type];
       if (typeof entry !== "object" || entry === null) continue;
       const rec = entry as Record<string, unknown>;
-      const decoded: NonNullable<SearchCursors[SearchType]> = {
-        p: typeof rec.p === "number" ? rec.p : 0,
-      };
+      const position = rec.p === undefined ? 0 : rec.p;
+      if (typeof position !== "number" || !Number.isSafeInteger(position) || position < 0) continue;
+      const decoded: NonNullable<SearchCursors[SearchType]> = { p: position };
+      // The timestamp + id pair is a strict-after keyset filter. Either both
+      // are present and usable, or the cursor is malformed: an invalid Date
+      // would otherwise reach Prisma and fail the whole search instead of
+      // degrading to page 1.
+      if (rec.at !== undefined || rec.id !== undefined) {
+        if (
+          typeof rec.at !== "string" ||
+          typeof rec.id !== "string" ||
+          !rec.id ||
+          !Number.isFinite(Date.parse(rec.at))
+        )
+          continue;
+        decoded.at = rec.at;
+        decoded.id = rec.id;
+      }
       // Only present keys survive the round-trip — spurious undefined fields
       // would make cursors compare unequal to their decoded form.
-      if (typeof rec.at === "string") decoded.at = rec.at;
-      if (typeof rec.id === "string") decoded.id = rec.id;
-      if (typeof rec.i === "number") decoded.i = rec.i;
+      if (rec.i !== undefined) {
+        if (typeof rec.i !== "number" || !Number.isSafeInteger(rec.i) || rec.i < 0) continue;
+        decoded.i = rec.i;
+      }
       out[type] = decoded;
     }
     return out;

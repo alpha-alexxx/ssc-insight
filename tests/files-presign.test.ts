@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { completeDecision, presignDecision } from "../src/features/storage/presign-core";
 import { objectKeyPrefix } from "../src/features/storage/keys-core";
+import { DOCUMENT_LIMITS } from "../src/features/plans/documents-core";
 
 /**
  * The presign path's refusals. Everything here is decided BEFORE a byte moves,
@@ -82,6 +83,36 @@ test("the declared type must be allowed for the source", () => {
     limits: LIMITS,
   });
   assert.equal(document.ok, true);
+});
+
+test("schedule presigns are held to the same 3 MiB document ceiling as completion", () => {
+  const limits = {
+    quotaBytes: 200 * 1024 * 1024,
+    quotaFiles: 50,
+    maxUploadBytes: 100 * 1024 * 1024,
+  };
+  const within = presignDecision({
+    byteSize: DOCUMENT_LIMITS.bytes,
+    contentType: "application/pdf",
+    source: "schedule",
+    usage: EMPTY,
+    limits,
+  });
+  assert.equal(within.ok, true);
+  // `complete` downloads and refuses anything over DOCUMENT_LIMITS.bytes, so a
+  // presign for a larger schedule document only wastes an upload.
+  const over = presignDecision({
+    byteSize: DOCUMENT_LIMITS.bytes + 1,
+    contentType: "application/pdf",
+    source: "schedule",
+    usage: EMPTY,
+    limits,
+  });
+  assert.equal(over.ok, false);
+  if (!over.ok) {
+    assert.equal(over.code, "TOO_LARGE");
+    assert.match(over.message, /3\.0 MB/);
+  }
 });
 
 test("quota is refused before any byte is requested", () => {

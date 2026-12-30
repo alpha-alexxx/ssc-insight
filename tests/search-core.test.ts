@@ -69,6 +69,23 @@ test("search cursor round-trips per type and degrades gracefully", () => {
   );
 });
 
+test("cursors with an invalid date or position are discarded as malformed", () => {
+  const encoded = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  // An invalid Date reaches the Prisma keyset filter as `Invalid Date` and
+  // fails the request instead of degrading to page 1.
+  assert.deepEqual(decodeSearchCursors(encoded({ attempts: { p: 0, at: "nope", id: "a1" } })), {});
+  assert.deepEqual(
+    decodeSearchCursors(encoded({ attempts: { p: 0, at: "2026-10-30T00:00:00.000Z" } })),
+    {},
+  );
+  assert.deepEqual(decodeSearchCursors(encoded({ tasks: { p: -1, at: "x", id: "t1" } })), {});
+  assert.deepEqual(decodeSearchCursors(encoded({ plan: { p: 0, i: 1.5 } })), {});
+  assert.deepEqual(
+    decodeSearchCursors(encoded({ attempts: { p: 0, at: "2026-10-30T00:00:00.000Z", id: "a1" } })),
+    { attempts: { p: 0, at: "2026-10-30T00:00:00.000Z", id: "a1" } },
+  );
+});
+
 test("matchTier implements the exact → prefix → contains ladder", () => {
   assert.equal(matchTier("Percentage", "percentage"), "exact");
   assert.equal(matchTier("Percentage increase", "percentage"), "prefix");

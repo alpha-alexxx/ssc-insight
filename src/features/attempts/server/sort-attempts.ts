@@ -1,5 +1,5 @@
 import { totals, type Attempt, type AttemptStats, type SortKey } from "@/features/attempts/domain";
-import { mockTypeLabel } from "@/platform/format";
+import { istDateKey, mockTypeLabel } from "@/platform/format";
 
 /**
  * Shared attempt-list ordering and list-level aggregates.
@@ -53,11 +53,21 @@ export function attemptComparator(key: SortKey): (a: AttemptSortRow, b: AttemptS
   return (a, b) => base(a, b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
-/** This-month vs earlier split for the KPI deltas; null when either side is empty. */
+/** This-month vs earlier split for the KPI deltas; null when either side is
+ * empty. The month is read in Asia/Kolkata — the app's calendar zone — so a
+ * result logged late on the 31st does not move into the previous month just
+ * because its stored timestamp is UTC. */
+function monthKey(value: string | Date): string {
+  return istDateKey(value).slice(0, 7);
+}
+
 function monthSplit<T extends { completedAt: string }>(rows: T[]) {
-  const month = new Date().toISOString().slice(0, 7);
-  const current = rows.filter((r) => r.completedAt.slice(0, 7) === month);
-  const earlier = rows.filter((r) => r.completedAt.slice(0, 7) < month);
+  const month = monthKey(new Date());
+  const current = rows.filter((r) => monthKey(r.completedAt) === month);
+  const earlier = rows.filter((r) => {
+    const key = monthKey(r.completedAt);
+    return key !== "" && key < month;
+  });
   return { current, earlier };
 }
 
@@ -84,11 +94,20 @@ export function buildAttemptStats(rows: AttemptSortRow[]): AttemptStats {
       (t) => t.timeSeconds!,
     );
   const avgAccuracy = accOf(rows);
-  const accuracyDelta = current.length && earlier.length ? accOf(current)! - accOf(earlier)! : null;
+  const currentAccuracy = accOf(current);
+  const earlierAccuracy = accOf(earlier);
+  // Unknown averages stay unknown: null is not zero, so it must never be
+  // coerced into a fabricated delta beside the "—" shown for the metric.
+  const accuracyDelta =
+    current.length && earlier.length && currentAccuracy != null && earlierAccuracy != null
+      ? currentAccuracy - earlierAccuracy
+      : null;
   const avgTime = timeOf(rows);
+  const currentTime = timeOf(current);
+  const earlierTime = timeOf(earlier);
   const timeDelta =
-    current.length && earlier.length && timeOf(earlier)
-      ? (timeOf(current)! - timeOf(earlier)!) / timeOf(earlier)!
+    current.length && earlier.length && currentTime != null && earlierTime
+      ? (currentTime - earlierTime) / earlierTime
       : null;
   // A "/ max" suffix is only honest when every row shares one paper size;
   // mixed tiers fall back to the percentage metric in the UI.

@@ -49,14 +49,19 @@ function buildWhere(userId: string, filters: ErrorLogFilters): Prisma.ErrorLogWh
 
   if (filters.dateFrom || filters.dateTo) {
     const lastSeenAt: Prisma.DateTimeFilter = {};
-    if (filters.dateFrom) lastSeenAt.gte = new Date(filters.dateFrom);
+    if (filters.dateFrom) {
+      const from = new Date(filters.dateFrom);
+      if (Number.isFinite(from.getTime())) lastSeenAt.gte = from;
+    }
     if (filters.dateTo) {
       const to = new Date(filters.dateTo);
-      // A bare YYYY-MM-DD means "through the end of that day".
-      if (/^\d{4}-\d{2}-\d{2}$/.test(filters.dateTo)) to.setUTCHours(23, 59, 59, 999);
-      lastSeenAt.lte = to;
+      if (Number.isFinite(to.getTime())) {
+        // A bare YYYY-MM-DD means "through the end of that day".
+        if (/^\d{4}-\d{2}-\d{2}$/.test(filters.dateTo)) to.setUTCHours(23, 59, 59, 999);
+        lastSeenAt.lte = to;
+      }
     }
-    where.lastSeenAt = lastSeenAt;
+    if (Object.keys(lastSeenAt).length) where.lastSeenAt = lastSeenAt;
   }
 
   return where;

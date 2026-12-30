@@ -85,6 +85,20 @@ test("search is trimmed and a blank search becomes absent", () => {
   assert.equal(parseErrorLogQuery({ search: "" }).search, undefined);
 });
 
+test("malformed date filters are dropped instead of reaching the database", () => {
+  // The route feeds `new Date(value)` straight into a Prisma filter; an
+  // unreadable value becomes an Invalid Date and fails the whole query.
+  assert.equal(parseErrorLogQuery({ dateFrom: "not-a-date" }).dateFrom, undefined);
+  assert.equal(parseErrorLogQuery({ dateTo: "2026-02-30" }).dateTo, undefined);
+  assert.equal(parseErrorLogQuery({ dateFrom: "2026-13-01" }).dateFrom, undefined);
+  // Valid dates, bare or full ISO, survive unchanged.
+  assert.equal(parseErrorLogQuery({ dateFrom: "2026-11-01" }).dateFrom, "2026-11-01");
+  assert.equal(
+    parseErrorLogQuery({ dateTo: "2026-11-30T12:00:00.000Z" }).dateTo,
+    "2026-11-30T12:00:00.000Z",
+  );
+});
+
 test("the URL serializer round-trips through the parser", () => {
   const params: ErrorLogListParams = {
     filters: {

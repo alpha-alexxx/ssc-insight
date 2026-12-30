@@ -92,6 +92,22 @@ test("plain text is accepted only when it really looks like text", () => {
   assert.equal(sniffMime(bytes(), "empty.txt"), null);
 });
 
+test("plain text is recognised when the 512-byte probe splits a UTF-8 character", () => {
+  // The head probe stops at byte 512. With 511 ASCII bytes first, the lead byte
+  // of the next multi-byte character sits at index 511, so a fatal decode of
+  // the raw slice throws even though the file is valid UTF-8 text.
+  const txt = ascii(`${"a".repeat(511)}é`);
+  const csv = ascii(`${"a".repeat(511)}é,1`);
+  const json = ascii(JSON.stringify({ text: `${"a".repeat(502)}é` }));
+  assert.equal(sniffMime(txt, "notes.txt"), "text/plain");
+  assert.equal(sniffMime(csv, "notes.csv"), "text/csv");
+  assert.equal(sniffMime(json, "notes.json"), "application/json");
+  // Garbage inside the probe still reads as binary, not as a sliced character.
+  const bad = new Uint8Array(600).fill(0x61);
+  bad[10] = 0xff;
+  assert.equal(sniffMime(bad, "notes.txt"), null);
+});
+
 test("each flow accepts only what it can actually use", () => {
   // The composer sends images to a vision model, so nothing else belongs there.
   for (const mime of ["image/png", "image/jpeg", "image/webp"]) {

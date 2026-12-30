@@ -73,10 +73,27 @@ export async function mutateTodo(
   // working state, so subtask progress is preserved as-is; "completed" /
   // "todo" reuse the same cascade as the completed flag (complete cascades
   // to all subtasks, reopening clears them — the long-standing behavior).
-  const state =
-    status === "in_progress"
+  //
+  // Only a patch that actually mentions completion may rewrite subtasks or
+  // status. Editing a title, date, priority or link must never recompute a
+  // stored status from the subtask array — that turned every in-progress task
+  // back into "todo" and could auto-complete a stored todo.
+  const touchesCompletion =
+    status !== undefined || completed !== undefined || d.subtasks !== undefined;
+  const state = !touchesCompletion
+    ? {}
+    : status === "in_progress"
       ? { subtasks, status }
-      : completionState(subtasks, old.status, status ? status === "completed" : completed);
+      : d.subtasks !== undefined &&
+          status === undefined &&
+          completed === undefined &&
+          old.status === "in_progress"
+        ? { subtasks, status: "in_progress" as const }
+        : completionState(
+            subtasks,
+            old.status,
+            status !== undefined ? status === "completed" : completed,
+          );
   const updated = await tx.personalTask.updateMany({
     where: { id, userId, version },
     data: {

@@ -1,6 +1,7 @@
 import { allowedForSource, type CloudFileSource } from "@/features/storage/keys-core";
 import { formatBytes } from "@/features/storage/file-view";
 import { MAX_CHAT_DOCUMENT_BYTES } from "@/features/storage/chat-attachment-policy";
+import { DOCUMENT_LIMITS } from "@/features/plans/documents-core";
 import {
   quotaDecision,
   type StorageLimits,
@@ -34,10 +35,15 @@ export function presignDecision(input: {
   usage: StorageUsage;
   limits: StorageLimits & { maxUploadBytes: number };
 }): { ok: true } | PresignRefusal {
+  // Apply every ceiling `complete` will enforce, so a doomed upload never
+  // starts: chat documents are capped at 50 MiB and schedule documents at the
+  // planner's 3 MiB parsing limit even when the general file ceiling is higher.
   const maxUploadBytes =
     input.source === "chat"
       ? Math.min(input.limits.maxUploadBytes, MAX_CHAT_DOCUMENT_BYTES)
-      : input.limits.maxUploadBytes;
+      : input.source === "schedule"
+        ? Math.min(input.limits.maxUploadBytes, DOCUMENT_LIMITS.bytes)
+        : input.limits.maxUploadBytes;
   if (input.byteSize <= 0 || input.byteSize > maxUploadBytes) {
     return {
       ok: false,

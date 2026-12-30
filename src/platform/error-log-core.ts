@@ -5,6 +5,7 @@
  * Kept free of `server-only` (and of any database import) so a client module
  * can import a type without pulling the Prisma client into the browser bundle.
  */
+import { isIsoDate } from "./format";
 
 export const ERROR_LOG_TYPES = ["server", "client", "api"] as const;
 export const ERROR_LOG_SEVERITIES = ["error", "warning", "fatal"] as const;
@@ -100,6 +101,22 @@ function pick<T extends string>(value: string | undefined, allowed: readonly T[]
     : fallback;
 }
 
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * Keep a date filter only when it can become a real Date. `buildWhere` feeds
+ * this value straight into `new Date(...)`; an unreadable string becomes an
+ * Invalid Date that fails the whole query instead of degrading like every
+ * other malformed filter here.
+ */
+function parseDateFilter(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return isIsoDate(trimmed) ? trimmed : undefined;
+  return ISO_DATE_TIME.test(trimmed) && Number.isFinite(Date.parse(trimmed)) ? trimmed : undefined;
+}
+
 /**
  * Parse the error-log query string. Repeated keys, comma-joined values and
  * arrays all collapse into one deduped list, the same contract `multiFilter`
@@ -140,8 +157,8 @@ export function parseErrorLogQuery(input: Record<string, string | string[] | und
     severity: multiValue(input.severity, ERROR_LOG_SEVERITIES),
     resolved,
     search: trimmedSearch ? trimmedSearch : undefined,
-    dateFrom: first(input.dateFrom),
-    dateTo: first(input.dateTo),
+    dateFrom: parseDateFilter(first(input.dateFrom)),
+    dateTo: parseDateFilter(first(input.dateTo)),
     page,
     pageSize,
     sort: pick(first(input.sort), ERROR_LOG_SORTS, "lastSeenAt"),
