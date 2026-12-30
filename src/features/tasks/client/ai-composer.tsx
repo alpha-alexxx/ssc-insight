@@ -16,7 +16,9 @@ import { Plan } from "@/components/ui/plan";
 import { ThinkingTrace } from "@/features/ai/client/thinking-trace";
 import { ClarifyingQuestion } from "@/components/ui/clarifying-question";
 import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
-import { api, apiStream, ApiError } from "@/platform/http/browser-api-client";
+import { api, ApiError } from "@/platform/http/browser-api-client";
+import { cancelAiRun, followAiRun, getAiRun, startAiRun } from "@/features/ai/client/run-client";
+import { rememberLocalRun, updateLocalRun } from "@/features/ai/client/run-registry";
 import { stagePlanFor } from "@/features/ai/tool-stages";
 import { MAX_TODO_PROMPT_CHARS, type AiCredentialSummary } from "@/features/ai/client-types";
 import { addIsoDays, istTodayIso } from "@/features/study-plan/view-model";
@@ -35,6 +37,8 @@ export type TodoToolRun = {
   date?: string;
   endDate?: string;
   signal?: AbortSignal;
+  /** When returning to an existing background run, attach instead of POSTing. */
+  resumeRunId?: string;
 };
 
 /** The planning window a host's composer pill is showing. */
@@ -1346,6 +1350,7 @@ function TodoAiComposerInner({
 
   const token = useRef(crypto.randomUUID());
   const abortRef = useRef<AbortController | null>(null);
+  const runIdRef = useRef<string | null>(null);
   const lastRun = useRef<string | null>(null);
   const promptRef = useRef(initialSuggestion?.title ?? "");
 
@@ -1395,6 +1400,7 @@ function TodoAiComposerInner({
       date: run.date,
       endDate: run.endDate,
       signal: run.signal,
+      resumeRunId: run.resumeRunId,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run]);
@@ -1409,6 +1415,13 @@ function TodoAiComposerInner({
       date: calendarDateToIso(picked.start),
       endDate: calendarDateToIso(picked.end),
     });
+  }
+
+  function cancelActiveRun() {
+    const activeId = runIdRef.current;
+    if (activeId) void cancelAiRun(activeId).catch(() => undefined);
+    runIdRef.current = null;
+    abortRef.current?.abort();
   }
 
   function reset() {
@@ -1439,6 +1452,7 @@ function TodoAiComposerInner({
     date?: string;
     endDate?: string;
     signal?: AbortSignal;
+    resumeRunId?: string;
   }) {
     const askPrompt = overrides?.prompt ?? (prompt || promptRef.current);
     const askDate = overrides?.date ?? date;
@@ -1447,7 +1461,12 @@ function TodoAiComposerInner({
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    overrides?.signal?.addEventListener("abort", () => controller.abort(), { once: true });
+    const onHostAbort = () => {
+      const activeId = runIdRef.current;
+      if (activeId) void cancelAiRun(activeId).catch(() => undefined);
+      controller.abort();
+    };
+    overrides?.signal?.addEventListener("abort", onHostAbort, { once: true });
     setBusy(true);
     setError("");
     setSuccess("");
@@ -1455,24 +1474,82 @@ function TodoAiComposerInner({
     setReasoning("");
     setStages([]);
     setStartedAt(Date.now());
+    let runId = overrides?.resumeRunId ?? null;
+    let result: DraftResponse | null = null;
+    let streamedResult: unknown;
+    let streamError: { code: string; message: string; retryAfter?: number } | null = null;
     try {
-      const result = await apiStream<DraftResponse>(
-        "/api/ai/todos",
-        {
-          method: "POST",
-          signal: controller.signal,
-          body: JSON.stringify({
+      if (!runId) {
+        const started = await startAiRun(
+          "/api/ai/todos",
+          {
             prompt: askPrompt,
             date: askDate || undefined,
             endDate: askEndDate || undefined,
-          }),
-        },
-        {
+          },
+          controller.signal,
+        );
+        if (controller.signal.aborted) return;
+        if (started.kind === "result") {
+          result = started.data as DraftResponse;
+        } else {
+          runId = started.runId;
+          runIdRef.current = runId;
+          rememberLocalRun({
+            id: runId,
+            feature: "todos",
+            status: "running",
+            prompt: askPrompt,
+            date: askDate || undefined,
+            endDate: askEndDate || undefined,
+          });
+        }
+      } else {
+        runIdRef.current = runId;
+      }
+      if (!result && runId) {
+        const outcome = await followAiRun(runId, {
+          signal: controller.signal,
           onStage: (stage) =>
             setStages((current) => (current.includes(stage.id) ? current : [...current, stage.id])),
           onReasoning: (text) => setReasoning((prev) => prev + text),
-        },
-      );
+          onResult: (data) => {
+            streamedResult = data;
+          },
+          onError: (nextError) => {
+            streamError = nextError;
+          },
+          onEnd: (status) => updateLocalRun(runId!, { status: status as never }),
+        });
+        if (controller.signal.aborted) return;
+        if (streamedResult === undefined && outcome.result !== undefined)
+          streamedResult = outcome.result;
+        if (streamedResult === undefined && outcome.ended === "completed") {
+          const snapshot = await getAiRun(runId).catch(() => null);
+          if (snapshot?.result !== undefined) streamedResult = snapshot.result;
+        }
+        if (streamedResult !== undefined) result = streamedResult as DraftResponse;
+        else if (outcome.ended === "cancelled") {
+          setGenFailed(true);
+          setError("The AI run was cancelled. Your existing todos are unchanged.");
+          return;
+        } else {
+          const failure = streamError as {
+            code: string;
+            message: string;
+            retryAfter?: number;
+          } | null;
+          if (failure) throw new ApiError(failure.message, 502, failure.code, failure.retryAfter);
+          if (!outcome.detached) {
+            throw new ApiError(
+              "The AI run ended before producing a draft.",
+              502,
+              "AI_PROVIDER_ERROR",
+            );
+          }
+        }
+      }
+      if (!result) return;
       if (controller.signal.aborted) return;
       const proposed: DraftResponse = panel
         ? {
@@ -1492,10 +1569,12 @@ function TodoAiComposerInner({
       setExpanded({});
       setReviewing(!proposed.needsDates);
       token.current = crypto.randomUUID();
+      if (runId) updateLocalRun(runId, { status: "completed" });
       void loadTodoReference();
     } catch (cause) {
       if (controller.signal.aborted) return;
       setGenFailed(true);
+      if (runId) updateLocalRun(runId, { status: "failed" });
       const wait =
         cause instanceof ApiError && cause.retryAfterSeconds
           ? ` Try again in ${Math.max(1, Math.ceil(cause.retryAfterSeconds))}s.`
@@ -1506,6 +1585,7 @@ function TodoAiComposerInner({
           : "Could not prepare todos. Your existing todos are unchanged.",
       );
     } finally {
+      overrides?.signal?.removeEventListener("abort", onHostAbort);
       if (abortRef.current === controller) abortRef.current = null;
       setBusy(false);
     }
@@ -1626,7 +1706,7 @@ function TodoAiComposerInner({
           void generate({ date: today, endDate: today });
         }}
         onRetry={() => void generate()}
-        onCancel={() => abortRef.current?.abort()}
+        onCancel={cancelActiveRun}
       />
     );
   }
@@ -1823,7 +1903,7 @@ function TodoAiComposerInner({
               stages={stages}
               title={draft ? "Revising the draft" : "Preparing a draft"}
               onRetry={() => void generate()}
-              onCancel={() => abortRef.current?.abort()}
+              onCancel={cancelActiveRun}
             />
 
             {error && !genFailed && (

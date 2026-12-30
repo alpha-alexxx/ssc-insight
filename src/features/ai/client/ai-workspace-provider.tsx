@@ -9,6 +9,7 @@ import {
 } from "@/features/ai/chat-history";
 import {
   loadConversations,
+  newConversationId,
   renameConversation,
   saveConversations,
   upsertConversation,
@@ -31,6 +32,15 @@ import type {
 import type { CoachInsight } from "@/features/ai/schemas";
 import { chatRequestBody } from "@/features/ai/chat-request";
 import { longDate } from "@/platform/format";
+import {
+  cancelAiRun,
+  claimAiRun,
+  followAiRun,
+  getAiRun,
+  startAiRun,
+} from "@/features/ai/client/run-client";
+import { rememberLocalRun, updateLocalRun } from "@/features/ai/client/run-registry";
+import type { ChatRunResult } from "@/features/ai/runs";
 
 /** One failed turn, as the ask surface needs it: a sentence to show, a code to
  * classify it by, and — for a provider rate limit — when it may retry. */
@@ -185,6 +195,8 @@ function useAiWorkspaceState() {
   const [chatFailure, setChatFailure] = useState<ChatFailure | null>(null);
   const clearChatFailure = useCallback(() => setChatFailure(null), []);
   const chatAbort = useRef<AbortController | null>(null);
+  const chatRunIdRef = useRef<string | null>(null);
+  const chatStopRequested = useRef(false);
   const activeRequestRef = useRef<ChatRequestIdentity | null>(null);
   const requestKindRef = useRef<"coach" | "chat" | null>(null);
   const versionIndexesRef = useRef<Record<string, number>>({});
@@ -193,16 +205,6 @@ function useAiWorkspaceState() {
   const clearVersionIndexes = useCallback(() => {
     versionIndexesRef.current = {};
     setVersionIndexes({});
-  }, []);
-
-  const updateAssistant = useCallback((id: string, stopped = false) => {
-    const next = messagesRef.current.map((message) =>
-      message.id === id && message.role === "assistant"
-        ? { ...message, ...(stopped ? { stopped: true } : {}) }
-        : message,
-    );
-    messagesRef.current = next;
-    setChatMessages(next);
   }, []);
 
   // Revalidates after quota-consuming actions (coach/chat completion) — the
@@ -270,16 +272,18 @@ function useAiWorkspaceState() {
    * its rejection must belong to the obsolete request, not the new thread. */
   const abortForNavigation = useCallback(() => {
     if (!activeRequestRef.current || !chatAbort.current) return;
-    const assistant = messagesRef.current.findLast((message) => message.role === "assistant");
-    if (assistant) updateAssistant(assistant.id, true);
+    // Navigation/switch only detaches this reader; the durable run keeps
+    // going and the pending message keeps its runId for reattachment.
+    chatStopRequested.current = false;
     persistTurn();
     activeRequestRef.current = invalidateChatRequest(activeRequestRef.current);
     chatAbort.current.abort();
     chatAbort.current = null;
+    chatRunIdRef.current = null;
     setChatStreaming(false);
     setChatPhase(null);
     setCoachBusy(false);
-  }, [persistTurn, updateAssistant]);
+  }, [persistTurn]);
 
   const clearCoach = useCallback(() => {
     setCoachInsight(null);
@@ -390,9 +394,12 @@ function useAiWorkspaceState() {
   }, [clearChatFailure]);
 
   const stopChat = useCallback(() => {
-    // A deliberate stop is honest feedback, not a failure: the question and
-    // any partial answer stay in the thread, marked `stopped`.
+    // A deliberate stop is the only action that cancels server-side work:
+    // the question and any partial answer stay in the thread, marked `stopped`.
     if (chatAbort.current) {
+      chatStopRequested.current = true;
+      const runId = chatRunIdRef.current;
+      if (runId) void cancelAiRun(runId).catch(() => undefined);
       chatAbort.current.abort();
       toast.info("Reply stopped", { description: "Your question is still in the thread." });
     }
@@ -488,6 +495,147 @@ function useAiWorkspaceState() {
     return version ? { ...message, ...version } : message;
   });
 
+  const followChatRun = useCallback(
+    async (
+      runId: string,
+      assistantId: string,
+      abort: AbortController,
+      isCurrent: () => boolean,
+    ): Promise<{ completed: boolean; detached: boolean; failed: boolean; cancelled: boolean }> => {
+      let writing = false;
+      let reasoningStartedAt: number | null = null;
+      let streamResult: unknown;
+      let streamError: { code: string; message: string; retryAfter?: number } | null = null;
+      let cancelled = false;
+
+      const applySnapshot = (data: unknown) => {
+        if (!data || typeof data !== "object" || Array.isArray(data)) return false;
+        const result = data as Partial<ChatRunResult>;
+        if (result.kind !== "chat" || typeof result.content !== "string") return false;
+        streamResult = result;
+        if (!isCurrent()) return true;
+        applyMessages((current) =>
+          current.map((message) =>
+            message.id === assistantId && message.role === "assistant"
+              ? {
+                  ...message,
+                  content: result.content ?? message.content,
+                  ...(result.reasoning != null ? { reasoning: result.reasoning } : undefined),
+                  ...(result.reasoningSeconds != null
+                    ? { reasoningSeconds: result.reasoningSeconds }
+                    : undefined),
+                  truncated: result.truncated === true,
+                  runId: undefined,
+                }
+              : message,
+          ),
+        );
+        return true;
+      };
+
+      const outcome = await followAiRun(runId, {
+        signal: abort.signal,
+        onPing: () => {
+          if (isCurrent() && !writing) setChatPhase("thinking");
+        },
+        onStart: () => {
+          if (isCurrent() && !writing) setChatPhase("thinking");
+        },
+        onReasoning: (text) => {
+          if (!isCurrent()) return;
+          if (reasoningStartedAt == null) reasoningStartedAt = Date.now();
+          if (!writing) setChatPhase("thinking");
+          applyMessages((current) =>
+            current.map((message) =>
+              message.id === assistantId && message.role === "assistant"
+                ? { ...message, reasoning: (message.reasoning ?? "") + text }
+                : message,
+            ),
+          );
+        },
+        onDelta: (text) => {
+          if (!isCurrent()) return;
+          if (!writing) {
+            writing = true;
+            setChatPhase("writing");
+            if (reasoningStartedAt != null) {
+              const seconds = Math.max(1, Math.round((Date.now() - reasoningStartedAt) / 1000));
+              applyMessages((current) =>
+                current.map((message) =>
+                  message.id === assistantId ? { ...message, reasoningSeconds: seconds } : message,
+                ),
+              );
+            }
+          }
+          applyMessages((current) =>
+            current.map((message) =>
+              message.id === assistantId
+                ? { ...message, content: message.content + text }
+                : message,
+            ),
+          );
+        },
+        onDone: (event) => {
+          if (!isCurrent()) return;
+          if (event.truncated) {
+            applyMessages((current) =>
+              current.map((message) =>
+                message.id === assistantId ? { ...message, truncated: true } : message,
+              ),
+            );
+          }
+        },
+        onResult: (data) => {
+          applySnapshot(data);
+        },
+        onError: (error) => {
+          streamError = error;
+          if (isCurrent()) {
+            setChatFailure({
+              code: error.code,
+              message: error.message,
+              ...(error.retryAfter ? { retryAt: Date.now() + error.retryAfter * 1000 } : {}),
+            });
+          }
+        },
+        onEnd: (status) => {
+          if (status === "cancelled") cancelled = true;
+          if (isCurrent()) updateLocalRun(runId, { status: status as never });
+        },
+      });
+
+      if (abort.signal.aborted) {
+        return { completed: false, detached: true, failed: false, cancelled: false };
+      }
+      if (streamResult === undefined && outcome.result !== undefined) {
+        applySnapshot(outcome.result);
+      }
+      if (streamResult === undefined && outcome.ended === "completed") {
+        const snapshot = await getAiRun(runId).catch(() => null);
+        if (snapshot?.result !== undefined) applySnapshot(snapshot.result);
+      }
+      if (outcome.ended === "cancelled") cancelled = true;
+      const failed =
+        Boolean(streamError) || outcome.ended === "failed" || outcome.ended === "expired";
+      if (isCurrent() && failed) {
+        applyMessages((current) =>
+          current.map((message) =>
+            message.id === assistantId && message.role === "assistant"
+              ? { ...message, runId: undefined }
+              : message,
+          ),
+        );
+      }
+      return {
+        completed: streamResult !== undefined,
+        detached: Boolean(outcome.detached),
+        failed,
+        cancelled,
+      };
+    },
+    [applyMessages],
+  );
+
   const sendChat = useCallback(
     async (
       text: string,
@@ -505,7 +653,13 @@ function useAiWorkspaceState() {
       /** Owner-scoped cloud documents. Raw browser text is never trusted. */
       documentIds?: string[],
     ) => {
-      if (chatAbort.current) return; // a stream is already in flight
+      if (chatAbort.current) return; // a run is already in flight
+      let conversationKey = activeIdRef.current;
+      if (!conversationKey) {
+        conversationKey = newConversationId();
+        activeIdRef.current = conversationKey;
+        setActiveConversationId(conversationKey);
+      }
       const previousAssistantId = preserveVersions
         ? messagesRef.current.findLast((message) => message.role === "assistant")?.id
         : undefined;
@@ -513,9 +667,6 @@ function useAiWorkspaceState() {
       const attachmentOnly = Boolean(
         !text.trim() && (images?.length || imageIds?.length || documentIds?.length),
       );
-      // The transcript shows what the user attached: inline previews for local
-      // files, signed URLs for cloud ones. Only the inline copy ever reaches
-      // the wire as pixels.
       const shownImages = displayImages?.length ? displayImages : images;
       const documentOnly = Boolean(documentIds?.length && !images?.length && !imageIds?.length);
       const userMessage: ChatMessage = {
@@ -528,8 +679,6 @@ function useAiWorkspaceState() {
           : text,
         at: new Date().toISOString(),
         ...(shownImages?.length ? { images: shownImages } : {}),
-        // Preserve image-only presentation while leaving a document-only
-        // prompt visible as the ordinary attachment label in the transcript.
         ...(attachmentOnly && shownImages?.length && !documentOnly ? { imageOnly: true } : {}),
       };
       const assistantId = newId();
@@ -539,8 +688,7 @@ function useAiWorkspaceState() {
       const abort = new AbortController();
       const identity = beginRequest("chat", abort);
       const isCurrent = () => isCurrentChatRequest(activeRequestRef.current, identity);
-      // The user's own setting caps the prompt window; the server still
-      // enforces its hard maximum, so a stale value cannot overflow it.
+      chatStopRequested.current = false;
       const turns = aiStatus?.credential?.historyTurns ?? 8;
       const history = trimChatHistory([...base, userMessage], turns);
       applyMessages(() => [
@@ -563,135 +711,72 @@ function useAiWorkspaceState() {
         versionIndexesRef.current = nextIndexes;
         setVersionIndexes(nextIndexes);
       }
+      let runId: string | null = null;
       try {
-        const response = await fetch("/api/ai/chat", {
-          method: "POST",
-          cache: "no-store",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(
-            chatRequestBody({
-              messages: history,
-              images,
-              imageIds,
-              documentIds,
-              screen,
-            }),
+        const started = await startAiRun(
+          "/api/ai/chat",
+          chatRequestBody({
+            messages: history,
+            images,
+            imageIds,
+            documentIds,
+            screen,
+            conversationKey,
+            assistantMessageKey: assistantId,
+          }),
+          abort.signal,
+        );
+        if (!isCurrent()) return;
+        if (started.kind !== "run") return;
+        runId = started.runId;
+        chatRunIdRef.current = runId;
+        applyMessages((current) =>
+          current.map((message) =>
+            message.id === assistantId && message.role === "assistant"
+              ? { ...message, runId: runId ?? undefined }
+              : message,
           ),
-          signal: abort.signal,
+        );
+        // Persist the pending assistant turn immediately so a reload/tab close
+        // can reattach to this durable run instead of losing the question.
+        persistSnapshot(conversationKey, messagesRef.current);
+        rememberLocalRun({
+          id: runId,
+          feature: "chat",
+          status: "running",
+          conversationKey,
+          assistantMessageKey: assistantId,
         });
-        if (!isCurrent()) {
-          await response.body?.cancel().catch(() => undefined);
-          return;
-        }
-        if (!response.ok) {
-          const body = await response.json().catch(() => null);
-          if (response.status === 401) window.dispatchEvent(new Event("ssc:session-ended"));
-          if (body?.error?.code === "AUTH_UNAVAILABLE")
-            window.dispatchEvent(new Event("ssc:auth-unavailable"));
-          const retryAfter = retryAfterFromHeaders(response.headers);
-          throw new ChatRequestError(
-            body?.error?.message ?? "The coach could not answer. Try again.",
-            body?.error?.code ?? "REQUEST_ERROR",
-            retryAfter ? Date.now() + retryAfter * 1000 : undefined,
+
+        const outcome = await followChatRun(runId, assistantId, abort, isCurrent);
+        if (!isCurrent()) return;
+        if (outcome.detached) return;
+        if (outcome.cancelled || chatStopRequested.current) {
+          applyMessages((current) =>
+            current.map((message) =>
+              message.id === assistantId
+                ? { ...message, stopped: true, runId: undefined }
+                : message,
+            ),
           );
+          updateLocalRun(runId, { status: "cancelled" });
+        } else if (outcome.failed) {
+          updateLocalRun(runId, { status: "failed" });
+        } else if (outcome.completed) {
+          updateLocalRun(runId, { status: "completed" });
         }
-        if (!response.body) throw new Error("The coach returned an empty answer.");
-        const reader = response.body.getReader();
-        const decoder = new NdjsonDecoder();
-        let finished = false;
-        let writing = false;
-        let reasoningStartedAt: number | null = null;
-        const handle = (line: string) => {
-          const event = parseChatEvent(line);
-          if (!event || !isCurrent()) return;
-          if (event.type === "ping") {
-            // Keepalive only: proof the connection is alive while the model
-            // thinks. The phase moves forward, nothing is appended.
-            if (!writing) setChatPhase("thinking");
-            return;
-          }
-          if (event.type === "reasoning") {
-            if (reasoningStartedAt == null) reasoningStartedAt = Date.now();
-            if (!writing) setChatPhase("thinking");
-            applyMessages((current) =>
-              current.map((message) =>
-                message.id === assistantId
-                  ? {
-                      ...message,
-                      reasoning: (message.reasoning ?? "") + event.text,
-                    }
-                  : message,
-              ),
-            );
-            return;
-          }
-          if (event.type === "delta") {
-            if (!writing) {
-              writing = true;
-              setChatPhase("writing");
-              if (reasoningStartedAt != null) {
-                const seconds = Math.max(1, Math.round((Date.now() - reasoningStartedAt) / 1000));
-                applyMessages((current) =>
-                  current.map((message) =>
-                    message.id === assistantId
-                      ? { ...message, reasoningSeconds: seconds }
-                      : message,
-                  ),
-                );
-              }
-            }
-            applyMessages((current) =>
-              current.map((message) =>
-                message.id === assistantId
-                  ? { ...message, content: message.content + event.text }
-                  : message,
-              ),
-            );
-          } else if (event.type === "error") {
-            setChatFailure({
-              code: event.code,
-              message: event.message,
-              ...(event.retryAfter ? { retryAt: Date.now() + event.retryAfter * 1000 } : {}),
-            });
-            finished = true;
-          } else if (event.type === "done") {
-            if (event.truncated) {
-              applyMessages((current) =>
-                current.map((message) =>
-                  message.id === assistantId ? { ...message, truncated: true } : message,
-                ),
-              );
-            }
-            finished = true;
-          }
-        };
-        while (!finished) {
-          const { done, value } = await reader.read();
-          if (!isCurrent()) {
-            await reader.cancel().catch(() => undefined);
-            return;
-          }
-          if (done) break;
-          for (const line of decoder.push(value)) {
-            handle(line);
-            if (finished) break;
-          }
-        }
-        for (const line of decoder.flush()) {
-          handle(line);
-          if (finished) break;
-        }
-        await reader.cancel().catch(() => undefined);
       } catch (e) {
         if (!isCurrent()) return;
         if (abort.signal.aborted) {
-          // A stop never disappears silently: whatever partial answer exists
-          // stays, with an explicit stopped marker on the turn.
-          applyMessages((current) =>
-            current.map((message) =>
-              message.id === assistantId ? { ...message, stopped: true } : message,
-            ),
-          );
+          if (chatStopRequested.current) {
+            applyMessages((current) =>
+              current.map((message) =>
+                message.id === assistantId
+                  ? { ...message, stopped: true, runId: undefined }
+                  : message,
+              ),
+            );
+          }
         } else {
           setChatFailure(
             e instanceof ChatRequestError
@@ -701,19 +786,109 @@ function useAiWorkspaceState() {
                   message: e instanceof Error ? e.message : "The coach could not answer.",
                 },
           );
+          if (runId) updateLocalRun(runId, { status: "failed" });
+          applyMessages((current) =>
+            current.map((message) =>
+              message.id === assistantId ? { ...message, runId: undefined } : message,
+            ),
+          );
         }
       } finally {
         if (isCurrent()) {
           setChatStreaming(false);
           setChatPhase(null);
           if (chatAbort.current === abort) chatAbort.current = null;
+          if (chatRunIdRef.current === runId) chatRunIdRef.current = null;
           persistTurn();
+          if (runId) void claimAiRun(runId).catch(() => undefined);
           void refreshAiStatus();
         }
       }
     },
-    [aiStatus, applyMessages, beginRequest, clearChatFailure, persistTurn, refreshAiStatus],
+    [
+      aiStatus,
+      applyMessages,
+      beginRequest,
+      clearChatFailure,
+      followChatRun,
+      persistSnapshot,
+      persistTurn,
+      refreshAiStatus,
+    ],
   );
+
+  const resumeChatFromRun = useCallback(
+    async (assistantId: string, runId: string) => {
+      if (chatAbort.current) return;
+      const abort = new AbortController();
+      const identity = beginRequest("chat", abort);
+      const isCurrent = () => isCurrentChatRequest(activeRequestRef.current, identity);
+      chatStopRequested.current = false;
+      chatRunIdRef.current = runId;
+      applyMessages((current) =>
+        current.map((message) =>
+          message.id === assistantId && message.role === "assistant"
+            ? {
+                ...message,
+                content: "",
+                reasoning: "",
+                runId,
+                stopped: undefined,
+                truncated: undefined,
+              }
+            : message,
+        ),
+      );
+      setChatStreaming(true);
+      setChatPhase("thinking");
+      clearChatFailure();
+      try {
+        const outcome = await followChatRun(runId, assistantId, abort, isCurrent);
+        if (!isCurrent()) return;
+        if (outcome.cancelled || chatStopRequested.current) {
+          applyMessages((current) =>
+            current.map((message) =>
+              message.id === assistantId
+                ? { ...message, stopped: true, runId: undefined }
+                : message,
+            ),
+          );
+          updateLocalRun(runId, { status: "cancelled" });
+        } else if (outcome.failed) {
+          updateLocalRun(runId, { status: "failed" });
+        } else if (outcome.completed) {
+          updateLocalRun(runId, { status: "completed" });
+        }
+      } catch (e) {
+        if (!isCurrent()) return;
+        setChatFailure({
+          code: "REQUEST_ERROR",
+          message: e instanceof Error ? e.message : "The coach could not answer.",
+        });
+      } finally {
+        if (isCurrent()) {
+          setChatStreaming(false);
+          setChatPhase(null);
+          if (chatAbort.current === abort) chatAbort.current = null;
+          if (chatRunIdRef.current === runId) chatRunIdRef.current = null;
+          persistTurn();
+          void claimAiRun(runId).catch(() => undefined);
+          void refreshAiStatus();
+        }
+      }
+    },
+    [applyMessages, beginRequest, clearChatFailure, followChatRun, persistTurn, refreshAiStatus],
+  );
+
+  // Returning to a conversation (reload or history switch) reattaches to any
+  // assistant turn that still has a durable run id instead of resending.
+  useEffect(() => {
+    if (chatAbort.current) return;
+    const pending = messagesRef.current.findLast(
+      (message) => message.role === "assistant" && Boolean(message.runId) && !message.stopped,
+    );
+    if (pending?.runId) void resumeChatFromRun(pending.id, pending.runId);
+  }, [activeConversationId, resumeChatFromRun]);
 
   /** Edit a previously sent user message: everything after it is discarded
    * and the new text is sent in its place. The full replacement history is

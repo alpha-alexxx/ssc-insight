@@ -10,6 +10,8 @@ export function chatRequestBody(input: {
   imageIds?: string[];
   documentIds?: string[];
   screen?: AiScreenContext | null;
+  conversationKey?: string;
+  assistantMessageKey?: string;
 }) {
   return {
     messages: input.messages,
@@ -17,5 +19,7 @@ export function chatRequestBody(input: {
     ...(input.imageIds?.length ? { imageIds: input.imageIds } : {}),
     ...(input.documentIds?.length ? { documentIds: input.documentIds } : {}),
     ...(input.screen ? { context: input.screen } : {}),
+    ...(input.conversationKey ? { conversationKey: input.conversationKey } : {}),
+    ...(input.assistantMessageKey ? { assistantMessageKey: input.assistantMessageKey } : {}),
   };
 }

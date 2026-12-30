@@ -66,6 +66,8 @@ function parseMessage(value: unknown): ChatMessage | null {
   };
   if (record.truncated === true) message.truncated = true;
   if (record.stopped === true) message.stopped = true;
+  if (typeof record.runId === "string" && record.runId && record.runId.length <= 80)
+    message.runId = record.runId;
   if (typeof record.at === "string" && record.at) message.at = record.at;
   if (Array.isArray(record.versions)) {
     const versions = record.versions

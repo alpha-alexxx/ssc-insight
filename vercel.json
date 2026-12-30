@@ -11,6 +11,15 @@
     {
       "path": "/api/cron/storage-cleanup",
       "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/cron/ai-run-cleanup",
+      "schedule": "0 6 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "src/app/api/ai/runs/[id]/stream/route.ts": {
+      "supportsCancellation": true
+    }
+  }
 }

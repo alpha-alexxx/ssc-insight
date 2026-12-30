@@ -7,7 +7,7 @@ import { Plan } from "@/components/ui/plan";
 import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
 import { ThinkingTrace } from "@/features/ai/client/thinking-trace";
 import { MockAnalysisReportView } from "@/features/ai/client/mock-analysis-report";
-import { apiStream, ApiError } from "@/platform/http/browser-api-client";
+import { ApiError } from "@/platform/http/browser-api-client";
 import { stagePlanFor } from "@/features/ai/tool-stages";
 import {
   mockAnalysisResultSchema,
@@ -16,6 +16,8 @@ import {
   type MockAnalysisWindow,
 } from "@/features/ai/mock-analysis";
 import type { AiCredentialSummary } from "@/features/ai/client-types";
+import { cancelAiRun, followAiRun, getAiRun, startAiRun } from "@/features/ai/client/run-client";
+import { rememberLocalRun, updateLocalRun } from "@/features/ai/client/run-registry";
 
 /** A run the host's composer submitted: its optional focus text and data window. */
 export type MockAnalysisRun = {
@@ -23,6 +25,8 @@ export type MockAnalysisRun = {
   prompt: string;
   window: MockAnalysisWindow;
   signal?: AbortSignal;
+  /** When returning to an existing background run, attach instead of POSTing. */
+  resumeRunId?: string;
 };
 
 function reasoningSteps(text: string) {
@@ -33,10 +37,10 @@ function reasoningSteps(text: string) {
 }
 
 /**
- * The Analyse Mocks engine hosted in the /ask transcript. It sends the chosen
- * window and focus text to the server route, renders the measured facts plus
- * the AI explanation, and hands suggested to-dos to the parent for the existing
- * Plan Todo review. It never writes a task, attempt or target.
+ * The Analyse Mocks engine hosted in the /ask transcript. It starts a durable
+ * background run and attaches to its resumable stream, renders measured facts
+ * plus the AI explanation, and hands suggested to-dos to the existing Plan
+ * Todo review. It never writes a task, attempt or target.
  */
 export function MockAnalysisFlow({
   configured,
@@ -55,10 +59,12 @@ export function MockAnalysisFlow({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [aiFailed, setAiFailed] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
   const [reasoning, setReasoning] = useState("");
   const [stages, setStages] = useState<string[]>([]);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const runIdRef = useRef<string | null>(null);
   const lastRun = useRef<string | null>(null);
   const lastPayload = useRef<MockAnalysisRun | null>(null);
 
@@ -66,7 +72,13 @@ export function MockAnalysisFlow({
     onBusyChange(busy);
   }, [busy, onBusyChange]);
 
+  // Leaving the page detaches only the reader. The workflow keeps running.
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  async function stopServerRun() {
+    const id = runIdRef.current;
+    if (id) await cancelAiRun(id).catch(() => undefined);
+  }
 
   async function analyse(next: MockAnalysisRun) {
     if (next.signal?.aborted) return;
@@ -74,30 +86,89 @@ export function MockAnalysisFlow({
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    next.signal?.addEventListener("abort", () => controller.abort(), { once: true });
+    const onHostAbort = () => {
+      // A host Stop is explicit cancellation; unmount is only a detach.
+      void stopServerRun().finally(() => controller.abort());
+    };
+    next.signal?.addEventListener("abort", onHostAbort, { once: true });
     setBusy(true);
     setError("");
     setAiFailed(false);
+    setCancelled(false);
     setResult(null);
     setReasoning("");
     setStages([]);
     setStartedAt(Date.now());
+    let runId = next.resumeRunId ?? null;
+    let streamedResult: unknown;
+    let streamError: { code: string; message: string; retryAfter?: number } | null = null;
     try {
-      const data = await apiStream<MockAnalysisResult>(
-        "/api/ai/analyse",
-        {
-          method: "POST",
-          signal: controller.signal,
-          body: JSON.stringify({ prompt: next.prompt, window: next.window }),
+      if (!runId) {
+        const started = await startAiRun(
+          "/api/ai/analyse",
+          { prompt: next.prompt, window: next.window },
+          controller.signal,
+        );
+        if (controller.signal.aborted) return;
+        if (started.kind === "result") {
+          const data = mockAnalysisResultSchema.parse(started.data);
+          setResult(data);
+          return;
+        }
+        runId = started.runId;
+        runIdRef.current = runId;
+        rememberLocalRun({
+          id: runId,
+          feature: "analyse",
+          status: "running",
+          prompt: next.prompt,
+          window: next.window,
+        });
+      } else {
+        runIdRef.current = runId;
+      }
+      const outcome = await followAiRun(runId, {
+        signal: controller.signal,
+        onStage: (stage) =>
+          setStages((current) => (current.includes(stage.id) ? current : [...current, stage.id])),
+        onReasoning: (text) => setReasoning((previous) => previous + text),
+        onResult: (data) => {
+          streamedResult = data;
         },
-        {
-          onStage: (stage) =>
-            setStages((current) => (current.includes(stage.id) ? current : [...current, stage.id])),
-          onReasoning: (text) => setReasoning((previous) => previous + text),
+        onError: (nextError) => {
+          streamError = nextError;
         },
-      );
+        onEnd: (status) => updateLocalRun(runId!, { status: status as never }),
+      });
       if (controller.signal.aborted) return;
-      setResult(mockAnalysisResultSchema.parse(data));
+      if (streamedResult === undefined && outcome.result !== undefined)
+        streamedResult = outcome.result;
+      if (streamedResult === undefined && outcome.ended === "completed") {
+        const snapshot = await getAiRun(runId).catch(() => null);
+        if (snapshot?.result !== undefined) streamedResult = snapshot.result;
+      }
+      if (streamedResult !== undefined) {
+        const data = mockAnalysisResultSchema.parse(streamedResult);
+        setResult(data);
+        updateLocalRun(runId, { status: "completed" });
+        setAiFailed(false);
+        return;
+      }
+      if (outcome.detached) return;
+      if (outcome.ended === "cancelled") {
+        setCancelled(true);
+        updateLocalRun(runId, { status: "cancelled" });
+        return;
+      }
+      {
+        const failure = streamError as {
+          code: string;
+          message: string;
+          retryAfter?: number;
+        } | null;
+        if (failure) throw new ApiError(failure.message, 502, failure.code, failure.retryAfter);
+      }
+      throw new ApiError("The AI run ended before producing a result.", 502, "AI_PROVIDER_ERROR");
     } catch (cause) {
       if (controller.signal.aborted) return;
       setAiFailed(true);
@@ -110,9 +181,12 @@ export function MockAnalysisFlow({
           ? `${cause.message}${wait}`
           : "Could not analyse your saved mocks. Your records are unchanged.",
       );
+      if (runId) updateLocalRun(runId, { status: "failed" });
     } finally {
+      next.signal?.removeEventListener("abort", onHostAbort);
       if (abortRef.current === controller) abortRef.current = null;
-      setBusy(false);
+      if (!controller.signal.aborted) setBusy(false);
+      else setBusy(false);
     }
   }
 
@@ -160,17 +234,17 @@ export function MockAnalysisFlow({
     );
   }
 
-  if (!busy && !aiFailed) return null;
+  if (!busy && !aiFailed && !cancelled) return null;
 
   const retry = () => {
     const last = lastPayload.current;
-    if (last) void analyse(last);
+    if (last) void analyse({ ...last, resumeRunId: undefined });
   };
 
   const tasks = stagePlanFor("analyse", stages, {
     busy,
-    failed: aiFailed,
-    error: error || "Could not analyse your saved mocks.",
+    failed: aiFailed || cancelled,
+    error: cancelled ? "Analysis cancelled." : error || "Could not analyse your saved mocks.",
   });
 
   return (
@@ -191,7 +265,9 @@ export function MockAnalysisFlow({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => abortRef.current?.abort()}
+            onClick={() => {
+              void stopServerRun().finally(() => abortRef.current?.abort());
+            }}
           >
             Cancel
           </Button>

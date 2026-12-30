@@ -75,3 +75,4 @@ bun.lock
 
 *storybook.log
 storybook-static
+/.swc

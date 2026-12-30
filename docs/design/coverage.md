@@ -947,3 +947,11 @@ source/test/script SHA-256
 - This is synthetic-provider and synthetic-storage evidence only; it does not
   certify live storage, signed-in routing, physical touch or non-Chromium
   engines.
+
+- Background AI runs (2026-12-30): `docs/ai.md` and `DESIGN.md` define the
+  Background runs resume bar above the composer. It reuses the shared outline
+  Button, icon facade, semantic tokens and 12px reading floor; no new palette,
+  fonts or custom menu system. Synthetic browser verification runs in
+  `output/qa/ask-capsule/`; live Vercel Workflow execution/resume is not
+  certified by synthetic evidence and requires a preview deployment with
+  Workflow system environment variables.

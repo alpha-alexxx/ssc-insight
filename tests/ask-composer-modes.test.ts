@@ -418,9 +418,10 @@ test("the agent lifecycle parts are fed live state, not decoration", () => {
   assert.match(toolStages, /Drafting proposed changes/);
   assert.match(
     mock,
-    /onClick=\{\(\) => abortRef\.current\?\.abort\(\)\}/,
-    "Cancel aborts extraction",
+    /function cancelActiveRun\(\)[\s\S]{0,220}?cancelAiRun\(activeId\)[\s\S]{0,120}?abortRef\.current\?\.abort\(\)/,
+    "Cancel cancels the server run and detaches the reader",
   );
+  assert.match(mock, /onClick=\{cancelActiveRun\}/, "Cancel button uses the explicit stop");
   assert.match(mock, /onClick=\{retry\}/, "a failed extraction can retry");
   assert.doesNotMatch(todos, /TaskProgress/, "the progress stepper is gone from the Todo tool");
   assert.doesNotMatch(mock, /TaskProgress/, "the progress stepper is gone from Mock");

@@ -16,7 +16,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/components/ui/class-names";
-import { apiStream } from "@/platform/http/browser-api-client";
+import { ApiError } from "@/platform/http/browser-api-client";
+import { cancelAiRun, followAiRun, getAiRun, startAiRun } from "@/features/ai/client/run-client";
+import { rememberLocalRun, updateLocalRun } from "@/features/ai/client/run-registry";
 import { stagePlanFor } from "@/features/ai/tool-stages";
 import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
 import { ExtractionReview } from "@/features/attempts/client/extraction-review";
@@ -61,6 +63,8 @@ export type MockToolRun = {
   id: string;
   text: string;
   images: string[];
+  /** When returning to an existing background run, attach instead of POSTing. */
+  resumeRunId?: string;
   /**
    * Cloud-storage screenshots by id, sent to the wire as ids — the server
    * reads the bytes back, so a re-picked screenshot never uploads twice.
@@ -489,6 +493,7 @@ export function LogMockFlow({
   /** The AI parse failed (as opposed to a hand-off refusal). */
   const [aiFailed, setAiFailed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const runIdRef = useRef<string | null>(null);
   /** The last host run this flow started, so a repeat send starts a new one. */
   const lastRun = useRef<string | null>(null);
   /** The last payload, so Retry re-runs the same run instead of asking again. */
@@ -516,6 +521,13 @@ export function LogMockFlow({
     const timer = window.setTimeout(() => openDraftRef.current?.focus(), 260);
     return () => window.clearTimeout(timer);
   }, [draft, editorOpen]);
+
+  function cancelActiveRun() {
+    const activeId = runIdRef.current;
+    if (activeId) void cancelAiRun(activeId).catch(() => undefined);
+    runIdRef.current = null;
+    abortRef.current?.abort();
+  }
 
   function reset() {
     abortRef.current?.abort();
@@ -548,11 +560,14 @@ export function LogMockFlow({
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    // The host's Stop is one more way to abort, so the composer's send button
-    // and the plan card's Cancel land on the same fetch.
-    next.signal?.addEventListener("abort", () => controller.abort(), {
-      once: true,
-    });
+    const onHostAbort = () => {
+      const activeId = runIdRef.current;
+      if (activeId) void cancelAiRun(activeId).catch(() => undefined);
+      controller.abort();
+    };
+    // The host's Stop is one more way to cancel the server run; leaving the
+    // page/unmount only detaches the browser reader.
+    next.signal?.addEventListener("abort", onHostAbort, { once: true });
     setBusy(true);
     setError("");
     setAiFailed(false);
@@ -563,25 +578,81 @@ export function LogMockFlow({
     setReasoning("");
     setStages([]);
     setStartedAt(Date.now());
+    let runId = next.resumeRunId ?? null;
+    let result: { draft?: ExtractionDraft } | null = null;
+    let streamedResult: unknown;
+    let streamError: { code: string; message: string; retryAfter?: number } | null = null;
     try {
-      const result = await apiStream<{ draft?: ExtractionDraft }>(
-        "/api/ai/extract",
-        {
-          method: "POST",
-          signal: controller.signal,
-          body: JSON.stringify({
+      if (!runId) {
+        const started = await startAiRun(
+          "/api/ai/extract",
+          {
             text: next.text,
             ...(next.images.length ? { images: next.images } : {}),
             ...(next.imageIds?.length ? { imageIds: next.imageIds } : {}),
             ...(next.setup ? { examId: next.setup.examId, tierId: next.setup.tierId } : {}),
-          }),
-        },
-        {
+          },
+          controller.signal,
+        );
+        if (controller.signal.aborted) return;
+        if (started.kind === "result") {
+          result = started.data as { draft?: ExtractionDraft };
+        } else {
+          runId = started.runId;
+          runIdRef.current = runId;
+          rememberLocalRun({
+            id: runId,
+            feature: "extract",
+            status: "running",
+            prompt: next.text.slice(0, 4_000),
+          });
+        }
+      } else {
+        runIdRef.current = runId;
+      }
+      if (!result && runId) {
+        const outcome = await followAiRun(runId, {
+          signal: controller.signal,
           onStage: (stage) =>
             setStages((current) => (current.includes(stage.id) ? current : [...current, stage.id])),
           onReasoning: (text) => setReasoning((prev) => prev + text),
-        },
-      );
+          onResult: (data) => {
+            streamedResult = data;
+          },
+          onError: (nextError) => {
+            streamError = nextError;
+          },
+          onEnd: (status) => updateLocalRun(runId!, { status: status as never }),
+        });
+        if (controller.signal.aborted) return;
+        if (streamedResult === undefined && outcome.result !== undefined)
+          streamedResult = outcome.result;
+        if (streamedResult === undefined && outcome.ended === "completed") {
+          const snapshot = await getAiRun(runId).catch(() => null);
+          if (snapshot?.result !== undefined) streamedResult = snapshot.result;
+        }
+        if (streamedResult !== undefined) result = streamedResult as { draft?: ExtractionDraft };
+        else if (outcome.ended === "cancelled") {
+          setAiFailed(true);
+          setError("The AI run was cancelled.");
+          return;
+        } else {
+          const failure = streamError as {
+            code: string;
+            message: string;
+            retryAfter?: number;
+          } | null;
+          if (failure) throw new ApiError(failure.message, 502, failure.code, failure.retryAfter);
+          if (!outcome.detached) {
+            throw new ApiError(
+              "The AI run ended before producing a draft.",
+              502,
+              "AI_PROVIDER_ERROR",
+            );
+          }
+        }
+      }
+      if (!result) return;
       if (controller.signal.aborted) return;
       if (!result.draft) throw new Error("Could not arrange this report.");
       const nextShape =
@@ -591,11 +662,14 @@ export function LogMockFlow({
       setPlatformChoice(platformSelection(completed.platform ?? ""));
       setEditorOpen(true);
       setDetailView(false);
+      if (runId) updateLocalRun(runId, { status: "completed" });
     } catch (cause) {
       if (controller.signal.aborted) return;
       setAiFailed(true);
+      if (runId) updateLocalRun(runId, { status: "failed" });
       setError(cause instanceof Error ? cause.message : "Could not arrange this report.");
     } finally {
+      next.signal?.removeEventListener("abort", onHostAbort);
       if (abortRef.current === controller) abortRef.current = null;
       setBusy(false);
     }
@@ -879,12 +953,7 @@ export function LogMockFlow({
           <Plan title="Reading your mock report" tasks={tasks} />
           <div className="flex justify-end">
             {busy ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => abortRef.current?.abort()}
-              >
+              <Button type="button" variant="outline" size="sm" onClick={cancelActiveRun}>
                 Cancel
               </Button>
             ) : (

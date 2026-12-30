@@ -381,12 +381,9 @@ test("Analyse Mocks is a read-only transcript run that hands suggestions to Plan
   assert.match(parent, /mode === "analyse"\s*\?\s*\(analysisRun\?\.id \?\? lastUser\?\.id\)/);
   assert.match(parent, /mode === "todos" \|\| mode === "analyse" \? undefined/);
   assert.match(parent, /mode === "todos" \|\| mode === "analyse"\s*\?\s*undefined/);
-  assert.match(analysisFlow, /apiStream<MockAnalysisResult>\(\s*"\/api\/ai\/analyse"/);
-  assert.match(
-    analysisFlow,
-    /body: JSON\.stringify\(\{ prompt: next\.prompt, window: next\.window \}\)/,
-  );
-  assert.match(analysisFlow, /mockAnalysisResultSchema\.parse\(data\)/);
+  assert.match(analysisFlow, /startAiRun\(\s*"\/api\/ai\/analyse"/);
+  assert.match(analysisFlow, /\{ prompt: next\.prompt, window: next\.window \}/);
+  assert.match(analysisFlow, /mockAnalysisResultSchema\.parse\(streamedResult\)/);
   assert.match(analysisFlow, /onBusyChange\(busy\)/);
   assert.match(analysisFlow, /abortRef\.current\?\.abort\(\)/);
   assert.match(analysisFlow, /onReviewTodos=\{onReviewTodos\}/);

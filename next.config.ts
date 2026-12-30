@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withWorkflow } from "workflow/next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import {
   formatEnvCheckMessage,
@@ -182,7 +183,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default async function config(phase: string): Promise<NextConfig> {
+async function config(phase: string): Promise<NextConfig> {
   if (
     phase === PHASE_PRODUCTION_BUILD &&
     shouldCheckEnvForNextPhase({
@@ -196,3 +197,5 @@ export default async function config(phase: string): Promise<NextConfig> {
 
   return nextConfig;
 }
+
+export default withWorkflow(config);

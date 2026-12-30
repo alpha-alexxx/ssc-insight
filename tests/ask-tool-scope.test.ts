@@ -126,6 +126,6 @@ test("only Send snapshots the prompt and both dates into the existing tool-run s
   assert.match(view, /const \[todoScopeOpen, setTodoScopeOpen\] = React\.useState\(false\)/);
   assert.match(
     todos,
-    /body: JSON\.stringify\(\{[\s\S]{0,450}?prompt: askPrompt,[\s\S]{0,120}?date: askDate \|\| undefined,[\s\S]{0,120}?endDate: askEndDate \|\| undefined/,
+    /startAiRun\(\s*"\/api\/ai\/todos",[\s\S]{0,450}?prompt: askPrompt,[\s\S]{0,120}?date: askDate \|\| undefined,[\s\S]{0,120}?endDate: askEndDate \|\| undefined/,
   );
 });

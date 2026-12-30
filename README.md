@@ -191,6 +191,7 @@ Use the existing `sscinsight` project. Configure runtime database and Auth varia
 
 - Migrations use the direct URL locally or in controlled release jobs.
 - Production runtime only needs the pooled URL.
+- **Background AI runs** use Vercel Workflows. Enable **Settings → Environment Variables → Enable access to System Environment Variables** on the Vercel project so `VERCEL_DEPLOYMENT_ID` selects the Vercel Workflow World instead of the local read-only fallback.
 - `.gitignore` and `.vercelignore` exclude local credentials, environment files, and temporary review data.
 
 ---
@@ -219,7 +220,8 @@ AI is **optional** and **read-only** for coaching/extraction. It cannot save, ed
 - **Ask AI** (`/ask`): full-page chat with a history rail and an activity ledger (what the AI did, per the usage ledger). The side AI panel renders the same conversation in three tabs (Ask / Todos / Log); the sheet and the page share one live state.
 - **Chat Streaming**: answers stream as NDJSON with a 15s keepalive ping during provider silence, a first-byte grace (`AI_FIRST_TOKEN_TIMEOUT_MS`) so thinking models are not killed mid-thought, and a real phase indicator (Connecting / Thinking / Writing). Hidden reasoning arrives as a collapsed "Thought for Ns" disclosure when the provider streams it; the wire also carries `reasoning` and `ping` events, skipped safely by older clients.
 - **Markdown Answers**: GitHub-flavored markdown rendered in the app's design system — ruled tables, per-block code copy, safe links; raw HTML stays escaped. Per-turn Copy / Edit / Regenerate.
-- **Conversation History**: device-local (browser localStorage, never on the server; excluded from backups), 50 conversations / 200 messages, with search, inline rename, and delete. The user's per-user "conversation memory" setting caps how many turns ride with each question.
+- **Conversation History**: device-local (browser localStorage, never on the server; excluded from backups), 50 conversations / 200 messages, with search, inline rename, and delete. The user's per-user "conversation memory" setting caps how many turns ride with each question. Pending assistant turns carry a durable run id so a reload can reconnect.
+- **Background Runs**: Chat, Analyse Mocks, Plan Todo and Add Mock execute as durable Vercel Workflows. Closing/reloading/navigating detaches the browser reader while the server run continues; **Stop/Cancel** is the only action that cancels it. A bounded final result is held server-side in `AiRun` for up to 24 hours until claimed/expired; prompts and credentials are not stored there. Active/recent tool runs appear in **Background runs** for resume.
 - **Vision**: with the per-user toggle (or `AI_VISION` for the env config) up to two screenshots can be attached in Ask and in Log-a-mock; the client downscales to 1568px JPEG before sending and the server re-validates format, count, and size.
 - **AI-Assisted Paste**: Sends up to 20,000 characters (plus optional screenshots) to the server for editable extraction review. Required blockers must be resolved before values are copied to the form.
 - **Todo Assistance**: Proposes changes to personal todos. Apply is transactional, version-checked, user-scoped, and idempotent (max 25 operations/batch).

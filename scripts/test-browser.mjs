@@ -162,6 +162,12 @@ await writeFile(
 const previewOrigin = "http://qa.localhost";
 await page.route("**/*", async (route) => {
   const url = new URL(route.request().url());
+  if (url.origin === previewOrigin && url.pathname === "/api/ai/runs") {
+    return route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ data: { runs: [] } }),
+    });
+  }
   if (url.origin === previewOrigin) {
     const file = path.resolve(bundleRoot, `.${decodeURIComponent(url.pathname)}`);
     if (file.startsWith(`${bundleRoot}${path.sep}`)) {

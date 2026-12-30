@@ -72,6 +72,8 @@ import { cn } from "@/components/ui/class-names";
 import { addIsoDays, istTodayIso } from "@/features/study-plan/view-model";
 import { AskMessage } from "./ask-message";
 import { AnalysisDataPicker } from "./analysis-data-picker";
+import { RunResumeBar } from "@/features/ai/client/run-resume-bar";
+import type { LocalRunDescriptor } from "@/features/ai/client/run-registry";
 import { AnalysisWorkspace, AskEmptyState, MockWorkspace, TodoWorkspace } from "./ask-empty-state";
 import {
   AnalyseToolPanel,
@@ -672,9 +674,8 @@ export function AskView({
    */
   const changeMode = (next: ComposerMode) => {
     attachmentAbort.current.abort();
-    // A run belongs to the mode that started it; leaving cancels it and drops
-    // whatever it had not handed over (the ApprovalCard already asked).
-    toolAbort.current?.abort();
+    // Leaving a mode only detaches its reader. Background AI runs keep going;
+    // the local registry/owner list offers Resume run when you return.
     toolAbort.current = null;
     setToolBusy(false);
     setTodoRun(null);
@@ -709,6 +710,51 @@ export function AskView({
     setToolDirty(false);
     if (!todoWindow.date) setTodoWindow(initialTodoWindow());
     setMode("todos");
+  };
+
+  /** Restore a background tool run that outlived its panel (mode switch,
+   * reload, or another device's active-run list); the engine attaches to the
+   * durable stream instead of starting a second provider run. */
+  const resumeBackgroundRun = (run: LocalRunDescriptor) => {
+    if (run.feature === "analyse") {
+      changeMode("analyse");
+      const nextWindow = (["last-20", "last-50", "last-100", "all"] as const).includes(
+        run.window as MockAnalysisWindow,
+      )
+        ? (run.window as MockAnalysisWindow)
+        : DEFAULT_MOCK_ANALYSIS_WINDOW;
+      setAnalysisWindow(nextWindow);
+      setAnalysisRun({
+        id: crypto.randomUUID(),
+        prompt: run.prompt ?? "",
+        window: nextWindow,
+        resumeRunId: run.id,
+      });
+      return;
+    }
+    if (run.feature === "todos") {
+      changeMode("todos");
+      const date = run.date || todoWindow.date || istTodayIso();
+      const endDate = run.endDate || run.date || todoWindow.endDate || addIsoDays(date, 6);
+      setTodoWindow({ date, endDate });
+      setTodoRun({
+        id: crypto.randomUUID(),
+        prompt: run.prompt ?? "",
+        date,
+        endDate,
+        resumeRunId: run.id,
+      });
+      return;
+    }
+    if (run.feature === "extract") {
+      changeMode("mock");
+      setMockRun({
+        id: crypto.randomUUID(),
+        text: run.prompt ?? "",
+        images: [],
+        resumeRunId: run.id,
+      });
+    }
   };
 
   /** Analyse's suggested to-dos open the same editable review, never a write. */
@@ -1575,6 +1621,19 @@ export function AskView({
                 onDeny={() => setPendingMode(null)}
               />
             ) : null}
+
+            <RunResumeBar
+              skipFeature={
+                mode === "analyse" && analysisRun
+                  ? "analyse"
+                  : mode === "todos" && todoRun
+                    ? "todos"
+                    : mode === "mock" && mockRun
+                      ? "extract"
+                      : undefined
+              }
+              onResume={resumeBackgroundRun}
+            />
 
             <PromptComposer
               key="ask-composer"

@@ -145,6 +145,9 @@ export type ChatMessage = {
   stopped?: boolean;
   /** The stream ended on a truncation stop reason; the answer may be cut off. */
   truncated?: boolean;
+  /** Pending background run id while an assistant answer is still in flight;
+   * cleared once the final result is merged into local history. */
+  runId?: string;
   /** Client-clock ISO timestamp of the turn; used by the conversation
    * history and the streaming "thinking" indicator. Older stored messages
    * may omit it. */

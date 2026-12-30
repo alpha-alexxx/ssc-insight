@@ -143,3 +143,10 @@ required environment, inspect the request or stored rows, and then run the
 suite that contains it. A flaky test is evidence that setup, time, ordering,
 or isolation is part of the behavior under test. Record the cause and remove
 the instability; do not count a retry as a pass.
+
+## Background AI runs
+
+- `tests/ai-runs.test.ts` covers run status/start/summary schemas, retention/expiry helpers, and workflow stream batch parsing.
+- `src/features/ai/client/run-client.test.ts` covers start envelopes, HTTP error mapping, durable stream cursor replay, detach-without-cancel on abort, classified stream errors and reconnect without a second start POST.
+- Start route tests (`src/app/api/ai/{chat,analyse,todos,extract}` and run APIs) use mocked workflow/repository boundaries; workflow step tests use fake providers/streams and never call a live provider.
+- The synthetic Ask browser suite covers Analyse Mocks + existing journeys; background workflow execution/cleanup is additionally verified against a disposable database/Vercel preview when available.

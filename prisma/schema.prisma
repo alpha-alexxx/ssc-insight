@@ -60,6 +60,20 @@ enum AiUsageStatus {
   @@schema("ssc_insight")
 }
 
+// Lifecycle of one background AI run. Active runs follow queued -> running ->
+// completed/failed/cancelled; cleanup expires stale active rows and deletes
+// finished rows after their 24-hour retention window.
+enum AiRunStatus {
+  queued
+  running
+  completed
+  failed
+  cancelled
+  expired
+
+  @@schema("ssc_insight")
+}
+
 model MockAttempt {
   id                 String          @id @default(uuid())
   userId             String
@@ -230,6 +244,37 @@ model AiUsage {
 
   @@index([userId, day])
   @@index([userId, status, createdAt])
+  @@schema("ssc_insight")
+}
+
+// One owner-scoped background AI run. The row holds only lifecycle metadata,
+// a hashed-safe workflow handle, and the bounded final result for reconnect;
+// it never stores the prompt, chat history, notes, credentials or reasoning.
+model AiRun {
+  id                 String      @id @default(uuid())
+  userId             String
+  feature            AiFeature
+  status             AiRunStatus @default(queued)
+  // Server-only workflow handle; never exposed to clients or logs.
+  workflowRunId      String?     @unique @db.VarChar(200)
+  // Pending AiUsage reservation settled or released by the run/cancel/cleanup.
+  usageId            String?     @db.VarChar(64)
+  // Opaque device-local identifiers used only to reconnect the same transcript.
+  conversationKey    String?     @db.VarChar(80)
+  assistantMessageKey String?    @db.VarChar(80)
+  stage              String?     @db.VarChar(32)
+  result             Json?
+  errorCode          String?     @db.VarChar(64)
+  errorMessage       String?     @db.VarChar(512)
+  createdAt          DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime    @updatedAt @db.Timestamptz(3)
+  completedAt        DateTime?   @db.Timestamptz(3)
+  claimedAt          DateTime?   @db.Timestamptz(3)
+  expiresAt          DateTime?   @db.Timestamptz(3)
+
+  @@index([userId, status, createdAt])
+  @@index([userId, feature, createdAt])
+  @@index([expiresAt])
   @@schema("ssc_insight")
 }
 
