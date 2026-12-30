@@ -7,10 +7,13 @@ import {
 } from "@/features/ai/client/log-mock-flow";
 import {
   TodoAiComposer,
+  type InitialSuggestion,
   type TodoToolRun,
   type TodoWindow,
 } from "@/features/tasks/client/ai-composer";
+import { MockAnalysisFlow, type MockAnalysisRun } from "@/features/ai/client/mock-analysis-flow";
 import type { AiCredentialSummary } from "@/features/ai/client-types";
+import type { MockAnalysisTodoSuggestion } from "@/features/ai/mock-analysis";
 import type { TaskSuggestion } from "@/features/ai/task-suggestion";
 
 /* ─────────────────────────────────────────────────────────
@@ -31,11 +34,12 @@ import type { TaskSuggestion } from "@/features/ai/task-suggestion";
  *     their own server-confirmed apply and reviewed hand-off.
  * ───────────────────────────────────────────────────────── */
 
-export type { MockToolRun, TodoToolRun, TodoWindow };
+export type { MockAnalysisRun, MockToolRun, TodoToolRun, TodoWindow };
 
 export function TodoToolPanel({
   configured,
   suggestion,
+  suggestions,
   run,
   range,
   onRangeChange,
@@ -47,6 +51,8 @@ export function TodoToolPanel({
   configured: boolean;
   /** A chat task suggestion seeds the normal editable review flow. */
   suggestion?: TaskSuggestion | null;
+  /** Analyse Mocks can seed the same review with several suggestions at once. */
+  suggestions?: TaskSuggestion[] | null;
   /** The run the composer just submitted. */
   run?: TodoToolRun | null;
   /** The window the composer's pill is showing. */
@@ -57,10 +63,23 @@ export function TodoToolPanel({
   onDirtyChange: (dirty: boolean) => void;
   onApplied: (count: number, labels: string[]) => void;
 }) {
+  const initialSuggestions: InitialSuggestion[] | undefined = suggestions?.length
+    ? suggestions.map((item) => ({
+        title: item.title,
+        dueDate: item.dueDate ?? undefined,
+        priority: item.priority,
+        status: item.status ?? undefined,
+        notes: item.notes || undefined,
+        groupName: item.groupName ?? undefined,
+      }))
+    : undefined;
   return (
     <div data-ask-tool="todos" className="@container min-w-0">
       <TodoAiComposer
-        key={suggestion?.title ?? "todos"}
+        key={
+          suggestion?.title ??
+          (suggestions?.length ? suggestions.map((item) => item.title).join("|") : "todos")
+        }
         variant="panel"
         compact={false}
         configured={configured}
@@ -74,6 +93,7 @@ export function TodoToolPanel({
               }
             : undefined
         }
+        initialSuggestions={initialSuggestions}
         run={run}
         range={range}
         onRangeChange={onRangeChange}
@@ -111,6 +131,32 @@ export function MockToolPanel({
         onBusyChange={onBusyChange}
         onDirtyChange={onDirtyChange}
         onLogMock={onLogMock}
+      />
+    </div>
+  );
+}
+
+export function AnalyseToolPanel({
+  configured,
+  run,
+  onAiConfigured,
+  onBusyChange,
+  onReviewTodos,
+}: {
+  configured: boolean;
+  run?: MockAnalysisRun | null;
+  onAiConfigured?: (credential: AiCredentialSummary | null) => void;
+  onBusyChange: (busy: boolean) => void;
+  onReviewTodos: (suggestions: MockAnalysisTodoSuggestion[]) => void;
+}) {
+  return (
+    <div data-ask-tool="analyse" className="@container min-w-0">
+      <MockAnalysisFlow
+        configured={configured}
+        run={run}
+        onAiConfigured={onAiConfigured}
+        onBusyChange={onBusyChange}
+        onReviewTodos={onReviewTodos}
       />
     </div>
   );

@@ -43,6 +43,9 @@ enum AiFeature {
   // Document → plan-draft extraction (/api/ai/plan-import). Read-only: the
   // route returns a draft and never writes a plan or an item.
   plan
+  // Ask Analyse Mocks: read-only forecast and weak-area explanation
+  // (/api/ai/analyse). It never writes attempts, tasks or targets.
+  analyse
   test
 
   @@schema("ssc_insight")

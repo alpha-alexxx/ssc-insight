@@ -150,6 +150,7 @@ test("tools are summoned with slash commands and removed with their chips", () =
   assert.doesNotMatch(view, /LiquidTabs/, "the tool tabs are retired");
   assert.match(view, /label: "Plan Todo"/);
   assert.match(view, /label: "Add Mock"/);
+  assert.match(view, /label: "Analyse Mocks"/);
   assert.doesNotMatch(view, /Review Mock/);
   assert.match(view, /commands=\{composerCommands\}/);
   assert.match(view, /contextChip=\{contextChip\}/);
@@ -176,6 +177,11 @@ test("tools are summoned with slash commands and removed with their chips", () =
     /id: "add-mock"[\s\S]{0,500}?onSelect: \(\) => requestModeChange\("mock"\)/,
     "Add Mock uses the same mode seam",
   );
+  assert.match(
+    view,
+    /id: "analyse-mocks"[\s\S]{0,700}?onSelect: \(\) => requestModeChange\("analyse"\)/,
+    "Analyse Mocks uses the same mode seam",
+  );
   assert.match(view, /const requestModeChange = /, "a mode change goes through one seam");
 });
 
@@ -183,8 +189,8 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
   // Chat: the paperclip exists and the images ride on the turn.
   assert.match(
     view,
-    /mode === "todos"\s*\?\s*undefined\s*:\s*\(files\) => void acceptFiles\(files\)/,
-    "only Todos is denied a file handler",
+    /mode === "todos" \|\| mode === "analyse"\s*\?\s*undefined\s*:\s*\(files\) => void acceptFiles\(files\)/,
+    "Todo and Analyse are denied a file handler; Chat and Mock keep it",
   );
   assert.match(
     view,
@@ -198,8 +204,8 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
   );
   assert.match(
     view,
-    /allowEmpty=\{[\s\S]{0,100}?mode !== "todos"[\s\S]{0,150}?readyImages\.length \+ readyImageIds\.length \+ readyCloudDocumentIds\.length > 0/s,
-    "images or inline-readable cloud documents can send outside Todos",
+    /allowEmpty=\{[\s\S]{0,100}?mode === "analyse"[\s\S]{0,160}?mode !== "todos"[\s\S]{0,150}?readyImages\.length \+ readyImageIds\.length \+ readyCloudDocumentIds\.length > 0/s,
+    "Analyse sends with an optional empty focus field; other non-Todo modes can send images or inline-readable cloud documents",
   );
   // The chips are the Hairline attachment chip, not a bespoke row.
   assert.match(view, /import \{ AttachmentChip \} from "@\/components\/ui\/attachment-chip"/);
@@ -233,8 +239,8 @@ test("Chat sends attachments; Mock reads them; Todos takes no files", () => {
   assert.match(composer, /\{attachmentTray\}/);
   assert.match(
     view,
-    /attachmentTray=\{\s*mode === "todos" \? undefined : \(/,
-    "Todos remains attachment-free while the other modes use the direct tray",
+    /attachmentTray=\{\s*mode === "todos" \|\| mode === "analyse" \? undefined : \(/,
+    "Todo and Analyse remain attachment-free while the other modes use the direct tray",
   );
   assert.doesNotMatch(
     attachmentTray,

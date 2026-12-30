@@ -236,6 +236,13 @@ test("personal reply caps default to the ceiling and ignore deployment env tunin
 test("Prisma schema and additive migration carry protocol metadata without exposing credentials to backups", () => {
   const schema = readFileSync(join(root, "prisma/schema.prisma"), "utf8");
   assert.match(schema, /enum AiFeature \{[\s\S]*\btest\b/);
+  assert.match(schema, /enum AiFeature \{[\s\S]*\banalyse\b/);
+  const analysisMigration = readFileSync(
+    join(root, "prisma/migrations/20261230120000_ai_mock_analysis/migration.sql"),
+    "utf8",
+  );
+  assert.match(analysisMigration, /ADD VALUE IF NOT EXISTS 'analyse'/);
+  assert.doesNotMatch(analysisMigration, /DROP\s+(TABLE|COLUMN|TYPE)/i);
   const credential = schema.slice(
     schema.indexOf("model AiCredential"),
     schema.indexOf("model PlanTaskProgress"),

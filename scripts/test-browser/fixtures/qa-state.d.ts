@@ -1,4 +1,4 @@
-import type { TodoToolRun } from "./tool-boundaries";
+import type { MockAnalysisRun, TodoToolRun } from "./tool-boundaries";
 
 export declare global {
   interface Window {
@@ -6,6 +6,11 @@ export declare global {
       chatSends: { value: string; screen: unknown; imageCount: number }[];
       chatStops: number;
       todoRun: Pick<TodoToolRun, "prompt" | "date" | "endDate"> | null;
+      todoSuggestions: string[] | null;
+      analysisRun: Pick<MockAnalysisRun, "prompt" | "window"> | null;
+      analysisStarts: number;
+      analysisAborts: number;
+      analysisReviews: number;
       toolStarts: number;
       toolAborts: number;
       toolDirty: boolean;

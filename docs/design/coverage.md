@@ -1,5 +1,19 @@
 # Design coverage
 
+## Ask Analyse Mocks — 30 December 2026
+
+**Status: screen approved and implemented; synthetic preview and synthetic AskView browser verification completed; live/database checks remain separate.**
+
+On 30 December 2026 the user approved the synthetic Analyse Mocks screens for integrated `/ask` implementation. The approved scope covers the fourth `/ask` mode: the composer's compact data selector (`Last 20` default, `Last 50`, `Last 100`, `All mocks`) with its portaled radio panel, the tool corner opening the same picker, an unboxed report with coverage and privacy disclosure, a small-sample warning, the next-full-mock estimate and range, measured weak areas with separate qualifying readiness, suggested to-dos, and the Review in Plan Todo action. It uses synthetic CGL Tier 2 data only.
+
+- [Desktop light](ask-analysis/analyse-desktop-light.png), [desktop dark](ask-analysis/analyse-desktop-dark.png)
+- [Desktop data picker](ask-analysis/analyse-picker-desktop-light.png), [phone data picker](ask-analysis/analyse-picker-phone-light.png)
+- [Phone light](ask-analysis/analyse-phone-light.png), [phone dark](ask-analysis/analyse-phone-dark.png)
+
+The synthetic Chromium preview (`node scripts/review/ask-analysis/build-preview.mjs`, report at `output/qa/ask-analysis-preview/review.json`) recorded zero console errors and exercised selecting Last 50 (commits and closes), Escape preserving the choice and returning focus, the corner opening the same picker, and the Review in Plan Todo callback receiving all three suggestions. Reduced motion was enabled for the harness.
+
+Implementation lives in `src/app/(workspace)/ask/_ask/analysis-data-picker.tsx`, `src/features/ai/client/mock-analysis-flow.tsx`, `src/features/ai/client/mock-analysis-report.tsx`, `src/features/ai/mock-analysis.ts`, and the `/ask` host integration. The real controlled `AskView` synthetic browser harness (`npm run test:browser:ask`) passed all 21 scenarios with zero console problems: focus prompt with Last 20, optional empty prompt with Last 50, host Stop abort, corner-opened picker, Review in Plan Todo receiving the suggestions, phone-width 390px geometry (28px visual pill, 44px coarse hit area, picker inside the viewport), and updated keyboard palette navigation across both `mock`-matching tools. Report: `output/qa/ask-capsule/browser-report.json`. This is local synthetic evidence only; it does not prove live AI, authenticated data, database, storage, physical-device or non-Chromium behaviour.
+
 ## Hugeicons-only icon system — 30 December 2026
 
 **Status: functional implementation verified synthetically; screen approval pending.** Every animated icon in the app now resolves to `@animateicons/react/huge` through `src/components/ui/icon.tsx`; the Lucide barrel import and `lucide-react` dependency are gone. The formerly Lucide-backed facade names were remapped to Hugeicons (`warning → Alert02Icon`, `success → CheckmarkCircle01Icon`, `plus → Add01Icon`, `folder → Folder01Icon`, `arrowUpRight → ArrowUpRight01Icon`, `cloud → ServerIcon`, `pin/pinOff → StarIcon/StarOffIcon`, `compare → ArrowLeftRightIcon`, `link → Link01Icon`, `chart/report → Analytics01Icon`, `trend → AnalyticsUpIcon`, `chat → Chat01Icon`, `help → HelpCircleIcon`, and so on); new roles cover `archive` (`DeliveryBox01Icon`), `alert` (`AlertCircleIcon`), `system` (`BrowserIcon`) and `google` (`GoogleIcon`). Direct `lucide-react` imports in the notification inbox and inline icon SVGs across shared UI (checks, crosses, chevrons, plus/minus, search, alert, folder illustration, status mark, breadcrumb separator, pagination arrows, OTP check, Google mark) were replaced by the same facade. Progress rings, charts, spinners, QR and decorative illustrations remain SVG because they are data graphics or artwork, not icons.

@@ -23,7 +23,7 @@ migrated, rather than translating every test in a separate mechanical change.
 New fast tests use Vitest.
 
 The Ask-specific browser runner uses the real controlled `AskView`, `PromptComposer`,
-`CloudFileManager` and `DateRangePicker`, substituting synthetic provider/tool transport,
+`CloudFileManager`, `DateRangePicker` and `AnalysisDataPicker`, substituting synthetic provider/tool transport,
 recent-file queries/uploads, and the cloud picker's callback boundary. Its
 `output/qa/ask-capsule/browser-report.json` records scenario results, source identity,
 blocked requests and images. It is not evidence for live authenticated accounts, AI
@@ -31,11 +31,14 @@ providers, database/blob storage, the complete cloud-picker/library journey or p
 devices; the full disposable-stack `test:browser` check remains separate. A local Chromium
 executable is required, with `CHROMIUM_PATH` available when it is not `/usr/bin/chromium`.
 
+The Ask browser runner also exercises the Analyse Mocks host seam: optional focus prompt, empty prompt, window choice from the pill and corner, host Stop, suggestion handoff and phone geometry.
 The Ask source contracts preserve imperative scheduling, slash-token/guard behavior,
 raw prompts, date payloads and dirty-draft transitions when moving the selected tool
-to its corner tab. Colocated tests render the controlled picker, corner/tray interactions,
-and `CloudFileManager` with omitted and supplied Delete callbacks. The command button,
-`/` and Mock corner must each reach the same filtered palette, including keyboard
+to its corner tab. Colocated tests render the controlled pickers (including Analyse's
+data-window picker), corner/tray interactions, `CloudFileManager` with omitted and
+supplied Delete callbacks, the Analyse report/unavailable/empty/error states, and
+multi-suggestion Todo review seeding. The command button, `/`, Mock corner and Analyse
+corner must each reach the same filtered palette or data picker, including keyboard
 selection and explicit no-results behavior. For both entries, real browser Tab and
 non-pointer focusout verify dismissal, prompt retention and the actual focus
 recipient without prematurely dismissing contained option focus. The browser journey checks storage-unavailable

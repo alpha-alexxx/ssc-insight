@@ -61,13 +61,23 @@ import { MAX_EXTRACT_CHARS } from "@/features/ai/extraction";
 import { writeMockHandoff } from "@/features/ai/mock-handoff";
 import { readMockFormDraft } from "@/platform/mock-form-draft";
 import type { TaskSuggestion } from "@/features/ai/task-suggestion";
+import {
+  DEFAULT_MOCK_ANALYSIS_WINDOW,
+  MAX_MOCK_ANALYSIS_PROMPT_CHARS,
+  analysisTodoSuggestionToTaskSuggestion,
+  type MockAnalysisTodoSuggestion,
+  type MockAnalysisWindow,
+} from "@/features/ai/mock-analysis";
 import { cn } from "@/components/ui/class-names";
 import { addIsoDays, istTodayIso } from "@/features/study-plan/view-model";
 import { AskMessage } from "./ask-message";
-import { AskEmptyState, MockWorkspace, TodoWorkspace } from "./ask-empty-state";
+import { AnalysisDataPicker } from "./analysis-data-picker";
+import { AnalysisWorkspace, AskEmptyState, MockWorkspace, TodoWorkspace } from "./ask-empty-state";
 import {
+  AnalyseToolPanel,
   MockToolPanel,
   TodoToolPanel,
+  type MockAnalysisRun,
   type MockToolRun,
   type TodoToolRun,
   type TodoWindow,
@@ -132,6 +142,11 @@ const MODES = [
     id: "mock",
     label: "Mock",
     maxLength: MAX_EXTRACT_CHARS,
+  },
+  {
+    id: "analyse",
+    label: "Analyse",
+    maxLength: MAX_MOCK_ANALYSIS_PROMPT_CHARS,
   },
 ] as const;
 
@@ -242,12 +257,18 @@ export function AskView({
   /** The run each tool surface is showing, if any. */
   const [todoRun, setTodoRun] = React.useState<TodoToolRun | null>(null);
   const [mockRun, setMockRun] = React.useState<MockToolRun | null>(null);
+  const [analysisRun, setAnalysisRun] = React.useState<MockAnalysisRun | null>(null);
+  const [analysisWindow, setAnalysisWindow] = React.useState<MockAnalysisWindow>(
+    DEFAULT_MOCK_ANALYSIS_WINDOW,
+  );
+  const [analysisScopeOpen, setAnalysisScopeOpen] = React.useState(false);
   /** A tool generation or apply is in flight: Send becomes Stop. */
   const [toolBusy, setToolBusy] = React.useState(false);
   const [contextOpen, setContextOpen] = React.useState(false);
   const [contextSheet, setContextSheet] = React.useState(false);
-  /** A chat task suggestion seeds the tool's normal editable review flow. */
+  /** A chat task suggestion or Analyse's suggested to-dos seed Plan Todo's normal editable review flow. */
   const [toolSuggestion, setToolSuggestion] = React.useState<TaskSuggestion | null>(null);
+  const [toolSuggestions, setToolSuggestions] = React.useState<TaskSuggestion[] | null>(null);
   /** The tool reports unapplied review work; switching asks first. */
   const [toolDirty, setToolDirty] = React.useState(false);
   /** The mode waiting behind the discard question, if any. */
@@ -267,10 +288,13 @@ export function AskView({
     if (mode !== "todos") setTodoScopeOpen(false);
   }, [mode]);
   React.useEffect(() => {
-    if (mode !== "todos") return;
+    if (mode !== "todos" && mode !== "analyse") return;
     attachmentGeneration.current += 1;
     setAttachments([]);
     setCloudPickerOpen(false);
+  }, [mode]);
+  React.useEffect(() => {
+    if (mode !== "analyse") setAnalysisScopeOpen(false);
   }, [mode]);
   /** Todos apply for real, so the transcript gets a receipt, not an approval. */
   const [appliedPlan, setAppliedPlan] = React.useState<AppliedPlan | null>(null);
@@ -505,6 +529,18 @@ export function AskView({
         setText("");
         return;
       }
+      if (mode === "analyse") {
+        const controller = new AbortController();
+        toolAbort.current = controller;
+        setAnalysisRun({
+          id: crypto.randomUUID(),
+          prompt: value,
+          window: analysisWindow,
+          signal: controller.signal,
+        });
+        setText("");
+        return;
+      }
       // Prepared screenshots ride with the turn; the provider downsizes them
       // already, and follow-up turns never re-send them. The field is
       // controlled by this view, so it must be cleared here too, or the same
@@ -533,6 +569,7 @@ export function AskView({
       mode,
       todoWindow,
       mockDefaults,
+      analysisWindow,
     ],
   );
 
@@ -642,12 +679,15 @@ export function AskView({
     setToolBusy(false);
     setTodoRun(null);
     setMockRun(null);
+    setAnalysisRun(null);
     if (next === "todos" && !todoWindow.date) setTodoWindow(initialTodoWindow());
     if (next !== "todos") {
       setToolSuggestion(null);
+      setToolSuggestions(null);
       setToolDirty(false);
       setTodoWindow({ date: "", endDate: "" });
     }
+    if (next === "analyse") setAnalysisScopeOpen(false);
     setPendingMode(null);
     setMode(next);
   };
@@ -665,7 +705,20 @@ export function AskView({
   const reviewTask = (suggestion: TaskSuggestion) => {
     setPendingMode(null);
     setToolSuggestion(suggestion);
+    setToolSuggestions(null);
     setToolDirty(false);
+    if (!todoWindow.date) setTodoWindow(initialTodoWindow());
+    setMode("todos");
+  };
+
+  /** Analyse's suggested to-dos open the same editable review, never a write. */
+  const reviewAnalysisTodos = (suggestions: MockAnalysisTodoSuggestion[]) => {
+    if (!suggestions.length) return;
+    setPendingMode(null);
+    setToolSuggestion(null);
+    setToolSuggestions(suggestions.map(analysisTodoSuggestionToTaskSuggestion));
+    setToolDirty(false);
+    if (!todoWindow.date) setTodoWindow(initialTodoWindow());
     setMode("todos");
   };
 
@@ -990,6 +1043,14 @@ export function AskView({
       icon: <Icon name="quant" size={15} tone="success" active={mode === "mock"} />,
       onSelect: () => requestModeChange("mock"),
     },
+    {
+      id: "analyse-mocks",
+      label: "Analyse Mocks",
+      description: "Forecast your next full mock, spot weak areas and suggest to-dos.",
+      keywords: ["analyse", "analyze", "mocks", "result", "predict", "forecast", "weak", "todo"],
+      icon: <Icon name="chartLine" size={15} active={mode === "analyse"} />,
+      onSelect: () => requestModeChange("analyse"),
+    },
   ];
 
   const contextChip: PromptComposerContextChip | undefined =
@@ -1007,7 +1068,15 @@ export function AskView({
             label: "Add Mock",
             onRemove: () => requestModeChange("chat"),
           }
-        : undefined;
+        : mode === "analyse"
+          ? {
+              id: "analyse-mocks",
+              label: "Analyse Mocks",
+              onRemove: () => requestModeChange("chat"),
+              onOpen: () => setAnalysisScopeOpen(true),
+              expanded: analysisScopeOpen,
+            }
+          : undefined;
 
   /**
    * The one control a tool adds beside the field: Todo's planning window. The
@@ -1023,6 +1092,14 @@ export function AskView({
         open={todoScopeOpen}
         onOpenChange={setTodoScopeOpen}
       />
+    ) : mode === "analyse" ? (
+      <AnalysisDataPicker
+        value={analysisWindow}
+        onValueChange={setAnalysisWindow}
+        disabled={toolBusy}
+        open={analysisScopeOpen}
+        onOpenChange={setAnalysisScopeOpen}
+      />
     ) : undefined;
 
   /** The tool run's output: progress, the review ledger, the roster. */
@@ -1031,6 +1108,7 @@ export function AskView({
       <TodoToolPanel
         configured={enabled}
         suggestion={toolSuggestion}
+        suggestions={toolSuggestions}
         run={todoRun}
         range={todoWindow}
         onRangeChange={setTodoWindow}
@@ -1065,6 +1143,14 @@ export function AskView({
           router.push("/add");
         }}
       />
+    ) : mode === "analyse" ? (
+      <AnalyseToolPanel
+        configured={enabled}
+        run={analysisRun}
+        onAiConfigured={() => void ai.refreshAiStatus()}
+        onBusyChange={setToolBusy}
+        onReviewTodos={reviewAnalysisTodos}
+      />
     ) : null;
 
   /**
@@ -1087,7 +1173,9 @@ export function AskView({
     (messages.length > 0 ||
       todoRun !== null ||
       mockRun !== null ||
+      analysisRun !== null ||
       toolSuggestion !== null ||
+      toolSuggestions !== null ||
       appliedPlan !== null);
 
   const composerBeam = useComposerBeam({
@@ -1297,7 +1385,9 @@ export function AskView({
                   ? (todoRun?.id ?? lastUser?.id)
                   : mode === "mock"
                     ? (mockRun?.id ?? lastUser?.id)
-                    : lastUser?.id
+                    : mode === "analyse"
+                      ? (analysisRun?.id ?? lastUser?.id)
+                      : lastUser?.id
               }
               className="h-full min-h-0 min-w-0 flex-1 px-3 sm:px-6"
               scrollerClassName={ASK_SCROLLBAR}
@@ -1399,6 +1489,8 @@ export function AskView({
                   <AskEmptyState firstName={firstName} part="lead" onPick={() => {}} />
                 ) : mode === "todos" ? (
                   <TodoWorkspace part="lead" />
+                ) : mode === "analyse" ? (
+                  <AnalysisWorkspace part="lead" />
                 ) : (
                   <MockWorkspace visionEnabled={visionEnabled} part="lead" />
                 )}
@@ -1520,12 +1612,12 @@ export function AskView({
                 <ToolCornerTab
                   {...tool}
                   onOpen={tool.onOpen ?? (() => {})}
-                  popup={tool.id === "plan-todo" ? "dialog" : "menu"}
+                  popup={tool.id === "plan-todo" || tool.id === "analyse-mocks" ? "dialog" : "menu"}
                   disabled={toolBusy}
                 />
               )}
               attachmentTray={
-                mode === "todos" ? undefined : (
+                mode === "todos" || mode === "analyse" ? undefined : (
                   <AttachmentTray
                     onOpenCloud={storageEnabled ? () => setCloudPickerOpen(true) : undefined}
                     onFilesSelected={(files) => void acceptFiles(files)}
@@ -1543,9 +1635,15 @@ export function AskView({
                 )
               }
               contextChip={contextChip}
-              onFilesSelected={mode === "todos" ? undefined : (files) => void acceptFiles(files)}
+              onFilesSelected={
+                mode === "todos" || mode === "analyse"
+                  ? undefined
+                  : (files) => void acceptFiles(files)
+              }
               onOpenCloud={
-                mode !== "todos" && storageEnabled ? () => setCloudPickerOpen(true) : undefined
+                mode !== "todos" && mode !== "analyse" && storageEnabled
+                  ? () => setCloudPickerOpen(true)
+                  : undefined
               }
               cloudDisabledReason={
                 storageEnabled ? undefined : "Cloud storage isn't set up on this deployment"
@@ -1553,8 +1651,9 @@ export function AskView({
               accept={CHAT_ATTACHMENT_ACCEPT}
               attachments={attachmentsSlot}
               allowEmpty={
-                mode !== "todos" &&
-                readyImages.length + readyImageIds.length + readyCloudDocumentIds.length > 0
+                mode === "analyse" ||
+                (mode !== "todos" &&
+                  readyImages.length + readyImageIds.length + readyCloudDocumentIds.length > 0)
               }
               maxLength={activeMode.maxLength}
               className="w-full"
@@ -1571,6 +1670,8 @@ export function AskView({
                   />
                 ) : mode === "todos" ? (
                   <TodoWorkspace part="support" />
+                ) : mode === "analyse" ? (
+                  <AnalysisWorkspace part="support" />
                 ) : (
                   <MockWorkspace visionEnabled={visionEnabled} part="support" />
                 )}

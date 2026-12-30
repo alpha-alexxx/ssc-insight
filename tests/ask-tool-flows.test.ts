@@ -20,6 +20,8 @@ const dialog = code(source("src/components/ui/dialog.tsx"));
 const panels = code(source("src/app/(workspace)/ask/_ask/ask-tool-panels.tsx"));
 const schedule = code(source("src/app/(workspace)/ask/_ask/todo-schedule-picker.tsx"));
 const parent = code(source("src/app/(workspace)/ask/_ask/ask-view.tsx"));
+const analysisFlow = code(source("src/features/ai/client/mock-analysis-flow.tsx"));
+const picker = code(source("src/app/(workspace)/ask/_ask/analysis-data-picker.tsx"));
 
 test("TodoAiComposer seeds every suggestion field into editable review state", () => {
   assert.match(todos, /initialSuggestion\?: InitialSuggestion/);
@@ -33,7 +35,10 @@ test("TodoAiComposer seeds every suggestion field into editable review state", (
   assert.match(todos, /suggestionDraft\(initialSuggestion\)/);
   assert.match(todos, /priority: suggestion\.priority \?\? "normal"/);
   assert.match(todos, /notes: suggestion\.notes \?\? ""/);
-  assert.match(todos, /useState\(Boolean\(initialSuggestion\)\)/);
+  assert.match(todos, /initialSuggestions\?: InitialSuggestion\[\]/);
+  assert.match(todos, /suggestionsDraft\(initialSuggestions\)/);
+  assert.match(todos, /Boolean\(initialSuggestions\?\.length \|\| initialSuggestion\)/);
+  assert.match(todos, /initialSuggestions\.map\(\(_, index\) => index\)/);
   // The review row keeps every field editable — that is the one place a draft
   // is corrected by hand, so priority and status stay there.
   assert.match(todos, /label="Priority"/);
@@ -43,6 +48,12 @@ test("TodoAiComposer seeds every suggestion field into editable review state", (
      never as a fabricated id. */
   assert.match(todos, /suggestedGroupName: suggestion\.groupName/);
   assert.match(todos, /Suggested group:/);
+  // Analyse Mocks can seed several editable rows at once; the single chat
+  // suggestion still uses the one-suggestion draft path above.
+  assert.match(todos, /function suggestionsDraft\(suggestions: InitialSuggestion\[\]\)/);
+  assert.match(todos, /operations: suggestions\.map\(suggestionOperation\)/);
+  assert.match(panels, /suggestions\?: TaskSuggestion\[\] \| null/);
+  assert.match(panels, /initialSuggestions=\{initialSuggestions\}/);
 });
 
 test("todo dirty state follows unapplied review work and clears on reset", () => {
@@ -329,4 +340,62 @@ test("an idle tool never paints an empty card, and each mode has its own first s
     /visionEnabled\s*\?\s*`Screenshots on — up to \$\{MAX_ATTACHED_IMAGES\}`\s*:\s*"Screenshots off — paste the text instead"/,
     "Mock says whether screenshots are available instead of promising them",
   );
+  // Analyse has its own first screen and no composer-duplicating control.
+  assert.match(empty, /export function AnalysisWorkspace\(/);
+  const analysisStart = empty.indexOf("export function AnalysisWorkspace(");
+  const analysisBody = empty.slice(analysisStart);
+  assert.ok(!/onClick|<button|<a\b|href=|api\(|router/.test(analysisBody));
+  assert.match(analysisBody, /<Stages steps=\{ANALYSIS_STEPS\}/);
+  assert.match(analysisBody, /<Facts label="What this mode does" facts=\{ANALYSIS_FACTS\}/);
+  assert.match(parent, /mode === "analyse"\s*\?\s*\(\s*<AnalysisWorkspace part="lead" \/>/);
+  assert.match(parent, /mode === "analyse"\s*\?\s*\(\s*<AnalysisWorkspace part="support" \/>/);
+});
+
+test("Analyse Mocks is a read-only transcript run that hands suggestions to Plan Todo review", () => {
+  assert.match(
+    parent,
+    /const \[analysisRun, setAnalysisRun\] = React\.useState<MockAnalysisRun \| null>\(null\)/,
+  );
+  assert.match(
+    parent,
+    /const \[analysisWindow, setAnalysisWindow\] = React\.useState<MockAnalysisWindow>/,
+  );
+  assert.match(
+    parent,
+    /<AnalysisDataPicker[\s\S]{0,250}?value=\{analysisWindow\}[\s\S]{0,250}?onValueChange=\{setAnalysisWindow\}[\s\S]{0,250}?open=\{analysisScopeOpen\}/,
+  );
+  assert.match(parent, /mode === "analyse" \? \(\s*<AnalysisDataPicker/);
+  assert.match(parent, /mode === "analyse" \? \(\s*<AnalyseToolPanel/);
+  assert.match(parent, /onReviewTodos=\{reviewAnalysisTodos\}/);
+  assert.match(
+    parent,
+    /setToolSuggestions\(suggestions\.map\(analysisTodoSuggestionToTaskSuggestion\)\)/,
+  );
+  assert.match(parent, /setMode\("todos"\)/);
+  assert.match(parent, /analysisRun !== null/);
+  assert.match(parent, /mode === "analyse"\s*\?\s*\(analysisRun\?\.id \?\? lastUser\?\.id\)/);
+  assert.match(parent, /mode === "todos" \|\| mode === "analyse" \? undefined/);
+  assert.match(parent, /mode === "todos" \|\| mode === "analyse"\s*\?\s*undefined/);
+  assert.match(analysisFlow, /apiStream<MockAnalysisResult>\(\s*"\/api\/ai\/analyse"/);
+  assert.match(
+    analysisFlow,
+    /body: JSON\.stringify\(\{ prompt: next\.prompt, window: next\.window \}\)/,
+  );
+  assert.match(analysisFlow, /mockAnalysisResultSchema\.parse\(data\)/);
+  assert.match(analysisFlow, /onBusyChange\(busy\)/);
+  assert.match(analysisFlow, /abortRef\.current\?\.abort\(\)/);
+  assert.match(analysisFlow, /onReviewTodos=\{onReviewTodos\}/);
+  for (const forbidden of [
+    /api\("\/api\/todos\/apply"/,
+    /api\("\/api\/mock-attempts"/,
+    /method:\s*"(?:PUT|PATCH|DELETE)"/,
+    /localStorage|sessionStorage/,
+    /overflow-y-auto/,
+  ]) {
+    assert.ok(!forbidden.test(analysisFlow), `analysis flow must not contain ${forbidden}`);
+    assert.ok(!forbidden.test(picker), `analysis picker must not contain ${forbidden}`);
+  }
+  assert.match(picker, /role="radiogroup"/);
+  assert.match(picker, /MOCK_ANALYSIS_WINDOWS\.map/);
+  assert.match(picker, /Active exam and tier only\. Names, notes and IDs are never sent/);
 });

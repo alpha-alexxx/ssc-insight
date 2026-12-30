@@ -125,7 +125,10 @@ test("Ask keeps a 12px readable floor with compact tool chips while phone inputs
   assert.match(corner, /text-\[0\.5rem\]/, "the compact chip keeps its 8px label");
   assert.match(corner, /aria-label=\{`Open \$\{label\} tool options`\}/);
   assert.match(corner, /aria-haspopup=\{popup\}/);
-  assert.match(view, /popup=\{tool.id === "plan-todo" \? "dialog" : "menu"\}/);
+  assert.match(
+    view,
+    /popup=\{\s*tool.id === "plan-todo" \|\| tool.id === "analyse-mocks" \? "dialog" : "menu"\s*\}/,
+  );
   assert.match(corner, /pointer-coarse:after:-top-3/, "only the coarse hit area grows");
   assert.match(view, /if \(toolDirty\)[\s\S]{0,160}?setPendingMode\(next\)/);
   assert.doesNotMatch(

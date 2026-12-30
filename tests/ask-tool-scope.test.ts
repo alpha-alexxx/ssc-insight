@@ -103,6 +103,20 @@ test("only Send snapshots the prompt and both dates into the existing tool-run s
   assert.match(branch, /date: todoWindow\.date/);
   assert.match(branch, /endDate: todoWindow\.endDate/);
   assert.match(branch, /signal: controller\.signal/);
+  const analyse = section(
+    send,
+    'if (mode === "analyse")',
+    "// Prepared screenshots ride with the turn",
+  );
+  assert.match(analyse, /prompt: value/);
+  assert.match(analyse, /window: analysisWindow/);
+  assert.match(analyse, /signal: controller\.signal/);
+  assert.match(analyse, /setAnalysisRun\(/);
+  assert.match(analyse, /setText\(""\)/);
+  assert.match(
+    view,
+    /const \[analysisWindow, setAnalysisWindow\] = React\.useState<MockAnalysisWindow>\(/,
+  );
   assert.match(view, /rightAction=\{composerRightAction\}/);
   assert.match(
     view,

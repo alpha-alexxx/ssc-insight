@@ -208,6 +208,28 @@ function Stages({ steps }: { steps: readonly { title: string; detail: string }[]
   );
 }
 
+/** Analyse Mocks starts by explaining its one measured read and review-only handoff. */
+const ANALYSIS_STEPS = [
+  {
+    title: "Choose the window",
+    detail: "Pick Last 20, Last 50, Last 100 or All mocks beside the field.",
+  },
+  {
+    title: "Read the measured read",
+    detail: "A next-full-mock estimate, weak areas and qualifying readiness.",
+  },
+  {
+    title: "Review suggested to-dos",
+    detail: "Suggestions open the Plan Todo review; nothing is written until you apply.",
+  },
+];
+
+const ANALYSIS_FACTS = [
+  { icon: "shield" as const, label: "Active exam and tier only" },
+  { icon: "lock" as const, label: "Names, notes and IDs are never sent" },
+  { icon: "listChecks" as const, label: "Estimated forecast, never a guarantee" },
+];
+
 /** The quiet facts strip, the same chip grammar the chat screen closes with. */
 function Facts({
   label,
@@ -369,6 +391,37 @@ export function MockWorkspace({
     <>
       <Stages steps={MOCK_STEPS} />
       <Facts label="What this mode does" facts={mockFacts(visionEnabled)} />
+    </>
+  );
+  if (part === "lead") return lead;
+  if (part === "support") return support;
+  return (
+    <div className="mx-auto flex w-full min-w-0 flex-col">
+      {lead}
+      {support}
+    </div>
+  );
+}
+
+/**
+ * Analyse Mocks before its first run: choose the data window in the composer,
+ * read the measured forecast and weak areas, then review suggested to-dos in
+ * Plan Todo. The composer owns the selector and Send, so this holds no control.
+ */
+export function AnalysisWorkspace({ part = "all" }: { part?: "all" | "lead" | "support" }) {
+  const lead = (
+    <Lead
+      align="center"
+      icon="chartLine"
+      context="Mock analysis"
+      headline="What do your saved mocks say about the next one?"
+      intro="Choose how much history to analyse. You get a next-full-mock estimate, the weakest subjects, and study to-dos to review before anything is saved."
+    />
+  );
+  const support = (
+    <>
+      <Stages steps={ANALYSIS_STEPS} />
+      <Facts label="What this mode does" facts={ANALYSIS_FACTS} />
     </>
   );
   if (part === "lead") return lead;

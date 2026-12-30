@@ -66,7 +66,11 @@ export async function runAskBrowserChecks({
     if (!expectReady) return;
     await (label === "Plan Todo"
       ? scope().waitFor()
-      : page.locator('[data-composer-command-chip="add-mock"]').waitFor({ state: "visible" }));
+      : page
+          .locator(
+            `[data-composer-command-chip="${label === "Analyse Mocks" ? "analyse-mocks" : "add-mock"}"]`,
+          )
+          .waitFor({ state: "visible" }));
   }
   async function shot(name) {
     await page.screenshot({ path: path.join(screenshotRoot, `${name}.png`), fullPage: true });
@@ -538,6 +542,104 @@ export async function runAskBrowserChecks({
     },
   );
 
+  await run(
+    "Analyse Mocks picks a window, sends optional focus and hands suggestions to Plan Todo",
+    async () => {
+      await reset();
+      await arm("Analyse Mocks");
+      const pickerTrigger = page.getByRole("button", {
+        name: "Change data to analyse, Last 20",
+        exact: true,
+      });
+      await pickerTrigger.waitFor();
+      await text().fill("Focus on Quant accuracy");
+      await send().click();
+      await page.locator("[data-qa-analysis-run]").waitFor();
+      assert.equal(
+        await page.locator("[data-qa-analysis-run]").textContent(),
+        "Focus on Quant accuracy|last-20",
+      );
+      const sendsBefore = await page.evaluate(() => window.qaState.chatSends.length);
+      assert.equal(sendsBefore, 0, "Analyse never submits a Chat turn");
+
+      await page.getByRole("button", { name: "Begin synthetic analysis", exact: true }).click();
+      await page.getByRole("button", { name: "Stop", exact: true }).waitFor();
+      await page.getByRole("button", { name: "Stop", exact: true }).click();
+      await page.waitForFunction(() => window.qaState.analysisAborts === 1);
+
+      await page
+        .getByRole("button", { name: "Open Analyse Mocks tool options", exact: true })
+        .click();
+      const dialog = page.getByRole("dialog", { name: "Data to analyse", exact: true });
+      await dialog.waitFor();
+      assert.equal(await dialog.getByRole("radio").count(), 4);
+      await dialog.getByRole("radio", { name: /Last 50/ }).click();
+      await dialog.waitFor({ state: "detached" });
+      await page.getByRole("button", { name: "Change data to analyse, Last 50" }).waitFor();
+
+      await text().fill("");
+      await send().click();
+      await page.waitForFunction(() => window.qaState.analysisRun?.window === "last-50");
+      assert.equal(await page.locator("[data-qa-analysis-run]").textContent(), "|last-50");
+      assert.equal(await page.evaluate(() => window.qaState.chatSends.length), 0);
+
+      await shot("analyse-mode-desktop-light");
+      await page.getByRole("button", { name: "Emit synthetic suggestions", exact: true }).click();
+      await page
+        .getByRole("textbox", { name: "Ask the agent, / for commands, @ for files" })
+        .waitFor();
+      await page.waitForFunction(() => window.qaState.analysisReviews === 1);
+      assert.deepEqual(await page.evaluate(() => window.qaState.todoSuggestions), [
+        "GA revision block",
+        "Timed Quant drill",
+      ]);
+      await scope().waitFor();
+
+      // Phone width with a coarse pointer: the picker stays inside the viewport
+      // and the compact trigger exposes a real coarse hit area.
+      await reset({ width: 390, theme: "light", coarse: true });
+      await arm("Analyse Mocks");
+      const geometry = await page.evaluate(() => {
+        const trigger = document.querySelector(
+          'button[aria-label="Change data to analyse, Last 20"]',
+        );
+        const rect = trigger.getBoundingClientRect();
+        const after = getComputedStyle(trigger, "::after");
+        const px = (value) => Math.abs(parseFloat(value) || 0);
+        return {
+          documentWidth: document.documentElement.scrollWidth,
+          viewport: window.innerWidth,
+          visualHeight: rect.height,
+          hitHeight: rect.height + px(after.top) + px(after.bottom),
+          hitWidth: rect.width + px(after.left) + px(after.right),
+        };
+      });
+      assert.equal(geometry.documentWidth, 390);
+      assert.equal(geometry.visualHeight, 28);
+      assert.ok(geometry.hitHeight >= 44 && geometry.hitWidth >= 44);
+      await page
+        .getByRole("button", { name: "Change data to analyse, Last 20", exact: true })
+        .click();
+      const phoneDialog = page.getByRole("dialog", { name: "Data to analyse", exact: true });
+      await phoneDialog.waitFor();
+      const dialogRect = await phoneDialog.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, viewport: window.innerWidth };
+      });
+      assert.ok(dialogRect.left >= 0 && dialogRect.right <= dialogRect.viewport);
+      await shot("analyse-picker-phone-light");
+      await page.keyboard.press("Escape");
+      await phoneDialog.waitFor({ state: "detached" });
+
+      return {
+        run: "focus prompt with Last 20, optional empty prompt with Last 50",
+        stop: "host Stop aborts the synthetic run",
+        review: "two suggestions reach the Todo review seam",
+        geometry,
+      };
+    },
+  );
+
   await run("Real CDP IME and Enter do not submit; Mock has no Todo capsule", async () => {
     await reset();
     await text().fill("Keep prefix: ");
@@ -916,8 +1018,9 @@ export async function runAskBrowserChecks({
       await buttonSearch.waitFor();
       await buttonSearch.fill("m");
       await buttonSearch.fill("mock");
-      assert.equal(await page.getByRole("option").count(), 1);
+      assert.equal(await page.getByRole("option").count(), 2);
       await page.getByRole("option", { name: /^Add Mock/ }).waitFor();
+      await page.getByRole("option", { name: /^Analyse Mocks/ }).waitFor();
       assert.equal(await buttonSearch.inputValue(), "mock");
       await page.getByRole("button", { name: "Open tools", exact: true }).click();
       await buttonSearch.waitFor({ state: "detached" });
@@ -942,10 +1045,13 @@ export async function runAskBrowserChecks({
       let active = await activeCommand();
       assert(active.searchFocused && active.active && active.active === active.expected);
       assert.equal(active.selected, "true");
+      const analyseOption = page.getByRole("option", { name: /^Analyse Mocks/ });
+      const analyseId = await analyseOption.getAttribute("id");
       await buttonSearch.press("ArrowDown");
       assert.equal(await buttonSearch.inputValue(), "mock");
+      active = await activeCommand();
+      assert(active.searchFocused && active.active === analyseId);
       await buttonSearch.press("ArrowUp");
-      await buttonSearch.press("ArrowDown");
       active = await activeCommand();
       assert(active.searchFocused && active.active === active.expected);
       await shot("tools-button-filter-active-390-dark");
@@ -1963,7 +2069,7 @@ export async function runAskBrowserChecks({
     sourceDiffHash,
     selectedCases: caseFilter ?? null,
     surface:
-      "Real controlled AskView, DateRangePicker and Todo/Mock run host seams; synthetic provider, cloud-query/upload surfaces and picker callback only; no owner-scoped or live-storage verification",
+      "Real controlled AskView, AnalysisDataPicker, DateRangePicker and Todo/Mock/Analyse run host seams; synthetic provider, cloud-query/upload surfaces and picker callback only; no owner-scoped or live-storage verification",
     results,
     environment: {
       timezone: "Asia/Kolkata",

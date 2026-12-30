@@ -123,7 +123,7 @@ function operationLabel(op: Proposal, before?: Task | null): string {
   return `${verb} ${title}`;
 }
 
-type InitialSuggestion = {
+export type InitialSuggestion = {
   title: string;
   dueDate?: string;
   priority?: "low" | "normal" | "high";
@@ -132,22 +132,32 @@ type InitialSuggestion = {
   groupName?: string;
 };
 
+function suggestionOperation(suggestion: InitialSuggestion): Proposal {
+  return {
+    type: "create",
+    data: {
+      title: suggestion.title,
+      dueDate: suggestion.dueDate ?? "",
+      priority: suggestion.priority ?? "normal",
+      ...(suggestion.status ? { status: suggestion.status } : {}),
+      notes: suggestion.notes ?? "",
+    },
+  };
+}
+
 function suggestionDraft(suggestion: InitialSuggestion): DraftResponse {
   return {
     needsDates: false,
     suggestedGroupName: suggestion.groupName,
-    operations: [
-      {
-        type: "create",
-        data: {
-          title: suggestion.title,
-          dueDate: suggestion.dueDate ?? "",
-          priority: suggestion.priority ?? "normal",
-          ...(suggestion.status ? { status: suggestion.status } : {}),
-          notes: suggestion.notes ?? "",
-        },
-      },
-    ],
+    operations: [suggestionOperation(suggestion)],
+  };
+}
+
+function suggestionsDraft(suggestions: InitialSuggestion[]): DraftResponse {
+  return {
+    needsDates: false,
+    suggestedGroupName: suggestions.find((suggestion) => suggestion.groupName)?.groupName,
+    operations: suggestions.map(suggestionOperation),
   };
 }
 
@@ -1191,6 +1201,7 @@ export function TodoAiComposer({
   onTakeoverChange,
   onApplied,
   initialSuggestion,
+  initialSuggestions,
   onDirtyChange,
   run,
   range,
@@ -1205,6 +1216,7 @@ export function TodoAiComposer({
   onTakeoverChange?: (active: boolean) => void;
   onApplied?: (count: number, labels: string[]) => void;
   initialSuggestion?: InitialSuggestion;
+  initialSuggestions?: InitialSuggestion[];
   onDirtyChange?: (dirty: boolean) => void;
   run?: TodoToolRun | null;
   range?: TodoWindow;
@@ -1242,6 +1254,7 @@ export function TodoAiComposer({
       onTakeoverChange={onTakeoverChange}
       onApplied={onApplied}
       initialSuggestion={initialSuggestion}
+      initialSuggestions={initialSuggestions}
       onDirtyChange={onDirtyChange}
       run={run}
       range={range}
@@ -1262,6 +1275,7 @@ function TodoAiComposerInner({
   onTakeoverChange,
   onApplied,
   initialSuggestion,
+  initialSuggestions,
   onDirtyChange,
   run,
   range,
@@ -1274,6 +1288,7 @@ function TodoAiComposerInner({
   onTakeoverChange?: (active: boolean) => void;
   onApplied?: (count: number, labels: string[]) => void;
   initialSuggestion?: InitialSuggestion;
+  initialSuggestions?: InitialSuggestion[];
   onDirtyChange?: (dirty: boolean) => void;
   run?: TodoToolRun | null;
   range?: TodoWindow;
@@ -1301,10 +1316,22 @@ function TodoAiComposerInner({
           end: isoToCalendarDate(endDate) ?? startCalendarDate,
         };
   const [draft, setDraft] = useState<DraftResponse | null>(() =>
-    initialSuggestion ? suggestionDraft(initialSuggestion) : null,
+    initialSuggestions?.length
+      ? suggestionsDraft(initialSuggestions)
+      : initialSuggestion
+        ? suggestionDraft(initialSuggestion)
+        : null,
   );
-  const [reviewing, setReviewing] = useState(Boolean(initialSuggestion));
-  const [selected, setSelected] = useState<number[]>(initialSuggestion ? [0] : []);
+  const [reviewing, setReviewing] = useState(
+    Boolean(initialSuggestions?.length || initialSuggestion),
+  );
+  const [selected, setSelected] = useState<number[]>(() =>
+    initialSuggestions?.length
+      ? initialSuggestions.map((_, index) => index)
+      : initialSuggestion
+        ? [0]
+        : [],
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");

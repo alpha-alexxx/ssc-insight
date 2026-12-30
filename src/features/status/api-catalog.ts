@@ -306,6 +306,16 @@ const SPECS: ApiRouteSpec[] = [
     note: "Reads a pasted or photographed report into an editable draft.",
   },
   {
+    key: "POST /api/ai/analyse",
+    path: "/api/ai/analyse",
+    methods: ["POST"],
+    probe: { kind: "method" },
+    auth: "session",
+    surface: "ai",
+    factors: ["billable", "external-dependency"],
+    note: "Explains a selected mock window's forecast and weak areas; never writes.",
+  },
+  {
     key: "POST /api/ai/models",
     path: "/api/ai/models",
     methods: ["POST"],
