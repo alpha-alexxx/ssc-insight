@@ -291,7 +291,7 @@ function PaletteRow({
           aria-disabled={Boolean(run) || undefined}
           onPointerMove={() => index !== active && setActive?.(index)}
           onClick={onRowClick}
-          className="relative flex cursor-pointer items-center gap-3 rounded-xl px-3 text-[13.5px] text-foreground/80"
+          className="relative flex cursor-pointer items-center gap-3 rounded-[var(--radius-card)] px-3 text-[13.5px] text-foreground/80"
           style={{ height: ROW }}
         >
           {item.icon && (
@@ -511,7 +511,7 @@ export function CommandPalette({
     const top = Math.max(24, Math.min(180, Math.round(freeSpace * 0.45 - browserTopBar * 0.35)));
 
     return {
-      rect: { left: (vw - width) / 2, top, width, height: 0, radius: 20 },
+      rect: { left: (vw - width) / 2, top, width, height: 0, radius: 16 },
       listMax,
     };
   };
@@ -892,7 +892,7 @@ export function CommandPalette({
                 {!empty && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 rounded-xl bg-accent"
+                    className="absolute inset-x-0 rounded-[var(--radius-card)] bg-accent"
                     style={{
                       top: 0,
                       height: ROW,

@@ -96,7 +96,7 @@ function DeepDiveCards({ subjects }: { subjects: DeepDiveSubject[] }) {
             >
               <span
                 aria-hidden
-                className="mt-1 inline-block size-2.5 shrink-0 rounded-[2px]"
+                className="mt-1 inline-block size-2.5 shrink-0 rounded-[var(--radius-xs)]"
                 style={{
                   background: subjectColor(subject.id),
                 }}

@@ -151,7 +151,7 @@ export function NotFound({
   return (
     <section
       aria-labelledby={`${baseId}-title`}
-      className={`relative w-full max-w-[380px] rounded-[28px] p-2 text-card-foreground ${className}`}
+      className={`relative w-full max-w-[380px] rounded-3xl p-2 text-card-foreground ${className}`}
       style={CARD}
     >
       {/* Its natural width where the parent sizes to its content, without forcing it on narrow screens. */}
@@ -163,7 +163,7 @@ export function NotFound({
       />
       <div className="@container w-full">
         <div
-          className="relative overflow-clip rounded-[22px] text-primary-foreground"
+          className="relative overflow-clip rounded-[var(--radius-2xl)] text-primary-foreground"
           style={STAGE}
         >
           <Fetch ref={dog} reduced={reduced}>
@@ -237,7 +237,7 @@ export function NotFound({
                   >
                     <a
                       href={r.href}
-                      className="group flex min-h-10 items-center gap-2 rounded-[10px] px-2 py-1.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40"
+                      className="group flex min-h-10 items-center gap-2 rounded-[var(--radius-control)] px-2 py-1.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40"
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-medium">{r.title}</span>

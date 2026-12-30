@@ -66,7 +66,7 @@ export interface MultiSelectProps {
 function Tick({ on }: { on: boolean }) {
   return (
     <span
-      className={`relative flex size-4 shrink-0 items-center justify-center rounded-[5px] transition-[background-color,box-shadow] duration-200 ${on ? "bg-primary text-primary-foreground" : "bg-background shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_22%,var(--border))]"}`}
+      className={`relative flex size-4 shrink-0 items-center justify-center rounded-[var(--radius-sm)] transition-[background-color,box-shadow] duration-200 ${on ? "bg-primary text-primary-foreground" : "bg-background shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_22%,var(--border))]"}`}
     >
       {on && <Icon name="check" size={12} className="size-3" active animateOnHover={false} />}
     </span>
@@ -262,7 +262,7 @@ export function MultiSelect({
           <div
             ref={surface}
             onKeyDown={onKeyDown}
-            className="fixed left-0 top-0 z-[55] flex max-h-[min(360px,70svh)] flex-col overflow-hidden rounded-[16px] bg-popover text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
+            className="fixed left-0 top-0 z-[55] flex max-h-[min(360px,70svh)] flex-col overflow-hidden rounded-[var(--radius-floating)] bg-popover text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
             style={{
               ...vars,
               width,
@@ -300,7 +300,7 @@ export function MultiSelect({
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-1 top-0 rounded-[10px] bg-accent"
+                className="pointer-events-none absolute inset-x-1 top-0 rounded-[var(--radius-control)] bg-accent"
                 style={{
                   transform: `translateY(${mark?.y ?? 0}px)`,
                   height: mark?.h ?? 0,
@@ -322,7 +322,7 @@ export function MultiSelect({
                     aria-disabled={o.disabled || undefined}
                     onPointerMove={() => !o.disabled && active !== o.value && setActive(o.value)}
                     onClick={() => !o.disabled && flip(o.value)}
-                    className={`relative flex min-h-8 select-none items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-[13px] ${o.disabled ? "cursor-default opacity-40" : "cursor-pointer"}`}
+                    className={`relative flex min-h-8 select-none items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-[13px] ${o.disabled ? "cursor-default opacity-40" : "cursor-pointer"}`}
                   >
                     <Tick on={on} />
                     <span className="flex min-w-0 flex-1 flex-col">

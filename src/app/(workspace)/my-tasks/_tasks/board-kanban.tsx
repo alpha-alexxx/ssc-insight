@@ -152,7 +152,7 @@ export function BoardKanban({
                   className="inline-flex max-w-32 items-center gap-1 truncate rounded-full bg-card px-1.5 py-0.5 shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent hover:text-primary"
                 >
                   <span
-                    className="flex size-5 shrink-0 items-center justify-center rounded-[4px] bg-muted text-xs font-semibold uppercase"
+                    className="flex size-5 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-muted text-xs font-semibold uppercase"
                     aria-hidden="true"
                   >
                     {host.replace(/^www\./, "").charAt(0)}

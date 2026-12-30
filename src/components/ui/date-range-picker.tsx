@@ -633,7 +633,7 @@ export function DateRangePicker({
               event.stopPropagation();
               request(false);
             }}
-            className={`@container z-50 rounded-[1.25rem] border border-border bg-popover text-popover-foreground ${
+            className={`@container z-50 rounded-[var(--radius-2xl)] border border-border bg-popover text-popover-foreground ${
               portal
                 ? "fixed left-0 top-0 max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain"
                 : `absolute top-full mt-2 ${align === "end" ? "right-0" : "left-0"}`
@@ -650,8 +650,8 @@ export function DateRangePicker({
                     left: position.left,
                     clipPath:
                       phase === "open"
-                        ? "inset(0 0 0 0 round 1.25rem)"
-                        : "inset(0 0 100% 0 round 1.25rem)",
+                        ? "inset(0 0 0 0 round 1rem)"
+                        : "inset(0 0 100% 0 round 1rem)",
                     opacity: phase === "open" ? 1 : 0,
                     transition: reduced
                       ? "none"
@@ -661,7 +661,7 @@ export function DateRangePicker({
                     pointerEvents: isOpen ? undefined : "none",
                     translate: `${frame.shift / 16}rem 0`,
                     maxWidth: frame.max || undefined,
-                    clipPath: phase === "open" ? "inset(0 0 0 0 round 1.25rem)" : closedClip,
+                    clipPath: phase === "open" ? "inset(0 0 0 0 round 1rem)" : closedClip,
                     opacity: phase === "open" ? 1 : 0,
                     transition: reduced
                       ? "none"
@@ -689,7 +689,7 @@ export function DateRangePicker({
                 >
                   <span
                     aria-hidden="true"
-                    className="absolute left-0 top-0 rounded-full bg-accent @min-[24.375rem]:rounded-[0.625rem]"
+                    className="absolute left-0 top-0 rounded-full bg-accent @min-[24.375rem]:rounded-[var(--radius-control)]"
                     style={{
                       transform: `translate(${pxToRem(mark.x)}, ${pxToRem(mark.y)})`,
                       width: mark.w,
@@ -709,7 +709,7 @@ export function DateRangePicker({
                       type="button"
                       aria-pressed={i === presetIndex}
                       onClick={() => choose(p)}
-                      className={`cursor-pointer relative flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-left text-[0.78125rem] transition-colors duration-200 [@media(pointer:coarse)]:h-11 @min-[24.375rem]:rounded-[0.625rem] @min-[24.375rem]:px-2.5 ${FOCUS} ${
+                      className={`cursor-pointer relative flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-left text-[0.78125rem] transition-colors duration-200 [@media(pointer:coarse)]:h-11 @min-[24.375rem]:rounded-[var(--radius-control)] @min-[24.375rem]:px-2.5 ${FOCUS} ${
                         i === presetIndex
                           ? "font-medium text-foreground"
                           : "text-muted-foreground hover:text-foreground"

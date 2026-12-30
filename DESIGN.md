@@ -109,6 +109,40 @@ the touch floor; a coarse-pointer pseudo-element expands each non-link
 button's hit box to the 44px floor without growing the visible pill. Inputs,
 menus and other controls keep the global tokens.
 
+### Radius system (five usage tiers)
+
+The five tiers map onto the existing primitive and component tokens; do not
+introduce another radius family.
+
+| Tier          | Usage                                                                                                   | Class / token                                                                             | Value               |
+| ------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------- |
+| Micro         | checkboxes, `kbd`, inline code/citations, swatches, calendar ticks                                      | `rounded-[var(--radius-xs)]` · `--radius-sm` · `--radius-md`                              | 2 / 4 / 6px         |
+| Control       | buttons, single-line inputs, selects, tabs, dropdown rows, segmented thumbs                             | `rounded-[var(--radius-control)]`                                                         | 8px                 |
+| Surface       | tiles and inner cards, alerts, panels, popovers/menus, date pickers, outer page panels                  | `--radius-card` · `--radius-panel` · `--radius-floating` · `rounded-2xl` / `--radius-2xl` | 10 / 12 / 12 / 16px |
+| Shell / hero  | dialogs and floating sheets (24px), standalone large cards and hero surfaces (16–24px)                  | `rounded-3xl` · `--radius-2xl`                                                            | 24px · 16px         |
+| Pill / circle | badges, avatars, status dots, switches, progress tracks, single-line pill inputs, CTAs and icon buttons | `rounded-full`                                                                            | pill                |
+
+- **Concentric nesting:** when a rounded child sits inside a padded parent with
+  `padding < R_outer`, use `R_inner = R_outer − padding`. Segmented controls
+  compute it per size: `lg` panel 12 − 4 = control 8, `md` card 10 − 2 = control
+  8, `sm` control 8 − 2 = micro 6. Menus use floating 12 with 4px list padding,
+  so rows and the moving highlight use control 8. The Ask attachment tray uses
+  `calc(var(--radius-2xl) - var(--space-related))` (16 − 8 = 8).
+- **Dynamic heights:** single-line text controls remain pills, while textareas
+  and wrapping chip fields (`Combobox` multiple, `TagInput`) use
+  `--radius-2xl` 16px so growing height never warps a pill. Menus, selects and
+  small popovers use `--radius-floating` 12px; the larger date pickers,
+  command palette and notification inbox use `--radius-2xl` 16px.
+- **Strict pill boundary:** `rounded-full` is only for single-line pills,
+  circles, switches, tracks and indicator dots — never multi-line copy,
+  textareas, menus or cards whose height expands.
+- **Recorded exceptions:** `ToastCard` keeps its measured concentric squircle
+  (`TILE_RADIUS` 11 + `PADDING` 10 = `CARD_RADIUS` 21), and the Ask
+  tool-corner chip keeps its test-pinned `7px` / `4px` squircle geometry. The
+  approved Orbit Zone landing/auth art (`src/components/landing/**`,
+  `stage.css`) and QR percentage modules are art-directed exceptions outside
+  this product radius scale.
+
 ---
 
 ## 2. Six palettes

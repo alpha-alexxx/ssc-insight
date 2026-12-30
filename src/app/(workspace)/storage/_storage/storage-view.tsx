@@ -471,7 +471,7 @@ export function StorageView({
               >
                 <Icon name="folder" size={15} />
               </Button>
-              <div className="flex items-center overflow-hidden rounded-[10px] tonal-action bg-primary text-primary-foreground shadow-sm">
+              <div className="flex items-center overflow-hidden rounded-[var(--radius-control)] tonal-action bg-primary text-primary-foreground shadow-sm">
                 <Button
                   variant="ghost"
                   className="rounded-none! text-primary-foreground! hover:bg-primary-foreground/10!"

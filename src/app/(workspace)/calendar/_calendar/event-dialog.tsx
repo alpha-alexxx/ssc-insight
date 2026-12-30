@@ -112,7 +112,7 @@ export function EventDialog({
                       ) : (
                         <span
                           aria-hidden="true"
-                          className="mt-0.5 size-4 shrink-0 rounded-[5px] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_22%,var(--border))]"
+                          className="mt-0.5 size-4 shrink-0 rounded-[var(--radius-sm)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_22%,var(--border))]"
                         />
                       )}
                       <span
@@ -148,7 +148,7 @@ export function EventDialog({
                       ) : (
                         <span
                           aria-hidden="true"
-                          className="size-4 shrink-0 rounded-[5px] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_22%,var(--border))]"
+                          className="size-4 shrink-0 rounded-[var(--radius-sm)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_22%,var(--border))]"
                         />
                       )}
                       <span className={item.done ? "text-muted-foreground line-through" : ""}>

@@ -662,7 +662,7 @@ function ToastCard({
                   data.action?.onClick();
                   toast.dismiss(data.id);
                 }}
-                className={`cursor-pointer -my-0.5 ml-2 inline-flex h-8 shrink-0 items-center rounded-xl bg-muted/80 px-3 text-[12.5px] font-semibold text-foreground outline-none transition-[background-color,transform] hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40 active:scale-95 motion-reduce:transition-none ${FOCUS}`}
+                className={`cursor-pointer -my-0.5 ml-2 inline-flex h-8 shrink-0 items-center rounded-[var(--radius-control)] bg-muted/80 px-3 text-[12.5px] font-semibold text-foreground outline-none transition-[background-color,transform] hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40 active:scale-95 motion-reduce:transition-none ${FOCUS}`}
               >
                 {data.action.label}
               </button>

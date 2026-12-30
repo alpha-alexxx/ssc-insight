@@ -391,7 +391,7 @@ function Box({ on, reduced }: { on: boolean; reduced: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-4 shrink-0 items-center justify-center rounded-[5px]"
+      className="flex size-4 shrink-0 items-center justify-center rounded-[var(--radius-sm)]"
       style={{
         background: on ? "var(--primary)" : "transparent",
         color: "var(--primary-foreground)",
@@ -990,7 +990,7 @@ export function Combobox(props: ComboboxProps) {
           e.preventDefault();
           toggle();
         }}
-        className={`rounded-[19px] border bg-background transition-[border-color] duration-200 ${disabled ? "cursor-default opacity-60" : "cursor-pointer"}`}
+        className={`rounded-[var(--radius-2xl)] border bg-background transition-[border-color] duration-200 ${disabled ? "cursor-default opacity-60" : "cursor-pointer"}`}
         style={{ borderColor: ringStyle }}
       >
         {/* clip, not hidden: hidden boxes still scroll, and focus would scroll the chips away. */}
@@ -1075,7 +1075,7 @@ export function Combobox(props: ComboboxProps) {
         className={`relative flex w-full min-w-0 cursor-pointer items-center whitespace-nowrap text-left transition-[background-color,border-color] duration-200 disabled:cursor-default disabled:opacity-60 ${
           pill
             ? `h-7 rounded-full px-2.5 text-[12px] font-medium shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent ${FOCUS} ${expanded ? "bg-accent" : ""}`
-            : "h-[38px] rounded-[19px] border bg-background pl-3 pr-2.5 text-[14px] outline-none"
+            : "h-[38px] rounded-full border bg-background pl-3 pr-2.5 text-[14px] outline-none"
         }`}
         style={pill ? undefined : { borderColor: ringStyle }}
       >
@@ -1153,7 +1153,7 @@ export function Combobox(props: ComboboxProps) {
           if (!o.disabled && activeKey !== o.value) setActiveKey(o.value);
         }}
         onClick={(e) => pick(o, e.currentTarget)}
-        className={`relative flex min-h-9 items-center gap-2.5 rounded-[10px] px-2 py-1.5 ${o.disabled ? "cursor-default opacity-45" : "cursor-pointer"}`}
+        className={`relative flex min-h-9 items-center gap-2.5 rounded-[var(--radius-control)] px-2 py-1.5 ${o.disabled ? "cursor-default opacity-45" : "cursor-pointer"}`}
       >
         {multiple && <Box on={on} reduced={reduced} />}
         {hasLead(o) && <Lead option={o} size={22} />}
@@ -1183,7 +1183,7 @@ export function Combobox(props: ComboboxProps) {
         aria-selected={false}
         onPointerMove={() => activeKey !== CREATE_KEY && setActiveKey(CREATE_KEY)}
         onClick={() => void create()}
-        className={`relative flex min-h-9 cursor-pointer items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-[13px] ${creating === "error" ? "text-destructive" : ""}`}
+        className={`relative flex min-h-9 cursor-pointer items-center gap-2.5 rounded-[var(--radius-control)] px-2 py-1.5 text-[13px] ${creating === "error" ? "text-destructive" : ""}`}
       >
         <span className="relative flex size-[22px] shrink-0 items-center justify-center rounded-full text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">
           <span
@@ -1276,17 +1276,17 @@ export function Combobox(props: ComboboxProps) {
             // (The scroller itself is only the target when its scrollbar is pressed.)
             if (!(e.target as HTMLElement).matches("input, [data-scroll-bar]")) e.preventDefault();
           }}
-          className={`fixed z-[60] flex overflow-hidden rounded-[14px] border border-border bg-popover text-popover-foreground ${fit.up ? "flex-col-reverse" : "flex-col"}`}
+          className={`fixed z-[60] flex overflow-hidden rounded-[var(--radius-floating)] border border-border bg-popover text-popover-foreground ${fit.up ? "flex-col-reverse" : "flex-col"}`}
           style={{
             ...fit.theme,
             left: fit.x,
             [fit.up ? "bottom" : "top"]: fit.y,
             width: fit.w,
             clipPath: expanded
-              ? "inset(0px 0px 0px 0px round 14px)"
+              ? "inset(0 0 0 0 round 0.75rem)"
               : fit.up
-                ? "inset(100% 0px 0px 0px round 14px)"
-                : "inset(0px 0px 100% 0px round 14px)",
+                ? "inset(100% 0 0 0 round 0.75rem)"
+                : "inset(0 0 100% 0 round 0.75rem)",
             opacity: expanded ? 1 : 0,
             transition: reduced
               ? "none"
@@ -1359,7 +1359,7 @@ export function Combobox(props: ComboboxProps) {
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 rounded-[10px] bg-accent"
+                className="pointer-events-none absolute inset-x-0 top-0 rounded-[var(--radius-control)] bg-accent"
                 style={{
                   height: mark.h,
                   transform: `translateY(${mark.y}px)`,

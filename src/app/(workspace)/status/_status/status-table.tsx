@@ -45,7 +45,7 @@ const COLUMNS: DataTableColumn<StatusRow>[] = [
     card: "title",
     cell: (row) => (
       <span className="flex min-w-0 items-baseline gap-2">
-        <span className="shrink-0 rounded-[4px] bg-muted px-1 py-0.5 text-xs font-semibold tracking-wide text-muted-foreground">
+        <span className="shrink-0 rounded-[var(--radius-sm)] bg-muted px-1 py-0.5 text-xs font-semibold tracking-wide text-muted-foreground">
           {row.method}
         </span>
         <span className="truncate font-mono text-[12.5px] text-foreground">{row.path}</span>

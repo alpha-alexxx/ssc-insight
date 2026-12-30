@@ -292,7 +292,7 @@ function Service({ s, reduced }: { s: StatusService; reduced: boolean }) {
         <div
           ref={cardRef}
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-full left-0 z-10 mb-2 w-[13.5rem] rounded-[12px] bg-popover px-3 py-2 text-popover-foreground shadow-[inset_0_0_0_1px_var(--border)]"
+          className="pointer-events-none absolute bottom-full left-0 z-10 mb-2 w-[13.5rem] rounded-[var(--radius-floating)] bg-popover px-3 py-2 text-popover-foreground shadow-[inset_0_0_0_1px_var(--border)]"
           style={{
             transform: `translateX(${place.x}px) translateY(${day ? 0 : 4}px)`,
             opacity: day ? 1 : 0,
@@ -344,13 +344,13 @@ function Service({ s, reduced }: { s: StatusService; reduced: boolean }) {
             e.preventDefault();
           }}
           onFocus={() => active === null && move(last)}
-          className={`flex h-8 items-stretch gap-[2px] rounded-[4px] ${FOCUS} focus-visible:ring-offset-2 focus-visible:ring-offset-background`}
+          className={`flex h-8 items-stretch gap-[2px] rounded-[var(--radius-sm)] ${FOCUS} focus-visible:ring-offset-2 focus-visible:ring-offset-background`}
         >
           {s.days.map((d, i) => (
             <span
               key={d.date}
               data-bar={i}
-              className={`min-w-[2px] flex-1 origin-bottom rounded-[2px] transition-[background-color,opacity] duration-500 ${BAR[d.status]} ${i < s.days.length - 30 ? "hidden @lg:block" : ""}`}
+              className={`min-w-[2px] flex-1 origin-bottom rounded-[var(--radius-xs)] transition-[background-color,opacity] duration-500 ${BAR[d.status]} ${i < s.days.length - 30 ? "hidden @lg:block" : ""}`}
               style={{ opacity: active === null || active === i ? 1 : 0.55 }}
             />
           ))}
@@ -413,7 +413,7 @@ function Incident({
           : "bg-foreground/35";
   const updates = open ? inc.updates : inc.updates.slice(0, 1);
   return (
-    <article className="relative rounded-[14px] py-3 pr-3 pl-4 shadow-[inset_0_0_0_1px_var(--border)]">
+    <article className="relative rounded-[var(--radius-panel)] py-3 pr-3 pl-4 shadow-[inset_0_0_0_1px_var(--border)]">
       <span
         aria-hidden="true"
         className={`absolute top-3 bottom-3 left-0 w-0.5 rounded-full transition-colors duration-500 ${tick}`}
@@ -482,7 +482,7 @@ export function StatusBars({
 
   return (
     <div
-      className={`@container w-full rounded-[22px] border border-border bg-background text-foreground ${className}`}
+      className={`@container w-full rounded-[var(--radius-2xl)] border border-border bg-background text-foreground ${className}`}
       {...props}
     >
       {showSummary ? (

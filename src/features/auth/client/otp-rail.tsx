@@ -124,7 +124,7 @@ const css = `
 .lh-otp-caret {
   width: 2px;
   height: 26px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: var(--primary);
   animation: lh-otp-blink 1s steps(1) infinite;
 }
@@ -136,7 +136,7 @@ const css = `
   width: calc(100% / var(--lh-otp-n, 6));
   transform: translateX(calc(var(--lh-otp-i, 0) * 100%));
   background: var(--primary);
-  border-radius: 3px 3px 0 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   opacity: .85;
   transition: transform 320ms cubic-bezier(.3, 1.2, .5, 1), opacity 200ms ease;
 }

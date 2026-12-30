@@ -789,7 +789,7 @@ export function TrendChart({
               <div
                 ref={cardRef}
                 aria-hidden="true"
-                className="pointer-events-none absolute left-0 top-1 z-10 w-max min-w-[148px] max-w-[240px] rounded-[12px] bg-popover px-3 py-2.5 text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
+                className="pointer-events-none absolute left-0 top-1 z-10 w-max min-w-[148px] max-w-[240px] rounded-[var(--radius-floating)] bg-popover px-3 py-2.5 text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
                 style={{
                   transform: `translateX(${cardX}px) translateY(${cardY + (active !== null ? 0 : 4)}px)`,
                   opacity: active !== null ? 1 : 0,

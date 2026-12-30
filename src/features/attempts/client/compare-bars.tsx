@@ -306,7 +306,7 @@ export function CompareBars({
   return (
     <div
       ref={rootRef}
-      className={`w-full rounded-[22px] bg-background shadow-[0_0_0_1px_var(--border)] ${className}`}
+      className={`w-full rounded-[var(--radius-2xl)] bg-background shadow-[0_0_0_1px_var(--border)] ${className}`}
       {...props}
     >
       {/* Its natural width where the parent sizes to its content (a centred flex column), without forcing it on narrow screens. */}
@@ -334,7 +334,7 @@ export function CompareBars({
               {/* Two bars that split when it's on: the chip is a small picture of what it does. */}
               <span aria-hidden="true" className="relative h-3 w-3">
                 <span
-                  className="absolute bottom-0 left-1/2 h-2 w-[5px] rounded-t-[1.5px] bg-foreground/30"
+                  className="absolute bottom-0 left-1/2 h-2 w-[5px] rounded-t-[var(--radius-xs)] bg-foreground/30"
                   style={{
                     transform: on ? "translateX(-5px)" : "translateX(-50%)",
                     opacity: on ? 1 : 0,
@@ -344,7 +344,7 @@ export function CompareBars({
                   }}
                 />
                 <span
-                  className="absolute bottom-0 left-1/2 h-3 w-[5px] rounded-t-[1.5px]"
+                  className="absolute bottom-0 left-1/2 h-3 w-[5px] rounded-t-[var(--radius-xs)]"
                   style={{
                     background: "var(--chart-1, var(--primary))",
                     transform: on ? "translateX(0px)" : "translateX(-50%)",

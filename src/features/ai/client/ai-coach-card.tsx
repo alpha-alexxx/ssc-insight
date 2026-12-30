@@ -54,7 +54,7 @@ export function AiCoachCard({
           <IconDriveButton
             type="button"
             onClick={onOpenChat}
-            className="block w-full rounded-[14px] bg-background px-region py-grouped text-left shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
+            className="block w-full rounded-[var(--radius-panel)] bg-background px-region py-grouped text-left shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
           >
             <span className="flex items-center gap-attached text-xs font-semibold uppercase tracking-[0.12em] text-primary">
               <PlainIcon name="sparkles" size={11} tone="primary" /> Latest insight

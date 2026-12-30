@@ -39,7 +39,7 @@ export function AboutPanel({ userName, userEmail }: { userName: string; userEmai
   return (
     <div className="flex flex-col gap-4">
       <PanelCard icon="user" title="Account" description="Your private workspace.">
-        <div className="flex items-center gap-3 rounded-[14px] border border-border bg-muted p-3">
+        <div className="flex items-center gap-3 rounded-[var(--radius-panel)] border border-border bg-muted p-3">
           <Avatar aria-hidden="true" name={userName || "SSC"} size="lg" />
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">

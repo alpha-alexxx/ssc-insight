@@ -1158,7 +1158,7 @@ export function TagInput({
             e.preventDefault();
             inputRef.current?.focus();
           }}
-          className={`cursor-text rounded-[19px] border bg-background transition-[border-color,opacity] duration-200 ${disabled ? "cursor-default opacity-60" : ""}`}
+          className={`cursor-text rounded-[var(--radius-2xl)] border bg-background transition-[border-color,opacity] duration-200 ${disabled ? "cursor-default opacity-60" : ""}`}
           style={{
             borderColor: inputFocus
               ? "color-mix(in oklab, var(--ring) 55%, var(--border))"
@@ -1366,11 +1366,11 @@ export function TagInput({
             id={listId}
             aria-label={`${label}: suggestions`}
             onMouseDown={(e) => e.preventDefault()}
-            className="relative max-h-64 overflow-auto rounded-[14px] border border-border bg-popover p-1 text-popover-foreground"
+            className="relative max-h-64 overflow-auto rounded-[var(--radius-floating)] border border-border bg-popover p-1 text-popover-foreground"
           >
             <span
               aria-hidden="true"
-              className="absolute inset-x-1 top-0 rounded-[10px] bg-accent"
+              className="absolute inset-x-1 top-0 rounded-[var(--radius-control)] bg-accent"
               style={{
                 transform: `translateY(${mark.y}px)`,
                 height: mark.h,
@@ -1391,7 +1391,7 @@ export function TagInput({
                 aria-selected={i === activeRow}
                 onMouseMove={() => i !== activeRow && setActive(i)}
                 onClick={() => pick(row, i)}
-                className="relative flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[10px] px-2 py-1.5"
+                className="relative flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[var(--radius-control)] px-2 py-1.5"
               >
                 {row.create ? (
                   <span className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">

@@ -317,7 +317,7 @@ function MonthCell({
           {entries.slice(0, 3).map((entry) => (
             <span
               key={entry.id}
-              className={cn("h-1.5 w-1.5 rounded-[1px]", entryTickClass(entry))}
+              className={cn("h-1.5 w-1.5 rounded-[var(--radius-xs)]", entryTickClass(entry))}
               aria-hidden="true"
             />
           ))}
@@ -336,13 +336,13 @@ function CellRow({ entry }: { entry: CalendarEntry }) {
     return (
       <span
         className={cn(
-          "flex items-center gap-1 truncate rounded-[2px] py-0.5 pl-1 pr-1 text-xs font-medium leading-tight",
+          "flex items-center gap-1 truncate rounded-[var(--radius-xs)] py-0.5 pl-1 pr-1 text-xs font-medium leading-tight",
           planPillClass(entry.task),
           entry.task.completed && "line-through",
         )}
       >
         <span
-          className={cn("h-3 w-0.5 shrink-0 rounded-[1px]", planTickClass(entry.task))}
+          className={cn("h-3 w-0.5 shrink-0 rounded-[var(--radius-xs)]", planTickClass(entry.task))}
           aria-hidden="true"
         />
         <span className="truncate">{categoryLabel(entry.task)}</span>
@@ -352,14 +352,17 @@ function CellRow({ entry }: { entry: CalendarEntry }) {
     return (
       <span
         className={cn(
-          "flex items-center gap-1 truncate rounded-[2px] border-l-2 border-dashed py-0.5 pl-1 pr-1 text-xs font-medium leading-tight",
+          "flex items-center gap-1 truncate rounded-[var(--radius-xs)] border-l-2 border-dashed py-0.5 pl-1 pr-1 text-xs font-medium leading-tight",
           planItemRowClass(entry.item),
           planItemPillClass(entry.item),
           entry.item.completed && "line-through",
         )}
       >
         <span
-          className={cn("h-3 w-0.5 shrink-0 rounded-[1px]", planItemTickClass(entry.item))}
+          className={cn(
+            "h-3 w-0.5 shrink-0 rounded-[var(--radius-xs)]",
+            planItemTickClass(entry.item),
+          )}
           aria-hidden="true"
         />
         {entry.item.startMinute != null && (
@@ -372,8 +375,11 @@ function CellRow({ entry }: { entry: CalendarEntry }) {
     );
   if (entry.kind === "revision")
     return (
-      <span className="flex items-center gap-1 truncate rounded-[2px] py-0.5 pl-1 pr-1 text-xs leading-tight text-muted-foreground">
-        <span className="h-3 w-0.5 shrink-0 rounded-[1px] bg-border" aria-hidden="true" />
+      <span className="flex items-center gap-1 truncate rounded-[var(--radius-xs)] py-0.5 pl-1 pr-1 text-xs leading-tight text-muted-foreground">
+        <span
+          className="h-3 w-0.5 shrink-0 rounded-[var(--radius-xs)] bg-border"
+          aria-hidden="true"
+        />
         <span className="truncate">{entry.label}</span>
       </span>
     );
@@ -381,7 +387,7 @@ function CellRow({ entry }: { entry: CalendarEntry }) {
     return (
       <span
         className={cn(
-          "flex items-center gap-1 truncate rounded-[2px] bg-background px-1 py-0.5 text-xs leading-tight shadow-[inset_0_0_0_1px_var(--border)]",
+          "flex items-center gap-1 truncate rounded-[var(--radius-xs)] bg-background px-1 py-0.5 text-xs leading-tight shadow-[inset_0_0_0_1px_var(--border)]",
           entry.status === "completed" ? "text-muted-foreground line-through" : "text-foreground",
         )}
       >
@@ -389,7 +395,7 @@ function CellRow({ entry }: { entry: CalendarEntry }) {
       </span>
     );
   return (
-    <span className="flex items-center gap-1 truncate rounded-[2px] border-l-2 border-l-foreground/60 bg-muted px-1 py-0.5 text-xs leading-tight text-foreground">
+    <span className="flex items-center gap-1 truncate rounded-[var(--radius-xs)] border-l-2 border-l-foreground/60 bg-muted px-1 py-0.5 text-xs leading-tight text-foreground">
       <span className="truncate">{entry.attempt.name}</span>
       <span className="ml-auto tabular-nums text-muted-foreground">{entry.scorePct}</span>
     </span>
@@ -426,7 +432,10 @@ export function CalendarLegend() {
       {CALENDAR_LAYERS.map((layer) => (
         <span key={layer} className="inline-flex items-center gap-1.5">
           <span
-            className={cn("inline-block h-2.5 w-3.5 rounded-[1px]", LAYER_META[layer].swatch)}
+            className={cn(
+              "inline-block h-2.5 w-3.5 rounded-[var(--radius-xs)]",
+              LAYER_META[layer].swatch,
+            )}
             aria-hidden="true"
           />
           {LAYER_META[layer].label}

@@ -113,21 +113,23 @@ export function SegmentedControl({
   const isSm = size === "sm";
   const isPill = radius === "full";
 
-  // Concentric corner radius matching compact slider geometry
+  // Concentric corners: outer radius − container padding = inner radius.
+  // lg: panel 12 − p-1 (4) → control 8; md: card 10 − p-0.5 (2) → control 8;
+  // sm: control 8 − p-0.5 (2) → micro 6.
   const rootRadius = isPill
     ? "rounded-full"
     : isLg
-      ? "rounded-[13px]"
+      ? "rounded-[var(--radius-panel)]"
       : isSm
-        ? "rounded-[9px]"
-        : "rounded-[11px]";
+        ? "rounded-[var(--radius-control)]"
+        : "rounded-[var(--radius-card)]";
   const itemRadius = isPill
     ? "rounded-full"
     : isLg
-      ? "rounded-[9px]"
+      ? "rounded-[var(--radius-control)]"
       : isSm
-        ? "rounded-[7px]"
-        : "rounded-[9px]";
+        ? "rounded-[var(--radius-md)]"
+        : "rounded-[var(--radius-control)]";
 
   // Proportional sizing: "md" is compact 34px, "lg" is 40px, "sm" is 28px
   const rootPadding = isLg ? "p-1" : "p-0.5";

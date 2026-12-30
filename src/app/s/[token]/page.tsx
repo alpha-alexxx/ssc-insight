@@ -42,7 +42,7 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 const CARD =
-  "overflow-hidden rounded-[calc(var(--radius-panel)+0.375rem)] border border-border bg-card text-card-foreground shadow-[var(--elev-pop)]";
+  "overflow-hidden rounded-[var(--radius-2xl)] border border-border bg-card text-card-foreground shadow-[var(--elev-pop)]";
 
 const BTN_PRIMARY =
   "inline-flex h-9 items-center justify-center gap-1.5 rounded-[var(--radius-control)] bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background";

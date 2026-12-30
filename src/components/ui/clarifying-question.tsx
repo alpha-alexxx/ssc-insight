@@ -272,7 +272,7 @@ export function ClarifyingQuestion({
     <div
       ref={surfaceRef}
       tabIndex={-1}
-      className={`overflow-hidden rounded-[20px] border border-border bg-background outline-none ${className}`}
+      className={`overflow-hidden rounded-[var(--radius-2xl)] border border-border bg-background outline-none ${className}`}
       {...props}
     >
       {/* The header stays put; once answered it becomes the whole card: question · answer. */}
@@ -363,7 +363,7 @@ export function ClarifyingQuestion({
             >
               <span
                 aria-hidden="true"
-                className="absolute inset-x-0 top-0 rounded-[14px] bg-accent"
+                className="absolute inset-x-0 top-0 rounded-[var(--radius-card)] bg-accent"
                 style={{
                   height: highlight.height,
                   transform: `translateY(${highlight.top}px)`,
@@ -380,7 +380,7 @@ export function ClarifyingQuestion({
                 const marker = multiple ? (
                   <span
                     aria-hidden="true"
-                    className={`flex size-[18px] shrink-0 items-center justify-center rounded-[6px] transition-[background-color,box-shadow] duration-200 ${
+                    className={`flex size-[18px] shrink-0 items-center justify-center rounded-[var(--radius-md)] transition-[background-color,box-shadow] duration-200 ${
                       checked
                         ? "bg-primary text-primary-foreground"
                         : "shadow-[inset_0_0_0_1.5px_var(--border)]"
@@ -391,7 +391,7 @@ export function ClarifyingQuestion({
                 ) : (
                   <kbd
                     aria-hidden="true"
-                    className={`flex size-[18px] shrink-0 items-center justify-center rounded-[6px] font-mono text-xs transition-colors ${
+                    className={`flex size-[18px] shrink-0 items-center justify-center rounded-[var(--radius-md)] font-mono text-xs transition-colors ${
                       i === active
                         ? "bg-background text-foreground shadow-[0_0_0_1px_var(--border)]"
                         : "text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]"
@@ -408,7 +408,7 @@ export function ClarifyingQuestion({
                       ref={(el) => {
                         rowRefs.current[i] = el;
                       }}
-                      className="relative flex min-h-11 items-center gap-3 rounded-[14px] px-2.5"
+                      className="relative flex min-h-11 items-center gap-3 rounded-[var(--radius-card)] px-2.5"
                     >
                       {marker}
                       <input
@@ -461,7 +461,7 @@ export function ClarifyingQuestion({
                     onClick={() => choose(i)}
                     onPointerMove={() => i !== active && setActive(i)}
                     onFocus={() => setActive(i)}
-                    className="cursor-pointer relative flex min-h-11 w-full items-center gap-3 rounded-[14px] px-2.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/30"
+                    className="cursor-pointer relative flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-card)] px-2.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/30"
                   >
                     {marker}
                     <span className="min-w-0 flex-1">

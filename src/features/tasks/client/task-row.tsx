@@ -204,7 +204,7 @@ export function TaskRow({
               className="inline-flex items-center gap-1.5 rounded-full bg-card px-2 py-0.5 shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent hover:text-primary"
             >
               <span
-                className="flex size-5 items-center justify-center rounded-[4px] bg-muted text-xs font-semibold uppercase"
+                className="flex size-5 items-center justify-center rounded-[var(--radius-sm)] bg-muted text-xs font-semibold uppercase"
                 aria-hidden="true"
               >
                 {host.replace(/^www\./, "").charAt(0)}

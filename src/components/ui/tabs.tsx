@@ -213,7 +213,7 @@ export function Tabs({
                 data-tab={item.value}
                 onClick={() => pick(item.value)}
                 className={`relative z-10 flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-medium cursor-pointer transition-colors duration-200 disabled:cursor-default disabled:opacity-40 [&_svg]:size-3.5 ${
-                  pills ? "h-7 rounded-full px-3" : "h-10 rounded-md"
+                  pills ? "h-7 rounded-full px-3" : "h-10 rounded-[var(--radius-control)]"
                 } ${on ? "text-foreground" : "text-muted-foreground hover:text-foreground"} ${INTERACTION_FOCUS}`}
               >
                 {item.icon}

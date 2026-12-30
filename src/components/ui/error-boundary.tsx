@@ -54,7 +54,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
       return (
         <div
-          className="flex min-h-[300px] items-center justify-center gap-4 rounded-xl border border-destructive/20 bg-destructive/5 p-6 text-center"
+          className="flex min-h-[300px] items-center justify-center gap-4 rounded-2xl border border-destructive/20 bg-destructive/5 p-6 text-center"
           role="alert"
         >
           <div className="grid max-w-md place-items-center gap-4 text-left">

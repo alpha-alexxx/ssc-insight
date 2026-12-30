@@ -44,7 +44,7 @@ export function RouteError({
         <h1 className="mt-2 font-serif text-2xl leading-tight text-foreground">{title}</h1>
         <p className="mt-4 text-sm leading-6 text-muted-foreground">{description}</p>
         {message ? (
-          <p className="mt-4 rounded-xl bg-muted px-3 py-2 text-xs leading-5 text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">
+          <p className="mt-4 rounded-[var(--radius-panel)] bg-muted px-3 py-2 text-xs leading-5 text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">
             {message}
             {digest ? <span className="mt-1 block opacity-70">Reference: {digest}</span> : null}
           </p>

@@ -294,13 +294,16 @@ function WeekBlock({ entry }: { entry: CalendarEntry }) {
     return (
       <span
         className={cn(
-          "block overflow-hidden rounded-[6px] py-1 pl-1.5 pr-1 text-xs leading-tight",
+          "block overflow-hidden rounded-[var(--radius-md)] py-1 pl-1.5 pr-1 text-xs leading-tight",
           planRowClass(entry.task),
         )}
       >
         <span className="flex items-center gap-1 font-medium">
           <span
-            className={cn("h-3 w-0.5 shrink-0 rounded-[1px]", planTickClass(entry.task))}
+            className={cn(
+              "h-3 w-0.5 shrink-0 rounded-[var(--radius-xs)]",
+              planTickClass(entry.task),
+            )}
             aria-hidden="true"
           />
           <span className={cn("truncate", entry.task.completed && "line-through")}>
@@ -314,13 +317,16 @@ function WeekBlock({ entry }: { entry: CalendarEntry }) {
     return (
       <span
         className={cn(
-          "block overflow-hidden rounded-[6px] border-l-2 border-dashed py-1 pl-1.5 pr-1 text-xs leading-tight",
+          "block overflow-hidden rounded-[var(--radius-md)] border-l-2 border-dashed py-1 pl-1.5 pr-1 text-xs leading-tight",
           planItemRowClass(entry.item),
         )}
       >
         <span className="flex items-center gap-1 font-medium">
           <span
-            className={cn("h-3 w-0.5 shrink-0 rounded-[1px]", planItemTickClass(entry.item))}
+            className={cn(
+              "h-3 w-0.5 shrink-0 rounded-[var(--radius-xs)]",
+              planItemTickClass(entry.item),
+            )}
             aria-hidden="true"
           />
           {entry.item.startMinute != null && (
@@ -337,7 +343,7 @@ function WeekBlock({ entry }: { entry: CalendarEntry }) {
     );
   if (entry.kind === "revision")
     return (
-      <span className="block truncate rounded-[6px] border-l-2 border-l-border bg-muted/60 py-1 pl-1.5 pr-1 text-xs leading-tight text-muted-foreground">
+      <span className="block truncate rounded-[var(--radius-md)] border-l-2 border-l-border bg-muted/60 py-1 pl-1.5 pr-1 text-xs leading-tight text-muted-foreground">
         Revision · {entry.label}
       </span>
     );
@@ -345,7 +351,7 @@ function WeekBlock({ entry }: { entry: CalendarEntry }) {
     return (
       <span
         className={cn(
-          "flex items-center gap-1.5 rounded-[6px] bg-background px-1.5 py-1 text-xs leading-tight shadow-[inset_0_0_0_1px_var(--border)]",
+          "flex items-center gap-1.5 rounded-[var(--radius-md)] bg-background px-1.5 py-1 text-xs leading-tight shadow-[inset_0_0_0_1px_var(--border)]",
           entry.status === "completed" ? "text-muted-foreground line-through" : "text-foreground",
         )}
       >
@@ -354,7 +360,7 @@ function WeekBlock({ entry }: { entry: CalendarEntry }) {
       </span>
     );
   return (
-    <span className="flex items-center gap-1 rounded-[6px] border-l-2 border-l-foreground/60 bg-muted px-1.5 py-1 text-xs leading-tight text-foreground">
+    <span className="flex items-center gap-1 rounded-[var(--radius-md)] border-l-2 border-l-foreground/60 bg-muted px-1.5 py-1 text-xs leading-tight text-foreground">
       <span className="truncate">{entry.attempt.name}</span>
       <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">{entry.scorePct}%</span>
     </span>

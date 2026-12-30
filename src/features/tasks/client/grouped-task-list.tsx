@@ -73,7 +73,7 @@ const css = `
 }
 .hb-wi7 *, .hb-wi7 *::before, .hb-wi7 *::after { box-sizing: border-box; }
 .hb-wi7-grp {
-  border-radius: 0.75rem;
+  border-radius: var(--radius-panel);
   border: var(--hairline-width) solid var(--border);
   background: var(--card);
   overflow: hidden;
@@ -134,7 +134,7 @@ const css = `
 .hb-wi7-wip i b {
   width: 0.375rem;
   height: 0.625rem;
-  border-radius: 0.125rem;
+  border-radius: var(--radius-xs);
   background: var(--border);
   transition: background 0.25s ease;
 }
@@ -160,7 +160,7 @@ const css = `
 .hb-wi7-empty {
   margin: 0 0.375rem 0.375rem;
   min-height: 2.25rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   border: var(--hairline-width) dashed var(--border);
   display: grid;
   place-items: center;
@@ -174,7 +174,7 @@ const css = `
   align-items: center;
   gap: var(--space-2);
   padding: 0.375rem 0.375rem 0.375rem var(--space-1);
-  border-radius: 0.5625rem;
+  border-radius: var(--radius-md);
   background: var(--card);
   border: var(--hairline-width) solid var(--border);
   transition: background 0.18s ease, border-color 0.18s ease,
@@ -209,7 +209,7 @@ const css = `
   height: 1.75rem;
   padding: 0;
   border: 0;
-  border-radius: 0.3125rem;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--muted-foreground);
   cursor: grab;
@@ -240,7 +240,7 @@ const css = `
   font: inherit;
   text-align: left;
 }
-button.hb-wi7-tt { cursor: pointer; border-radius: 0.25rem; }
+button.hb-wi7-tt { cursor: pointer; border-radius: var(--radius-sm); }
 button.hb-wi7-tt:hover { text-decoration: underline; text-underline-offset: 0.1875rem; }
 button.hb-wi7-tt:focus-visible { outline: none; box-shadow: 0 0 0 0.125rem var(--ring); }
 .hb-wi7-chips {

@@ -426,7 +426,7 @@ export function PillSelect({
                 fit.x + (expanded ? (align === "start" ? fit.shift : -fit.shift) : 0),
               width: w,
               height: h,
-              borderRadius: expanded ? 16 : pill.height / 2,
+              borderRadius: expanded ? 12 : pill.height / 2,
               // The pill's own hairline, the whole way: it is the same surface.
               boxShadow: "inset 0 0 0 1px var(--border)",
               transition: reduced
@@ -476,7 +476,7 @@ export function PillSelect({
                 >
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 rounded-[12px] bg-accent"
+                    className="pointer-events-none absolute inset-x-0 top-0 rounded-[var(--radius-control)] bg-accent"
                     style={{
                       height: highlight.height,
                       transform: `translateY(${highlight.top}px)`,
@@ -500,7 +500,7 @@ export function PillSelect({
                         aria-selected={on}
                         onPointerMove={() => setActive(i)}
                         onClick={() => choose(o)}
-                        className="relative flex cursor-pointer items-start gap-2 rounded-[12px] px-2.5 py-1.5"
+                        className="relative flex cursor-pointer items-start gap-2 rounded-[var(--radius-control)] px-2.5 py-1.5"
                       >
                         <span className="min-w-0 flex-1">
                           <span

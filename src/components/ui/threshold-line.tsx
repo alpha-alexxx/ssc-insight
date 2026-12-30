@@ -381,7 +381,7 @@ export function ThresholdLine({
   return (
     <div
       ref={rootRef}
-      className={`w-full rounded-[22px] bg-background shadow-[0_0_0_1px_var(--border)] ${className}`}
+      className={`w-full rounded-[var(--radius-2xl)] bg-background shadow-[0_0_0_1px_var(--border)] ${className}`}
       {...props}
     >
       {/* Its natural width where the parent sizes to its content (a centred flex column), without forcing it on narrow screens. */}

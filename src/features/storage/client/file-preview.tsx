@@ -32,7 +32,7 @@ export function FilePreview({ file }: { file: CloudFileView }) {
         <img
           src={file.url}
           alt={file.name}
-          className="max-h-[70vh] w-auto max-w-full rounded-lg object-contain"
+          className="max-h-[70vh] w-auto max-w-full rounded-[var(--radius-2xl)] object-contain"
         />
       </div>
     );
@@ -44,7 +44,7 @@ export function FilePreview({ file }: { file: CloudFileView }) {
         <VideoPlayer
           src={file.url}
           label={file.name}
-          className="mx-auto w-full max-w-[900px] overflow-hidden rounded-xl"
+          className="mx-auto w-full max-w-[900px] overflow-hidden"
         />
       </div>
     );

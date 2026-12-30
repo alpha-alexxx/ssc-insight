@@ -205,7 +205,7 @@ export function ExamsPanel() {
             {Array.from({ length: 3 }, (_, i) => (
               <div
                 key={i}
-                className="h-16 animate-pulse rounded-[14px] bg-muted"
+                className="h-16 animate-pulse rounded-[var(--radius-panel)] bg-muted"
                 style={{ opacity: 1 - i * 0.15 }}
               />
             ))}
@@ -684,7 +684,7 @@ function CustomExamDialog({
               return (
                 <fieldset
                   key={tier.id ?? `new-${index}`}
-                  className="rounded-[14px] border border-border p-3"
+                  className="rounded-[var(--radius-panel)] border border-border p-3"
                 >
                   <legend className="flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
                     Tier {index + 1}

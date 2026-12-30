@@ -266,10 +266,10 @@ export function MessageEdit({
     >
       <div
         ref={surfaceRef}
-        className={`overflow-hidden rounded-[14px] transition-[background-color,box-shadow] duration-300 ${
+        className={`overflow-hidden rounded-[var(--radius-panel)] transition-[background-color,box-shadow] duration-300 ${
           editing
             ? "w-full bg-background shadow-[0_0_0_1px_var(--border)]"
-            : "w-fit max-w-[88%] rounded-br-[5px] bg-muted/70 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--border)_55%,transparent)]"
+            : "w-fit max-w-[88%] rounded-br-[var(--radius-sm)] bg-muted/70 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--border)_55%,transparent)]"
         }`}
       >
         {editing ? (

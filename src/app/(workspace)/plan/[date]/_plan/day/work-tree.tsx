@@ -399,7 +399,7 @@ function RowCheck({
         aria-label={`Mark ${label} ${on ? "incomplete" : "complete"}`}
         onChange={(event) => onToggle?.(event.target.checked)}
         className={cn(
-          "size-4 cursor-pointer appearance-none rounded-[5px] border transition-colors",
+          "size-4 cursor-pointer appearance-none rounded-[var(--radius-sm)] border transition-colors",
           on || mixed
             ? "border-primary bg-primary"
             : "border-border bg-background hover:border-muted-foreground",

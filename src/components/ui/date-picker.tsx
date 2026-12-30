@@ -421,7 +421,7 @@ export function DatePicker({
             ref={surface}
             role="dialog"
             aria-label="Choose date"
-            className="fixed left-0 top-0 z-[55] w-[284px] rounded-[18px] bg-popover p-3 text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
+            className="fixed left-0 top-0 z-[55] w-[284px] rounded-[var(--radius-2xl)] bg-popover p-3 text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
             style={{
               ...vars,
               left: place.x,

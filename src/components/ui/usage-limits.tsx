@@ -175,7 +175,7 @@ export function UsageLimits({
       {context && (
         <section
           aria-labelledby={`${id}-context`}
-          className="rounded-[10px] border border-border/70 bg-muted/30 px-3 py-2.5"
+          className="rounded-[var(--radius-card)] border border-border/70 bg-muted/30 px-3 py-2.5"
         >
           {/* One heading, one figure. The share is stated, not implied. */}
           <div className="flex items-baseline justify-between gap-3">
@@ -253,7 +253,9 @@ export function UsageLimits({
       <section
         aria-labelledby={`${id}-plan`}
         className={
-          context ? "mt-2.5 rounded-[10px] border border-border/70 bg-card/55 px-3 py-2.5" : ""
+          context
+            ? "mt-2.5 rounded-[var(--radius-card)] border border-border/70 bg-card/55 px-3 py-2.5"
+            : ""
         }
       >
         {/* A quiet label, not a competing title. */}

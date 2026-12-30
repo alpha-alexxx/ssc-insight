@@ -228,8 +228,8 @@ export function Sheet({
                       `shadow-none ${bottom ? "border-t border-border" : side === "left" ? "border-r border-border" : "border-l border-border"}`
                     : "shadow-[0_0_0_1px_var(--border)]",
                   bottom
-                    ? `max-h-[85svh] max-w-[640px] ${flush ? "" : "rounded-[22px]"}`
-                    : `h-full ${flush ? "" : "rounded-[20px]"}`,
+                    ? `max-h-[85svh] max-w-[640px] ${flush ? "" : "rounded-3xl"}`
+                    : `h-full ${flush ? "" : "rounded-3xl"}`,
                   className,
                 )}
               >

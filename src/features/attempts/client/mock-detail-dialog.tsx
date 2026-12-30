@@ -157,7 +157,7 @@ export function MockDetailDialog({
               {formatTime(totals(detail).timeSeconds)}
             </p>
             {detail.notes && (
-              <p className="mt-5 whitespace-pre-wrap rounded-[14px] bg-muted/50 p-4 text-sm leading-relaxed text-foreground">
+              <p className="mt-5 whitespace-pre-wrap rounded-[var(--radius-panel)] bg-muted/50 p-4 text-sm leading-relaxed text-foreground">
                 {detail.notes}
               </p>
             )}

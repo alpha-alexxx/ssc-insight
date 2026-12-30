@@ -220,7 +220,7 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-attached top-0 rounded-[10px] bg-accent"
+        className="pointer-events-none absolute inset-x-attached top-0 rounded-[var(--radius-control)] bg-accent"
         style={{
           transform: `translateY(${mark?.y ?? 0}px)`,
           height: mark?.h ?? 0,
@@ -260,7 +260,7 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
             checked={check ? row.checked : undefined}
             ariaLabel={!check && "ariaLabel" in row ? row.ariaLabel : undefined}
             className={cn(
-              "relative flex w-full select-none items-center gap-related rounded-[10px] px-related text-[13px] outline-none",
+              "relative flex w-full select-none items-center gap-related rounded-[var(--radius-control)] px-related text-[13px] outline-none",
               rich ? "min-h-12 py-related" : "h-8",
               "className" in row && row.className,
               row.disabled ? "cursor-default opacity-40" : "cursor-pointer",

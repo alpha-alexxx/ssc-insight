@@ -173,7 +173,7 @@ export function TargetsPanel({
   if (!exams) {
     return (
       <PanelCard icon="target" title="Targets" description="Loading…">
-        <div className="h-24 animate-pulse rounded-[14px] bg-muted" />
+        <div className="h-24 animate-pulse rounded-[var(--radius-panel)] bg-muted" />
       </PanelCard>
     );
   }
@@ -203,7 +203,7 @@ export function TargetsPanel({
                     be reset to the shared default.
                   </p>
                   {enabledTierKeys.length === 0 ? (
-                    <p className="mt-3 rounded-[14px] bg-muted p-3 text-xs leading-relaxed text-muted-foreground">
+                    <p className="mt-3 rounded-[var(--radius-panel)] bg-muted p-3 text-xs leading-relaxed text-muted-foreground">
                       No tiers are enabled yet. Enable one under Exams &amp; tiers to set a target.
                     </p>
                   ) : (
@@ -660,7 +660,7 @@ function PercentileRow({
 
 function PercentileExplainer() {
   return (
-    <div className="rounded-[14px] border border-border bg-muted p-3">
+    <div className="rounded-[var(--radius-panel)] border border-border bg-muted p-3">
       <p className="text-xs font-medium text-foreground">A percentile goal is not any of these</p>
       <ul className="mt-1 grid gap-0.5 text-[13px] leading-relaxed text-muted-foreground sm:grid-cols-2">
         <li>Not a percentage of a paper.</li>

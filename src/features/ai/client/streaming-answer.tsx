@@ -106,7 +106,7 @@ function toParagraphs(content: AnswerSegment[]): Token[][] {
 }
 
 function CitationChip({ citation }: { citation: AnswerCitation }) {
-  const className = `mx-0.5 inline-flex -translate-y-px items-center gap-1 rounded-[0.3125rem] border border-border bg-muted px-1.5 py-px align-middle font-mono text-ask text-foreground animate-[ui-fade-up_240ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none ${FOCUS}`;
+  const className = `mx-0.5 inline-flex -translate-y-px items-center gap-1 rounded-[var(--radius-sm)] border border-border bg-muted px-1.5 py-px align-middle font-mono text-ask text-foreground animate-[ui-fade-up_240ms_cubic-bezier(0.23,1,0.32,1)_both] motion-reduce:animate-none ${FOCUS}`;
   const inner = (
     <>
       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-emerald-500" />

@@ -1165,7 +1165,7 @@ function SubjectCompareCard({
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"
-          className="size-2.5 shrink-0 rounded-[3px]"
+          className="size-2.5 shrink-0 rounded-[var(--radius-xs)]"
           style={{ background: hue }}
         />
         <h4 className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-foreground">

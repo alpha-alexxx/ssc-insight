@@ -166,7 +166,7 @@ export function Accordion({
             key={item.value}
             className={
               cards
-                ? `rounded-[16px] bg-card shadow-[inset_0_0_0_1px_var(--border)] transition-colors duration-300 ${on ? "" : "hover:bg-accent/40"}`
+                ? `rounded-[var(--radius-2xl)] bg-card shadow-[inset_0_0_0_1px_var(--border)] transition-colors duration-300 ${on ? "" : "hover:bg-accent/40"}`
                 : ""
             }
           >
@@ -179,7 +179,7 @@ export function Accordion({
                 aria-controls={panel}
                 disabled={item.disabled}
                 onClick={() => toggle(item.value)}
-                className={`flex w-full items-center gap-3 text-left cursor-pointer disabled:cursor-default disabled:opacity-40 ${cards ? "rounded-[16px] px-4 py-3.5" : "py-3.5"} ${INTERACTION_FOCUS} focus-visible:ring-offset-0`}
+                className={`flex w-full items-center gap-3 text-left cursor-pointer disabled:cursor-default disabled:opacity-40 ${cards ? "rounded-[var(--radius-2xl)] px-4 py-3.5" : "py-3.5"} ${INTERACTION_FOCUS} focus-visible:ring-offset-0`}
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-[14px] font-medium text-foreground">{item.title}</span>

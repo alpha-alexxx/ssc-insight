@@ -34,7 +34,7 @@ export default function DashboardError({ error, retry }: { error: unknown; retry
           connection is the usual cause.
         </p>
         {message ? (
-          <p className="mt-region rounded-[10px] bg-muted/60 px-grouped py-related text-xs leading-5 text-muted-foreground">
+          <p className="mt-region rounded-[var(--radius-panel)] bg-muted/60 px-grouped py-related text-xs leading-5 text-muted-foreground">
             {message}
             {digest ? (
               <span className="mt-attached block opacity-70">Reference: {digest}</span>

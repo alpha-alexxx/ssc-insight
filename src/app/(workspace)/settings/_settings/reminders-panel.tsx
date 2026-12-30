@@ -120,7 +120,7 @@ export function RemindersPanel() {
   if (!scope.exams || !saved) {
     return (
       <PanelCard icon="bell" title="Reminders" description="Loading…">
-        <div className="h-32 animate-pulse rounded-[14px] bg-muted" />
+        <div className="h-32 animate-pulse rounded-[var(--radius-panel)] bg-muted" />
       </PanelCard>
     );
   }
@@ -132,7 +132,7 @@ export function RemindersPanel() {
       description="What the workspace surfaces while you are working in it."
     >
       <Reveal>
-        <div className="rounded-[14px] border border-border bg-muted p-3">
+        <div className="rounded-[var(--radius-panel)] border border-border bg-muted p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-medium text-foreground">
               These are in-app signals, not notifications.

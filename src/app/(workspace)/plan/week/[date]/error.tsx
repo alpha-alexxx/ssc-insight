@@ -34,7 +34,7 @@ export default function PlanWeekError({ error, retry }: { error: unknown; retry:
           We couldn&apos;t render the seven-day schedule. Try again to reload the plan.
         </p>
         {message ? (
-          <p className="mt-4 rounded-[10px] bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground">
+          <p className="mt-4 rounded-[var(--radius-panel)] bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground">
             {message}
             {digest ? <span className="mt-1 block opacity-70">Reference: {digest}</span> : null}
           </p>

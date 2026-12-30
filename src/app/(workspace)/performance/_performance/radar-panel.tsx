@@ -217,7 +217,7 @@ export function RadarPanel({ analytics }: { analytics: Analytics }) {
                     </span>
                     <span
                       aria-hidden="true"
-                      className="size-2 shrink-0 rounded-[2px]"
+                      className="size-2 shrink-0 rounded-[var(--radius-xs)]"
                       style={{ background: subjectColor(axis.id) }}
                     />
                     <span className="min-w-0 flex-1 truncate font-medium text-foreground">

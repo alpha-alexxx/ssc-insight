@@ -12,7 +12,7 @@ const view = source("src/app/(workspace)/dashboard/_dashboard/dashboard-view.tsx
 test("the dashboard day stepper fits a phone card and wraps its date label", () => {
   assert.match(
     lead,
-    /className="flex h-9 w-full min-w-0 items-stretch divide-x divide-border overflow-hidden rounded-\[10px\] border border-border bg-card sm:w-auto sm:shrink-0"/,
+    /className="flex h-9 w-full min-w-0 items-stretch divide-x divide-border overflow-hidden rounded-\[var\(--radius-card\)\] border border-border bg-card sm:w-auto sm:shrink-0"/,
     "the stepper fills a phone row and shrinks to content from sm",
   );
   assert.match(

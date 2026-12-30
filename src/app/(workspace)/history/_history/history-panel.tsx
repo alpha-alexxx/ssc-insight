@@ -122,7 +122,7 @@ export const HistoryPanel = memo(function HistoryPanel({
           <span className="flex items-center gap-2.5" title={`Open ${a.name}`}>
             <span
               className={cn(
-                "flex size-9 shrink-0 items-center justify-center rounded-[10px]",
+                "flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-card)]",
                 typeChip(a.type),
               )}
               aria-hidden="true"
@@ -146,7 +146,7 @@ export const HistoryPanel = memo(function HistoryPanel({
         card: "subtitle",
         value: (a) => a.platform,
         cell: (a) => (
-          <span className="rounded-[8px] bg-muted px-2 py-1 text-xs text-muted-foreground">
+          <span className="rounded-[var(--radius-control)] bg-muted px-2 py-1 text-xs text-muted-foreground">
             {a.platform}
           </span>
         ),
@@ -202,7 +202,7 @@ export const HistoryPanel = memo(function HistoryPanel({
           return (
             <span
               className={cn(
-                "rounded-[8px] px-2 py-1 text-[12px] tabular-nums",
+                "rounded-[var(--radius-control)] px-2 py-1 text-[12px] tabular-nums",
                 accuracyTone(t.accuracy),
               )}
             >

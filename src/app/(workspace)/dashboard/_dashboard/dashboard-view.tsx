@@ -242,7 +242,7 @@ function RecentAttemptsPanel({
             ))}
           </ul>
         ) : (
-          <div className="rounded-[14px] bg-background px-region py-region text-center shadow-[inset_0_0_0_1px_var(--border)]">
+          <div className="rounded-[var(--radius-panel)] bg-background px-region py-region text-center shadow-[inset_0_0_0_1px_var(--border)]">
             <p className="text-xs leading-relaxed text-muted-foreground">
               No saved attempts match this view.
             </p>

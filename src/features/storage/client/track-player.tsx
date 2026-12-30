@@ -258,7 +258,7 @@ export function TrackPlayer({
       veil="#05050a"
       role="group"
       aria-label={`${label}: ${track.title} by ${track.artist}`}
-      className={`w-full rounded-[22px] select-none ${className}`}
+      className={`w-full rounded-[var(--radius-2xl)] select-none ${className}`}
       style={{ ...lacquer(tone), ...style }}
       {...props}
     >

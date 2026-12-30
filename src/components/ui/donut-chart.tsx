@@ -239,7 +239,7 @@ export function DonutChart({
   return (
     <div
       ref={rootRef}
-      className={`w-full rounded-[22px] bg-background shadow-[0_0_0_1px_var(--border)] ${className}`}
+      className={`w-full rounded-[var(--radius-2xl)] bg-background shadow-[0_0_0_1px_var(--border)] ${className}`}
       {...props}
     >
       {/* Its natural width where the parent sizes to its content (a centred flex column), without forcing it on narrow screens. */}
@@ -392,7 +392,7 @@ export function DonutChart({
                       onPointerLeave={(e) => e.pointerType === "mouse" && point(null)}
                       onFocus={() => point(a.id)}
                       onBlur={() => point(null)}
-                      className={`flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2 text-left text-[12.5px] transition-[background-color,opacity] duration-200 hover:bg-accent @md:text-[13px] ${FOCUS}`}
+                      className={`flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-card)] px-2 text-left text-[12.5px] transition-[background-color,opacity] duration-200 hover:bg-accent @md:text-[13px] ${FOCUS}`}
                       style={{
                         opacity: a.shown ? (current && current.id !== a.id ? 0.55 : 1) : 0.45,
                       }}

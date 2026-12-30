@@ -178,7 +178,7 @@ const Row = React.memo(function Row({ item, canArchive, allowMarkUnread, act }: 
         <Body
           {...(item.href ? { href: item.href } : { type: "button" as const })}
           onClick={() => act.current.open(item)}
-          className={`flex w-full cursor-pointer items-start gap-3 rounded-[0.5rem] text-left ${FOCUS}`}
+          className={`flex w-full cursor-pointer items-start gap-3 rounded-[var(--radius-card)] text-left ${FOCUS}`}
         >
           <span className="relative mt-0.5">
             <Avatar item={item} />
@@ -508,7 +508,7 @@ export function NotificationInbox({
               : 0,
             width,
             height,
-            borderRadius: expanded ? 20 : 18,
+            borderRadius: expanded ? 16 : 18,
             boxShadow: "inset 0 0 0 0.0625rem var(--border)",
             transition: reduced
               ? "none"

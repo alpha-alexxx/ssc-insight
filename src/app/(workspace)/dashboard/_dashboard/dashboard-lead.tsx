@@ -94,7 +94,7 @@ export function DashboardLead({
             <div
               role="group"
               aria-label="Change the plan day"
-              className="flex h-9 w-full min-w-0 items-stretch divide-x divide-border overflow-hidden rounded-[10px] border border-border bg-card sm:w-auto sm:shrink-0"
+              className="flex h-9 w-full min-w-0 items-stretch divide-x divide-border overflow-hidden rounded-[var(--radius-card)] border border-border bg-card sm:w-auto sm:shrink-0"
             >
               <Tooltip content="Previous day">
                 <button

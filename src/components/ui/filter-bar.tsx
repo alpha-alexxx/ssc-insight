@@ -369,7 +369,7 @@ function CheckBox({ on, reduced }: { on: boolean; reduced: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-3.5 shrink-0 items-center justify-center rounded-[4px] transition-[background-color,box-shadow] duration-200"
+      className="flex size-3.5 shrink-0 items-center justify-center rounded-[var(--radius-sm)] transition-[background-color,box-shadow] duration-200"
       style={{
         background: on ? "var(--primary)" : "transparent",
         boxShadow: on
@@ -908,7 +908,7 @@ export function FilterBar({
           onPointerMove={live ? () => index !== activeIndex && setActive(index) : undefined}
           onPointerDown={(e) => e.preventDefault()}
           onClick={live ? () => choose(row) : undefined}
-          className={`relative flex h-8 cursor-pointer items-center gap-2 rounded-[8px] px-2 text-[13px] ${on ? "text-foreground" : "text-foreground/90"}`}
+          className={`relative flex h-8 cursor-pointer items-center gap-2 rounded-[var(--radius-control)] px-2 text-[13px] ${on ? "text-foreground" : "text-foreground/90"}`}
         >
           {row.kind === "option" && (
             <span
@@ -1165,7 +1165,7 @@ export function FilterBar({
             left: expanded ? left : box.left,
             width: expanded ? width : box.width,
             height: expanded ? panelH : box.height,
-            borderRadius: expanded ? 14 : box.height / 2,
+            borderRadius: expanded ? 12 : box.height / 2,
             opacity: expanded ? 1 : 0,
             boxShadow: "0 0 0 1px var(--border)",
             transition: reduced
@@ -1253,7 +1253,7 @@ export function FilterBar({
                 {/* The highlight glides between rows; rows are a fixed height, so its place needs no measuring. */}
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-8 rounded-[8px] bg-accent"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-8 rounded-[var(--radius-control)] bg-accent"
                   style={{
                     transform: `translateY(${activeIndex * ROW}px)`,
                     opacity: choosable.length ? 1 : 0,

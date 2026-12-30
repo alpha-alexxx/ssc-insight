@@ -231,7 +231,7 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
           >
             <span
               aria-hidden
-              className="inline-block size-2 rounded-[2px] shrink-0"
+              className="inline-block size-2 rounded-[var(--radius-xs)] shrink-0"
               style={{ background: colorOf(s) }}
             />
             <span className="truncate">{s.label}</span>
@@ -386,7 +386,7 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
                 >
                   <span
                     aria-hidden
-                    className="inline-block size-2 rounded-[2px]"
+                    className="inline-block size-2 rounded-[var(--radius-xs)]"
                     style={{ background: colorOf(s) }}
                   />
                   <span className="min-w-0 flex-1 truncate">{s.label}</span>

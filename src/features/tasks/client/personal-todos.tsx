@@ -456,7 +456,7 @@ export function PersonalTodos({
                   >
                     <span
                       className={cn(
-                        "flex size-6 shrink-0 items-center justify-center rounded-[4px]",
+                        "flex size-6 shrink-0 items-center justify-center rounded-[var(--radius-sm)]",
                         tile,
                       )}
                       aria-hidden="true"
@@ -698,7 +698,7 @@ export function PersonalTodos({
                       >
                         <span
                           className={cn(
-                            "flex size-4 items-center justify-center rounded-[3px]",
+                            "flex size-4 items-center justify-center rounded-[var(--radius-sm)]",
                             cat.tile,
                           )}
                           aria-hidden="true"
@@ -1650,7 +1650,7 @@ function KanbanBoard({
                           <span className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 shadow-[inset_0_0_0_1px_var(--border)]">
                             <span
                               className={cn(
-                                "size-2.5 rounded-[3px]",
+                                "size-2.5 rounded-[var(--radius-xs)]",
                                 categoryMeta(todo.category ?? "other").tile,
                               )}
                               aria-hidden="true"

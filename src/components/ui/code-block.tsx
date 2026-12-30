@@ -205,7 +205,7 @@ export function CodeBlock({
 
   return (
     <div
-      className={`w-full overflow-hidden rounded-[16px] border border-border bg-background ${className}`}
+      className={`w-full overflow-hidden rounded-[var(--radius-2xl)] border border-border bg-background ${className}`}
       {...props}
     >
       <div className="flex h-10 items-center gap-2 border-b border-border/70 pl-3.5 pr-1.5">

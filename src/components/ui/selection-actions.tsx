@@ -592,7 +592,10 @@ export function SelectionActions({
         {edit ? (
           <>
             {value.slice(0, edit.start)}
-            <span ref={markRef} className="rounded-[3px] bg-primary/15 box-decoration-clone">
+            <span
+              ref={markRef}
+              className="rounded-[var(--radius-sm)] bg-primary/15 box-decoration-clone"
+            >
               {mode === "streaming" || mode === "result" ? (
                 chunks.map((chunk, i) => (
                   <span

@@ -48,7 +48,7 @@ const css = `
   position: absolute;
   z-index: 2;
   padding: 6px 9px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--card-foreground);
@@ -64,7 +64,7 @@ const css = `
 .cal-hm-total { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cal-hm-total b { color: var(--foreground); font-weight: 600; }
 .cal-hm-legend { display: flex; align-items: center; gap: 4px; margin-left: auto; flex: none; }
-.cal-hm-sw { width: 10px; height: 10px; border-radius: 3px; }
+.cal-hm-sw { width: 10px; height: 10px; border-radius: var(--radius-xs); }
 .cal-hm[data-animate="false"] .cal-hm-col { animation: none; }
 @keyframes cal-hm-in { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) {

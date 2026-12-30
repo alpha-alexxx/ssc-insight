@@ -1179,7 +1179,7 @@ export function PromptComposer({
         staticColors
         strength={0.7}
         borderRadius={16}
-        className="w-full rounded-[1rem]"
+        className="w-full rounded-[var(--radius-2xl)]"
       >
         {composer}
         {attachmentsPanel}
@@ -1188,7 +1188,7 @@ export function PromptComposer({
         <span
           aria-hidden="true"
           data-composer-beam-static=""
-          className="pointer-events-none absolute inset-0 rounded-[1rem] shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--foreground)_45%,transparent)]"
+          className="pointer-events-none absolute inset-0 rounded-[var(--radius-2xl)] shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--foreground)_45%,transparent)]"
         />
       ) : null}
     </div>

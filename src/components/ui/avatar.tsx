@@ -57,7 +57,11 @@ export function Avatar({
   const ready = !!src && loaded === src;
   const px = PX[size];
   const radius =
-    shape === "circle" ? "rounded-full" : px >= 36 ? "rounded-[10px]" : "rounded-[7px]";
+    shape === "circle"
+      ? "rounded-full"
+      : px >= 36
+        ? "rounded-[var(--radius-card)]"
+        : "rounded-[var(--radius-control)]";
 
   return (
     <span

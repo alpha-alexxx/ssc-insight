@@ -317,7 +317,7 @@ export function CodeInput({
         <div
           ref={rowRef}
           aria-hidden="true"
-          className={`relative flex items-center gap-[var(--code-gap,8px)] rounded-[12px] @max-[19rem]:gap-[var(--code-gap,4px)] transition-[box-shadow,background-color] duration-500 ${phase === "checking" ? SHEEN : ""}`}
+          className={`relative flex items-center gap-[var(--code-gap,8px)] rounded-[var(--radius-panel)] @max-[19rem]:gap-[var(--code-gap,4px)] transition-[box-shadow,background-color] duration-500 ${phase === "checking" ? SHEEN : ""}`}
           style={{
             boxShadow: right
               ? "0 0 0 1px color-mix(in oklab, var(--success) 55%, transparent)"
@@ -348,7 +348,7 @@ export function CodeInput({
                 <span
                   className="relative flex h-10 w-[34px] shrink-0 items-center justify-center text-[18px] font-medium tabular-nums text-foreground transition-[box-shadow,background-color] duration-300 @max-[19rem]:w-[30px] @min-[22rem]:h-11 @min-[22rem]:w-9 @min-[22rem]:text-[19px]"
                   style={{
-                    borderRadius: 10,
+                    borderRadius: "var(--radius-card)",
                     boxShadow: right
                       ? "inset 0 0 0 1px transparent"
                       : wrong

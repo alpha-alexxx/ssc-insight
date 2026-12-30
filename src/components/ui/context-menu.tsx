@@ -175,7 +175,7 @@ export function ContextMenu({
         createPortal(
           <div
             ref={surface}
-            className="fixed left-0 top-0 z-[55] min-w-[200px] overflow-hidden rounded-[14px] bg-popover text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
+            className="fixed left-0 top-0 z-[55] min-w-[200px] overflow-hidden rounded-[var(--radius-floating)] bg-popover text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
             style={{
               ...vars,
               left: place.x,

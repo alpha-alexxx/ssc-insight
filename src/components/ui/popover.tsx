@@ -109,7 +109,7 @@ export function Popover({
             role="dialog"
             aria-label={label}
             tabIndex={-1}
-            className={`fixed left-0 top-0 z-[55] max-w-[calc(100vw_-_16px)] rounded-[16px] bg-popover p-4 text-[13.5px] text-popover-foreground shadow-[0_0_0_1px_var(--border)] outline-none ${className}`}
+            className={`fixed left-0 top-0 z-[55] max-w-[calc(100vw_-_16px)] rounded-[var(--radius-floating)] bg-popover p-4 text-[13.5px] text-popover-foreground shadow-[0_0_0_1px_var(--border)] outline-none ${className}`}
             style={{
               ...vars,
               width,

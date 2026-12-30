@@ -233,7 +233,7 @@ export function StepsForm({
       onSubmit={handleSubmit}
       onInput={() => error && status !== "error" && setError(null)}
       onChange={() => error && status !== "error" && setError(null)}
-      className={`@container w-full rounded-[20px] border border-border bg-card text-card-foreground ${className}`}
+      className={`@container w-full rounded-[var(--radius-2xl)] border border-border bg-card text-card-foreground ${className}`}
     >
       <div
         className="grid"

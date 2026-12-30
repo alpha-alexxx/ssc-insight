@@ -1026,7 +1026,7 @@ export function VideoPlayer({
         if (playing && !scrubbingRef.current) setHudHidden(true);
       }}
       onClick={handleStageClick}
-      className={`group relative w-full overflow-hidden rounded-[16px] border border-border bg-zinc-950 text-white shadow-[inset_0_0.5px_0_rgb(255_255_255/0.12)] select-none ${INTERACTION_FOCUS} ${className}`}
+      className={`group relative w-full overflow-hidden rounded-[var(--radius-2xl)] border border-border bg-zinc-950 text-white shadow-[inset_0_0.5px_0_rgb(255_255_255/0.12)] select-none ${INTERACTION_FOCUS} ${className}`}
       style={{ aspectRatio }}
       {...props}
     >
@@ -1151,7 +1151,7 @@ export function VideoPlayer({
             transition: reduced ? "none" : `bottom 220ms ${EASE_OUT}, opacity 180ms ${EASE_OUT}`,
           }}
         >
-          <p className="max-w-[82%] rounded-[9px] border border-white/12 bg-zinc-950/82 px-3 py-1.5 text-center text-[13px] leading-snug text-white/95 backdrop-blur-md">
+          <p className="max-w-[82%] rounded-[var(--radius-card)] border border-white/12 bg-zinc-950/82 px-3 py-1.5 text-center text-[13px] leading-snug text-white/95 backdrop-blur-md">
             {activeCaption}
           </p>
         </div>
@@ -1207,7 +1207,7 @@ export function VideoPlayer({
           <div
             ref={loupeWrapRef}
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-[48px] z-30 overflow-hidden rounded-[10px] border border-white/18 bg-zinc-950 shadow-[0_10px_28px_rgb(0_0_0/0.6)]"
+            className="pointer-events-none absolute bottom-[48px] z-30 overflow-hidden rounded-[var(--radius-card)] border border-white/18 bg-zinc-950 shadow-[0_10px_28px_rgb(0_0_0/0.6)]"
             style={{ width: `${THUMB_W}px`, left: `${THUMB_W * 0.5 + 4}px`, opacity: 0 }}
           >
             <canvas ref={loupeCanvasRef} className="block h-[94px] w-full bg-zinc-900" />
@@ -1282,7 +1282,7 @@ export function VideoPlayer({
               type="button"
               aria-label={playing ? "Pause" : ended ? "Replay" : "Play"}
               onClick={() => togglePlay(false)}
-              className={`relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[9px] text-white/95 hover:bg-white/12 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+              className={`relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-white/95 hover:bg-white/12 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
             >
               <span
                 aria-hidden="true"
@@ -1321,7 +1321,7 @@ export function VideoPlayer({
                     setMuted(true);
                   }
                 }}
-                className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[9px] text-white/85 hover:bg-white/12 hover:text-white ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+                className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-white/85 hover:bg-white/12 hover:text-white ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
                 {muted || volume === 0 ? (
                   <PlainIcon name="volumeX" className="size-[15px]" strokeWidth={1.9} />
@@ -1381,7 +1381,7 @@ export function VideoPlayer({
               type="button"
               aria-label={`Playback speed ${SPEEDS[speedIdx]}x`}
               onClick={cycleSpeed}
-              className={`inline-flex h-7 min-w-[38px] cursor-pointer items-center justify-center rounded-[8px] px-1.5 font-mono text-xs font-medium tabular-nums text-white/80 hover:bg-white/12 hover:text-white ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+              className={`inline-flex h-7 min-w-[38px] cursor-pointer items-center justify-center rounded-[var(--radius-control)] px-1.5 font-mono text-xs font-medium tabular-nums text-white/80 hover:bg-white/12 hover:text-white ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
             >
               {SPEEDS[speedIdx]}×
             </button>
@@ -1392,7 +1392,7 @@ export function VideoPlayer({
                 aria-label={captionsOn ? "Hide captions" : "Show captions"}
                 aria-pressed={captionsOn}
                 onClick={() => setCaptionsOn((c) => !c)}
-                className={`flex size-8 cursor-pointer items-center justify-center rounded-[9px] hover:bg-white/12 ${
+                className={`flex size-8 cursor-pointer items-center justify-center rounded-[var(--radius-control)] hover:bg-white/12 ${
                   captionsOn ? "bg-white/14 text-white" : "text-white/75 hover:text-white"
                 } ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
@@ -1405,7 +1405,7 @@ export function VideoPlayer({
                 type="button"
                 aria-label="Picture in picture"
                 onClick={togglePiP}
-                className={`hidden size-8 cursor-pointer items-center justify-center rounded-[9px] text-white/75 hover:bg-white/12 hover:text-white sm:flex ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+                className={`hidden size-8 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-white/75 hover:bg-white/12 hover:text-white sm:flex ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
                 <PlainIcon name="pip" className="size-[15px]" strokeWidth={1.9} />
               </button>
@@ -1415,7 +1415,7 @@ export function VideoPlayer({
               type="button"
               aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
               onClick={toggleFullscreen}
-              className={`flex size-8 cursor-pointer items-center justify-center rounded-[9px] text-white/80 hover:bg-white/12 hover:text-white ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+              className={`flex size-8 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-white/80 hover:bg-white/12 hover:text-white ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
             >
               {fullscreen ? (
                 <PlainIcon name="minimize" className="size-[15px]" strokeWidth={1.9} />

@@ -88,7 +88,7 @@ const css = `
   min-height: 9.25rem;
   padding: var(--space-6) var(--space-5);
   border: 0;
-  border-radius: 1rem;
+  border-radius: var(--radius-2xl);
   background: var(--muted);
   color: inherit;
   font: inherit;
@@ -103,6 +103,7 @@ const css = `
   gap: var(--space-3);
   min-height: 0;
   padding: var(--space-3) 0.875rem;
+  border-radius: var(--radius-panel);
   text-align: left;
 }
 .hb-drz-zone:hover { background: color-mix(in srgb, var(--muted) 88%, var(--foreground)); }
@@ -145,12 +146,12 @@ const css = `
   width: 2.5rem;
   height: 2.5rem;
   border: var(--hairline-width) solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-panel);
   background: var(--background);
   color: var(--muted-foreground);
   transition: color 0.2s ease, border-color 0.2s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.hb-drz[data-size="sm"] .hb-drz-icon { width: 2.125rem; height: 2.125rem; border-radius: 0.625rem; }
+.hb-drz[data-size="sm"] .hb-drz-icon { width: 2.125rem; height: 2.125rem; border-radius: var(--radius-card); }
 .hb-drz-icon svg { width: 1.25rem; height: 1.25rem; }
 .hb-drz-zone[data-drag="true"] .hb-drz-icon {
   border-color: var(--primary);
@@ -188,7 +189,7 @@ const css = `
   gap: 0.625rem;
   padding: var(--space-2) var(--space-2) var(--space-2) 0.625rem;
   border: var(--hairline-width) solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-2xl);
   background: var(--muted);
   animation: hb-drz-rise 0.24s ease both;
 }
@@ -198,7 +199,7 @@ const css = `
   justify-content: center;
   width: 1.875rem;
   height: 1.875rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--primary) 14%, var(--background));
   color: var(--primary);
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
@@ -225,12 +226,12 @@ const css = `
   min-width: 1.5rem;
   overflow: clip;
   border: 0 solid;
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-full);
   background: var(--border);
 }
 .hb-drz-bar::-webkit-progress-bar { background: var(--border); }
 .hb-drz-bar::-webkit-progress-value {
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-full);
   background: var(--primary);
   transition: inline-size 0.25s ease-out;
 }
@@ -240,7 +241,7 @@ const css = `
   animation: hb-drz-sweep 1.2s ease-in-out infinite;
 }
 .hb-drz-bar::-moz-progress-bar {
-  border-radius: 62.4375rem;
+  border-radius: var(--radius-full);
   background: var(--primary);
   transition: inline-size 0.25s ease-out;
 }
@@ -263,7 +264,7 @@ const css = `
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--muted-foreground);
   cursor: pointer;

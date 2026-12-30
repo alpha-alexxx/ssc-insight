@@ -93,7 +93,7 @@ export function TodayFocusPanel({
                 Nothing is scheduled for this day.
               </p>
             ) : (
-              <ul className="divide-y divide-border overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)]">
+              <ul className="divide-y divide-border overflow-hidden rounded-[var(--radius-card)] shadow-[inset_0_0_0_1px_var(--border)]">
                 {visibleTasks.map((task) => (
                   <li
                     key={task.key}
@@ -109,7 +109,7 @@ export function TodayFocusPanel({
                           completed: !task.completed,
                         })
                       }
-                      className={`flex size-4.5 shrink-0 items-center justify-center rounded-[3px] border transition-colors ${
+                      className={`flex size-4.5 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border transition-colors ${
                         task.completed
                           ? "border-success bg-success/10 text-success"
                           : "border-border bg-card hover:border-foreground"
@@ -162,7 +162,7 @@ export function TodayFocusPanel({
         )}
 
         {focus && (
-          <div className="mt-grouped flex flex-wrap items-center gap-related rounded-[10px] bg-primary/10 px-grouped py-related">
+          <div className="mt-grouped flex flex-wrap items-center gap-related rounded-[var(--radius-card)] bg-primary/10 px-grouped py-related">
             <span className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
               Next up
             </span>
@@ -290,7 +290,7 @@ function PipelineProgressSection({
         {/* Mobile: stacked list — the chevron strip truncates to a few
             characters per phase at phone widths. */}
         <div
-          className="mt-grouped flex flex-col divide-y divide-border rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)] sm:hidden"
+          className="mt-grouped flex flex-col divide-y divide-border rounded-[var(--radius-card)] shadow-[inset_0_0_0_1px_var(--border)] sm:hidden"
           aria-label="Plan phases"
         >
           {plan.phases.map((phase) => {
@@ -385,7 +385,7 @@ function PipelineProgressSection({
             );
           })}
         </div>
-        <div className="mt-grouped flex flex-wrap items-center gap-related rounded-[10px] bg-primary/10 px-grouped py-related">
+        <div className="mt-grouped flex flex-wrap items-center gap-related rounded-[var(--radius-card)] bg-primary/10 px-grouped py-related">
           <PlainIcon name="flag" size={13} tone="primary" className="shrink-0" aria-hidden="true" />
           <span className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">
             Next milestone
@@ -444,7 +444,7 @@ function PipelineUpcomingSection({
             No scheduled tests left in the plan.
           </p>
         ) : (
-          <ul className="divide-y divide-border overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)]">
+          <ul className="divide-y divide-border overflow-hidden rounded-[var(--radius-card)] shadow-[inset_0_0_0_1px_var(--border)]">
             {upcoming.map(({ task, day }) => (
               <li key={task.key} className="px-grouped py-related">
                 <div className="flex items-center gap-related">
@@ -533,7 +533,7 @@ function PipelineRevisionSection({
             Nothing to revisit right now — new entries appear as you complete assignments.
           </p>
         ) : (
-          <ul className="divide-y divide-border overflow-hidden rounded-[10px] shadow-[inset_0_0_0_1px_var(--border)]">
+          <ul className="divide-y divide-border overflow-hidden rounded-[var(--radius-card)] shadow-[inset_0_0_0_1px_var(--border)]">
             {visible.map((item) => (
               <li key={`${item.kind}:${item.id}`}>
                 <button

@@ -158,7 +158,7 @@ function Box({
   return (
     <span
       aria-hidden="true"
-      className="relative flex size-4 items-center justify-center rounded-[5px] transition-[background-color,box-shadow] duration-200"
+      className="relative flex size-4 items-center justify-center rounded-[var(--radius-sm)] transition-[background-color,box-shadow] duration-200"
       style={{
         background: state === "off" ? "var(--background)" : "var(--primary)",
         boxShadow:
@@ -242,7 +242,7 @@ function TableRowView<T>(p: RowProps<T>) {
             if (e.key === "Escape") a.current.finish(row, col.key, null);
           }}
           onBlur={(e) => a.current.finish(row, col.key, e.currentTarget.value)}
-          className={`-mx-1.5 h-8 w-[calc(100%+12px)] min-w-0 rounded-[8px] bg-background px-1.5 text-[13px] shadow-[inset_0_0_0_1.5px_var(--ring)] outline-none [@media(pointer:coarse)]:text-[16px] ${col.align === "right" ? "text-right" : ""}`}
+          className={`-mx-1.5 h-8 w-[calc(100%+12px)] min-w-0 rounded-[var(--radius-control)] bg-background px-1.5 text-[13px] shadow-[inset_0_0_0_1.5px_var(--ring)] outline-none [@media(pointer:coarse)]:text-[16px] ${col.align === "right" ? "text-right" : ""}`}
         />
       );
     return (
@@ -310,7 +310,7 @@ function TableRowView<T>(p: RowProps<T>) {
               aria-label={`Select ${p.name}`}
               aria-pressed={p.isSelected}
               onClick={(e) => a.current.toggle(id, e.shiftKey)}
-              className="flex size-8 cursor-pointer items-center justify-center rounded-[8px] hover:bg-accent"
+              className="flex size-8 cursor-pointer items-center justify-center rounded-[var(--radius-control)] hover:bg-accent"
             >
               <Box state={p.isSelected ? "on" : "off"} reduced={reduced} delay={p.delay} />
             </button>
@@ -325,7 +325,7 @@ function TableRowView<T>(p: RowProps<T>) {
             tabIndex={p.focusCol === ci ? 0 : -1}
             onFocus={() => a.current.cursor({ id, col: ci })}
             onDoubleClick={() => editable(col) && a.current.edit({ id, key: col.key })}
-            className={`min-w-0 rounded-[6px] px-3 py-2 text-[13px] ${col.align === "right" ? "text-right tabular-nums" : ""} ${editable(col) ? "cursor-text" : ""} ${CELL_FOCUS}`}
+            className={`min-w-0 rounded-[var(--radius-md)] px-3 py-2 text-[13px] ${col.align === "right" ? "text-right tabular-nums" : ""} ${editable(col) ? "cursor-text" : ""} ${CELL_FOCUS}`}
           >
             {cell(col)}
           </span>
@@ -338,7 +338,7 @@ function TableRowView<T>(p: RowProps<T>) {
               aria-label={`${p.isOpen ? "Close" : "Open"} ${p.name}`}
               aria-expanded={p.isOpen}
               onClick={() => a.current.toggleOpen(id, row)}
-              className="flex size-8 cursor-pointer items-center justify-center rounded-[8px] text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="flex size-8 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <Icon
                 name="chevronDown"
@@ -842,7 +842,7 @@ export function DataTable<T>({
         onBlur={(e) =>
           !e.currentTarget.contains(e.relatedTarget as Node | null) && setHoldUndo(false)
         }
-        className="relative h-11 overflow-hidden rounded-[14px] border border-border transition-colors duration-300"
+        className="relative h-11 overflow-hidden rounded-[var(--radius-panel)] border border-border transition-colors duration-300"
         style={{
           background:
             mode === "search"
@@ -1058,7 +1058,7 @@ export function DataTable<T>({
         aria-rowcount={sorted.length + 1}
         aria-multiselectable={selectable || undefined}
         onKeyDown={onGridKey}
-        className="mt-3 overflow-hidden rounded-[16px] border border-border [contain:layout_paint]"
+        className="mt-3 overflow-hidden rounded-[var(--radius-2xl)] border border-border [contain:layout_paint]"
       >
         {/* Header */}
         <div
@@ -1072,7 +1072,7 @@ export function DataTable<T>({
                 type="button"
                 aria-label={allState === "on" ? "Clear selection" : "Select all"}
                 onClick={toggleAll}
-                className={`flex size-8 cursor-pointer items-center justify-center rounded-[8px] hover:bg-accent ${FOCUS}`}
+                className={`flex size-8 cursor-pointer items-center justify-center rounded-[var(--radius-control)] hover:bg-accent ${FOCUS}`}
               >
                 <Box state={allState} reduced={reduced} />
               </button>
@@ -1099,7 +1099,7 @@ export function DataTable<T>({
                   <button
                     type="button"
                     onClick={() => sortBy(col.key)}
-                    className={`inline-flex h-7 max-w-full cursor-pointer items-center gap-1 rounded-[8px] px-1.5 transition-colors hover:bg-accent hover:text-foreground ${active ? "text-foreground" : ""} ${col.align === "right" ? "flex-row-reverse" : ""} ${FOCUS}`}
+                    className={`inline-flex h-7 max-w-full cursor-pointer items-center gap-1 rounded-[var(--radius-control)] px-1.5 transition-colors hover:bg-accent hover:text-foreground ${active ? "text-foreground" : ""} ${col.align === "right" ? "flex-row-reverse" : ""} ${FOCUS}`}
                   >
                     <span className="truncate">{col.header}</span>
                     <Icon

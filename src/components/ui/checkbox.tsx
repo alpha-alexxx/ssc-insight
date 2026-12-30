@@ -65,7 +65,8 @@ export function Checkbox({
     if (inner.current) inner.current.indeterminate = mixed;
   }, [mixed]);
 
-  const box = size === "sm" ? "size-3.5 rounded-[4px]" : "size-4 rounded-[5px]";
+  const box =
+    size === "sm" ? "size-3.5 rounded-[var(--radius-sm)]" : "size-4 rounded-[var(--radius-sm)]";
   const t = (ms: number, delay = 0, ease = EASE_OUT) =>
     reduced ? "none" : `${ms}ms ${ease} ${delay}ms`;
 
