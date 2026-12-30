@@ -1,27 +1,6 @@
 [
   {
     "type": "cycle",
-    "from": "src/components/landing/fibre-demo-interactive.tsx",
-    "to": "src/components/landing/fibre-demo.tsx",
-    "unresolvedTo": "./fibre-demo",
-    "dependencyTypes": ["local", "type-only", "import"],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "src/components/landing/fibre-demo.tsx",
-        "dependencyTypes": ["local", "type-only", "import"]
-      },
-      {
-        "name": "src/components/landing/fibre-demo-interactive.tsx",
-        "dependencyTypes": ["local", "dynamic-import"]
-      }
-    ]
-  },
-  {
-    "type": "cycle",
     "from": "src/features/journal/backup.ts",
     "to": "src/features/journal/service.ts",
     "unresolvedTo": "@/features/journal/service",
