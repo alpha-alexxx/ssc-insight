@@ -233,7 +233,6 @@ export function FolderCard({
   ]
     .filter(Boolean)
     .join(" · ");
-  const gradient = React.useId();
   return (
     <div
       data-folder-id={folder.id}
@@ -271,38 +270,11 @@ export function FolderCard({
           FOCUS,
         )}
       >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 56 46"
-          className={compact ? "mb-3 w-6 text-primary" : "mb-4 w-14 text-primary/85"}
-        >
-          <defs>
-            <linearGradient id={gradient} x2="0" y2="1">
-              <stop stopColor="currentColor" stopOpacity=".45" />
-              <stop offset="1" stopColor="currentColor" stopOpacity=".95" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M1 39V7Q1 1 7 1H19Q21 1 23 3L26 5H49Q55 5 55 11V39Q55 45 49 45H7Q1 45 1 39Z"
-            fill={"url(#" + gradient + ")"}
-          />
-          <path
-            d="M1 16Q1 11 7 11H49Q55 11 55 16V35Q55 39 49 39H7Q1 39 1 35Z"
-            fill="var(--card)"
-            opacity=".33"
-          />
-          <path
-            d="M1 34Q1 39 7 39H49Q55 39 55 34"
-            stroke="currentColor"
-            opacity=".55"
-            fill="none"
-          />
-          <path
-            d="M23 30V19Q23 17 25 17H31Q33 17 33 19V30L28 27Z"
-            fill="currentColor"
-            opacity=".5"
-          />
-        </svg>
+        <Icon
+          name="folder"
+          size={compact ? 24 : 48}
+          className={compact ? "mb-3 text-primary" : "mb-4 text-primary/85"}
+        />
         <span className="block w-full truncate text-[13.5px] font-medium" title={folder.name}>
           {folder.name}
         </span>

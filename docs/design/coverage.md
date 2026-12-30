@@ -1,5 +1,11 @@
 # Design coverage
 
+## Hugeicons-only icon system — 30 December 2026
+
+**Status: functional implementation verified synthetically; screen approval pending.** Every animated icon in the app now resolves to `@animateicons/react/huge` through `src/components/ui/icon.tsx`; the Lucide barrel import and `lucide-react` dependency are gone. The formerly Lucide-backed facade names were remapped to Hugeicons (`warning → Alert02Icon`, `success → CheckmarkCircle01Icon`, `plus → Add01Icon`, `folder → Folder01Icon`, `arrowUpRight → ArrowUpRight01Icon`, `cloud → ServerIcon`, `pin/pinOff → StarIcon/StarOffIcon`, `compare → ArrowLeftRightIcon`, `link → Link01Icon`, `chart/report → Analytics01Icon`, `trend → AnalyticsUpIcon`, `chat → Chat01Icon`, `help → HelpCircleIcon`, and so on); new roles cover `archive` (`DeliveryBox01Icon`), `alert` (`AlertCircleIcon`), `system` (`BrowserIcon`) and `google` (`GoogleIcon`). Direct `lucide-react` imports in the notification inbox and inline icon SVGs across shared UI (checks, crosses, chevrons, plus/minus, search, alert, folder illustration, status mark, breadcrumb separator, pagination arrows, OTP check, Google mark) were replaced by the same facade. Progress rings, charts, spinners, QR and decorative illustrations remain SVG because they are data graphics or artwork, not icons.
+
+Type checking, ESLint and the Hugeicons-only facade contract pass; a synthetic Chromium gallery confirmed the new Hugeicon mappings render. This is a local check, not a signed-in application-stack or physical-device review.
+
 ## Notification swipe touch path — 29 December 2026
 
 **Status: functional fix verified synthetically; screen approval pending.** On

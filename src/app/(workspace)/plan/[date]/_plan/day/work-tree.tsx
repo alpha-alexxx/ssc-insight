@@ -306,18 +306,7 @@ export function WorkTree({
                 isOpen ? "rotate-90 text-primary" : "rotate-0",
               )}
             >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M6 3.5 10.5 8 6 12.5" />
-              </svg>
+              <PlainIcon name="chevronRight" size={14} />
             </span>
           ) : null}
         </div>
@@ -417,20 +406,11 @@ function RowCheck({
         )}
       />
       {on || mixed ? (
-        <svg
-          viewBox="0 0 16 16"
-          fill="none"
+        <PlainIcon
+          name={mixed ? "minus" : "check"}
+          size={16}
           className="pointer-events-none absolute size-4 text-primary-foreground"
-          aria-hidden="true"
-        >
-          <path
-            d={mixed ? "M4.5 8h7" : "M4 8.4 6.8 11 12 5.2"}
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        />
       ) : null}
     </span>
   );

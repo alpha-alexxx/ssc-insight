@@ -10,6 +10,7 @@ import {
   useFloating,
   usePresence,
 } from "@/components/ui/floating";
+import { Icon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { TextMorph } from "@/components/ui/text-morph";
 import {
@@ -62,26 +63,12 @@ export interface MultiSelectProps {
   className?: string;
 }
 
-function Tick({ on, reduced }: { on: boolean; reduced: boolean }) {
+function Tick({ on }: { on: boolean }) {
   return (
     <span
       className={`relative flex size-4 shrink-0 items-center justify-center rounded-[5px] transition-[background-color,box-shadow] duration-200 ${on ? "bg-primary text-primary-foreground" : "bg-background shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_22%,var(--border))]"}`}
     >
-      <svg viewBox="0 0 16 16" fill="none" className="size-3">
-        <path
-          d="M3.5 8.5 6.5 11.5 12.5 4.5"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          pathLength={1}
-          strokeDasharray={1}
-          style={{
-            strokeDashoffset: on ? 0 : 1,
-            transition: reduced ? "none" : `stroke-dashoffset ${on ? 260 : 120}ms ${EASE_OUT}`,
-          }}
-        />
-      </svg>
+      {on && <Icon name="check" size={12} className="size-3" active animateOnHover={false} />}
     </span>
   );
 }
@@ -257,24 +244,17 @@ export function MultiSelect({
               </span>
             </span>
           </span>
-          <svg
-            viewBox="0 0 16 16"
-            fill="none"
-            aria-hidden="true"
+          <Icon
+            name="chevronDown"
+            size={14}
+            active={open}
+            animateOnHover={false}
             className="size-3.5 shrink-0 text-muted-foreground"
             style={{
               transform: open ? "rotate(180deg)" : "none",
               transition: reduced ? "none" : `transform 380ms ${EASE_OUT}`,
             }}
-          >
-            <path
-              d="M4 6l4 4 4-4"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          />
         </button>
       </div>
       {mounted &&
@@ -344,7 +324,7 @@ export function MultiSelect({
                     onClick={() => !o.disabled && flip(o.value)}
                     className={`relative flex min-h-8 select-none items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-[13px] ${o.disabled ? "cursor-default opacity-40" : "cursor-pointer"}`}
                   >
-                    <Tick on={on} reduced={reduced} />
+                    <Tick on={on} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-foreground">{o.label}</span>
                       {o.description && (

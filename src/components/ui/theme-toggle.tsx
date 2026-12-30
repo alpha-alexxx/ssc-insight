@@ -63,23 +63,6 @@ const useMedia = (q: string) =>
     () => false,
   );
 
-function SystemIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-4">
-      <rect
-        x="3"
-        y="4.5"
-        width="18"
-        height="12.5"
-        rx="2.5"
-        stroke="currentColor"
-        strokeWidth="1.7"
-      />
-      <path d="M9 20.5h6M12 17v3.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 /** Switch themes inside a View Transition, revealed as a circle growing out of the button. */
 function withReveal(from: HTMLElement | null, apply: () => void, enabled: boolean) {
   const doc = document as Document & {
@@ -279,11 +262,11 @@ export function ThemeToggle({
               onClick={() => choose(o.value)}
               className={`cursor-pointer relative flex h-8 w-10 items-center justify-center rounded-full transition-colors duration-300 ${FOCUS} ${selected ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
-              {o.value === "system" ? (
-                <SystemIcon />
-              ) : (
-                <Icon name={o.value === "dark" ? "moon" : "sun"} size={16} animated={!motion} />
-              )}
+              <Icon
+                name={o.value === "system" ? "system" : o.value === "dark" ? "moon" : "sun"}
+                size={16}
+                animated={!motion}
+              />
             </button>
           );
         })}

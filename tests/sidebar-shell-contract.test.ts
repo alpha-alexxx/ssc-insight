@@ -356,7 +356,7 @@ test("workspace controls use the shared animated icons and round notification tr
   );
   assert.match(
     themeToggle,
-    /<Icon name=\{o\.value === "dark" \? "moon" : "sun"\} size=\{16\} animated=\{!motion\} \/>/,
+    /name=\{o\.value === "system" \? "system" : o\.value === "dark" \? "moon" : "sun"\}[\s\S]{0,120}?size=\{16\}[\s\S]{0,80}?animated=\{!motion\}/,
   );
   assert.match(iconFacade, /animationKey\?: string \| number/);
   assert.match(iconFacade, /previousAnimationKey\.current === animationKey/);
@@ -665,8 +665,8 @@ test("the breadcrumb speaks the Hyperblur grammar in house tokens", () => {
   assert.match(breadcrumb, /brc-link/, "links carry the hover underline sweep");
   assert.match(
     breadcrumb,
-    /m4\.5 2\.5 3\.5 3\.5-3\.5 3\.5/,
-    "the separator is the Hyperblur chevron",
+    /<PlainIcon name="chevronRight" size=\{12\} className="size-3" \/>/,
+    "the separator is the shared animated chevron",
   );
   assert.match(
     breadcrumb,

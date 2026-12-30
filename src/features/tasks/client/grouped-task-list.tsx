@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { PlainIcon } from "@/components/ui/icon";
 
 export interface KanbanTask {
   id: string;
@@ -518,16 +519,7 @@ export function ListKanbanGrouped({
                 setCollapsed((c) => (c.includes(g.id) ? c.filter((x) => x !== g.id) : [...c, g.id]))
               }
             >
-              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-                <path
-                  d="M2 3.5 5 6.5 8 3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <PlainIcon name="chevronDown" size={10} />
               <span className="hb-wi7-dot" />
               <span className="hb-wi7-gl">{g.label}</span>
               <span className="hb-wi7-cnt">{items.length}</span>
@@ -585,14 +577,7 @@ export function ListKanbanGrouped({
                             }
                           }}
                         >
-                          <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true">
-                            {[2, 7, 12].map((y) => (
-                              <React.Fragment key={y}>
-                                <circle cx="2" cy={y} r="1.2" fill="currentColor" />
-                                <circle cx="6" cy={y} r="1.2" fill="currentColor" />
-                              </React.Fragment>
-                            ))}
-                          </svg>
+                          <PlainIcon name="moreVertical" size={14} />
                         </button>
                         {t.leading ? (
                           <span className="hb-wi7-ld" onClick={(e) => e.stopPropagation()}>

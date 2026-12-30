@@ -3,11 +3,10 @@
 //
 // One semantic vocabulary over @animateicons/react animated icons. Every
 // name in `IconName` resolves to a component imported from the package's
-// `huge` or `lucide` barrel (installed via `npm install @animateicons/react`)
-// and animates on hover and on tap. Huge is the house set; lucide fills only
-// the meanings Huge's curated catalog does not carry. Every one of the 123
-// `IconName`s now resolves to an animated glyph — there is no static render
-// path in this file, and a name with no animated match must not be added.
+// `huge` barrel (installed via `npm install @animateicons/react`) and
+// animates on hover and on tap. Huge is the only glyph source: there is no
+// Lucide barrel import and no static render path in this file, and a name
+// with no animated match must not be added.
 // HUGE (from the `@animateicons/react/huge` barrel):
 //
 // Why every consumer animates for free:
@@ -33,8 +32,8 @@
 //
 // Inventory: every slug verified against the installed @animateicons/react
 // dist (never guessed). Mapping policy: same-meaning huge glyph first
-// (nearest silhouette to the old Animate UI Hugeicons glyph), lucide when
-// huge does not carry the meaning, static only as a last resort.
+// (nearest silhouette to the old Animate UI Hugeicons glyph); where Huge has
+// no exact match, the closest Huge animated glyph carries the meaning.
 // HUGE (from the `@animateicons/react/huge` barrel):
 //   activity add-0-1 arrow-down-0-2 arrow-left-0-2 arrow-right-0-2
 //   arrow-up-0-2 attachment-0-1 bell-ring bookmark bot calendar-0-1
@@ -50,45 +49,38 @@
 //   sliders-horizontal sparkles stop sun-0-1 target-0-1 terminal
 //   thumbs-down thumbs-up trophy undo upload-0-1 wifi-off-0-1 image-0-1
 //   calculator book-0-1 corner-down-left kanban table
-// LUCIDE (from the `@animateicons/react/lucide` barrel, huge lacks the meaning):
-//   brain chart-column chart-bar-increasing circle-check-big
-//   circle-question-mark clipboard clipboard-check clipboard-list cloud
-//   folder-open gauge list message-square-plus
-//   message-square-text notebook-pen pin pin-off plus rotate-ccw
-//   square-arrow-out-down-right square-arrow-out-up-right
-//   trending-down trending-up triangle-alert user-round wand-sparkles
-//   calendar-clock wrap-text chevrons-up-down
-//   2026-12 revamp additions (journal editor/players/moods, replacing direct
-//   lucide-react imports): bold italic heading-2 list-ordered quote code
-//   skip-back skip-forward volume-x volume-high captions
-//   picture-in-picture undo layout-template book-open chart-no-axes-combined
-//   annoyed wind sprout link
-//   HUGE additions: sad-01 smile volume-high panel-right command send
-//   maximize-screen minimize-screen
-// STATIC ONLY (no animated match anywhere):
-//   ban, circleSlash — plus the deliberate AI Canvas statics
-//   `compare` (GitCompare) and `storage` (Database).
+// There are no static-only names: every IconName below is a Huge animated
+// component, including roles with no exact Hugeicon (e.g. cloud → Server,
+// pin → Star, wind → Palette).
 
 import * as React from "react";
 import type { IconHandle } from "@animateicons/react";
 
 import { IconDriveContext } from "@/components/ui/icon-drive";
 
-// Huge — the house set. Imported from the package barrel, not per file: the
-// facade owns every animated glyph, so per-file splitting would buy nothing,
-// and the `./huge/*` subpaths expose no `require` condition (barrel does).
 import {
   ActivityIcon,
   Add01Icon,
+  Alert02Icon,
+  AlertCircleIcon,
+  Analytics01Icon,
+  AnalyticsUpIcon,
   ArrowDown02Icon,
+  ArrowDownRight01Icon,
   ArrowLeft02Icon,
+  ArrowLeftRightIcon,
   ArrowRight02Icon,
   ArrowUp02Icon,
+  ArrowUpDownIcon,
+  ArrowUpRight01Icon,
   Attachment01Icon,
+  Backward01Icon,
   BellRingIcon,
   Book01Icon,
+  BookOpen01Icon,
   BookmarkIcon,
   BotIcon,
+  BrowserIcon,
   CalculatorIcon,
   Calendar01Icon,
   CalendarAdd01Icon,
@@ -96,18 +88,24 @@ import {
   Cancel01Icon,
   CancelCircleIcon,
   ChartLineIcon,
+  Chat01Icon,
   CheckIcon,
+  CheckListIcon,
+  CheckmarkCircle01Icon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   Clock01Icon,
+  CodeIcon,
+  CodeXmlIcon,
+  CollapseIcon,
   CommandIcon,
   Compass01Icon,
-  CodeXmlIcon,
   CopyIcon,
   CornerDownLeftIcon,
   Database01,
   Delete02Icon,
+  DeliveryBox01Icon,
   DownloadIcon,
   Edit02Icon,
   EyeIcon,
@@ -119,9 +117,14 @@ import {
   FireIcon,
   Flag01Icon,
   FlashIcon,
+  Folder01Icon,
+  Forward01Icon,
   Globe02Icon,
   GoogleDocIcon,
+  GoogleIcon,
+  HelpCircleIcon,
   HourglassIcon,
+  Idea01Icon,
   Image01Icon,
   InformationCircleIcon,
   KanbanIcon,
@@ -129,28 +132,39 @@ import {
   Layers01Icon,
   LayoutDashboardIcon,
   LayoutGridIcon,
+  LayoutTemplateIcon,
+  LeftToRightListBulletIcon,
+  LeftToRightListNumberIcon,
+  LightbulbIcon,
+  Link01Icon,
   Loading02Icon,
   LockKeyholeIcon,
   Logout01Icon,
   Mail01Icon,
   MaximizeScreenIcon,
   Menu01Icon,
+  Message01Icon,
   Mic01Icon,
   MinimizeScreenIcon,
   MinusSignIcon,
   Moon01Icon,
   MoreHorizontalIcon,
   MoreVerticalIcon,
+  Notebook01Icon,
+  PaletteIcon,
   PanelLeftIcon,
   PanelRightIcon,
   PauseIcon,
   PlayIcon,
+  QuoteIcon,
   Refresh01Icon,
   Rocket01Icon,
   Sad01Icon,
   SaveIcon,
   SearchIcon,
+  SecurityBlockIcon,
   SendIcon,
+  ServerIcon,
   Settings02Icon,
   Share01Icon,
   ShieldCheckIcon,
@@ -158,75 +172,28 @@ import {
   SmileIcon,
   SparklesIcon,
   StarIcon,
+  StarOffIcon,
   StopIcon,
   Sun01Icon,
   TableIcon,
   Target01Icon,
+  Task01Icon,
   TerminalIcon,
+  TextAlignJustifyIcon,
+  TextBoldIcon,
+  TextIcon,
+  TextItalicIcon,
   ThumbsDownIcon,
   ThumbsUpIcon,
   Timer01Icon,
   TrophyIcon,
   UndoIcon,
   Upload01Icon,
+  UserIcon,
   VolumeHighIcon,
+  VolumeMute01Icon,
   WifiOff01Icon,
 } from "@animateicons/react/huge";
-
-// Lucide — meanings Huge's catalog does not carry.
-import {
-  AnnoyedIcon,
-  BanIcon,
-  BatteryMediumIcon,
-  BoldIcon,
-  BookOpenIcon,
-  BrainIcon,
-  CalendarClockIcon,
-  CaptionsIcon,
-  ChartBarIncreasingIcon,
-  ChartColumnIcon,
-  ChartNoAxesCombinedIcon,
-  ChevronsUpDownIcon,
-  CircleCheckBigIcon,
-  CircleQuestionMarkIcon,
-  CircleSlashIcon,
-  ClipboardCheckIcon,
-  ClipboardIcon,
-  ClipboardListIcon,
-  CloudIcon,
-  CodeIcon,
-  FolderOpenIcon,
-  GaugeIcon,
-  GitCompareArrowsIcon,
-  Heading2Icon,
-  ItalicIcon,
-  LayoutTemplateIcon,
-  LinkIcon,
-  ListIcon,
-  ListOrderedIcon,
-  MessageSquarePlusIcon,
-  MessageSquareTextIcon,
-  NotebookPenIcon,
-  PictureInPictureIcon,
-  PinIcon,
-  PinOffIcon,
-  PlusIcon,
-  QuoteIcon,
-  RotateCcwIcon,
-  SkipBackIcon,
-  SkipForwardIcon,
-  SproutIcon,
-  SquareArrowOutDownRightIcon,
-  SquareArrowOutUpRightIcon,
-  TrendingDownIcon,
-  TrendingUpIcon,
-  TriangleAlertIcon,
-  UserRoundIcon,
-  VolumeXIcon,
-  WandSparklesIcon,
-  WindIcon,
-  WrapTextIcon,
-} from "@animateicons/react/lucide";
 
 export type IconName =
   // navigation & views
@@ -243,6 +210,7 @@ export type IconName =
   // themes
   | "sun"
   | "moon"
+  | "system"
   // actions
   | "add"
   | "plus"
@@ -268,7 +236,6 @@ export type IconName =
   | "send"
   | "command"
   | "mic"
-  | "wand"
   | "thumbsUp"
   | "thumbsDown"
   // editor & media (journal toolbar, players)
@@ -293,11 +260,11 @@ export type IconName =
   // journal moods (faces & nature; labels carry the meaning)
   | "smile"
   | "sad"
-  | "annoyed"
   | "wind"
   | "sprout"
   // data & files
   | "download"
+  | "archive"
   | "upload"
   | "file"
   | "fileCheck"
@@ -308,13 +275,13 @@ export type IconName =
   | "report"
   | "trash"
   | "clipboard"
-  | "clipboardList"
   | "listChecks"
   | "bookmark"
   | "pin"
   | "pinOff"
   | "flag"
   | "folder"
+  | "google"
   // cloud storage
   | "cloud"
   | "storage"
@@ -323,7 +290,6 @@ export type IconName =
   | "book"
   | "notebookPen"
   | "trend"
-  | "trendDown"
   | "clock"
   | "timer"
   | "hourglass"
@@ -340,7 +306,6 @@ export type IconName =
   | "fire"
   | "activity"
   | "trophy"
-  | "gauge"
   | "compass"
   | "rocket"
   | "flash"
@@ -353,7 +318,6 @@ export type IconName =
   | "lock"
   | "mail"
   | "fingerprint"
-  | "battery"
   | "globe"
   | "wifiOff"
   | "eye"
@@ -368,6 +332,7 @@ export type IconName =
   | "success"
   | "warning"
   | "danger"
+  | "alert"
   | "info"
   | "loading"
   | "ban"
@@ -422,16 +387,17 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   // Hugeicons history glyph was drawn from — animated, same silhouette.
   history: toIcon(UndoIcon),
   settings: toIcon(Settings02Icon),
-  help: toIcon(CircleQuestionMarkIcon),
+  help: toIcon(HelpCircleIcon),
   menu: toIcon(Menu01Icon),
   panelLeft: toIcon(PanelLeftIcon),
   panelRight: toIcon(PanelRightIcon),
   // themes
   sun: toIcon(Sun01Icon),
   moon: toIcon(Moon01Icon),
+  system: toIcon(BrowserIcon),
   // actions
   add: toIcon(Add01Icon),
-  plus: toIcon(PlusIcon),
+  plus: toIcon(Add01Icon),
   check: toIcon(CheckIcon),
   close: toIcon(Cancel01Icon),
   search: toIcon(SearchIcon),
@@ -439,7 +405,7 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   refresh: toIcon(Refresh01Icon),
   more: toIcon(MoreHorizontalIcon),
   moreVertical: toIcon(MoreVerticalIcon),
-  paste: toIcon(ClipboardIcon),
+  paste: toIcon(Task01Icon),
   sparkles: toIcon(SparklesIcon),
   logout: toIcon(Logout01Icon),
   copy: toIcon(CopyIcon),
@@ -454,11 +420,11 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   send: toIcon(SendIcon),
   command: toIcon(CommandIcon),
   mic: toIcon(Mic01Icon),
-  wand: toIcon(WandSparklesIcon),
   thumbsUp: toIcon(ThumbsUpIcon),
   thumbsDown: toIcon(ThumbsDownIcon),
   // data & files
   download: toIcon(DownloadIcon),
+  archive: toIcon(DeliveryBox01Icon),
   upload: toIcon(Upload01Icon),
   file: toIcon(File01Icon),
   fileCheck: toIcon(FileCheckIcon),
@@ -467,27 +433,26 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   fileCode: toIcon(CodeXmlIcon),
   table: toIcon(TableIcon),
   image: toIcon(Image01Icon),
-  report: toIcon(ChartBarIncreasingIcon),
+  report: toIcon(Analytics01Icon),
   trash: toIcon(Delete02Icon),
-  clipboard: toIcon(ClipboardIcon),
-  clipboardList: toIcon(ClipboardListIcon),
-  listChecks: toIcon(ClipboardCheckIcon),
+  clipboard: toIcon(Task01Icon),
+  listChecks: toIcon(CheckListIcon),
   bookmark: toIcon(BookmarkIcon),
-  pin: toIcon(PinIcon),
-  pinOff: toIcon(PinOffIcon),
+  pin: toIcon(StarIcon),
+  pinOff: toIcon(StarOffIcon),
   flag: toIcon(Flag01Icon),
-  folder: toIcon(FolderOpenIcon),
+  folder: toIcon(Folder01Icon),
+  google: toIcon(GoogleIcon),
   // cloud storage
-  cloud: toIcon(CloudIcon),
+  cloud: toIcon(ServerIcon),
   // concepts
   target: toIcon(Target01Icon),
   book: toIcon(Book01Icon),
   english: toIcon(Book01Icon),
   quant: toIcon(CalculatorIcon),
-  reasoning: toIcon(BrainIcon),
-  notebookPen: toIcon(NotebookPenIcon),
-  trend: toIcon(TrendingUpIcon),
-  trendDown: toIcon(TrendingDownIcon),
+  reasoning: toIcon(LightbulbIcon),
+  notebookPen: toIcon(Notebook01Icon),
+  trend: toIcon(AnalyticsUpIcon),
   clock: toIcon(Clock01Icon),
   timer: toIcon(Timer01Icon),
   hourglass: toIcon(HourglassIcon),
@@ -496,43 +461,42 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   calendar: toIcon(Calendar01Icon),
   calendarPlus: toIcon(CalendarAdd01Icon),
   calendarCheck: toIcon(CalendarCheck01Icon),
-  todayPlan: toIcon(CalendarClockIcon),
+  todayPlan: toIcon(CalendarCheck01Icon),
   award: toIcon(TrophyIcon),
   layers: toIcon(Layers01Icon),
   shield: toIcon(ShieldCheckIcon),
-  user: toIcon(UserRoundIcon),
+  user: toIcon(UserIcon),
   fire: toIcon(FireIcon),
   activity: toIcon(ActivityIcon),
   trophy: toIcon(TrophyIcon),
-  gauge: toIcon(GaugeIcon),
   compass: toIcon(Compass01Icon),
   rocket: toIcon(Rocket01Icon),
   flash: toIcon(FlashIcon),
   star: toIcon(StarIcon),
-  chart: toIcon(ChartColumnIcon),
+  chart: toIcon(Analytics01Icon),
   chartLine: toIcon(ChartLineIcon),
   kanban: toIcon(KanbanIcon),
-  list: toIcon(ListIcon),
+  list: toIcon(LeftToRightListBulletIcon),
   key: toIcon(Key01Icon),
   lock: toIcon(LockKeyholeIcon),
   mail: toIcon(Mail01Icon),
   fingerprint: toIcon(FingerPrintIcon),
-  battery: toIcon(BatteryMediumIcon),
   globe: toIcon(Globe02Icon),
   ga: toIcon(Globe02Icon),
   computer: toIcon(TerminalIcon),
   wifiOff: toIcon(WifiOff01Icon),
   eye: toIcon(EyeIcon),
   eyeOff: toIcon(EyeOffIcon),
-  rotateCcw: toIcon(RotateCcwIcon),
+  rotateCcw: toIcon(Refresh01Icon),
   // AI surfaces
   ai: toIcon(SparklesIcon),
-  chat: toIcon(MessageSquareTextIcon),
-  chatPlus: toIcon(MessageSquarePlusIcon),
+  chat: toIcon(Chat01Icon),
+  chatPlus: toIcon(Chat01Icon),
   paperclip: toIcon(Attachment01Icon),
   // statuses
-  success: toIcon(CircleCheckBigIcon),
-  warning: toIcon(TriangleAlertIcon),
+  success: toIcon(CheckmarkCircle01Icon),
+  warning: toIcon(Alert02Icon),
+  alert: toIcon(AlertCircleIcon),
   danger: toIcon(CancelCircleIcon),
   info: toIcon(InformationCircleIcon),
   loading: toIcon(Loading02Icon),
@@ -541,45 +505,44 @@ const ANIMATED: Partial<Record<IconName, AnimatedComponent>> = {
   arrowRight: toIcon(ArrowRight02Icon),
   arrowUp: toIcon(ArrowUp02Icon),
   arrowDown: toIcon(ArrowDown02Icon),
-  arrowUpRight: toIcon(SquareArrowOutUpRightIcon),
-  arrowDownRight: toIcon(SquareArrowOutDownRightIcon),
+  arrowUpRight: toIcon(ArrowUpRight01Icon),
+  arrowDownRight: toIcon(ArrowDownRight01Icon),
   cornerDownLeft: toIcon(CornerDownLeftIcon),
   minus: toIcon(MinusSignIcon),
   chevronRight: toIcon(ChevronRightIcon),
   chevronDown: toIcon(ChevronDownIcon),
   chevronLeft: toIcon(ChevronLeftIcon),
-  chevronsUpDown: toIcon(ChevronsUpDownIcon),
-  wrapText: toIcon(WrapTextIcon),
-  compare: toIcon(GitCompareArrowsIcon),
+  chevronsUpDown: toIcon(ArrowUpDownIcon),
+  wrapText: toIcon(TextAlignJustifyIcon),
+  compare: toIcon(ArrowLeftRightIcon),
   storage: toIcon(Database01),
-  ban: toIcon(BanIcon),
-  circleSlash: toIcon(CircleSlashIcon),
-  link: toIcon(LinkIcon),
+  ban: toIcon(SecurityBlockIcon),
+  circleSlash: toIcon(CancelCircleIcon),
+  link: toIcon(Link01Icon),
   // editor & media
-  bold: toIcon(BoldIcon),
-  italic: toIcon(ItalicIcon),
-  heading2: toIcon(Heading2Icon),
-  listOrdered: toIcon(ListOrderedIcon),
+  bold: toIcon(TextBoldIcon),
+  italic: toIcon(TextItalicIcon),
+  heading2: toIcon(TextIcon),
+  listOrdered: toIcon(LeftToRightListNumberIcon),
   quote: toIcon(QuoteIcon),
   code: toIcon(CodeIcon),
-  skipBack: toIcon(SkipBackIcon),
-  skipForward: toIcon(SkipForwardIcon),
+  skipBack: toIcon(Backward01Icon),
+  skipForward: toIcon(Forward01Icon),
   volumeHigh: toIcon(VolumeHighIcon),
-  volumeX: toIcon(VolumeXIcon),
-  captions: toIcon(CaptionsIcon),
+  volumeX: toIcon(VolumeMute01Icon),
+  captions: toIcon(Message01Icon),
   maximize: toIcon(MaximizeScreenIcon),
   minimize: toIcon(MinimizeScreenIcon),
-  pip: toIcon(PictureInPictureIcon),
+  pip: toIcon(CollapseIcon),
   undo: toIcon(UndoIcon),
   layoutTemplate: toIcon(LayoutTemplateIcon),
-  bookOpen: toIcon(BookOpenIcon),
-  chartNoAxesCombined: toIcon(ChartNoAxesCombinedIcon),
+  bookOpen: toIcon(BookOpen01Icon),
+  chartNoAxesCombined: toIcon(Analytics01Icon),
   // journal moods
   smile: toIcon(SmileIcon),
   sad: toIcon(Sad01Icon),
-  annoyed: toIcon(AnnoyedIcon),
-  wind: toIcon(WindIcon),
-  sprout: toIcon(SproutIcon),
+  wind: toIcon(PaletteIcon),
+  sprout: toIcon(Idea01Icon),
 };
 
 export type IconTone =

@@ -155,8 +155,6 @@ function Box({
   reduced: boolean;
   delay?: number;
 }) {
-  const t = (on: boolean) =>
-    reduced ? "none" : `stroke-dashoffset ${on ? 300 : 120}ms ${EASE} ${on ? delay + 60 : 0}ms`;
   return (
     <span
       aria-hidden="true"
@@ -168,29 +166,17 @@ function Box({
             ? "inset 0 0 0 1px color-mix(in oklab, var(--foreground) 28%, transparent)"
             : "none",
         transitionDelay: state === "off" ? "0ms" : `${delay}ms`,
+        transition: reduced ? "none" : undefined,
       }}
     >
-      <svg viewBox="0 0 16 16" className="absolute size-3 text-primary-foreground" fill="none">
-        <path
-          d="M3.5 8.5 6.5 11.5 12.5 4.5"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          pathLength={1}
-          strokeDasharray={1}
-          style={{ strokeDashoffset: state === "on" ? 0 : 1, transition: t(state === "on") }}
+      {state !== "off" && (
+        <Icon
+          name={state === "some" ? "minus" : "check"}
+          size={12}
+          className="absolute size-3 text-primary-foreground"
+          animateOnHover={false}
         />
-        <path
-          d="M4 8h8"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          pathLength={1}
-          strokeDasharray={1}
-          style={{ strokeDashoffset: state === "some" ? 0 : 1, transition: t(state === "some") }}
-        />
-      </svg>
+      )}
     </span>
   );
 }
@@ -274,29 +260,21 @@ function TableRowView<T>(p: RowProps<T>) {
             >
               <span className="size-3 rounded-full border-[1.5px] border-muted-foreground border-t-transparent motion-safe:animate-spin" />
             </span>
-            <svg
-              viewBox="0 0 16 16"
-              className="absolute inset-0 size-3.5 text-success"
-              fill="none"
+            <span
+              className="absolute inset-0 flex items-center justify-center"
               style={{
                 opacity: draft.status === "done" ? 1 : 0,
                 transition: `opacity 200ms ${EASE}`,
               }}
             >
-              <path
-                d="M3.5 8.5 6.5 11.5 12.5 4.5"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                pathLength={1}
-                strokeDasharray={1}
-                style={{
-                  strokeDashoffset: draft.status === "done" ? 0 : 1,
-                  transition: reduced ? "none" : `stroke-dashoffset 380ms ${EASE} 80ms`,
-                }}
+              <Icon
+                name="check"
+                size={14}
+                className="size-3.5 text-success"
+                active={draft.status === "done"}
+                animateOnHover={false}
               />
-            </svg>
+            </span>
           </span>
         )}
       </span>
@@ -965,32 +943,12 @@ export function DataTable<T>({
                   <span className="inline-flex items-center text-muted-foreground">
                     {effectiveViewMode === "table" ? (
                       <>
-                        <svg
-                          className="size-3.5 mr-1"
-                          viewBox="0 0 16 16"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          aria-hidden="true"
-                        >
-                          <rect x="2" y="2" width="12" height="12" rx="1" />
-                          <path d="M2 6h12M2 10h12" />
-                        </svg>
+                        <Icon name="table" size={14} className="mr-1 size-3.5" />
                         Table
                       </>
                     ) : (
                       <>
-                        <svg
-                          className="size-3.5 mr-1"
-                          viewBox="0 0 16 16"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
-                          aria-hidden="true"
-                        >
-                          <rect x="2" y="2" width="5" height="10" rx="1" />
-                          <rect x="9" y="2" width="5" height="10" rx="1" />
-                        </svg>
+                        <Icon name="layoutGrid" size={14} className="mr-1 size-3.5" />
                         Cards
                       </>
                     )}

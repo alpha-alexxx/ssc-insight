@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Icon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { StatusButton, type ActionStatus } from "@/components/ui/status-button";
 import { TextMorph } from "@/components/ui/text-morph";
@@ -382,25 +383,13 @@ export function CodeInput({
             }}
           >
             <span className="flex min-w-0 items-center overflow-hidden">
-              <svg
-                viewBox="0 0 16 16"
+              <Icon
+                name="success"
+                size={16}
                 className="ml-1 mr-3 size-4 shrink-0 text-success"
-                fill="none"
-              >
-                <path
-                  d="M3.5 8.5 6.5 11.5 12.5 4.5"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  pathLength={1}
-                  strokeDasharray={1}
-                  style={{
-                    strokeDashoffset: right ? 0 : 1,
-                    transition: reduced ? "none" : `stroke-dashoffset 420ms ${EASE} 260ms`,
-                  }}
-                />
-              </svg>
+                active={right}
+                animateOnHover={false}
+              />
             </span>
           </span>
         </div>

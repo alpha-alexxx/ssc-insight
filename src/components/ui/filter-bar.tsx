@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { PlainIcon } from "@/components/ui/icon";
+import { Icon, PlainIcon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { TextMorph } from "@/components/ui/text-morph";
 
@@ -375,23 +375,18 @@ function CheckBox({ on, reduced }: { on: boolean; reduced: boolean }) {
         boxShadow: on
           ? "inset 0 0 0 1px var(--primary)"
           : "inset 0 0 0 1px color-mix(in oklab, var(--foreground) 28%, transparent)",
+        transition: reduced ? "none" : undefined,
       }}
     >
-      <svg viewBox="0 0 16 16" className="size-3 text-primary-foreground" fill="none">
-        <path
-          d="M3.5 8.5 6.5 11.5 12.5 4.5"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          pathLength={1}
-          strokeDasharray={1}
-          style={{
-            strokeDashoffset: on ? 0 : 1,
-            transition: reduced ? "none" : `stroke-dashoffset 260ms ${EASE}`,
-          }}
+      {on && (
+        <Icon
+          name="check"
+          size={12}
+          className="size-3 text-primary-foreground"
+          active
+          animateOnHover={false}
         />
-      </svg>
+      )}
     </span>
   );
 }

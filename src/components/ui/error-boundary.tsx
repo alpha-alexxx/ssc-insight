@@ -1,6 +1,7 @@
 "use client";
 
 import { Component, ErrorInfo, ReactNode } from "react";
+import { PlainIcon } from "@/components/ui/icon";
 import { captureClientError } from "@/platform/client-error-capture";
 
 interface Props {
@@ -58,18 +59,7 @@ export class ErrorBoundary extends Component<Props, State> {
         >
           <div className="grid max-w-md place-items-center gap-4 text-left">
             <div className="rounded-full bg-destructive/10 p-3 text-destructive">
-              <svg
-                className="size-6"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="8" x2="12" y2="12" />
-                <line x1="12" y1="16" x2="12.01" y2="16" />
-              </svg>
+              <PlainIcon name="alert" size={24} className="size-6" />
             </div>
             <div>
               <h2 className="text-lg font-semibold text-foreground">Something went wrong</h2>

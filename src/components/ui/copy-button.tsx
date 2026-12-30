@@ -1,10 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { PlainIcon } from "@/components/ui/icon";
+import { Icon, PlainIcon } from "@/components/ui/icon";
 import { TextMorph } from "@/components/ui/text-morph";
 import {
-  EASE_OUT,
   INTERACTION_FOCUS,
   INTERACTION_PRESS,
   interactionIcon,
@@ -82,39 +81,14 @@ function writeClipboard(text: string): Promise<void> {
   });
 }
 
-function Check({ drawn, reduced }: { drawn: boolean; reduced: boolean }) {
+function Check({ drawn, size }: { drawn: boolean; size: number }) {
   return (
-    <svg viewBox="0 0 16 16" fill="none" className="size-full">
-      <path
-        d="M3.5 8.5 6.5 11.5 12.5 4.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength={1}
-        strokeDasharray={1}
-        style={{
-          strokeDashoffset: drawn ? 0 : 1,
-          // Draws on the way in; on the way out it stays whole until its layer has faded.
-          transition: reduced
-            ? "none"
-            : drawn
-              ? `stroke-dashoffset 360ms ${EASE_OUT} 70ms`
-              : "stroke-dashoffset 0ms linear 300ms",
-        }}
-      />
-    </svg>
+    <Icon name="check" size={size} active={drawn} animateOnHover={false} className="size-full" />
   );
 }
 
-function Alert() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" className="size-full">
-      <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M8 4.75v3.75" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-      <circle cx="8" cy="11" r="1" fill="currentColor" />
-    </svg>
-  );
+function Alert({ size }: { size: number }) {
+  return <Icon name="alert" size={size} className="size-full" />;
 }
 
 export function CopyButton({
@@ -207,10 +181,10 @@ export function CopyButton({
             className="absolute inset-0 text-emerald-600 dark:text-emerald-400"
             style={interactionIcon(state === "copied", reduced)}
           >
-            <Check drawn={state === "copied"} reduced={reduced} />
+            <Check drawn={state === "copied"} size={s.icon} />
           </span>
           <span className="absolute inset-0" style={interactionIcon(state === "error", reduced)}>
-            <Alert />
+            <Alert size={s.icon} />
           </span>
         </span>
         {showLabel && <TextMorph style={{ marginLeft: s.gap }}>{current}</TextMorph>}

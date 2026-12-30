@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { PlainIcon } from "@/components/ui/icon";
 import { cn } from "@/components/ui/class-names";
 
 /**
@@ -342,17 +343,7 @@ export function OtpRail({
             {status === "verifying" ? <span className="lh-otp-scan" /> : null}
             {status === "success" ? (
               <span className="absolute inset-y-0 right-related z-10 grid place-items-center text-success">
-                <svg
-                  viewBox="0 0 24 24"
-                  className="lh-otp-check size-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M5 12.5l4.5 4.5L19 7.5" />
-                </svg>
+                <PlainIcon name="check" size={20} className="lh-otp-check size-5" />
               </span>
             ) : null}
           </div>

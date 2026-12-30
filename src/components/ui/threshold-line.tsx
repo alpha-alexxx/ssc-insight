@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { PlainIcon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { TextMorph } from "@/components/ui/text-morph";
 import {
@@ -536,20 +537,11 @@ export function ThresholdLine({
                     }`}
                     style={{ transitionTimingFunction: EASE }}
                   >
-                    <svg
-                      viewBox="0 0 8 10"
-                      aria-hidden="true"
+                    <PlainIcon
+                      name="chevronsUpDown"
+                      size={12}
                       className="h-2.5 w-2 text-muted-foreground"
-                    >
-                      <path
-                        d="M1 3.5 4 1l3 2.5M1 6.5 4 9l3-2.5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    />
                     <span ref={tagTextRef}>{fmt(snap(current, unit, min, top))}</span>
                   </div>
                 </div>

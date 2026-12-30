@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { PlainIcon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { TextMorph } from "@/components/ui/text-morph";
 
@@ -380,21 +381,11 @@ export function CompareBars({
                     up ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"
                   }`}
                 >
-                  <svg
-                    viewBox="0 0 12 12"
-                    aria-hidden="true"
+                  <PlainIcon
+                    name={up ? "arrowUpRight" : "arrowDownRight"}
+                    size={12}
                     className="size-3"
-                    style={{ transform: up ? "none" : "rotate(180deg)" }}
-                  >
-                    <path
-                      d="M6 9.5V2.5M2.8 5.6 6 2.5l3.2 3.1"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+                  />
                   <NumberRoll
                     value={on ? Math.abs(change) : 0}
                     format={{ style: "percent", maximumFractionDigits: 1 }}

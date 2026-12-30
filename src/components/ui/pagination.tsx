@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { PlainIcon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import {
   EASE_OUT,
@@ -60,17 +61,7 @@ function windowFor(page: number, count: number, siblings: number): Slot[] {
 }
 
 function Arrow({ back }: { back?: boolean }) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="size-3.5">
-      <path
-        d={back ? "M10 3.5 5.5 8l4.5 4.5" : "M6 3.5 10.5 8 6 12.5"}
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  return <PlainIcon name={back ? "chevronLeft" : "chevronRight"} size={14} className="size-3.5" />;
 }
 
 export function Pagination({

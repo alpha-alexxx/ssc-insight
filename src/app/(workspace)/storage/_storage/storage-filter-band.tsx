@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { PlainIcon } from "@/components/ui/icon";
 import { FilterBar, type Filter, type FilterField } from "@/components/ui/filter-bar";
 import { Select } from "@/components/ui/select";
 import { BUCKET_META, CLOUD_BUCKETS } from "@/features/storage/kind-buckets";
@@ -228,14 +229,7 @@ export function StorageFilterBand({
                 onClick={onClearSearch}
                 className="grid size-4 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               >
-                <svg viewBox="0 0 12 12" className="size-2.5" fill="none" aria-hidden="true">
-                  <path
-                    d="M3 3l6 6M9 3l-6 6"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                  />
-                </svg>
+                <PlainIcon name="close" size={10} className="size-2.5" />
               </button>
             </span>
           ) : null}

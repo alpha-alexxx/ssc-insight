@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Icon } from "./ui/icon";
 import { TextMorph } from "./text-morph";
 
 /* ─────────────────────────────────────────────────────────
@@ -55,34 +56,14 @@ const useReducedMotion = () =>
     () => false,
   );
 
-function Check({ drawn, reduced }: { drawn: boolean; reduced: boolean }) {
+function Check({ drawn, size }: { drawn: boolean; size: number }) {
   return (
-    <svg viewBox="0 0 16 16" fill="none">
-      <path
-        d="M3.5 8.5 6.5 11.5 12.5 4.5"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength={1}
-        strokeDasharray={1}
-        style={{
-          strokeDashoffset: drawn ? 0 : 1,
-          transition: drawn && !reduced ? `stroke-dashoffset 420ms ${EASE} 120ms` : "none",
-        }}
-      />
-    </svg>
+    <Icon name="check" size={size} active={drawn} animateOnHover={false} className="size-full" />
   );
 }
 
-function Alert() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none">
-      <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M8 4.75v3.75" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-      <circle cx="8" cy="11" r="1" fill="currentColor" />
-    </svg>
-  );
+function Alert({ size }: { size: number }) {
+  return <Icon name="alert" size={size} className="size-full" />;
 }
 
 export function StatusButton({
@@ -143,8 +124,8 @@ export function StatusButton({
         className={`${sm ? "size-3" : "size-3.5"} rounded-full border-[0.09375rem] border-current border-t-transparent opacity-80 motion-reduce:animate-none ${status === "pending" ? "animate-spin" : ""}`}
       />
     ),
-    success: <Check drawn={status === "success"} reduced={reduced} />,
-    error: <Alert />,
+    success: <Check drawn={status === "success"} size={iconSize} />,
+    error: <Alert size={iconSize} />,
   };
 
   return (

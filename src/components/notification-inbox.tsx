@@ -3,7 +3,6 @@
 /* eslint-disable @next/next/no-img-element -- Avatar URLs may come from unbounded remote hosts. */
 
 import * as React from "react";
-import { Archive, Bell, X } from "lucide-react";
 import { SwipeActions, type SwipeAction } from "./swipe-actions";
 import { NumberRoll } from "./number-roll";
 import { NotificationBell } from "./notification-bell";
@@ -159,7 +158,7 @@ const Row = React.memo(function Row({ item, canArchive, allowMarkUnread, act }: 
     actions.push({
       id: "archive",
       label: "Archive",
-      icon: <Archive className="size-4" strokeWidth={1.75} aria-hidden="true" />,
+      icon: <Icon name="archive" size={16} className="size-4" />,
       tone: "neutral",
       removes: true,
       onAction: () => act.current.archive(item),
@@ -527,7 +526,7 @@ export function NotificationInbox({
                 : `opacity ${expanded ? 140 : 260}ms ${EASE} ${expanded ? 0 : 140}ms`,
             }}
           >
-            <Bell className="size-4" strokeWidth={1.75} />
+            <Icon name="bell" size={16} className="size-4" />
           </span>
 
           <div
@@ -608,7 +607,7 @@ export function NotificationInbox({
                 onClick={() => close()}
                 className={`grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
               >
-                <X className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <Icon name="close" size={14} className="size-3.5" />
               </button>
             </div>
 
@@ -664,21 +663,13 @@ export function NotificationInbox({
                 <div className="min-h-0 min-w-0 overflow-clip">
                   <div className="flex flex-col items-center gap-2 py-9 text-center">
                     <span className="grid size-9 place-items-center rounded-full text-success shadow-[inset_0_0_0_1px_var(--border)]">
-                      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="size-4">
-                        <path
-                          d="M3.5 8.5 6.5 11.5 12.5 4.5"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          pathLength={1}
-                          strokeDasharray={1}
-                          style={{
-                            strokeDashoffset: empty && expanded ? 0 : 1,
-                            transition: reduced ? "none" : `stroke-dashoffset 480ms ${EASE} 260ms`,
-                          }}
-                        />
-                      </svg>
+                      <Icon
+                        name="check"
+                        size={16}
+                        className="size-4"
+                        active={empty && expanded}
+                        animateOnHover={false}
+                      />
                     </span>
                     <p className="text-[0.8125rem] font-medium">
                       {tab === "unread" ? "You're all caught up" : "Nothing here yet"}

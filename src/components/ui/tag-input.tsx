@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { PlainIcon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { TextMorph } from "@/components/ui/text-morph";
 import {
@@ -233,16 +234,7 @@ function Avatar({ image, name, size }: { image?: string; name: string; size: num
 }
 
 function Cross() {
-  return (
-    <svg viewBox="0 0 12 12" className="size-3" fill="none" aria-hidden="true">
-      <path
-        d="M3.5 3.5 8.5 8.5M8.5 3.5 3.5 8.5"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
+  return <PlainIcon name="close" size={12} className="size-3" />;
 }
 
 /** A sentence that changes crossfades whole: the old one lifts away through a blur while the new one rises in. */
@@ -1242,22 +1234,7 @@ export function TagInput({
                           className="absolute inset-0 flex items-center justify-center"
                           style={swap(!busy && !!t.error, reduced)}
                         >
-                          <svg viewBox="0 0 16 16" className="size-3.5" fill="none">
-                            <circle
-                              cx="8"
-                              cy="8"
-                              r="6.25"
-                              stroke="currentColor"
-                              strokeWidth="1.5"
-                            />
-                            <path
-                              d="M8 4.75v3.75"
-                              stroke="currentColor"
-                              strokeWidth="1.75"
-                              strokeLinecap="round"
-                            />
-                            <circle cx="8" cy="11" r="1" fill="currentColor" />
-                          </svg>
+                          <PlainIcon name="alert" size={14} className="size-3.5" />
                         </span>
                         <span
                           className="absolute inset-0 flex items-center justify-center"
@@ -1418,14 +1395,7 @@ export function TagInput({
               >
                 {row.create ? (
                   <span className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">
-                    <svg viewBox="0 0 12 12" className="size-3" fill="none" aria-hidden="true">
-                      <path
-                        d="M6 2.5v7M2.5 6h7"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                        strokeLinecap="round"
-                      />
-                    </svg>
+                    <PlainIcon name="plus" size={12} className="size-3" />
                   </span>
                 ) : (
                   (row.image || row.label) && (

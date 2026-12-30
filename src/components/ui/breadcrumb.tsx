@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ROUTE_BACK } from "@/components/ui/page-transition";
+import { PlainIcon } from "@/components/ui/icon";
 import {
   EASE_OUT,
   INTERACTION_FOCUS,
@@ -53,17 +54,7 @@ function Chevron() {
       aria-hidden="true"
       className="inline-grid w-[22px] flex-none place-items-center text-muted-foreground/60 select-none @max-[359px]:w-[18px]"
     >
-      <svg
-        viewBox="0 0 12 12"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="size-3"
-      >
-        <path d="m4.5 2.5 3.5 3.5-3.5 3.5" />
-      </svg>
+      <PlainIcon name="chevronRight" size={12} className="size-3" />
     </span>
   );
 }

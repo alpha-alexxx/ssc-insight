@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { PlainIcon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 
 /* ─────────────────────────────────────────────────────────
@@ -53,19 +54,11 @@ const useReducedMotion = () =>
   );
 
 function MinusIcon({ className = "size-3.5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
-      <path d="M3.5 8h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  );
+  return <PlainIcon name="minus" size={14} className={className} />;
 }
 
 function PlusIcon({ className = "size-3.5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
-      <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  );
+  return <PlainIcon name="plus" size={14} className={className} />;
 }
 
 const shake = (el: HTMLElement | null, reduced: boolean) => {

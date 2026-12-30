@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
+import { Icon, PlainIcon } from "@/components/ui/icon";
 import { useIconDrive } from "@/components/ui/icon-drive";
 import { TextMorph } from "@/components/ui/text-morph";
 
@@ -209,17 +210,7 @@ function Kbd({ children }: { children: React.ReactNode }) {
 }
 
 function SearchIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      fill="none"
-      className={`size-4 shrink-0 ${className}`}
-    >
-      <circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
-      <path d="m10.5 10.5 3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
+  return <PlainIcon name="search" size={16} className={`size-4 shrink-0 ${className}`} />;
 }
 
 /** The pill's face. The trigger draws it, and so does the palette as it grows out of the pill and folds back, so the hand-off changes nothing. Kept in step with `CommandPaletteTrigger`: the label keeps its room on phones and the ⌘K hint waits for a keyboard. */
@@ -239,24 +230,8 @@ function PillFace({ label, keys }: { label: string; keys: string[] }) {
   );
 }
 
-function Check({ drawn, reduced }: { drawn: boolean; reduced: boolean }) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" className="size-4">
-      <path
-        d="M3.5 8.5 6.5 11.5 12.5 4.5"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength={1}
-        strokeDasharray={1}
-        style={{
-          strokeDashoffset: drawn ? 0 : 1,
-          transition: drawn && !reduced ? `stroke-dashoffset 360ms ${EASE} 80ms` : "none",
-        }}
-      />
-    </svg>
-  );
+function Check({ drawn }: { drawn: boolean }) {
+  return <Icon name="check" size={16} className="size-4" active={drawn} animateOnHover={false} />;
 }
 
 /**
@@ -340,20 +315,7 @@ function PaletteRow({
           <span className="relative ml-auto flex h-5 shrink-0 items-center justify-end">
             <span className="flex items-center gap-1" style={swap(!state, reduced)}>
               {item.items ? (
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 12 12"
-                  className="size-3 text-muted-foreground"
-                >
-                  <path
-                    d="m4.5 2.5 3.5 3.5-3.5 3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+                <PlainIcon name="chevronRight" size={12} className="size-3 text-muted-foreground" />
               ) : (
                 item.shortcut?.map((k) => <Kbd key={k}>{k}</Kbd>)
               )}
@@ -372,7 +334,7 @@ function PaletteRow({
               className="absolute inset-y-0 right-0 flex items-center text-success"
               style={swap(state === "done", reduced)}
             >
-              <Check drawn={state === "done"} reduced={reduced} />
+              <Check drawn={state === "done"} />
             </span>
           </span>
         </div>
